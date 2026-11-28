@@ -150,14 +150,40 @@ describe('Play, the new kinds of round', () => {
     expect(screen.getByText('That’s right.')).toBeInTheDocument()
   })
 
-  it('hides a quick look’s pictures after a moment, keeping the tiles', async () => {
+  // A quick look counts down 3 seconds before every look (strata-react's Glimpse), so these wait in real time.
+  const glimpse = () => document.querySelector('[data-glimpse]')?.getAttribute('data-glimpse')
+  const gone = () => waitFor(() => expect(glimpse()).toBe('gone'), { timeout: 5000 })
+
+  it('counts down 3 2 1, shows a quick look’s pictures for a moment, then hides them keeping the tiles', async () => {
     server.use(quickLookGoes)
     openApp('/?mode=quick_look')
-    expect(await screen.findByText('🦆 🦆 🦆')).toBeInTheDocument()
-    expect(await screen.findByRole('status')).toHaveTextContent('The pictures have gone.')
-    expect(screen.queryByText('🦆 🦆 🦆')).not.toBeInTheDocument()
+    await waitFor(() => expect(glimpse()).toBe('counting'))
+    expect(document.querySelector('[data-glimpse] [data-countdown]')).toHaveTextContent('3')
+    expect(screen.getByRole('status')).toHaveTextContent('Get ready to look.')
+    await gone()
+    expect(screen.getByRole('status')).toHaveTextContent('The pictures have gone.')
+    expect(screen.getByText('🦆 🦆 🦆').parentElement).toHaveClass('invisible') // gone, its room kept
     expect(tiles()).toHaveLength(4)
-  })
+  }, 10_000)
+
+  it('shows a quick look again after a wrong tap, and once more on Look again, which then goes', async () => {
+    server.use(quickLookGoes)
+    const { user } = openApp('/?mode=quick_look')
+    await waitFor(() => expect(glimpse()).toBe('counting'))
+    await user.click(screen.getByRole('row', { name: tile('3') })) // before the pictures have shown: no answer taken
+    expect(screen.queryByText('That’s right.')).not.toBeInTheDocument()
+    await gone()
+    await user.click(screen.getByRole('row', { name: tile('8') }))
+    expect(glimpse()).toBe('counting') // the wrong tap brings them back, counted down
+    await gone()
+    await user.click(screen.getByRole('button', { name: 'Look again' })) // the round allows one
+    expect(screen.queryByRole('button', { name: 'Look again' })).not.toBeInTheDocument()
+    expect(glimpse()).toBe('counting')
+    await gone()
+    expect(screen.queryByRole('button', { name: 'Look again' })).not.toBeInTheDocument() // used
+    await user.click(screen.getByRole('row', { name: tile('3') }))
+    expect(screen.getByText('That’s right.')).toBeInTheDocument()
+  }, 20_000)
 
   describe('spoken', () => {
     let speech: ReturnType<typeof installFakeSpeech>
@@ -177,16 +203,15 @@ describe('Play, the new kinds of round', () => {
       const { user } = openApp('/?mode=give')
       await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })
       for (let i = 0; i < 4; i++) {
-        await user.click(within(screen.getByRole('group', { name: 'Pictures to place' })).getAllByRole('button')[0])
-        await user.click(place('Put duck in the basket'))
+        // One basket: a tap puts a duck straight in.
+        await user.click(within(screen.getByRole('group', { name: 'Pictures to place' })).getAllByRole('button', { name: 'Put duck in the basket' })[0])
       }
       await user.click(screen.getByRole('button', { name: 'Check' }))
       expect(speech.said.at(-1)?.text).toBe('You put 4 in the basket. That’s too many. Try again.')
       // The mark is in the place's name too, not only drawn inside it.
       expect(place('the basket, not yet')).toHaveTextContent('Not yet')
       // Taking one out clears the mark; three is right.
-      await user.click(within(screen.getByRole('group', { name: 'In the basket' })).getAllByRole('button')[0])
-      await user.click(screen.getByRole('button', { name: 'Put duck back' }))
+      await user.click(within(screen.getByRole('group', { name: 'In the basket' })).getAllByRole('button', { name: 'Take duck out of the basket' })[0])
       expect(place('the basket')).not.toHaveTextContent('Not yet')
       await user.click(screen.getByRole('button', { name: 'Check' }))
       expect(speech.said.at(-1)?.text).toBe('Yes! There are 3 ducks in the basket.')
@@ -222,6 +247,17 @@ describe('Play, the new kinds of round', () => {
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(screen.getByText('That’s right.')).toBeInTheDocument()
     expect(screen.getAllByRole('button').filter(b => b.getAttribute('data-variant') === 'default')).toHaveLength(1)
+  })
+
+  it('puts a number on top of another in an order, sending that one back', async () => {
+    const { user } = openApp('/?mode=order') // 1 4 7 9
+    await screen.findByRole('heading', { level: 1, name: 'Put the numbers in order, smallest first.' })
+    await user.click(piece('7'))
+    await user.click(place('Put 7 in first'))
+    await user.click(piece('1'))
+    await user.click(place('Put 1 in first in place of 7'))
+    expect(within(screen.getByRole('group', { name: 'In first' })).getByRole('button', { name: '1' })).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Pictures to place' })).getByRole('button', { name: '7' })).toBeInTheDocument()
   })
 
   it('shows the answer in place once the checks run out', async () => {
@@ -464,7 +500,6 @@ describe('Play, chosen for them', () => {
     expect(screen.getByRole('combobox', { name: 'Kind of round' })).not.toHaveTextContent('Number card') // held out of the list
     for (let i = 0; i < 3; i++) {
       await user.click(within(screen.getByRole('group', { name: 'Pictures to place' })).getAllByRole('button')[0] as HTMLElement)
-      await user.click(place('Put duck in the basket'))
     }
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(screen.getByText('That’s right.')).toBeInTheDocument()
@@ -588,7 +623,6 @@ describe('Play, chosen for them', () => {
     server.use(nextUnreachable)
     for (let i = 0; i < 3; i++) {
       await user.click(within(screen.getByRole('group', { name: 'Pictures to place' })).getAllByRole('button')[0])
-      await user.click(screen.getByRole('button', { name: 'Put duck in the basket' }))
     }
     await user.click(screen.getByRole('button', { name: 'Check' }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -661,7 +695,6 @@ describe('Play, chosen for them', () => {
       expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
       for (let i = 0; i < 3; i++) {
         await user.click(within(screen.getByRole('group', { name: 'Pictures to place' })).getAllByRole('button')[0])
-        await user.click(screen.getByRole('button', { name: 'Put duck in the basket' }))
       }
       expect(screen.queryByRole('heading', { name: 'How was that one?' })).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Check' }))
