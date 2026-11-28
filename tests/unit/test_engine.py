@@ -650,7 +650,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1043,7 +1043,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
         Mode.SAME_SHAPE,
         Mode.SHAPE_TWINS,
     }
-    assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 10)} | {POLICY.id}
+    assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 11)} | {POLICY.id}
 
 
 def test_deleting_a_learner_deletes_their_ratings_and_overrides(db_session: Session, fox: str) -> None:

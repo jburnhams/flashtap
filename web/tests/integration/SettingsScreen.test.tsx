@@ -111,6 +111,7 @@ describe('Settings', () => {
     expect(router.state.location.search).toBe('?tab=sessions')
     const rounds = await screen.findByRole('textbox', { name: 'Rounds in a session' })
     expect(rounds).toHaveValue('20')
+    expect(rounds).toHaveAccessibleDescription(/up to twice as many while it is going better than usual\./)
     expect(screen.getByRole('textbox', { name: 'Break every' })).toHaveAccessibleDescription(/0 for none: a break is still offered after three misses in a row\./)
     await user.clear(rounds)
     await user.type(rounds, '12')

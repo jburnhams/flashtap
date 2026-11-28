@@ -2504,7 +2504,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@10",
+      "default": "utility@11",
       "title": "Policy",
       "type": "string"
      },
@@ -3603,7 +3603,8 @@
      "step_up",
      "step_down",
      "misconception_probe",
-     "transfer_probe"
+     "transfer_probe",
+     "longer_run"
     ],
     "title": "Why",
     "type": "string"

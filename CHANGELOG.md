@@ -9,6 +9,18 @@ strata-python 0.2.28 (PR #97) bounds every Postgres pool (2 idle, 30 at most, a 
 
 - `pyproject.toml`, `uv.lock`: `strata-python[db]>=0.2.28,<0.3` (locked at 0.2.29).
 
+**Longer runs when going well (0.27.0, branch `claude/project-thread-l80air`)**
+
+Asked for: variable-length rounds: if the player gets most right and quickly, extend the round (up to 2×), else keep its length; self-adjusting, from the median time per answer and the average correctness per round. A round in the code is one question, so what stretches is the run of them: to the next regular break and to the session's end. Policy `utility@11`.
+
+- `src/flashtap/engine/pace.py` (**new**): `usual` (the learner's median time to a first answer over their latest 60, and the average share right of their latest 10 earlier sessions; none before 3), `stretch` (1 to 2: the two ratios multiplied, only when neither is worse), `length`.
+- `src/flashtap/engine/policy.py`: `Past.seconds`, `Past.usual`, `Past.stretch`; `decide` plays a run past `break_every` and `max_rounds` while it stays better than usual, up to twice, rechecked every round; `Why.LONGER` (`longer_run`) on those rounds and on the break or end that stops them, with its sentence; the end's sentence names the set length ("A session is 20 rounds at most."). Version 11; `utility@10` replays unchanged.
+- `src/flashtap/engine/replay.py`: `past_of` gives each decision the answers' times and the usual from the log as it stood, so sessions and replays see the same.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated (`longer_run`, `utility@11`).
+- Tests: `tests/unit/test_pace.py` (**new**: the usual, its windows and what it leaves out; stretching both ways; the policy's breaks and end, the frustration break and minutes untouched, `utility@10` unchanged; a session on a real database that runs twice as long and replays exactly). `tests/unit/test_engine.py`, `tests/unit/test_server.py`: the new policy id.
+- Baselines: the Settings › Sessions shots (`screens-settings--sessions--*`, `settings--sessions--{wide,phone}--*`, light and dark) show the two longer hints; nothing else moved.
+- `pyproject.toml`, `uv.lock`: 0.27.0. `src/flashtap/settings.py`, `web/src/screens/SettingsScreen.tsx`: the session settings say they are set lengths that a run going well can stretch. `docs/implementation-plan.md`, `docs/progress.md`, `tests/unit/README.md`.
+
 **Placing rounds never start in the answer's order (0.26.0, branch `claude/project-thread-2x82zc`)**
 
 Asked for: for "put X on its twin" or "put in the right order", anything with N pieces and N places, the pile must not already be in the order of the answer; a random shuffle can land there, so roll again when it does. Measured before the change over every step of every placing kind: a two-pair round (Animal, Colour, Shape, Letter and Number twins, Capitals, First sounds) started solved half the time, and about a quarter of all twins rounds did. Fixed on the server, where the pile's order is made, so it holds for every kind at once and stays a function of the seed.
