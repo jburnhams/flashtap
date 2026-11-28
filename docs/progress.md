@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-11-28: Same letter says the letter's name and sound (0.22.0)
+
+- Asked for: in "pick the matching letter" the voice should say the letter, "both name and sound", in the question and in the answer.
+- Checked: Kokoro (strata-models' `speak`, through kokoro-onnx) spells words to sounds with espeak-ng, which reads a letter written alone as its name, "a" too ("eɪ", not the article) and "z" as "zed" in en-gb, before a comma or a full stop (phonemized with espeakng-loader and phonemizer-fork). So the line writes the letter itself ("Find the same letter: b,") and the sound as `/b/`, no table of spelled names.
+- A missed round said "The right one was the b."; the right option now carries `reveal`, the sentence that says where the answer was, so the miss says "The right one was b, /b/." Other kinds leave it empty and keep the old line.
+- Version 0.22.0, since 0.20.0 (the place board) and 0.21.0 (Quick look) came first.
+
 ## 2026-11-28: quick look's countdown and timer, and a calmer climb (0.21.0)
 
 - Asked for: a 3-2-1 before a quick look's pictures, a timer until they go, the pictures again after every wrong answer, a one-tap free retry that goes once used, and time shown and retries as difficulty set from success. Then: "it might be ramping up slightly too fast - perhaps have a global failure rate taken into account ... if they are struggling in one area currently then slow rate of increase in others so they not overwhelmed".
