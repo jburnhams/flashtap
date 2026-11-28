@@ -1,5 +1,10 @@
 # Progress log
 
+## 2026-11-28: Placing rounds: a tap lands at once (0.24.0)
+
+- The "couple of seconds" after a tap into the basket was layout, not animation, audio or the network: the tap's state changed at once, then Chromium took 1-4 s laying out the place board (measured with Playwright against `flashtap serve`, long tasks and a trace: `Layout` of about 140 objects took 550-850 ms). A piece is a size container (`@container`, for its picture's `cqi` cap) and `aspect-square`, in grids that stretched it; each stretch laid it out again and re-ran its container query, once more for every grid around it. Fixed in strata-react #418 (2.1.5, with a Chromium test there); a tap now lands in 20-40 ms at 4× CPU slowdown. One-tap rounds (ChoiceGrid) lay out in under 5 ms.
+- Next (strata-react #419): the board holds still for the whole round, as asked; measured tap by tap, the end-of-round "That’s right." and Next dropped the board about 86 px in every kind.
+
 ## 2026-11-28: Sounds says its sound in words, and again on the speaker (0.23.0)
 
 - Asked for: the big speaker on "match the sound to letters" should replay the sound; use the sound in a word ("find the sound ooo as in smooth"). Then: a consonant alone is too quick from text to speech and recording them all is too much, so repeat it, use it in words, and play just the sound on demand; "a few examples for each".

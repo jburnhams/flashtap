@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-28
 
+**Placing rounds: a tap lands at once (0.24.0, branch `claude/project-thread-2pu7aw`)**
+
+Asked for: "click to put in basket" waited a good couple of seconds, so learners doubted they had tapped; it must be instantly responsive. Measured in Chromium against the real server (iPad viewport): the tap changed state at once, but the place board then took 1-4 s to lay out after every tap, and up to a second on every beckon pulse, growing as the basket filled; not the animations, audio or network. The cause was in strata-react's `PlaceBoard` (each piece is a size container and square, in grids that stretched it; every stretch re-ran its container query, once more per grid around the board, and the play screen has five), fixed there in #418 (2.1.5). After it a tap lands in 20-40 ms with the CPU slowed 4×. The one-tap rounds (`ChoiceGrid`) were never affected: under 5 ms a layout.
+
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.5`.
+- `pyproject.toml`, `uv.lock`: 0.24.0. `docs/progress.md`.
+
 **Sounds: the sound three times, in three words, and again on the big speaker (0.23.0, branch `claude/project-thread-i4drfo`)**
 
 Asked for: on "match the sound to letters", tapping the big speaker should replay the sound, and the prompt should use the sound in a word ("find the sound ooo as in smooth, click the sound oooo"). Then: a consonant on its own is very quick and hard to catch from text to speech, and recording them all is too much, so repeat it, use it in words, and play just the sound on demand; a sound means more inside a word, so give a few examples for each. The tappable picture is strata-react's new `SayPicture` (strata-react #416, released as 2.1.4).
