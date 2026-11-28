@@ -1,5 +1,9 @@
 # Progress log
 
+## 2026-11-28: The board stays still (0.25.0)
+
+- How every kind's board moves, measured tap by tap by the rectangles of its tiles, pile and places: only the round's end ("That’s right." and Next above the board, about 86 px), the held word (9 px) and the Check moved anything. All three now hold their room (strata-react #419, `PageHeader` `finding.hidden`).
+
 ## 2026-11-28: Placing rounds: a tap lands at once (0.24.0)
 
 - The "couple of seconds" after a tap into the basket was layout, not animation, audio or the network: the tap's state changed at once, then Chromium took 1-4 s laying out the place board (measured with Playwright against `flashtap serve`, long tasks and a trace: `Layout` of about 140 objects took 550-850 ms). A piece is a size container (`@container`, for its picture's `cqi` cap) and `aspect-square`, in grids that stretched it; each stretch laid it out again and re-ran its container query, once more for every grid around it. Fixed in strata-react #418 (2.1.5, with a Chromium test there); a tap now lands in 20-40 ms at 4× CPU slowdown. One-tap rounds (ChoiceGrid) lay out in under 5 ms.
