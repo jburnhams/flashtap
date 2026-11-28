@@ -1,3 +1,5 @@
+import random
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -41,6 +43,7 @@ def test_a_thousand_seeds_of_every_template_give_one_unmistakable_answer(mode):
             homes = [k for s in r.places for k in s.takes]
             assert len(homes) == len(set(homes))  # no piece belongs in two places
             assert not mx.arranged_right(r, {})  # nothing is right before the learner moves anything
+            assert not mx.looks_solved(r.pieces, r.places)  # the pile never reads as its own answer
             assert mx.arranged_right(r, {k: s.id for s in r.places for k in s.takes[: s.holds]})
 
 
@@ -328,7 +331,8 @@ def _pl(id_: str, takes: list[str], holds: int = 1, picture: str | None = None) 
         ([_pc("a"), _pc("b")], [_pl("x", ["a"]), _pl("y", ["a"])], "a belongs in x and y"),
         ([_pc("a"), _pc("b")], [_pl("x", ["a"], holds=2)], "must hold 2 but takes 1"),
         ([_pc("a", "🍎"), _pc("b", "🍎")], [_pl("x", ["a"]), _pl("y", ["b"])], "look the same belong in different"),
-        ([_pc("a"), _pc("b")], [_pl("x", ["a"], picture="s"), _pl("x2", ["b"], picture="s")], None),
+        ([_pc("b"), _pc("a")], [_pl("x", ["a"], picture="s"), _pl("x2", ["b"], picture="s")], None),
+        ([_pc("a"), _pc("b")], [_pl("x", ["a"]), _pl("y", ["b"])], "already in the places' order"),
     ],
 )
 def test_check_refuses_ambiguous_place_rounds(pieces, places, message):
@@ -352,6 +356,63 @@ def test_check_refuses_a_place_round_with_options_twin_places_or_no_words_for_do
         mx.check(_place(pieces, twins))
     with pytest.raises(InvalidRound, match="no words for a right arrangement"):
         mx.check(_place(pieces, places, done_feedback=""))
+
+
+@pytest.mark.parametrize(
+    ("pile", "places", "solved"),
+    [
+        ("ab", [("x", "a"), ("y", "b")], True),  # two pairs: the one order that gives it away
+        ("ba", [("x", "a"), ("y", "b")], False),
+        ("abc", [("x", "a"), ("y", "b"), ("z", "c")], True),
+        ("acb", [("x", "a"), ("y", "b"), ("z", "c")], False),  # one piece already under its place is fine
+        ("abcd", [("x", "ab"), ("y", "cd")], True),  # sort: every x picture before every y one
+        ("bacd", [("x", "ab"), ("y", "cd")], True),  # the order inside a group gives nothing away
+        ("acbd", [("x", "ab"), ("y", "cd")], False),
+        ("abq", [("x", "a"), ("y", "b")], True),  # a piece no place takes reads as after them all
+        ("qab", [("x", "a"), ("y", "b")], False),
+        ("abc", [("basket", "abc")], False),  # one place: no order to give away
+        ("ab", [("x", "ab"), ("y", "")], False),  # every piece goes to one place: no order to give away
+    ],
+)
+def test_looks_solved_reads_the_pile_in_the_order_of_its_places(pile, places, solved):
+    pieces = [_pc(k) for k in pile]
+    assert (
+        mx.looks_solved(pieces, [Place(id=i, picture=i, word=i, takes=list(t), holds=1) for i, t in places]) is solved
+    )
+
+
+class _Counting(random.Random):
+    """A generator that counts its shuffles, to show `unsolved` does not draw from it for a pile that is fine."""
+
+    shuffles = 0
+
+    def shuffle(self, x, *args, **kw):  # type: ignore[override]
+        self.shuffles += 1
+        super().shuffle(x)
+
+
+def test_unsolved_leaves_a_fine_pile_and_its_generator_alone_and_reshuffles_one_that_gives_it_away():
+    places = [_pl("x", ["a"]), _pl("y", ["b"]), _pl("z", ["c"])]
+    rng = _Counting(3)
+    fine = [_pc("c"), _pc("a"), _pc("b")]
+    assert mx.unsolved(rng, fine, places) == fine
+    assert rng.shuffles == 0
+    for seed in range(50):
+        pile = mx.unsolved(random.Random(seed), [_pc("a"), _pc("b"), _pc("c")], places)
+        assert not mx.looks_solved(pile, places)
+        assert sorted(p.id for p in pile) == ["a", "b", "c"]
+    two = [_pl("x", ["a"]), _pl("y", ["b"])]
+    assert [p.id for p in mx.unsolved(random.Random(1), [_pc("a"), _pc("b")], two)] == ["b", "a"]
+
+
+@pytest.mark.parametrize("mode", [m for m in rounds.PLAYABLE if TEMPLATES[m].mechanic in PLACE])
+def test_no_step_of_a_placing_kind_lays_its_pile_out_in_the_answers_order(mode):
+    # The owner (2026-11-28): "put X on its twin" and "put in the right order" must never start in the answer's order.
+    # Two pairs used to start solved half the time; every step, many seeds, since a small step is where it bit.
+    for level in range(len(TEMPLATES[mode].levels)):
+        for seed in range(300):
+            r = rounds.at_level(mode, level, seed)
+            assert not mx.looks_solved(r.pieces, r.places)
 
 
 def test_arranged_right_wants_each_place_full_of_what_it_takes():

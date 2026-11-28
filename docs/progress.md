@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-11-28: Placing rounds never start in the answer's order (0.26.0)
+
+- Asked for: with N pieces and N places ("put X on its twin", "put in order"), the pile must not already read as the answer; roll again when a shuffle lands there.
+- Measured over every step of every placing kind before the change: two pairs started solved half the time (one order in two), which is most of the twins kinds' first step; Order's three numbers one time in six; sort rounds when every picture of one group came first.
+- Done once in `rounds.generate`, not in each kind, with the round's own generator: a pile that was fine is left alone and nothing is drawn, so only the seeds that gave the answer away change. Those changed, so nine templates' versions went up (CHANGELOG). Not in strata-react: the order is part of the round the server makes and replays, and the board draws the pile as it is sent.
+- "Not the same order" is the rule, not "no piece under its own place" (a derangement): with three pieces a derangement leaves two orders of six, and a learner could learn that the first piece never goes first.
+
 ## 2026-11-28: The board stays still (0.25.0)
 
 - How every kind's board moves, measured tap by tap by the rectangles of its tiles, pile and places: only the round's end ("That’s right." and Next above the board, about 86 px), the held word (9 px) and the Check moved anything. All three now hold their room (strata-react #419, `PageHeader` `finding.hidden`).
