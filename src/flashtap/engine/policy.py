@@ -75,6 +75,12 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    shows what it waits on first, which a learner who can is quick to do. The never-stuck fallback opens a `not_yet`
    kind only when nothing else at all can be played. `utility@6` and before neither weigh the first-steps kinds nor close any kind.
 
+12. **Longer runs when going well** (from `utility@11`, `pace.py`): a run (to the next regular break, and the whole
+   session to its `max_rounds`) that is going better than the learner's usual, as many right or more and as quick
+   or quicker, plays on past its set length, in proportion to how much better and up to twice it, worked out again
+   before each round past the set length. Each such round says `longer_run`, as does the break or end that stops it.
+   The frustration break and the minutes cap stay as they are. `utility@10` and before stop at the set lengths.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -95,6 +101,7 @@ from pydantic import BaseModel, Field
 
 from flashtap import content, mistakes, rounds
 from flashtap.engine.model import SHAPES, Graph, Knowledge, RoundShape
+from flashtap.engine.pace import Usual, length, stretch
 from flashtap.learners.misconceptions import MisconceptionStatus as Status
 from flashtap.mechanics import SEED_LIMIT, Mode
 
@@ -135,6 +142,7 @@ class Why(StrEnum):
     STEP_DOWN = "step_down"  # a step easier than their last round of this kind
     PROBE = "misconception_probe"  # it offers the tap a misconception they may have predicts (utility@5 on)
     TRANSFER = "transfer_probe"  # a known skill asked in its second, held-out form (utility@6 on)
+    LONGER = "longer_run"  # past the run's set length, as it is going better than usual (utility@11 on)
 
 
 class SetAside(StrEnum):
@@ -240,11 +248,15 @@ class Logged(Choice):
 class Past:
     """The session so far, oldest first: its start, each decision's action and the kind it put in play (a choice's
     picked offer; None for a choice not picked, a break or an end), each attempt's first answer and kind. Attempts,
-    not decisions, say what was missed: a round can be left unanswered."""
+    not decisions, say what was missed: a round can be left unanswered. `seconds` is each of those answers' time to
+    the first answer, and `usual` the learner's usual pace before this session (`pace.usual`); both only stretch a run
+    (utility@11 on), and a session given neither plays every run at its set length."""
 
     started: datetime
     decisions: Sequence[tuple[Action, Mode | None]] = ()
     answers: Sequence[tuple[Mode, bool]] = ()
+    seconds: Sequence[float] = ()
+    usual: Usual | None = None
 
     def rounds(self) -> list[Mode]:
         return [m for a, m in self.decisions if a in (Action.ROUND, Action.CHOICE) and m is not None]
@@ -265,6 +277,13 @@ class Past:
                 break
             n += a is Action.ROUND and m is not None
         return n
+
+    def stretch(self, last: int | None = None) -> float:
+        """How many times its set length the run of the latest `last` answers (None: the whole session) plays to."""
+        n = len(self.answers) if last is None else min(last, len(self.answers))
+        right = [r for _, r in self.answers[len(self.answers) - n :]]
+        took = list(self.seconds[len(self.seconds) - n :]) if len(self.seconds) == len(self.answers) else []
+        return stretch(right, took, self.usual)
 
     def misses(self) -> int:
         n = 0
@@ -315,7 +334,9 @@ class Policy:
     # 10 (0.21.0): the climb slows in every kind while the learner is missing a share of their recent rounds
     # (`model.Knowledge.up`); 9 replays without it (`model.QUICK_STAIR`). Quick look's steps also set how long its
     # pictures show and how many looks again it allows; that is the template's version 2, not the policy's.
-    version: int = 10
+    # 11 (0.27.0): a run going better than usual plays on past its set length, up to twice it (`pace.py`); 10 and
+    # before stop every run at its set length, so they replay.
+    version: int = 11
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -363,6 +384,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@8": _ALL,
     "utility@9": _ALL,
     "utility@10": _ALL,
+    "utility@11": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -371,6 +393,7 @@ OPENS_FROM = 7  # the first version that opens kinds by success
 WORDS_FROM = 8  # the first version that keeps letters until the first words are shown
 QUICK_FROM = 9  # the first version whose stairs move on every first answer
 CALM_FROM = 10  # the first version whose stairs climb more slowly while the learner is struggling anywhere
+LONGER_FROM = 11  # the first version that plays a run going well past its set length
 
 
 # Skills that joined the graph with a version: an older decision is remade on the graph without them (replay.py), as
@@ -437,16 +460,33 @@ def decide(
     """The next decision for a session. `key` seeds the draw (the session id and the decision's number), so the same
     knowledge, session, config, key, time and `likes` (each kind's preference) always give the same decision."""
     played = past.rounds()
-    if len(played) >= config.max_rounds:
-        return Choice(policy=policy.id, action=Action.END, rationale=[Why.CAP_ROUNDS], probability=1.0)
+    since = past.since_break()
+    # Each run's length: its set length, or more while it is going better than usual (pace.py, utility@11 on). Worked
+    # out only once a run reaches its set length, and again before each round after, so a run that turns stops there.
+    longer = policy.version >= LONGER_FROM
+    rounds_cap = config.max_rounds
+    if longer and len(played) >= rounds_cap:
+        rounds_cap = length(rounds_cap, past.stretch())
+    break_at = config.break_every
+    if longer and break_at and since >= break_at:
+        break_at = length(break_at, past.stretch(since))
+    longer_now = longer and (
+        len(played) >= config.max_rounds or bool(config.break_every and since >= config.break_every)
+    )
+    if len(played) >= rounds_cap:
+        why = [Why.CAP_ROUNDS, *([Why.LONGER] if rounds_cap > config.max_rounds else [])]
+        return Choice(policy=policy.id, action=Action.END, rationale=why, probability=1.0)
     if (now - past.started).total_seconds() >= config.max_minutes * 60:
         return Choice(policy=policy.id, action=Action.END, rationale=[Why.CAP_MINUTES], probability=1.0)
     misses = past.misses()
     just_broke = bool(past.decisions) and past.decisions[-1][0] is Action.BREAK
-    if not just_broke and misses >= FRUSTRATED and past.since_break() >= FRUSTRATED:
+    if not just_broke and misses >= FRUSTRATED and since >= FRUSTRATED:
         return Choice(policy=policy.id, action=Action.BREAK, rationale=[Why.FRUSTRATION], probability=1.0)
-    if not just_broke and config.break_every and past.since_break() >= config.break_every:
-        return Choice(policy=policy.id, action=Action.BREAK, rationale=[Why.BREAK_DUE], probability=1.0)
+    if not just_broke and break_at and since >= break_at:
+        why = [Why.BREAK_DUE, *([Why.LONGER] if break_at > config.break_every else [])]
+        return Choice(policy=policy.id, action=Action.BREAK, rationale=why, probability=1.0)
+    # past a set length and still playing: only a later version gets here, and its rationale says why
+    extra = [Why.LONGER] if longer_now else []
 
     failed = past.answers[-1][0] if past.answers and not past.answers[-1][1] else None
     liked = likes or {}
@@ -486,7 +526,7 @@ def decide(
         return Choice(
             policy=policy.id,
             action=Action.CHOICE,
-            rationale=[Why.OFFER],
+            rationale=[Why.OFFER, *extra],
             probability=pick.probability,
             candidates=logged,
             offers=offers,
@@ -504,7 +544,7 @@ def decide(
         level=o.level,
         probe=o.probe,
         skill=o.skill,
-        rationale=o.rationale,
+        rationale=[*o.rationale, *extra],
         probability=pick.probability,
         candidates=logged,
         rate=rate,
@@ -739,7 +779,7 @@ _SAY: dict[Why, str] = {
     Why.EXPLORE: "Not the top pick: a few are chosen by chance, so the plan keeps learning.",
     Why.BREAK_DUE: "{rounds} played so far.",
     Why.FRUSTRATION: "A break, after a few misses in a row.",
-    Why.CAP_ROUNDS: "A session is {rounds} at most.",
+    Why.CAP_ROUNDS: "A session is {cap} at most.",
     Why.CAP_MINUTES: "A session is {minutes} minutes at most.",
     Why.OFFER: "Two to pick from, so they choose what comes next.",
     Why.LIKED: "They have liked this kind of round.",
@@ -747,6 +787,7 @@ _SAY: dict[Why, str] = {
     Why.STEP_DOWN: "A step easier than last time: {step}.",
     Why.PROBE: "It offers a likely mix-up ({probe}), to tell a mix-up from a slip.",
     Why.TRANSFER: "Known in its own kind of round, so checked in a new one, to see that it carries over: {skill}.",
+    Why.LONGER: "Going better than usual, so this run is longer.",
 }
 
 
@@ -766,10 +807,15 @@ def explain(c: Choice, titles: Mapping[str, str], config: Config, rounds_played:
     skill_id = o.skill if o is not None else c.skill or ""
     skill = titles.get(skill_id, skill_id)
     played = f"{rounds_played} round" + ("" if rounds_played == 1 else "s")
+    cap = f"{config.max_rounds} round" + ("" if config.max_rounds == 1 else "s")
     codes = [*c.rationale, *(o.rationale if o is not None else [])]
     probe_id = (o.probe if o is not None else c.probe) or ""
     known = content.load().misconceptions.get(probe_id)
     probe = known.title.lower() if known is not None else probe_id
+    said = dict(_SAY)
+    if c.action in (Action.BREAK, Action.END):  # a run that has just ended longer than set, in the past tense
+        said[Why.LONGER] = "It went better than usual, so it ran longer."
     return " ".join(
-        _SAY[w].format(skill=skill, rounds=played, minutes=config.max_minutes, step=step, probe=probe) for w in codes
+        said[w].format(skill=skill, rounds=played, cap=cap, minutes=config.max_minutes, step=step, probe=probe)
+        for w in codes
     )

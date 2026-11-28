@@ -29,6 +29,7 @@ from datetime import datetime
 
 from flashtap import rounds
 from flashtap.engine.model import QUICK_STAIR, SLOW_STAIR, Graph, Params, fold
+from flashtap.engine.pace import usual
 from flashtap.engine.policy import (
     CALM_FROM,
     QUICK_FROM,
@@ -66,7 +67,9 @@ def as_of(events: Sequence[Event], at: datetime) -> list[Event]:
 def past_of(
     started: datetime, decisions: Sequence[Logged], events: Sequence[Event], session: str, at: datetime, seq: int
 ) -> Past:
-    """Session `session` as it stood when its decision `seq` was made."""
+    """Session `session` as it stood when its decision `seq` was made, with the learner's usual pace before it."""
+    seen = as_of(events, at)
+    here = [e for e in ordered(seen) if e.session_id == session and e.struck is None]
     return Past(
         started=started,
         decisions=[
@@ -74,11 +77,9 @@ def past_of(
             for d in sorted(decisions, key=lambda d: d.seq)
             if d.session_id == session and d.seq < seq
         ],
-        answers=[
-            (Mode(e.mode), e.first_correct)
-            for e in ordered(as_of(events, at))
-            if e.session_id == session and e.struck is None
-        ],
+        answers=[(Mode(e.mode), e.first_correct) for e in here],
+        seconds=[e.seconds for e in here],
+        usual=usual(seen, session),
     )
 
 

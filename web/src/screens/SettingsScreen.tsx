@@ -117,9 +117,9 @@ type SessionKey = 'session_rounds' | 'session_minutes' | 'break_every' | 'choice
 
 /** Each field: its label, hint and range; 0 means never where it is allowed. */
 const sessionFields: { key: SessionKey; label: string; hint: string; min: number; max: number }[] = [
-  { key: 'session_rounds', label: 'Rounds in a session', hint: 'The session ends after this many, 1 to 100.', min: 1, max: 100 },
+  { key: 'session_rounds', label: 'Rounds in a session', hint: 'The session ends after this many, 1 to 100, or up to twice as many while it is going better than usual.', min: 1, max: 100 },
   { key: 'session_minutes', label: 'Minutes in a session', hint: 'Or after this many minutes, 1 to 120, whichever comes first.', min: 1, max: 120 },
-  { key: 'break_every', label: 'Break every', hint: 'Rounds between offered breaks. 0 for none: a break is still offered after three misses in a row.', min: 0, max: 100 },
+  { key: 'break_every', label: 'Break every', hint: 'Rounds between offered breaks, up to twice as many while it is going better than usual. 0 for none: a break is still offered after three misses in a row.', min: 0, max: 100 },
   { key: 'choice_every', label: 'Their choice every', hint: 'Rounds between picking one of two activities themselves. 0 for never.', min: 0, max: 20 },
   { key: 'rate_every', label: 'Ask how it was every', hint: 'Rounds between the three faces after a round, which they can leave. 0 for never.', min: 0, max: 20 },
 ]
