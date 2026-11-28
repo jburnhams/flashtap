@@ -5,6 +5,7 @@
     ["Yes! You found the cow.", ["Yes!", "You found the cow."]],
     ["No, that's a bus. Try again.", ["No, that's a bus.", "Try again."]],
     ["Listen. /ʃ/ Which letters make that sound?", ["Listen.", "/ʃ/", "Which letters make that sound?"]],
+    ["Find the sound /ʃ/ /ʃ/ /ʃ/, as in ship, shop and fish. Tap the sound /ʃ/.", ["Find the sound", "/ʃ/", "/ʃ/", "/ʃ/", "as in ship, shop and fish.", "Tap the sound", "/ʃ/"]],
     ["Listen. /ʃ/. Which letters make that sound?", ["Listen.", "/ʃ/", "Which letters make that sound?"]],
     ["/iː/", ["/iː/"]],
     ["Yes! 0, 1, 8 and 10.", ["Yes!", "0", "1", "8", "10"]],

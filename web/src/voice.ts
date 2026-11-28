@@ -43,11 +43,17 @@ export function segments(text: string): string[] {
 
 /** The parts strata-react's `speak` plays: each line with its clip (through the app's base), a sound with no clip described. */
 export function partsOf(text: string, voice: VoiceOut | undefined): SpeechPart[] {
-  return segments(text).map(line => {
+  const lines = segments(text)
+  // A sound said again at once ("/b/ /b/ /b/") is played again from its clips, but when any line has no clip the
+  // browser says the whole sentence, and there it is described only once: a description three times over is a
+  // mouthful, not a repetition.
+  const browser = lines.some(line => !voice?.clips[line])
+  return lines.flatMap((line, i) => {
     const clip = voice?.clips[line]
+    if (browser && i > 0 && IS_SOUND.test(line) && lines[i - 1] === line) return []
     // a sound's description is a sentence of its own, so the browser pauses after it as it does after a sentence
     const words = IS_SOUND.test(line) ? `${voice?.sounds.find(s => s.line === line)?.describe ?? 'a sound'}.` : line
-    return { text: words, clip: clip ? withBase(clip) : null }
+    return [{ text: words, clip: clip ? withBase(clip) : null }]
   })
 }
 

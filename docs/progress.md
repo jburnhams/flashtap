@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-11-28: Sounds says its sound in words, and again on the speaker (0.23.0)
+
+- Asked for: the big speaker on "match the sound to letters" should replay the sound; use the sound in a word ("find the sound ooo as in smooth"). Then: a consonant alone is too quick from text to speech and recording them all is too much, so repeat it, use it in words, and play just the sound on demand; "a few examples for each".
+- The prompt says the sound three times, then three words it is heard in, then once more. The words are spoken, never shown, so their letters give nothing away; each is checked to be spelt with the GPC's letters. They were chosen as short, familiar words with the sound clearly in them, first position for consonants where one fits; like the rest of the pack they wait for a teacher's review (`status = "draft"`).
+- The speaker plays only the sound (`Round.hear`), once per tap, so a learner hears it as often as they like. Every heard round's big picture is now the button (strata-react `SayPicture`, #416); Listen and Hear and find say their prompt again.
+- Not done: slowing or lengthening the sound itself. A clip is made once by strata-models' `speak`; a longer held sound (a continuous /sss/, /mmm/) would need its own setting there.
+
 ## 2026-11-28: Same letter says the letter's name and sound (0.22.0)
 
 - Asked for: in "pick the matching letter" the voice should say the letter, "both name and sound", in the question and in the answer.

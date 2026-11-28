@@ -9,7 +9,9 @@
 //   emptying under them, then hides them, so the learner says how many they saw, not how many they
 //   counted; they come back (counted down and timed) after every wrong tap, and the round's `peeks`
 //   allow that many looks again on a button that goes once used (the owner, 2026-11-28). The engine's
-//   step sets both. Listen says a word the screen never prints.
+//   step sets both. Listen says a word the screen never prints. A round that is heard (Listen, Sounds, Hear and find)
+//   says its prompt again when its big speaker or picture is tapped (`SayPicture`; the owner, 2026-11-28), and a
+//   Sounds round just its sound (`hear`).
 // - an arrangement (give a number, put in order, match, sort): strata-react's `PlaceBoard`, two
 //   taps to move a picture (one tap in and out of a lone basket) or a drag, then its big Check. A check marks each
 //   place right or "Not yet"; moving a piece in or out of a place clears its mark. A place that holds one (an
@@ -61,7 +63,7 @@
 // or wrong. With the grown-up choosing the kind, the faces still come every few rounds for a learner who is recorded.
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Button, ButtonLink, isRefusal, ChoiceGrid, ChoiceGridSkeleton, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, Skeleton, useCountdown, useLoad, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
+import { Button, ButtonLink, isRefusal, ChoiceGrid, ChoiceGridSkeleton, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
 import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, MODES, newId, PLACE_MECHANICS, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type Option, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { LANG, useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -617,8 +619,17 @@ function Choose({ round, onNext, onAnswered, onRated }: { round: Round; onNext: 
  * changes, after a wrong tap, and `peeks` times on its Look again button, which goes once used.
  */
 function Show({ round, again = 0, peeks = 0, onLook }: { round: Round; again?: number; peeks?: number; onLook?: () => void }) {
-  const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{round.show}</div>
+  const voice = useVoice()
   const count = useContext(LookCount)
+  if (round.mechanic === 'audio_respond') {
+    // A round that is heard (a sound on its own, a word): a child taps the big speaker or picture to hear it again,
+    // not the small button by the title (the owner, 2026-11-28), so the picture is strata-react's SayPicture. A Sounds
+    // round says just its sound (`hear`), as often as it is tapped; the others say their prompt again.
+    const text = round.hear || round.say
+    const picture = <div className="type-picture picture-lead break-words text-center" aria-hidden>{round.show}</div>
+    return <SayPicture text={voice.words(text)} parts={voice.parts(text)} lang={LANG} verb="Hear" className="justify-self-center px-6">{picture}</SayPicture>
+  }
+  const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{round.show}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
 }

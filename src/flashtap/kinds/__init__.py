@@ -14,6 +14,7 @@ from flashtap.mechanics import Option, Piece, Place
 class Body:
     prompt: str
     say: str = ""  # empty: say the prompt
+    hear: str = ""  # said when the big picture is tapped; empty: `say` again
     show: str = ""
     exposure_ms: int | None = None
     peeks: int = 0  # brief exposure: looks again the learner may ask for once it hides

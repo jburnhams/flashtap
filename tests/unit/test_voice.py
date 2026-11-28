@@ -50,7 +50,9 @@ def test_lines_hold_every_sound_once_after_the_sentences():
     sounds = [x for x in said if voice.phoneme_of(x)]
     assert said[-len(sounds) :] == sounds
     assert len(sounds) == len(set(sounds)) == 45
-    assert {"Listen.", "Which letters make that sound?", "Try again.", "Counting or Listen?"} <= set(said)
+    assert {"Find the sound", "as in moon, zoo and food.", "Tap the sound", "Try again.", "Counting or Listen?"} <= set(
+        said
+    )
     assert "/ʃ/" in said
     assert "0" in said
     assert "10" in said
@@ -84,14 +86,27 @@ def test_the_app_lines_are_the_web_apps_own_wording():
     assert "You put" in web
 
 
-def test_a_sounds_round_says_the_sound_and_never_its_letters():
+def test_a_sounds_round_says_the_sound_again_and_in_words_and_never_its_letters():
     for seed in range(200):
         r = rounds.generate(Mode.SOUNDS, 6, seed)
         right = next(o for o in r.options if o.correct)
         token = next(x for x in voice.segments(r.say) if voice.phoneme_of(x))
         ph = voice.phoneme_of(token)
-        spoken = " ".join(x for x in voice.segments(r.say) if not voice.phoneme_of(x)) + " " + r.prompt + " " + r.show
-        assert right.word not in re.findall(r"[a-z]+", spoken.lower())  # the letters are never said or shown
+        words = next(g.words for g in voice.lexicon.words().gpcs if g.grapheme == right.word and g.phoneme == ph)
+        assert len(words) == 3
+        lines = voice.segments(r.say)
+        heard_in = f"as in {words[0]}, {words[1]} and {words[2]}."
+        assert lines == ["Find the sound", token, token, token, heard_in, "Tap the sound", token]
+        assert r.hear == token  # the speaker says the sound alone
+        # the letters are never said on their own or shown; the example word is heard ("ear" is its own example)
+        spoken = (
+            " ".join(x for x in lines if not voice.phoneme_of(x) and not x.startswith("as in"))
+            + " "
+            + r.prompt
+            + " "
+            + r.show
+        )
+        assert right.word not in re.findall(r"[a-z]+", spoken.lower())
         same = {g.grapheme for g in voice.lexicon.words().gpcs if g.phoneme == ph}
         assert right.word in same
         assert not any(o.word in same for o in r.options if not o.correct)

@@ -27,7 +27,7 @@ uv run flashtap content list --json              # the shape GET /api/content re
 | `maths-number.toml` | Number to 10 and the counting system: verbal count, counting, cardinality, subitising, numerals, comparison, part-whole, patterns; the Shapes round's skill; misconceptions |
 | `literacy-early.toml` | Phonological and phonemic awareness, letter forms, GPCs, decoding, exception words, spelling, comprehension, handwriting; misconceptions |
 | `language.toml` | The vocabulary skills the Matching and Colours rounds lean on |
-| `phonics-letters-and-sounds.toml` | The default sequence: Letters and Sounds Phases 2 and 3 (51 GPCs) |
+| `phonics-letters-and-sounds.toml` | The default sequence: Letters and Sounds Phases 2 and 3 (51 GPCs), each with three words it is heard in (`example`, `examples`; version 2, 0.23.0), which a Sounds round says: "Find the sound /b/ /b/ /b/, as in bus, bat and bed. Tap the sound /b/." |
 | `words.toml` | Every word a round uses (was `lexicon.py`'s tables), with its picture, plural, article and its sounds |
 | `curriculum-uk-eyfs.toml` | The EYFS Early Learning Goals for mathematics and literacy (framework effective 1 September 2026), each mapped or set aside |
 
