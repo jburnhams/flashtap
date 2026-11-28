@@ -1,5 +1,11 @@
 # Progress log
 
+## 2026-11-28: Longer runs when going well (0.27.0)
+
+- Asked for: variable-length rounds, up to 2× when a learner gets most right and quickly, self-adjusting from their median time per answer and average correctness. Flashtap's "round" is one question, so the run is what stretches: the rounds to the next offered break and the session to its end.
+- Both sides of the comparison are the learner's own (their usual from earlier sessions against this run), so a slow device or slow hands move both alike; this is why speed may be read here when fluency stays out of mastery. The two ratios are multiplied, and only when neither is worse: more right but slower, or quicker but missing, is not "most right and quickly".
+- The extension is decided once a run reaches its set length and again before every round after, rather than fixed at the start, so a run that starts to go wrong stops at the next round instead of carrying on to a length chosen earlier. Version 0.27.0, as 0.26.0 is taken by the open unsolved-pile PR.
+
 ## 2026-11-28: Placing rounds never start in the answer's order (0.26.0)
 
 - Asked for: with N pieces and N places ("put X on its twin", "put in order"), the pile must not already read as the answer; roll again when a shuffle lands there.

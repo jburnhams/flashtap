@@ -10,10 +10,12 @@
 Sessions the adaptive engine plans ("Chosen for them" on Play; snapshotted into each session when it starts, so a
 change applies from the next session and a replay uses what the session ran with):
 
-  session_rounds   rounds in a session at most, 1 to 100 (default: 20).
+  session_rounds   rounds in a session, 1 to 100 (default: 20).
   session_minutes  minutes in a session at most, 1 to 120 (default: 15).
   break_every      rounds between offered breaks, 0 for none (default: 10). A break after three misses running is
                    offered whatever this says: frustration is constrained, never traded (spec §12).
+                   session_rounds and break_every are set lengths: a run going better than the learner's usual
+                   plays on, up to twice as long (engine/pace.py).
   choice_every     every this many rounds the learner picks between two activities, 0 for never (default: 5).
   rate_every       every this many rounds the learner is asked how it was (three faces, optional), 0 for never
                    (default: 4). Also used when the grown-up picks the kind of round.
