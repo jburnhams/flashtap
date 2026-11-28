@@ -13,6 +13,7 @@ Asked for: variable-length rounds: if the player gets most right and quickly, ex
 - `src/flashtap/engine/replay.py`: `past_of` gives each decision the answers' times and the usual from the log as it stood, so sessions and replays see the same.
 - `web/openapi.json`, `web/src/api.generated.ts`: regenerated (`longer_run`, `utility@11`).
 - Tests: `tests/unit/test_pace.py` (**new**: the usual, its windows and what it leaves out; stretching both ways; the policy's breaks and end, the frustration break and minutes untouched, `utility@10` unchanged; a session on a real database that runs twice as long and replays exactly). `tests/unit/test_engine.py`, `tests/unit/test_server.py`: the new policy id.
+- Baselines: the Settings › Sessions shots (`screens-settings--sessions--*`, `settings--sessions--{wide,phone}--*`, light and dark) show the two longer hints; nothing else moved.
 - `pyproject.toml`, `uv.lock`: 0.27.0. `src/flashtap/settings.py`, `web/src/screens/SettingsScreen.tsx`: the session settings say they are set lengths that a run going well can stretch. `docs/implementation-plan.md`, `docs/progress.md`, `tests/unit/README.md`.
 
 **The board stays still in every round (0.25.0, branch `claude/project-thread-2pu7aw`)**
