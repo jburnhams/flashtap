@@ -4,6 +4,11 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-28
 
+**Take strata-python 0.2.28's bounded Postgres pool (branch `claude/project-thread-vxhse0`)**
+strata-python 0.2.28 (PR #97) bounds every Postgres pool (2 idle, 30 at most, a 10 s wait) and has the shared server end a session left idle in a transaction for 2 min, after the reels People tab ran the server out of connections. Jonathan asked for every app on the shared database to take the same pool and the same database-free file links. Audited for a transaction held across slow work or a file route that looks each file up: none here, as every route reads and writes in one short request and nothing calls a service while a session is open.
+
+- `pyproject.toml`, `uv.lock`: `strata-python[db]>=0.2.28,<0.3` (locked at 0.2.29).
+
 **Placing rounds never start in the answer's order (0.26.0, branch `claude/project-thread-2x82zc`)**
 
 Asked for: for "put X on its twin" or "put in the right order", anything with N pieces and N places, the pile must not already be in the order of the answer; a random shuffle can land there, so roll again when it does. Measured before the change over every step of every placing kind: a two-pair round (Animal, Colour, Shape, Letter and Number twins, Capitals, First sounds) started solved half the time, and about a quarter of all twins rounds did. Fixed on the server, where the pile's order is made, so it holds for every kind at once and stays a function of the seed.
