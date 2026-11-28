@@ -4,7 +4,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-28
 
-**Placing rounds never start in the answer's order (0.25.0, branch `claude/project-thread-2x82zc`)**
+**Placing rounds never start in the answer's order (0.26.0, branch `claude/project-thread-2x82zc`)**
 
 Asked for: for "put X on its twin" or "put in the right order", anything with N pieces and N places, the pile must not already be in the order of the answer; a random shuffle can land there, so roll again when it does. Measured before the change over every step of every placing kind: a two-pair round (Animal, Colour, Shape, Letter and Number twins, Capitals, First sounds) started solved half the time, and about a quarter of all twins rounds did. Fixed on the server, where the pile's order is made, so it holds for every kind at once and stays a function of the seed.
 
@@ -12,6 +12,16 @@ Asked for: for "put X on its twin" or "put in the right order", anything with N 
 - `src/flashtap/rounds.py`: `generate` passes every round's pieces through `unsolved` with the round's own generator. Only seeds that gave the answer away change, but those do, so Order, Capitals, Sort by sound, First sounds, Colour, Shape, Letter and Number twins are template version 2 and Animal twins version 3; rounds made at the earlier versions are no longer rebuilt. Give a number, Number card and the three boxes never change (one place).
 - `web/src/mocks/fixtures.ts`: those rounds at their new versions; the Sort by sound and Shape twins fixtures, which were themselves laid out solved, in the order the server now gives. Baselines: `screens-play--sort-by-sound` (the pile's order).
 - Tests: `tests/unit/test_rounds.py` (what looks solved, for pairs, order, groups, stray pieces and one place; `unsolved` leaves a fine pile and its generator alone; every step of every placing kind over 300 seeds; the check refuses a solved pile).
+- `pyproject.toml`, `uv.lock`: 0.26.0. `docs/progress.md`.
+
+**The board stays still in every round (0.25.0, branch `claude/project-thread-2pu7aw`)**
+
+Asked for: for all rounds and kinds, the board should stay constant and only the pieces move. Measured tap by tap over every kind (rectangles of every tile, gap, pile and place, iPad and phone viewports, the real server): the pile and places were already still. What moved was "That’s right." and Next appearing above the board when a round ended (about 86 px down, every kind), the "Picked up" word making a held piece 9 px taller, and the Check going at the end of a placing round; the last two are fixed in strata-react #419 (2.1.6). Re-measured with this: only the pieces move.
+
+- `web/src/screens/PlayScreen.tsx`: `RoundHeader` always passes its finding, `hidden` while the round is played (strata-react's `PageHeader` holds its room, invisible and inert), so the board no longer drops when a round ends; Next is keyed by the outcome so it mounts, and takes focus, only then.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.6`.
+- `web/tests/integration/PlayScreen.test.tsx`: the finding's room is held while playing and shown once right; the Quick look test asks for no Next instead of no "That’s right." text (the text is there, hidden).
+- Baselines: every play screen and route caught while a round is being played (`screens-play--*` stories, `play--ready`, `play--wrong`, `break--ready`, `counting--default`, `give--default`, `order--checked`, wide and phone, light and dark) now show the empty room under the title where "That’s right." and Next will go, so the tiles sit lower by that much; the states after a round ends are unchanged.
 - `pyproject.toml`, `uv.lock`: 0.25.0. `docs/progress.md`.
 
 **Placing rounds: a tap lands at once (0.24.0, branch `claude/project-thread-2pu7aw`)**

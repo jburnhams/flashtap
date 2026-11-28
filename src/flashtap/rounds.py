@@ -459,7 +459,7 @@ def generate(
         step = t.levels[level]
         top = step.top
     b = t.build(rng, choices, top)
-    # Every arrangement is laid out so the pile never reads as its own answer (0.25.0, `mechanics.looks_solved`): done
+    # Every arrangement is laid out so the pile never reads as its own answer (0.26.0, `mechanics.looks_solved`): done
     # here once for every place kind, from the round's own generator, so the round stays a function of its seed.
     pieces = unsolved(rng, b.pieces, b.places)
     exposure_ms, peeks = b.exposure_ms, b.peeks
