@@ -4,6 +4,16 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-28
 
+**The board stays still in every round (0.25.0, branch `claude/project-thread-2pu7aw`)**
+
+Asked for: for all rounds and kinds, the board should stay constant and only the pieces move. Measured tap by tap over every kind (rectangles of every tile, gap, pile and place, iPad and phone viewports, the real server): the pile and places were already still. What moved was "That’s right." and Next appearing above the board when a round ended (about 86 px down, every kind), the "Picked up" word making a held piece 9 px taller, and the Check going at the end of a placing round; the last two are fixed in strata-react #419 (2.1.6). Re-measured with this: only the pieces move.
+
+- `web/src/screens/PlayScreen.tsx`: `RoundHeader` always passes its finding, `hidden` while the round is played (strata-react's `PageHeader` holds its room, invisible and inert), so the board no longer drops when a round ends; Next is keyed by the outcome so it mounts, and takes focus, only then.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.6`.
+- `web/tests/integration/PlayScreen.test.tsx`: the finding's room is held while playing and shown once right; the Quick look test asks for no Next instead of no "That’s right." text (the text is there, hidden).
+- Baselines: every play screen and route caught while a round is being played (`screens-play--*` stories, `play--ready`, `play--wrong`, `break--ready`, `counting--default`, `give--default`, `order--checked`, wide and phone, light and dark) now show the empty room under the title where "That’s right." and Next will go, so the tiles sit lower by that much; the states after a round ends are unchanged.
+- `pyproject.toml`, `uv.lock`: 0.25.0. `docs/progress.md`.
+
 **Placing rounds: a tap lands at once (0.24.0, branch `claude/project-thread-2pu7aw`)**
 
 Asked for: "click to put in basket" waited a good couple of seconds, so learners doubted they had tapped; it must be instantly responsive. Measured in Chromium against the real server (iPad viewport): the tap changed state at once, but the place board then took 1-4 s to lay out after every tap, and up to a second on every beckon pulse, growing as the basket filled; not the animations, audio or network. The cause was in strata-react's `PlaceBoard` (each piece is a size container and square, in grids that stretched it; every stretch re-ran its container query, once more per grid around the board, and the play screen has five), fixed there in #418 (2.1.5). After it a tap lands in 20-40 ms with the CPU slowed 4×. The one-tap rounds (`ChoiceGrid`) were never affected: under 5 ms a layout.

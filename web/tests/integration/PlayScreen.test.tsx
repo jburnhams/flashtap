@@ -29,10 +29,12 @@ describe('Play', () => {
     expect(duck).toHaveAttribute('aria-disabled', 'true')
     expect(within(duck).getByText('Not this one')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+    // The finding's room is held while the round is played (hidden), so the tiles do not drop when it shows.
+    expect(screen.getByText('That’s right.').closest('[data-hidden]')).not.toBeNull()
 
     await user.click(screen.getByRole('row', { name: tile('cow') }))
     expect(within(screen.getByRole('row', { name: tile('cow') })).getByText('Right')).toBeInTheDocument()
-    expect(screen.getByText('That’s right.')).toBeInTheDocument()
+    expect(screen.getByText('That’s right.').closest('[data-hidden]')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Find the cow.' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
@@ -171,7 +173,7 @@ describe('Play, the new kinds of round', () => {
     const { user } = openApp('/?mode=quick_look')
     await waitFor(() => expect(glimpse()).toBe('counting'))
     await user.click(screen.getByRole('row', { name: tile('3') })) // before the pictures have shown: no answer taken
-    expect(screen.queryByText('That’s right.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
     await gone()
     await user.click(screen.getByRole('row', { name: tile('8') }))
     expect(glimpse()).toBe('counting') // the wrong tap brings them back, counted down

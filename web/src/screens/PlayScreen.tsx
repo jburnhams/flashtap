@@ -554,7 +554,10 @@ function RoundHeader({ round, over, onNext, onward = true }: { round: Round; ove
         title={round.prompt}
         actions={<Say text={round.say} verb="Say again" />}
         // The count is drawn, not spoken or named: the button stays "Next" to a screen reader and to a test.
-        finding={over ? { text: over === 'right' ? 'That’s right.' : 'The answer is shown below.', action: <Button variant="default" onClick={onNext} autoFocus>Next{left !== null && <span aria-hidden className="tabular-nums" data-countdown>{` ${left}`}</span>}</Button> } : undefined}
+        // The finding's room is held from the first tap (hidden, inert), so the board does not drop when "That’s right."
+        // and Next appear (the owner, 2026-11-28: "the board should stay constant, just pieces move"). Next is keyed
+        // by the outcome, so it mounts, and takes focus, only once the round is over.
+        finding={{ text: over === 'missed' ? 'The answer is shown below.' : 'That’s right.', hidden: over === null, action: <Button key={over ?? 'playing'} variant="default" onClick={onNext} autoFocus={over !== null}>Next{left !== null && <span aria-hidden className="tabular-nums" data-countdown>{` ${left}`}</span>}</Button> }}
       />
       <p id="prompt" className="sr-only">{round.prompt}</p>
     </>
