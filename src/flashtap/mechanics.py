@@ -25,6 +25,8 @@ six is a reversal, not a miscount).
 """
 
 from enum import StrEnum
+from itertools import pairwise
+from random import Random
 
 from pydantic import BaseModel, Field
 from strata_python.contracts import ApiModel
@@ -230,6 +232,33 @@ def _check_place(r: Round, where: str) -> None:
         raise InvalidRound(f"{where}: pieces that look the same belong in different places")
     if not r.done_feedback:
         raise InvalidRound(f"{where}: no words for a right arrangement")
+    if looks_solved(r.pieces, r.places):
+        raise InvalidRound(f"{where}: the pile is already in the places' order")
+
+
+def looks_solved(pieces: list[Piece], places: list[Place]) -> bool:
+    """Whether the pile, as laid out, already reads in the order of the places it goes to: 1 2 3 above first second
+    third, a b c above A B C, or every b picture before every d one above b then d. The owner (2026-11-28): with N
+    pieces to N places "make sure the answers aren't in the same order as the input"; a pile that is the answer read
+    across asks the learner only to copy it down. Each piece is read as the index of its place (a piece no place takes,
+    after them all) and the pile looks solved when those never go down. One place (a basket, a box) has no order to
+    give away, nor do pieces that all go to one place, so neither ever looks solved."""
+    at = {k: i for i, s in enumerate(places) for k in s.takes}
+    homes = [at.get(p.id, len(places)) for p in pieces]
+    if len(places) < MIN_OPTIONS or len(set(homes)) < MIN_OPTIONS:
+        return False
+    return all(a <= b for a, b in pairwise(homes))
+
+
+def unsolved(rng: Random, pieces: list[Piece], places: list[Place]) -> list[Piece]:
+    """`pieces` as they are when they do not look solved (`looks_solved`), else shuffled with `rng` until they do not.
+    A pile that already looked unsolved is returned untouched and `rng` is not drawn from, so a seed whose round was
+    fine gives the same round; only the seeds that gave the answer away change. It ends: with two places in play some
+    order of the pile goes down, and each shuffle finds one with a chance of at least one in N!."""
+    pile = list(pieces)
+    while looks_solved(pile, places):
+        rng.shuffle(pile)
+    return pile
 
 
 def arranged_right(r: Round, placement: dict[str, str]) -> bool:

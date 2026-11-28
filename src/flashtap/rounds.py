@@ -47,6 +47,7 @@ from flashtap.mechanics import (
     Round,
     SkillRole,
     check,
+    unsolved,
 )
 
 __all__ = [
@@ -219,17 +220,17 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(3, "up to 3", 3), Level(5, "up to 5", 5), Level(6, "up to 8", 8), Level(8, "up to 10", 10)),
         ),
         Template(
-            Mode.ORDER, 1, Mechanic.SEQUENCE, "Order", "Put numbers in order, smallest first",
+            Mode.ORDER, 2, Mechanic.SEQUENCE, "Order", "Put numbers in order, smallest first",
             (("maths.comparison.order", P), ("maths.numerals.recognise", C)), place.order,
             (Level(3, "3 numbers to 5", 5), Level(4, "4 numbers to 10", 10), Level(5, "5 numbers to 10", 10), Level(5, "5 numbers to 20", 20)),
         ),
         Template(
-            Mode.CAPITALS, 1, Mechanic.MATCH_PAIRS, "Capitals", "Put each small letter on its capital",
+            Mode.CAPITALS, 2, Mechanic.MATCH_PAIRS, "Capitals", "Put each small letter on its capital",
             (("literacy.letters.case_match", P), ("literacy.letters.identify", S)), _plain(place.capitals),
             tuple(Level(n, f"{n} pairs") for n in (2, 3, 4, 5)),
         ),
         Template(
-            Mode.SORT_SOUNDS, 1, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
+            Mode.SORT_SOUNDS, 2, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
             (("literacy.phonemic.initial_sound", P), ("literacy.gpc.sound_from_grapheme", S), ("language.vocabulary.receptive", C)),
             _plain(place.sort_sounds), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)),
         ),
@@ -296,33 +297,33 @@ TEMPLATES: dict[Mode, Template] = {
             _picks(2, 3, 4), held_out=True,
         ),
         Template(
-            Mode.FIRST_SOUNDS, 1, Mechanic.MATCH_PAIRS, "First sounds", "Put each picture on the letters of its first sound",
+            Mode.FIRST_SOUNDS, 2, Mechanic.MATCH_PAIRS, "First sounds", "Put each picture on the letters of its first sound",
             (("literacy.gpc.grapheme_from_sound", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _plain(place.first_sounds), tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)), held_out=True,
         ),
         # The first steps' transfer kinds (0.14.0): the same matching by look, as pairs to put together.
         Template(
-            Mode.PICTURE_TWINS, 2, Mechanic.MATCH_PAIRS, "Animal twins", "Put each animal on the same animal",
+            Mode.PICTURE_TWINS, 3, Mechanic.MATCH_PAIRS, "Animal twins", "Put each animal on the same animal",
             (("language.matching.picture", P),), _plain(starter.picture_twins),
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
         Template(
-            Mode.COLOUR_TWINS, 1, Mechanic.MATCH_PAIRS, "Colour twins", "Put each shape on the square of its colour",
+            Mode.COLOUR_TWINS, 2, Mechanic.MATCH_PAIRS, "Colour twins", "Put each shape on the square of its colour",
             (("language.matching.colour", P),), _plain(starter.colour_twins),
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
         Template(
-            Mode.SHAPE_TWINS, 1, Mechanic.MATCH_PAIRS, "Shape twins", "Put each shape on the same shape in another colour",
+            Mode.SHAPE_TWINS, 2, Mechanic.MATCH_PAIRS, "Shape twins", "Put each shape on the same shape in another colour",
             (("maths.geometry.same_shape", P),), _plain(starter.shape_twins),
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
         Template(
-            Mode.LETTER_TWINS, 1, Mechanic.MATCH_PAIRS, "Letter twins", "Put each letter on the same letter",
+            Mode.LETTER_TWINS, 2, Mechanic.MATCH_PAIRS, "Letter twins", "Put each letter on the same letter",
             (("literacy.letters.same", P),), _plain(starter.letter_twins),
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
         Template(
-            Mode.NUMBER_TWINS, 1, Mechanic.MATCH_PAIRS, "Number twins", "Put each number on the same number",
+            Mode.NUMBER_TWINS, 2, Mechanic.MATCH_PAIRS, "Number twins", "Put each number on the same number",
             (("maths.numerals.same", P),), starter.number_twins,
             (Level(2, "2 pairs, numbers to 3", 3), Level(3, "3 pairs, numbers to 5", 5)), held_out=True,
         ),
@@ -458,6 +459,9 @@ def generate(
         step = t.levels[level]
         top = step.top
     b = t.build(rng, choices, top)
+    # Every arrangement is laid out so the pile never reads as its own answer (0.25.0, `mechanics.looks_solved`): done
+    # here once for every place kind, from the round's own generator, so the round stays a function of its seed.
+    pieces = unsolved(rng, b.pieces, b.places)
     exposure_ms, peeks = b.exposure_ms, b.peeks
     if step is not None and step.exposure_ms is not None:  # a quick look's step sets its time and looks again
         exposure_ms, peeks = step.exposure_ms, step.peeks
@@ -479,7 +483,7 @@ def generate(
             peeks=peeks,
             options=b.options,
             answer=b.answer,
-            pieces=b.pieces,
+            pieces=pieces,
             places=b.places,
             done_feedback=b.done_feedback,
         )

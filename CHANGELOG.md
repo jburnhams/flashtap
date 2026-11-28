@@ -4,6 +4,16 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-28
 
+**Placing rounds never start in the answer's order (0.25.0, branch `claude/project-thread-2x82zc`)**
+
+Asked for: for "put X on its twin" or "put in the right order", anything with N pieces and N places, the pile must not already be in the order of the answer; a random shuffle can land there, so roll again when it does. Measured before the change over every step of every placing kind: a two-pair round (Animal, Colour, Shape, Letter and Number twins, Capitals, First sounds) started solved half the time, and about a quarter of all twins rounds did. Fixed on the server, where the pile's order is made, so it holds for every kind at once and stays a function of the seed.
+
+- `src/flashtap/mechanics.py`: `looks_solved(pieces, places)`, whether the pile read across already goes to the places in their order (each piece read as its place's index, a piece no place takes after them all; a single place, a basket or a box, has no order to give away). `unsolved(rng, pieces, places)` reshuffles until it does not, and draws nothing from `rng` for a pile that was fine. `check` refuses a round that looks solved, so the 1,000-seed suite guards it.
+- `src/flashtap/rounds.py`: `generate` passes every round's pieces through `unsolved` with the round's own generator. Only seeds that gave the answer away change, but those do, so Order, Capitals, Sort by sound, First sounds, Colour, Shape, Letter and Number twins are template version 2 and Animal twins version 3; rounds made at the earlier versions are no longer rebuilt. Give a number, Number card and the three boxes never change (one place).
+- `web/src/mocks/fixtures.ts`: those rounds at their new versions; the Sort by sound and Shape twins fixtures, which were themselves laid out solved, in the order the server now gives. Baselines: `screens-play--sort-by-sound` (the pile's order).
+- Tests: `tests/unit/test_rounds.py` (what looks solved, for pairs, order, groups, stray pieces and one place; `unsolved` leaves a fine pile and its generator alone; every step of every placing kind over 300 seeds; the check refuses a solved pile).
+- `pyproject.toml`, `uv.lock`: 0.25.0. `docs/progress.md`.
+
 **Placing rounds: a tap lands at once (0.24.0, branch `claude/project-thread-2pu7aw`)**
 
 Asked for: "click to put in basket" waited a good couple of seconds, so learners doubted they had tapped; it must be instantly responsive. Measured in Chromium against the real server (iPad viewport): the tap changed state at once, but the place board then took 1-4 s to lay out after every tap, and up to a second on every beckon pulse, growing as the basket filled; not the animations, audio or network. The cause was in strata-react's `PlaceBoard` (each piece is a size container and square, in grids that stretched it; every stretch re-ran its container query, once more per grid around the board, and the play screen has five), fixed there in #418 (2.1.5). After it a tap lands in 20-40 ms with the CPU slowed 4×. The one-tap rounds (`ChoiceGrid`) were never affected: under 5 ms a layout.

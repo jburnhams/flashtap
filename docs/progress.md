@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-11-28: Placing rounds never start in the answer's order (0.25.0)
+
+- Asked for: with N pieces and N places ("put X on its twin", "put in order"), the pile must not already read as the answer; roll again when a shuffle lands there.
+- Measured over every step of every placing kind before the change: two pairs started solved half the time (one order in two), which is most of the twins kinds' first step; Order's three numbers one time in six; sort rounds when every picture of one group came first.
+- Done once in `rounds.generate`, not in each kind, with the round's own generator: a pile that was fine is left alone and nothing is drawn, so only the seeds that gave the answer away change. Those changed, so nine templates' versions went up (CHANGELOG). Not in strata-react: the order is part of the round the server makes and replays, and the board draws the pile as it is sent.
+- "Not the same order" is the rule, not "no piece under its own place" (a derangement): with three pieces a derangement leaves two orders of six, and a learner could learn that the first piece never goes first.
+
 ## 2026-11-28: Placing rounds: a tap lands at once (0.24.0)
 
 - The "couple of seconds" after a tap into the basket was layout, not animation, audio or the network: the tap's state changed at once, then Chromium took 1-4 s laying out the place board (measured with Playwright against `flashtap serve`, long tasks and a trace: `Layout` of about 140 objects took 550-850 ms). A piece is a size container (`@container`, for its picture's `cqi` cap) and `aspect-square`, in grids that stretched it; each stretch laid it out again and re-ran its container query, once more for every grid around it. Fixed in strata-react #418 (2.1.5, with a Chromium test there); a tap now lands in 20-40 ms at 4× CPU slowdown. One-tap rounds (ChoiceGrid) lay out in under 5 ms.
