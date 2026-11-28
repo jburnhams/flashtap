@@ -4,6 +4,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-28
 
+**Take strata-python 0.2.28's bounded Postgres pool (branch `claude/project-thread-vxhse0`)**
+strata-python 0.2.28 (PR #97) bounds every Postgres pool (2 idle, 30 at most, a 10 s wait) and has the shared server end a session left idle in a transaction for 2 min, after the reels People tab ran the server out of connections. The owner asked for every app on the shared database to take the same pool and the same database-free file links. Audited for a transaction held across slow work or a file route that looks each file up: none here, as every route reads and writes in one short request and nothing calls a service while a session is open.
+
+- `pyproject.toml`, `uv.lock`: `strata-python[db]>=0.2.28,<0.3` (locked at 0.2.29).
 **Longer runs when going well (0.27.0, branch `claude/project-thread-l80air`)**
 
 Asked for: variable-length rounds: if the player gets most right and quickly, extend the round (up to 2×), else keep its length; self-adjusting, from the median time per answer and the average correctness per round. A round in the code is one question, so what stretches is the run of them: to the next regular break and to the session's end. Policy `utility@11`.
