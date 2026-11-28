@@ -166,6 +166,23 @@ class GPC(Strict):
     grapheme: str = Field(pattern=r"^[a-z]+$")
     phoneme: str = Field(min_length=1)
     example: str = ""  # a word that shows it: "sun"
+    # More words it is heard in (0.23.0): a Sounds round says the sound in three words, since a sound on its own is
+    # hard to catch and a word is where it makes sense (the owner, 2026-11-28).
+    examples: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def _heard_in_its_words(self) -> "GPC":
+        for w in (self.example, *self.examples):
+            if w and self.grapheme not in w:
+                raise ValueError(f"gpc {self.key}: {w!r} is not spelt with {self.grapheme!r}")
+        if self.examples and not self.example:
+            raise ValueError(f"gpc {self.key}: examples without an example")
+        return self
+
+    @property
+    def words(self) -> tuple[str, ...]:
+        """Every word it is heard in, the first example first."""
+        return tuple(dict.fromkeys(w for w in (self.example, *self.examples) if w))
 
     @property
     def key(self) -> str:

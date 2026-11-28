@@ -196,7 +196,7 @@ def test_voice_lines_status_and_a_build_with_no_service(capsys, monkeypatch):
     assert cli.main(["voice", "lines"]) == 0
     out = capsys.readouterr().out
     assert "recorded   /ʃ/" in out
-    assert "missing    Listen." in out
+    assert "missing    Find the sound" in out
     assert cli.main(["voice", "lines", "--missing"]) == 0
     assert "/ʃ/" not in capsys.readouterr().out
     assert cli.main(["voice", "status"]) == 0

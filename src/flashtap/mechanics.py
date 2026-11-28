@@ -142,6 +142,9 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     skills: list[SkillRole]
     prompt: str  # shown as the heading: "Find the cow", "Listen, then tap the letter"
     say: str  # said aloud; differs from prompt where printing it would give the answer to a reader
+    # Said when the big picture of a heard round is tapped (0.23.0): a Sounds round's sound on its own, to hear again as
+    # often as wanted; empty says `say` again.
+    hear: str = ""
     show: str = ""  # the big picture or word above the answer: "🐄", "RED", "1 2 _ 4", "🍎 🍎 🍎"; empty for none
     exposure_ms: int | None = None  # brief exposure: `show` is hidden after this long
     # Brief exposure (0.21.0): looks again the learner may ask for once `show` has gone, each counted down and timed

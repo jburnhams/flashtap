@@ -1496,6 +1496,11 @@ export interface components {
             done_feedback: string;
             /** Exposure Ms */
             exposure_ms: number | null;
+            /**
+             * Hear
+             * @default
+             */
+            hear: string;
             /** Level */
             level: number | null;
             mechanic: components["schemas"]["Mechanic"];

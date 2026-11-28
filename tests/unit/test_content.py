@@ -350,3 +350,15 @@ def test_the_summary_flattens_the_registry():
 def test_the_lexicon_comes_from_the_words_pack():
     words = content.load().words
     assert {t.id for t in lexicon.words().everything} == {w.id for w in words.values() if w.picture}
+
+
+def test_every_sound_is_heard_in_three_words_spelt_with_its_letters():
+    from flashtap.content.model import GPC
+
+    for g in lexicon.words().gpcs:
+        assert len(g.words) == 3, g.key
+    assert GPC(grapheme="oo", phoneme="uː", example="moon", examples=("zoo", "food")).words == ("moon", "zoo", "food")
+    with pytest.raises(ValueError, match="'bat' is not spelt with 'sh'"):
+        GPC(grapheme="sh", phoneme="ʃ", example="ship", examples=("bat",))
+    with pytest.raises(ValueError, match="examples without an example"):
+        GPC(grapheme="sh", phoneme="ʃ", examples=("ship",))

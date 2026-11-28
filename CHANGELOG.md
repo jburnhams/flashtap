@@ -4,6 +4,20 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-28
 
+**Sounds: the sound three times, in three words, and again on the big speaker (0.23.0, branch `claude/project-thread-i4drfo`)**
+
+Asked for: on "match the sound to letters", tapping the big speaker should replay the sound, and the prompt should use the sound in a word ("find the sound ooo as in smooth, click the sound oooo"). Then: a consonant on its own is very quick and hard to catch from text to speech, and recording them all is too much, so repeat it, use it in words, and play just the sound on demand; a sound means more inside a word, so give a few examples for each. The tappable picture is strata-react's new `SayPicture` (strata-react #416, released as 2.1.4).
+
+- `src/flashtap/kinds/choose.py`: `sounds` says "Find the sound /b/ /b/ /b/, as in bus, bat and bed. Tap the sound /b/." and sets `hear` to the sound alone. Sounds is template version 2.
+- `src/flashtap/content/model.py`: `GPC.examples`, more words a sound is heard in, and `GPC.words` (the example first); every word must be spelt with the GPC's letters. `src/flashtap/packs/phonics-letters-and-sounds.toml`: two more words for each of the 51 GPCs (three in all), version 2. Every round carries this pack's version, so rounds made before are no longer rebuilt (docs/content.md).
+- `src/flashtap/mechanics.py`: `Round.hear`, what the big picture of a heard round says when tapped (empty: `say` again). `src/flashtap/kinds/__init__.py`, `src/flashtap/rounds.py`: carried through. `web/openapi.json`, `web/src/api.generated.ts`: regenerated.
+- `web/src/screens/PlayScreen.tsx`: the big picture of every heard round (Listen, Sounds, Hear and find) is a `SayPicture` named "Hear: …": Sounds says just its sound on each tap, the others their prompt again.
+- `web/src/voice.ts`: `partsOf` plays a sound said again at once from its clip each time, but when the browser has to say the sentence (a line has no clip) it describes the sound once, not three times.
+- `web/src/mocks/fixtures.ts`: every round has `hear`; the phonics pack at version 2; the Sounds round at version 2 with its new words. `web/tests/fixtures/voice-segments.json`: the new sentence.
+- Tests: `tests/unit/test_voice.py` (the sound three times, its three words, once more, and `hear`; the letters still never said), `tests/unit/test_content.py` (three words per sound, each spelt with its letters), `web/tests/unit/voice.test.ts` (a repeated sound), `web/tests/integration/PlayScreen.test.tsx` (every clip in order, the speaker plays the sound alone on each tap, the browser's sentence).
+- `web/package.json`, `web/package-lock.json`: strata-react ^2.1.4 (`SayPicture`).
+- `pyproject.toml`, `uv.lock`: 0.23.0. `docs/content.md`, `docs/progress.md`.
+
 **Same letter says the letter's name and sound in the question and the answer (0.22.0, branch `claude/project-thread-v5edv6`)**
 
 Asked for: for "pick the matching letter" it should say the letter, both name and sound, in the question and in the answer or confirmation. The letter is written as itself, since Kokoro's spelling-to-sound step (espeak-ng) reads a lone letter as its name, "a" included (docs/progress.md).

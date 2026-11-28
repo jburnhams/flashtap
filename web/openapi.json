@@ -2611,6 +2611,11 @@
       ],
       "title": "Exposure Ms"
      },
+     "hear": {
+      "default": "",
+      "title": "Hear",
+      "type": "string"
+     },
      "level": {
       "anyOf": [
        {
@@ -2709,6 +2714,7 @@
      "skills",
      "prompt",
      "say",
+     "hear",
      "show",
      "exposure_ms",
      "peeks",

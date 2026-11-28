@@ -287,9 +287,18 @@ def sounds(rng: random.Random, choices: int) -> Body:
     letters = answer.grapheme
     shown = [(letters, ""), *wrong]
     rng.shuffle(shown)
+    sound = sound_token(answer.phoneme)
+    *some, last = answer.words or ("",)
+    heard_in = f", as in {', '.join(some)} and {last}" if some else f", as in {last}" if last else ""
     return Body(
         prompt="Listen, then tap the letters that make the sound.",
-        say=f"Listen. {sound_token(answer.phoneme)} Which letters make that sound?",
+        # The sound three times, then in the words it is heard in, then once more (the owner, 2026-11-28: "find the
+        # sound ooo as in smooth, click the sound oooo"; "repetition, using in a word ... and allowing play on demand
+        # (just the sound)"): a sound on its own is quick and hard to catch, and a word is where it makes sense. The
+        # words are only heard, never shown, so their letters do not give the answer away. The big speaker says the
+        # sound alone again on every tap (`hear`).
+        say=f"Find the sound {sound} {sound} {sound}{heard_in}. Tap the sound {sound}.",
+        hear=sound,
         show="\U0001f50a",  # speaker: the sound is heard, never printed
         options=[
             Option(

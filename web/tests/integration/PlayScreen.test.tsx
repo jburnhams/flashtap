@@ -866,16 +866,27 @@ describe('Play, a sound on its own', () => {
     Object.assign(mock.voice.clips, lines)
   }
 
-  it('plays every line from its clip when all are recorded, and never prints the letters', async () => {
+  it('plays every line from its clip when all are recorded, the sound again on the speaker, and never prints the letters', async () => {
     speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
-    recorded({ 'Listen.': 'api/v1/voice/clips/listen.wav', 'Which letters make that sound?': 'api/v1/voice/clips/which.wav' })
+    const find = 'api/v1/voice/clips/find.wav'
+    const words = 'api/v1/voice/clips/words.wav'
+    const tap = 'api/v1/voice/clips/tap.wav'
+    recorded({ 'Find the sound': find, 'as in ship, shop and fish.': words, 'Tap the sound': tap })
+    const sh = mock.voice.clips['/ʃ/']
     const { user } = openApp('/?mode=sounds')
     expect(await screen.findByRole('heading', { level: 1, name: 'Listen, then tap the letters that make the sound.' })).toBeInTheDocument()
     expect(screen.queryByText('/ʃ/')).not.toBeInTheDocument()
-    await waitFor(() => expect(speech.clips()).toEqual(['api/v1/voice/clips/listen.wav']))
+    await waitFor(() => expect(speech.clips()).toEqual([find]))
+    for (let i = 0; i < 6; i++) speech.finish()
+    expect(speech.clips()).toEqual([find, sh, sh, sh, words, tap, sh])
     speech.finish()
+    // the big speaker says the sound alone, on every tap
+    const speaker = screen.getByRole('button', { name: /^Hear: / })
+    await user.click(speaker)
+    expect(speech.clips().slice(7)).toEqual([sh])
     speech.finish()
-    expect(speech.clips()).toEqual(['api/v1/voice/clips/listen.wav', mock.voice.clips['/ʃ/'], 'api/v1/voice/clips/which.wav'])
+    await user.click(speaker)
+    expect(speech.clips().slice(7)).toEqual([sh, sh])
     await user.click(screen.getByRole('row', { name: tile('sh') }))
     expect(speech.said.at(-1)).toMatchObject({ text: 'Yes! sh makes that sound.', clip: null })
   })
@@ -883,9 +894,11 @@ describe('Play, a sound on its own', () => {
   it('has the browser say it all, the sound described, when a line has no clip', async () => {
     speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
     openApp('/?mode=sounds')
-    await waitFor(() => expect(speech.texts()).toEqual(['Listen. the first sound in ship. Which letters make that sound?']))
+    const said = 'Find the sound the first sound in ship. as in ship, shop and fish. Tap the sound the first sound in ship.'
+    await waitFor(() => expect(speech.texts()).toEqual([said]))
     expect(speech.clips()).toEqual([])
-    expect(screen.getByRole('button', { name: 'Say again: Listen. the first sound in ship. Which letters make that sound?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: `Say again: ${said}` })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hear: the first sound in ship.' })).toBeInTheDocument()
   })
 
   it('says nothing unasked at a break or a choice of two until the clips list is known', async () => {

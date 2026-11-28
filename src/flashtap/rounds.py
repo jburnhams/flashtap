@@ -234,7 +234,7 @@ TEMPLATES: dict[Mode, Template] = {
             _plain(place.sort_sounds), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)),
         ),
         Template(
-            Mode.SOUNDS, 1, Mechanic.AUDIO_RESPOND, "Sounds", "Hear a sound on its own and tap the letters that make it",
+            Mode.SOUNDS, 2, Mechanic.AUDIO_RESPOND, "Sounds", "Hear a sound on its own and tap the letters that make it",
             (("literacy.gpc.grapheme_from_sound", P),), _plain(choose.sounds), _picks(2, 3, 4, 6),
         ),
         # Transfer kinds (0.13.0), one per skill a practice kind assesses: the same skill in another mechanic or
@@ -473,6 +473,7 @@ def generate(
             skills=[SkillRole(skill=s, role=r) for s, r in t.skills],
             prompt=b.prompt,
             say=b.say or b.prompt,
+            hear=b.hear,
             show=b.show,
             exposure_ms=exposure_ms,
             peeks=peeks,
