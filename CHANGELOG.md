@@ -4,6 +4,17 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-28
 
+**Longer runs when going well (0.27.0, branch `claude/project-thread-l80air`)**
+
+Asked for: variable-length rounds: if the player gets most right and quickly, extend the round (up to 2×), else keep its length; self-adjusting, from the median time per answer and the average correctness per round. A round in the code is one question, so what stretches is the run of them: to the next regular break and to the session's end. Policy `utility@11`.
+
+- `src/flashtap/engine/pace.py` (**new**): `usual` (the learner's median time to a first answer over their latest 60, and the average share right of their latest 10 earlier sessions; none before 3), `stretch` (1 to 2: the two ratios multiplied, only when neither is worse), `length`.
+- `src/flashtap/engine/policy.py`: `Past.seconds`, `Past.usual`, `Past.stretch`; `decide` plays a run past `break_every` and `max_rounds` while it stays better than usual, up to twice, rechecked every round; `Why.LONGER` (`longer_run`) on those rounds and on the break or end that stops them, with its sentence; the end's sentence names the set length ("A session is 20 rounds at most."). Version 11; `utility@10` replays unchanged.
+- `src/flashtap/engine/replay.py`: `past_of` gives each decision the answers' times and the usual from the log as it stood, so sessions and replays see the same.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated (`longer_run`, `utility@11`).
+- Tests: `tests/unit/test_pace.py` (**new**: the usual, its windows and what it leaves out; stretching both ways; the policy's breaks and end, the frustration break and minutes untouched, `utility@10` unchanged; a session on a real database that runs twice as long and replays exactly). `tests/unit/test_engine.py`, `tests/unit/test_server.py`: the new policy id.
+- `pyproject.toml`, `uv.lock`: 0.27.0. `src/flashtap/settings.py`, `web/src/screens/SettingsScreen.tsx`: the session settings say they are set lengths that a run going well can stretch. `docs/implementation-plan.md`, `docs/progress.md`, `tests/unit/README.md`.
+
 **The board stays still in every round (0.25.0, branch `claude/project-thread-2pu7aw`)**
 
 Asked for: for all rounds and kinds, the board should stay constant and only the pieces move. Measured tap by tap over every kind (rectangles of every tile, gap, pile and place, iPad and phone viewports, the real server): the pile and places were already still. What moved was "That’s right." and Next appearing above the board when a round ended (about 86 px down, every kind), the "Picked up" word making a held piece 9 px taller, and the Check going at the end of a placing round; the last two are fixed in strata-react #419 (2.1.6). Re-measured with this: only the pieces move.
