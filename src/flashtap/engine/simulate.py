@@ -25,7 +25,7 @@ from pydantic import BaseModel
 from flashtap import rounds
 from flashtap.engine.evaluate import Fitted, Score, fit, scores
 from flashtap.engine.model import SHAPE, SHAPES, Graph, Knowledge, graph, guess
-from flashtap.engine.policy import POLICY, Action, Config, Past, Policy, decide
+from flashtap.engine.policy import EASY, POLICY, Action, Config, Past, Policy, decide
 from flashtap.learners.evidence import Event, SkillUse
 from flashtap.mechanics import SEED_LIMIT, Mode
 
@@ -70,7 +70,7 @@ def _uniform(key: str) -> tuple[Mode, int]:
 def play(sim: Sim, g: Graph, sessions: int, policy: Policy | None) -> list[Event]:
     """One learner's whole log under `policy` (None: a kind of round uniformly at random, as Mixed plays)."""
     rng = sim.rng
-    k = Knowledge(g)
+    k = Knowledge(g, (policy or POLICY).params)  # an older version scored with its own staircase (Codex on #75)
     log: list[Event] = []
     day = START
     for n in range(sessions):
@@ -79,13 +79,16 @@ def play(sim: Sim, g: Graph, sessions: int, policy: Policy | None) -> list[Event
         past = Past(started=now)
         decisions: list[tuple[Action, Mode | None]] = []
         answers: list[tuple[Mode, bool]] = []
+        eased: list[bool] = []  # per round played, whether it was not a stretch (utility@13's mix)
         seq = -1
         while True:  # the policy ends every session: at most max_rounds rounds, never two breaks running
             seq += 1
-            past = Past(started=past.started, decisions=list(decisions), answers=list(answers))
+            past = Past(started=past.started, decisions=list(decisions), answers=list(answers), eased=list(eased))
+            easy = False
             if policy is not None:
                 c = decide(k, past, CONFIG, f"{sid}:{seq}", now, policy)
                 action, mode, seed, level = c.action, c.mode, c.seed, c.level
+                easy = bool(set(c.rationale) & EASY) or c.level == 0  # as Logged.eased
             else:
                 action, (mode, seed), level = Action.ROUND, _uniform(f"{sid}:{seq}"), None
                 if len(past.rounds()) >= CONFIG.max_rounds:
@@ -96,6 +99,7 @@ def play(sim: Sim, g: Graph, sessions: int, policy: Policy | None) -> list[Event
             if action is Action.BREAK or mode is None or seed is None:
                 now += timedelta(minutes=1)
                 continue
+            eased.append(easy)
             shape = SHAPE[mode]
             choices = CONFIG.choices if level is None else rounds.TEMPLATES[mode].levels[level].choices
             options = shape.options(choices)

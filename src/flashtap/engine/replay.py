@@ -28,11 +28,9 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from flashtap import rounds
-from flashtap.engine.model import QUICK_STAIR, SLOW_STAIR, Graph, Params, fold
+from flashtap.engine.model import Graph, fold
 from flashtap.engine.pace import usual
 from flashtap.engine.policy import (
-    CALM_FROM,
-    QUICK_FROM,
     REPLAYS,
     Action,
     Choice,
@@ -70,13 +68,11 @@ def past_of(
     """Session `session` as it stood when its decision `seq` was made, with the learner's usual pace before it."""
     seen = as_of(events, at)
     here = [e for e in ordered(seen) if e.session_id == session and e.struck is None]
+    mine = [d for d in sorted(decisions, key=lambda d: d.seq) if d.session_id == session and d.seq < seq]
     return Past(
         started=started,
-        decisions=[
-            (d.action, d.played())
-            for d in sorted(decisions, key=lambda d: d.seq)
-            if d.session_id == session and d.seq < seq
-        ],
+        decisions=[(d.action, d.played()) for d in mine],
+        eased=[d.eased() for d in mine if d.action in (Action.ROUND, Action.CHOICE) and d.played() is not None],
         answers=[(Mode(e.mode), e.first_correct) for e in here],
         seconds=[e.seconds for e in here],
         usual=usual(seen, session),
@@ -113,14 +109,7 @@ def remake(
     # made before some first steps' skills joined the graph: remade without them
     if later := later_skills(policy.version):
         g = g.without(later)
-    params = (
-        Params()
-        if policy.version >= CALM_FROM
-        else Params(**QUICK_STAIR)
-        if policy.version >= QUICK_FROM
-        else Params(**SLOW_STAIR)
-    )
-    k = fold(as_of(events, d.at), g, params, told_as_of(told, d.at))
+    k = fold(as_of(events, d.at), g, policy.params, told_as_of(told, d.at))
     past = past_of(started, decisions, events, d.session_id, d.at, d.seq)
     likes = likes_as_of(ratings, decisions, d.at)
     return decide(k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes)

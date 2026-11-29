@@ -177,6 +177,11 @@
      "action": {
       "$ref": "#/components/schemas/Why"
      },
+     "breather": {
+      "default": false,
+      "title": "Breather",
+      "type": "boolean"
+     },
      "contrast": {
       "title": "Contrast",
       "type": "boolean"
@@ -265,6 +270,11 @@
      "skill": {
       "title": "Skill",
       "type": "string"
+     },
+     "slowed": {
+      "default": false,
+      "title": "Slowed",
+      "type": "boolean"
      },
      "stepped": {
       "default": 0,
@@ -2504,7 +2514,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@11",
+      "default": "utility@13",
       "title": "Policy",
       "type": "string"
      },
@@ -3604,7 +3614,10 @@
      "step_down",
      "misconception_probe",
      "transfer_probe",
-     "longer_run"
+     "longer_run",
+     "eased_after_slow",
+     "breather",
+     "warm_up"
     ],
     "title": "Why",
     "type": "string"
