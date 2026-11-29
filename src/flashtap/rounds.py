@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from flashtap import content, kinds
-from flashtap.kinds import Body, choose, clocks, dates, place, starter, timekeeping
+from flashtap.kinds import Body, choose, clocks, dates, fractions, place, starter, timekeeping
 from flashtap.mechanics import (
     PLACE,
     SEED_LIMIT,
@@ -649,6 +649,68 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.ROMAN_NUMBER, 1, Mechanic.SELECT_ONE, "Roman numbers", "See a Roman numeral from a clock and find its number",
             (("maths.time.roman", P),), _plain(timekeeping.roman_number), _picks(2, 3, 4), held_out=True,
         ),
+        # Halves and quarters (0.35.0, packs/fractions.toml, kinds/fractions.py): of a shape, of an amount, and sharing
+        # fairly, before the clock's quarter past and to (the owner, 2026-11-29). A shape kind's `top` widens what is
+        # drawn (circles and rectangles in strips, every shape cut every way, then different shapes on one round's
+        # tiles); an amount kind's is the largest whole.
+        Template(
+            Mode.HALVES, 1, Mechanic.SELECT_ONE, "Find the half", "Find the shape with half of it shaded",
+            (("maths.fractions.half_shape", P),), fractions.halves,
+            (Level(2, "circles and rectangles, 2 to pick from", 0), Level(3, "circles and rectangles, 3 to pick from", 0),
+             Level(3, "every shape cut every way, 3 to pick from", 1), Level(4, "every shape cut every way, 4 to pick from", 1),
+             Level(4, "different shapes, 4 to pick from", 2)),
+            most=4,
+        ),
+        Template(
+            Mode.QUARTERS, 1, Mechanic.SELECT_ONE, "Find the quarter", "Find the shape with a quarter of it shaded",
+            (("maths.fractions.quarter_shape", P), ("maths.fractions.half_shape", S)), fractions.quarters,
+            (Level(2, "circles and rectangles, 2 to pick from", 0), Level(3, "circles and rectangles, 3 to pick from", 0),
+             Level(3, "every shape cut every way, 3 to pick from", 1), Level(4, "every shape cut every way, 4 to pick from", 1),
+             Level(4, "different shapes, 4 to pick from", 2)),
+            most=4,
+        ),
+        Template(
+            Mode.HALF_OF, 1, Mechanic.GIVE_N, "Half of", "Put half of the pictures on the plate",
+            (("maths.fractions.half_amount", P), ("maths.counting.one_to_one", C)), fractions.half_of,
+            (Level(4, "halves of 2 to 6", 6), Level(6, "halves of numbers to 10", 10), Level(8, "halves of numbers to 12", 12)),
+        ),
+        Template(
+            Mode.QUARTER_OF, 1, Mechanic.GIVE_N, "A quarter of", "Put a quarter of the pictures on the plate",
+            (("maths.fractions.quarter_amount", P), ("maths.fractions.half_amount", S), ("maths.counting.one_to_one", C)),
+            fractions.quarter_of,
+            (Level(4, "quarters of 4 and 8", 8), Level(6, "quarters of numbers to 12", 12), Level(8, "quarters of numbers to 16", 16)),
+        ),
+        Template(
+            Mode.FAIR_SHARE, 1, Mechanic.SELECT_ONE, "Share fairly", "Find the plates that share the pictures fairly",
+            (("maths.patterns.equal_sharing", P),), fractions.fair_share,
+            (Level(2, "2 plates, up to 6, 2 to pick from", 6), Level(3, "2 plates, up to 10, 3 to pick from", 10),
+             Level(3, "3 plates, up to 12, 3 to pick from", 12), Level(4, "3 plates, up to 15, 4 to pick from", 15)),
+            most=4,
+        ),
+        # Halves and quarters the other way (0.35.0): a shape shown and the part shaded found among words read aloud;
+        # an amount shown and half, a quarter or a fair share found among numerals.
+        Template(
+            Mode.NAME_HALF, 1, Mechanic.SELECT_ONE, "What part: halves", "See a shape and say whether half of it is shaded",
+            (("maths.fractions.half_shape", P),), _plain(fractions.name_half), _picks(2, 3, 4), held_out=True, most=4,
+            read_aloud=True,
+        ),
+        Template(
+            Mode.NAME_QUARTER, 1, Mechanic.SELECT_ONE, "What part: quarters", "See a shape and say whether a quarter of it is shaded",
+            (("maths.fractions.quarter_shape", P),), _plain(fractions.name_quarter), _picks(2, 3, 4), held_out=True,
+            most=4, read_aloud=True,
+        ),
+        Template(
+            Mode.HALF_COUNT, 1, Mechanic.SELECT_ONE, "Half of: how many", "See some pictures and find how many half of them is",
+            (("maths.fractions.half_amount", P),), _plain(fractions.half_count), _picks(2, 3, 4), held_out=True,
+        ),
+        Template(
+            Mode.QUARTER_COUNT, 1, Mechanic.SELECT_ONE, "A quarter of: how many", "See some pictures and find how many a quarter of them is",
+            (("maths.fractions.quarter_amount", P),), _plain(fractions.quarter_count), _picks(2, 3, 4), held_out=True,
+        ),
+        Template(
+            Mode.SHARE_COUNT, 1, Mechanic.SELECT_ONE, "Fair share: how many", "Share some pictures between plates and find how many on each",
+            (("maths.patterns.equal_sharing", P),), _plain(fractions.share_count), _picks(2, 3, 4), held_out=True,
+        ),
     )
 }  # fmt: skip
 
@@ -738,6 +800,16 @@ PICTURES: dict[Mode, str] = {
     Mode.DAY_FIRST: "\u23f0",  # alarm clock: waking first
     Mode.TWENTY_FOUR_WORDS: "\U0001f5e8\ufe0f",  # speech bubble
     Mode.ROMAN_NUMBER: "\U0001f3fa",  # amphora
+    Mode.HALVES: "\U0001f355",  # pizza: a slice of a whole
+    Mode.QUARTERS: "\U0001f967",  # pie
+    Mode.HALF_OF: "\U0001f34e",  # apple
+    Mode.QUARTER_OF: "\U0001f34a",  # tangerine
+    Mode.FAIR_SHARE: "\U0001f37d\ufe0f",  # plate
+    Mode.NAME_HALF: "\U0001f950",  # croissant: a half moon
+    Mode.NAME_QUARTER: "\U0001f9c0",  # cheese wedge
+    Mode.HALF_COUNT: "\U0001f353",  # strawberry
+    Mode.QUARTER_COUNT: "\U0001f352",  # cherries
+    Mode.SHARE_COUNT: "\U0001f91d",  # handshake
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {
@@ -845,6 +917,7 @@ def generate(
             show=b.show,
             clock=b.clock,
             until=b.until,
+            fraction=b.fraction,
             run=b.run,
             exposure_ms=exposure_ms,
             peeks=peeks,

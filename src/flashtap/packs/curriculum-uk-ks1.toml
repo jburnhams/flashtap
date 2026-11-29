@@ -1,4 +1,4 @@
-# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0): the statements on time so far, each mapped to
+# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0): the statements on time so far, each mapped to
 # skills or set aside with the reason. More key stage 1 statements join as their skills do.
 #
 # Stages are labels, as for the EYFS goals (curriculum-uk-eyfs.toml): which programme names a skill, never what a
@@ -6,8 +6,8 @@
 # be found in the source, and nothing in Flashtap reads it. Wording is the programme's, from the edition named.
 
 pack = "curriculum.uk_ks1"
-version = 3
-title = "Curriculum: national curriculum key stage 1 (mathematics: time)"
+version = 4
+title = "Curriculum: national curriculum key stage 1 (mathematics: time and fractions)"
 status = "draft"
 
 [[sources]]
@@ -72,3 +72,19 @@ area = "Mathematics"
 goal = "Measurement"
 text = "Compare and sequence intervals of time."
 skills = ["maths.time.later_earlier", "maths.time.durations"]
+
+[[objectives]]
+id = "uk_ks1.y1.fractions.half"
+stage = "ks1"
+area = "Mathematics"
+goal = "Fractions"
+text = "Recognise, find and name a half as one of two equal parts of an object, shape or quantity."
+skills = ["maths.fractions.half_shape", "maths.fractions.half_amount"]
+
+[[objectives]]
+id = "uk_ks1.y1.fractions.quarter"
+stage = "ks1"
+area = "Mathematics"
+goal = "Fractions"
+text = "Recognise, find and name a quarter as one of four equal parts of an object, shape or quantity."
+skills = ["maths.fractions.quarter_shape", "maths.fractions.quarter_amount"]
