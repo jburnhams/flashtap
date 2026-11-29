@@ -4,6 +4,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-29
 
+**Next waits for the answer to be said (0.31.1, branch `claude/project-thread-o5ape5`)**
+Asked for: "the voice after a question is cut off - i think the countdown is taking priority but the delay should be greatest of countdown and time to say post question speach". Next's 3-2-1 moved on when it ran out, and the next round's prompt cut off the cheer, a letter's name and sound, or the miss reveal. Now the round moves on when both the count and the speech have ended. Needs strata-react 2.1.11 (`useSpeaking`, `useCountdown`'s `hold`).
+
+- `web/src/screens/PlayScreen.tsx`: `RoundHeader` passes `hold: useSpeaking()` to `useCountdown`, so the count stays on 1 while anything is being said; a tap on Next still moves on at once.
+- `web/tests/integration/PlayScreen.test.tsx`: the count runs out while the cheer is still being said, waits on 1, and plays the next round once it ends.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.11` (pushed once that release is out; until then CI cannot find `useSpeaking`).
+- `pyproject.toml`, `uv.lock`: 0.31.1.
+- `docs/implementation-plan.md`: item 14 says so.
+
 **A learned model for which round comes next (0.31.0, branch `claude/project-thread-k08okr`, on #75)**
 Asked for: "Need a model basically for which Qs get asked each time taking loads of features into account and predicting what's best for overall learning progress." Real answers are still few, so the model starts from the hand-set weights, moves from them only as far as the evidence says, and is served only once an offline check and a play-off on simulated learners both say it does better; until then every session plays the hand-set weights, as `utility@13` did. Design and results: `docs/learned-policy.md`. Built on #75 (`utility@13`), so it merges after it.
 

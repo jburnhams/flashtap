@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AttemptIn } from '../../src/api'
 import { rounds } from '../../src/mocks/fixtures'
 import { attemptRefused, attemptUnreachable, decisionFor, handlers, learnersError, nextChoice, nextError, nextUnreachable, pickFails, quickLookGoes, ratingRefused, roundError, roundUnreachable, scoreError, scoreLoading, SESSION, sessionError, talkError, talkWritten, voiceLoading } from '../../src/mocks/handlers'
-import { openApp, screen, waitFor, within } from '../utils/render'
+import { act, openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 import { expectOneFilledButton, installFakeSpeech } from 'strata-react/testing'
 
@@ -854,6 +854,23 @@ describe('Play, on to the next round by itself', () => {
     await vi.waitFor(() => expect(mock.roundRequests).toBe(asked + 1), { timeout: 1500 })
     expect(await screen.findByRole('heading', { level: 1, name: 'Find the cow.' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument() // the new round waits for an answer
+  })
+
+  it('waits on 1 for the answer to be said, then plays the next round', async () => {
+    const speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+    try {
+      mock.settings = { ...mock.settings, next_after: 1 }
+      const { user } = openApp('/')
+      await user.click(await screen.findByRole('row', { name: tile('cow') }))
+      const asked = mock.roundRequests
+      await new Promise(r => setTimeout(r, 1300)) // the count has run out, but the cheer is still being said
+      expect(countdown()).toBe('1')
+      expect(mock.roundRequests).toBe(asked)
+      act(() => speech.finish())
+      await vi.waitFor(() => expect(mock.roundRequests).toBe(asked + 1))
+    } finally {
+      speech.uninstall()
+    }
   })
 
   it('goes at once on a tap, and waits for one when set to 0', async () => {
