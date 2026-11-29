@@ -107,6 +107,10 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
 15. **Days and months** (from `utility@15`, packs/time.toml): the days and months kinds, which wait on the first words
    and Missing number (`TIME_WAITS`), the week before the year. `utility@14` and before weigh none of them.
 
+16. **Clocks** (from `utility@16`, kinds/clocks.py): o'clock and half past, quarter past and to, five minutes, each
+   waiting on the one before and, like every time kind, on the first words and Missing number. `utility@15` and before
+   weigh none of them.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -408,7 +412,9 @@ class Policy:
     # none it decides exactly as 13 did, so 13 still replays.
     # 15 (0.32.0): the days and months kinds (packs/time.toml), which wait on the first words and Missing number
     # (`TIME_WAITS`). 14 and before weigh none of them (`OFFERS`) and are remade on the graph without their skills.
-    version: int = 15
+    # 16 (0.33.0): the clock kinds (kinds/clocks.py), which wait as the days and months do, being in the same strand;
+    # 15 and before weigh none of them and are remade without their skills.
+    version: int = 16
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -467,7 +473,11 @@ TIME_KINDS = frozenset(  # days and months, and their transfer kinds (0.32.0)
         Mode.MONTH_AFTER,
     }
 )
-_TO_14 = _ALL - TIME_KINDS  # every kind utility@8 to utility@14 weighed (no 12)
+CLOCK_KINDS = frozenset(  # telling the time, and the transfer kinds (0.33.0)
+    {Mode.CLOCK_HOURS, Mode.CLOCK_QUARTERS, Mode.CLOCK_FIVES, Mode.READ_HOURS, Mode.READ_QUARTERS, Mode.READ_FIVES}
+)
+_TO_15 = _ALL - CLOCK_KINDS  # every kind utility@15 weighed
+_TO_14 = _TO_15 - TIME_KINDS  # every kind utility@8 to utility@14 weighed (no 12)
 _BEFORE_STARTER = _TO_14 - _ADDED_7 - _ADDED_8
 _PRACTICE = _BEFORE_STARTER - set(rounds.HELD_OUT)
 _BEFORE_SOUNDS = _PRACTICE - {Mode.SOUNDS}
@@ -485,7 +495,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@11": _TO_14,
     "utility@13": _TO_14,
     "utility@14": _TO_14,
-    "utility@15": _ALL,
+    "utility@15": _TO_15,
+    "utility@16": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -498,13 +509,14 @@ LONGER_FROM = 11  # the first version that plays a run going well past its set l
 MIX_FROM = 13  # the first version that reads answer times on the stairs and mixes breathers into a run
 LEARNED_FROM = 14  # the first version that weighs the learning terms by a fit, when the session has one
 TIME_FROM = 15  # the first version with the days and months kinds
+CLOCKS_FROM = 16  # the first version with the clock kinds
 
 
 # Skills that joined the graph with a version: an older decision is remade on the graph without them (replay.py), as
 # it was made; no skill that came before them depends on them, so leaving them out restores it exactly.
 SKILLS_SINCE: dict[int, frozenset[str]] = {
     v: frozenset(s.primary for s in SHAPES if s.mode in added)
-    for v, added in ((7, _ADDED_7), (8, _ADDED_8), (15, TIME_KINDS))
+    for v, added in ((7, _ADDED_7), (8, _ADDED_8), (15, TIME_KINDS), (16, CLOCK_KINDS))
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
 # beside the later ones.

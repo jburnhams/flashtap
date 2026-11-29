@@ -91,6 +91,9 @@ One mechanic (tap one of N pictures), five unseeded round types, no learner stat
     - Done: `packs/time.toml` (five skills, one misconception), `packs/curriculum-uk-ks1.toml` (the key stage 1 statements on time; clocks set aside), `kinds/dates.py`: five practice kinds (Days in order, Missing day, Tomorrow, Months in order, Missing month) and five transfer kinds (First day, Day after, Today, First month, Month after), each with steps (docs/content.md, "Days and months"). Policy `utility@15` weighs them and keeps them until the first words and Missing number are shown; `utility@14` and before replay on the graph without their skills. `Template.most`: a day kind lays out seven tiles at most.
     - Next: a `ClockFace` component in strata-react (SVG, theme colours, a spoken label such as "half past three"), then clock rounds: o'clock, half past, quarter past and to, five minutes, analogue to digital.
     - Left for later: morning, afternoon and evening; seasons; how many days in a week or months in a year; a tile with a picture for a day (there is none to draw).
+21. **Telling the time on a clock (0.33.0, in review).** The plan agreed at item 20: a clock face in strata-react, then clock rounds.
+    - Done: strata-react `ClockFace` and `clockWords` (strata-react #434, released as 2.1.12). `packs/time.toml` version 2 (three clock skills, the `clock_hands` misconception), the key stage 1 clock statements mapped. `kinds/clocks.py`: O’clock and half past, Quarter past and to, Five minutes (clocks as tiles), and three transfer kinds, What time (one clock, times in words read aloud). Steps widen the times, then take the numbers off the face. Policy `utility@16` weighs them; `@15` and before replay without them.
+    - Left for later: drawing the hands to show a time (a placing round), digital times beside analogue, minutes past not on a five, and how long between two times.
 
 P5 (field validation) is a study, not code.
 

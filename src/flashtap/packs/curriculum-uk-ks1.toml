@@ -1,4 +1,4 @@
-# The national curriculum for England, key stage 1 mathematics (0.32.0): the statements on time so far, each mapped to
+# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0): the statements on time so far, each mapped to
 # skills or set aside with the reason. More key stage 1 statements join as their skills do.
 #
 # Stages are labels, as for the EYFS goals (curriculum-uk-eyfs.toml): which programme names a skill, never what a
@@ -6,7 +6,7 @@
 # be found in the source, and nothing in Flashtap reads it. Wording is the programme's, from the edition named.
 
 pack = "curriculum.uk_ks1"
-version = 1
+version = 2
 title = "Curriculum: national curriculum key stage 1 (mathematics: time)"
 status = "draft"
 
@@ -46,7 +46,8 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Measurement"
 text = "Tell the time to the hour and half past the hour and draw the hands on a clock face to show these times."
-out_of_scope = "Not yet: clock rounds come with a clock face to draw them (the next change). Drawing the hands is a placing round still to design."
+skills = ["maths.time.hour_half"]
+note = "Telling the time only (0.33.0): drawing the hands is a placing round still to design."
 
 [[objectives]]
 id = "uk_ks1.y2.measurement.five_minutes"
@@ -54,7 +55,8 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Measurement"
 text = "Tell and write the time to five minutes, including quarter past/to the hour and draw the hands on a clock face to show these times."
-out_of_scope = "Not yet: clock rounds come with a clock face to draw them (the next change)."
+skills = ["maths.time.quarter", "maths.time.five_minutes"]
+note = "Telling the time only (0.33.0): writing it and drawing the hands are not asked yet."
 
 [[objectives]]
 id = "uk_ks1.y2.measurement.minutes_hours"

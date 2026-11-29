@@ -71,7 +71,7 @@ def test_content_check_passes_on_the_shipped_packs(capsys):
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
     assert out.startswith("ok: 10 packs, ")
-    assert "21 objectives (14 mapped, 7 out of scope)" in out
+    assert "21 objectives (16 mapped, 5 out of scope)" in out
 
 
 def test_content_check_names_each_problem(tmp_path, capsys):

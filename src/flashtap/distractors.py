@@ -27,6 +27,13 @@ RANDOM = "random"
 NEAR_IN_ORDER = "near_in_order"
 OTHER_SIDE = "other_side"
 GIVEN = "given"
+# Clocks (0.33.0, kinds/clocks.py): the hands read the other way round (3 o'clock read as quarter past twelve); the
+# right minutes with the hour next to it (the hour hand read from the number it is nearer, not the one it has
+# passed); past read as to ("quarter past three" for quarter to three); other minutes on the same hour.
+SWAPPED_HANDS = "swapped_hands"
+NEAR_HOUR = "near_hour"
+PAST_TO = "past_to"
+NEAR_MINUTES = "near_minutes"
 
 
 def near_numbers(n: int, low: int, high: int, rng: random.Random) -> list[int]:

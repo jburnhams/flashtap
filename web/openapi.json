@@ -306,6 +306,39 @@
     "title": "Candidate",
     "type": "object"
    },
+   "Clock": {
+    "description": "An analogue clock to draw (0.33.0): strata-react's `ClockFace`, on a tile or as the big picture. `numbers` is\na step's cue (kinds/clocks.py `cue`): all twelve, only 12, 3, 6 and 9, or none.",
+    "properties": {
+     "hours": {
+      "maximum": 12.0,
+      "minimum": 1.0,
+      "title": "Hours",
+      "type": "integer"
+     },
+     "minutes": {
+      "maximum": 59.0,
+      "minimum": 0.0,
+      "title": "Minutes",
+      "type": "integer"
+     },
+     "numbers": {
+      "default": "all",
+      "enum": [
+       "all",
+       "quarters",
+       "none"
+      ],
+      "title": "Numbers",
+      "type": "string"
+     }
+    },
+    "required": [
+     "hours",
+     "minutes"
+    ],
+    "title": "Clock",
+    "type": "object"
+   },
    "Config": {
     "description": "A session's settings, snapshotted when it starts (§15 \"consent/config snapshot\"), so a replay uses the same.",
     "properties": {
@@ -963,6 +996,12 @@
        "today",
        "first_month",
        "month_after",
+       "clock_hours",
+       "clock_quarters",
+       "clock_fives",
+       "read_hours",
+       "read_quarters",
+       "read_fives",
        "mixed"
       ],
       "title": "Mode",
@@ -1658,6 +1697,12 @@
      "today",
      "first_month",
      "month_after",
+     "clock_hours",
+     "clock_quarters",
+     "clock_fives",
+     "read_hours",
+     "read_quarters",
+     "read_fives",
      "mixed"
     ],
     "title": "Mode",
@@ -2052,6 +2097,16 @@
       "default": "",
       "title": "Caption",
       "type": "string"
+     },
+     "clock": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Clock"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "correct": {
       "title": "Correct",
@@ -2575,7 +2630,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@15",
+      "default": "utility@16",
       "title": "Policy",
       "type": "string"
      },
@@ -2658,6 +2713,16 @@
      "choices": {
       "title": "Choices",
       "type": "integer"
+     },
+     "clock": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Clock"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "content": {
       "additionalProperties": {
@@ -2804,6 +2869,7 @@
      "say",
      "hear",
      "show",
+     "clock",
      "run",
      "exposure_ms",
      "peeks",

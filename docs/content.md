@@ -95,7 +95,19 @@ The first-sound picture kinds (Sort by sound, Same first sound) have word cues b
 
 From policy `utility@15` every time kind also waits on the first words and on Missing number (`policy.TIME_WAITS`): a day is a word heard and seen, and the day after is the number after on the week. Like the first words before letters this is the scheduler's order, not an edge. An all-right learner opens them after Missing number, the week before the year (`tests/unit/test_engine.py`).
 
-`curriculum-uk-ks1.toml` maps the key stage 1 statements on time. The programme sets them out by year, and the objective ids keep it (`uk_ks1.y1...`) so a statement can be found in the source; nothing reads it, and the stage is `ks1`. Telling the time on a clock is set aside until the clock rounds arrive, with a clock face from strata-react.
+`curriculum-uk-ks1.toml` maps the key stage 1 statements on time. The programme sets them out by year, and the objective ids keep it (`uk_ks1.y1...`) so a statement can be found in the source; nothing reads it, and the stage is `ks1`. Telling the time to the hour, half past and five minutes maps to the clock skills below (0.33.0); drawing the hands and writing the time are not asked yet, so each mapping says so in its note.
+
+## Telling the time
+
+`time.toml` version 2 (0.33.0) adds three skills: to the hour and half past (`maths.time.hour_half`, a strong prerequisite from reading numerals, facilitated by the days in order), quarter past and to (`maths.time.quarter`), then five minutes (`maths.time.five_minutes`), each on the one before: the order key stage 1 teaches them. Rounds are in `src/flashtap/kinds/clocks.py`, and Play draws each clock with strata-react's `ClockFace`, whose hour hand moves between the numbers as the minutes pass, as on a real clock:
+
+| Kind | Asks | Steps |
+| --- | --- | --- |
+| O’clock and half past | "Find half past three." among clocks | o’clock with 2 and 3 clocks; then o’clock and half past with 2, 3 and 4; then 4 with only 12, 3, 6 and 9 on the clock |
+| Quarter past and to | as above | quarter past and to with 2 and 3; every quarter with 3 and 4; then 4 with the quarters only, then with no numbers |
+| Five minutes | as above | five, ten, twenty and twenty-five past with 2 and 3; every five minutes with 3 and 4; then the quarters only, then no numbers |
+
+A time is said in UK English on a 12-hour clock ("quarter to four", "twenty-five past ten"), the same words as strata-react's `clockWords`. The numbers go one step at a time and only after the times have widened, and every clock in a round gets the same, so none points at the answer (`clocks.cue`); a round played by hand and the transfer kinds keep all twelve. The wrong clocks are named for their slip: the hands read the other way round (`swapped_hands`, which comes first whenever it makes another time, and is `maths.time.misconception.clock_hands` in `flashtap.mistakes`), past read as to (`past_to`: quarter past three for quarter to three), the hour either side (`near_hour`) and other minutes on the same hour (`near_minutes`). The clock kinds wait on `TIME_WAITS` like the days (policy `utility@16`).
 
 ## Transfer kinds
 
@@ -125,6 +137,9 @@ A skill a learner gets right in the one kind of round that practises it may be t
 | Know yesterday, today and tomorrow | Tomorrow | Today | today found from yesterday or tomorrow: the other way round, with the day two away (the wrong way) offered first |
 | Say the months of the year in order | Months in order | First month | the first or last of a few months in the year picked |
 | Know the month before and after a month | Missing month | Month after | asked straight out |
+| Tell the time to the hour and half past | O’clock and half past | What time: hours | one clock shown, its time picked among times in words (read aloud), the other direction |
+| Tell the time to quarter past and to | Quarter past and to | What time: quarters | as above |
+| Tell the time to five minutes | Five minutes | What time: five minutes | as above |
 
 These are judgements about what counts as "the same skill in another form", like the `src.flashtap_judgement` edges, and are for the same review.
 

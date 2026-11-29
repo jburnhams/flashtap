@@ -1,5 +1,6 @@
 # Time (0.32.0): the days of the week and the months of the year, their order, the one before and after, and
-# yesterday, today and tomorrow. Telling the time on a clock comes next, with a clock face to draw it.
+# yesterday, today and tomorrow. Version 2 (0.33.0): telling the time on an analogue clock, to the hour and half past,
+# quarter past and to, then five minutes (kinds/clocks.py), in the order key stage 1 teaches them.
 #
 # The order of these skills is Flashtap's judgement, not a source's: the week is learnt by heart in order before a day
 # can be found from its neighbour, and that before yesterday and tomorrow, which are a neighbour named from today. The
@@ -8,8 +9,8 @@
 # scheduler's order, not an edge here. For a teacher to check with the rest (docs/content.md).
 
 pack = "maths.time"
-version = 1
-title = "Time: days, months, yesterday and tomorrow"
+version = 2
+title = "Time: days, months, yesterday and tomorrow, and the clock"
 status = "draft"
 
 [[strands]]
@@ -70,4 +71,40 @@ title = "Swaps yesterday and tomorrow"
 skills = ["maths.time.yesterday_tomorrow", "maths.time.day_before_after"]
 signs = "Names the day before for tomorrow or the day after for yesterday (Monday for tomorrow when today is Tuesday), or counts the wrong way from a given day."
 probe = "Ask for tomorrow and then for yesterday from the same day: right one way, the other day the other."
+source = "src.flashtap_judgement"
+
+[[skills]]
+id = "maths.time.hour_half"
+title = "Tell the time to the hour and half past"
+strand = "maths.time"
+description = "Read o’clock and half past on an analogue clock: the short hand for the hour, the long hand on 12 or 6."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.numerals.recognise", confidence = "medium", source = "src.flashtap_judgement", note = "The hour is read from the numeral the short hand points at." },
+  { relation = "facilitates", from = "maths.time.days_order", confidence = "low", source = "src.flashtap_judgement", note = "Time words and their order come first; the clock is the shorter cycle again." },
+]
+
+[[skills]]
+id = "maths.time.quarter"
+title = "Tell the time to quarter past and quarter to"
+strand = "maths.time"
+description = "Read quarter past and quarter to, with the hour hand between two numbers: past the one it has passed, to the one it is coming to."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.time.hour_half", confidence = "medium", source = "src.flashtap_judgement", note = "The same two hands, with the long one on 3 or 9 and the short one between hours." },
+]
+
+[[skills]]
+id = "maths.time.five_minutes"
+title = "Tell the time to five minutes"
+strand = "maths.time"
+description = "Read the minutes past or to the hour in fives, from where the long hand points."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.time.quarter", confidence = "medium", source = "src.flashtap_judgement", note = "Past and to, now at every five minutes rather than every quarter." },
+]
+
+[[misconceptions]]
+id = "maths.time.misconception.clock_hands"
+title = "Reads the hands the other way round"
+skills = ["maths.time.hour_half", "maths.time.quarter", "maths.time.five_minutes"]
+signs = "Reads the long hand as the hour and the short hand as the minutes: quarter past twelve for three o’clock, half past twelve for six o’clock."
+probe = "Offer the clock with the hands swapped beside the right one: a learner who mixes the hands picks it more often than chance."
 source = "src.flashtap_judgement"

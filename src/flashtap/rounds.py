@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from flashtap import content, kinds
-from flashtap.kinds import Body, choose, dates, place, starter
+from flashtap.kinds import Body, choose, clocks, dates, place, starter
 from flashtap.mechanics import (
     PLACE,
     SEED_LIMIT,
@@ -128,6 +128,15 @@ _CUES = {X: "", N: ", with numbers", PIC: ", with pictures and numbers"}
 def _dates(*steps: tuple[int, str, int, int]) -> tuple[Level, ...]:
     """A day or month kind's steps: (choices, what it asks, latest start, cue); the cue is named after the rest."""
     return tuple(Level(n, says + _CUES[c], top, cue=c) for n, says, top, c in steps)
+
+
+ALL, QTR, BARE = clocks.CUE_ALL_NUMBERS, clocks.CUE_QUARTERS, clocks.CUE_NO_NUMBERS
+_FACES = {ALL: "", QTR: ", only 12, 3, 6 and 9 on the clock", BARE: ", no numbers on the clock"}
+
+
+def _clocks(*steps: tuple[int, str, int, int]) -> tuple[Level, ...]:
+    """A clock kind's steps: (clocks to pick from, which times, 0 for the first set or 1 for all, the numbers drawn)."""
+    return tuple(Level(n, f"{says}, {n} to pick from{_FACES[c]}", top, cue=c) for n, says, top, c in steps)
 
 
 W0, W, WS = kinds.WORDS_ON_HOVER, kinds.WORDS_SAID, kinds.WORDS_SHOWN
@@ -319,6 +328,33 @@ TEMPLATES: dict[Mode, Template] = {
                    (3, "from any month, 3 to pick from", 11, X), (4, "from any month, 4 to pick from", 11, X)),
             cue=dates.cue, read_aloud=True,
         ),
+        # Clocks (0.33.0, packs/time.toml, kinds/clocks.py): hear a time and tap its clock. A step's `top` widens the
+        # times (o'clock before half past, quarter past and to before the four quarters, five minutes past before every
+        # five minutes), then its `cue` takes the numbers off the face: the quarters stay, then none.
+        Template(
+            Mode.CLOCK_HOURS, 1, Mechanic.SELECT_ONE, "O’clock and half past", "Hear a time and tap the clock that shows it",
+            (("maths.time.hour_half", P),), clocks.find_hours,
+            _clocks((2, "o’clock", 0, ALL), (3, "o’clock", 0, ALL), (2, "o’clock and half past", 1, ALL),
+                    (3, "o’clock and half past", 1, ALL), (4, "o’clock and half past", 1, ALL),
+                    (4, "o’clock and half past", 1, QTR)),
+            cue=clocks.cue,
+        ),
+        Template(
+            Mode.CLOCK_QUARTERS, 1, Mechanic.SELECT_ONE, "Quarter past and to", "Hear a time and tap the clock that shows it",
+            (("maths.time.quarter", P), ("maths.time.hour_half", S)), clocks.find_quarters,
+            _clocks((2, "quarter past and to", 0, ALL), (3, "quarter past and to", 0, ALL),
+                    (3, "every quarter", 1, ALL), (4, "every quarter", 1, ALL), (4, "every quarter", 1, QTR),
+                    (4, "every quarter", 1, BARE)),
+            cue=clocks.cue,
+        ),
+        Template(
+            Mode.CLOCK_FIVES, 1, Mechanic.SELECT_ONE, "Five minutes", "Hear a time to five minutes and tap its clock",
+            (("maths.time.five_minutes", P), ("maths.time.quarter", S)), clocks.find_fives,
+            _clocks((2, "five minutes past", 0, ALL), (3, "five minutes past", 0, ALL),
+                    (3, "every five minutes", 1, ALL), (4, "every five minutes", 1, ALL),
+                    (4, "every five minutes", 1, QTR), (4, "every five minutes", 1, BARE)),
+            cue=clocks.cue,
+        ),
         # Transfer kinds (0.13.0), one per skill a practice kind assesses: the same skill in another mechanic or
         # another representation, held out of practice (spec §9, §13; docs/content.md "Transfer kinds").
         Template(
@@ -437,6 +473,22 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.time.month_before_after", P),), _plain(dates.month_after), _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
+        # Clocks the other way (0.33.0): a clock shown, its time found among times in words, read aloud.
+        Template(
+            Mode.READ_HOURS, 1, Mechanic.SELECT_ONE, "What time: hours", "See a clock and find its time, o’clock or half past",
+            (("maths.time.hour_half", P),), _plain(clocks.read_hours), _picks(2, 3, 4), held_out=True,
+            read_aloud=True,
+        ),
+        Template(
+            Mode.READ_QUARTERS, 1, Mechanic.SELECT_ONE, "What time: quarters", "See a clock and find its time to the quarter",
+            (("maths.time.quarter", P),), _plain(clocks.read_quarters), _picks(2, 3, 4), held_out=True,
+            read_aloud=True,
+        ),
+        Template(
+            Mode.READ_FIVES, 1, Mechanic.SELECT_ONE, "What time: five minutes", "See a clock and find its time to five minutes",
+            (("maths.time.five_minutes", P),), _plain(clocks.read_fives), _picks(2, 3, 4), held_out=True,
+            read_aloud=True,
+        ),
     )
 }  # fmt: skip
 
@@ -496,6 +548,12 @@ PICTURES: dict[Mode, str] = {
     Mode.TODAY: "\u2600\ufe0f",  # sun
     Mode.FIRST_MONTH: "\u2744\ufe0f",  # snowflake: January
     Mode.MONTH_AFTER: "\u23ed\ufe0f",  # next track
+    Mode.CLOCK_HOURS: "\U0001f552",  # three o'clock
+    Mode.CLOCK_QUARTERS: "\U0001f55e",  # half past three
+    Mode.CLOCK_FIVES: "\u23f1\ufe0f",  # stopwatch
+    Mode.READ_HOURS: "\U0001f570\ufe0f",  # mantelpiece clock
+    Mode.READ_QUARTERS: "\u23f0",  # alarm clock
+    Mode.READ_FIVES: "\u231a",  # watch
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {
@@ -601,6 +659,7 @@ def generate(
             say=b.say or b.prompt,
             hear=b.hear,
             show=b.show,
+            clock=b.clock,
             run=b.run,
             exposure_ms=exposure_ms,
             peeks=peeks,

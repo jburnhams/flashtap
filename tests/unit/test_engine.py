@@ -24,6 +24,7 @@ from flashtap.mechanics import Mode
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
 G = model.graph()
 DATES = policy.TIME_KINDS
+CLOCKS = policy.CLOCK_KINDS
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
 LAST = "maths.cardinality.last_number"
@@ -357,8 +358,9 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     k, answers, opened = Knowledge(G), list[tuple[Mode, bool]](), dict[Mode, int]()
     endless = Config(choices=4, tries=0, max_rounds=999, max_minutes=999, break_every=0)
     # first steps, first words, letters, then sounds: under 100 rounds from utility@9, which steps up on every right
-    # answer and puts the next thing to learn first (it was about 250)
-    for n in range(100):
+    # answer and puts the next thing to learn first (it was about 250); under 120 from utility@16, whose three clock
+    # kinds share the rounds from round 35 (the last sound kinds opened at 107)
+    for n in range(120):
         now = T0 + timedelta(minutes=n)
         so_far = Past(started=T0, decisions=[(Action.ROUND, m) for m, _ in answers], answers=answers)
         c = decide(k, so_far, endless, f"w:{n}", now)
@@ -386,12 +388,30 @@ def test_days_and_months_wait_on_the_first_words_and_missing_number() -> None:
     assert "maths.time.days_order" in policy.needs(model.SHAPE[Mode.MISSING_DAY], G)
     assert "maths.time.day_before_after" in policy.needs(model.SHAPE[Mode.TOMORROW], G)
     assert "maths.time.days_order" in policy.needs(model.SHAPE[Mode.MONTHS], G)
-    # no kind before them waits on them, and a decision of utility@14 is remade without their skills
+    # no kind before them waits on them (the clocks came after), and a decision of utility@14 is remade without
+    # their skills
     assert not any(
-        policy.needs(model.SHAPE[m], G) & policy.SKILLS_SINCE[15] for m in rounds.TEMPLATES if m not in DATES
+        policy.needs(model.SHAPE[m], G) & policy.SKILLS_SINCE[15] for m in rounds.TEMPLATES if m not in DATES | CLOCKS
     )
     assert policy.later_skills(14) >= {model.SHAPE[m].primary for m in DATES}
-    assert policy.later_skills(15) == frozenset()
+    assert not policy.later_skills(15) & {model.SHAPE[m].primary for m in DATES}
+
+
+def test_clocks_wait_as_the_days_do_then_each_on_the_one_before() -> None:
+    """0.33.0: every clock kind waits on the first words and Missing number, as a time kind; o'clock and half past
+    on Same number as well (before reading numerals, which no kind teaches as its own, so the edge from it reaches back
+    to the kind that does; the days in order only help), quarters on o'clock and half past, five minutes on quarters."""
+    for m in CLOCKS:
+        assert policy.needs(model.SHAPE[m], G) >= policy.TIME_WAITS, m
+    assert policy.needs(model.SHAPE[Mode.CLOCK_HOURS], G) == policy.TIME_WAITS | {"maths.numerals.same"}
+    assert "maths.time.hour_half" in policy.needs(model.SHAPE[Mode.CLOCK_QUARTERS], G)
+    assert "maths.time.quarter" in policy.needs(model.SHAPE[Mode.CLOCK_FIVES], G)
+    # no kind before them waits on them, and a decision of utility@15 is remade without their skills
+    assert not any(
+        policy.needs(model.SHAPE[m], G) & policy.SKILLS_SINCE[16] for m in rounds.TEMPLATES if m not in CLOCKS
+    )
+    assert policy.later_skills(15) == {model.SHAPE[m].primary for m in CLOCKS}
+    assert policy.later_skills(16) == frozenset()
 
 
 def test_policies_before_7_neither_offer_the_first_steps_nor_hold_a_kind_back() -> None:
@@ -672,7 +692,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1058,16 +1078,22 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     # no transfer kinds before 6, no first steps before 7
     starts = {m for m in rounds.TEMPLATES if m.value.startswith("same_") or m.value.endswith("_twins")}
     starts -= {Mode.SAME_SOUND}  # a transfer kind of 0.13.0, not a first step
-    assert {s.mode for s in policy.kept("utility@5").shapes} == set(rounds.PRACTICE) - starts - DATES
-    assert {s.mode for s in policy.kept("utility@6").shapes} == set(rounds.TEMPLATES) - starts - DATES
+    assert {s.mode for s in policy.kept("utility@5").shapes} == set(rounds.PRACTICE) - starts - DATES - CLOCKS
+    assert {s.mode for s in policy.kept("utility@6").shapes} == set(rounds.TEMPLATES) - starts - DATES - CLOCKS
     # no Same shape before 8
-    assert {s.mode for s in policy.kept("utility@7").shapes} == set(rounds.TEMPLATES) - DATES - {
+    assert {s.mode for s in policy.kept("utility@7").shapes} == set(rounds.TEMPLATES) - DATES - CLOCKS - {
         Mode.SAME_SHAPE,
         Mode.SHAPE_TWINS,
     }
-    # no days or months before 15 (no decision was made by 12)
-    assert {s.mode for s in policy.kept("utility@14").shapes} == set(rounds.TEMPLATES) - DATES
-    assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {"utility@13", "utility@14", POLICY.id}
+    # no days or months before 15 (no decision was made by 12), no clocks before 16
+    assert {s.mode for s in policy.kept("utility@14").shapes} == set(rounds.TEMPLATES) - DATES - CLOCKS
+    assert {s.mode for s in policy.kept("utility@15").shapes} == set(rounds.TEMPLATES) - CLOCKS
+    assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {
+        "utility@13",
+        "utility@14",
+        "utility@15",
+        POLICY.id,
+    }
 
 
 def test_deleting_a_learner_deletes_their_ratings_and_overrides(db_session: Session, fox: str) -> None:

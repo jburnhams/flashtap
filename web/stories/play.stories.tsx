@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../src/screens/PlayScreen'
 import { AppAt } from './app-at'
@@ -41,6 +41,10 @@ export const DaysInOrderPhone: Story = { render: () => <AppAt route="/?mode=days
 export const MissingDay: Story = { render: () => <AppAt route="/?mode=missing_day" /> }
 export const Tomorrow: Story = { render: () => <AppAt route="/?mode=tomorrow" /> }
 export const TomorrowPhone: Story = { render: () => <AppAt route="/?mode=tomorrow" />, tags: ['visual-phone'] }
+/** Clocks (0.33.0): hear a time and tap its clock; on a phone; and the other way, a clock to read. */
+export const ClockHours: Story = { render: () => <AppAt route="/?mode=clock_hours" /> }
+export const ClockHoursPhone: Story = { render: () => <AppAt route="/?mode=clock_hours" />, tags: ['visual-phone'] }
+export const WhatTime: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(readClock) }
 /** A learner chosen in Who is playing: each round is recorded for them. */
 export const PlayingAsFox: Story = { render: () => <AppAt route={`/?mode=mixed&learner=${FOX}`} /> }
 /** Chosen for them: the adaptive engine picks each round for the learner and says why, for the grown-up. */

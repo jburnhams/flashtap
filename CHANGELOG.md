@@ -4,6 +4,26 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-29
 
+**Telling the time on a clock: three clock kinds and three transfer kinds (0.33.0, policy `utility@16`, branch `claude/project-thread-buqv4i`)**
+The plan agreed with the days and months: a clock face in strata-react, then clock rounds for o'clock and half past, quarter past and to, and five minutes. The clock is strata-react's `ClockFace` (strata-react #434), which this needs released before the web app builds in CI.
+
+- `pyproject.toml`, `uv.lock`: 0.33.0.
+- `src/flashtap/mechanics.py`: `Clock` (hours 1 to 12, minutes, which numbers are drawn), on an `Option` (a tile drawn as a clock) and on a `Round` (the big picture); six new modes.
+- `src/flashtap/kinds/clocks.py` (**new**): the times in words (as strata-react's `clockWords`), the wrong clocks named for their slip, the three practice kinds ("Find half past three."), the three transfer kinds ("What time does the clock say?", words read aloud) and `cue`, which takes the numbers off every clock of a round at once.
+- `src/flashtap/kinds/__init__.py`: `Body.clock`.
+- `src/flashtap/distractors.py`: `swapped_hands`, `past_to`, `near_hour`, `near_minutes`.
+- `src/flashtap/rounds.py`: the six templates with their steps (`_clocks`), icons, and the round's clock passed through.
+- `src/flashtap/mistakes.py`: `maths.time.misconception.clock_hands`, shown by tapping the clock with its hands read the other way round, probed at each practice kind's first step.
+- `src/flashtap/packs/time.toml` (version 2): three clock skills and the misconception. `packs/curriculum-uk-ks1.toml` (version 2): the clock statements mapped, each with a note of what is not asked yet.
+- `src/flashtap/engine/policy.py`: version 16 weighs the clock kinds (`CLOCK_KINDS`, `SKILLS_SINCE[16]`); they wait on `TIME_WAITS` like the days; `utility@15` and before replay without them.
+- `src/flashtap/voice.py`: the comment on why the clock kinds keep every seed in the sweep.
+- `tests/unit/test_clocks.py` (**new**); `test_rounds.py`, `test_engine.py`, `test_server.py`, `tests/integration/test_cli.py`: the new kinds, steps, waits, policy and objective counts.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.12`, the release with `ClockFace`.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated. `web/src/api.ts`: the clock modes. `web/src/screens/PlayScreen.tsx`: a tile with a clock is drawn with `ClockFace`, and so is a round's big clock (named "A clock", so its name does not give the answer).
+- `web/src/mocks/fixtures.ts`, `handlers.ts` (`readClock`), `web/stories/play.stories.tsx` (Clock hours, on a phone, What time), `web/tests/integration/clocks.test.tsx` (**new**), `PlayScreen.test.tsx`.
+- `web/tests/visual/baselines/`: six new shots (Clock hours, Clock hours on a phone, What time; light and dark). No existing shot changed.
+- `README.md`, `AGENTS.md` (26 practice and 25 transfer kinds), `docs/content.md` ("Telling the time", the transfer table), `docs/implementation-plan.md` (item 21), `docs/progress.md`.
+
 **Next waits for the answer to be said (0.32.1, branch `claude/project-thread-o5ape5`)**
 Asked for: "the voice after a question is cut off - i think the countdown is taking priority but the delay should be greatest of countdown and time to say post question speach". Next's 3-2-1 moved on when it ran out, and the next round's prompt cut off the cheer, a letter's name and sound, or the miss reveal. Now the round moves on when both the count and the speech have ended. Needs strata-react 2.1.11 (`useSpeaking`, `useCountdown`'s `hold`).
 
