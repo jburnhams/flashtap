@@ -559,7 +559,7 @@ export function Board({ round, onNext, onAnswered, onRated }: { round: Round; on
 }
 
 /**
- * Reading a round to a learner who may not read yet (0.29.0, the owner, 2026-11-29). After the prompt has been said:
+ * Reading a round to a learner who may not read yet (0.32.0, the owner, 2026-11-29). After the prompt has been said:
  * - a run with a gap (Missing number's "4 5 ? 7 8", Missing day's names) is read a part at a time, each lit, "missing"
  *   for the gap ("read out as part of question, highlighted in turn"), and the gap then stays lit and pulsing;
  * - a round whose tiles are words or need their names (`read_aloud`: the days and months, the first-sound pictures at

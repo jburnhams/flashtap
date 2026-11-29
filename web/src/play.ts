@@ -85,7 +85,7 @@ export function placeFeedback(round: Round, placement: Placement, checks: number
   return missed ? join(said, words.missed(), 'Here is the answer.') : join(said, words.retry())
 }
 
-/** Several words, as Missing day and Missing month show their run ("Friday, Saturday, ?, Monday", 0.29.0): drawn as a
+/** Several words, as Missing day and Missing month show their run ("Friday, Saturday, ?, Monday", 0.32.0): drawn as a
  * title, as a run of words at the picture step would fill the screen. A number run ("4 5 ? 7") or one word is not. */
 /** How a run's gap is said as Play reads the run (voice.py `RUN_GAP_SAID`, so the voice build makes it). */
 export const RUN_GAP_SAID = 'missing'

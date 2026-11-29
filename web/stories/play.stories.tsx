@@ -35,7 +35,7 @@ export const Capitals: Story = { render: () => <AppAt route="/?mode=capitals" />
 export const SortBySound: Story = { render: () => <AppAt route="/?mode=sort_sounds" /> }
 /** A sound on its own is said (from its clip, or described by the browser), never printed: the speaker stands for it. */
 export const Sounds: Story = { render: () => <AppAt route="/?mode=sounds" /> }
-// Days and months (0.29.0): a day is a word on its tile, the longest (Wednesday) the widest
+// Days and months (0.32.0): a day is a word on its tile, the longest (Wednesday) the widest
 export const DaysInOrder: Story = { render: () => <AppAt route="/?mode=days" /> }
 export const DaysInOrderPhone: Story = { render: () => <AppAt route="/?mode=days" />, tags: ['visual-phone'] }
 export const MissingDay: Story = { render: () => <AppAt route="/?mode=missing_day" /> }
