@@ -104,6 +104,9 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    replaces only the learning terms; enjoyment, frustration, repetition, every limit, guard and set-aside, and the
    exploration stay as they are. A session with no fit decides exactly as `utility@13`, which still replays.
 
+15. **Days and months** (from `utility@15`, packs/time.toml): the days and months kinds, which wait on the first words
+   and Missing number (`TIME_WAITS`), the week before the year. `utility@14` and before weigh none of them.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -399,11 +402,13 @@ class Policy:
     # before stop every run at its set length, so they replay.
     # 13 (0.30.0): a slow right answer holds its kind's step and a very slow one eases it, against the learner's own
     # times (`model.Knowledge.pace`), and every run mixes in a breather a step below the stairs (`Past.breather`); 12
-    # and before read no time and play every round at its stair (`model.CALM_STAIR`). 12 is the days and months
-    # change, open at the same time: whichever lands second keeps its own number.
+    # and before read no time and play every round at its stair (`model.CALM_STAIR`). 12 was kept for the days and
+    # months change, open at the same time; it landed second, as 15, so no decision was made by 12.
     # 14 (0.31.0): the learning terms come from the session's fit when it has one (`Config.fit`, `learned.py`); with
     # none it decides exactly as 13 did, so 13 still replays.
-    version: int = 14
+    # 15 (0.32.0): the days and months kinds (packs/time.toml), which wait on the first words and Missing number
+    # (`TIME_WAITS`). 14 and before weigh none of them (`OFFERS`) and are remade on the graph without their skills.
+    version: int = 15
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -448,7 +453,22 @@ _ADDED_8 = frozenset({Mode.SAME_SHAPE, Mode.SHAPE_TWINS})  # 0.15.0
 # The first steps from utility@8: what a new learner can play, as they wait on nothing (numbers to five, colours,
 # shapes and animals, the owner's list). Same letter and Letter twins left them: letters wait on the first words.
 STARTER = (_ADDED_7 | _ADDED_8) - {Mode.SAME_LETTER, Mode.LETTER_TWINS}
-_BEFORE_STARTER = _ALL - _ADDED_7 - _ADDED_8
+TIME_KINDS = frozenset(  # days and months, and their transfer kinds (0.32.0)
+    {
+        Mode.DAYS,
+        Mode.MISSING_DAY,
+        Mode.TOMORROW,
+        Mode.MONTHS,
+        Mode.MISSING_MONTH,
+        Mode.FIRST_DAY,
+        Mode.DAY_AFTER,
+        Mode.TODAY,
+        Mode.FIRST_MONTH,
+        Mode.MONTH_AFTER,
+    }
+)
+_TO_14 = _ALL - TIME_KINDS  # every kind utility@8 to utility@14 weighed (no 12)
+_BEFORE_STARTER = _TO_14 - _ADDED_7 - _ADDED_8
 _PRACTICE = _BEFORE_STARTER - set(rounds.HELD_OUT)
 _BEFORE_SOUNDS = _PRACTICE - {Mode.SOUNDS}
 OFFERS: dict[str, frozenset[Mode]] = {
@@ -458,13 +478,14 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@4": _PRACTICE,
     "utility@5": _PRACTICE,
     "utility@6": _BEFORE_STARTER,
-    "utility@7": _ALL - _ADDED_8,
-    "utility@8": _ALL,
-    "utility@9": _ALL,
-    "utility@10": _ALL,
-    "utility@11": _ALL,
-    "utility@13": _ALL,
-    "utility@14": _ALL,
+    "utility@7": _TO_14 - _ADDED_8,
+    "utility@8": _TO_14,
+    "utility@9": _TO_14,
+    "utility@10": _TO_14,
+    "utility@11": _TO_14,
+    "utility@13": _TO_14,
+    "utility@14": _TO_14,
+    "utility@15": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -476,15 +497,18 @@ CALM_FROM = 10  # the first version whose stairs climb more slowly while the lea
 LONGER_FROM = 11  # the first version that plays a run going well past its set length
 MIX_FROM = 13  # the first version that reads answer times on the stairs and mixes breathers into a run
 LEARNED_FROM = 14  # the first version that weighs the learning terms by a fit, when the session has one
+TIME_FROM = 15  # the first version with the days and months kinds
 
 
 # Skills that joined the graph with a version: an older decision is remade on the graph without them (replay.py), as
-# it was made; they are only ever prerequisites, so leaving them out restores it exactly.
+# it was made; no skill that came before them depends on them, so leaving them out restores it exactly.
 SKILLS_SINCE: dict[int, frozenset[str]] = {
-    v: frozenset(s.primary for s in SHAPES if s.mode in added) for v, added in ((7, _ADDED_7), (8, _ADDED_8))
+    v: frozenset(s.primary for s in SHAPES if s.mode in added)
+    for v, added in ((7, _ADDED_7), (8, _ADDED_8), (15, TIME_KINDS))
 }
-# Every skill that joined after utility@6: what a decision before the first steps is remade without.
-STARTER_SKILLS = frozenset[str]().union(*SKILLS_SINCE.values())
+# Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
+# beside the later ones.
+STARTER_SKILLS = SKILLS_SINCE[7] | SKILLS_SINCE[8]
 
 
 def later_skills(version: int) -> frozenset[str]:
@@ -512,6 +536,11 @@ FIRST_WORDS = frozenset(
 # the letters themselves, matched small to capital, so sounds come after letters and never with them.
 LETTERS_KNOWN = frozenset({"literacy.letters.case_match"})
 _SOUND_STRANDS = ("literacy.gpc.", "literacy.phonemic.")
+# What every days and months kind waits on from utility@15 (0.32.0): the first words, since a day or month is a word
+# heard and seen, and the number after and before another (Missing number), the same idea as the day after. No source
+# puts these before the days of the week, so, like `FIRST_WORDS`, this is the scheduler's order and not an edge.
+TIME_WAITS = FIRST_WORDS | {"maths.verbal_count.one_more"}
+_TIME_STRAND = "maths.time."
 
 POLICY = Policy()
 POLICY_VERSION = POLICY.version
@@ -857,7 +886,7 @@ def _candidate(
 def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozenset[str]:
     """The taught skills a kind waits on (utility@7): each named skill's strong prerequisites, and every named skill
     but its primary that a practice kind teaches; from utility@8 also the first words for a letter kind, and Capitals
-    for a sound kind."""
+    for a sound kind; from utility@15 the first words and Missing number for a days or months kind."""
     need: set[str] = set()
     for s in shape.skills:
         if s != shape.primary:
@@ -868,6 +897,8 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
             need |= FIRST_WORDS
         if any(s.startswith(_SOUND_STRANDS) for s in shape.skills):
             need |= LETTERS_KNOWN
+    if version >= TIME_FROM and any(s.startswith(_TIME_STRAND) for s in shape.skills):
+        need |= TIME_WAITS
     return frozenset(need & TAUGHT) - {shape.primary}
 
 

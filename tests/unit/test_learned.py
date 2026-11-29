@@ -383,4 +383,4 @@ def test_the_engine_fit_job_writes_the_fit():
 
 def test_policy_14_is_kept_and_replays():
     assert "utility@14" in policy.REPLAYS
-    assert policy.kept("utility@14").version == 14 == POLICY.version
+    assert policy.kept("utility@14").version == 14 < POLICY.version

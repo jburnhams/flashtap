@@ -5,7 +5,7 @@ declared once in `flashtap.rounds.TEMPLATES`, which builds the `Round` around a 
 `choose.py` holds the one-tap kinds, `place.py` the ones answered by an arrangement.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from flashtap.mechanics import Option, Piece, Place
 
@@ -16,6 +16,7 @@ class Body:
     say: str = ""  # empty: say the prompt
     hear: str = ""  # said when the big picture is tapped; empty: `say` again
     show: str = ""
+    run: list[str] = field(default_factory=list[str])  # `show`'s parts, read one at a time ("?" the gap)
     exposure_ms: int | None = None
     peeks: int = 0  # brief exposure: looks again the learner may ask for once it hides
     options: list[Option] = field(default_factory=list[Option])
@@ -23,3 +24,28 @@ class Body:
     pieces: list[Piece] = field(default_factory=list[Piece])
     places: list[Place] = field(default_factory=list[Place])
     done_feedback: str = ""
+    read_aloud: bool = False  # the tiles are read once in turn after the prompt (`Round.read_aloud`)
+    say_on_hover: bool = False  # a tile says its word when a mouse comes over it (`Round.say_on_hover`)
+
+
+# Word cues for a picture round whose skill is the sound of the picture's name (Same first sound, Sort by sound; the
+# owner, 2026-11-29: "initially put the word under each picture and also sound them out once and on mouse over, this
+# then removes with harder difficulty"): the word under each picture and the words said, then the word alone, then the
+# pictures read out, then said only when a mouse comes over one (rounds.Level `cue`). The printed word goes first,
+# since its first letter can stand in for hearing the sound; the speech stays longest, as hearing the word is what the
+# round is about (the owner chose both). A picture said on hover is there at every step, as a picture named wrongly
+# ("cap" for a hat) is not the slip the round is testing.
+WORDS_ON_HOVER, WORDS_SAID, WORDS_SHOWN = 0, 1, 2
+
+
+def words(body: Body, level: int | None) -> Body:
+    """The round's tiles with their word cues at `level` (None, a round played by hand: every cue)."""
+    cue = WORDS_SHOWN if level is None else level
+    shown = cue >= WORDS_SHOWN
+    return replace(
+        body,
+        options=[o.model_copy(update={"caption": o.word if shown else ""}) for o in body.options],
+        pieces=[p.model_copy(update={"caption": p.word if shown else ""}) for p in body.pieces],
+        read_aloud=cue >= WORDS_SAID,
+        say_on_hover=True,
+    )

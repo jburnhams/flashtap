@@ -61,8 +61,8 @@ export type Voice = {
   /** The clips list has arrived, or failed (then the browser speaks): a screen waits for this before speaking unasked. */
   ready: boolean
   parts: (text: string) => SpeechPart[]
-  /** Says it now, from the clips when every line has one, else with the browser's voice. */
-  say: (text: string) => boolean
+  /** Says it now, from the clips when every line has one, else with the browser's voice; `onEnd` once it has been said or was cut off. */
+  say: (text: string, onEnd?: () => void) => boolean
   /** The words a sentence is said as, for a button's name: a sound is its description, not /ʃ/. */
   words: (text: string) => string
 }
@@ -70,7 +70,7 @@ export type Voice = {
 const fallback: Voice = {
   ready: true,
   parts: text => partsOf(text, undefined),
-  say: text => speak(partsOf(text, undefined), { lang: LANG }),
+  say: (text, onEnd) => speak(partsOf(text, undefined), { lang: LANG, onEnd }),
   words: text => textOf(partsOf(text, undefined)),
 }
 
@@ -84,7 +84,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const voice = useMemo<Voice>(() => ({
     ready,
     parts: text => partsOf(text, data),
-    say: text => speak(partsOf(text, data), { lang: LANG }),
+    say: (text, onEnd) => speak(partsOf(text, data), { lang: LANG, onEnd }),
     words: text => textOf(partsOf(text, data)),
   }), [data, ready])
   return createElement(VoiceContext.Provider, { value: voice }, children)

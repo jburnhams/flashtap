@@ -23,6 +23,7 @@ from flashtap.mechanics import Mode
 
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
 G = model.graph()
+DATES = policy.TIME_KINDS
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
 LAST = "maths.cardinality.last_number"
@@ -370,6 +371,27 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     assert opened[Mode.MISSING] > opened[Mode.COUNTING] > 0
     assert opened[Mode.LETTERS] > opened[Mode.SORT_SOUNDS] > opened[Mode.CAPITALS] > opened[Mode.SAME_LETTER]
     assert opened[Mode.SAME_LETTER] > max(opened[Mode.MATCHING], opened[Mode.COLOURS], opened[Mode.SHAPES]) > 0
+    # days and months (utility@15): after Missing number, the week before the year, a neighbour before tomorrow
+    assert opened[Mode.DAYS] > opened[Mode.MISSING]
+    assert opened[Mode.TOMORROW] > opened[Mode.MISSING_DAY] > opened[Mode.DAYS]
+    assert opened[Mode.MISSING_MONTH] > opened[Mode.MONTHS] > opened[Mode.DAYS]
+
+
+def test_days_and_months_wait_on_the_first_words_and_missing_number() -> None:
+    """0.32.0: a day is a word heard and seen, and the day after is the number after on the week, so every time kind
+    waits on the first words and Missing number; then each on the one before it (packs/time.toml)."""
+    for m in DATES:
+        assert policy.needs(model.SHAPE[m], G) >= policy.TIME_WAITS, m
+    assert policy.needs(model.SHAPE[Mode.DAYS], G) == policy.TIME_WAITS
+    assert "maths.time.days_order" in policy.needs(model.SHAPE[Mode.MISSING_DAY], G)
+    assert "maths.time.day_before_after" in policy.needs(model.SHAPE[Mode.TOMORROW], G)
+    assert "maths.time.days_order" in policy.needs(model.SHAPE[Mode.MONTHS], G)
+    # no kind before them waits on them, and a decision of utility@14 is remade without their skills
+    assert not any(
+        policy.needs(model.SHAPE[m], G) & policy.SKILLS_SINCE[15] for m in rounds.TEMPLATES if m not in DATES
+    )
+    assert policy.later_skills(14) >= {model.SHAPE[m].primary for m in DATES}
+    assert policy.later_skills(15) == frozenset()
 
 
 def test_policies_before_7_neither_offer_the_first_steps_nor_hold_a_kind_back() -> None:
@@ -650,7 +672,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1036,14 +1058,16 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     # no transfer kinds before 6, no first steps before 7
     starts = {m for m in rounds.TEMPLATES if m.value.startswith("same_") or m.value.endswith("_twins")}
     starts -= {Mode.SAME_SOUND}  # a transfer kind of 0.13.0, not a first step
-    assert {s.mode for s in policy.kept("utility@5").shapes} == set(rounds.PRACTICE) - starts
-    assert {s.mode for s in policy.kept("utility@6").shapes} == set(rounds.TEMPLATES) - starts
+    assert {s.mode for s in policy.kept("utility@5").shapes} == set(rounds.PRACTICE) - starts - DATES
+    assert {s.mode for s in policy.kept("utility@6").shapes} == set(rounds.TEMPLATES) - starts - DATES
     # no Same shape before 8
-    assert {s.mode for s in policy.kept("utility@7").shapes} == set(rounds.TEMPLATES) - {
+    assert {s.mode for s in policy.kept("utility@7").shapes} == set(rounds.TEMPLATES) - DATES - {
         Mode.SAME_SHAPE,
         Mode.SHAPE_TWINS,
     }
-    assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {"utility@13", POLICY.id}
+    # no days or months before 15 (no decision was made by 12)
+    assert {s.mode for s in policy.kept("utility@14").shapes} == set(rounds.TEMPLATES) - DATES
+    assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {"utility@13", "utility@14", POLICY.id}
 
 
 def test_deleting_a_learner_deletes_their_ratings_and_overrides(db_session: Session, fox: str) -> None:

@@ -7,7 +7,7 @@ import { roundFor } from '../../src/mocks/handlers'
 import { foxProfile } from '../../src/mocks/learners'
 import { transferNote } from '../../src/transfer'
 import type { SkillReport } from '../../src/api'
-import { arrangedRight, feedback, outcome, placeFeedback, placeOutcome, placeRight, solution } from '../../src/play'
+import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, solution } from '../../src/play'
 
 describe('api helpers', () => {
   it('builds the export link under the base and knows the modes', () => {
@@ -119,5 +119,15 @@ describe('transferNote', () => {
     expect(transferNote(skill('emerging', t))).toBe('')
     expect(transferNote(skill('independent', { ...t, tried: 3, right: 2 }))).toBe('Which group: 2 of 3 right')
     expect(transferNote(skill('generalised', { ...t, tried: 2, right: 2, passed: true }))).toBe('Carries over: right in Which group')
+  })
+})
+
+describe('isWordRun', () => {
+  it('is a run of words, never one word or a run of numbers', () => {
+    expect(isWordRun('Friday, Saturday, ?, Monday')).toBe(true)
+    expect(isWordRun('?, February, March, April')).toBe(true)
+    expect(isWordRun('Sunday')).toBe(false)
+    expect(isWordRun('YELLOW')).toBe(false)
+    expect(isWordRun('4 5 ? 7 8')).toBe(false)
   })
 })

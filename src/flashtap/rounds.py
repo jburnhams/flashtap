@@ -32,8 +32,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import cache
 
-from flashtap import content
-from flashtap.kinds import Body, choose, place, starter
+from flashtap import content, kinds
+from flashtap.kinds import Body, choose, dates, place, starter
 from flashtap.mechanics import (
     PLACE,
     SEED_LIMIT,
@@ -79,15 +79,18 @@ __all__ = [
 ]
 
 MIN_CHOICES = 2
-MAX_CHOICES = 8  # the smallest pool a choose kind draws from (Colours: the shapes not of one colour) still fills 8
+MAX_CHOICES = 8  # the smallest pool a choose kind draws from (Colours: the shapes not of one colour) still fills 8,
+# but the week: a day kind lays out every day at most (`Template.most`)
 
 P, S, C = QRole.PRIMARY, QRole.SECONDARY, QRole.CONFOUND
 
 
 @dataclass(frozen=True)
 class Level:
-    """One step of a template's difficulty: `choices` options or pieces and, for a number kind, numbers up to `top`.
-    `says` is the step in a grown-up's words, for the engine's reasons ("numbers to 10, 4 to pick from")."""
+    """One step of a template's difficulty: `choices` options or pieces and, for a number kind, numbers up to `top`;
+    for a days or months kind (0.32.0) `top` is the latest place in the week or year a run may start (0: Monday or
+    January; for Tomorrow, 0 asks only for tomorrow). `says` is the step in a grown-up's words, for the engine's
+    reasons ("numbers to 10, 4 to pick from")."""
 
     choices: int
     says: str
@@ -96,6 +99,10 @@ class Level:
     # keeps the body's own (a kind that hides nothing).
     exposure_ms: int | None = None
     peeks: int = 0
+    # What each tile shows besides its picture (0.32.0), for the kinds with a `Template.cue`: a day's number or a
+    # month's picture (kinds/dates.py `CUE_*`), a first-sound picture's word, shown and said (kinds `WORDS_*`). None:
+    # every cue there is.
+    cue: int | None = None
 
 
 Build = Callable[[random.Random, int, int | None], Body]
@@ -112,6 +119,24 @@ def _picks(*ns: int) -> tuple[Level, ...]:
 
 def _numbers(*steps: tuple[int, int]) -> tuple[Level, ...]:
     return tuple(Level(n, f"numbers to {top}, {n} to pick from", top) for n, top in steps)
+
+
+N, PIC, X = dates.CUE_NUMBER, dates.CUE_PICTURE, dates.CUE_NONE
+_CUES = {X: "", N: ", with numbers", PIC: ", with pictures and numbers"}
+
+
+def _dates(*steps: tuple[int, str, int, int]) -> tuple[Level, ...]:
+    """A day or month kind's steps: (choices, what it asks, latest start, cue); the cue is named after the rest."""
+    return tuple(Level(n, says + _CUES[c], top, cue=c) for n, says, top, c in steps)
+
+
+W0, W, WS = kinds.WORDS_ON_HOVER, kinds.WORDS_SAID, kinds.WORDS_SHOWN
+_WORDS = {W0: ", words said on hover", W: ", words said", WS: ", words shown and said"}
+
+
+def _worded(*steps: tuple[int, str, int]) -> tuple[Level, ...]:
+    """A first-sound picture kind's steps: (choices, what it asks, word cue); the cue is named after the rest."""
+    return tuple(Level(n, says + _WORDS[c], cue=c) for n, says, c in steps)
 
 
 def _looks(*steps: tuple[int, int, int, int]) -> tuple[Level, ...]:
@@ -145,6 +170,15 @@ class Template:
     # check that a skill known in its own kind carries over (engine/policy.py), Mixed never picks it, and Play's list
     # leaves it out; its answers are the skill's transfer evidence (learners/transfer.py).
     held_out: bool = False
+    # The most options a choose kind can lay out, when its pool is smaller than `MAX_CHOICES`: the week has seven days,
+    # so a grown-up's eight choices give a day round seven (0.32.0).
+    most: int = MAX_CHOICES
+    # Adds the cues a step asks for to a round's tiles (0.32.0: `dates.cue`, called with the step's `cue`, None for a
+    # round played by hand). None: the tiles are as the kind made them.
+    cue: Callable[[Body, int | None], Body] | None = None
+    # The tiles are words to read (the day and month kinds): Play reads them aloud and says one on hover
+    # (`Round.read_aloud`).
+    read_aloud: bool = False
 
 
 TEMPLATES: dict[Mode, Template] = {
@@ -230,13 +264,60 @@ TEMPLATES: dict[Mode, Template] = {
             tuple(Level(n, f"{n} pairs") for n in (2, 3, 4, 5)),
         ),
         Template(
-            Mode.SORT_SOUNDS, 2, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
+            Mode.SORT_SOUNDS, 3, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
             (("literacy.phonemic.initial_sound", P), ("literacy.gpc.sound_from_grapheme", S), ("language.vocabulary.receptive", C)),
-            _plain(place.sort_sounds), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)),
+            _plain(place.sort_sounds), _worded((4, "4 pictures", WS), (4, "4 pictures", W), (5, "5 pictures", W),
+                                               (6, "6 pictures", W0)),
+            cue=kinds.words,
         ),
         Template(
             Mode.SOUNDS, 2, Mechanic.AUDIO_RESPOND, "Sounds", "Hear a sound on its own and tap the letters that make it",
             (("literacy.gpc.grapheme_from_sound", P),), _plain(choose.sounds), _picks(2, 3, 4, 6),
+        ),
+        # Days and months (0.32.0, packs/time.toml, kinds/dates.py). A step's `top` is where a run may start: 0 on
+        # Monday (January), the way the names are first learnt by heart; 6 (11) anywhere, round past the end. Its `cue`
+        # is what a tile shows besides the name (the owner, 2026-11-29): a month's picture and number, then the number,
+        # then the name alone; one lever at a time, the cues going before the run may start anywhere.
+        Template(
+            Mode.DAYS, 1, Mechanic.SEQUENCE, "Days in order", "Put the days of the week in order",
+            (("maths.time.days_order", P),), dates.days_order,
+            _dates((3, "3 days from Monday", 0, N), (5, "Monday to Friday", 0, N), (5, "Monday to Friday", 0, X),
+                   (7, "the whole week from Monday", 0, X), (4, "4 days from any day", 6, X),
+                   (7, "the whole week from any day", 6, X)),
+            cue=dates.cue, read_aloud=True,
+        ),
+        Template(
+            Mode.MISSING_DAY, 1, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
+            (("maths.time.day_before_after", P), ("maths.time.days_order", S)), dates.missing_day,
+            _dates((2, "from Monday, 2 to pick from", 0, N), (3, "from Monday, 3 to pick from", 0, N),
+                   (3, "from Monday, 3 to pick from", 0, X), (3, "from any day, 3 to pick from", 6, X),
+                   (4, "from any day, 4 to pick from", 6, X)),
+            most=7, cue=dates.cue, read_aloud=True,
+        ),
+        Template(
+            Mode.TOMORROW, 1, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
+            (("maths.time.yesterday_tomorrow", P), ("maths.time.day_before_after", S)), dates.tomorrow,
+            _dates((2, "tomorrow, 2 to pick from", 0, N), (3, "tomorrow, 3 to pick from", 0, N),
+                   (3, "tomorrow, 3 to pick from", 0, X), (3, "yesterday or tomorrow, 3 to pick from", 1, X),
+                   (4, "yesterday or tomorrow, 4 to pick from", 1, X)),
+            most=7, cue=dates.cue, read_aloud=True,
+        ),
+        Template(
+            Mode.MONTHS, 1, Mechanic.SEQUENCE, "Months in order", "Put the months of the year in order",
+            (("maths.time.months_order", P),), dates.months_order,
+            _dates((3, "3 months from January", 0, PIC), (4, "4 months from January", 0, PIC),
+                   (4, "4 months from January", 0, N), (6, "6 months from January", 0, N),
+                   (6, "6 months from January", 0, X), (4, "4 months from any month", 11, X),
+                   (6, "6 months from any month", 11, X)),
+            cue=dates.cue, read_aloud=True,
+        ),
+        Template(
+            Mode.MISSING_MONTH, 1, Mechanic.FILL_MISSING, "Missing month", "Find the month missing from a run",
+            (("maths.time.month_before_after", P), ("maths.time.months_order", S)), dates.missing_month,
+            _dates((2, "from January, 2 to pick from", 0, PIC), (3, "from January, 3 to pick from", 0, PIC),
+                   (3, "from January, 3 to pick from", 0, N), (3, "from January, 3 to pick from", 0, X),
+                   (3, "from any month, 3 to pick from", 11, X), (4, "from any month, 4 to pick from", 11, X)),
+            cue=dates.cue, read_aloud=True,
         ),
         # Transfer kinds (0.13.0), one per skill a practice kind assesses: the same skill in another mechanic or
         # another representation, held out of practice (spec §9, §13; docs/content.md "Transfer kinds").
@@ -292,9 +373,11 @@ TEMPLATES: dict[Mode, Template] = {
             _plain(place.letter_box), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)), held_out=True,
         ),
         Template(
-            Mode.SAME_SOUND, 1, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
+            Mode.SAME_SOUND, 2, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
             (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), _plain(choose.same_sound),
-            _picks(2, 3, 4), held_out=True,
+            _worded((2, "2 to pick from", WS), (3, "3 to pick from", WS), (3, "3 to pick from", W),
+                    (4, "4 to pick from", W0)),
+            held_out=True, cue=kinds.words,
         ),
         Template(
             Mode.FIRST_SOUNDS, 2, Mechanic.MATCH_PAIRS, "First sounds", "Put each picture on the letters of its first sound",
@@ -326,6 +409,33 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.NUMBER_TWINS, 2, Mechanic.MATCH_PAIRS, "Number twins", "Put each number on the same number",
             (("maths.numerals.same", P),), starter.number_twins,
             (Level(2, "2 pairs, numbers to 3", 3), Level(3, "3 pairs, numbers to 5", 5)), held_out=True,
+        ),
+        # Days and months' transfer kinds (0.32.0): one end of a set picked, a neighbour asked straight out, and today
+        # found from yesterday or tomorrow.
+        Template(
+            Mode.FIRST_DAY, 1, Mechanic.SELECT_ONE, "First day", "Tap the day that comes first or last in the week",
+            (("maths.time.days_order", P),), _plain(dates.first_day), _picks(2, 3, 4), held_out=True,
+            read_aloud=True, most=7,
+        ),
+        Template(
+            Mode.DAY_AFTER, 1, Mechanic.SELECT_ONE, "Day after", "Find the day after or before another",
+            (("maths.time.day_before_after", P),), _plain(dates.day_after), _picks(2, 3, 4), held_out=True,
+            read_aloud=True, most=7,
+        ),
+        Template(
+            Mode.TODAY, 1, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
+            (("maths.time.yesterday_tomorrow", P),), _plain(dates.today), _picks(2, 3, 4), held_out=True,
+            read_aloud=True, most=7,
+        ),
+        Template(
+            Mode.FIRST_MONTH, 1, Mechanic.SELECT_ONE, "First month", "Tap the month that comes first or last in the year",
+            (("maths.time.months_order", P),), _plain(dates.first_month), _picks(2, 3, 4), held_out=True,
+            read_aloud=True,
+        ),
+        Template(
+            Mode.MONTH_AFTER, 1, Mechanic.SELECT_ONE, "Month after", "Find the month after or before another",
+            (("maths.time.month_before_after", P),), _plain(dates.month_after), _picks(2, 3, 4), held_out=True,
+            read_aloud=True,
         ),
     )
 }  # fmt: skip
@@ -376,6 +486,16 @@ PICTURES: dict[Mode, str] = {
     Mode.LETTER_BOX: "\U0001f4ee",  # postbox
     Mode.SAME_SOUND: "\U0001f3b5",  # music note
     Mode.FIRST_SOUNDS: "\U0001f9e9",  # puzzle piece
+    Mode.DAYS: "\U0001f4c5",  # calendar
+    Mode.MISSING_DAY: "\U0001f5d3\ufe0f",  # spiral calendar
+    Mode.TOMORROW: "\U0001f305",  # sunrise
+    Mode.MONTHS: "\U0001f4c6",  # tear-off calendar
+    Mode.MISSING_MONTH: "\U0001f342",  # fallen leaf: the seasons
+    Mode.FIRST_DAY: "\U0001f947",  # first place medal
+    Mode.DAY_AFTER: "\u27a1\ufe0f",  # right arrow
+    Mode.TODAY: "\u2600\ufe0f",  # sun
+    Mode.FIRST_MONTH: "\u2744\ufe0f",  # snowflake: January
+    Mode.MONTH_AFTER: "\u23ed\ufe0f",  # next track
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {
@@ -459,6 +579,8 @@ def generate(
         step = t.levels[level]
         top = step.top
     b = t.build(rng, choices, top)
+    if t.cue is not None:
+        b = t.cue(b, None if step is None else step.cue)
     # Every arrangement is laid out so the pile never reads as its own answer (0.26.0, `mechanics.looks_solved`): done
     # here once for every place kind, from the round's own generator, so the round stays a function of its seed.
     pieces = unsolved(rng, b.pieces, b.places)
@@ -479,6 +601,7 @@ def generate(
             say=b.say or b.prompt,
             hear=b.hear,
             show=b.show,
+            run=b.run,
             exposure_ms=exposure_ms,
             peeks=peeks,
             options=b.options,
@@ -486,6 +609,8 @@ def generate(
             pieces=pieces,
             places=b.places,
             done_feedback=b.done_feedback,
+            read_aloud=t.read_aloud or b.read_aloud,
+            say_on_hover=t.read_aloud or b.say_on_hover,
         )
     )
 
