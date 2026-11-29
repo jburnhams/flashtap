@@ -216,6 +216,7 @@ def missing(rng: random.Random, choices: int, top: int | None = None) -> Body:
     return Body(
         prompt="Which number is missing?",
         show=shown,
+        run=shown.split(" "),
         options=_number_options(_numerals(rng, n, low, high, choices, 0.5), n, f"Yes! {n} is missing."),
         answer=f"n{n}",
     )

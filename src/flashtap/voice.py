@@ -45,6 +45,7 @@ from strata_python.contracts import ApiModel
 from strata_python.wav import read_wav
 
 from flashtap import lexicon, rounds, settings, talk
+from flashtap.kinds import dates
 from flashtap.mechanics import Mechanic
 
 APP = "flashtap"  # the app name strata-models files the jobs under
@@ -109,6 +110,9 @@ def describe(phoneme: str) -> str:
     return f"the sound in {gpcs[0].example}" if gpcs else "a sound"
 
 
+RUN_GAP_SAID = "missing"  # how a run's gap ("?") is said as Play reads the run (web/src/play.ts `RUN_GAP_SAID`)
+
+
 # Sentences the web app says that no round carries, or builds from a round's own (web/src/play.ts feedback and
 # placeFeedback, PlayScreen's pick, break and faces). Kept in step by hand: a sentence missing here is said by the
 # browser, which still works, and tests/unit/test_voice.py pins these against play.ts's wording.
@@ -129,6 +133,9 @@ SWEEP_SEEDS = (
 # Seeds per step of difficulty. A step is one number of choices, not seven, and the higher steps pair every countable
 # picture with every number to 10, so they need more seeds each to say everything (at 1,200, "Put 10 peppers" was missed).
 STEP_SEEDS = 6000
+# Seeds for a kind over the week or the year (0.32.0): 7 days or 12 months say every line within 50 seeds, and the
+# full counts made the sweep, one cold call per test process, run past CI's 300 s timeout on Windows with coverage.
+DATE_SEEDS = 300
 
 
 def _round_lines(r: rounds.Round) -> Iterable[str]:
@@ -142,6 +149,10 @@ def _round_lines(r: rounds.Round) -> Iterable[str]:
         )
     if r.done_feedback:
         yield from segments(r.done_feedback)
+    if r.run:  # read a part at a time after the question, the gap as "missing" (0.32.0)
+        yield from (RUN_GAP_SAID if p == "?" else p for p in r.run)
+    if r.read_aloud or r.say_on_hover:  # each tile's word, said as Play reads the tiles in turn and on hover (0.32.0)
+        yield from (t.word for t in (*r.options, *r.pieces, *r.places))
     if r.mechanic is Mechanic.GIVE_N:
         basket = r.places[0]
         for n in range(len(r.pieces) + 1):
@@ -155,11 +166,19 @@ def sweep(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> set[
     every = list(seeds)
     stepped = every if step_seeds is None else list(step_seeds)
     for mode in rounds.PLAYABLE:
+        dated = rounds.TEMPLATES[mode].cue is dates.cue
         for choices in range(rounds.MIN_CHOICES, rounds.MAX_CHOICES + 1):
-            for seed in every:
+            for seed in every[:DATE_SEEDS] if dated else every:
                 seen.update(_round_lines(rounds.generate(mode, choices, seed)))
-        for level in range(len(rounds.TEMPLATES[mode].levels)):
-            for seed in stepped:
+        # A step's rounds are a function of its seed, its number of choices and its `top`: the rest of a step (its cue,
+        # how long a quick look shows) changes what is drawn or when, never what is said, so steps that share those two
+        # are swept once (the day and month kinds' cue steps had made the sweep run past CI's timeout on Windows).
+        swept: set[tuple[int, int | None]] = set()
+        for level, step in enumerate(rounds.TEMPLATES[mode].levels):
+            if (step.choices, step.top) in swept:
+                continue
+            swept.add((step.choices, step.top))
+            for seed in stepped[:DATE_SEEDS] if dated else stepped:
                 seen.update(_round_lines(rounds.at_level(mode, level, seed)))
     return seen
 

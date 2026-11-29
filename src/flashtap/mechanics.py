@@ -76,6 +76,17 @@ class Mode(StrEnum):
     # First steps added in 0.15.0: matching a shape by look, and its transfer kind
     SAME_SHAPE = "same_shape"
     SHAPE_TWINS = "shape_twins"
+    # Days and months (0.32.0, packs/time.toml); then their transfer kinds, held out
+    DAYS = "days"
+    MISSING_DAY = "missing_day"
+    TOMORROW = "tomorrow"
+    MONTHS = "months"
+    MISSING_MONTH = "missing_month"
+    FIRST_DAY = "first_day"
+    DAY_AFTER = "day_after"
+    TODAY = "today"
+    FIRST_MONTH = "first_month"
+    MONTH_AFTER = "month_after"
     MIXED = "mixed"
 
 
@@ -115,12 +126,16 @@ class Option(BaseModel):
     # Where the answer was, said on the right one when the round is missed (web/src/play.ts `feedback`); empty: "The
     # right one was the cow." Same letter says the letter's name and sound here, which its word alone cannot (0.22.0).
     reveal: str = ""
+    # A line under the picture for a learner who cannot read its word yet (0.32.0): a month's number and name under its
+    # season ("12 December" under 🎄), a day's number under its name. Empty for none. Never the answer: every tile has one.
+    caption: str = ""
 
 
 class Piece(BaseModel):
     id: str
     picture: str
     word: str
+    caption: str = ""  # as an Option's
 
 
 class Place(BaseModel):
@@ -148,6 +163,10 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     # often as wanted; empty says `say` again.
     hear: str = ""
     show: str = ""  # the big picture or word above the answer: "🐄", "RED", "1 2 _ 4", "🍎 🍎 🍎"; empty for none
+    # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
+    # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
+    # `show` is one picture, not a run.
+    run: list[str] = Field(default_factory=list[str])
     exposure_ms: int | None = None  # brief exposure: `show` is hidden after this long
     # Brief exposure (0.21.0): looks again the learner may ask for once `show` has gone, each counted down and timed
     # like the first. A step of difficulty sets it with `exposure_ms` (rounds.Level); it changes no answer.
@@ -158,6 +177,14 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     places: list[Place] = Field(default_factory=list[Place])
     done_feedback: str = ""  # a place round: said when the arrangement is right
     tries: int | None = None  # taps (or checks) allowed before the round counts as missed; None: no limit
+    # The tiles are words a learner may not be able to read yet, or pictures whose names matter (0.32.0: the day and
+    # month kinds, the first-sound pictures at their first steps): Play reads them aloud once in turn after the prompt,
+    # each lit as it is said. Off wherever hearing the tile would give the answer away (Listen, Sounds: the letters are
+    # the skill).
+    read_aloud: bool = False
+    # A tile says its word when a mouse comes over it (0.32.0): every `read_aloud` round, and the first-sound pictures
+    # at every step, after their reading out has gone.
+    say_on_hover: bool = False
 
 
 class InvalidRound(ValueError):

@@ -22,6 +22,11 @@ CONFUSABLE_GRAPHEME = "confusable_grapheme"
 PHONOLOGICAL_NEIGHBOUR = "phonological_neighbour"
 SAME_CATEGORY = "same_category"
 RANDOM = "random"
+# Days and months (0.32.0, kinds/dates.py): the name next to the right one in the week or year; the one on the other
+# side of a given day (yesterday's for tomorrow, the month before for "after"); the given day itself.
+NEAR_IN_ORDER = "near_in_order"
+OTHER_SIDE = "other_side"
+GIVEN = "given"
 
 
 def near_numbers(n: int, low: int, high: int, rng: random.Random) -> list[int]:

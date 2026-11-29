@@ -4,15 +4,69 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-29
 
-**Next waits for the answer to be said (0.31.1, branch `claude/project-thread-o5ape5`)**
+**Next waits for the answer to be said (0.32.1, branch `claude/project-thread-o5ape5`)**
 Asked for: "the voice after a question is cut off - i think the countdown is taking priority but the delay should be greatest of countdown and time to say post question speach". Next's 3-2-1 moved on when it ran out, and the next round's prompt cut off the cheer, a letter's name and sound, or the miss reveal. Now the round moves on when both the count and the speech have ended. Needs strata-react 2.1.11 (`useSpeaking`, `useCountdown`'s `hold`).
 
 - `web/src/screens/PlayScreen.tsx`: `RoundHeader` passes `hold: useSpeaking()` to `useCountdown`, so the count stays on 1 while anything is being said; a tap on Next still moves on at once.
 - `web/tests/integration/PlayScreen.test.tsx`: the count runs out while the cheer is still being said, waits on 1, and plays the next round once it ends.
-- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.11` (pushed once that release is out; until then CI cannot find `useSpeaking`).
-- `pyproject.toml`, `uv.lock`: 0.31.1.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.11`.
+- `pyproject.toml`, `uv.lock`: 0.32.1.
 - `docs/implementation-plan.md`: item 14 says so.
 
+**Days and months merged with main: 0.32.0 and policy `utility@15` (branch `claude/project-thread-buqv4i`)**
+Main took 0.30.0 and 0.31.0 (slow answers and breathers, `utility@13`; learned weights, `utility@14`) while this work was in review, keeping 0.29.0 and `utility@12` for it. Both have shipped without the days and months kinds, so those kinds come with the next numbers instead. No decision was ever made by `utility@12`.
+
+- `pyproject.toml`, `uv.lock`: 0.32.0.
+- `src/flashtap/engine/policy.py`: version 15 adds the days and months kinds (`TIME_FROM`, `SKILLS_SINCE[15]`, `OFFERS["utility@15"]`, docstring item 15); `utility@7` to `@14` weigh none of them (`_TO_14`, was `_TO_11`); the note on 13 says 12 was never used.
+- `tests/unit/test_engine.py`, `test_server.py`, `test_learned.py`: the kept versions, the session's policy and the skills each version is remade without, for 15.
+- `AGENTS.md`, `docs/implementation-plan.md` (item 20, after main's 18 and 19), `docs/progress.md`, `docs/content.md` and the code comments: 0.32.0 and `utility@15` where they said 0.29.0 and `utility@12`.
+
+**strata-react 2.1.10, and steady screenshots for rounds read aloud (0.32.0, branch `claude/project-thread-buqv4i`)**
+The reading-aloud work needed strata-react's `ReadAlong`, `useReadAloud` and the grids' captions, hover and `reading` (strata-react #429), now released as 2.1.10. Against it, some Play screenshots showed the first tile lit on one run and not on the next: the reading starts when the prompt has been said, and a silent clip or the browser's voice ends at a different moment on every run.
+
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.10`, which replaces the local build these changes were tested on.
+- `web/.storybook/preview.tsx`: under Playwright (`navigator.webdriver`), clips never finish playing and the browser's voice says nothing, so every shot is the round as it opens. This is a stand-in until strata-visual does it (strata-react#431). Storybook in a person's browser still speaks.
+- `web/tests/visual/baselines/`: Missing number (light, dark), Missing day (light, dark) and Days in order on a phone (light) redrawn without a tile or gap lit for reading. The earlier baselines had caught the reading mid-way.
+- `docs/implementation-plan.md`: names the stand-in.
+
+**The voice sweep back under CI's timeout (0.32.0, branch `claude/project-thread-buqv4i`)**
+The new cue steps made `voice.lines()`, swept once cold in each test process, run past the 300 s per-test timeout on the Windows unit job with coverage (`test_jobs.py`). The lines it finds are unchanged (4,971, compared before and after).
+
+- `src/flashtap/voice.py`: `sweep` sweeps steps that share a number of choices and `top` once, since a step's cue and timing change what is drawn, never what is said; the day and month kinds use `DATE_SEEDS` (300) in place of 1,200 and 6,000 seeds, as each says every line within 50. Locally the sweep takes 100 s, down from 122 s (106 s before the cue steps).
+
+**Rounds a learner who cannot read can play: day and month cues, tiles read aloud, runs read a part at a time, first-sound words (0.32.0, branch `claude/project-thread-buqv4i`)**
+
+Asked: can months have their number and a picture of the season or a holiday as well as the name, taken away as the steps get harder; the same for a day with its number; and since speaking the names means reading is not needed, say each answer on mouse over and once at the start in turn, lit as it is said, and do the same wherever reading may be needed. Then: read Missing number's run as part of the question, each part lit in turn, "missing" for the question mark, which stays lit and pulsing; and for the first-sound pictures, the word under each picture and the words said at first, falling away with difficulty (the owner chose: the printed word goes first, the speech last). Only the day and month tiles are words to read: every other tile is a picture, a numeral or a letter, and where a letter is the tile (Sounds, First sounds) hearing it would give the answer away. Needs strata-react's `renderCaption`, `onHover`, `reading` and `useReadAloud` (the release after 2.1.8).
+
+- `src/flashtap/mechanics.py`: `caption` on `Option` and `Piece` (a line under the picture, empty for none); `read_aloud` on `Round`.
+- `src/flashtap/kinds/dates.py`: `MONTH_PICTURES` (one each, all different), `CUE_NONE`, `CUE_NUMBER`, `CUE_PICTURE` and `cue(body, level)`, which draws each tile with its cue (None, a round by hand: every cue); a missed day or month says "The right one was Monday." (the general sentence made "the Monday" of it).
+- `src/flashtap/rounds.py`: `Level.cue`; `Template.cue` (applied after the build) and `Template.read_aloud`; `_dates` names a step's cue ("Monday to Friday, with numbers"). The practice kinds' steps gain cue steps first (Days in order 6 steps, Missing day 5, Tomorrow 5, Months in order 7, Missing month 6); every day and month kind is `read_aloud`. Versions stay 1: 0.32.0 is not released.
+- `src/flashtap/kinds/__init__.py`, `src/flashtap/mechanics.py`: `run` on `Body` and `Round` (`show`'s parts, "?" the gap); `read_aloud` and `say_on_hover` on `Body`; `say_on_hover` on `Round`; `WORDS_ON_HOVER`, `WORDS_SAID`, `WORDS_SHOWN` and `words(body, level)`, the first-sound pictures' word cues.
+- `src/flashtap/kinds/choose.py`: Missing number gives its `run`. `src/flashtap/kinds/dates.py`: Missing day and month give theirs, and their `say` is the question alone (the run had been said in it with "something" for the gap; Play now reads it).
+- `src/flashtap/rounds.py`: Same first sound version 2 (steps 2 and 3 with words shown and said, 3 with words said, 4 said on hover) and Sort by sound version 3 (4 shown and said, 4 and 5 said, 6 on hover), each with `cue=kinds.words`.
+- `src/flashtap/voice.py`: `RUN_GAP_SAID` ("missing"); a run's parts and the words of a round read aloud or said on hover are lines, so the voice build makes "missing", "Monday" and "second".
+- `web/src/screens/PlayScreen.tsx`: `Board` notes when the prompt has been said; `useTileReading` reads the tiles once in turn after it (strata-react's `useReadAloud`), says a tile on hover from then on (so a resting mouse cannot cut the prompt off), and stops for good at the first tap, move or hover; `Choose` and `Arrange` pass captions, hover and the tile being read to `ChoiceGrid` and `PlaceBoard`.
+- `web/src/screens/PlayScreen.tsx` (later the same day): `useTileReading` became `useReading`, one `useReadAloud` through the run and then the tiles; `Show` draws a run as strata-react's `ReadAlong` (the part being said lit, then the gap lit and pulsing until the answer, a tap to hear it again); hover follows `say_on_hover`; a place drawn as a letter is not said on hover (a letter's name is not its sound). `web/src/play.ts`: `RUN_GAP_SAID`, `runSaid`.
+- `web/src/voice.ts`: `say(text, onEnd)`.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated. `web/src/mocks/fixtures.ts`: `caption` and `read_aloud` on every round; the ten day and month rounds printed again.
+- Tests: `tests/unit/test_rounds.py` (cues by step and never back, by hand and transfer, month pictures all different, only word and first-sound tiles read, the reveal, Missing's run, first-sound word cues by step); `tests/unit/test_voice.py` (the words read are lines, "missing" the same in play.ts); `web/tests/integration/read-aloud.test.tsx` (**new**: read in turn and stopped by a tap, hover after the prompt and never a touch, a day's number, a month's picture and "1 January", places on hover, a picture round never read, Missing number's run part by part with the gap left lit, Sort by sound's words read and its letters not); `web/tests/integration/PlayScreen.test.tsx`: the runs are now buttons named as they are said.
+- `docs/content.md`: the steps and the cues.
+
+**Days of the week and months of the year (0.32.0, branch `claude/project-thread-buqv4i`)**
+
+Asked: are there rounds on the days of the week, the months, yesterday and tomorrow, and the time and clocks? There were none. The owner chose days and months first, then a clock face in strata-react and clock rounds after it. Policy `utility@15`.
+
+- `src/flashtap/packs/time.toml` (**new**, `maths.time` version 1): strand `maths.time`, five skills (days in order, the day before and after, yesterday and tomorrow, months in order, the month before and after), their `src.flashtap_judgement` edges, and the misconception `maths.time.misconception.yesterday_tomorrow`.
+- `src/flashtap/packs/curriculum-uk-ks1.toml` (**new**, `curriculum.uk_ks1` version 1): source `src.nc_maths_2013` (the mathematics programme of study, September 2013), stage `ks1`, six key stage 1 statements on time; the two on days and months mapped, the four on clocks set aside until the clock rounds.
+- `src/flashtap/kinds/dates.py` (**new**): Days in order, Missing day, Tomorrow, Months in order and Missing month, and the transfer kinds First day, Day after, Today, First month and Month after. A step's `top` is where a run may start (Monday or January first, then anywhere, round the end); Tomorrow asks only for tomorrow at its first two steps. No round reads the real date.
+- `src/flashtap/mechanics.py`: the ten new `Mode`s. `src/flashtap/rounds.py`: their templates, steps and pictures; `Template.most`, the most options a choose kind can lay out (7 for a day kind, since the week has seven days); `Level.top`'s meaning for the date kinds.
+- `src/flashtap/distractors.py`: `near_in_order`, `other_side`, `given`. `src/flashtap/mistakes.py`: the other side of today in Tomorrow or Today shows `yesterday_tomorrow`; Tomorrow probes it from step 0.
+- `src/flashtap/engine/policy.py`: version 12 weighs the new kinds (`TIME_KINDS`, `OFFERS`) and keeps each until the first words and Missing number are shown (`TIME_WAITS`), a scheduler rule like `FIRST_WORDS`, not an edge; `SKILLS_SINCE[12]`, so a decision of `utility@11` or before is remade on the graph without the new skills and replays exactly.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated (the new modes). `web/src/mocks/fixtures.ts`: a round of each new kind, from `flashtap round --mode <kind> --choices 4 --seed 2 --json`, and their modes and content. `web/src/api.ts`: the five practice kinds join `MODES` (Play's list). `web/src/screens/PlayScreen.tsx`: their names; a run of words shown above the tiles (Missing day's "Friday, Saturday, ?, Monday") is drawn as a title, as at the picture step it filled the screen three lines deep (`web/src/play.ts` `isWordRun`). Day and month names on tiles fit their tile from strata-react 2.1.8 (word pictures made smaller by their length; strata-react PR, linked in the PR). `web/stories/play.stories.tsx`: Days in order (wide and phone), Missing day, Tomorrow (wide and phone).
+- Tests: `tests/unit/test_rounds.py` (runs start where the step says and go round the end; the gap's neighbours offered; Tomorrow asks only tomorrow first and always offers yesterday as the trap; Today, Day after, Month after, First day and month; seven tiles at most), `tests/unit/test_engine.py` (each version's kinds; the time kinds wait on the first words, Missing number and each other; open after Missing number for an all-right learner, the week before the year), `tests/unit/test_server.py`, `tests/unit/test_cli.py`, `tests/integration/test_cli_end_to_end.py` (the counts of modes, packs and objectives; `utility@15`).
+- Web tests: `tests/integration/PlayScreen.test.tsx` (Play's list; a Tomorrow round answered; a Missing day run drawn as a title), `tests/unit/logic.test.ts` (`isWordRun`).
+- Baselines: the five new Play stories, light and dark.
+- `pyproject.toml`, `uv.lock`: 0.32.0 (0.28.0 is the open Check-waits PR). `README.md`, `AGENTS.md` (the counts of kinds), `docs/content.md` ("Days and months", the transfer table, the files), `docs/implementation-plan.md` (item 18), `docs/progress.md`.
 **A learned model for which round comes next (0.31.0, branch `claude/project-thread-k08okr`, on #75)**
 Asked for: "Need a model basically for which Qs get asked each time taking loads of features into account and predicting what's best for overall learning progress." Real answers are still few, so the model starts from the hand-set weights, moves from them only as far as the evidence says, and is served only once an offline check and a play-off on simulated learners both say it does better; until then every session plays the hand-set weights, as `utility@13` did. Design and results: `docs/learned-policy.md`. Built on #75 (`utility@13`), so it merges after it.
 
