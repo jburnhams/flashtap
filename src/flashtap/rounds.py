@@ -659,7 +659,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(2, "circles and rectangles, 2 to pick from", 0), Level(3, "circles and rectangles, 3 to pick from", 0),
              Level(3, "every shape cut every way, 3 to pick from", 1), Level(4, "every shape cut every way, 4 to pick from", 1),
              Level(4, "different shapes, 4 to pick from", 2)),
-            most=4,
+            most=fractions.MOST,
         ),
         Template(
             Mode.QUARTERS, 1, Mechanic.SELECT_ONE, "Find the quarter", "Find the shape with a quarter of it shaded",
@@ -667,7 +667,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(2, "circles and rectangles, 2 to pick from", 0), Level(3, "circles and rectangles, 3 to pick from", 0),
              Level(3, "every shape cut every way, 3 to pick from", 1), Level(4, "every shape cut every way, 4 to pick from", 1),
              Level(4, "different shapes, 4 to pick from", 2)),
-            most=4,
+            most=fractions.MOST,
         ),
         Template(
             Mode.HALF_OF, 1, Mechanic.GIVE_N, "Half of", "Put half of the pictures on the plate",
@@ -685,31 +685,34 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.patterns.equal_sharing", P),), fractions.fair_share,
             (Level(2, "2 plates, up to 6, 2 to pick from", 6), Level(3, "2 plates, up to 10, 3 to pick from", 10),
              Level(3, "3 plates, up to 12, 3 to pick from", 12), Level(4, "3 plates, up to 15, 4 to pick from", 15)),
-            most=4,
+            most=fractions.MOST,
         ),
         # Halves and quarters the other way (0.35.0): a shape shown and the part shaded found among words read aloud;
         # an amount shown and half, a quarter or a fair share found among numerals.
         Template(
             Mode.NAME_HALF, 1, Mechanic.SELECT_ONE, "What part: halves", "See a shape and say whether half of it is shaded",
-            (("maths.fractions.half_shape", P),), _plain(fractions.name_half), _picks(2, 3, 4), held_out=True, most=4,
+            (("maths.fractions.half_shape", P),), _plain(fractions.name_half), _picks(2, 3, 4), held_out=True, most=fractions.MOST,
             read_aloud=True,
         ),
         Template(
             Mode.NAME_QUARTER, 1, Mechanic.SELECT_ONE, "What part: quarters", "See a shape and say whether a quarter of it is shaded",
             (("maths.fractions.quarter_shape", P),), _plain(fractions.name_quarter), _picks(2, 3, 4), held_out=True,
-            most=4, read_aloud=True,
+            most=fractions.MOST, read_aloud=True,
         ),
         Template(
             Mode.HALF_COUNT, 1, Mechanic.SELECT_ONE, "Half of: how many", "See some pictures and find how many half of them is",
             (("maths.fractions.half_amount", P),), _plain(fractions.half_count), _picks(2, 3, 4), held_out=True,
+            most=fractions.MOST,
         ),
         Template(
             Mode.QUARTER_COUNT, 1, Mechanic.SELECT_ONE, "A quarter of: how many", "See some pictures and find how many a quarter of them is",
             (("maths.fractions.quarter_amount", P),), _plain(fractions.quarter_count), _picks(2, 3, 4), held_out=True,
+            most=fractions.MOST,
         ),
         Template(
             Mode.SHARE_COUNT, 1, Mechanic.SELECT_ONE, "Fair share: how many", "Share some pictures between plates and find how many on each",
             (("maths.patterns.equal_sharing", P),), _plain(fractions.share_count), _picks(2, 3, 4), held_out=True,
+            most=fractions.MOST,
         ),
     )
 }  # fmt: skip

@@ -3,7 +3,7 @@
 # join as more [[skills]] here or in a new pack, with edges back to these.
 
 pack = "maths.number"
-version = 2
+version = 3
 title = "Number: counting, cardinality, subitising, numerals, comparison, composition"
 status = "draft"
 
@@ -274,6 +274,7 @@ description = "Share a set equally between 2 to 4, and see when it cannot be sha
 dimensions = { number_range = [2, 10] }
 edges = [
   { relation = "facilitates", from = "maths.composition.part_whole", confidence = "medium", source = "src.flashtap_judgement" },
+  { relation = "prerequisite_strong", from = "maths.cardinality.give_n", confidence = "medium", source = "src.flashtap_judgement", note = "A share is counted out as a number is given (version 3, 0.35.0: Share fairly is the first kind to play it)." },
   { relation = "related_to", to = "maths.patterns.odd_even", confidence = "medium", source = "src.flashtap_judgement" },
 ]
 

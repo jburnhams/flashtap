@@ -128,6 +128,13 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    areas first, then the kinds in each. Both set-asides go first when nothing else is open, so a learner is never
    stuck, and `utility@16` and before decide without them.
 
+18. **Halves and quarters** (from `utility@18`, kinds/fractions.py, packs/fractions.toml): of a shape, of an amount, and
+   sharing fairly. Each waits on the skills its pack names: a half of a shape on naming shapes, a quarter on a half, an
+   amount on its shape and on giving a number. From the same version the clock's quarter past and to wait on a quarter
+   of a shape (an edge in packs/time.toml; the owner, 2026-11-29: halves and quarters "first"), so the quarter clock
+   kinds open after it. `utility@17` and before weigh none of them and are remade on the graph without their skills,
+   which takes the new edge away with them.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -436,7 +443,9 @@ class Policy:
     # 17 (0.34.0): telling the time in full (kinds/timekeeping.py), the same way: 16 and before weigh none of them and
     # are remade without their skills. And a balance of areas (`AREAS`, `_balance`): 16 and before set nothing aside
     # for it and spread the uniform share over every open kind, so they replay.
-    version: int = 17
+    # 18 (0.35.0): halves and quarters (kinds/fractions.py); 17 and before weigh none of them and are remade without
+    # their skills, and so without the quarter clock's new edge from a quarter of a shape.
+    version: int = 18
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -526,7 +535,22 @@ FULL_TIME_KINDS = frozenset(  # setting the clock and the rest of telling the ti
         Mode.ROMAN_NUMBER,
     }
 )
-_TO_16 = _ALL - FULL_TIME_KINDS  # every kind utility@16 weighed
+FRACTION_KINDS = frozenset(  # halves and quarters, sharing fairly, and their transfer kinds (0.35.0)
+    {
+        Mode.HALVES,
+        Mode.QUARTERS,
+        Mode.HALF_OF,
+        Mode.QUARTER_OF,
+        Mode.FAIR_SHARE,
+        Mode.NAME_HALF,
+        Mode.NAME_QUARTER,
+        Mode.HALF_COUNT,
+        Mode.QUARTER_COUNT,
+        Mode.SHARE_COUNT,
+    }
+)
+_TO_17 = _ALL - FRACTION_KINDS  # every kind utility@17 weighed
+_TO_16 = _TO_17 - FULL_TIME_KINDS  # every kind utility@16 weighed
 _TO_15 = _TO_16 - CLOCK_KINDS  # every kind utility@15 weighed
 _TO_14 = _TO_15 - TIME_KINDS  # every kind utility@8 to utility@14 weighed (no 12)
 _BEFORE_STARTER = _TO_14 - _ADDED_7 - _ADDED_8
@@ -548,7 +572,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@14": _TO_14,
     "utility@15": _TO_15,
     "utility@16": _TO_16,
-    "utility@17": _ALL,
+    "utility@17": _TO_17,
+    "utility@18": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -564,6 +589,7 @@ TIME_FROM = 15  # the first version with the days and months kinds
 CLOCKS_FROM = 16  # the first version with the clock kinds
 FULL_TIME_FROM = 17  # the first version with telling the time in full
 BALANCE_FROM = 17  # the first version that balances areas and spaces new skills out (`_balance`)
+FRACTIONS_FROM = 18  # the first version with halves and quarters
 
 # The areas a run is balanced over (utility@17): a skill's area is the first of these its id starts with.
 AREAS: tuple[tuple[str, str], ...] = (
@@ -614,7 +640,14 @@ def _balance(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
 # it was made; no skill that came before them depends on them, so leaving them out restores it exactly.
 SKILLS_SINCE: dict[int, frozenset[str]] = {
     v: frozenset(s.primary for s in SHAPES if s.mode in added)
-    for v, added in ((7, _ADDED_7), (8, _ADDED_8), (15, TIME_KINDS), (16, CLOCK_KINDS), (17, FULL_TIME_KINDS))
+    for v, added in (
+        (7, _ADDED_7),
+        (8, _ADDED_8),
+        (15, TIME_KINDS),
+        (16, CLOCK_KINDS),
+        (17, FULL_TIME_KINDS),
+        (18, FRACTION_KINDS),
+    )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
 # beside the later ones.

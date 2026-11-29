@@ -937,7 +937,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "mixed";
+            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "mixed";
             /** Next After */
             next_after: number;
             /** Rate Every */
@@ -961,6 +961,29 @@ export interface components {
             trend: ("quicker" | "steady" | "slower") | null;
             /** Used */
             used: number;
+        };
+        /**
+         * Fraction
+         * @description A shape cut into parts with some shaded (0.35.0, kinds/fractions.py): strata-react's `FractionShape`, on a tile
+         *     or as the big picture. `shaded` lists the parts shaded, from 0; `cut` how it is cut (`unequal`: parts of different
+         *     sizes, a shape cut in two that is not cut in halves).
+         */
+        Fraction: {
+            /**
+             * Cut
+             * @default strips
+             * @enum {string}
+             */
+            cut: "strips" | "rows" | "grid" | "diagonal" | "unequal";
+            /** Parts */
+            parts: number;
+            /** Shaded */
+            shaded: number[];
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "circle" | "square" | "rectangle" | "triangle";
         };
         /** GPCRow */
         GPCRow: {
@@ -1164,7 +1187,7 @@ export interface components {
          *     saved settings still name them).
          * @enum {string}
          */
-        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "mixed";
+        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "mixed";
         /** ModeInfo */
         ModeInfo: {
             /** Description */
@@ -1317,6 +1340,7 @@ export interface components {
             distractor: string;
             /** Feedback */
             feedback: string;
+            fraction?: components["schemas"]["Fraction"] | null;
             /** Id */
             id: string;
             /** Picture */
@@ -1538,7 +1562,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@17
+             * @default utility@18
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -1580,6 +1604,7 @@ export interface components {
             done_feedback: string;
             /** Exposure Ms */
             exposure_ms: number | null;
+            fraction: components["schemas"]["Fraction"] | null;
             /**
              * Hear
              * @default

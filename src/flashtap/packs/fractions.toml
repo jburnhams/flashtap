@@ -1,7 +1,7 @@
 # Fractions (0.35.0): halves and quarters of a shape and of an amount (kinds/fractions.py), the fractions Year 1 names.
 # The owner (2026-11-29) asked for halves and quarters of shapes before quarter past and quarter to, so the clock's
-# quarters have an edge from the quarter of a shape (packs/time.toml version 4) and the engine keeps the quarter clock
-# kinds until a quarter of a shape is shown (engine/policy.py, `FRACTION_WAITS`).
+# quarters have an edge from the quarter of a shape (packs/time.toml version 4), so the engine keeps the quarter clock
+# kinds until a quarter of a shape is shown (engine/policy.py, `needs`).
 #
 # The order is Flashtap's judgement, the order Year 1 sets them out in: a half before a quarter, a shape before an
 # amount (a shape's equal parts are seen; an amount's are counted), and sharing fairly (packs/maths-number.toml) under
@@ -24,7 +24,7 @@ title = "Find half of a shape"
 strand = "maths.fractions"
 description = "Find a shape cut into two equal parts with one shaded, among shapes cut into parts that are not the same size, quarters and other parts."
 edges = [
-  { relation = "facilitates", from = "maths.geometry.name_2d", confidence = "low", source = "src.flashtap_judgement", note = "The shapes cut up are the ones named." },
+  { relation = "prerequisite_strong", from = "maths.geometry.name_2d", confidence = "low", source = "src.flashtap_judgement", note = "The shapes cut up are the ones named, so a learner meets halves after Shapes." },
 ]
 
 [[skills]]

@@ -1,7 +1,7 @@
 """Halves and quarters (packs/fractions.toml, 0.35.0): of a shape, of an amount, and sharing fairly. Year 1 names "a
 half as one of two equal parts of an object, shape or quantity", and a quarter as one of four (packs/curriculum-uk-ks1.toml);
 the owner (2026-11-29) asked for halves and quarters of shapes before quarter past and quarter to, so the clock's
-quarters now wait on them (packs/time.toml, an edge; engine/policy.py, `FRACTION_WAITS`).
+quarters now wait on them (an edge in packs/time.toml, which engine/policy.py `needs` reads).
 
 A shape is drawn by the web app with strata-react's `FractionShape` from a `Fraction` (its outline, parts, the parts
 shaded and how it is cut), on a tile in place of its picture or as the big picture.
@@ -44,7 +44,7 @@ _NUMBER = ("none", "one", "two", "three", "four")
 
 
 def fraction_words(shaded: int, parts: int) -> str:
-    """"one half", "three quarters", "one whole", as strata-react's `fractionWords` says them."""
+    """ "one half", "three quarters", "one whole", as strata-react's `fractionWords` says them."""
     if shaded == 0:
         return "none"
     if parts == 1:
@@ -59,7 +59,9 @@ def _cut_for(rng: random.Random, shape: FractionOutline, parts: int, top: int | 
     if top == FIRST_SHAPES or shape == "circle":
         return "strips"
     able: list[FractionCut] = [
-        c for c in EQUAL_CUTS if c in ("strips", "rows") or (c == "grid" and parts == 4) or (c == "diagonal" and parts in (2, 4))
+        c
+        for c in EQUAL_CUTS
+        if c in ("strips", "rows") or (c == "grid" and parts == 4) or (c == "diagonal" and parts in (2, 4))
     ]
     if shape == "triangle":  # a triangle has strips (fans) and, for four, its midpoint cut, drawn for any other cut
         able = ["strips", "grid"] if parts == 4 else ["strips"]
@@ -84,9 +86,7 @@ def _said(f: Fraction) -> str:
     return "that’s none shaded" if words == "none" else f"that’s {words}"
 
 
-def _wrong_shapes(
-    rng: random.Random, answer: Fraction, choices: int, top: int | None
-) -> list[tuple[Fraction, str]]:
+def _wrong_shapes(rng: random.Random, answer: Fraction, choices: int, top: int | None) -> list[tuple[Fraction, str]]:
     """`choices - 1` wrong shapes: the same number of parts not the same size first, then other fractions."""
     n = answer.parts
 
@@ -113,7 +113,11 @@ def _wrong_shapes(
     return out
 
 
+MOST = 4  # tiles at most in every fraction kind (`rounds.Template.most`): the shapes, shares and words run out past it
+
+
 def _find(rng: random.Random, choices: int, top: int | None, parts: int) -> Body:
+    choices = min(choices, MOST)
     outline = rng.choice(FIRST_OUTLINES if top == FIRST_SHAPES else OUTLINES)
     answer = Fraction(shape=outline, parts=parts, shaded=[rng.randrange(parts)], cut=_cut_for(rng, outline, parts, top))
     name = fraction_words(1, parts).removeprefix("one ")
@@ -124,7 +128,7 @@ def _find(rng: random.Random, choices: int, top: int | None, parts: int) -> Body
         options=[
             Option(
                 id=_id(f),
-                picture=fraction_words(len(f.shaded), f.parts),  # never drawn: the shape is; it keeps the tiles told apart
+                picture=_id(f),  # never drawn: the shape is; it keeps the tiles told apart
                 word=_word(f),
                 correct=f is answer,
                 feedback=f"Yes! One {name} is shaded." if f is answer else f"No, {_said(f)}.",
@@ -194,7 +198,10 @@ def _shares(rng: random.Random, whole: int, plates: int, choices: int) -> list[t
     fair = (each,) * plates
     unfair = [tuple(each + d * (1 if i == 0 else -1 if i == 1 else 0) for i in range(plates)) for d in (1, 2)]
     short = [tuple(each - 1 if i == 0 else each for i in range(plates)), (each - 1,) * plates]
-    preferred = [*((u, dx.UNEQUAL_SHARE) for u in unfair if min(u) > 0), *((s, dx.LEFT_OVER) for s in short if min(s) > 0)]
+    preferred = [
+        *((u, dx.UNEQUAL_SHARE) for u in unfair if min(u) > 0),
+        *((s, dx.LEFT_OVER) for s in short if min(s) > 0),
+    ]
     rng.shuffle(preferred)
     pool: Sequence[tuple[int, ...]] = [
         tuple(rng.randint(1, whole) for _ in range(plates)) for _ in range(20)
@@ -203,6 +210,7 @@ def _shares(rng: random.Random, whole: int, plates: int, choices: int) -> list[t
 
 
 def fair_share(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    choices = min(choices, MOST)
     whole, plates = _share_amount(rng, top)
     thing = rng.choice(lexicon.words().countable)
     shown = _shares(rng, whole, plates, choices)
@@ -245,6 +253,7 @@ def fair_share(rng: random.Random, choices: int, top: int | None = None) -> Body
 
 def _name(rng: random.Random, choices: int, parts: int) -> Body:
     """A shape shown, the part shaded found among words: one half or one quarter, or parts that are not equal."""
+    choices = min(choices, MOST)
     outline = rng.choice(OUTLINES)
     equal = rng.random() < 0.6
     shown_shape = Fraction(
@@ -256,7 +265,11 @@ def _name(rng: random.Random, choices: int, parts: int) -> Body:
     not_equal = f"{_NUMBER[parts]} parts, not {_PART[parts][1]}"
     right = fraction_words(1, parts) if equal else not_equal
     names = [fraction_words(1, 2), fraction_words(1, 4), fraction_words(1, 3), fraction_words(1, 1), not_equal]
-    others = [(w, dx.UNEQUAL_PARTS if w == not_equal or w == fraction_words(1, parts) else dx.OTHER_FRACTION) for w in names if w != right]
+    others = [
+        (w, dx.UNEQUAL_PARTS if w == not_equal or w == fraction_words(1, parts) else dx.OTHER_FRACTION)
+        for w in names
+        if w != right
+    ]
     first = [o for o in others if o[1] == dx.UNEQUAL_PARTS]  # the half for parts not equal, or the other way round
     rest = [o for o in others if o[1] != dx.UNEQUAL_PARTS]
     rng.shuffle(rest)
@@ -292,6 +305,7 @@ def name_quarter(rng: random.Random, choices: int) -> Body:
 def _numerals(
     rng: random.Random, n: int, whole: int, choices: int, more: Sequence[tuple[int, str]] = ()
 ) -> list[tuple[int, str]]:
+    choices = min(choices, MOST)
     near = dx.near_numbers(n, 0, whole, rng)
     preferred = [(whole, dx.WHOLE_AMOUNT), *more, *((k, dx.NEAR_NUMBER) for k in near)]
     return [(n, ""), *dx.fill(rng, choices - 1, preferred, range(whole + 1), {n})]

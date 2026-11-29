@@ -70,8 +70,8 @@ def test_serve_starts_the_server_on_the_default_port(monkeypatch):
 def test_content_check_passes_on_the_shipped_packs(capsys):
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
-    assert out.startswith("ok: 11 packs, ")
-    assert "27 objectives (23 mapped, 4 out of scope)" in out
+    assert out.startswith("ok: 12 packs, ")
+    assert "29 objectives (25 mapped, 4 out of scope)" in out
 
 
 def test_content_check_names_each_problem(tmp_path, capsys):
@@ -92,7 +92,10 @@ def test_content_list_prints_skills_by_strand(capsys):
     out = capsys.readouterr().out
     assert "Mathematics / Counting objects\n" in out
     assert "  maths.counting.objects  Count a set of things  (eyfs, played in counting, played in which_group)\n" in out
-    assert "  maths.counting.one_to_one  Touch or tag each thing once  (played in give, played in number_card)\n" in out
+    assert (
+        "  maths.counting.one_to_one  Touch or tag each thing once  (played in give, played in half_of, played in number_card,"
+        " played in quarter_of)\n" in out
+    )
     assert "  maths.verbal_count.decades  Count across a decade  (eyfs)\n" in out  # no kind of round plays it yet
 
 
@@ -100,7 +103,7 @@ def test_content_list_json_is_the_api_shape(capsys):
     assert cli.main(["content", "list", "--json"]) == 0
     s = json.loads(capsys.readouterr().out)
     assert set(s) == {"packs", "skills", "objectives", "phonics"}
-    assert len(s["objectives"]) == 27
+    assert len(s["objectives"]) == 29
 
 
 def test_learners_list_and_rebuild(capsys, tmp_path):

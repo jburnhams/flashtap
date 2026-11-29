@@ -38,6 +38,7 @@ CLOCK_HANDS = "maths.time.misconception.clock_hands"  # 0.33.0, packs/time.toml
 DECIMAL_TIME = "maths.time.misconception.decimal_time"  # 0.34.0, packs/time.toml
 AM_PM = "maths.time.misconception.am_pm"
 ROMAN_ORDER = "maths.time.misconception.roman_order"
+UNEQUAL_PARTS = "maths.misconception.unequal_parts"  # 0.35.0, packs/fractions.toml
 NAMED = (
     REVERSAL_6_9,
     TEEN_REVERSAL,
@@ -48,6 +49,7 @@ NAMED = (
     DECIMAL_TIME,
     AM_PM,
     ROMAN_ORDER,
+    UNEQUAL_PARTS,
 )  # every id here is in the packs (test_mistakes.py)
 
 MIRROR = frozenset("bdpq")
@@ -78,6 +80,8 @@ PROBES: Mapping[str, Mapping[Mode, int]] = {
     DECIMAL_TIME: {Mode.TIME_FACTS: 0},
     AM_PM: {Mode.TWENTY_FOUR: 0},
     ROMAN_ORDER: {Mode.ROMAN_CLOCK: 0},
+    # Find the half and Find the quarter offer the shape cut into parts of different sizes first, at every step.
+    UNEQUAL_PARTS: {Mode.HALVES: 0, Mode.QUARTERS: 0},
 }
 # The kinds where the other side of a given day is yesterday for tomorrow (or the wrong way from yesterday or
 # tomorrow to today): in Day after and Month after the other side is the before-after slip, which is the skill itself.
@@ -113,6 +117,8 @@ def shows(r: Round, o: Option) -> str | None:
         return AM_PM
     if o.distractor == dx.ROMAN_MIRROR:
         return ROMAN_ORDER
+    if o.distractor == dx.UNEQUAL_PARTS and r.mode in (Mode.HALVES, Mode.QUARTERS):
+        return UNEQUAL_PARTS
     if o.distractor == dx.NEAR_NUMBER and r.mode is Mode.COUNTING:
         a, b = _number(right), _number(o)
         if a is not None and b is not None and abs(a - b) <= COUNT_SLIP:
