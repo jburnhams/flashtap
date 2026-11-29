@@ -104,7 +104,10 @@ def remake(
     g: Graph,
     ratings: Sequence[Rated] = (),
     told: Sequence[Told] = (),
+    seen: dict[Mode, dict[str, float]] | None = None,
 ) -> Choice:
+    """Decision `d` made again from what its time could see; `seen`, when given, gets every candidate's features
+    (`features.py`), which is how a fit (`learned.py`) reads decisions made before features were worked out."""
     policy = kept(d.policy)
     # made before some first steps' skills joined the graph: remade without them
     if later := later_skills(policy.version):
@@ -112,7 +115,7 @@ def remake(
     k = fold(as_of(events, d.at), g, policy.params, told_as_of(told, d.at))
     past = past_of(started, decisions, events, d.session_id, d.at, d.seq)
     likes = likes_as_of(ratings, decisions, d.at)
-    return decide(k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes)
+    return decide(k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes, seen=seen)
 
 
 def _fields(c: Choice) -> dict[str, object]:

@@ -658,6 +658,7 @@ export interface components {
             choice_every: number;
             /** Choices */
             choices: number;
+            fit?: components["schemas"]["Learned"] | null;
             /**
              * Max Minutes
              * @default 15
@@ -986,6 +987,19 @@ export interface components {
             rounds: number;
             /** Title */
             title: string;
+        };
+        /**
+         * Learned
+         * @description A fit as a session runs with it: its id (where its report is, `learned.Fitted`) and a weight per feature, in
+         *     the hand-set utility's units. Snapshotted in the session's settings, so a replay decides with the same weights.
+         */
+        Learned: {
+            /** Id */
+            id: string;
+            /** Weights */
+            weights?: {
+                [key: string]: number;
+            };
         };
         /** LearnerRow */
         LearnerRow: {
@@ -1465,7 +1479,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@13
+             * @default utility@14
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;

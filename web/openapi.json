@@ -327,6 +327,16 @@
       "title": "Choices",
       "type": "integer"
      },
+     "fit": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Learned"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "max_minutes": {
       "default": 15,
       "minimum": 1.0,
@@ -1231,6 +1241,27 @@
      "preference"
     ],
     "title": "KindRow",
+    "type": "object"
+   },
+   "Learned": {
+    "description": "A fit as a session runs with it: its id (where its report is, `learned.Fitted`) and a weight per feature, in\nthe hand-set utility's units. Snapshotted in the session's settings, so a replay decides with the same weights.",
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "weights": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Weights",
+      "type": "object"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "Learned",
     "type": "object"
    },
    "LearnerRow": {
@@ -2514,7 +2545,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@13",
+      "default": "utility@14",
       "title": "Policy",
       "type": "string"
      },

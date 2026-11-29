@@ -96,6 +96,14 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    easier, to balance them out"), in place of "not the top pick", as the owner asked: the step is the reason, whatever
    drew its kind. `utility@12` and before play every round at its stair.
 
+14. **Learned weights** (from `utility@14`, `features.py`, `learned.py`, docs/learned-policy.md): the owner asked for a
+   model choosing each round from many features by what best helps learning overall. Each candidate's features (the
+   learning terms above and 21 more) are weighed by a fit to the learner's progress after the rounds chosen before,
+   which starts from these hand-set weights and is served (`Config.fit`, snapshotted when the session starts) only
+   once an offline check on the latest decisions and a play-off on simulated learners both say it does better. It
+   replaces only the learning terms; enjoyment, frustration, repetition, every limit, guard and set-aside, and the
+   exploration stay as they are. A session with no fit decides exactly as `utility@13`, which still replays.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -115,6 +123,8 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from flashtap import content, mistakes, rounds
+from flashtap.engine.features import Learned
+from flashtap.engine.features import score as learned_score
 from flashtap.engine.model import CALM_STAIR, QUICK_STAIR, SHAPES, SLOW_STAIR, Graph, Knowledge, Params, RoundShape
 from flashtap.engine.pace import Usual, length, stretch
 from flashtap.learners.misconceptions import MisconceptionStatus as Status
@@ -187,6 +197,9 @@ class Config(BaseModel):
     # 0, not the settings' defaults, so a session snapshotted before 0.8.0 (which has neither) replays as it ran.
     choice_every: int = Field(default=0, ge=0)
     rate_every: int = Field(default=0, ge=0)
+    # The learned weights the session plays with (utility@14 on, `features.py`, `learned.py`): the fit the server was
+    # serving when the session started, if its offline check passed; None plays the hand-set weights.
+    fit: Learned | None = None
 
 
 class Candidate(BaseModel):
@@ -388,7 +401,9 @@ class Policy:
     # times (`model.Knowledge.pace`), and every run mixes in a breather a step below the stairs (`Past.breather`); 12
     # and before read no time and play every round at its stair (`model.CALM_STAIR`). 12 is the days and months
     # change, open at the same time: whichever lands second keeps its own number.
-    version: int = 13
+    # 14 (0.31.0): the learning terms come from the session's fit when it has one (`Config.fit`, `learned.py`); with
+    # none it decides exactly as 13 did, so 13 still replays.
+    version: int = 14
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -449,6 +464,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@10": _ALL,
     "utility@11": _ALL,
     "utility@13": _ALL,
+    "utility@14": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -459,6 +475,7 @@ QUICK_FROM = 9  # the first version whose stairs move on every first answer
 CALM_FROM = 10  # the first version whose stairs climb more slowly while the learner is struggling anywhere
 LONGER_FROM = 11  # the first version that plays a run going well past its set length
 MIX_FROM = 13  # the first version that reads answer times on the stairs and mixes breathers into a run
+LEARNED_FROM = 14  # the first version that weighs the learning terms by a fit, when the session has one
 
 
 # Skills that joined the graph with a version: an older decision is remade on the graph without them (replay.py), as
@@ -521,9 +538,11 @@ def decide(
     now: datetime,
     policy: Policy = POLICY,
     likes: Mapping[str, float] | None = None,
+    seen: dict[Mode, dict[str, float]] | None = None,
 ) -> Choice:
     """The next decision for a session. `key` seeds the draw (the session id and the decision's number), so the same
-    knowledge, session, config, key, time and `likes` (each kind's preference) always give the same decision."""
+    knowledge, session, config, key, time and `likes` (each kind's preference) always give the same decision.
+    `seen`, when given, is filled with every candidate's features (`features.py`), for a fit; it changes nothing."""
     played = past.rounds()
     since = past.since_break()
     # Each run's length: its set length, or more while it is going better than usual (pace.py, utility@11 on). Worked
@@ -556,8 +575,9 @@ def decide(
     failed = past.answers[-1][0] if past.answers and not past.answers[-1][1] else None
     liked = likes or {}
     breather = policy.version >= MIX_FROM and past.breather()
+    fit = config.fit if policy.version >= LEARNED_FROM else None
     cands = [
-        _candidate(k, s, past, config, now, policy, misses, failed, liked.get(s.mode.value, 0.0), breather)
+        _candidate(k, s, past, config, now, policy, misses, failed, liked.get(s.mode.value, 0.0), breather, fit, seen)
         for s in policy.shapes
     ]
     open_ = [c for c in cands if c.set_aside is None]
@@ -687,6 +707,8 @@ def _candidate(
     failed: Mode | None,
     liked: float = 0.0,
     breather: bool = False,
+    fit: Learned | None = None,
+    seen: dict[Mode, dict[str, float]] | None = None,
 ) -> Candidate:
     w = policy.weights
     g = k.graph
@@ -755,6 +777,8 @@ def _candidate(
     elif played[-2:] == [shape.mode, shape.mode]:
         set_aside = SetAside.REPEAT
 
+    ahead = policy.version >= QUICK_FROM and not due and me.p < MASTERED and not breather
+    # Summed in this order, as every version before 14 did, so a replay rounds to the same last digit.
     utility = (
         w.learning * learning
         + w.information * information
@@ -765,8 +789,45 @@ def _candidate(
         + w.diagnostic * diagnostic
         + w.misconception * misconception
         + w.transfer * due
-        + (w.ahead if policy.version >= QUICK_FROM and not due and me.p < MASTERED and not breather else 0.0)
+        + (w.ahead if ahead else 0.0)
     )
+    if fit is not None or seen is not None:
+        steps = len(rounds.TEMPLATES[shape.mode].levels)
+        x = {
+            "learning": learning,
+            "information": information,
+            "retention": retention,
+            "diagnostic": diagnostic,
+            "misconception": misconception,
+            "transfer": float(due),
+            "ahead": float(ahead),
+            "bias": 1.0,
+            "p_right": p_right,
+            "sweet": max(0.0, 1 - abs(p_right - 0.75) / 0.75),
+            "level_share": (level or 0) / (steps - 1) if steps > 1 else 0.0,
+            "step_up": float(stepped > 0),
+            "step_down": float(stepped < 0),
+            "breather": float(eased),
+            "slowed": float(slowed),
+            "contrast": float(contrast),
+            "new": float(action in (Why.PLACEMENT, Why.INTRODUCE)),
+            "review": float(action is Why.REVIEW),
+            "consolidate": float(action is Why.CONSOLIDATE),
+            "known": me.p,
+            "evidence": min(1.0, math.log1p(me.own) / math.log1p(20)),
+            "repetition": repetition,
+            "switch": switch,
+            "liked": liked,
+            "misses": float(min(misses, FRUSTRATED)),
+            "position": len(played) / config.max_rounds,
+            "struggling": (1 - sum(k.recent) / len(k.recent)) if k.recent else 0.0,
+            "stage": sum(k.p(s) for s in g.skills) / len(g.skills) if g.skills else 0.0,
+        }
+        if seen is not None:
+            seen[shape.mode] = {f: round(v, 6) for f, v in x.items()}
+        if fit is not None:  # the learning terms by the fit's weights; enjoyment, frustration and repetition as set
+            rest = w.enjoyment * enjoyment - w.frustration * frustration - w.repetition * repetition
+            utility = learned_score(fit.weights, x) + rest
     return Candidate(
         mode=shape.mode,
         skill=shape.primary,

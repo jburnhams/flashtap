@@ -8,6 +8,7 @@ import argparse
 import io
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -170,6 +171,47 @@ def cmd_engine_simulate(args: argparse.Namespace) -> int:
     return 0 if r.beats_rule else 1
 
 
+def cmd_engine_fit(args: argparse.Namespace) -> int:
+    """Fit the learned weights from the learner records and check them offline (engine/learned.py); with `--write`,
+    save the fit beside the settings, where new sessions take it from if the check passed. Exit 0 either way: a fit
+    that is not served yet is the expected state while there are few answers."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import learned, model, simulate
+    from flashtap.learners import db
+
+    _utf8()
+    engine = db.open_engine()
+    with Session(engine) as s:
+        rows = learned.rows_from(s, model.graph(), args.horizon)
+    engine.dispose()
+    f = simulate.guard(learned.make(rows, datetime.now(UTC), args.horizon, args.strength))
+    if args.json:
+        print(f.model_dump_json(indent=1))
+    else:
+        for line in learned.describe(f):
+            print(line)
+    if args.write:
+        print(f"written to {learned.write(f, Path(settings.SETTINGS.home()))}")
+    return 0
+
+
+def cmd_engine_simulate_learned(args: argparse.Namespace) -> int:
+    """The learned weights on simulated learners: fitted from one group, checked offline, played against the
+    hand-set weights on another (engine/simulate.py `learned_report`)."""
+    from flashtap.engine import simulate
+
+    r = simulate.learned_report(
+        args.learners, args.sessions, args.seed, args.horizon, args.strength, proxy=not args.truth
+    )
+    if args.json:
+        print(r.model_dump_json(indent=1))
+    else:
+        for line in simulate.describe_learned(r):
+            print(line)
+    return 0
+
+
 def voice_default() -> str:
     from flashtap.voice import DEFAULT_VOICE
 
@@ -314,6 +356,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     sm.add_argument("--seed", type=int, default=1)
     sm.add_argument("--json", action="store_true")
     sm.set_defaults(fn=cmd_engine_simulate)
+    ef = esub.add_parser("fit", help="fit the learned weights from the learner records and check them offline")
+    ef.add_argument("--horizon", type=int, default=10, help="answers after a round its progress is measured over")
+    ef.add_argument("--strength", type=float, default=200.0, help="decisions' worth the hand-set weights count as")
+    ef.add_argument("--write", action="store_true", help="save it, for new sessions to take if its check passed")
+    ef.add_argument("--json", action="store_true")
+    ef.set_defaults(fn=cmd_engine_fit)
+    sl = esub.add_parser("learn", help="simulated learners: fit the learned weights, check them, play them off")
+    sl.add_argument("--learners", type=int, default=200, help="in the group fitted from, and in the fresh group")
+    sl.add_argument("--sessions", type=int, default=6)
+    sl.add_argument("--seed", type=int, default=1)
+    sl.add_argument("--horizon", type=int, default=10, help="answers after a round its progress is measured over")
+    sl.add_argument("--truth", action="store_true", help="fit to the skills truly learnt, not the engine's estimate")
+    sl.add_argument("--strength", type=float, default=200.0)
+    sl.add_argument("--json", action="store_true")
+    sl.set_defaults(fn=cmd_engine_simulate_learned)
     vo = sub.add_parser("voice", help="the recorded voice: what Flashtap says, and its clips")
     vsub = vo.add_subparsers(dest="voice_cmd", required=True)
     vl = vsub.add_parser("lines", help="every line Flashtap says, with its clip's source or 'missing'")

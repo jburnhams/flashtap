@@ -1,6 +1,9 @@
 """Work the server does on its own, on strata-python's job queue (`strata_python.tasks.queue`; 0.14.0).
 
-Two kinds. **Talk write** (0.17.0): fill the pools of varied lines around a round (`talk.write`, the write role of
+Three kinds. **Engine fit** (0.31.0): fit the scheduler's learned weights from every learner's decisions, check them
+offline and on simulated learners, and write the result beside the settings (`engine/learned.py`), where the next
+session takes it from if both checks passed; queued at every start, so the nightly rebuild refits from the day's play.
+**Talk write** (0.17.0): fill the pools of varied lines around a round (`talk.write`, the write role of
 strata-models), then queue a voice build so they are said in the recorded voice. **Voice build**: make every line
 Flashtap says that has no clip yet, or whose clip came from another speak model or other settings (`voice.build`,
 what `flashtap voice build` runs), with the talk lines filled in for every learner's nickname (`voice.wanted`). The owner asked for it to happen by
@@ -31,6 +34,7 @@ from flashtap.learners import db as learner_db
 from flashtap.learners import store
 from flashtap.learners.models import JOBS
 
+ENGINE_FIT = "engine_fit"
 VOICE_BUILD = "voice_build"
 TALK_WRITE = "talk_write"
 RETRY_S = 15 * 60.0  # strata-models restarts, or finishes a long batch, in minutes; no need to ask every few seconds
@@ -92,7 +96,30 @@ def talk_write(job: Job) -> dict[str, Any]:
     return {"added": sum(w.added.values()), "full": len(w.full), "refused": sum(map(len, w.refused.values()))}
 
 
-HANDLERS: dict[str, Callable[[Job], Any]] = {VOICE_BUILD: voice_build, TALK_WRITE: talk_write}
+def engine_fit(job: Job) -> dict[str, Any]:
+    """`flashtap engine fit --write`, as a job: the fit's id, whether it is served, and why, as the job's result."""
+    from datetime import UTC, datetime
+    from pathlib import Path
+
+    from sqlalchemy.orm import Session
+
+    from flashtap import settings
+    from flashtap.engine import learned, model, simulate
+
+    engine = learner_db.open_engine()
+    with Session(engine) as s:
+        rows = learned.rows_from(s, model.graph())
+    engine.dispose()
+    f = simulate.guard(learned.make(rows, datetime.now(UTC)))
+    learned.write(f, Path(settings.SETTINGS.home()))
+    return {"fit": f.id, "rows": f.rows, "served": f.passed, "reason": f.reason}
+
+
+HANDLERS: dict[str, Callable[[Job], Any]] = {
+    VOICE_BUILD: voice_build,
+    TALK_WRITE: talk_write,
+    ENGINE_FIT: engine_fit,
+}
 
 
 def queue(engine: Engine) -> Queue:
@@ -103,6 +130,7 @@ def start(q: Queue, *, isolate: bool = True) -> Worker:
     """Queue the start-up talk and build (or find the ones already queued) and start a worker for every kind here."""
     q.enqueue(TALK_WRITE, dedupe=True, resources=["talk"])
     q.enqueue(VOICE_BUILD, dedupe=True, resources=["voice"])
+    q.enqueue(ENGINE_FIT, dedupe=True, resources=["engine"])
     return Worker(q, HANDLERS, isolate=isolate, lower_priority=True).start()
 
 
