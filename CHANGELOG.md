@@ -18,6 +18,7 @@ The plan agreed with the days and months: a clock face in strata-react, then clo
 - `src/flashtap/engine/policy.py`: version 16 weighs the clock kinds (`CLOCK_KINDS`, `SKILLS_SINCE[16]`); they wait on `TIME_WAITS` like the days; `utility@15` and before replay without them.
 - `src/flashtap/voice.py`: the comment on why the clock kinds keep every seed in the sweep.
 - `tests/unit/test_clocks.py` (**new**); `test_rounds.py`, `test_engine.py`, `test_server.py`, `tests/integration/test_cli.py`: the new kinds, steps, waits, policy and objective counts.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.12`, the release with `ClockFace`.
 - `web/openapi.json`, `web/src/api.generated.ts`: regenerated. `web/src/api.ts`: the clock modes. `web/src/screens/PlayScreen.tsx`: a tile with a clock is drawn with `ClockFace`, and so is a round's big clock (named "A clock", so its name does not give the answer).
 - `web/src/mocks/fixtures.ts`, `handlers.ts` (`readClock`), `web/stories/play.stories.tsx` (Clock hours, on a phone, What time), `web/tests/integration/clocks.test.tsx` (**new**), `PlayScreen.test.tsx`.
 - `web/tests/visual/baselines/`: six new shots (Clock hours, Clock hours on a phone, What time; light and dark). No existing shot changed.
