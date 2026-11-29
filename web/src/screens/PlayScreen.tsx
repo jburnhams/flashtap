@@ -13,7 +13,8 @@
 //   says its prompt again when its big speaker or picture is tapped (`SayPicture`; the owner, 2026-11-28), and a
 //   Sounds round just its sound (`hear`).
 // - an arrangement (give a number, put in order, match, sort): strata-react's `PlaceBoard`, two
-//   taps to move a picture (one tap in and out of a lone basket) or a drag, then its big Check. A check marks each
+//   taps to move a picture (one tap in and out of a lone basket) or a drag, then its big Check, greyed out until
+//   every picture is placed where each has a place, ready from the start where how many is the challenge. A check marks each
 //   place right or "Not yet"; moving a piece in or out of a place clears its mark. A place that holds one (an
 //   order's slot, a capital) takes a piece put on top of the one there and sends that one back (`limit`; the
 //   owner, 2026-11-28); a basket or a group takes as many as are put in it, since too many is an answer to check.
@@ -686,7 +687,10 @@ function Arrange({ round, onNext, onAnswered, onRated }: { round: Round; onNext:
     if (after !== 'playing') attempt.ended(after)
   }
 
-  const placed = Object.values(placement).some(Boolean)
+  // A round where every piece has a place (match each, put in order, sort them all) has a set number of answers, so
+  // its Check is greyed out until the pile is empty; where some pieces stay out (give a number, pick out the ones
+  // that belong) how many to place is the challenge, so it is ready from the start (the owner, 2026-11-28).
+  const everyPiece = round.places.reduce((n, p) => n + p.holds, 0) === round.pieces.length
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
@@ -710,7 +714,7 @@ function Arrange({ round, onNext, onAnswered, onRated }: { round: Round; onNext:
         stretch
         beckon
         limit={p => (round.mechanic === 'sequence' || round.mechanic === 'match_pairs' ? p.holds : Infinity)}
-        check={{ label: 'Check', onCheck: check, disabled: !placed }}
+        check={{ label: 'Check', onCheck: check, untilPlaced: everyPiece }}
       />
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
