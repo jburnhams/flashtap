@@ -4,6 +4,11 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-29
 
+**The voice sweep back under CI's timeout (0.29.0, branch `claude/project-thread-buqv4i`)**
+The new cue steps made `voice.lines()`, swept once cold in each test process, run past the 300 s per-test timeout on the Windows unit job with coverage (`test_jobs.py`). The lines it finds are unchanged (4,971, compared before and after).
+
+- `src/flashtap/voice.py`: `sweep` sweeps steps that share a number of choices and `top` once, since a step's cue and timing change what is drawn, never what is said; the day and month kinds use `DATE_SEEDS` (300) in place of 1,200 and 6,000 seeds, as each says every line within 50. Locally the sweep takes 100 s, down from 122 s (106 s before the cue steps).
+
 **Rounds a learner who cannot read can play: day and month cues, tiles read aloud, runs read a part at a time, first-sound words (0.29.0, branch `claude/project-thread-buqv4i`)**
 
 Asked: can months have their number and a picture of the season or a holiday as well as the name, taken away as the steps get harder; the same for a day with its number; and since speaking the names means reading is not needed, say each answer on mouse over and once at the start in turn, lit as it is said, and do the same wherever reading may be needed. Then: read Missing number's run as part of the question, each part lit in turn, "missing" for the question mark, which stays lit and pulsing; and for the first-sound pictures, the word under each picture and the words said at first, falling away with difficulty (the owner chose: the printed word goes first, the speech last). Only the day and month tiles are words to read: every other tile is a picture, a numeral or a letter, and where a letter is the tile (Sounds, First sounds) hearing it would give the answer away. Needs strata-react's `renderCaption`, `onHover`, `reading` and `useReadAloud` (the release after 2.1.8).
