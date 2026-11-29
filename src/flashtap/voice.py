@@ -109,6 +109,9 @@ def describe(phoneme: str) -> str:
     return f"the sound in {gpcs[0].example}" if gpcs else "a sound"
 
 
+RUN_GAP_SAID = "missing"  # how a run's gap ("?") is said as Play reads the run (web/src/play.ts `RUN_GAP_SAID`)
+
+
 # Sentences the web app says that no round carries, or builds from a round's own (web/src/play.ts feedback and
 # placeFeedback, PlayScreen's pick, break and faces). Kept in step by hand: a sentence missing here is said by the
 # browser, which still works, and tests/unit/test_voice.py pins these against play.ts's wording.
@@ -142,6 +145,10 @@ def _round_lines(r: rounds.Round) -> Iterable[str]:
         )
     if r.done_feedback:
         yield from segments(r.done_feedback)
+    if r.run:  # read a part at a time after the question, the gap as "missing" (0.29.0)
+        yield from (RUN_GAP_SAID if p == "?" else p for p in r.run)
+    if r.read_aloud or r.say_on_hover:  # each tile's word, said as Play reads the tiles in turn and on hover (0.29.0)
+        yield from (t.word for t in (*r.options, *r.pieces, *r.places))
     if r.mechanic is Mechanic.GIVE_N:
         basket = r.places[0]
         for n in range(len(r.pieces) + 1):

@@ -1230,6 +1230,11 @@ export interface components {
         };
         /** Option */
         Option: {
+            /**
+             * Caption
+             * @default
+             */
+            caption: string;
             /** Correct */
             correct: boolean;
             /**
@@ -1324,6 +1329,11 @@ export interface components {
         };
         /** Piece */
         Piece: {
+            /**
+             * Caption
+             * @default
+             */
+            caption: string;
             /** Id */
             id: string;
             /** Picture */
@@ -1518,8 +1528,20 @@ export interface components {
             places: components["schemas"]["Place"][];
             /** Prompt */
             prompt: string;
+            /**
+             * Read Aloud
+             * @default false
+             */
+            read_aloud: boolean;
+            /** Run */
+            run: string[];
             /** Say */
             say: string;
+            /**
+             * Say On Hover
+             * @default false
+             */
+            say_on_hover: boolean;
             /** Seed */
             seed: number;
             /**

@@ -247,3 +247,11 @@ def test_build_never_remakes_a_recording_for_new_settings(store: voice.Store, tm
     speak = Speaker(tmp_path)
     assert voice.build(store, ["/ɪ/"], now=RoleSettings("kokoro-v2", "h9"), speak=speak).kept == ["/ɪ/"]
     assert speak.calls == []
+
+
+def test_the_words_play_reads_out_are_made_by_the_voice_build():
+    """A run's parts and its gap, and the tiles of a round read aloud (0.29.0), are lines, so they play as clips."""
+    said = set(voice.lines())
+    assert {voice.RUN_GAP_SAID, "Monday", "December", "second", "7"} <= said
+    play = (ROOT / "web/src/play.ts").read_text(encoding="utf-8")
+    assert f"RUN_GAP_SAID = '{voice.RUN_GAP_SAID}'" in play  # said the same in the web app

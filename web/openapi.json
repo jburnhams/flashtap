@@ -2007,6 +2007,11 @@
    },
    "Option": {
     "properties": {
+     "caption": {
+      "default": "",
+      "title": "Caption",
+      "type": "string"
+     },
      "correct": {
       "title": "Correct",
       "type": "boolean"
@@ -2238,6 +2243,11 @@
    },
    "Piece": {
     "properties": {
+     "caption": {
+      "default": "",
+      "title": "Caption",
+      "type": "string"
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -2684,9 +2694,26 @@
       "title": "Prompt",
       "type": "string"
      },
+     "read_aloud": {
+      "default": false,
+      "title": "Read Aloud",
+      "type": "boolean"
+     },
+     "run": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Run",
+      "type": "array"
+     },
      "say": {
       "title": "Say",
       "type": "string"
+     },
+     "say_on_hover": {
+      "default": false,
+      "title": "Say On Hover",
+      "type": "boolean"
      },
      "seed": {
       "exclusiveMaximum": 2147483648.0,
@@ -2736,6 +2763,7 @@
      "say",
      "hear",
      "show",
+     "run",
      "exposure_ms",
      "peeks",
      "options",
@@ -2743,7 +2771,9 @@
      "pieces",
      "places",
      "done_feedback",
-     "tries"
+     "tries",
+     "read_aloud",
+     "say_on_hover"
     ],
     "title": "Round",
     "type": "object"

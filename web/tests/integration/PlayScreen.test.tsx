@@ -139,7 +139,9 @@ describe('Play, the new kinds of round', () => {
   it('shows a missing day’s run of names as a title, not a picture', async () => {
     openApp('/?mode=missing_day')
     expect(await screen.findByRole('heading', { level: 1, name: 'Which day is missing?' })).toBeInTheDocument()
-    const run = screen.getByText('?, Monday, Tuesday, Wednesday')
+    // a button to hear it again, named as it is said
+    const run = screen.getByRole('button', { name: 'missing, Monday, Tuesday, Wednesday' })
+    expect(run).toHaveTextContent('?MondayTuesdayWednesday')
     expect(run).toHaveClass('type-title')
     expect(run).not.toHaveClass('type-picture')
   })
@@ -163,7 +165,7 @@ describe('Play, the new kinds of round', () => {
   it('shows a run with a gap and takes the missing number', async () => {
     const { user } = openApp('/?mode=missing')
     expect(await screen.findByRole('heading', { level: 1, name: 'Which number is missing?' })).toBeInTheDocument()
-    expect(screen.getByText('4 5 ? 7 8')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '4, 5, missing, 7, 8' })).toHaveClass('type-picture')
     await user.click(screen.getByRole('row', { name: tile('6') }))
     expect(screen.getByText('That’s right.')).toBeInTheDocument()
   })

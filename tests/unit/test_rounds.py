@@ -5,7 +5,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from flashtap import distractors as dx
-from flashtap import lexicon, mistakes, rounds, voice
+from flashtap import kinds, lexicon, mistakes, rounds, voice
 from flashtap import mechanics as mx
 from flashtap.kinds import dates
 from flashtap.mechanics import (
@@ -825,9 +825,8 @@ def test_a_missing_day_or_month_offers_the_names_beside_the_gap(mode):
         assert all(w == "?" or w == names[(k - gap + i) % len(names)] for i, w in enumerate(run))
         beside = {names[(k - 1) % len(names)], names[(k + 1) % len(names)]}
         assert beside <= {o.word for o in r.options}  # three to pick from: both neighbours
-        heard = r.say.split("? ", 1)[1]
-        assert "something" in heard  # the run is heard, the gap as a word
-        assert "?" not in heard
+        assert r.run == run  # read a name at a time after the question, the gap said "missing" by Play
+        assert r.say == r.prompt  # so the run is not in what is said first
     for seed in range(50):  # the first steps: the run starts at the start of the week or year
         r = rounds.at_level(mode, 0, seed)
         right = names.index(next(o.word for o in r.options if o.correct))
@@ -886,3 +885,84 @@ def test_first_or_last_picks_one_end_of_the_week_or_year(mode):
 def test_a_day_round_lays_out_the_whole_week_at_most():
     r = rounds.generate(Mode.DAY_AFTER, MAX_CHOICES, 1)
     assert sorted(o.word for o in r.options) == sorted(dates.DAYS)
+
+
+@pytest.mark.parametrize("mode", [Mode.DAYS, Mode.MISSING_DAY, Mode.TOMORROW, Mode.MONTHS, Mode.MISSING_MONTH])
+def test_the_first_steps_cue_the_names_and_the_later_ones_take_the_cues_away(mode):
+    """A day has its number under its name, a month its season's picture and "12 December" under it; the steps take
+    the picture away, then the number, and every tile of a round has the same cue (the owner, 2026-11-29)."""
+    names = dates.DAYS if mode in {Mode.DAYS, Mode.MISSING_DAY, Mode.TOMORROW} else dates.MONTHS
+    cues = [step.cue for step in TEMPLATES[mode].levels]
+    assert cues == sorted(cues, reverse=True)  # easiest first: never a cue back once it has gone
+    assert cues[0] == (dates.CUE_NUMBER if names is dates.DAYS else dates.CUE_PICTURE)
+    assert cues[-1] == dates.CUE_NONE
+    for level, cue in enumerate(cues):
+        for seed in range(30):
+            r = rounds.at_level(mode, level, seed)
+            assert r.read_aloud
+            for t in [*r.options, *r.pieces]:
+                i = names.index(t.word)
+                if cue == dates.CUE_PICTURE:
+                    assert (t.picture, t.caption) == (dates.MONTH_PICTURES[i], f"{i + 1} {t.word}")
+                elif cue == dates.CUE_NUMBER:
+                    assert (t.picture, t.caption) == (t.word, str(i + 1))
+                else:
+                    assert (t.picture, t.caption) == (t.word, "")
+
+
+def test_a_round_played_by_hand_has_every_cue_and_a_transfer_round_none():
+    r = rounds.generate(Mode.MONTHS, 4, 1)
+    assert all(p.picture in dates.MONTH_PICTURES and p.caption for p in r.pieces)
+    r = rounds.generate(Mode.TOMORROW, 4, 1)
+    assert all(o.caption == str(dates.DAYS.index(o.word) + 1) for o in r.options)
+    for mode in (Mode.FIRST_DAY, Mode.DAY_AFTER, Mode.TODAY, Mode.FIRST_MONTH, Mode.MONTH_AFTER):
+        r = rounds.generate(mode, 4, 1)
+        assert r.read_aloud  # still read aloud: reading is not the skill
+        assert all(o.picture == o.word and not o.caption for o in r.options)
+
+
+def test_month_pictures_tell_every_month_apart():
+    assert len(set(dates.MONTH_PICTURES)) == len(dates.MONTHS)
+
+
+def test_only_word_and_first_sound_tiles_are_read_aloud():
+    """Hearing a tile must never give the answer away: Listen and Sounds tiles are the skill, so they are never read."""
+    for mode in rounds.PLAYABLE:
+        r = rounds.generate(mode, 4, 1)
+        assert r.read_aloud == (mode in DATES or mode in {Mode.SAME_SOUND, Mode.SORT_SOUNDS}), mode
+        assert r.say_on_hover == r.read_aloud, mode
+
+
+def test_a_missed_day_says_where_the_answer_was_by_its_name():
+    r = rounds.generate(Mode.TOMORROW, 3, 5)
+    right = next(o for o in r.options if o.correct)
+    assert right.reveal == f"The right one was {right.word}."
+
+
+def test_missing_number_gives_its_run_to_read_a_part_at_a_time():
+    for seed in range(100):
+        r = rounds.generate(Mode.MISSING, 4, seed)
+        assert r.run == r.show.split(" ")
+        assert r.run.count("?") == 1
+    assert rounds.generate(Mode.MATCHING, 4, 1).run == []  # one picture is not a run
+
+
+@pytest.mark.parametrize("mode", [Mode.SAME_SOUND, Mode.SORT_SOUNDS])
+def test_first_sound_pictures_lose_their_printed_word_first_and_their_speech_last(mode):
+    """The owner, 2026-11-29: the word under each picture and the words read out at the first steps; the word goes
+    first, then the reading out, and a picture still says its name on hover at the hardest step."""
+    cues = [step.cue for step in TEMPLATES[mode].levels]
+    assert cues[0] == kinds.WORDS_SHOWN
+    assert cues == sorted(cues, reverse=True)
+    assert cues[-1] == kinds.WORDS_ON_HOVER
+    assert kinds.WORDS_SAID in cues
+    for level, cue in enumerate(cues):
+        for seed in range(20):
+            r = rounds.at_level(mode, level, seed)
+            tiles = [*r.options, *r.pieces]
+            assert all(t.caption == (t.word if cue == kinds.WORDS_SHOWN else "") for t in tiles)
+            assert r.read_aloud == (cue >= kinds.WORDS_SAID)
+            assert r.say_on_hover
+    by_hand = rounds.generate(mode, 4, 1)
+    assert by_hand.read_aloud
+    assert all(t.caption == t.word for t in [*by_hand.options, *by_hand.pieces])

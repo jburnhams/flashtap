@@ -64,12 +64,12 @@
 // or wrong. With the grown-up choosing the kind, the faces still come every few rounds for a learner who is recorded.
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Button, ButtonLink, isRefusal, ChoiceGrid, ChoiceGridSkeleton, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
+import { Button, ButtonLink, isRefusal, ChoiceGrid, ChoiceGridSkeleton, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
 import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, MODES, newId, PLACE_MECHANICS, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type Option, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { LANG, useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
-import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, solution, type Placement, type Turn } from '../play'
+import { arrangedRight, feedback, isWordRun, runSaid, outcome, placeFeedback, placeOutcome, placeRight, solution, type Placement, type Turn } from '../play'
 // Around each round the learner hears varied lines with their name (../talk.ts): a cheer in place of "Yes!", another
 // go in place of "Try again.", a hello and a word when the kind changes. With nobody playing, the fixed lines.
 import { TalkProvider, useTalk } from '../talk'
@@ -541,19 +541,64 @@ export function Board({ round, onNext, onAnswered, onRated }: { round: Round; on
   useEffect(() => { talk.current = latestTalk })
   // Said once per round, when the clips list is known; `voice` changes only then, so a later re-render never repeats it.
   // The talk's opening (a hello, a new kind) is asked for then too, so it moves on only when it is said.
+  // Once it has been said (or cut off by a tap), a round whose tiles are words reads them in turn (`useTileReading`).
+  const [prompted, setPrompted] = useState<Round | null>(null)
   useEffect(() => {
     if (!voice.ready) return
     const opening = talk.current.opening(round.mode)
-    voice.say(opening ? `${opening} ${round.say}` : round.say)
-  }, [round.say, round.mode, voice])
+    voice.say(opening ? `${opening} ${round.say}` : round.say, () => setPrompted(round))
+  }, [round, round.say, round.mode, voice])
   const next = () => {
     // The round just played is not shown again: drop every round, this one too while it is still on
     // screen, so coming back to this kind of round (a new Game, counting from 0) asks the server afresh.
     queryClient.removeQueries({ queryKey: ['round'] })
     onNext()
   }
-  return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} onNext={next} onAnswered={onAnswered} onRated={onRated} /> : <Choose round={round} onNext={next} onAnswered={onAnswered} onRated={onRated} />
+  const said = prompted === round
+  return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={said} onNext={next} onAnswered={onAnswered} onRated={onRated} /> : <Choose round={round} prompted={said} onNext={next} onAnswered={onAnswered} onRated={onRated} />
 }
+
+/**
+ * Reading a round to a learner who may not read yet (0.29.0, the owner, 2026-11-29). After the prompt has been said:
+ * - a run with a gap (Missing number's "4 5 ? 7 8", Missing day's names) is read a part at a time, each lit, "missing"
+ *   for the gap ("read out as part of question, highlighted in turn"), and the gap then stays lit and pulsing;
+ * - a round whose tiles are words or need their names (`read_aloud`: the days and months, the first-sound pictures at
+ *   their first steps) reads its tiles in turn, each lit ("speaking them means reading not needed"), and a tile says
+ *   its word when a mouse comes over it (`say_on_hover`, which the first-sound pictures keep at every step).
+ * One strata-react `useReadAloud` runs through the run and then the tiles. Hover starts only once the prompt is said,
+ * so a mouse resting over the board as a round opens does not cut the prompt off. The learner's first tap, move or
+ * hover ends the reading for good. A touch has no hover: a tap already says what was tapped.
+ */
+function useReading(round: Round, tiles: readonly { id: string; word: string }[], prompted: boolean) {
+  const voice = useVoice()
+  const on = round.read_aloud
+  const runKeys = round.run.map((_, i) => `${RUN_KEY}${i}`)
+  const said = (key: string) =>
+    key.startsWith(RUN_KEY)
+      ? runSaid(round.run.slice(Number(key.slice(RUN_KEY.length))).slice(0, 1))
+      : tiles.filter(t => t.id === key).map(t => t.word).join('') // the keys are the tiles'
+  const read = useReadAloud({
+    keys: [...runKeys, ...(on ? tiles.map(t => t.id) : [])],
+    say: (key, done) => voice.say(said(key), done),
+  })
+  const { start, stop } = read
+  useEffect(() => { if (prompted) start() }, [prompted, start])
+  const inRun = read.reading?.startsWith(RUN_KEY) ?? false
+  const hover = round.say_on_hover && prompted ? (word: string) => { stop(); voice.say(word) } : undefined
+  return {
+    reading: inRun ? null : read.reading,
+    stop,
+    hover,
+    run: {
+      reading: inRun ? read.reading : null,
+      // the gap stays lit once the run has been said, or the reading was stopped before it was
+      target: prompted && !inRun ? runKeys.filter((_, i) => round.run[i] === '?')[0] : undefined,
+      again: () => { stop(); voice.say(runSaid(round.run)) },
+    },
+  }
+}
+type RunReading = ReturnType<typeof useReading>['run']
+const RUN_KEY = 'run:'
 
 /** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
  * down to the next round by itself while `onward` (the faces, when asked, hold it until one is tapped). */
@@ -577,7 +622,7 @@ function RoundHeader({ round, over, onNext, onward = true }: { round: Round; ove
 
 const marks = { wrong: 'Not this one', right: 'Right', answer: 'This one' }
 
-function Choose({ round, onNext, onAnswered, onRated }: { round: Round; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
   const [again, setAgain] = useState(0) // a quick look's pictures come back after each wrong tap while it is still playing
   // A quick look takes no answer until its pictures have shown once: a tap during the first 3-2-1 would be a guess at
@@ -594,8 +639,10 @@ function Choose({ round, onNext, onAnswered, onRated }: { round: Round; onNext: 
 
   const voice = useVoice()
   const talk = useTalk()
+  const reading = useReading(round, round.options, prompted)
   const tap = (id: string) => { // only an open tile reaches here: ChoiceGrid closes tapped tiles and, once answered, every tile
     if (!seen) return
+    reading.stop()
     const next = { tapped: [...turn.tapped, id] }
     setTurn(next)
     voice.say(feedback(round, next, talk))
@@ -608,7 +655,7 @@ function Choose({ round, onNext, onAnswered, onRated }: { round: Round; onNext: 
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
-      {round.show && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} />}
+      {round.show && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <ChoiceGrid
         label="Choices"
         items={round.options}
@@ -620,6 +667,9 @@ function Choose({ round, onNext, onAnswered, onRated }: { round: Round; onNext: 
         onChoose={o => tap(o.id)}
         stretch
         beckon={seen}
+        renderCaption={round.options.some(o => o.caption) ? o => o.caption : undefined}
+        onHover={reading.hover && (o => reading.hover?.(o.word))}
+        reading={reading.reading}
       />
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
@@ -632,7 +682,7 @@ function Choose({ round, onNext, onAnswered, onRated }: { round: Round; onNext: 
  * them, then gone with their room kept so the tiles do not jump; back again (counted down and timed) whenever `again`
  * changes, after a wrong tap, and `peeks` times on its Look again button, which goes once used.
  */
-function Show({ round, again = 0, peeks = 0, onLook }: { round: Round; again?: number; peeks?: number; onLook?: () => void }) {
+function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; again?: number; peeks?: number; onLook?: () => void; run?: RunReading }) {
   const voice = useVoice()
   const count = useContext(LookCount)
   if (round.mechanic === 'audio_respond') {
@@ -643,17 +693,29 @@ function Show({ round, again = 0, peeks = 0, onLook }: { round: Round; again?: n
     const picture = <div className="type-picture picture-lead break-words text-center" aria-hidden>{round.show}</div>
     return <SayPicture text={voice.words(text)} parts={voice.parts(text)} lang={LANG} verb="Hear" className="justify-self-center px-6">{picture}</SayPicture>
   }
-  // A run of words (Missing day's "Friday, Saturday, ?, Monday", 0.29.0) at the picture step would fill the screen
-  // three lines deep, so it is drawn as a title; one word ("YELLOW", "Sunday") stays a picture.
-  const big = isWordRun(round.show) ? 'type-title' : 'type-picture picture-lead'
-  const picture = <div className={`${big} justify-self-center break-words text-center`} aria-hidden>{round.show}</div>
+  if (round.run.length) {
+    // A run with a gap, read a part at a time (`useReading`): strata-react's ReadAlong lights the part being said and
+    // then leaves the gap lit and pulsing until the round is answered; a tap on it hears the run again. A run of words
+    // (Missing day's "?, Monday, Tuesday") at the picture step would fill the screen three lines deep, so it is a title.
+    return (
+      <ReadAlong
+        parts={round.run.map((text, i) => ({ key: `${RUN_KEY}${i}`, text }))}
+        reading={run?.reading}
+        target={run?.target}
+        onPress={run?.again}
+        label={runSaid(round.run)}
+        className={`${isWordRun(round.show) ? 'type-title' : 'type-picture picture-lead'} justify-self-center`}
+      />
+    )
+  }
+  const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{round.show}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
 }
 
 const placeMarks = { held: 'Picked up', right: 'Right', wrong: 'Not yet' }
 
-function Arrange({ round, onNext, onAnswered, onRated }: { round: Round; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
   const [placement, setPlacement] = useState<Placement>({})
   const attempt = useAttempt(onAnswered)
   const rated = useRated(onRated)
@@ -673,7 +735,11 @@ function Arrange({ round, onNext, onAnswered, onRated }: { round: Round; onNext:
   const placeState = (p: Round['places'][number]): PlaceState =>
     state === 'missed' || !sameSince(p.id) ? 'open' : placeRight(p, placement) ? 'right' : 'wrong'
 
-  const move = (piece: string, place: string | null) => setPlacement(m => ({ ...m, [piece]: place ?? undefined }))
+  const reading = useReading(round, round.pieces, prompted)
+  const move = (piece: string, place: string | null) => {
+    reading.stop()
+    setPlacement(m => ({ ...m, [piece]: place ?? undefined }))
+  }
 
   const voice = useVoice()
   const talk = useTalk()
@@ -715,6 +781,11 @@ function Arrange({ round, onNext, onAnswered, onRated }: { round: Round; onNext:
         beckon
         limit={p => (round.mechanic === 'sequence' || round.mechanic === 'match_pairs' ? p.holds : Infinity)}
         check={{ label: 'Check', onCheck: check, untilPlaced: everyPiece }}
+        renderCaption={round.pieces.some(p => p.caption) ? p => p.caption : undefined}
+        onHover={reading.hover && (p => reading.hover?.(p.word))}
+        // a place drawn as a word ("second") is said; one drawn as a letter is not, since a letter's name is not its sound
+        onHoverPlace={reading.hover && !round.places.some(p => p.picture) ? p => reading.hover?.(p.word) : undefined}
+        reading={reading.reading}
       />
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>

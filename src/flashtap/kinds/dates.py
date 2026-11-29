@@ -19,6 +19,11 @@ read the word yet can still hear it. Steps of difficulty change how many tiles t
   later ones ask for yesterday too. The day on the other side (Monday, for tomorrow) is always offered when there is
   room: tapping it is `maths.misconception.yesterday_tomorrow` (`flashtap.mistakes`), and today itself is the next.
 
+Cues (the owner, 2026-11-29): at the first steps each tile has its number under its name (Monday 1), and a month
+is drawn as its season or the day it is known for with "12 December" under it; the later steps take the picture away,
+then the number (`cue`, below). Play reads the tiles aloud once in turn and says one when a mouse comes over it
+(`Round.read_aloud`), so a learner who cannot read the names can still play.
+
 Transfer kinds (held out of practice, `rounds.Template.held_out`):
 
 - **First day**, **First month** (`select_one`): the earliest (or latest) of a few days in the week (months in the
@@ -36,6 +41,7 @@ hand) is the widest.
 
 import random
 from collections.abc import Sequence
+from dataclasses import replace
 
 from flashtap import distractors as dx
 from flashtap.kinds import Body
@@ -55,6 +61,23 @@ MONTHS = (
     "October",
     "November",
     "December",
+)
+# A picture for each month at the first steps (the owner, 2026-11-29: "their number and a representative pic (ie
+# season or holiday) as well as the name to make easier"), the UK's: its season or the day it is known for. Each is
+# different, so a round's tiles stay told apart by their pictures.
+MONTH_PICTURES = (
+    "\u2744\ufe0f",  # January: snow
+    "\U0001f49d",  # February: Valentine's heart
+    "\U0001f337",  # March: tulip, spring
+    "\U0001f423",  # April: chick, Easter
+    "\U0001f338",  # May: blossom
+    "\u2600\ufe0f",  # June: sun
+    "\U0001f3d6\ufe0f",  # July: the beach, the summer holidays
+    "\U0001f366",  # August: ice cream
+    "\U0001f392",  # September: school bag, back to school
+    "\U0001f383",  # October: pumpkin, Halloween
+    "\U0001f386",  # November: fireworks, Bonfire Night
+    "\U0001f384",  # December: Christmas tree
 )
 ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth")
 RUN = 4  # names shown in a Missing run, the gap included
@@ -92,7 +115,8 @@ def _options(
             correct=i == answer,
             feedback=success if i == answer else f"No, that's {names[i]}.",
             distractor=why,
-            reveal=reveal if i == answer else "",
+            # said on a miss: "The right one was the Monday" is what the general sentence would make of a name
+            reveal=(reveal or f"The right one was {names[i]}.") if i == answer else "",
         )
         for i, why in shown
     ]
@@ -149,14 +173,12 @@ def _missing(rng: random.Random, names: Sequence[str], choices: int, top: int | 
     # the names either side of the gap first: saying the one before or after is the slip (as in Missing number)
     sides = [(i, dx.NEAR_IN_ORDER) for i in ((answer - 1) % n, (answer + 1) % n)]
     rng.shuffle(sides)
-    shown = ", ".join("?" if j == gap else names[i] for j, i in enumerate(run))
+    parts = ["?" if j == gap else names[i] for j, i in enumerate(run)]
     return Body(
         prompt=f"Which {_word(names)} is missing?",
-        # said with "something" for the gap, so a learner who cannot read the names hears the run
-        say=f"Which {_word(names)} is missing? "
-        + ", ".join("something" if j == gap else names[i] for j, i in enumerate(run))
-        + ".",
-        show=shown,
+        # the run is not in what is said: Play reads it after the question a name at a time, "missing" for the gap
+        show=", ".join(parts),
+        run=parts,
         options=_options(names, _with(rng, names, answer, choices, sides), answer, f"Yes! {names[answer]} is missing."),
         answer=_id(names, answer),
     )
@@ -260,3 +282,38 @@ def today(rng: random.Random, choices: int) -> Body:
         options=_options(DAYS, shown, answer, f"Yes! Today is {DAYS[answer]}."),
         answer=_id(DAYS, answer),
     )
+
+
+# Cues (0.29.0): what a tile shows besides its name, for a learner who cannot read the names yet. The steps of the
+# practice kinds take them away one at a time (rounds.Level `cue`); the transfer kinds have none, since a skill that
+# carries over is read from the names alone. Every tile of a round gets the same cue, so none points at the answer.
+CUE_NONE, CUE_NUMBER, CUE_PICTURE = 0, 1, 2  # the name alone; its number under it; a month's picture with both under
+
+
+def cue(body: Body, level: int | None) -> Body:
+    """The round's tiles with their cues at `level` (None, a round played by hand: every cue there is). A day has its
+    number (Monday is 1, as the week starts on Monday); a month its picture, then its number."""
+    shown = CUE_PICTURE if level is None else level
+
+    def drawn(tile_id: str) -> tuple[str, str]:
+        names = DAYS if tile_id.startswith("d_") else MONTHS
+        i = next(j for j, n in enumerate(names) if n.lower() == tile_id[2:])
+        if names is MONTHS and shown >= CUE_PICTURE:
+            return MONTH_PICTURES[i], f"{i + 1} {names[i]}"
+        return names[i], str(i + 1) if shown >= CUE_NUMBER else ""
+
+    def options() -> list[Option]:
+        out: list[Option] = []
+        for o in body.options:
+            picture, caption = drawn(o.id)
+            out.append(o.model_copy(update={"picture": picture, "caption": caption}))
+        return out
+
+    def pieces() -> list[Piece]:
+        out: list[Piece] = []
+        for p in body.pieces:
+            picture, caption = drawn(p.id)
+            out.append(p.model_copy(update={"picture": picture, "caption": caption}))
+        return out
+
+    return replace(body, options=options(), pieces=pieces())
