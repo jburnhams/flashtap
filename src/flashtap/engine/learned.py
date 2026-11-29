@@ -21,9 +21,12 @@ little data and improves with more:
    logged decision has every candidate's chance of being picked, so the policy a fit would make can be scored on
    decisions it did not make. Fitted on the earlier 70% of the decisions and scored on the latest 30% by doubly robust
    estimation (the model's prediction for every candidate, corrected by the reward seen for the one picked, weighed by
-   how much likelier the new policy was to pick it), against what the played decisions earned. It passes only when the
-   gain's bootstrap lower bound (by session) is above zero, with enough held-out decisions and enough effective ones;
-   then the weights fitted on every decision are served. Otherwise the server keeps the hand-set weights.
+   how much likelier the new policy was to pick it), against what the played decisions earned. It passes when the
+   estimated gain is above zero, with enough held-out decisions and enough effective ones; the owner chose the likely
+   gain over a bootstrap lower bound above zero (2026-11-29), which refused every fit on simulated learners, the ones
+   that helped too, and would have kept the hand-set weights for weeks of real play. The bound is still reported. Then
+   the weights fitted on every decision go to the play-off (`simulate.guard`) and, past it, are served. Otherwise the
+   server keeps the hand-set weights.
 4. **What it cannot change.** The fit weighs only the learning terms; enjoyment, frustration and repetition stay
    hand-set, the limits, guards and set-asides stay rules, and exploration (tau, epsilon) stays as it is, so the log
    keeps the chances the next check needs.
@@ -63,7 +66,7 @@ MIN_ROWS = 200  # decisions with a measured progress before a fit is tried at al
 MIN_HELD = 60  # held-out decisions the check needs
 MIN_EFFECTIVE = 20.0  # and their effective number under the new policy's weighting (Kish): a check on a few is luck
 BOOTSTRAP = 400  # resamples of sessions for the gain's lower bound
-LOWER = 0.05  # the bound's quantile: a fit is served when it would have done better 95 times in 100
+LOWER = 0.05  # the bound's quantile, reported beside the gain (the check passes on the gain itself)
 HOLD = 1e6  # how much more firmly the hand-set learning terms are held than the rest
 PATH = "engine-fit.json"  # beside the settings (strata-python's home)
 
@@ -423,19 +426,19 @@ def make(
         return out(
             trained, c, False, f"only {c.effective:g} effective decisions to check on; it needs {MIN_EFFECTIVE:g}"
         )
-    if c.gain_low <= 0:
+    if c.gain <= 0:
         return out(
             trained,
             c,
             False,
-            f"not clearly better: progress {c.dr:g} against {c.logged:g} as played, lower bound {c.gain_low:+g}",
+            f"not better: progress {c.dr:g} against {c.logged:g} as played, lower bound {c.gain_low:+g}",
         )
     final = fit(rows, hand, strength) or trained
     return out(
         final,
         c,
         True,
-        f"better on held-out decisions: progress {c.dr:g} against {c.logged:g}, lower bound {c.gain_low:+g}",
+        f"likely better on held-out decisions: progress {c.dr:g} against {c.logged:g}, lower bound {c.gain_low:+g}",
     )
 
 

@@ -54,7 +54,8 @@ candidate's chance for the next check.
 1. **Offline** (`learned.check`, spec §14). Fitted on the earlier 70% of decisions, scored on the latest 30% by doubly
    robust estimation: the model's prediction for every candidate under the new policy's chances, corrected by the
    progress seen for the one picked, weighed by how much likelier the new policy was to pick it. IPS and SNIPS are
-   reported beside it. Passed when the gain's 5th percentile (400 bootstrap resamples of sessions) is above zero, with
+   reported beside it. Passed when the estimated gain is above zero (the owner's choice, 2026-11-29: the likely gain,
+   not its 5th percentile over 400 bootstrap resamples of sessions, which is still reported), with
    at least `MIN_HELD` = 60 held-out decisions and `MIN_EFFECTIVE` = 20 effective ones. Then the weights fitted on
    every decision are the ones served.
 2. **Play-off** (`simulate.guard`). The served weights and the hand-set ones each play the same 100 simulated learners
@@ -75,16 +76,16 @@ candidate's chance for the next check.
 
 ## What simulated learners say (200 learners, 6 sessions; fresh learners for the play-off)
 
-| Fitted to | Hand-set learning terms | Offline check | Skills at the end, hand-set → learned |
-| --- | --- | --- | --- |
-| truly learnt, 10 answers, not centred | free | refused | 13.3 → 11.2 (60 learners, 4 sessions) |
-| truly learnt, 1 answer | free | **passed** | 14.0 → 13.4 |
-| truly learnt, 1 answer | held | **passed** | 14.0 → 13.9 |
-| truly learnt, 10 answers | held | refused | 14.0 → 11.9 |
-| estimate, 3 answers | held | refused | 14.0 → 14.2 |
-| estimate, 10 answers (the default), seed 1 | held | refused | 13.9 → 14.2 |
-| estimate, 10 answers, seed 2 | held | refused | 14.1 → 14.2 |
-| estimate, 20 answers | held | refused | 14.0 → 14.2 |
+| Fitted to | Hand-set learning terms | Offline gain (its lower bound) | Skills at the end, hand-set → learned | Served now? |
+| --- | --- | --- | --- | --- |
+| truly learnt, 10 answers, not centred | free | +0.10 (-0.10) | 13.3 → 11.2 (60 learners, 4 sessions) | no: play-off |
+| truly learnt, 1 answer | free | +0.011 (+0.004) | 14.0 → 13.4 | no: play-off |
+| truly learnt, 1 answer | held | +0.006 (+0.001) | 14.0 → 13.9 | no: play-off |
+| truly learnt, 10 answers | held | +0.027 (-0.042) | 14.0 → 11.9 | no: play-off |
+| estimate, 3 answers | held | +0.018 (-0.022) | 14.0 → 14.2 | yes |
+| estimate, 10 answers (the default), seed 1 | held | +0.008 (-0.042) | 13.9 → 14.2 | yes |
+| estimate, 10 answers, seed 2 | held | -0.035 (-0.100) | 14.1 → 14.2 | no: check |
+| estimate, 20 answers | held | +0.012 (-0.054) | 14.0 → 14.2 | yes |
 
 What that means:
 
@@ -92,10 +93,12 @@ What that means:
   0.25 skills more of about 4 learnt), mostly by preferring rounds with a lower chance of a right answer (a harder
   step, `p_right` about -6 to -7) near three in four (`sweet` +2). The hand-set weights were tuned on these same
   simulated learners, so a small gain is what to expect here; real children differ in ways the simulation does not have.
-- The offline check is conservative: it refused every default fit, including the ones that helped. That is the safe
-  side. It is also how it will be for a while with real answers: a check needs a few hundred decisions after the fit's
-  own, and the bound only clears zero once a fit is clearly better.
-- A check alone is not enough: fits that passed it learnt less. That is why the play-off is there.
+- The offline check passes on the estimated gain (the owner chose this over its lower bound, 2026-11-29). On the
+  lower bound it refused every default fit, the ones that helped too, and with real answers it would have kept the
+  hand-set weights for weeks. On the gain it lets through the default fits that helped here, and one that did too
+  (seed 2) is refused: the estimate is noisy either way, which is why the play-off follows it. On made-up decisions with nothing to find, the gain came out above zero on 9
+  seeds of 14, so with this rule it is the play-off, not the offline check, that does most of the refusing.
+- A check alone is not enough: fits that passed it learnt less, and the play-off refused every one of them.
 - Weights on the state features (`stage`, `struggling`, `position`) come out large: they explain how much progress a
   session makes, not which round to pick, and they never change a choice.
 

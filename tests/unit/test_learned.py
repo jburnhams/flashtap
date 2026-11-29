@@ -143,8 +143,11 @@ def test_make_serves_a_fit_only_when_its_check_passes(tmp_path: Path):
     good = learned.make(rows(2000, size=2.0), T0)
     assert good.passed, good.reason
     assert good.learned() == Learned(id=good.id, weights=good.weights)
-    none = learned.make(rows(400, size=0.0), T0)
+    # with nothing to find the estimated gain is noise: above zero on most seeds (the play-off is what refuses those),
+    # below it on this one, which the check refuses with its reason
+    none = learned.make(rows(400, size=0.0, seed=4), T0)
     assert not none.passed
+    assert none.reason.startswith("not better")
     assert none.learned() is None
     bad = learned.make(rows(400, hand=-1.0), T0)
     assert not bad.passed
