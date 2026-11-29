@@ -4,6 +4,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-29
 
+**Next waits for the answer to be said (0.32.1, branch `claude/project-thread-o5ape5`)**
+Asked for: "the voice after a question is cut off - i think the countdown is taking priority but the delay should be greatest of countdown and time to say post question speach". Next's 3-2-1 moved on when it ran out, and the next round's prompt cut off the cheer, a letter's name and sound, or the miss reveal. Now the round moves on when both the count and the speech have ended. Needs strata-react 2.1.11 (`useSpeaking`, `useCountdown`'s `hold`).
+
+- `web/src/screens/PlayScreen.tsx`: `RoundHeader` passes `hold: useSpeaking()` to `useCountdown`, so the count stays on 1 while anything is being said; a tap on Next still moves on at once.
+- `web/tests/integration/PlayScreen.test.tsx`: the count runs out while the cheer is still being said, waits on 1, and plays the next round once it ends.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.11`.
+- `pyproject.toml`, `uv.lock`: 0.32.1.
+- `docs/implementation-plan.md`: item 14 says so.
+
 **Days and months merged with main: 0.32.0 and policy `utility@15` (branch `claude/project-thread-buqv4i`)**
 Main took 0.30.0 and 0.31.0 (slow answers and breathers, `utility@13`; learned weights, `utility@14`) while this work was in review, keeping 0.29.0 and `utility@12` for it. Both have shipped without the days and months kinds, so those kinds come with the next numbers instead. No decision was ever made by `utility@12`.
 
