@@ -14,7 +14,8 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    has faded below `DUE`, else `consolidate`.
 3. **Eligibility**: a candidate is set aside (and logged with why) when a strong prerequisite has evidence of not being
    known yet (`prerequisite_gap`), when two misses in a row make it a likely third (`frustration_guard`), or when it was
-   the last two rounds (`just_played`).
+   the last two rounds (`just_played`); from `utility@17` also when its area has had its share of the last rounds
+   (`area_full`) or a skill introduced just before is still new (`new_lately`): see 17.
 4. **Utility**, the spec's sum: expected learning (how far from known, times how ready its prerequisites are),
    information (the entropy of the predicted answer, weighted up during placement and by how many unseen skills the
    graph would place from it), retention need, enjoyment (a success chance near three in four, and a change of
@@ -111,6 +112,22 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    waiting on the one before and, like every time kind, on the first words and Missing number. `utility@15` and before
    weigh none of them.
 
+17. **Telling the time in full** (from `utility@17`, kinds/timekeeping.py): setting a clock's hands, digital and
+   analogue, to the minute, later and earlier, how long, time facts, parts of the day, the day in order, the 24-hour
+   clock and Roman numerals, each waiting on the skills its pack names and, like every time kind, on the first words and
+   Missing number. `utility@16` and before weigh none of them.
+
+   **A balance of areas**, from the same version (the owner, 2026-11-29: "it's now only showing or mostly only showing
+   time/dates questions ... especially with a new topic shouldnt overload a learner ... need to ensure a balance of
+   Qs"). Every time kind opened at once is a new skill with everything to learn, so each scored high, and with 40 of
+   the 76 kinds about time even the uniform share of the draw went mostly to time. So, from `utility@17`: each kind
+   belongs to an area (`AREAS`: time, number, shapes, letters and sounds, words); an area that had `AREA_MOST` of the
+   last `AREA_WINDOW` rounds is set aside while another area has a kind open (`area_full`); a new skill is not
+   introduced while one introduced in the last `NEW_GAP` rounds is still new to the learner (`new_lately`), so a new
+   topic comes in a kind at a time between familiar rounds; and the uniform share of the draw is spread over the open
+   areas first, then the kinds in each. Both set-asides go first when nothing else is open, so a learner is never
+   stuck, and `utility@16` and before decide without them.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -187,6 +204,8 @@ class SetAside(StrEnum):
     REPEAT = "just_played"
     HELD_OUT = "held_out"  # a transfer kind whose skill is not due a check (utility@6 on)
     NOT_YET = "not_yet"  # a skill it needs has not been shown yet (utility@7 on)
+    AREA_FULL = "area_full"  # its area had its share of the last rounds while another area is open (utility@17 on)
+    NEW_LATELY = "new_lately"  # a skill introduced in the last rounds is still new (utility@17 on)
 
 
 # What makes a round played not a stretch, for utility@13's mix: a breather, a step eased, or a skill already known.
@@ -414,7 +433,10 @@ class Policy:
     # (`TIME_WAITS`). 14 and before weigh none of them (`OFFERS`) and are remade on the graph without their skills.
     # 16 (0.33.0): the clock kinds (kinds/clocks.py), which wait as the days and months do, being in the same strand;
     # 15 and before weigh none of them and are remade without their skills.
-    version: int = 16
+    # 17 (0.34.0): telling the time in full (kinds/timekeeping.py), the same way: 16 and before weigh none of them and
+    # are remade without their skills. And a balance of areas (`AREAS`, `_balance`): 16 and before set nothing aside
+    # for it and spread the uniform share over every open kind, so they replay.
+    version: int = 17
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -476,7 +498,36 @@ TIME_KINDS = frozenset(  # days and months, and their transfer kinds (0.32.0)
 CLOCK_KINDS = frozenset(  # telling the time, and the transfer kinds (0.33.0)
     {Mode.CLOCK_HOURS, Mode.CLOCK_QUARTERS, Mode.CLOCK_FIVES, Mode.READ_HOURS, Mode.READ_QUARTERS, Mode.READ_FIVES}
 )
-_TO_15 = _ALL - CLOCK_KINDS  # every kind utility@15 weighed
+FULL_TIME_KINDS = frozenset(  # setting the clock and the rest of telling the time, with their transfer kinds (0.34.0)
+    {
+        Mode.SET_HOURS,
+        Mode.SET_QUARTERS,
+        Mode.SET_FIVES,
+        Mode.CLOCK_DIGITS,
+        Mode.CLOCK_MINUTES,
+        Mode.LATER,
+        Mode.HOW_LONG,
+        Mode.TIME_FACTS,
+        Mode.DAY_PARTS,
+        Mode.DAY_ORDER,
+        Mode.TWENTY_FOUR,
+        Mode.ROMAN_CLOCK,
+        Mode.STATION_HOURS,
+        Mode.STATION_QUARTERS,
+        Mode.STATION_FIVES,
+        Mode.DIGITS_FOR_CLOCK,
+        Mode.READ_MINUTES,
+        Mode.EARLIER,
+        Mode.HOW_LONG_DIGITS,
+        Mode.FACTS_BACK,
+        Mode.DAY_DOING,
+        Mode.DAY_FIRST,
+        Mode.TWENTY_FOUR_WORDS,
+        Mode.ROMAN_NUMBER,
+    }
+)
+_TO_16 = _ALL - FULL_TIME_KINDS  # every kind utility@16 weighed
+_TO_15 = _TO_16 - CLOCK_KINDS  # every kind utility@15 weighed
 _TO_14 = _TO_15 - TIME_KINDS  # every kind utility@8 to utility@14 weighed (no 12)
 _BEFORE_STARTER = _TO_14 - _ADDED_7 - _ADDED_8
 _PRACTICE = _BEFORE_STARTER - set(rounds.HELD_OUT)
@@ -496,7 +547,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@13": _TO_14,
     "utility@14": _TO_14,
     "utility@15": _TO_15,
-    "utility@16": _ALL,
+    "utility@16": _TO_16,
+    "utility@17": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -510,13 +562,59 @@ MIX_FROM = 13  # the first version that reads answer times on the stairs and mix
 LEARNED_FROM = 14  # the first version that weighs the learning terms by a fit, when the session has one
 TIME_FROM = 15  # the first version with the days and months kinds
 CLOCKS_FROM = 16  # the first version with the clock kinds
+FULL_TIME_FROM = 17  # the first version with telling the time in full
+BALANCE_FROM = 17  # the first version that balances areas and spaces new skills out (`_balance`)
+
+# The areas a run is balanced over (utility@17): a skill's area is the first of these its id starts with.
+AREAS: tuple[tuple[str, str], ...] = (
+    ("maths.time", "time"),
+    ("maths.geometry", "shapes"),
+    ("maths.", "number"),
+    ("literacy.", "letters and sounds"),
+    ("language.", "words"),
+)
+AREA_WINDOW = 6  # the last rounds an area's share is counted over
+AREA_MOST = 2  # rounds of one area in that window after which another area goes first: a third
+NEW_GAP = 3  # rounds after a new skill is introduced before another one is
+NEW_UNTIL = 3  # a skill is new to a learner until they have answered this many rounds of it
+
+
+def area(skill: str) -> str:
+    """The area a skill belongs to, for the balance of a run (utility@17)."""
+    return next((name for prefix, name in AREAS if skill.startswith(prefix)), skill.split(".", 1)[0])
+
+
+_AREA_OF: dict[Mode, str] = {s.mode: area(s.primary) for s in SHAPES}
+
+
+def _balance(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> list[Candidate]:
+    """utility@17's balance: an open candidate whose area had `AREA_MOST` of the last `AREA_WINDOW` rounds is set aside
+    while another area has one open; a new skill waits while one introduced in the last `NEW_GAP` rounds is still new.
+    Each is applied only when something stays open after it, so the set-asides never leave a learner without a round."""
+    if not cands:
+        return cands
+    recent = [_AREA_OF[m] for m in played[-AREA_WINDOW:]]
+    full = {a for a in set(recent) if recent.count(a) >= AREA_MOST}
+
+    def aside(c: Candidate, why: SetAside) -> Candidate:
+        return c.model_copy(update={"set_aside": why})
+
+    open_ = [c for c in cands if c.set_aside is None]
+    if full and any(_AREA_OF[c.mode] not in full for c in open_):
+        cands = [aside(c, SetAside.AREA_FULL) if c.set_aside is None and _AREA_OF[c.mode] in full else c for c in cands]
+    new = (Why.INTRODUCE, Why.PLACEMENT)
+    still_new = any(k.state(next(s for s in SHAPES if s.mode is m).primary).own < NEW_UNTIL for m in played[-NEW_GAP:])
+    open_ = [c for c in cands if c.set_aside is None]
+    if still_new and any(c.action not in new for c in open_) and k.counted >= PLACING:
+        cands = [aside(c, SetAside.NEW_LATELY) if c.set_aside is None and c.action in new else c for c in cands]
+    return cands
 
 
 # Skills that joined the graph with a version: an older decision is remade on the graph without them (replay.py), as
 # it was made; no skill that came before them depends on them, so leaving them out restores it exactly.
 SKILLS_SINCE: dict[int, frozenset[str]] = {
     v: frozenset(s.primary for s in SHAPES if s.mode in added)
-    for v, added in ((7, _ADDED_7), (8, _ADDED_8), (15, TIME_KINDS), (16, CLOCK_KINDS))
+    for v, added in ((7, _ADDED_7), (8, _ADDED_8), (15, TIME_KINDS), (16, CLOCK_KINDS), (17, FULL_TIME_KINDS))
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
 # beside the later ones.
@@ -621,6 +719,8 @@ def decide(
         _candidate(k, s, past, config, now, policy, misses, failed, liked.get(s.mode.value, 0.0), breather, fit, seen)
         for s in policy.shapes
     ]
+    if policy.version >= BALANCE_FROM:
+        cands = _balance(cands, played, k)
     open_ = [c for c in cands if c.set_aside is None]
     if (
         not open_
@@ -631,8 +731,13 @@ def decide(
     best = max(c.utility for c in open_)
     weights = [math.exp((c.utility - best) / policy.tau) for c in open_]
     total = sum(weights)
+    if policy.version >= BALANCE_FROM:  # the uniform share goes to each open area alike, then each kind in it
+        size = {a: sum(_AREA_OF[c.mode] == a for c in open_) for a in {_AREA_OF[c.mode] for c in open_}}
+        uniform = {id(c): 1 / (len(size) * size[_AREA_OF[c.mode]]) for c in open_}
+    else:
+        uniform = {id(c): 1 / len(open_) for c in open_}
     probs = {
-        id(c): (1 - policy.epsilon) * w / total + policy.epsilon / len(open_)
+        id(c): (1 - policy.epsilon) * w / total + policy.epsilon * uniform[id(c)]
         for c, w in zip(open_, weights, strict=True)
     }
     logged = [c.model_copy(update={"probability": probs.get(id(c), 0.0)}) for c in cands]
@@ -645,6 +750,11 @@ def decide(
     top = max(c.utility for c in pool)
     rate = bool(config.rate_every) and (len(played) + 1) % config.rate_every == 0
     second = _second(pick, pool) if config.choice_every and past.since_choice() >= config.choice_every - 1 else None
+    if second is None and config.choice_every and past.since_choice() >= config.choice_every - 1:
+        # utility@17: with one kind left open by the balance, the second comes from those it set aside, so the learner
+        # still has a choice; the drawn candidate stays first.
+        soft = [c for c in logged if c.set_aside in (SetAside.AREA_FULL, SetAside.NEW_LATELY)]
+        second = _second(pick, soft)
     if second is not None:
         # The second is put forward as the best of the rest, not by chance, so it never says "exploration".
         offers = [

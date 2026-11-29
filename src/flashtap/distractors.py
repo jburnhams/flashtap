@@ -34,6 +34,13 @@ SWAPPED_HANDS = "swapped_hands"
 NEAR_HOUR = "near_hour"
 PAST_TO = "past_to"
 NEAR_MINUTES = "near_minutes"
+# Telling the time in full (0.34.0, kinds/timekeeping.py): the end clock's own minutes read as how long it was; time
+# counted in tens (an hour of 100 minutes); a 12-hour hour kept in a 24-hour time (3:45 pm as 03:45); a Roman numeral
+# read the wrong way round (VI for IV, XI for IX).
+END_TIME = "end_time"
+DECIMAL = "decimal"
+KEPT_TWELVE = "kept_twelve"
+ROMAN_MIRROR = "roman_mirror"
 
 
 def near_numbers(n: int, low: int, high: int, rng: random.Random) -> list[int]:

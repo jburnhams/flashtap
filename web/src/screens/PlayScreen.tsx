@@ -63,8 +63,9 @@
 // tile is a picture tile like any other (strata-react's ChoiceGrid), left open: neither a pick nor a face is right
 // or wrong. With the grown-up choosing the kind, the faces still come every few rounds for a learner who is recorded.
 import { useQueryClient } from '@tanstack/react-query'
+import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Button, ButtonLink, isRefusal, ChoiceGrid, ClockFace, ChoiceGridSkeleton, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, useSpeaking, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
+import { Button, ButtonLink, isRefusal, ChoiceGrid, Clock, ChoiceGridSkeleton, DigitalClock, isDigitalStyle, SetClock, type ClockTime, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, useSpeaking, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
 import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, MODES, newId, PLACE_MECHANICS, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type Option, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { LANG, useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -129,6 +130,30 @@ export const modeLabels: Record<Mode, string> = {
   read_hours: 'What time: hours',
   read_quarters: 'What time: quarters',
   read_fives: 'What time: five minutes',
+  set_hours: 'Set the clock: hours',
+  set_quarters: 'Set the clock: quarters',
+  set_fives: 'Set the clock: five minutes',
+  clock_digits: 'Digital clock',
+  clock_minutes: 'To the minute',
+  later: 'Later',
+  how_long: 'How long',
+  time_facts: 'Time facts',
+  day_parts: 'Parts of the day',
+  day_order: 'The day in order',
+  twenty_four: '24-hour clock',
+  roman_clock: 'Roman numerals',
+  station_hours: 'Station clock: hours',
+  station_quarters: 'Station clock: quarters',
+  station_fives: 'Station clock: five minutes',
+  digits_for_clock: 'Clock to digits',
+  read_minutes: 'What time: to the minute',
+  earlier: 'Earlier',
+  how_long_digits: 'How long: digital',
+  facts_back: 'Time facts the other way',
+  day_doing: 'What might you be doing',
+  day_first: 'First in the day',
+  twenty_four_words: '24-hour clock in words',
+  roman_number: 'Roman numbers',
   mixed: 'Mixed',
 }
 
@@ -561,6 +586,7 @@ export function Board({ round, onNext, onAnswered, onRated }: { round: Round; on
     onNext()
   }
   const said = prompted === round
+  if (round.mechanic === 'set_clock') return <SetTheClock round={round} onNext={next} onAnswered={onAnswered} onRated={onRated} />
   return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={said} onNext={next} onAnswered={onAnswered} onRated={onRated} /> : <Choose round={round} prompted={said} onNext={next} onAnswered={onAnswered} onRated={onRated} />
 }
 
@@ -671,7 +697,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={tilePicture}
+        renderPicture={o => tilePicture(o, done)}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -687,12 +713,109 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
 }
 
 /**
- * A tile's picture: its clock where it has one (Find the clock, 0.33.0), drawn by strata-react's ClockFace to fill the
- * tile, hidden from a screen reader as the tile is already named with the time; else the picture itself.
+ * A tile's picture: its clock where it has one (Find the clock, 0.33.0), drawn by strata-react's Clock to fill the
+ * tile in the round's face, hidden from a screen reader as the tile is already named with the time; else the picture
+ * itself. Once the round is over an analogue tile shows its digits under it (0.34.0, the owner: "showing digital times
+ * beside the clocks"), so every clock answered is also seen written; not before, where the digits would read the
+ * clock for the learner.
  */
-function tilePicture(o: Option) {
+function tilePicture(o: Option, over = false) {
   if (!o.clock) return o.picture
-  return <span aria-hidden className="block w-full"><ClockFace hours={o.clock.hours} minutes={o.clock.minutes} numbers={o.clock.numbers} className="w-full" /></span>
+  return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
+}
+
+type RoundClock = NonNullable<Round['clock']>
+
+/**
+ * One of the round's clocks as the server describes it (0.34.0): strata-react's `Clock` in its face, analogue or
+ * digital, with the digits under an analogue one when `digits` asks. The server's `numbers` (the teaching clock's
+ * cue: every number, the quarters, none) is passed only to the teaching face: a railway or a Roman clock keeps the
+ * numerals of its own kind.
+ */
+function ClockView({ clock, label, digits = clock.digits, className }: { clock: RoundClock; label?: string; digits?: boolean; className?: string }) {
+  const digital = isDigitalStyle(clock.face)
+  const face = (
+    <Clock
+      face={clock.face}
+      hours={clock.hours}
+      minutes={clock.minutes}
+      numbers={clock.face === 'teaching' ? clock.numbers : undefined}
+      minuteNumbers={clock.minute_numbers || undefined}
+      hour12={clock.hour12}
+      period={clock.period}
+      label={label}
+      className="w-full"
+    />
+  )
+  if (digital || !digits) return <div className={className}>{face}</div>
+  return (
+    <div className={`grid gap-2 ${className ?? ''}`}>
+      {face}
+      <DigitalClock face="plain" hours={clock.hours} minutes={clock.minutes} hour12={clock.hour12} period={clock.period} className="w-1/2 justify-self-center" />
+    </div>
+  )
+}
+
+/** The hours a set clock shows, 1 to 12, as strata-react's `SetClock` takes them. */
+const twelve = (h: number) => ((h + 11) % 12) + 1
+/** A time as the server names a set clock's options: "3:05". */
+const setPicture = (t: ClockTime) => `${t.hours}:${String(t.minutes).padStart(2, '0')}`
+
+/**
+ * Set the clock (0.34.0, the owner: "do Drawing the hands"): the hands of strata-react's `SetClock` are dragged,
+ * pressed or keyed to the time asked, then Check. The server sends every time the minute hand can stop at as an
+ * option (its `step`), so a check is judged as a tap on the option the clock now shows: the traps (hands swapped, past
+ * for to, the hour next to it) and the misconceptions read the same as on a Find the clock round. Check is greyed
+ * until the hands move after a wrong check, so the same wrong time is never counted twice. Once over the clock shows
+ * the answer (the hands set right, when missed) with its digits under it.
+ */
+function SetTheClock({ round, onNext, onAnswered, onRated }: { round: Round; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+  const clock = round.clock as RoundClock // a set clock round always has its clock (mechanics.check)
+  const [time, setTime] = useState<ClockTime>({ hours: twelve(clock.hours), minutes: clock.minutes })
+  const [turn, setTurn] = useState<Turn>({ tapped: [] })
+  const attempt = useAttempt(onAnswered)
+  const rated = useRated(onRated)
+  const voice = useVoice()
+  const talk = useTalk()
+  const state = outcome(round, turn)
+  const done = state !== 'playing'
+  // The server sends an option for every stop on the minute hand's grid (mechanics.check), and SetClock stops only
+  // there, so the time shown always has one; and a set clock round has one right option.
+  const showing = round.options.find(o => o.picture === setPicture(time)) as Option
+  const right = round.options.find(o => o.correct) as Option
+  const checked = turn.tapped.at(-1) === showing.id
+  const check = () => {
+    const next = { tapped: [...turn.tapped, showing.id] }
+    setTurn(next)
+    voice.say(feedback(round, next, talk))
+    attempt.answered({ option: showing.id }, showing.correct)
+    const after = outcome(round, next)
+    if (after === 'missed') { // the hands go to the answer, and its digits show under them
+      const colon = right.picture.indexOf(':')
+      setTime({ hours: Number(right.picture.slice(0, colon)), minutes: Number(right.picture.slice(colon + 1)) })
+    }
+    if (after !== 'playing') attempt.ended(after)
+  }
+  return (
+    <section aria-labelledby="prompt" className="grid gap-6">
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <div className="grid justify-items-center gap-4">
+        <SetClock
+          value={time}
+          onChange={setTime}
+          step={clock.step as number} // a set clock round always says where its minute hand stops (mechanics.check)
+          face={clock.face === 'railway' ? 'railway' : 'teaching'}
+          numbers={clock.face === 'teaching' ? clock.numbers : undefined}
+          minuteNumbers={clock.minute_numbers}
+          isDisabled={done}
+          className="w-64"
+        />
+        {(clock.digits || done) && <DigitalClock face="plain" hours={time.hours} minutes={time.minutes} className="w-32" />}
+        {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
+      </div>
+      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
+    </section>
+  )
 }
 
 /**
@@ -705,8 +828,18 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   const voice = useVoice()
   const count = useContext(LookCount)
   if (round.clock) {
-    // What time (0.33.0): the clock to read, named only "A clock", as its time in words is the answer.
-    return <ClockFace hours={round.clock.hours} minutes={round.clock.minutes} numbers={round.clock.numbers} label="A clock" className="w-56 justify-self-center" />
+    // What time (0.33.0): the clock to read, named only "A clock", as its time in words is the answer. How long (0.34.0)
+    // shows the clock it ends at beside it ("A clock" and "A later clock"), an arrow between.
+    if (round.until) {
+      return (
+        <div className="flex items-center justify-center gap-4">
+          <ClockView clock={round.clock} label="A clock" className="w-44" />
+          <ArrowRight aria-hidden className="size-8 shrink-0 text-muted-foreground" />
+          <ClockView clock={round.until} label="A later clock" className="w-44" />
+        </div>
+      )
+    }
+    return <ClockView clock={round.clock} label="A clock" className={isDigitalStyle(round.clock.face) ? 'w-64 justify-self-center' : 'w-56 justify-self-center'} />
   }
   if (round.mechanic === 'audio_respond') {
     // A round that is heard (a sound on its own, a word): a child taps the big speaker or picture to hear it again,

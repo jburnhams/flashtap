@@ -46,16 +46,26 @@ def _hour(h: int) -> str:
     return WORDS[h % 12]
 
 
+_ONES = ("", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+         "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty")  # fmt: skip
+
+
+def number_word(n: int) -> str:
+    """1 to 29 in words, as minutes are said: "seven", "twenty-three"."""
+    return _ONES[n] if n <= 20 else f"twenty-{_ONES[n - 20]}"
+
+
 def words(hours: int, minutes: int) -> str:
     """A time as it is said in UK English on a 12-hour clock, as strata-react's `clockWords` says it (the clock's own
-    name on the web): "three o’clock", "half past three", "quarter to four", "twenty-five past ten"."""
+    name on the web): "three o’clock", "half past three", "quarter to four", "twenty-five past ten"; a time not on a
+    five (0.34.0, To the minute) in minutes: "seven minutes past three", "one minute to four"."""
     if minutes == 0:
         return f"{_hour(hours)} o’clock"
     if minutes == 30:
         return f"half past {_hour(hours)}"
     past = minutes < 30
     n = minutes if past else 60 - minutes
-    amount = "quarter" if n == 15 else _FIVES[n]  # every time asked is on a five
+    amount = "quarter" if n == 15 else _FIVES.get(n) or f"{number_word(n)} minute{'' if n == 1 else 's'}"
     return f"{amount} past {_hour(hours)}" if past else f"{amount} to {_hour(hours + 1)}"
 
 
@@ -79,7 +89,7 @@ def swapped(t: Time) -> Time:
     return (_wrap(m // 5) if m else 12, (hour_hand - hour_hand % 5) % 60)
 
 
-def _past_to(t: Time) -> Time | None:
+def past_to(t: Time) -> Time | None:
     """The same words with past and to the other way: quarter past three (3:15) for quarter to three (2:45)."""
     h, m = t
     if m in (0, 30):
@@ -87,7 +97,7 @@ def _past_to(t: Time) -> Time | None:
     return (_wrap(h - 1), 60 - m) if m < 30 else (_wrap(h + 1), 60 - m)
 
 
-def _wrong(rng: random.Random, answer: Time, choices: int, minutes: Sequence[int]) -> list[tuple[Time, str]]:
+def wrong_times(rng: random.Random, answer: Time, choices: int, minutes: Sequence[int]) -> list[tuple[Time, str]]:
     """`choices - 1` wrong times: the hands swapped, past for to, the next or last hour, other minutes on the hour,
     then any; each named for its slip."""
     h, m = answer
@@ -95,7 +105,7 @@ def _wrong(rng: random.Random, answer: Time, choices: int, minutes: Sequence[int
     rng.shuffle(near_hours)
     near_minutes = [(h, x) for x in minutes if x != m]
     rng.shuffle(near_minutes)
-    flipped = _past_to(answer)
+    flipped = past_to(answer)
     preferred: list[tuple[Time, str]] = [
         (swapped(answer), dx.SWAPPED_HANDS),
         *([(flipped, dx.PAST_TO)] if flipped else []),
@@ -116,7 +126,7 @@ def _answer(
 def _find(rng: random.Random, choices: int, top: int | None, sets: tuple[Sequence[int], Sequence[int]]) -> Body:
     answer, minutes = _answer(rng, sets, top)
     said = words(*answer)
-    shown = [(answer, ""), *_wrong(rng, answer, choices, minutes)]
+    shown = [(answer, ""), *wrong_times(rng, answer, choices, minutes)]
     rng.shuffle(shown)
     return Body(
         prompt=f"Find {said}.",
@@ -155,7 +165,7 @@ def find_fives(rng: random.Random, choices: int, top: int | None = None) -> Body
 def _read(rng: random.Random, choices: int, sets: tuple[Sequence[int], Sequence[int]]) -> Body:
     answer, minutes = _answer(rng, sets, None)
     said = words(*answer)
-    shown = [(answer, ""), *_wrong(rng, answer, choices, minutes)]
+    shown = [(answer, ""), *wrong_times(rng, answer, choices, minutes)]
     rng.shuffle(shown)
     return Body(
         prompt="What time does the clock say?",

@@ -5,7 +5,9 @@ Every wrong option already names the generator that chose it (`flashtap.distract
 round, are exactly the tap a named misconception in the packs predicts: a 9 for six is `maths.misconception.reversal_6_9`
 ("taps 9 for six or 6 for nine"), a d for b is `literacy.misconception.mirror_letters`, a count one or two out is
 `maths.misconception.one_to_one_slip`, Monday for tomorrow when today is Tuesday is
-`maths.time.misconception.yesterday_tomorrow` (0.32.0), a clock with its hands swapped is `maths.time.misconception.clock_hands` (0.33.0). `traps` lists, for one round, the options that would show each one, so that an
+`maths.time.misconception.yesterday_tomorrow` (0.32.0), a clock with its hands swapped is `maths.time.misconception.clock_hands` (0.33.0), an hour of 100 minutes is
+`maths.time.misconception.decimal_time`, 3:45 pm written 03:45 is `maths.time.misconception.am_pm` and VI read as four
+is `maths.time.misconception.roman_order` (0.34.0). `traps` lists, for one round, the options that would show each one, so that an
 attempt can store, at the moment it is judged, what its round offered and what the tap showed (Attempt.traps): one
 wrong answer is a slip, a pattern of them where chance would give few is a hypothesis worth checking
 (`learners/misconceptions.py`).
@@ -33,6 +35,9 @@ MIRROR_LETTERS = "literacy.misconception.mirror_letters"
 ONE_TO_ONE = "maths.misconception.one_to_one_slip"
 YESTERDAY_TOMORROW = "maths.time.misconception.yesterday_tomorrow"  # 0.32.0, packs/time.toml
 CLOCK_HANDS = "maths.time.misconception.clock_hands"  # 0.33.0, packs/time.toml
+DECIMAL_TIME = "maths.time.misconception.decimal_time"  # 0.34.0, packs/time.toml
+AM_PM = "maths.time.misconception.am_pm"
+ROMAN_ORDER = "maths.time.misconception.roman_order"
 NAMED = (
     REVERSAL_6_9,
     TEEN_REVERSAL,
@@ -40,6 +45,9 @@ NAMED = (
     ONE_TO_ONE,
     YESTERDAY_TOMORROW,
     CLOCK_HANDS,
+    DECIMAL_TIME,
+    AM_PM,
+    ROMAN_ORDER,
 )  # every id here is in the packs (test_mistakes.py)
 
 MIRROR = frozenset("bdpq")
@@ -56,7 +64,20 @@ PROBES: Mapping[str, Mapping[Mode, int]] = {
     ONE_TO_ONE: {Mode.COUNTING: 0},
     YESTERDAY_TOMORROW: {Mode.TOMORROW: 0},
     # every clock kind offers the clock with its hands swapped first, at every step (kinds/clocks.py)
-    CLOCK_HANDS: {Mode.CLOCK_HOURS: 0, Mode.CLOCK_QUARTERS: 0, Mode.CLOCK_FIVES: 0},
+    # 0.34.0: a clock to set has every time as an option, the hands swapped among them (kinds/timekeeping.py)
+    CLOCK_HANDS: {
+        Mode.CLOCK_HOURS: 0,
+        Mode.CLOCK_QUARTERS: 0,
+        Mode.CLOCK_FIVES: 0,
+        Mode.SET_HOURS: 0,
+        Mode.SET_QUARTERS: 0,
+        Mode.SET_FIVES: 0,
+    },
+    # Time facts offers 100 first for the minutes in an hour, asked from its first step; 24-hour clock the time twelve
+    # hours out first; Roman numerals VI for IV's neighbour and XI for IX whenever the hour is one of them.
+    DECIMAL_TIME: {Mode.TIME_FACTS: 0},
+    AM_PM: {Mode.TWENTY_FOUR: 0},
+    ROMAN_ORDER: {Mode.ROMAN_CLOCK: 0},
 }
 # The kinds where the other side of a given day is yesterday for tomorrow (or the wrong way from yesterday or
 # tomorrow to today): in Day after and Month after the other side is the before-after slip, which is the skill itself.
@@ -86,6 +107,12 @@ def shows(r: Round, o: Option) -> str | None:
         return YESTERDAY_TOMORROW
     if o.distractor == dx.SWAPPED_HANDS:
         return CLOCK_HANDS
+    if o.distractor == dx.DECIMAL:
+        return DECIMAL_TIME
+    if o.distractor == dx.KEPT_TWELVE:
+        return AM_PM
+    if o.distractor == dx.ROMAN_MIRROR:
+        return ROMAN_ORDER
     if o.distractor == dx.NEAR_NUMBER and r.mode is Mode.COUNTING:
         a, b = _number(right), _number(o)
         if a is not None and b is not None and abs(a - b) <= COUNT_SLIP:

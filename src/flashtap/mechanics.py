@@ -96,6 +96,32 @@ class Mode(StrEnum):
     READ_HOURS = "read_hours"
     READ_QUARTERS = "read_quarters"
     READ_FIVES = "read_fives"
+    # Telling the time in full (0.34.0, kinds/timekeeping.py): setting the hands, digital clocks, to the minute, later
+    # and earlier, how long, the facts of time, the parts of the day, 24-hour times and Roman numerals.
+    SET_HOURS = "set_hours"
+    SET_QUARTERS = "set_quarters"
+    SET_FIVES = "set_fives"
+    CLOCK_DIGITS = "clock_digits"
+    CLOCK_MINUTES = "clock_minutes"
+    LATER = "later"
+    HOW_LONG = "how_long"
+    TIME_FACTS = "time_facts"
+    DAY_PARTS = "day_parts"
+    DAY_ORDER = "day_order"
+    TWENTY_FOUR = "twenty_four"
+    ROMAN_CLOCK = "roman_clock"
+    STATION_HOURS = "station_hours"
+    STATION_QUARTERS = "station_quarters"
+    STATION_FIVES = "station_fives"
+    DIGITS_FOR_CLOCK = "digits_for_clock"
+    READ_MINUTES = "read_minutes"
+    EARLIER = "earlier"
+    HOW_LONG_DIGITS = "how_long_digits"
+    FACTS_BACK = "facts_back"
+    DAY_DOING = "day_doing"
+    DAY_FIRST = "day_first"
+    TWENTY_FOUR_WORDS = "twenty_four_words"
+    ROMAN_NUMBER = "roman_number"
     MIXED = "mixed"
 
 
@@ -108,9 +134,14 @@ class Mechanic(StrEnum):
     SEQUENCE = "sequence"
     MATCH_PAIRS = "match_pairs"
     SORT = "sort"
+    # A clock whose hands the learner sets (0.34.0): answered, and judged, as a choose round whose options are every
+    # time the hands can show at the clock's `step`, so the time set is an option's id and a slip is its distractor.
+    SET_CLOCK = "set_clock"
 
 
-CHOOSE = frozenset({Mechanic.SELECT_ONE, Mechanic.FILL_MISSING, Mechanic.BRIEF_EXPOSURE, Mechanic.AUDIO_RESPOND})
+CHOOSE = frozenset(
+    {Mechanic.SELECT_ONE, Mechanic.FILL_MISSING, Mechanic.BRIEF_EXPOSURE, Mechanic.AUDIO_RESPOND, Mechanic.SET_CLOCK}
+)
 PLACE = frozenset({Mechanic.GIVE_N, Mechanic.SEQUENCE, Mechanic.MATCH_PAIRS, Mechanic.SORT})
 
 
@@ -126,15 +157,29 @@ class SkillRole(BaseModel):
 
 
 ClockNumbers = Literal["all", "quarters", "none"]
+# strata-react's clock faces (`Clock`, 2.1.14): the analogue ones, then the digital ones.
+ClockFace = Literal[
+    "teaching", "railway", "classic", "bauhaus", "aviator", "modern", "minimal", "segments", "flip", "plain"
+]
+DIGITAL_FACES: frozenset[str] = frozenset({"segments", "flip", "plain"})
 
 
 class Clock(BaseModel):
-    """An analogue clock to draw (0.33.0): strata-react's `ClockFace`, on a tile or as the big picture. `numbers` is
-    a step's cue (kinds/clocks.py `cue`): all twelve, only 12, 3, 6 and 9, or none."""
+    """A clock to draw (0.33.0): strata-react's `Clock`, on a tile or as the big picture. `numbers` is a step's cue
+    (kinds/clocks.py `cue`): all twelve, only 12, 3, 6 and 9, or none. 0.34.0 adds the face (an analogue face, or a
+    digital one, which reads `hours` 0 to 23 with `hour12` and `period`), the minutes written round the rim, the time in
+    digits under an analogue clock as a cue, and `step`: a clock with one is set by the learner (`Mechanic.SET_CLOCK`),
+    its minute hand snapping to that many minutes, starting from the time it shows."""
 
-    hours: int = Field(ge=1, le=12)
+    hours: int = Field(ge=0, le=23)
     minutes: int = Field(ge=0, le=59)
     numbers: ClockNumbers = "all"
+    face: ClockFace = "teaching"
+    hour12: bool = True
+    period: bool = False
+    minute_numbers: bool = False
+    digits: bool = False
+    step: int | None = Field(default=None, ge=1, le=30)
 
 
 class Option(BaseModel):
@@ -188,6 +233,8 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     hear: str = ""
     show: str = ""  # the big picture or word above the answer: "🐄", "RED", "1 2 _ 4", "🍎 🍎 🍎"; empty for none
     clock: Clock | None = None  # a clock drawn as the big picture (0.33.0: What time); None for none
+    # The clock a stretch of time ends at (0.34.0, How long), drawn after `clock`, which is where it starts.
+    until: Clock | None = None
     # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
     # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
     # `show` is one picture, not a run.
@@ -233,6 +280,8 @@ def check(r: Round) -> Round:
         raise InvalidRound(f"{where}: a brief exposure needs something to show and how long")
     if r.mechanic is not Mechanic.BRIEF_EXPOSURE and r.exposure_ms is not None:
         raise InvalidRound(f"{where}: only a brief exposure hides what it shows")
+    if (r.mechanic is Mechanic.SET_CLOCK) != (r.clock is not None and r.clock.step is not None):
+        raise InvalidRound(f"{where}: a clock to set, and only a clock to set, has a step")
     if r.mechanic is not Mechanic.BRIEF_EXPOSURE and r.peeks:
         raise InvalidRound(f"{where}: only a brief exposure has looks again")
     return r

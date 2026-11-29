@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-11-29: Telling the time in full, and a balance of areas (0.34.0)
+
+- Setting a clock is judged by the server like a tap: every time on the minute hand's grid is an option (144 at five minutes), so nothing new is needed to judge it, and the traps and misconceptions carry over. The payload is larger (about 30 KB for five minutes); judged worth it against a second judging path.
+- React Aria's slider hooks clamp and work along a straight track (`useSliderState`, `useSliderThumb`, read in node_modules), so SetClock takes its keys from `useMove` and reads the pointer itself; recorded in strata-react's file comment.
+- The owner found play "only or mostly only" time and date questions on `utility@16`. The cause: 16 time kinds opened at once, each a new skill scoring high on learning and the ahead bonus, and time is 40 of 76 kinds, so even the uniform share went mostly to time; a simulated strong learner had a run of 32 time rounds. `utility@17` caps an area at two of the last six rounds while another is open, spaces new skills three rounds apart while the last is still new, and spreads the uniform share by area: time 51% to 29% after it opened, longest run 32 to 4. A third (two of six) was chosen over a half (three of six: time 43%). It costs simulated learners about one skill in six sessions (16.9 to 16.0); they never tire of an area, so the gain from a mixed run is not in the simulation.
+- The voice sweep grew from 105 s to over 200 s with the new kinds; Set the clock's kinds are swept at one number of choices with 1,500 seeds and the other new kinds at their most choices, for the same 16,180 lines in 143 s. Keeping their steps at fewer seeds lost 318 lines, so they keep every seed. Under coverage the sweep still took 271 s of the 300 s test limit, so the kinds are swept in parallel processes (29 s on four cores; the server's voice build gains the same).
+
 ## 2026-11-29: Telling the time (0.33.0)
 
 - The clock is drawn by strata-react, not here, so any app gets it: `ClockFace`, an SVG with the hands told apart by length, width and colour, and the hour hand between numbers as on a real clock (a clock with it stuck on the hour teaches quarter to four as "quarter to three"). The first screenshots showed the minute hand over the 12 and "two o’clock" running out of its tile; both were fixed there (numbers near the rim, a word with ’ sized as a word).

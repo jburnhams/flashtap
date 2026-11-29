@@ -643,12 +643,36 @@ export interface components {
         };
         /**
          * Clock
-         * @description An analogue clock to draw (0.33.0): strata-react's `ClockFace`, on a tile or as the big picture. `numbers` is
-         *     a step's cue (kinds/clocks.py `cue`): all twelve, only 12, 3, 6 and 9, or none.
+         * @description A clock to draw (0.33.0): strata-react's `Clock`, on a tile or as the big picture. `numbers` is a step's cue
+         *     (kinds/clocks.py `cue`): all twelve, only 12, 3, 6 and 9, or none. 0.34.0 adds the face (an analogue face, or a
+         *     digital one, which reads `hours` 0 to 23 with `hour12` and `period`), the minutes written round the rim, the time in
+         *     digits under an analogue clock as a cue, and `step`: a clock with one is set by the learner (`Mechanic.SET_CLOCK`),
+         *     its minute hand snapping to that many minutes, starting from the time it shows.
          */
         Clock: {
+            /**
+             * Digits
+             * @default false
+             */
+            digits: boolean;
+            /**
+             * Face
+             * @default teaching
+             * @enum {string}
+             */
+            face: "teaching" | "railway" | "classic" | "bauhaus" | "aviator" | "modern" | "minimal" | "segments" | "flip" | "plain";
+            /**
+             * Hour12
+             * @default true
+             */
+            hour12: boolean;
             /** Hours */
             hours: number;
+            /**
+             * Minute Numbers
+             * @default false
+             */
+            minute_numbers: boolean;
             /** Minutes */
             minutes: number;
             /**
@@ -657,6 +681,13 @@ export interface components {
              * @enum {string}
              */
             numbers: "all" | "quarters" | "none";
+            /**
+             * Period
+             * @default false
+             */
+            period: boolean;
+            /** Step */
+            step?: number | null;
         };
         /**
          * Config
@@ -906,7 +937,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "mixed";
+            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "mixed";
             /** Next After */
             next_after: number;
             /** Rate Every */
@@ -1092,7 +1123,7 @@ export interface components {
          * Mechanic
          * @enum {string}
          */
-        Mechanic: "select_one" | "fill_missing" | "brief_exposure" | "audio_respond" | "give_n" | "sequence" | "match_pairs" | "sort";
+        Mechanic: "select_one" | "fill_missing" | "brief_exposure" | "audio_respond" | "give_n" | "sequence" | "match_pairs" | "sort" | "set_clock";
         /**
          * MisconceptionReport
          * @description One misconception as the evidence stands, for a grown-up: a hypothesis with what it rests on.
@@ -1133,7 +1164,7 @@ export interface components {
          *     saved settings still name them).
          * @enum {string}
          */
-        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "mixed";
+        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "mixed";
         /** ModeInfo */
         ModeInfo: {
             /** Description */
@@ -1507,7 +1538,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@16
+             * @default utility@17
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -1596,6 +1627,7 @@ export interface components {
             skills: components["schemas"]["SkillRole"][];
             /** Tries */
             tries: number | null;
+            until: components["schemas"]["Clock"] | null;
             /** Version */
             version: number;
         };
@@ -1669,7 +1701,7 @@ export interface components {
          * SetAside
          * @enum {string}
          */
-        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet";
+        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately";
         /** SimReport */
         SimReport: {
             /** Attempts */

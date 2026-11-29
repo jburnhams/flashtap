@@ -25,6 +25,7 @@ T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
 G = model.graph()
 DATES = policy.TIME_KINDS
 CLOCKS = policy.CLOCK_KINDS
+FULL_TIME = policy.FULL_TIME_KINDS
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
 LAST = "maths.cardinality.last_number"
@@ -210,7 +211,10 @@ def test_every_eligible_candidate_has_a_logged_chance_and_the_draw_is_seeded() -
     assert len(c.candidates) == len(rounds.TEMPLATES)
     open_ = [x for x in c.candidates if x.set_aside is None]
     assert sum(x.probability for x in open_) == pytest.approx(1.0)
-    assert min(x.probability for x in open_) >= POLICY.epsilon / len(open_)
+    # utility@17: the uniform share goes to each open area alike, then to each kind in it
+    areas = [policy.area(x.skill) for x in open_]
+    for x, a in zip(open_, areas, strict=True):
+        assert x.probability >= POLICY.epsilon / (len(set(areas)) * areas.count(a))
     assert c.probability == next(x.probability for x in c.candidates if x.mode is c.mode)
     # utility@4 sets the step: a learner with no evidence starts at each kind's easiest, not the grown-up's 4 choices
     assert (c.version, c.level) == (1, 0)
@@ -359,8 +363,10 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     endless = Config(choices=4, tries=0, max_rounds=999, max_minutes=999, break_every=0)
     # first steps, first words, letters, then sounds: under 100 rounds from utility@9, which steps up on every right
     # answer and puts the next thing to learn first (it was about 250); under 120 from utility@16, whose three clock
-    # kinds share the rounds from round 35 (the last sound kinds opened at 107)
-    for n in range(120):
+    # kinds share the rounds from round 35 (the last sound kinds opened at 107); under 300 from utility@17, which
+    # brings in one new skill every few rounds, between familiar ones, keeps each area to a third of a run and has 24
+    # more time kinds to open (the last opened at about 260)
+    for n in range(300):
         now = T0 + timedelta(minutes=n)
         so_far = Past(started=T0, decisions=[(Action.ROUND, m) for m, _ in answers], answers=answers)
         c = decide(k, so_far, endless, f"w:{n}", now)
@@ -406,12 +412,36 @@ def test_clocks_wait_as_the_days_do_then_each_on_the_one_before() -> None:
     assert policy.needs(model.SHAPE[Mode.CLOCK_HOURS], G) == policy.TIME_WAITS | {"maths.numerals.same"}
     assert "maths.time.hour_half" in policy.needs(model.SHAPE[Mode.CLOCK_QUARTERS], G)
     assert "maths.time.quarter" in policy.needs(model.SHAPE[Mode.CLOCK_FIVES], G)
-    # no kind before them waits on them, and a decision of utility@15 is remade without their skills
+    # no kind before them waits on them (only the later time kinds do), and a decision of utility@15 is remade without
+    # their skills
     assert not any(
-        policy.needs(model.SHAPE[m], G) & policy.SKILLS_SINCE[16] for m in rounds.TEMPLATES if m not in CLOCKS
+        policy.needs(model.SHAPE[m], G) & policy.SKILLS_SINCE[16]
+        for m in rounds.TEMPLATES
+        if m not in CLOCKS | FULL_TIME
     )
-    assert policy.later_skills(15) == {model.SHAPE[m].primary for m in CLOCKS}
-    assert policy.later_skills(16) == frozenset()
+    assert policy.later_skills(15) - policy.later_skills(16) == {model.SHAPE[m].primary for m in CLOCKS}
+
+
+def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
+    """0.34.0: every new time kind waits as a time kind does; setting a clock waits on reading the same times, each
+    step of setting on the one before; the rest wait on reading o'clock and half past, parts of the day on nothing
+    more (they are about the day, not the clock); 24-hour times on reading a digital clock."""
+    for m in FULL_TIME:
+        assert policy.needs(model.SHAPE[m], G) >= policy.TIME_WAITS, m
+    assert policy.needs(model.SHAPE[Mode.SET_HOURS], G) >= {"maths.time.hour_half"}
+    assert {"maths.time.quarter", "maths.time.set_hour_half"} <= policy.needs(model.SHAPE[Mode.SET_QUARTERS], G)
+    assert {"maths.time.five_minutes", "maths.time.set_quarter"} <= policy.needs(model.SHAPE[Mode.SET_FIVES], G)
+    assert policy.needs(model.SHAPE[Mode.DAY_PARTS], G) == policy.TIME_WAITS
+    assert "maths.time.digital" in policy.needs(model.SHAPE[Mode.TWENTY_FOUR], G)
+    assert "maths.time.later_earlier" in policy.needs(model.SHAPE[Mode.HOW_LONG], G)
+    # no kind before them waits on them, and a decision of utility@16 is remade without their skills
+    assert not any(
+        policy.needs(model.SHAPE[m], G) & policy.SKILLS_SINCE[17] for m in rounds.TEMPLATES if m not in FULL_TIME
+    )
+    assert policy.later_skills(16) == {model.SHAPE[m].primary for m in FULL_TIME}
+    assert policy.later_skills(17) == frozenset()
+    assert not policy.OFFERS["utility@16"] & FULL_TIME
+    assert policy.OFFERS["utility@17"] >= FULL_TIME
 
 
 def test_policies_before_7_neither_offer_the_first_steps_nor_hold_a_kind_back() -> None:
@@ -692,7 +722,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1078,20 +1108,26 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     # no transfer kinds before 6, no first steps before 7
     starts = {m for m in rounds.TEMPLATES if m.value.startswith("same_") or m.value.endswith("_twins")}
     starts -= {Mode.SAME_SOUND}  # a transfer kind of 0.13.0, not a first step
-    assert {s.mode for s in policy.kept("utility@5").shapes} == set(rounds.PRACTICE) - starts - DATES - CLOCKS
-    assert {s.mode for s in policy.kept("utility@6").shapes} == set(rounds.TEMPLATES) - starts - DATES - CLOCKS
+    assert {s.mode for s in policy.kept("utility@5").shapes} == set(
+        rounds.PRACTICE
+    ) - starts - DATES - CLOCKS - FULL_TIME
+    assert {s.mode for s in policy.kept("utility@6").shapes} == set(
+        rounds.TEMPLATES
+    ) - starts - DATES - CLOCKS - FULL_TIME
     # no Same shape before 8
-    assert {s.mode for s in policy.kept("utility@7").shapes} == set(rounds.TEMPLATES) - DATES - CLOCKS - {
+    assert {s.mode for s in policy.kept("utility@7").shapes} == set(rounds.TEMPLATES) - DATES - CLOCKS - FULL_TIME - {
         Mode.SAME_SHAPE,
         Mode.SHAPE_TWINS,
     }
     # no days or months before 15 (no decision was made by 12), no clocks before 16
-    assert {s.mode for s in policy.kept("utility@14").shapes} == set(rounds.TEMPLATES) - DATES - CLOCKS
-    assert {s.mode for s in policy.kept("utility@15").shapes} == set(rounds.TEMPLATES) - CLOCKS
+    assert {s.mode for s in policy.kept("utility@14").shapes} == set(rounds.TEMPLATES) - DATES - CLOCKS - FULL_TIME
+    assert {s.mode for s in policy.kept("utility@15").shapes} == set(rounds.TEMPLATES) - CLOCKS - FULL_TIME
+    assert {s.mode for s in policy.kept("utility@16").shapes} == set(rounds.TEMPLATES) - FULL_TIME
     assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {
         "utility@13",
         "utility@14",
         "utility@15",
+        "utility@16",
         POLICY.id,
     }
 
@@ -1352,3 +1388,56 @@ def test_policies_before_transfer_never_weigh_a_transfer_kind() -> None:
     k = fold(counted(*[(Mode.COUNTING, True)] * 6), G)
     c = decide(k, past(started=LATER), CONFIG, "s:0", LATER, policy.kept("utility@5"))
     assert not {x.mode for x in c.candidates} & set(rounds.HELD_OUT)
+
+
+# A balance of areas (utility@17, the owner 2026-11-29: "it's now only showing or mostly only showing time/dates
+# questions ... need to ensure a balance of Qs").
+
+
+def test_every_kind_belongs_to_one_of_five_areas() -> None:
+    assert policy.area("maths.time.quarter") == "time"
+    assert policy.area("maths.geometry.shapes_2d") == "shapes"
+    assert policy.area("maths.counting.objects") == "number"
+    assert policy.area("literacy.gpc.s") == "letters and sounds"
+    assert policy.area("language.vocabulary.receptive") == "words"
+    assert {policy.area(s.primary) for s in model.SHAPES} == {"time", "shapes", "number", "letters and sounds", "words"}
+
+
+def test_an_area_with_its_share_of_the_last_rounds_waits_while_another_is_open() -> None:
+    k = fold([], G, told=started())
+    numbers = [(Mode.SAME_NUMBER, True), (Mode.SAME_NUMBER, True)]
+    c = decide(k, past(*numbers), CONFIG, "s:0", T0)
+    aside = {x.mode for x in c.candidates if x.set_aside is SetAside.AREA_FULL}
+    assert aside
+    assert all(policy.area(model.SHAPE[m].primary) == "number" for m in aside)
+    assert c.mode is not None
+    assert policy.area(model.SHAPE[c.mode].primary) != "number"
+    # one round of number in the last six is under its share; utility@16 had no balance
+    assert not any(x.set_aside is SetAside.AREA_FULL for x in decide(k, past(numbers[0]), CONFIG, "s:0", T0).candidates)
+    old = decide(k, past(*numbers), CONFIG, "s:0", T0, policy.kept("utility@16"))
+    assert not any(x.set_aside in (SetAside.AREA_FULL, SetAside.NEW_LATELY) for x in old.candidates)
+
+
+def test_a_full_area_still_plays_when_it_is_the_only_one_open() -> None:
+    k = Knowledge(G)  # a new learner: only the first steps open
+    only = [x.mode for x in decide(k, past(), CONFIG, "s:0", T0).candidates if x.set_aside is None]
+    one = [m for m in only if policy.area(model.SHAPE[m].primary) == policy.area(model.SHAPE[only[0]].primary)]
+    restricted = policy._balance(  # pyright: ignore[reportPrivateUsage]
+        [x for x in decide(k, past(), CONFIG, "s:0", T0).candidates if x.mode in one],
+        [one[0]] * 6,
+        k,
+    )
+    assert all(x.set_aside is None for x in restricted)
+
+
+def test_a_new_skill_waits_while_the_last_one_introduced_is_still_new() -> None:
+    log = [event(Mode.MATCHING, at=T0 + timedelta(minutes=i)) for i in range(policy.PLACING)]
+    k = fold(log, G, told=started())
+    fresh = next(
+        x.mode for x in decide(k, past(started=LATER), CONFIG, "s:0", LATER).candidates if x.action is Why.INTRODUCE
+    )
+    k.observe(event(fresh, at=LATER))
+    c = decide(k, past((fresh, True), started=LATER), CONFIG, "s:1", LATER + timedelta(minutes=1))
+    assert {x.action for x in c.candidates if x.set_aside is SetAside.NEW_LATELY} == {Why.INTRODUCE}
+    assert c.mode is not None
+    assert next(x for x in c.candidates if x.mode is c.mode).action is not Why.INTRODUCE
