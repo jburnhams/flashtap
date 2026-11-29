@@ -2,6 +2,18 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-11-29
+
+**Slow answers ease the step, and every run mixes in easier rounds (0.30.0, branch `claude/project-thread-yts352`)**
+Asked for: "time taken to answer is strongest clue I think, so use that to ease back on those where very slow (although consider data - if similar ones answered quick before then maybe more a clue of lazy!). Each round should have a mixture of difficulties, important to avoid scenario where all feel challenging"; then that "why this round" should say so ("say user had some hard ones and this is know easier to balance out"), not just that it was picked at random. A "round" in the owner's words is the run of questions. Policy `utility@13`: 12 is the open days-and-months change (#74), so whichever lands second keeps its own number and no decision is ever logged under a number that means two things.
+
+- `src/flashtap/engine/model.py`: `Knowledge.pace` judges a right first answer at a step against the learner's own median on the kind (the same step's times once there are `TIMED` = 3, else the easier steps'): under 1.75× climbs, 1.75× holds, 2.5× eases a step as a miss does, unless they have `PROVEN` = 2 quick right answers at that step or harder (held once as attention; a second very slow one in a row eases); a pause (over `fluency.AWAY`) holds and is not kept. `Knowledge.times` keeps the latest 12 per kind. An eased answer counts as hard in the struggle window. `Stair.climb` takes the pace; `Stair.dawdled`, `Stair.slowed`; `Params.slow`, `very_slow`; `CALM_STAIR` (and `SLOW_STAIR`, `QUICK_STAIR`) turn timing off for replays, typed as `StairParams`. The docstring says speed moves the step, never an estimate.
+- `src/flashtap/engine/policy.py`: `Past.eased` and `Past.breather`: the session's first round (`warm_up`) and any round after `MIX` = 2 stretches in a row (`breather`) is laid out a step below every stair, without the `ahead` bonus; `Logged.eased` (a breather, eased, a known skill, or the easiest step); `Why.SLOWER` (`eased_after_slow`), `Why.BREATHER`, `Why.WARM_UP` with their sentences ("The last two rounds were hard ones, so this one is a step easier, to balance them out: ..."), which take the place of "Not the top pick" on a breather; `Candidate.breather`, `slowed`; `MIX_FROM`; version 13.
+- `src/flashtap/engine/replay.py`: `past_of` gives each decision which earlier rounds were easy; decisions of 10 to 12 fold with `CALM_STAIR`.
+- `src/flashtap/engine/simulate.py`: simulated sessions are mixed as real ones are. Over 3 seeds of 120 learners and 6 sessions, skills learnt 13.71 against `utility@11`'s 13.64, share right 65.1% against 64.7% (simulated times are a random 3-15 s, so no answer is slow there).
+- `pyproject.toml`, `uv.lock`: 0.30.0. `web/openapi.json`, `web/src/api.generated.ts`: regenerated (the new codes and candidate fields, `utility@13`).
+- Tests: `tests/unit/test_slow.py` (**new**: each pace and its reference, attention once then difficulty, pauses, misses, timing off before 13, the stair at another step; the eased round's words; breathers' cadence, step, words and missing bonus, none at the bottom step or after misses, none before 13; a real-database session with slow answers that is never three stretches running and replays exactly). `tests/unit/test_engine.py`: three stair tests start a session one easy round in (`going`), the kept policies. `tests/unit/test_server.py`: the policy id. `tests/unit/README.md`: the ledger row.
+
 ## 2026-11-28
 
 **Check waits for every piece where the answer count is set (0.28.0, branch `claude/project-thread-ykwfvs`)**

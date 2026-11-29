@@ -28,10 +28,11 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from flashtap import rounds
-from flashtap.engine.model import QUICK_STAIR, SLOW_STAIR, Graph, Params, fold
+from flashtap.engine.model import CALM_STAIR, QUICK_STAIR, SLOW_STAIR, Graph, Params, fold
 from flashtap.engine.pace import usual
 from flashtap.engine.policy import (
     CALM_FROM,
+    MIX_FROM,
     QUICK_FROM,
     REPLAYS,
     Action,
@@ -70,13 +71,11 @@ def past_of(
     """Session `session` as it stood when its decision `seq` was made, with the learner's usual pace before it."""
     seen = as_of(events, at)
     here = [e for e in ordered(seen) if e.session_id == session and e.struck is None]
+    mine = [d for d in sorted(decisions, key=lambda d: d.seq) if d.session_id == session and d.seq < seq]
     return Past(
         started=started,
-        decisions=[
-            (d.action, d.played())
-            for d in sorted(decisions, key=lambda d: d.seq)
-            if d.session_id == session and d.seq < seq
-        ],
+        decisions=[(d.action, d.played()) for d in mine],
+        eased=[d.eased() for d in mine if d.action in (Action.ROUND, Action.CHOICE) and d.played() is not None],
         answers=[(Mode(e.mode), e.first_correct) for e in here],
         seconds=[e.seconds for e in here],
         usual=usual(seen, session),
@@ -115,6 +114,8 @@ def remake(
         g = g.without(later)
     params = (
         Params()
+        if policy.version >= MIX_FROM
+        else Params(**CALM_STAIR)
         if policy.version >= CALM_FROM
         else Params(**QUICK_STAIR)
         if policy.version >= QUICK_FROM
