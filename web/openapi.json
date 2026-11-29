@@ -3616,7 +3616,8 @@
      "transfer_probe",
      "longer_run",
      "eased_after_slow",
-     "breather"
+     "breather",
+     "warm_up"
     ],
     "title": "Why",
     "type": "string"
