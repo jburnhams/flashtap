@@ -135,6 +135,8 @@ SWEEP_SEEDS = (
 STEP_SEEDS = 6000
 # Seeds for a kind over the week or the year (0.32.0): 7 days or 12 months say every line within 50 seeds, and the
 # full counts made the sweep, one cold call per test process, run past CI's 300 s timeout on Windows with coverage.
+# The clock kinds (0.33.0) keep the full counts: up to 144 times each, and 300 seeds missed some ("Find twenty to
+# four."); they are quick to build, so the sweep took 105 s with them, against 100 s without.
 DATE_SEEDS = 300
 
 

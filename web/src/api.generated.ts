@@ -642,6 +642,23 @@ export interface components {
             utility: number;
         };
         /**
+         * Clock
+         * @description An analogue clock to draw (0.33.0): strata-react's `ClockFace`, on a tile or as the big picture. `numbers` is
+         *     a step's cue (kinds/clocks.py `cue`): all twelve, only 12, 3, 6 and 9, or none.
+         */
+        Clock: {
+            /** Hours */
+            hours: number;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Numbers
+             * @default all
+             * @enum {string}
+             */
+            numbers: "all" | "quarters" | "none";
+        };
+        /**
          * Config
          * @description A session's settings, snapshotted when it starts (§15 "consent/config snapshot"), so a replay uses the same.
          */
@@ -889,7 +906,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "mixed";
+            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "mixed";
             /** Next After */
             next_after: number;
             /** Rate Every */
@@ -1116,7 +1133,7 @@ export interface components {
          *     saved settings still name them).
          * @enum {string}
          */
-        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "mixed";
+        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "mixed";
         /** ModeInfo */
         ModeInfo: {
             /** Description */
@@ -1259,6 +1276,7 @@ export interface components {
              * @default
              */
             caption: string;
+            clock?: components["schemas"]["Clock"] | null;
             /** Correct */
             correct: boolean;
             /**
@@ -1489,7 +1507,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@15
+             * @default utility@16
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -1519,6 +1537,7 @@ export interface components {
             answer: string;
             /** Choices */
             choices: number;
+            clock: components["schemas"]["Clock"] | null;
             /** Content */
             content: {
                 [key: string]: number;

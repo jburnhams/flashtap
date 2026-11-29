@@ -7,7 +7,7 @@ from hypothesis import strategies as st
 from flashtap import distractors as dx
 from flashtap import kinds, lexicon, mistakes, rounds, voice
 from flashtap import mechanics as mx
-from flashtap.kinds import dates
+from flashtap.kinds import clocks, dates
 from flashtap.mechanics import (
     CHOOSE,
     PLACE,
@@ -473,7 +473,11 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
             if r.mechanic in CHOOSE:
                 assert len(r.options) == step.choices
                 assert [o.id for o in r.options if o.correct] == [r.answer]
-            if step.top is not None and mode not in DATES:
+            if step.top is not None and mode in CLOCK_SETS:  # the first set of times, then all of them
+                right = next(o for o in r.options if o.correct).clock
+                assert right is not None
+                assert right.minutes in CLOCK_SETS[mode][step.top]
+            elif step.top is not None and mode not in DATES:
                 assert _asked(r) <= step.top
 
 
@@ -774,6 +778,13 @@ def test_colour_twins_puts_each_shape_on_the_square_of_its_colour():
 
 # Days and months (0.32.0, kinds/dates.py)
 
+# The clock kinds' sets of minutes by step `top` (0.33.0), and the kinds that show a clock and read times aloud.
+CLOCK_SETS = {
+    Mode.CLOCK_HOURS: clocks.HOUR_MINUTES,
+    Mode.CLOCK_QUARTERS: clocks.QUARTER_MINUTES,
+    Mode.CLOCK_FIVES: clocks.FIVE_MINUTES,
+}
+READ_CLOCKS = frozenset({Mode.READ_HOURS, Mode.READ_QUARTERS, Mode.READ_FIVES})
 DATES = frozenset(
     {
         Mode.DAYS,
@@ -929,7 +940,8 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
     """Hearing a tile must never give the answer away: Listen and Sounds tiles are the skill, so they are never read."""
     for mode in rounds.PLAYABLE:
         r = rounds.generate(mode, 4, 1)
-        assert r.read_aloud == (mode in DATES or mode in {Mode.SAME_SOUND, Mode.SORT_SOUNDS}), mode
+        words = mode in DATES or mode in {Mode.SAME_SOUND, Mode.SORT_SOUNDS, *READ_CLOCKS}
+        assert r.read_aloud == words, mode
         assert r.say_on_hover == r.read_aloud, mode
 
 

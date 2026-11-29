@@ -1,5 +1,13 @@
 # Progress log
 
+## 2026-11-29: Telling the time (0.33.0)
+
+- The clock is drawn by strata-react, not here, so any app gets it: `ClockFace`, an SVG with the hands told apart by length, width and colour, and the hour hand between numbers as on a real clock (a clock with it stuck on the hour teaches quarter to four as "quarter to three"). The first screenshots showed the minute hand over the 12 and "two o’clock" running out of its tile; both were fixed there (numbers near the rim, a word with ’ sized as a word).
+- The order (hour and half, quarters, five minutes) and the numbers coming off last follow key stage 1's order; the steps within each are judgements, like the days'.
+- Reading the hands the other way round is the slip named first, since it is the commonest with an analogue clock and makes another real time at almost every step; it is probed at step 0 of each practice kind.
+- The transfer kinds ask the other direction (a clock to read, times in words to pick), read aloud so that reading words is not what is tested.
+- The voice sweep keeps every seed for the clock kinds: with 300, "Find twenty to four." was never swept. It takes about 105 s here, under CI's 300 s.
+
 ## 2026-11-29: Days and months (0.32.0)
 
 - Asked: are there questions on days of the week, months, yesterday and tomorrow, and time and clocks? None existed. The owner chose days and months first, then clocks once strata-react has a clock face.

@@ -7,7 +7,7 @@ declared once in `flashtap.rounds.TEMPLATES`, which builds the `Round` around a 
 
 from dataclasses import dataclass, field, replace
 
-from flashtap.mechanics import Option, Piece, Place
+from flashtap.mechanics import Clock, Option, Piece, Place
 
 
 @dataclass(frozen=True)
@@ -16,6 +16,7 @@ class Body:
     say: str = ""  # empty: say the prompt
     hear: str = ""  # said when the big picture is tapped; empty: `say` again
     show: str = ""
+    clock: Clock | None = None  # a clock as the big picture (kinds/clocks.py)
     run: list[str] = field(default_factory=list[str])  # `show`'s parts, read one at a time ("?" the gap)
     exposure_ms: int | None = None
     peeks: int = 0  # brief exposure: looks again the learner may ask for once it hides

@@ -64,7 +64,7 @@
 // or wrong. With the grown-up choosing the kind, the faces still come every few rounds for a learner who is recorded.
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Button, ButtonLink, isRefusal, ChoiceGrid, ChoiceGridSkeleton, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
+import { Button, ButtonLink, isRefusal, ChoiceGrid, ClockFace, ChoiceGridSkeleton, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
 import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, MODES, newId, PLACE_MECHANICS, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type Option, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { LANG, useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -123,6 +123,12 @@ export const modeLabels: Record<Mode, string> = {
   today: 'Today',
   first_month: 'First month',
   month_after: 'Month after',
+  clock_hours: 'O’clock and half past',
+  clock_quarters: 'Quarter past and to',
+  clock_fives: 'Five minutes',
+  read_hours: 'What time: hours',
+  read_quarters: 'What time: quarters',
+  read_fives: 'What time: five minutes',
   mixed: 'Mixed',
 }
 
@@ -655,13 +661,13 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
-      {round.show && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      {(round.show || round.clock) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <ChoiceGrid
         label="Choices"
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => o.picture}
+        renderPicture={tilePicture}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -677,6 +683,15 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
 }
 
 /**
+ * A tile's picture: its clock where it has one (Find the clock, 0.33.0), drawn by strata-react's ClockFace to fill the
+ * tile, hidden from a screen reader as the tile is already named with the time; else the picture itself.
+ */
+function tilePicture(o: Option) {
+  if (!o.clock) return o.picture
+  return <span aria-hidden className="block w-full"><ClockFace hours={o.clock.hours} minutes={o.clock.minutes} numbers={o.clock.numbers} className="w-full" /></span>
+}
+
+/**
  * The big picture, word or row above the answer, centred and a step larger than the tiles' pictures. A quick look
  * (`exposure_ms`) is a strata-react `Glimpse`: 3, 2, 1, then the pictures for the round's time with a bar emptying under
  * them, then gone with their room kept so the tiles do not jump; back again (counted down and timed) whenever `again`
@@ -685,6 +700,10 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
 function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; again?: number; peeks?: number; onLook?: () => void; run?: RunReading }) {
   const voice = useVoice()
   const count = useContext(LookCount)
+  if (round.clock) {
+    // What time (0.33.0): the clock to read, named only "A clock", as its time in words is the answer.
+    return <ClockFace hours={round.clock.hours} minutes={round.clock.minutes} numbers={round.clock.numbers} label="A clock" className="w-56 justify-self-center" />
+  }
   if (round.mechanic === 'audio_respond') {
     // A round that is heard (a sound on its own, a word): a child taps the big speaker or picture to hear it again,
     // not the small button by the title (the owner, 2026-11-28), so the picture is strata-react's SayPicture. A Sounds

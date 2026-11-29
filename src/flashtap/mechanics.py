@@ -27,6 +27,7 @@ six is a reversal, not a miscount).
 from enum import StrEnum
 from itertools import pairwise
 from random import Random
+from typing import Literal
 
 from pydantic import BaseModel, Field
 from strata_python.contracts import ApiModel
@@ -87,6 +88,14 @@ class Mode(StrEnum):
     TODAY = "today"
     FIRST_MONTH = "first_month"
     MONTH_AFTER = "month_after"
+    # Clocks (0.33.0, packs/time.toml): hear a time and find its clock; then their transfer kinds, held out: see a
+    # clock and find its time in words
+    CLOCK_HOURS = "clock_hours"
+    CLOCK_QUARTERS = "clock_quarters"
+    CLOCK_FIVES = "clock_fives"
+    READ_HOURS = "read_hours"
+    READ_QUARTERS = "read_quarters"
+    READ_FIVES = "read_fives"
     MIXED = "mixed"
 
 
@@ -116,6 +125,18 @@ class SkillRole(BaseModel):
     role: QRole
 
 
+ClockNumbers = Literal["all", "quarters", "none"]
+
+
+class Clock(BaseModel):
+    """An analogue clock to draw (0.33.0): strata-react's `ClockFace`, on a tile or as the big picture. `numbers` is
+    a step's cue (kinds/clocks.py `cue`): all twelve, only 12, 3, 6 and 9, or none."""
+
+    hours: int = Field(ge=1, le=12)
+    minutes: int = Field(ge=0, le=59)
+    numbers: ClockNumbers = "all"
+
+
 class Option(BaseModel):
     id: str
     picture: str  # what the tile shows: an emoji, a numeral or a letter
@@ -129,6 +150,9 @@ class Option(BaseModel):
     # A line under the picture for a learner who cannot read its word yet (0.32.0): a month's number and name under its
     # season ("12 December" under 🎄), a day's number under its name. Empty for none. Never the answer: every tile has one.
     caption: str = ""
+    # A clock drawn on the tile in place of `picture` (0.33.0: Find the clock), whose `picture` is then the time in
+    # digits, which only keeps the tiles told apart. None: the tile is its picture.
+    clock: Clock | None = None
 
 
 class Piece(BaseModel):
@@ -163,6 +187,7 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     # often as wanted; empty says `say` again.
     hear: str = ""
     show: str = ""  # the big picture or word above the answer: "🐄", "RED", "1 2 _ 4", "🍎 🍎 🍎"; empty for none
+    clock: Clock | None = None  # a clock drawn as the big picture (0.33.0: What time); None for none
     # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
     # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
     # `show` is one picture, not a run.
