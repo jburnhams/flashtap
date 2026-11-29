@@ -67,6 +67,7 @@ import statistics
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import cache
 from typing import Literal, TypedDict
 
 from flashtap import content, rounds
@@ -402,8 +403,22 @@ class RoundShape:
     skills: tuple[str, ...]
     roles: tuple[tuple[str, str], ...]
 
-    def options(self, choices: int) -> int:
-        return 0 if self.mechanic in PLACE else choices
+    def options(self, choices: int, level: int | None = None) -> int:
+        """How many answers a round of this kind offers, for the chance of a guess: none for a place round, and a
+        Set the clock round's whole grid of times (24, 48 or 144, by its step), never its `choices` (Codex on #79),
+        so the engine, the simulated learners and the recorded attempts (`learners/store.py`) agree."""
+        if self.mechanic in PLACE:
+            return 0
+        if self.mechanic is Mechanic.SET_CLOCK:
+            return _clock_grid(self.mode, level)
+        return choices
+
+
+@cache
+def _clock_grid(mode: Mode, level: int | None) -> int:
+    """The times a Set the clock round's hands can show: the same at every seed of a step (kinds/timekeeping.py)."""
+    r = rounds.generate(mode, rounds.MIN_CHOICES, 0) if level is None else rounds.at_level(mode, level, 0)
+    return len(r.options)
 
 
 SHAPES: tuple[RoundShape, ...] = tuple(

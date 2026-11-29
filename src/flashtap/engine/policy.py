@@ -749,12 +749,14 @@ def decide(
     pick = pool[min(bisect.bisect_right(list(itertools.accumulate(c.probability for c in pool)), draw), len(pool) - 1)]
     top = max(c.utility for c in pool)
     rate = bool(config.rate_every) and (len(played) + 1) % config.rate_every == 0
-    second = _second(pick, pool) if config.choice_every and past.since_choice() >= config.choice_every - 1 else None
-    if second is None and config.choice_every and past.since_choice() >= config.choice_every - 1:
-        # utility@17: with one kind left open by the balance, the second comes from those it set aside, so the learner
-        # still has a choice; the drawn candidate stays first.
+    second = None
+    if config.choice_every and past.since_choice() >= config.choice_every - 1:
+        # utility@17: when the balance leaves no kind of another mechanic open, the second comes from those it set
+        # aside, so the learner still has a real choice; the drawn candidate stays first, and another kind of the same
+        # mechanic is the last resort.
         soft = [c for c in logged if c.set_aside in (SetAside.AREA_FULL, SetAside.NEW_LATELY)]
-        second = _second(pick, soft)
+        second = _second(pick, pool, unlike_only=True) or _second(pick, soft, unlike_only=True)
+        second = second or _second(pick, pool) or _second(pick, soft)
     if second is not None:
         # The second is put forward as the best of the rest, not by chance, so it never says "exploration".
         offers = [
@@ -838,12 +840,13 @@ def _probe_seed(mode: Mode, level: int, probe: str, key: str) -> int | None:
     return None
 
 
-def _second(first: Candidate, pool: Sequence[Candidate]) -> Candidate | None:
-    """The best other candidate to offer beside `first`: of another mechanic if any is open, else another kind."""
+def _second(first: Candidate, pool: Sequence[Candidate], unlike_only: bool = False) -> Candidate | None:
+    """The best other candidate to offer beside `first`: of another mechanic if any is open, else (unless
+    `unlike_only`) another kind."""
     mech = {s.mode: s.mechanic for s in SHAPES}
     others = [c for c in pool if c.mode is not first.mode]
     unlike = [c for c in others if mech[c.mode] is not mech[first.mode]]
-    best = unlike or others
+    best = unlike if unlike_only else unlike or others
     return max(best, key=lambda c: (c.utility, c.mode.value)) if best else None
 
 
@@ -887,7 +890,7 @@ def _candidate(
     stair = k.stairs.get(shape.mode)
     slowed = policy.version >= MIX_FROM and stair is not None and stair.slowed and stepped < 0
     laid = config.choices if level is None else rounds.TEMPLATES[shape.mode].levels[level].choices
-    p_right = k.p_right(shape.skills, shape.options(laid))
+    p_right = k.p_right(shape.skills, shape.options(laid, level))
     before = g.before.get(shape.primary, frozenset())
     ready = min((k.p(q) for q in before), default=1.0)
     learning = (1 - me.p) * ready

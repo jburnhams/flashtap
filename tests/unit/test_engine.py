@@ -1441,3 +1441,14 @@ def test_a_new_skill_waits_while_the_last_one_introduced_is_still_new() -> None:
     assert {x.action for x in c.candidates if x.set_aside is SetAside.NEW_LATELY} == {Why.INTRODUCE}
     assert c.mode is not None
     assert next(x for x in c.candidates if x.mode is c.mode).action is not Why.INTRODUCE
+
+
+def test_a_set_the_clock_round_is_guessed_from_its_whole_grid_of_times() -> None:
+    """Its tiles are every time the hands can show, not its `choices` (Codex on #79): the engine's chance of a guess,
+    the simulated learners' and the recorded attempt's are the same."""
+    shape = model.SHAPE[Mode.SET_QUARTERS]
+    assert shape.options(2, 0) == len(rounds.at_level(Mode.SET_QUARTERS, 0, 5).options) == 48
+    assert shape.options(2) == len(rounds.generate(Mode.SET_QUARTERS, 2, 5).options)
+    assert model.SHAPE[Mode.SET_FIVES].options(2, 0) == 144
+    assert model.SHAPE[Mode.CLOCK_QUARTERS].options(3, 1) == 3
+    assert model.SHAPE[Mode.GIVE].options(4) == 0
