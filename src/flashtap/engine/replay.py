@@ -28,12 +28,9 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from flashtap import rounds
-from flashtap.engine.model import CALM_STAIR, QUICK_STAIR, SLOW_STAIR, Graph, Params, fold
+from flashtap.engine.model import Graph, fold
 from flashtap.engine.pace import usual
 from flashtap.engine.policy import (
-    CALM_FROM,
-    MIX_FROM,
-    QUICK_FROM,
     REPLAYS,
     Action,
     Choice,
@@ -112,16 +109,7 @@ def remake(
     # made before some first steps' skills joined the graph: remade without them
     if later := later_skills(policy.version):
         g = g.without(later)
-    params = (
-        Params()
-        if policy.version >= MIX_FROM
-        else Params(**CALM_STAIR)
-        if policy.version >= CALM_FROM
-        else Params(**QUICK_STAIR)
-        if policy.version >= QUICK_FROM
-        else Params(**SLOW_STAIR)
-    )
-    k = fold(as_of(events, d.at), g, params, told_as_of(told, d.at))
+    k = fold(as_of(events, d.at), g, policy.params, told_as_of(told, d.at))
     past = past_of(started, decisions, events, d.session_id, d.at, d.seq)
     likes = likes_as_of(ratings, decisions, d.at)
     return decide(k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes)

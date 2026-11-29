@@ -115,7 +115,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from flashtap import content, mistakes, rounds
-from flashtap.engine.model import SHAPES, Graph, Knowledge, RoundShape
+from flashtap.engine.model import CALM_STAIR, QUICK_STAIR, SHAPES, SLOW_STAIR, Graph, Knowledge, Params, RoundShape
 from flashtap.engine.pace import Usual, length, stretch
 from flashtap.learners.misconceptions import MisconceptionStatus as Status
 from flashtap.mechanics import SEED_LIMIT, Mode
@@ -396,6 +396,17 @@ class Policy:
     @property
     def id(self) -> str:
         return f"{self.name}@{self.version}"
+
+    @property
+    def params(self) -> Params:
+        """The learner model's staircase numbers this version folds with: timing from 13, the calm climb from 10, a
+        step on every answer from 9, three up and two down before. Replay and the simulation both fold with them, so
+        an older version is remade and scored as it was."""
+        if self.version >= MIX_FROM:
+            return Params()
+        if self.version >= CALM_FROM:
+            return Params(**CALM_STAIR)
+        return Params(**QUICK_STAIR) if self.version >= QUICK_FROM else Params(**SLOW_STAIR)
 
     @property
     def shapes(self) -> tuple[RoundShape, ...]:

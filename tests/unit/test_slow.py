@@ -316,3 +316,16 @@ def test_a_session_with_slow_answers_and_breathers_replays_exactly(db_session: S
     same, diffs = replay.replay(log, store.decisions(db_session, fox), sittings, G)
     assert diffs == []
     assert same == len(made)
+
+
+def test_each_version_folds_with_its_own_staircase() -> None:
+    """Replay and the simulation take the same numbers, so an older version is remade and scored as it ran (Codex
+    on #75: the simulation had scored utility@11 with timing on)."""
+    assert Policy(version=13).params == Params()
+    assert Policy(version=11).params == Params(**CALM_STAIR)
+    assert Policy(version=9).params == Params(**model.QUICK_STAIR)
+    assert Policy(version=8).params == Params(**model.SLOW_STAIR)
+    # three quick answers and a 14 s one, as a simulated learner may give: only 13 reads the time
+    answers = (*QUICK, (3, 14.0))
+    assert stair(play(*answers, params=Policy(version=13).params)).level == 2
+    assert stair(play(*answers, params=Policy(version=11).params)).level == 4

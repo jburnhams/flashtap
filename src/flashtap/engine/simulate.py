@@ -70,7 +70,7 @@ def _uniform(key: str) -> tuple[Mode, int]:
 def play(sim: Sim, g: Graph, sessions: int, policy: Policy | None) -> list[Event]:
     """One learner's whole log under `policy` (None: a kind of round uniformly at random, as Mixed plays)."""
     rng = sim.rng
-    k = Knowledge(g)
+    k = Knowledge(g, (policy or POLICY).params)  # an older version scored with its own staircase (Codex on #75)
     log: list[Event] = []
     day = START
     for n in range(sessions):

@@ -80,7 +80,7 @@ One mechanic (tap one of N pictures), five unseeded round types, no learner stat
 
 18. **Slow answers ease the step; every run mixes in easier rounds (0.30.0, in review).** The owner: time taken to answer is the strongest clue, so ease back where very slow, unless similar ones went quickly before; and each run a mixture of difficulties, so it never feels hard all the way through, with "why this round" saying so.
     - Done: policy `utility@13`. `model.Knowledge.pace`: a right first answer 1.75× the learner's median on the kind (same step, else easier steps; 3 times needed) holds the step, 2.5× eases it unless 2 quick right answers at that step or harder say it was attention (held once; a second in a row eases); an eased one counts as hard in the struggle window. `policy.Past.breather`: the first round of a session and every round after two stretches is laid a step below its stair (`warm_up`, `breather`), without the `ahead` bonus, and says why in words.
-    - Left for later: the thresholds are first guesses to check against real sessions; the simulated learners' times are random, so the simulation does not exercise the timing; a learned model choosing each question from all the features (the owner's next ask) is not started.
+    - Left for later: the thresholds are first guesses to check against real sessions; the simulated learners' times are random (3 to 14 s), so the simulation barely exercises the timing; a learned model choosing each question from all the features (the owner's next ask) is not started.
 
 P5 (field validation) is a study, not code.
 
