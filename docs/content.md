@@ -30,6 +30,8 @@ uv run flashtap content list --json              # the shape GET /api/content re
 | `phonics-letters-and-sounds.toml` | The default sequence: Letters and Sounds Phases 2 and 3 (51 GPCs), each with three words it is heard in (`example`, `examples`; version 2, 0.23.0), which a Sounds round says: "Find the sound /b/ /b/ /b/, as in bus, bat and bed. Tap the sound /b/." |
 | `words.toml` | Every word a round uses (was `lexicon.py`'s tables), with its picture, plural, article and its sounds |
 | `curriculum-uk-eyfs.toml` | The EYFS Early Learning Goals for mathematics and literacy (framework effective 1 September 2026), each mapped or set aside |
+| `time.toml` | The days of the week and the months of the year: their order, the one before and after, yesterday and tomorrow; the misconception of swapping yesterday and tomorrow ([Days and months](#days-and-months)) |
+| `curriculum-uk-ks1.toml` | The national curriculum's key stage 1 mathematics statements on time (programme of study, September 2013), with its source: the day and month ones mapped, the clock ones set aside until the clock rounds |
 
 ## Writing a pack
 
@@ -75,6 +77,24 @@ From `utility@8` (0.15.0) the owner's list sets the start: the very first rounds
 
 `maths.number` version 2 adds two `src.flashtap_judgement` edges for that order: counting a set is a strong prerequisite of saying one more (Missing number) and of putting numerals in order (Order). Rounds and decisions made from version 1 are not rebuilt (see "Writing a pack", above, on `version`).
 
+## Days and months
+
+`time.toml` (0.29.0) holds five skills in strand `maths.time`: the days of the week in order, the day before and after, yesterday and tomorrow, the months in order and the month before and after. Each is a strong prerequisite of the next (days in order, then a day's neighbour, then yesterday and tomorrow; days in order, then months in order, then a month's neighbour), all `src.flashtap_judgement`. Rounds are in `src/flashtap/kinds/dates.py`:
+
+| Kind | Asks | Steps |
+| --- | --- | --- |
+| Days in order | a run of days into first, second..., the first named | 3, 5, then 7 days from Monday; then 4 and 7 from any day, round past Sunday |
+| Missing day | "Friday, Saturday, ?, Monday": the gap, with the days beside it among the wrong ones | from Monday with 2 and 3 to pick from; then from any day with 3 and 4 |
+| Tomorrow | "Today is Tuesday. What day is tomorrow?" | tomorrow only with 2 and 3 to pick from; then yesterday or tomorrow with 3 and 4 |
+| Months in order | as Days in order, over the year | 3, 4, then 6 from January; then 4 and 6 from any month |
+| Missing month | as Missing day | from January, then from any month |
+
+The names are fixed lists in the code, as numerals are, and a tile shows the word and says it when tapped. The week starts on Monday, as in UK schools and ISO 8601, so "first in the week" has one answer. No round reads the real date: "today" is a day the round names, so a round rebuilds the same on any day. Tomorrow always offers the day on the other side of today, even at two tiles; tapping it (in Tomorrow, or in the transfer kind Today) is `maths.time.misconception.yesterday_tomorrow` (`flashtap.mistakes`).
+
+From policy `utility@12` every time kind also waits on the first words and on Missing number (`policy.TIME_WAITS`): a day is a word heard and seen, and the day after is the number after on the week. Like the first words before letters this is the scheduler's order, not an edge. An all-right learner opens them after Missing number, the week before the year (`tests/unit/test_engine.py`).
+
+`curriculum-uk-ks1.toml` maps the key stage 1 statements on time. The programme sets them out by year, and the objective ids keep it (`uk_ks1.y1...`) so a statement can be found in the source; nothing reads it, and the stage is `ks1`. Telling the time on a clock is set aside until the clock rounds arrive, with a clock face from strata-react.
+
 ## Transfer kinds
 
 A skill a learner gets right in the one kind of round that practises it may be that game learnt, not the skill (spec §11, "strong skill in one mechanic only"). So every skill a practice kind assesses has one **transfer kind** (`rounds.TRANSFER`, 0.13.0): the same skill asked another way, held out of practice (Mixed and Play's list never offer it; the engine plays it only to check a skill it rates known; `src/flashtap/learners/transfer.py`). A skill is Generalised only once its latest two answers there are right.
@@ -98,9 +118,14 @@ A skill a learner gets right in the one kind of round that practises it may be t
 | Find the same letter | Same letter | Letter twins | pairs to put together |
 | Find the same number | Same number | Number twins | pairs to put together |
 | Find the letters for a sound | Listen, Sounds | First sounds | the sound inside a word, with two-letter sounds (ship on sh), and the first letter of one (s) as the tempting wrong place |
+| Say the days of the week in order | Days in order | First day | the first or last of a few days in the week picked, not a run arranged from its start |
+| Know the day before and after a day | Missing day | Day after | asked straight out, not inside a run whose rhythm can carry a learner to the gap |
+| Know yesterday, today and tomorrow | Tomorrow | Today | today found from yesterday or tomorrow: the other way round, with the day two away (the wrong way) offered first |
+| Say the months of the year in order | Months in order | First month | the first or last of a few months in the year picked |
+| Know the month before and after a month | Missing month | Month after | asked straight out |
 
 These are judgements about what counts as "the same skill in another form", like the `src.flashtap_judgement` edges, and are for the same review.
 
 ## Still to review
 
-The packs are drafts written from the sources in `core.toml`. Before treating them as right (and the transfer kinds above, which lean on them): a phonics teacher checks the IPA and word segmentations (spec §9: generated text never supplies unchecked transcriptions); someone who teaches early maths and reading checks the `src.flashtap_judgement` edges and the confidence words; the EYFS goal wording is compared once more with the framework PDF.
+The packs are drafts written from the sources in `core.toml`. Before treating them as right (and the transfer kinds above, which lean on them): a phonics teacher checks the IPA and word segmentations (spec §9: generated text never supplies unchecked transcriptions); someone who teaches early maths and reading checks the `src.flashtap_judgement` edges and the confidence words; the EYFS goal wording is compared once more with the framework PDF, and the key stage 1 wording with the programme of study.

@@ -2,6 +2,24 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-11-29
+
+**Days of the week and months of the year (0.29.0, branch `claude/project-thread-buqv4i`)**
+
+Asked: are there rounds on the days of the week, the months, yesterday and tomorrow, and the time and clocks? There were none. The owner chose days and months first, then a clock face in strata-react and clock rounds after it. Policy `utility@12`.
+
+- `src/flashtap/packs/time.toml` (**new**, `maths.time` version 1): strand `maths.time`, five skills (days in order, the day before and after, yesterday and tomorrow, months in order, the month before and after), their `src.flashtap_judgement` edges, and the misconception `maths.time.misconception.yesterday_tomorrow`.
+- `src/flashtap/packs/curriculum-uk-ks1.toml` (**new**, `curriculum.uk_ks1` version 1): source `src.nc_maths_2013` (the mathematics programme of study, September 2013), stage `ks1`, six key stage 1 statements on time; the two on days and months mapped, the four on clocks set aside until the clock rounds.
+- `src/flashtap/kinds/dates.py` (**new**): Days in order, Missing day, Tomorrow, Months in order and Missing month, and the transfer kinds First day, Day after, Today, First month and Month after. A step's `top` is where a run may start (Monday or January first, then anywhere, round the end); Tomorrow asks only for tomorrow at its first two steps. No round reads the real date.
+- `src/flashtap/mechanics.py`: the ten new `Mode`s. `src/flashtap/rounds.py`: their templates, steps and pictures; `Template.most`, the most options a choose kind can lay out (7 for a day kind, since the week has seven days); `Level.top`'s meaning for the date kinds.
+- `src/flashtap/distractors.py`: `near_in_order`, `other_side`, `given`. `src/flashtap/mistakes.py`: the other side of today in Tomorrow or Today shows `yesterday_tomorrow`; Tomorrow probes it from step 0.
+- `src/flashtap/engine/policy.py`: version 12 weighs the new kinds (`TIME_KINDS`, `OFFERS`) and keeps each until the first words and Missing number are shown (`TIME_WAITS`), a scheduler rule like `FIRST_WORDS`, not an edge; `SKILLS_SINCE[12]`, so a decision of `utility@11` or before is remade on the graph without the new skills and replays exactly.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated (the new modes). `web/src/mocks/fixtures.ts`: a round of each new kind, from `flashtap round --mode <kind> --choices 4 --seed 2 --json`, and their modes and content. `web/src/api.ts`: the five practice kinds join `MODES` (Play's list). `web/src/screens/PlayScreen.tsx`: their names; a run of words shown above the tiles (Missing day's "Friday, Saturday, ?, Monday") is drawn as a title, as at the picture step it filled the screen three lines deep (`web/src/play.ts` `isWordRun`). Day and month names on tiles fit their tile from strata-react 2.1.8 (word pictures made smaller by their length; strata-react PR, linked in the PR). `web/stories/play.stories.tsx`: Days in order (wide and phone), Missing day, Tomorrow (wide and phone).
+- Tests: `tests/unit/test_rounds.py` (runs start where the step says and go round the end; the gap's neighbours offered; Tomorrow asks only tomorrow first and always offers yesterday as the trap; Today, Day after, Month after, First day and month; seven tiles at most), `tests/unit/test_engine.py` (each version's kinds; the time kinds wait on the first words, Missing number and each other; open after Missing number for an all-right learner, the week before the year), `tests/unit/test_server.py`, `tests/unit/test_cli.py`, `tests/integration/test_cli_end_to_end.py` (the counts of modes, packs and objectives; `utility@12`).
+- Web tests: `tests/integration/PlayScreen.test.tsx` (Play's list; a Tomorrow round answered; a Missing day run drawn as a title), `tests/unit/logic.test.ts` (`isWordRun`).
+- Baselines: the five new Play stories, light and dark.
+- `pyproject.toml`, `uv.lock`: 0.29.0 (0.28.0 is the open Check-waits PR). `README.md`, `AGENTS.md` (the counts of kinds), `docs/content.md` ("Days and months", the transfer table, the files), `docs/implementation-plan.md` (item 18), `docs/progress.md`.
+
 ## 2026-11-28
 
 **Take strata-python 0.2.28's bounded Postgres pool (branch `claude/project-thread-vxhse0`)**

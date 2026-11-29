@@ -132,8 +132,24 @@ describe('Play, the new kinds of round', () => {
     openApp('/')
     const kind = await screen.findByRole('combobox', { name: 'Kind of round' })
     expect(within(kind).getAllByRole('option').map(o => o.textContent)).toEqual([
-      'Chosen for them', 'Same animal', 'Same colour', 'Same shape', 'Same letter', 'Same number', 'Matching', 'Colours', 'Shapes', 'Letters', 'Counting', 'Missing number', 'Quick look', 'Listen', 'Give a number', 'Order', 'Capitals', 'Sort by sound', 'Sounds', 'Mixed',
+      'Chosen for them', 'Same animal', 'Same colour', 'Same shape', 'Same letter', 'Same number', 'Matching', 'Colours', 'Shapes', 'Letters', 'Counting', 'Missing number', 'Quick look', 'Listen', 'Give a number', 'Order', 'Capitals', 'Sort by sound', 'Sounds', 'Days in order', 'Missing day', 'Tomorrow', 'Months in order', 'Missing month', 'Mixed',
     ])
+  })
+
+  it('shows a missing day’s run of names as a title, not a picture', async () => {
+    openApp('/?mode=missing_day')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Which day is missing?' })).toBeInTheDocument()
+    const run = screen.getByText('?, Monday, Tuesday, Wednesday')
+    expect(run).toHaveClass('type-title')
+    expect(run).not.toHaveClass('type-picture')
+  })
+
+  it('asks for yesterday from a day it names, with the day names as tiles', async () => {
+    const { user } = openApp('/?mode=tomorrow')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Today is Sunday. What day was yesterday?' })).toBeInTheDocument()
+    expect(tiles().map(t => t.getAttribute('aria-label')).sort()).toEqual(['Friday', 'Monday', 'Saturday', 'Sunday'])
+    await user.click(screen.getByRole('row', { name: tile('Saturday') }))
+    expect(screen.getByText('That’s right.')).toBeInTheDocument()
   })
 
   it('shows a first-steps picture big and takes the same one', async () => {

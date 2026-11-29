@@ -1,0 +1,73 @@
+# Time (0.29.0): the days of the week and the months of the year, their order, the one before and after, and
+# yesterday, today and tomorrow. Telling the time on a clock comes next, with a clock face to draw it.
+#
+# The order of these skills is Flashtap's judgement, not a source's: the week is learnt by heart in order before a day
+# can be found from its neighbour, and that before yesterday and tomorrow, which are a neighbour named from today. The
+# months follow the days: the same idea over a longer cycle. The engine also keeps every time kind until the first
+# words and the number after another (Missing number) are shown (engine/policy.py, `TIME_WAITS`), which is the
+# scheduler's order, not an edge here. For a teacher to check with the rest (docs/content.md).
+
+pack = "maths.time"
+version = 1
+title = "Time: days, months, yesterday and tomorrow"
+status = "draft"
+
+[[strands]]
+id = "maths.time"
+domain = "maths"
+title = "Time"
+
+[[skills]]
+id = "maths.time.days_order"
+title = "Say the days of the week in order"
+strand = "maths.time"
+description = "Put the days of the week in order, from Monday and then from any day, round past Sunday."
+edges = [
+  { relation = "facilitates", from = "maths.verbal_count.forwards", confidence = "low", source = "src.flashtap_judgement", note = "Saying a fixed run of words in order, as the count is said." },
+]
+
+[[skills]]
+id = "maths.time.day_before_after"
+title = "Know the day before and after a day"
+strand = "maths.time"
+description = "Find the day missing from a run, and the day before or after a named day."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.time.days_order", confidence = "medium", source = "src.flashtap_judgement", note = "The next day is found by saying the week from a day." },
+  { relation = "facilitates", from = "maths.verbal_count.one_more", confidence = "low", source = "src.flashtap_judgement", note = "The same idea as one more and one less, on the week." },
+]
+
+[[skills]]
+id = "maths.time.yesterday_tomorrow"
+title = "Know yesterday, today and tomorrow"
+strand = "maths.time"
+description = "Told what day it is today, find yesterday or tomorrow; told yesterday or tomorrow, find today."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.time.day_before_after", confidence = "medium", source = "src.flashtap_judgement", note = "Tomorrow is the day after today, yesterday the day before." },
+]
+
+[[skills]]
+id = "maths.time.months_order"
+title = "Say the months of the year in order"
+strand = "maths.time"
+description = "Put the months in order, from January and then from any month, round past December."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.time.days_order", confidence = "low", source = "src.flashtap_judgement", note = "The week is the shorter cycle and is learnt first." },
+]
+
+[[skills]]
+id = "maths.time.month_before_after"
+title = "Know the month before and after a month"
+strand = "maths.time"
+description = "Find the month missing from a run, and the month before or after a named month."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.time.months_order", confidence = "medium", source = "src.flashtap_judgement", note = "The next month is found by saying the year from a month." },
+  { relation = "facilitates", from = "maths.time.day_before_after", confidence = "low", source = "src.flashtap_judgement", note = "The same question on the week." },
+]
+
+[[misconceptions]]
+id = "maths.time.misconception.yesterday_tomorrow"
+title = "Swaps yesterday and tomorrow"
+skills = ["maths.time.yesterday_tomorrow", "maths.time.day_before_after"]
+signs = "Names the day before for tomorrow or the day after for yesterday (Monday for tomorrow when today is Tuesday), or counts the wrong way from a given day."
+probe = "Ask for tomorrow and then for yesterday from the same day: right one way, the other day the other."
+source = "src.flashtap_judgement"

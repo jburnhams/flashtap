@@ -76,6 +76,17 @@ class Mode(StrEnum):
     # First steps added in 0.15.0: matching a shape by look, and its transfer kind
     SAME_SHAPE = "same_shape"
     SHAPE_TWINS = "shape_twins"
+    # Days and months (0.29.0, packs/time.toml); then their transfer kinds, held out
+    DAYS = "days"
+    MISSING_DAY = "missing_day"
+    TOMORROW = "tomorrow"
+    MONTHS = "months"
+    MISSING_MONTH = "missing_month"
+    FIRST_DAY = "first_day"
+    DAY_AFTER = "day_after"
+    TODAY = "today"
+    FIRST_MONTH = "first_month"
+    MONTH_AFTER = "month_after"
     MIXED = "mixed"
 
 

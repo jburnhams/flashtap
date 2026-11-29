@@ -5,8 +5,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from flashtap import distractors as dx
-from flashtap import lexicon, rounds, voice
+from flashtap import lexicon, mistakes, rounds, voice
 from flashtap import mechanics as mx
+from flashtap.kinds import dates
 from flashtap.mechanics import (
     CHOOSE,
     PLACE,
@@ -37,8 +38,9 @@ def test_a_thousand_seeds_of_every_template_give_one_unmistakable_answer(mode):
         assert (r.mode, r.version, r.mechanic) == (mode, TEMPLATES[mode].version, TEMPLATES[mode].mechanic)
         if r.mechanic in CHOOSE:
             assert [o.id for o in r.options if o.correct] == [r.answer]
-            assert len(r.options) == choices
-            assert len({o.picture for o in r.options}) == choices
+            shown = min(choices, TEMPLATES[mode].most)  # the week has seven days to offer
+            assert len(r.options) == shown
+            assert len({o.picture for o in r.options}) == shown
         else:
             homes = [k for s in r.places for k in s.takes]
             assert len(homes) == len(set(homes))  # no piece belongs in two places
@@ -471,7 +473,7 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
             if r.mechanic in CHOOSE:
                 assert len(r.options) == step.choices
                 assert [o.id for o in r.options if o.correct] == [r.answer]
-            if step.top is not None:
+            if step.top is not None and mode not in DATES:
                 assert _asked(r) <= step.top
 
 
@@ -768,3 +770,119 @@ def test_colour_twins_puts_each_shape_on_the_square_of_its_colour():
             assert things[place.id].shape == "square"
             assert things[piece].shape != "square"
             assert things[piece].colour == things[place.id].colour
+
+
+# Days and months (0.29.0, kinds/dates.py)
+
+DATES = frozenset(
+    {
+        Mode.DAYS,
+        Mode.MISSING_DAY,
+        Mode.TOMORROW,
+        Mode.MONTHS,
+        Mode.MISSING_MONTH,
+        Mode.FIRST_DAY,
+        Mode.DAY_AFTER,
+        Mode.TODAY,
+        Mode.FIRST_MONTH,
+        Mode.MONTH_AFTER,
+    }
+)
+
+
+def _names(mode: Mode) -> tuple[str, ...]:
+    return dates.DAYS if mode in {Mode.DAYS, Mode.MISSING_DAY} else dates.MONTHS
+
+
+@pytest.mark.parametrize("mode", [Mode.DAYS, Mode.MONTHS])
+def test_days_and_months_in_order_start_where_the_step_says_and_go_round_past_the_end(mode):
+    names = _names(mode)
+    starts: set[str] = set()
+    for level, step in enumerate(TEMPLATES[mode].levels):
+        for seed in range(200):
+            r = rounds.at_level(mode, level, seed)
+            run = [next(p.word for p in r.pieces if p.id == s.takes[0]) for s in r.places]
+            first = names.index(run[0])
+            assert run == [names[(first + i) % len(names)] for i in range(len(run))]  # a run, in order, round the end
+            assert r.prompt.endswith(f"starting with {run[0]}.")  # the first is named, so one order is right
+            assert first <= (step.top or 0)
+            if step.top:
+                starts.add(run[0])
+    assert len(starts) == len(names)  # the later steps start anywhere
+
+
+@pytest.mark.parametrize("mode", [Mode.MISSING_DAY, Mode.MISSING_MONTH])
+def test_a_missing_day_or_month_offers_the_names_beside_the_gap(mode):
+    names = _names(mode)
+    for seed in range(300):
+        r = rounds.at_level(mode, 2, seed)
+        run = r.show.split(", ")
+        assert len(run) == dates.RUN
+        assert run.count("?") == 1
+        gap = run.index("?")
+        right = next(o.word for o in r.options if o.correct)
+        k = names.index(right)
+        assert all(w == "?" or w == names[(k - gap + i) % len(names)] for i, w in enumerate(run))
+        beside = {names[(k - 1) % len(names)], names[(k + 1) % len(names)]}
+        assert beside <= {o.word for o in r.options}  # three to pick from: both neighbours
+        heard = r.say.split("? ", 1)[1]
+        assert "something" in heard  # the run is heard, the gap as a word
+        assert "?" not in heard
+    for seed in range(50):  # the first steps: the run starts at the start of the week or year
+        r = rounds.at_level(mode, 0, seed)
+        right = names.index(next(o.word for o in r.options if o.correct))
+        assert right == r.show.split(", ").index("?")
+
+
+def test_tomorrow_asks_only_for_tomorrow_first_and_always_offers_yesterday():
+    for level, step in enumerate(TEMPLATES[Mode.TOMORROW].levels):
+        asked: set[str] = set()
+        for seed in range(200):
+            r = rounds.at_level(Mode.TOMORROW, level, seed)
+            today = dates.DAYS.index(r.show)
+            after = r.prompt.endswith("tomorrow?")
+            asked.add("tomorrow" if after else "yesterday")
+            right = next(o for o in r.options if o.correct)
+            assert right.word == dates.DAYS[(today + (1 if after else -1)) % 7]
+            other = next(o for o in r.options if o.distractor == dx.OTHER_SIDE)  # even at two tiles
+            assert other.word == dates.DAYS[(today + (-1 if after else 1)) % 7]
+            assert mistakes.traps(r) == {mistakes.YESTERDAY_TOMORROW: [other.id]}
+        assert asked == ({"tomorrow"} if step.top == dates.TOMORROW_ONLY else {"tomorrow", "yesterday"})
+
+
+def test_today_is_found_from_yesterday_or_tomorrow_with_the_wrong_way_offered():
+    for seed in range(300):
+        r = rounds.generate(Mode.TODAY, 4, seed)
+        given = dates.DAYS.index(r.show)
+        step = 1 if r.prompt.startswith("Yesterday") else -1
+        assert next(o.word for o in r.options if o.correct) == dates.DAYS[(given + step) % 7]
+        wrong = next(o for o in r.options if o.distractor == dx.OTHER_SIDE)
+        assert wrong.word == dates.DAYS[(given - step) % 7]
+        assert mistakes.shows(r, wrong) == mistakes.YESTERDAY_TOMORROW
+
+
+@pytest.mark.parametrize("mode", [Mode.DAY_AFTER, Mode.MONTH_AFTER])
+def test_the_one_after_or_before_is_asked_straight_out(mode):
+    names = dates.DAYS if mode is Mode.DAY_AFTER else dates.MONTHS
+    for seed in range(300):
+        r = rounds.generate(mode, 3, seed)
+        given = names.index(r.show)
+        step = 1 if " after " in r.prompt else -1
+        assert next(o.word for o in r.options if o.correct) == names[(given + step) % len(names)]
+        other = next(o for o in r.options if o.distractor == dx.OTHER_SIDE)
+        assert mistakes.shows(r, other) is None  # before for after is the skill itself, not yesterday for tomorrow
+
+
+@pytest.mark.parametrize("mode", [Mode.FIRST_DAY, Mode.FIRST_MONTH])
+def test_first_or_last_picks_one_end_of_the_week_or_year(mode):
+    names = dates.DAYS if mode is Mode.FIRST_DAY else dates.MONTHS
+    for seed in range(300):
+        r = rounds.generate(mode, 4, seed)
+        at = sorted(names.index(o.word) for o in r.options)
+        right = names.index(next(o.word for o in r.options if o.correct))
+        assert right == (at[0] if " first " in r.prompt else at[-1])
+
+
+def test_a_day_round_lays_out_the_whole_week_at_most():
+    r = rounds.generate(Mode.DAY_AFTER, MAX_CHOICES, 1)
+    assert sorted(o.word for o in r.options) == sorted(dates.DAYS)

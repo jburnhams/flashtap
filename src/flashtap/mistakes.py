@@ -4,7 +4,8 @@ distractors, §16 "misconception discrimination").
 Every wrong option already names the generator that chose it (`flashtap.distractors`). Some of those, in some kinds of
 round, are exactly the tap a named misconception in the packs predicts: a 9 for six is `maths.misconception.reversal_6_9`
 ("taps 9 for six or 6 for nine"), a d for b is `literacy.misconception.mirror_letters`, a count one or two out is
-`maths.misconception.one_to_one_slip`. `traps` lists, for one round, the options that would show each one, so that an
+`maths.misconception.one_to_one_slip`, Monday for tomorrow when today is Tuesday is
+`maths.time.misconception.yesterday_tomorrow` (0.29.0). `traps` lists, for one round, the options that would show each one, so that an
 attempt can store, at the moment it is judged, what its round offered and what the tap showed (Attempt.traps): one
 wrong answer is a slip, a pattern of them where chance would give few is a hypothesis worth checking
 (`learners/misconceptions.py`).
@@ -30,20 +31,32 @@ REVERSAL_6_9 = "maths.misconception.reversal_6_9"
 TEEN_REVERSAL = "maths.misconception.teen_reversal"
 MIRROR_LETTERS = "literacy.misconception.mirror_letters"
 ONE_TO_ONE = "maths.misconception.one_to_one_slip"
-NAMED = (REVERSAL_6_9, TEEN_REVERSAL, MIRROR_LETTERS, ONE_TO_ONE)  # every id here is in the packs (test_mistakes.py)
+YESTERDAY_TOMORROW = "maths.time.misconception.yesterday_tomorrow"  # 0.29.0, packs/time.toml
+NAMED = (
+    REVERSAL_6_9,
+    TEEN_REVERSAL,
+    MIRROR_LETTERS,
+    ONE_TO_ONE,
+    YESTERDAY_TOMORROW,
+)  # every id here is in the packs (test_mistakes.py)
 
 MIRROR = frozenset("bdpq")
 COUNT_SLIP = 2  # a count this far out or nearer reads as an object skipped or counted twice
 
 # The kinds that can offer each trap, with the easiest step that can: 6 and 9 need numbers to 8 at least (step 2 of
 # Counting, step 1 of Missing number); Quick look never goes past 5. Teen reversal is in none yet: no kind offers
-# numbers past 20, and 12's reversal is 21. A b, d, p or q is in every step of the letter kinds.
+# numbers past 20, and 12's reversal is 21. A b, d, p or q is in every step of the letter kinds. Tomorrow offers the
+# day on the other side of today at every step (kinds/dates.py).
 PROBES: Mapping[str, Mapping[Mode, int]] = {
     REVERSAL_6_9: {Mode.COUNTING: 2, Mode.MISSING: 1},
     TEEN_REVERSAL: {},
     MIRROR_LETTERS: {Mode.LETTERS: 0, Mode.LISTEN: 0, Mode.SOUNDS: 0},
     ONE_TO_ONE: {Mode.COUNTING: 0},
+    YESTERDAY_TOMORROW: {Mode.TOMORROW: 0},
 }
+# The kinds where the other side of a given day is yesterday for tomorrow (or the wrong way from yesterday or
+# tomorrow to today): in Day after and Month after the other side is the before-after slip, which is the skill itself.
+_YESTERDAY_TOMORROW = frozenset({Mode.TOMORROW, Mode.TODAY})
 
 
 def _number(o: Option) -> int | None:
@@ -65,6 +78,8 @@ def shows(r: Round, o: Option) -> str | None:
         return REVERSAL_6_9 if {a, b} == {6, 9} else TEEN_REVERSAL
     if o.distractor == dx.CONFUSABLE_GRAPHEME and {_letter(r, right), _letter(r, o)} <= MIRROR:
         return MIRROR_LETTERS
+    if o.distractor == dx.OTHER_SIDE and r.mode in _YESTERDAY_TOMORROW:
+        return YESTERDAY_TOMORROW
     if o.distractor == dx.NEAR_NUMBER and r.mode is Mode.COUNTING:
         a, b = _number(right), _number(o)
         if a is not None and b is not None and abs(a - b) <= COUNT_SLIP:

@@ -84,3 +84,7 @@ export function placeFeedback(round: Round, placement: Placement, checks: number
   }
   return missed ? join(said, words.missed(), 'Here is the answer.') : join(said, words.retry())
 }
+
+/** Several words, as Missing day and Missing month show their run ("Friday, Saturday, ?, Monday", 0.29.0): drawn as a
+ * title, as a run of words at the picture step would fill the screen. A number run ("4 5 ? 7") or one word is not. */
+export const isWordRun = (show: string) => /\p{L}{2}/u.test(show) && show.includes(', ')

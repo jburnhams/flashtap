@@ -933,6 +933,16 @@
        "number_twins",
        "same_shape",
        "shape_twins",
+       "days",
+       "missing_day",
+       "tomorrow",
+       "months",
+       "missing_month",
+       "first_day",
+       "day_after",
+       "today",
+       "first_month",
+       "month_after",
        "mixed"
       ],
       "title": "Mode",
@@ -1597,6 +1607,16 @@
      "number_twins",
      "same_shape",
      "shape_twins",
+     "days",
+     "missing_day",
+     "tomorrow",
+     "months",
+     "missing_month",
+     "first_day",
+     "day_after",
+     "today",
+     "first_month",
+     "month_after",
      "mixed"
     ],
     "title": "Mode",
@@ -2504,7 +2524,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@11",
+      "default": "utility@12",
       "title": "Policy",
       "type": "string"
      },

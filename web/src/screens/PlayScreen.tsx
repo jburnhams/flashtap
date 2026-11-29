@@ -68,7 +68,7 @@ import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, MODES, newId,
 import { LANG, useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
-import { arrangedRight, feedback, outcome, placeFeedback, placeOutcome, placeRight, solution, type Placement, type Turn } from '../play'
+import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, solution, type Placement, type Turn } from '../play'
 // Around each round the learner hears varied lines with their name (../talk.ts): a cheer in place of "Yes!", another
 // go in place of "Try again.", a hello and a word when the kind changes. With nobody playing, the fixed lines.
 import { TalkProvider, useTalk } from '../talk'
@@ -95,6 +95,11 @@ export const modeLabels: Record<Mode, string> = {
   capitals: 'Capitals',
   sort_sounds: 'Sort by sound',
   sounds: 'Sounds',
+  days: 'Days in order',
+  missing_day: 'Missing day',
+  tomorrow: 'Tomorrow',
+  months: 'Months in order',
+  missing_month: 'Missing month',
   hear_find: 'Hear and find',
   colour_box: 'Colour box',
   shape_box: 'Shape box',
@@ -112,6 +117,11 @@ export const modeLabels: Record<Mode, string> = {
   shape_twins: 'Shape twins',
   letter_twins: 'Letter twins',
   number_twins: 'Number twins',
+  first_day: 'First day',
+  day_after: 'Day after',
+  today: 'Today',
+  first_month: 'First month',
+  month_after: 'Month after',
   mixed: 'Mixed',
 }
 
@@ -632,7 +642,10 @@ function Show({ round, again = 0, peeks = 0, onLook }: { round: Round; again?: n
     const picture = <div className="type-picture picture-lead break-words text-center" aria-hidden>{round.show}</div>
     return <SayPicture text={voice.words(text)} parts={voice.parts(text)} lang={LANG} verb="Hear" className="justify-self-center px-6">{picture}</SayPicture>
   }
-  const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{round.show}</div>
+  // A run of words (Missing day's "Friday, Saturday, ?, Monday", 0.29.0) at the picture step would fill the screen
+  // three lines deep, so it is drawn as a title; one word ("YELLOW", "Sunday") stays a picture.
+  const big = isWordRun(round.show) ? 'type-title' : 'type-picture picture-lead'
+  const picture = <div className={`${big} justify-self-center break-words text-center`} aria-hidden>{round.show}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
 }
