@@ -95,13 +95,13 @@ def rows(n: int, effect: str = "sweet", size: float = 1.0, seed: int = 1, hand: 
             {**dict.fromkeys(FEATURES, 0.0), "bias": 1.0, "learning": rng.random(), effect: rng.random()}
             for _ in range(3)
         )
-        utilities = tuple(score(HAND_W, x) for x in xs)
+        rests = (0.0, 0.0, 0.0)  # only the learning terms
         # picked as the hand-set policy would pick them
-        chances = tuple(learned.chances(Row("", xs, utilities, (1.0,) * 3, 0, 0.0), HAND_W, HAND_W))
+        chances = tuple(learned.chances(Row("", xs, rests, (1.0,) * 3, 0, 0.0), HAND_W))
         picked = rng.choices(range(3), weights=chances)[0]
         x = xs[picked]
         y = hand * score(HAND_W, x) + size * x[effect] + rng.gauss(0, 0.05)
-        out.append(Row(group=f"s{i // 10}", xs=xs, utilities=utilities, chances=chances, picked=picked, reward=y))
+        out.append(Row(group=f"s{i // 10}", xs=xs, rests=rests, chances=chances, picked=picked, reward=y))
     return out
 
 
@@ -286,6 +286,11 @@ def test_rows_from_the_learner_records_and_a_session_with_a_fit_replays_exactly(
     same, diffs = replay.replay(log, decisions, sittings, G)
     assert diffs == []
     assert same == len(decisions)
+    # a row of the fitted session gives back its logged chances when the fit itself is put back in (Codex on #76)
+    fitted = learned.rows_from(db_session, G, horizon=2)[-1]
+    assert learned.chances(fitted, fit.weights) == pytest.approx(list(fitted.chances), abs=1e-4)
+    # and the hand-set weights would not have picked as it did
+    assert learned.chances(fitted, HAND_W) != pytest.approx(list(fitted.chances), abs=1e-4)
 
 
 def test_rows_leave_out_what_cannot_be_read_back(db_session: Session):
@@ -300,7 +305,13 @@ def test_rows_leave_out_what_cannot_be_read_back(db_session: Session):
     assert learned.rows_of(log, retired, sittings, G, horizon=2) == []  # a policy not kept
     moved = [d.model_copy(update={"seed": (d.seed or 0) + 1}) for d in decisions]
     assert learned.rows_of(log, moved, sittings, G, horizon=2) == []  # does not remake exactly
-    assert learned.row("g", [], {}, Mode.MATCHING, 1.0) is None
+    # the same round, but a candidate's chance changed (as after a pack update): still not the decision it was
+    nudged = [
+        d.model_copy(update={"candidates": [c.model_copy(update={"utility": c.utility + 1}) for c in d.candidates]})
+        for d in decisions
+    ]
+    assert learned.rows_of(log, nudged, sittings, G, horizon=2) == []
+    assert learned.row("g", [], {}, Mode.MATCHING, 1.0, HAND_W) is None
 
 
 def test_progress_sums_every_skill_before_each_answer_and_leaves_struck_ones_out(db_session: Session):

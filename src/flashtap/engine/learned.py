@@ -47,8 +47,8 @@ from pydantic import BaseModel
 
 from flashtap.engine.features import FEATURES, HAND, STATE, Learned, prior, score
 from flashtap.engine.model import Graph, Knowledge, Params
-from flashtap.engine.policy import POLICY, REPLAYS, Action, Candidate, Config, Logged, Policy
-from flashtap.engine.replay import remake
+from flashtap.engine.policy import LEARNED_FROM, POLICY, REPLAYS, Action, Candidate, Config, Logged, Policy, kept
+from flashtap.engine.replay import remade_exactly, remake
 from flashtap.learners.engagement import Rated
 from flashtap.learners.evidence import Event, Told, ordered
 from flashtap.mechanics import Mode
@@ -70,12 +70,15 @@ PATH = "engine-fit.json"  # beside the settings (strata-python's home)
 
 @dataclass(frozen=True)
 class Row:
-    """One decision as a fit reads it: each eligible candidate's features, utility and chance of being picked, which
-    one was, and the progress after it. `group` (the session) is what the check resamples."""
+    """One decision as a fit reads it: each eligible candidate's features, its utility less the learning terms it was
+    weighed with (`rests`: enjoyment, frustration and repetition), its chance of being picked, which one was, and the
+    progress after it. `group` (the session) is what the check resamples. The learning terms are taken off as the
+    decision weighed them, the hand-set ones or a served fit's, so a check puts the new fit's in their place exactly as
+    the live policy would (Codex on #76)."""
 
     group: str
     xs: tuple[Mapping[str, float], ...]
-    utilities: tuple[float, ...]
+    rests: tuple[float, ...]
     chances: tuple[float, ...]
     picked: int
     reward: float
@@ -158,7 +161,9 @@ def rows_of(
 ) -> list[Row]:
     """One learner's decisions as rows, oldest first: each round the engine chose that was answered and has `horizon`
     answers after it, remade (`replay.remake`) to read its candidates' features. A decision that does not remake
-    exactly, or whose policy is not kept, is left out: its features would not be the ones it was made from."""
+    exactly (every field and candidate, as `replay.replay` compares them), or whose policy is not kept, is left out:
+    its features and chances would not be the ones the answer was given under (Codex on #76)."""
+    hand = prior(asdict(POLICY.weights))
     ids, totals = progress(events, g)
     at = {eid: i for i, eid in enumerate(ids)}
     answered = {e.decision_id: e.event_id for e in ordered(events) if e.decision_id is not None and e.struck is None}
@@ -175,9 +180,11 @@ def rows_of(
             continue
         seen: dict[Mode, dict[str, float]] = {}
         c = remake(d, events, decisions, started, config, g, ratings, told, seen)
-        if (c.mode, c.seed, c.level) != (d.mode, d.seed, d.level):
+        if not remade_exactly(d, c):
             continue
-        r = row(d.session_id, c.candidates, seen, c.mode, totals[i + horizon] - totals[i], d.at)
+        fitted = config.fit if config.fit is not None and kept(d.policy).version >= LEARNED_FROM else None
+        learning = fitted.weights if fitted is not None else hand
+        r = row(d.session_id, c.candidates, seen, c.mode, totals[i + horizon] - totals[i], learning, d.at)
         if r is not None:
             out.append(r)
     return out
@@ -189,9 +196,11 @@ def row(
     seen: Mapping[Mode, Mapping[str, float]],
     mode: Mode | None,
     reward: float,
+    learning: Mapping[str, float],
     at: datetime | None = None,
 ) -> Row | None:
-    """A decision's row from its candidates and their features; None when the round played is not among them."""
+    """A decision's row from its candidates and their features, `learning` being the weights its learning terms had
+    (the hand-set ones, `features.prior`, or its session's fit); None when the round played is not among them."""
     open_ = [c for c in candidates if c.probability > 0 and c.mode in seen]
     picked = next((i for i, c in enumerate(open_) if c.mode is mode), None)
     if picked is None:
@@ -199,7 +208,7 @@ def row(
     return Row(
         group=group,
         xs=tuple(seen[c.mode] for c in open_),
-        utilities=tuple(c.utility for c in open_),
+        rests=tuple(c.utility - score(learning, seen[c.mode]) for c in open_),
         chances=tuple(c.probability for c in open_),
         picked=picked,
         reward=reward,
@@ -275,7 +284,7 @@ def _centred(r: Row) -> dict[str, float]:
 
 def _all_centred(r: Row) -> list[dict[str, float]]:
     """Every candidate of `r` centred as `_centred` does the picked one, for the model's prediction of each."""
-    return [_centred(Row(r.group, r.xs, r.utilities, r.chances, i, r.reward)) for i in range(len(r.xs))]
+    return [_centred(Row(r.group, r.xs, r.rests, r.chances, i, r.reward)) for i in range(len(r.xs))]
 
 
 def fit(rows: Sequence[Row], hand: Mapping[str, float], strength: float = STRENGTH) -> Model | None:
@@ -321,10 +330,10 @@ def fit(rows: Sequence[Row], hand: Mapping[str, float], strength: float = STRENG
 # --- the check --------------------------------------------------------------------------------------------------
 
 
-def chances(row: Row, weights: Mapping[str, float], hand: Mapping[str, float], policy: Policy = POLICY) -> list[float]:
-    """Each candidate's chance under the policy with `weights` for the learning terms: its logged utility less the
-    hand-set learning terms plus the learned ones, through the same softmax and uniform share as `policy.decide`."""
-    us = [u - score(hand, x) + score(weights, x) for u, x in zip(row.utilities, row.xs, strict=True)]
+def chances(row: Row, weights: Mapping[str, float], policy: Policy = POLICY) -> list[float]:
+    """Each candidate's chance under the policy with `weights` for the learning terms: the rest of its utility plus
+    the learning terms by `weights`, through the same softmax and uniform share as `policy.decide`."""
+    us = [u + score(weights, x) for u, x in zip(row.rests, row.xs, strict=True)]
     best = max(us)
     w = [math.exp((u - best) / policy.tau) for u in us]
     total = sum(w)
@@ -338,7 +347,7 @@ def check(
     weights = model.weights()
     per: list[tuple[str, float, float, float, float]] = []  # group, reward, rho, rho * reward, dr term
     for r in rows:
-        new = chances(r, weights, hand, policy)
+        new = chances(r, weights, policy)
         rho = new[r.picked] / r.chances[r.picked]
         g = [model.predict(x) for x in _all_centred(r)]
         dr = sum(p * v for p, v in zip(new, g, strict=True)) + rho * (r.reward - g[r.picked])

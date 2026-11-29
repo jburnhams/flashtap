@@ -122,6 +122,15 @@ def _fields(c: Choice) -> dict[str, object]:
     return Choice.model_validate(c.model_dump(include=set(Choice.model_fields))).model_dump(mode="json")
 
 
+def remade_exactly(d: Logged, c: Choice) -> bool:
+    """Whether `c`, decision `d` remade, is `d` in every field and candidate, as `replay` compares them (an export
+    from before 0.7.0 recorded no packs, so its content is not compared)."""
+    a, b = _fields(d), _fields(c)
+    if d.content is None:
+        b["content"] = None
+    return a == b
+
+
 def replay(
     events: Sequence[Event],
     decisions: Sequence[Logged],
@@ -159,7 +168,7 @@ def replay(
         a, b = _fields(d), _fields(remake(d, events, decisions, started, config, g, ratings, told))
         if d.content is None:
             b["content"] = None  # an export from before 0.7.0 recorded no packs (all were at 1): nothing to compare
-        diff = [k for k in a if a[k] != b[k]]
+        diff = [k for k in a if a[k] != b[k]]  # `remade_exactly` is the same comparison
         if diff:
             parts = [f"{k} was {a[k]!r}, remade {b[k]!r}" for k in diff if k != "candidates"]
             out.append(f"{where}: " + "; ".join([*parts, *(["the candidates differ"] if "candidates" in diff else [])]))

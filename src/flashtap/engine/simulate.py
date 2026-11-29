@@ -17,7 +17,7 @@ under each policy. Everything is drawn from one seed, so a report is reproducibl
 import math
 import random
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel
@@ -25,7 +25,7 @@ from pydantic import BaseModel
 from flashtap import rounds
 from flashtap.engine import learned
 from flashtap.engine.evaluate import Fitted, Score, fit, scores
-from flashtap.engine.features import Learned
+from flashtap.engine.features import Learned, prior
 from flashtap.engine.model import SHAPE, SHAPES, Graph, Knowledge, graph, guess
 from flashtap.engine.policy import EASY, POLICY, Action, Candidate, Config, Past, Policy, decide
 from flashtap.learners.evidence import Event, SkillUse
@@ -78,6 +78,7 @@ class Trace:
         default_factory=list[tuple[int, list[Candidate], dict[Mode, dict[str, float]], Mode, str]]
     )
     known: list[int] = field(default_factory=list[int])
+    learning: dict[str, float] = field(default_factory=lambda: prior(asdict(POLICY.weights)))  # the weights played
 
     def rows(self, horizon: int, totals: Sequence[float] | None = None) -> list[learned.Row]:
         """Rows whose reward is the skills truly learnt over `horizon` answers, the truth the proxy stands for; or,
@@ -86,7 +87,7 @@ class Trace:
         out: list[learned.Row] = []
         for i, cands, seen, mode, group in self.decisions:
             if i + horizon < len(known):
-                r = learned.row(group, cands, seen, mode, known[i + horizon] - known[i])
+                r = learned.row(group, cands, seen, mode, known[i + horizon] - known[i], self.learning)
                 if r is not None:
                     out.append(r)
         return out
@@ -104,6 +105,8 @@ def play(
     `fit`'s learned weights if given; `trace`, if given, collects what a fit needs."""
     rng = sim.rng
     config = CONFIG.model_copy(update={"fit": fit})
+    if trace is not None and fit is not None:
+        trace.learning = dict(fit.weights)
     k = Knowledge(g, (policy or POLICY).params)  # an older version scored with its own staircase (Codex on #75)
     log: list[Event] = []
     day = START
