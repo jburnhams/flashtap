@@ -277,7 +277,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@12"
+    assert s["policy"] == "utility@15"
     assert s["config"] == {
         "choices": 3,
         "tries": 1,
@@ -286,6 +286,7 @@ def test_engine_sessions_next_and_replay(client):
         "break_every": 10,
         "choice_every": 5,
         "rate_every": 4,
+        "fit": None,
     }
     n = client.post(f"/api/v1/sessions/{s['id']}/next", json={"seq": 0}).json()
     assert n["action"] == "round"

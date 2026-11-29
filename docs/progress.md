@@ -1,12 +1,21 @@
 # Progress log
 
-## 2026-11-29: Days and months (0.29.0)
+## 2026-11-29: Days and months (0.32.0)
 
 - Asked: are there questions on days of the week, months, yesterday and tomorrow, and time and clocks? None existed. The owner chose days and months first, then clocks once strata-react has a clock face.
 - The order of the time skills, and keeping them until the first words and Missing number, are judgements, like the first steps' order: no source puts the week before anything. The scheduler rule (`TIME_WAITS`) keeps them off a new learner's first rounds without an edge that would move the estimates of number skills.
 - A round never reads the clock: "today" is named by the round, so a seed gives the same round on any day and a learner is never told what day it really is.
 - The Tomorrow kind always offers the day on the other side of today, so swapping yesterday and tomorrow is a named, probed misconception from the first step. In Day after and Month after the other side is not read as it, since before for after is the skill itself.
 - The week has seven days, so a day round cannot lay out the grown-up's eight choices; `Template.most` caps it, rather than padding with a month or a word that is not a day.
+
+## 2026-11-29: Slow answers ease the step; runs mix in easier rounds (0.30.0)
+
+- Asked for: answer time as the main clue that a step is too hard, read against the learner's own earlier times on similar rounds (quick before means a slow one is more likely attention than difficulty), and a mix of difficulties in every run.
+- "Similar" is the same kind of round, at the same step when there are three of their times there, else the easier steps: the comparison then holds the kind's own prompt, the device and the learner's hands fixed, the §10 confounds. Times move only the stair (how hard the next round is), never a skill's estimate.
+- A slow answer where they have been quick at that step or harder is held once, not eased: one slow answer then reads as a wandering mind. A second in a row eases, as two is more likely the round itself. Thresholds (1.75× hold, 2.5× ease) are first guesses, logged with every decision.
+- The stairs climb on every right answer, so the stair always stands just above where they last got right: a run at the stairs is all stretches. One round in three (and the first) is laid a step below, where they last succeeded; it moves no stair unless missed, so it costs the climb nothing. Simulated learners learnt as much (13.71 skills against 13.76, each policy scored with its own staircase).
+- The owner asked that "why this round" name the balance; a breather's sentence replaces "Not the top pick", since the step is the reason whatever drew its kind.
+- The owner also asked for a model that picks each question from many features and predicts what is best for overall progress; asked whether that is its own piece of work. The candidate log (every kind's features and its chance of being picked) is what such a model would be trained on.
 
 ## 2026-11-28: Longer runs when going well (0.27.0)
 

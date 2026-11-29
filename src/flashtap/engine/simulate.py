@@ -17,15 +17,17 @@ under each policy. Everything is drawn from one seed, so a report is reproducibl
 import math
 import random
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel
 
 from flashtap import rounds
+from flashtap.engine import learned
 from flashtap.engine.evaluate import Fitted, Score, fit, scores
+from flashtap.engine.features import Learned, prior
 from flashtap.engine.model import SHAPE, SHAPES, Graph, Knowledge, graph, guess
-from flashtap.engine.policy import POLICY, Action, Config, Past, Policy, decide
+from flashtap.engine.policy import EASY, POLICY, Action, Candidate, Config, Past, Policy, decide
 from flashtap.learners.evidence import Event, SkillUse
 from flashtap.mechanics import SEED_LIMIT, Mode
 
@@ -67,10 +69,45 @@ def _uniform(key: str) -> tuple[Mode, int]:
     return rng.choice(PRACTICE).mode, rng.randrange(SEED_LIMIT)
 
 
-def play(sim: Sim, g: Graph, sessions: int, policy: Policy | None) -> list[Event]:
-    """One learner's whole log under `policy` (None: a kind of round uniformly at random, as Mixed plays)."""
+@dataclass
+class Trace:
+    """What a fit needs from a simulated learner's decisions: each round's candidates and their features, the
+    attempt it became, and how many skills the learner truly knew before each attempt and after the last."""
+
+    decisions: list[tuple[int, list[Candidate], dict[Mode, dict[str, float]], Mode, str]] = field(
+        default_factory=list[tuple[int, list[Candidate], dict[Mode, dict[str, float]], Mode, str]]
+    )
+    known: list[int] = field(default_factory=list[int])
+    learning: dict[str, float] = field(default_factory=lambda: prior(asdict(POLICY.weights)))  # the weights played
+
+    def rows(self, horizon: int, totals: Sequence[float] | None = None) -> list[learned.Row]:
+        """Rows whose reward is the skills truly learnt over `horizon` answers, the truth the proxy stands for; or,
+        given `totals` (`learned.progress` of the log), the proxy itself, as a real fit measures it."""
+        known = list(totals) if totals is not None else [float(k) for k in self.known]
+        out: list[learned.Row] = []
+        for i, cands, seen, mode, group in self.decisions:
+            if i + horizon < len(known):
+                r = learned.row(group, cands, seen, mode, known[i + horizon] - known[i], self.learning)
+                if r is not None:
+                    out.append(r)
+        return out
+
+
+def play(
+    sim: Sim,
+    g: Graph,
+    sessions: int,
+    policy: Policy | None,
+    fit: Learned | None = None,
+    trace: Trace | None = None,
+) -> list[Event]:
+    """One learner's whole log under `policy` (None: a kind of round uniformly at random, as Mixed plays), with
+    `fit`'s learned weights if given; `trace`, if given, collects what a fit needs."""
     rng = sim.rng
-    k = Knowledge(g)
+    config = CONFIG.model_copy(update={"fit": fit})
+    if trace is not None and fit is not None:
+        trace.learning = dict(fit.weights)
+    k = Knowledge(g, (policy or POLICY).params)  # an older version scored with its own staircase (Codex on #75)
     log: list[Event] = []
     day = START
     for n in range(sessions):
@@ -79,13 +116,19 @@ def play(sim: Sim, g: Graph, sessions: int, policy: Policy | None) -> list[Event
         past = Past(started=now)
         decisions: list[tuple[Action, Mode | None]] = []
         answers: list[tuple[Mode, bool]] = []
+        eased: list[bool] = []  # per round played, whether it was not a stretch (utility@13's mix)
         seq = -1
         while True:  # the policy ends every session: at most max_rounds rounds, never two breaks running
             seq += 1
-            past = Past(started=past.started, decisions=list(decisions), answers=list(answers))
+            past = Past(started=past.started, decisions=list(decisions), answers=list(answers), eased=list(eased))
+            easy = False
             if policy is not None:
-                c = decide(k, past, CONFIG, f"{sid}:{seq}", now, policy)
+                seen: dict[Mode, dict[str, float]] | None = {} if trace is not None else None
+                c = decide(k, past, config, f"{sid}:{seq}", now, policy, seen=seen)
                 action, mode, seed, level = c.action, c.mode, c.seed, c.level
+                easy = bool(set(c.rationale) & EASY) or c.level == 0  # as Logged.eased
+                if trace is not None and seen is not None and action is Action.ROUND and mode is not None:
+                    trace.decisions.append((len(log), c.candidates, seen, mode, sid))
             else:
                 action, (mode, seed), level = Action.ROUND, _uniform(f"{sid}:{seq}"), None
                 if len(past.rounds()) >= CONFIG.max_rounds:
@@ -96,11 +139,14 @@ def play(sim: Sim, g: Graph, sessions: int, policy: Policy | None) -> list[Event
             if action is Action.BREAK or mode is None or seed is None:
                 now += timedelta(minutes=1)
                 continue
+            eased.append(easy)
             shape = SHAPE[mode]
             choices = CONFIG.choices if level is None else rounds.TEMPLATES[mode].levels[level].choices
             options = shape.options(choices)
             knowing = (1 - sim.slip) * (1 - STEP_COST * (level or 0))
             right = rng.random() < (knowing if set(shape.skills) <= sim.known else guess(options))
+            if trace is not None:
+                trace.known.append(len(sim.known))
             e = Event(
                 event_id=f"{rng.getrandbits(128):032x}",
                 session_id=sid,
@@ -134,6 +180,8 @@ def play(sim: Sim, g: Graph, sessions: int, policy: Policy | None) -> list[Event
             if rng.random() < 1 - math.exp(-0.01 * gap):
                 sim.known.discard(s)
         day += timedelta(days=gap)
+    if trace is not None:
+        trace.known.append(len(sim.known))
     return log
 
 
@@ -211,4 +259,99 @@ def describe(r: SimReport) -> Sequence[str]:
         if r.beats_rule
         else "the engine's model does NOT beat the rule baseline"
     )
+    return lines
+
+
+def playoff(
+    fit: Learned, learners: int = 100, sessions: int = 6, seed: int = 7, g: Graph | None = None
+) -> learned.PlayOff:
+    """The same fresh simulated learners played under the hand-set weights and under `fit`'s."""
+    g = g or graph()
+    known: list[float] = []
+    before = 0.0
+    for weights in (None, fit):
+        rng = random.Random(seed)
+        sims = [learner(100_000 + i, g, rng) for i in range(learners)]
+        before = sum(len(s.known) for s in sims) / learners
+        for s in sims:
+            play(s, g, sessions, POLICY, weights)
+        known.append(sum(len(s.known) for s in sims) / learners)
+    return learned.PlayOff(
+        learners=learners,
+        sessions=sessions,
+        before=round(before, 3),
+        hand=round(known[0], 3),
+        learned=round(known[1], 3),
+    )
+
+
+def guard(f: learned.Fitted, learners: int = 100, sessions: int = 6, seed: int = 7) -> learned.Fitted:
+    """A fit that passed its offline check, played off on simulated learners before it is served: the check scores
+    the next few answers only, and a fit that does better there can still teach less over a whole run of sessions
+    (on simulated learners a fit to one answer's progress passed its check and learnt less, docs/learned-policy.md).
+    It is served only if they learn as much or more with it. Simulated learners are a model, so this catches a fit
+    that is wrong in a way the model shares, not every way a fit can be wrong."""
+    learnt = f.learned()
+    if learnt is None:
+        return f
+    p = playoff(learnt, learners, sessions, seed)
+    if p.learned < p.hand:
+        why = (
+            f"it passed its check, but simulated learners learnt less with it ({p.learned:g} skills against {p.hand:g})"
+        )
+        return f.model_copy(update={"playoff": p, "passed": False, "reason": why})
+    return f.model_copy(update={"playoff": p, "reason": f"{f.reason}; simulated learners learnt as much or more"})
+
+
+class LearnedReport(BaseModel):
+    """The learned weights tried on simulated learners: fitted from one group's decisions under the hand-set weights
+    (with the engine's estimate of progress as the reward, as a real fit has, or with the skills they truly learnt),
+    checked offline as the server would check a real fit, then played against the hand-set weights on a fresh group,
+    which is what the server's play-off does too (`guard`)."""
+
+    seed: int
+    proxy: bool
+    learners: int
+    sessions: int
+    fitted: learned.Fitted  # as a real fit would be judged on its offline check (without the play-off)
+    gains: list[Gain]  # on the fresh learners: the hand-set weights, then the learned ones
+
+
+def learned_report(
+    learners: int = 200,
+    sessions: int = 6,
+    seed: int = 1,
+    horizon: int = learned.HORIZON,
+    strength: float = learned.STRENGTH,
+    g: Graph | None = None,
+    proxy: bool = True,
+) -> LearnedReport:
+    """`proxy`: fit to the engine's estimate of progress, as a real fit is, instead of the skills truly learnt."""
+    g = g or graph()
+    rng = random.Random(seed)
+    trace_rows: list[learned.Row] = []
+    for i in range(learners):
+        t = Trace()
+        log = play(learner(i, g, rng), g, sessions, POLICY, trace=t)
+        trace_rows += t.rows(horizon, learned.progress(log, g)[1] if proxy else None)
+    f = learned.make(trace_rows, START, horizon, strength)
+    # Played with the fit on every row whatever the check said: the simulation is where to see what it would do.
+    model = learned.fit(trace_rows, f.prior, strength)
+    fit = Learned(id=f.id, weights=model.weights()) if model is not None else Learned(id=f.id, weights=f.prior)
+    p = playoff(fit, learners, sessions, seed + 1, g)
+    gains = [
+        Gain(policy=f"{POLICY.id} hand-set", known_before=p.before, known_after=p.hand),
+        Gain(policy=f"{POLICY.id} learned", known_before=p.before, known_after=p.learned),
+    ]
+    return LearnedReport(seed=seed, proxy=proxy, learners=learners, sessions=sessions, fitted=f, gains=gains)
+
+
+def describe_learned(r: LearnedReport) -> Sequence[str]:
+    reward = "the engine's estimate of progress" if r.proxy else "skills truly learnt"
+    lines = [f"{r.learners} simulated learners, {r.sessions} sessions each, seed {r.seed}; reward: {reward}"]
+    lines += [f"  {x}" for x in learned.describe(r.fitted)]
+    lines += [
+        f"  {r.learners} fresh learners under {x.policy}: {x.known_before:.2f} skills known before, {x.known_after:.2f} after"
+        for x in r.gains
+    ]
     return lines

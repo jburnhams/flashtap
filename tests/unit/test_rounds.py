@@ -772,7 +772,7 @@ def test_colour_twins_puts_each_shape_on_the_square_of_its_colour():
             assert things[piece].colour == things[place.id].colour
 
 
-# Days and months (0.29.0, kinds/dates.py)
+# Days and months (0.32.0, kinds/dates.py)
 
 DATES = frozenset(
     {

@@ -28,11 +28,9 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from flashtap import rounds
-from flashtap.engine.model import QUICK_STAIR, SLOW_STAIR, Graph, Params, fold
+from flashtap.engine.model import Graph, fold
 from flashtap.engine.pace import usual
 from flashtap.engine.policy import (
-    CALM_FROM,
-    QUICK_FROM,
     REPLAYS,
     Action,
     Choice,
@@ -70,13 +68,11 @@ def past_of(
     """Session `session` as it stood when its decision `seq` was made, with the learner's usual pace before it."""
     seen = as_of(events, at)
     here = [e for e in ordered(seen) if e.session_id == session and e.struck is None]
+    mine = [d for d in sorted(decisions, key=lambda d: d.seq) if d.session_id == session and d.seq < seq]
     return Past(
         started=started,
-        decisions=[
-            (d.action, d.played())
-            for d in sorted(decisions, key=lambda d: d.seq)
-            if d.session_id == session and d.seq < seq
-        ],
+        decisions=[(d.action, d.played()) for d in mine],
+        eased=[d.eased() for d in mine if d.action in (Action.ROUND, Action.CHOICE) and d.played() is not None],
         answers=[(Mode(e.mode), e.first_correct) for e in here],
         seconds=[e.seconds for e in here],
         usual=usual(seen, session),
@@ -108,26 +104,31 @@ def remake(
     g: Graph,
     ratings: Sequence[Rated] = (),
     told: Sequence[Told] = (),
+    seen: dict[Mode, dict[str, float]] | None = None,
 ) -> Choice:
+    """Decision `d` made again from what its time could see; `seen`, when given, gets every candidate's features
+    (`features.py`), which is how a fit (`learned.py`) reads decisions made before features were worked out."""
     policy = kept(d.policy)
     # made before some first steps' skills joined the graph: remade without them
     if later := later_skills(policy.version):
         g = g.without(later)
-    params = (
-        Params()
-        if policy.version >= CALM_FROM
-        else Params(**QUICK_STAIR)
-        if policy.version >= QUICK_FROM
-        else Params(**SLOW_STAIR)
-    )
-    k = fold(as_of(events, d.at), g, params, told_as_of(told, d.at))
+    k = fold(as_of(events, d.at), g, policy.params, told_as_of(told, d.at))
     past = past_of(started, decisions, events, d.session_id, d.at, d.seq)
     likes = likes_as_of(ratings, decisions, d.at)
-    return decide(k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes)
+    return decide(k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes, seen=seen)
 
 
 def _fields(c: Choice) -> dict[str, object]:
     return Choice.model_validate(c.model_dump(include=set(Choice.model_fields))).model_dump(mode="json")
+
+
+def remade_exactly(d: Logged, c: Choice) -> bool:
+    """Whether `c`, decision `d` remade, is `d` in every field and candidate, as `replay` compares them (an export
+    from before 0.7.0 recorded no packs, so its content is not compared)."""
+    a, b = _fields(d), _fields(c)
+    if d.content is None:
+        b["content"] = None
+    return a == b
 
 
 def replay(
@@ -167,7 +168,7 @@ def replay(
         a, b = _fields(d), _fields(remake(d, events, decisions, started, config, g, ratings, told))
         if d.content is None:
             b["content"] = None  # an export from before 0.7.0 recorded no packs (all were at 1): nothing to compare
-        diff = [k for k in a if a[k] != b[k]]
+        diff = [k for k in a if a[k] != b[k]]  # `remade_exactly` is the same comparison
         if diff:
             parts = [f"{k} was {a[k]!r}, remade {b[k]!r}" for k in diff if k != "candidates"]
             out.append(f"{where}: " + "; ".join([*parts, *(["the candidates differ"] if "candidates" in diff else [])]))

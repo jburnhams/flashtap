@@ -585,6 +585,11 @@ export interface components {
         /** Candidate */
         Candidate: {
             action: components["schemas"]["Why"];
+            /**
+             * Breather
+             * @default false
+             */
+            breather: boolean;
             /** Contrast */
             contrast: boolean;
             /** Diagnostic */
@@ -624,6 +629,11 @@ export interface components {
             /** Skill */
             skill: string;
             /**
+             * Slowed
+             * @default false
+             */
+            slowed: boolean;
+            /**
              * Stepped
              * @default 0
              */
@@ -648,6 +658,7 @@ export interface components {
             choice_every: number;
             /** Choices */
             choices: number;
+            fit?: components["schemas"]["Learned"] | null;
             /**
              * Max Minutes
              * @default 15
@@ -976,6 +987,19 @@ export interface components {
             rounds: number;
             /** Title */
             title: string;
+        };
+        /**
+         * Learned
+         * @description A fit as a session runs with it: its id (where its report is, `learned.Fitted`) and a weight per feature, in
+         *     the hand-set utility's units. Snapshotted in the session's settings, so a replay decides with the same weights.
+         */
+        Learned: {
+            /** Id */
+            id: string;
+            /** Weights */
+            weights?: {
+                [key: string]: number;
+            };
         };
         /** LearnerRow */
         LearnerRow: {
@@ -1465,7 +1489,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@12
+             * @default utility@15
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -1882,7 +1906,7 @@ export interface components {
          * @description Rationale codes (§15 "validated item + rationale codes"): what a decision is for.
          * @enum {string}
          */
-        Why: "placement_probe" | "introduce" | "practise" | "spaced_review" | "consolidate" | "diagnostic_contrast" | "easier_after_misses" | "exploration" | "break_due" | "frustration_break" | "session_cap_rounds" | "session_cap_minutes" | "offered_choice" | "liked" | "step_up" | "step_down" | "misconception_probe" | "transfer_probe" | "longer_run";
+        Why: "placement_probe" | "introduce" | "practise" | "spaced_review" | "consolidate" | "diagnostic_contrast" | "easier_after_misses" | "exploration" | "break_due" | "frustration_break" | "session_cap_rounds" | "session_cap_minutes" | "offered_choice" | "liked" | "step_up" | "step_down" | "misconception_probe" | "transfer_probe" | "longer_run" | "eased_after_slow" | "breather" | "warm_up";
     };
     responses: never;
     parameters: never;

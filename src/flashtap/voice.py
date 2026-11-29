@@ -133,7 +133,7 @@ SWEEP_SEEDS = (
 # Seeds per step of difficulty. A step is one number of choices, not seven, and the higher steps pair every countable
 # picture with every number to 10, so they need more seeds each to say everything (at 1,200, "Put 10 peppers" was missed).
 STEP_SEEDS = 6000
-# Seeds for a kind over the week or the year (0.29.0): 7 days or 12 months say every line within 50 seeds, and the
+# Seeds for a kind over the week or the year (0.32.0): 7 days or 12 months say every line within 50 seeds, and the
 # full counts made the sweep, one cold call per test process, run past CI's 300 s timeout on Windows with coverage.
 DATE_SEEDS = 300
 
@@ -149,9 +149,9 @@ def _round_lines(r: rounds.Round) -> Iterable[str]:
         )
     if r.done_feedback:
         yield from segments(r.done_feedback)
-    if r.run:  # read a part at a time after the question, the gap as "missing" (0.29.0)
+    if r.run:  # read a part at a time after the question, the gap as "missing" (0.32.0)
         yield from (RUN_GAP_SAID if p == "?" else p for p in r.run)
-    if r.read_aloud or r.say_on_hover:  # each tile's word, said as Play reads the tiles in turn and on hover (0.29.0)
+    if r.read_aloud or r.say_on_hover:  # each tile's word, said as Play reads the tiles in turn and on hover (0.32.0)
         yield from (t.word for t in (*r.options, *r.pieces, *r.places))
     if r.mechanic is Mechanic.GIVE_N:
         basket = r.places[0]

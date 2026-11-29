@@ -1,4 +1,4 @@
-"""The days of the week and the months of the year (packs/time.toml, 0.29.0): their order, the one before and after,
+"""The days of the week and the months of the year (packs/time.toml, 0.32.0): their order, the one before and after,
 and yesterday, today and tomorrow.
 
 The names are fixed lists here rather than words in a pack, as the numerals are: they are not content to choose
@@ -284,7 +284,7 @@ def today(rng: random.Random, choices: int) -> Body:
     )
 
 
-# Cues (0.29.0): what a tile shows besides its name, for a learner who cannot read the names yet. The steps of the
+# Cues (0.32.0): what a tile shows besides its name, for a learner who cannot read the names yet. The steps of the
 # practice kinds take them away one at a time (rounds.Level `cue`); the transfer kinds have none, since a skill that
 # carries over is read from the names alone. Every tile of a round gets the same cue, so none points at the answer.
 CUE_NONE, CUE_NUMBER, CUE_PICTURE = 0, 1, 2  # the name alone; its number under it; a month's picture with both under

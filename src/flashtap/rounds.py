@@ -88,7 +88,7 @@ P, S, C = QRole.PRIMARY, QRole.SECONDARY, QRole.CONFOUND
 @dataclass(frozen=True)
 class Level:
     """One step of a template's difficulty: `choices` options or pieces and, for a number kind, numbers up to `top`;
-    for a days or months kind (0.29.0) `top` is the latest place in the week or year a run may start (0: Monday or
+    for a days or months kind (0.32.0) `top` is the latest place in the week or year a run may start (0: Monday or
     January; for Tomorrow, 0 asks only for tomorrow). `says` is the step in a grown-up's words, for the engine's
     reasons ("numbers to 10, 4 to pick from")."""
 
@@ -99,7 +99,7 @@ class Level:
     # keeps the body's own (a kind that hides nothing).
     exposure_ms: int | None = None
     peeks: int = 0
-    # What each tile shows besides its picture (0.29.0), for the kinds with a `Template.cue`: a day's number or a
+    # What each tile shows besides its picture (0.32.0), for the kinds with a `Template.cue`: a day's number or a
     # month's picture (kinds/dates.py `CUE_*`), a first-sound picture's word, shown and said (kinds `WORDS_*`). None:
     # every cue there is.
     cue: int | None = None
@@ -171,9 +171,9 @@ class Template:
     # leaves it out; its answers are the skill's transfer evidence (learners/transfer.py).
     held_out: bool = False
     # The most options a choose kind can lay out, when its pool is smaller than `MAX_CHOICES`: the week has seven days,
-    # so a grown-up's eight choices give a day round seven (0.29.0).
+    # so a grown-up's eight choices give a day round seven (0.32.0).
     most: int = MAX_CHOICES
-    # Adds the cues a step asks for to a round's tiles (0.29.0: `dates.cue`, called with the step's `cue`, None for a
+    # Adds the cues a step asks for to a round's tiles (0.32.0: `dates.cue`, called with the step's `cue`, None for a
     # round played by hand). None: the tiles are as the kind made them.
     cue: Callable[[Body, int | None], Body] | None = None
     # The tiles are words to read (the day and month kinds): Play reads them aloud and says one on hover
@@ -274,7 +274,7 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.SOUNDS, 2, Mechanic.AUDIO_RESPOND, "Sounds", "Hear a sound on its own and tap the letters that make it",
             (("literacy.gpc.grapheme_from_sound", P),), _plain(choose.sounds), _picks(2, 3, 4, 6),
         ),
-        # Days and months (0.29.0, packs/time.toml, kinds/dates.py). A step's `top` is where a run may start: 0 on
+        # Days and months (0.32.0, packs/time.toml, kinds/dates.py). A step's `top` is where a run may start: 0 on
         # Monday (January), the way the names are first learnt by heart; 6 (11) anywhere, round past the end. Its `cue`
         # is what a tile shows besides the name (the owner, 2026-11-29): a month's picture and number, then the number,
         # then the name alone; one lever at a time, the cues going before the run may start anywhere.
@@ -410,7 +410,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.numerals.same", P),), starter.number_twins,
             (Level(2, "2 pairs, numbers to 3", 3), Level(3, "3 pairs, numbers to 5", 5)), held_out=True,
         ),
-        # Days and months' transfer kinds (0.29.0): one end of a set picked, a neighbour asked straight out, and today
+        # Days and months' transfer kinds (0.32.0): one end of a set picked, a neighbour asked straight out, and today
         # found from yesterday or tomorrow.
         Template(
             Mode.FIRST_DAY, 1, Mechanic.SELECT_ONE, "First day", "Tap the day that comes first or last in the week",

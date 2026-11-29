@@ -5,7 +5,7 @@ Every wrong option already names the generator that chose it (`flashtap.distract
 round, are exactly the tap a named misconception in the packs predicts: a 9 for six is `maths.misconception.reversal_6_9`
 ("taps 9 for six or 6 for nine"), a d for b is `literacy.misconception.mirror_letters`, a count one or two out is
 `maths.misconception.one_to_one_slip`, Monday for tomorrow when today is Tuesday is
-`maths.time.misconception.yesterday_tomorrow` (0.29.0). `traps` lists, for one round, the options that would show each one, so that an
+`maths.time.misconception.yesterday_tomorrow` (0.32.0). `traps` lists, for one round, the options that would show each one, so that an
 attempt can store, at the moment it is judged, what its round offered and what the tap showed (Attempt.traps): one
 wrong answer is a slip, a pattern of them where chance would give few is a hypothesis worth checking
 (`learners/misconceptions.py`).
@@ -31,7 +31,7 @@ REVERSAL_6_9 = "maths.misconception.reversal_6_9"
 TEEN_REVERSAL = "maths.misconception.teen_reversal"
 MIRROR_LETTERS = "literacy.misconception.mirror_letters"
 ONE_TO_ONE = "maths.misconception.one_to_one_slip"
-YESTERDAY_TOMORROW = "maths.time.misconception.yesterday_tomorrow"  # 0.29.0, packs/time.toml
+YESTERDAY_TOMORROW = "maths.time.misconception.yesterday_tomorrow"  # 0.32.0, packs/time.toml
 NAMED = (
     REVERSAL_6_9,
     TEEN_REVERSAL,

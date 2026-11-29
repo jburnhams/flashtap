@@ -79,7 +79,7 @@ From `utility@8` (0.15.0) the owner's list sets the start: the very first rounds
 
 ## Days and months
 
-`time.toml` (0.29.0) holds five skills in strand `maths.time`: the days of the week in order, the day before and after, yesterday and tomorrow, the months in order and the month before and after. Each is a strong prerequisite of the next (days in order, then a day's neighbour, then yesterday and tomorrow; days in order, then months in order, then a month's neighbour), all `src.flashtap_judgement`. Rounds are in `src/flashtap/kinds/dates.py`:
+`time.toml` (0.32.0) holds five skills in strand `maths.time`: the days of the week in order, the day before and after, yesterday and tomorrow, the months in order and the month before and after. Each is a strong prerequisite of the next (days in order, then a day's neighbour, then yesterday and tomorrow; days in order, then months in order, then a month's neighbour), all `src.flashtap_judgement`. Rounds are in `src/flashtap/kinds/dates.py`:
 
 | Kind | Asks | Steps |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ The names are fixed lists in the code, as numerals are, and a tile shows the wor
 
 The first-sound picture kinds (Sort by sound, Same first sound) have word cues by step too (`kinds.words`, the owner, 2026-11-29): at the first steps each picture's word is under it and the pictures are read out; then the word goes and the reading out stays; at the hardest step a picture says its name only when a mouse comes over it (`say_on_hover`). The printed word goes first because its first letter can stand in for hearing the sound (cap and corn share a letter; kite and cap share a sound but not a letter); the speech stays longest because hearing the word is the skill. Sort by sound is version 3 and Same first sound version 2 for the new steps; earlier rounds of either are not rebuilt. The week starts on Monday, as in UK schools and ISO 8601, so "first in the week" has one answer. No round reads the real date: "today" is a day the round names, so a round rebuilds the same on any day. Tomorrow always offers the day on the other side of today, even at two tiles; tapping it (in Tomorrow, or in the transfer kind Today) is `maths.time.misconception.yesterday_tomorrow` (`flashtap.mistakes`).
 
-From policy `utility@12` every time kind also waits on the first words and on Missing number (`policy.TIME_WAITS`): a day is a word heard and seen, and the day after is the number after on the week. Like the first words before letters this is the scheduler's order, not an edge. An all-right learner opens them after Missing number, the week before the year (`tests/unit/test_engine.py`).
+From policy `utility@15` every time kind also waits on the first words and on Missing number (`policy.TIME_WAITS`): a day is a word heard and seen, and the day after is the number after on the week. Like the first words before letters this is the scheduler's order, not an edge. An all-right learner opens them after Missing number, the week before the year (`tests/unit/test_engine.py`).
 
 `curriculum-uk-ks1.toml` maps the key stage 1 statements on time. The programme sets them out by year, and the objective ids keep it (`uk_ks1.y1...`) so a statement can be found in the source; nothing reads it, and the stage is `ks1`. Telling the time on a clock is set aside until the clock rounds arrive, with a clock face from strata-react.
 

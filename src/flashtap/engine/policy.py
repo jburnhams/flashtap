@@ -42,6 +42,9 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    `down`), so a learner who can do it is at a kind's hardest step within a few rounds. From `utility@10` the step up
    needs two or three right in a row while a quarter or half of the learner's last eight first answers, over every
    kind, were missed (`model.Knowledge.up`), so struggling in one area slows the climb in all of them.
+   From `utility@13` a right first answer that was slow against the learner's own times on the kind holds its stair,
+   and a very slow one eases it a step, unless similar ones went quickly before (`model.Knowledge.pace`); a round one
+   step easier after such an answer says `eased_after_slow`.
    The grown-up's number of choices (`Config.choices`) is for the rounds they pick by hand and for decisions of
    `utility@3` and before, which replay with it.
 
@@ -81,6 +84,29 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    before each round past the set length. Each such round says `longer_run`, as does the break or end that stops it.
    The frustration break and the minutes cap stay as they are. `utility@10` and before stop at the set lengths.
 
+13. **A mix of steps in every run** (from `utility@13`): the owner asked that a run never feel hard all the way
+   through. A stair stands one step above the learner's last right answer at it, so every round at it is a stretch.
+   The session's first round (`warm_up`), and any round after `MIX` stretches in a row (`breather`), is a breather: every candidate is laid
+   out a step below its stair (the step they last got right), and the bonus for what is not known yet (`Weights.ahead`)
+   is left out, so a kind they know is likelier to come up. A round is not a stretch when it was a breather, eased
+   (after misses, or a slow answer, or a step down), on a known skill (`consolidate`, `spaced_review`) or at its
+   kind's easiest step; so at most
+   `MIX` hard rounds come in a row. A breather speaks for no stair unless it is missed (`model.Stair.climb`), so it
+   does not slow the climb. Its "why this round" says so ("The last two rounds were hard ones, so this one is a step
+   easier, to balance them out"), in place of "not the top pick", as the owner asked: the step is the reason, whatever
+   drew its kind. `utility@12` and before play every round at its stair.
+
+14. **Learned weights** (from `utility@14`, `features.py`, `learned.py`, docs/learned-policy.md): the owner asked for a
+   model choosing each round from many features by what best helps learning overall. Each candidate's features (the
+   learning terms above and 21 more) are weighed by a fit to the learner's progress after the rounds chosen before,
+   which starts from these hand-set weights and is served (`Config.fit`, snapshotted when the session starts) only
+   once an offline check on the latest decisions and a play-off on simulated learners both say it does better. It
+   replaces only the learning terms; enjoyment, frustration, repetition, every limit, guard and set-aside, and the
+   exploration stay as they are. A session with no fit decides exactly as `utility@13`, which still replays.
+
+15. **Days and months** (from `utility@15`, packs/time.toml): the days and months kinds, which wait on the first words
+   and Missing number (`TIME_WAITS`), the week before the year. `utility@14` and before weigh none of them.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -100,7 +126,9 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from flashtap import content, mistakes, rounds
-from flashtap.engine.model import SHAPES, Graph, Knowledge, RoundShape
+from flashtap.engine.features import Learned
+from flashtap.engine.features import score as learned_score
+from flashtap.engine.model import CALM_STAIR, QUICK_STAIR, SHAPES, SLOW_STAIR, Graph, Knowledge, Params, RoundShape
 from flashtap.engine.pace import Usual, length, stretch
 from flashtap.learners.misconceptions import MisconceptionStatus as Status
 from flashtap.mechanics import SEED_LIMIT, Mode
@@ -108,6 +136,7 @@ from flashtap.mechanics import SEED_LIMIT, Mode
 MASTERED = 0.85  # BKT's estimate at which practice turns to review; the Learner screen's "independent" threshold
 DUE = 0.5  # recall below which a mastered skill is brought back
 PLACING = 12  # counted answers, over every skill, before placement probes give way to teaching
+MIX = 2  # stretches in a row before a breather (utility@13): one round in three, at least, is not hard
 FRUSTRATED = 3  # first answers missed in a row that end in an offered break
 GUARDED = 2  # misses in a row after which only rounds likely to go right are offered
 CHECK_AFTER = 3  # right answers in its practice kinds before a known skill is checked in its transfer kind
@@ -143,6 +172,9 @@ class Why(StrEnum):
     PROBE = "misconception_probe"  # it offers the tap a misconception they may have predicts (utility@5 on)
     TRANSFER = "transfer_probe"  # a known skill asked in its second, held-out form (utility@6 on)
     LONGER = "longer_run"  # past the run's set length, as it is going better than usual (utility@11 on)
+    SLOWER = "eased_after_slow"  # a step easier, as their last one of this kind took them much longer (utility@13 on)
+    BREATHER = "breather"  # a step below its stair after hard ones, to balance them out (utility@13 on)
+    WARM_UP = "warm_up"  # a step below its stair as the session's first round (utility@13 on)
 
 
 class SetAside(StrEnum):
@@ -151,6 +183,10 @@ class SetAside(StrEnum):
     REPEAT = "just_played"
     HELD_OUT = "held_out"  # a transfer kind whose skill is not due a check (utility@6 on)
     NOT_YET = "not_yet"  # a skill it needs has not been shown yet (utility@7 on)
+
+
+# What makes a round played not a stretch, for utility@13's mix: a breather, a step eased, or a skill already known.
+EASY = frozenset({Why.BREATHER, Why.WARM_UP, Why.EASIER, Why.STEP_DOWN, Why.SLOWER, Why.CONSOLIDATE, Why.REVIEW})
 
 
 class Config(BaseModel):
@@ -164,6 +200,9 @@ class Config(BaseModel):
     # 0, not the settings' defaults, so a session snapshotted before 0.8.0 (which has neither) replays as it ran.
     choice_every: int = Field(default=0, ge=0)
     rate_every: int = Field(default=0, ge=0)
+    # The learned weights the session plays with (utility@14 on, `features.py`, `learned.py`): the fit the server was
+    # serving when the session started, if its offline check passed; None plays the hand-set weights.
+    fit: Learned | None = None
 
 
 class Candidate(BaseModel):
@@ -184,6 +223,8 @@ class Candidate(BaseModel):
     stepped: int = 0  # 1 a step harder than their last round of this kind, -1 easier, 0 the same or none before
     probe: str | None = None  # the misconception it would check (utility@5 on); None: none, or before
     misconception: float = 0.0  # the bonus for checking it: 1 suspected, 0.5 unclear
+    breather: bool = False  # laid out a step below its stair, to mix the run (utility@13 on)
+    slowed: bool = False  # its stair last stepped down after a slow right answer, not a miss (utility@13 on)
     utility: float
     probability: float  # of being picked; 0 when set aside
     set_aside: SetAside | None
@@ -243,6 +284,14 @@ class Logged(Choice):
         o = self.offered(self.picked)
         return o.mode if self.action is Action.CHOICE and o is not None else None
 
+    def eased(self) -> bool:
+        """Whether the round it put in play was not a stretch (utility@13's mix): a breather, eased, on a known skill,
+        or at its kind's easiest step, which no breather can go below."""
+        o = self.offered(self.picked)
+        why = set(self.rationale) | set(o.rationale if o is not None else [])
+        level = o.level if o is not None else self.level
+        return bool(why & EASY) or level == 0
+
 
 @dataclass(frozen=True)
 class Past:
@@ -254,6 +303,9 @@ class Past:
 
     started: datetime
     decisions: Sequence[tuple[Action, Mode | None]] = ()
+    # Per round put in play (`rounds()`), whether it was not a stretch (`Logged.eased`); utility@13's mix reads it, and
+    # a session given none (or fewer than its rounds) is not mixed.
+    eased: Sequence[bool] = ()
     answers: Sequence[tuple[Mode, bool]] = ()
     seconds: Sequence[float] = ()
     usual: Usual | None = None
@@ -284,6 +336,18 @@ class Past:
         right = [r for _, r in self.answers[len(self.answers) - n :]]
         took = list(self.seconds[len(self.seconds) - n :]) if len(self.seconds) == len(self.answers) else []
         return stretch(right, took, self.usual)
+
+    def breather(self) -> bool:
+        """Whether the next round is a breather (utility@13): the session's first, or after `MIX` stretches in a row."""
+        played = self.rounds()
+        if len(self.eased) != len(played):
+            return False
+        hard = 0
+        for e in reversed(self.eased):
+            if e:
+                break
+            hard += 1
+        return not played or hard >= MIX
 
     def misses(self) -> int:
         n = 0
@@ -336,9 +400,15 @@ class Policy:
     # pictures show and how many looks again it allows; that is the template's version 2, not the policy's.
     # 11 (0.27.0): a run going better than usual plays on past its set length, up to twice it (`pace.py`); 10 and
     # before stop every run at its set length, so they replay.
-    # 12 (0.29.0): the days and months kinds (packs/time.toml), which wait on the first words and Missing number
-    # (`TIME_WAITS`). 11 and before weigh none of them (`OFFERS`) and are remade on the graph without their skills.
-    version: int = 12
+    # 13 (0.30.0): a slow right answer holds its kind's step and a very slow one eases it, against the learner's own
+    # times (`model.Knowledge.pace`), and every run mixes in a breather a step below the stairs (`Past.breather`); 12
+    # and before read no time and play every round at its stair (`model.CALM_STAIR`). 12 was kept for the days and
+    # months change, open at the same time; it landed second, as 15, so no decision was made by 12.
+    # 14 (0.31.0): the learning terms come from the session's fit when it has one (`Config.fit`, `learned.py`); with
+    # none it decides exactly as 13 did, so 13 still replays.
+    # 15 (0.32.0): the days and months kinds (packs/time.toml), which wait on the first words and Missing number
+    # (`TIME_WAITS`). 14 and before weigh none of them (`OFFERS`) and are remade on the graph without their skills.
+    version: int = 15
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -346,6 +416,17 @@ class Policy:
     @property
     def id(self) -> str:
         return f"{self.name}@{self.version}"
+
+    @property
+    def params(self) -> Params:
+        """The learner model's staircase numbers this version folds with: timing from 13, the calm climb from 10, a
+        step on every answer from 9, three up and two down before. Replay and the simulation both fold with them, so
+        an older version is remade and scored as it was."""
+        if self.version >= MIX_FROM:
+            return Params()
+        if self.version >= CALM_FROM:
+            return Params(**CALM_STAIR)
+        return Params(**QUICK_STAIR) if self.version >= QUICK_FROM else Params(**SLOW_STAIR)
 
     @property
     def shapes(self) -> tuple[RoundShape, ...]:
@@ -372,7 +453,7 @@ _ADDED_8 = frozenset({Mode.SAME_SHAPE, Mode.SHAPE_TWINS})  # 0.15.0
 # The first steps from utility@8: what a new learner can play, as they wait on nothing (numbers to five, colours,
 # shapes and animals, the owner's list). Same letter and Letter twins left them: letters wait on the first words.
 STARTER = (_ADDED_7 | _ADDED_8) - {Mode.SAME_LETTER, Mode.LETTER_TWINS}
-TIME_KINDS = frozenset(  # days and months, and their transfer kinds (0.29.0)
+TIME_KINDS = frozenset(  # days and months, and their transfer kinds (0.32.0)
     {
         Mode.DAYS,
         Mode.MISSING_DAY,
@@ -386,8 +467,8 @@ TIME_KINDS = frozenset(  # days and months, and their transfer kinds (0.29.0)
         Mode.MONTH_AFTER,
     }
 )
-_TO_11 = _ALL - TIME_KINDS  # every kind utility@8 to utility@11 weighed
-_BEFORE_STARTER = _TO_11 - _ADDED_7 - _ADDED_8
+_TO_14 = _ALL - TIME_KINDS  # every kind utility@8 to utility@14 weighed (no 12)
+_BEFORE_STARTER = _TO_14 - _ADDED_7 - _ADDED_8
 _PRACTICE = _BEFORE_STARTER - set(rounds.HELD_OUT)
 _BEFORE_SOUNDS = _PRACTICE - {Mode.SOUNDS}
 OFFERS: dict[str, frozenset[Mode]] = {
@@ -397,12 +478,14 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@4": _PRACTICE,
     "utility@5": _PRACTICE,
     "utility@6": _BEFORE_STARTER,
-    "utility@7": _TO_11 - _ADDED_8,
-    "utility@8": _TO_11,
-    "utility@9": _TO_11,
-    "utility@10": _TO_11,
-    "utility@11": _TO_11,
-    "utility@12": _ALL,
+    "utility@7": _TO_14 - _ADDED_8,
+    "utility@8": _TO_14,
+    "utility@9": _TO_14,
+    "utility@10": _TO_14,
+    "utility@11": _TO_14,
+    "utility@13": _TO_14,
+    "utility@14": _TO_14,
+    "utility@15": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -412,14 +495,16 @@ WORDS_FROM = 8  # the first version that keeps letters until the first words are
 QUICK_FROM = 9  # the first version whose stairs move on every first answer
 CALM_FROM = 10  # the first version whose stairs climb more slowly while the learner is struggling anywhere
 LONGER_FROM = 11  # the first version that plays a run going well past its set length
-TIME_FROM = 12  # the first version with the days and months kinds
+MIX_FROM = 13  # the first version that reads answer times on the stairs and mixes breathers into a run
+LEARNED_FROM = 14  # the first version that weighs the learning terms by a fit, when the session has one
+TIME_FROM = 15  # the first version with the days and months kinds
 
 
 # Skills that joined the graph with a version: an older decision is remade on the graph without them (replay.py), as
 # it was made; no skill that came before them depends on them, so leaving them out restores it exactly.
 SKILLS_SINCE: dict[int, frozenset[str]] = {
     v: frozenset(s.primary for s in SHAPES if s.mode in added)
-    for v, added in ((7, _ADDED_7), (8, _ADDED_8), (12, TIME_KINDS))
+    for v, added in ((7, _ADDED_7), (8, _ADDED_8), (15, TIME_KINDS))
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
 # beside the later ones.
@@ -451,7 +536,7 @@ FIRST_WORDS = frozenset(
 # the letters themselves, matched small to capital, so sounds come after letters and never with them.
 LETTERS_KNOWN = frozenset({"literacy.letters.case_match"})
 _SOUND_STRANDS = ("literacy.gpc.", "literacy.phonemic.")
-# What every days and months kind waits on from utility@12 (0.29.0): the first words, since a day or month is a word
+# What every days and months kind waits on from utility@15 (0.32.0): the first words, since a day or month is a word
 # heard and seen, and the number after and before another (Missing number), the same idea as the day after. No source
 # puts these before the days of the week, so, like `FIRST_WORDS`, this is the scheduler's order and not an edge.
 TIME_WAITS = FIRST_WORDS | {"maths.verbal_count.one_more"}
@@ -482,9 +567,11 @@ def decide(
     now: datetime,
     policy: Policy = POLICY,
     likes: Mapping[str, float] | None = None,
+    seen: dict[Mode, dict[str, float]] | None = None,
 ) -> Choice:
     """The next decision for a session. `key` seeds the draw (the session id and the decision's number), so the same
-    knowledge, session, config, key, time and `likes` (each kind's preference) always give the same decision."""
+    knowledge, session, config, key, time and `likes` (each kind's preference) always give the same decision.
+    `seen`, when given, is filled with every candidate's features (`features.py`), for a fit; it changes nothing."""
     played = past.rounds()
     since = past.since_break()
     # Each run's length: its set length, or more while it is going better than usual (pace.py, utility@11 on). Worked
@@ -516,8 +603,11 @@ def decide(
 
     failed = past.answers[-1][0] if past.answers and not past.answers[-1][1] else None
     liked = likes or {}
+    breather = policy.version >= MIX_FROM and past.breather()
+    fit = config.fit if policy.version >= LEARNED_FROM else None
     cands = [
-        _candidate(k, s, past, config, now, policy, misses, failed, liked.get(s.mode.value, 0.0)) for s in policy.shapes
+        _candidate(k, s, past, config, now, policy, misses, failed, liked.get(s.mode.value, 0.0), breather, fit, seen)
+        for s in policy.shapes
     ]
     open_ = [c for c in cands if c.set_aside is None]
     if (
@@ -546,8 +636,8 @@ def decide(
     if second is not None:
         # The second is put forward as the best of the rest, not by chance, so it never says "exploration".
         offers = [
-            _offer(pick, config, seed, misses, top, key),
-            _offer(second, config, rng.randrange(SEED_LIMIT), misses, second.utility, key),
+            _offer(pick, config, seed, misses, top, key, not played),
+            _offer(second, config, rng.randrange(SEED_LIMIT), misses, second.utility, key, not played),
         ]
         return Choice(
             policy=policy.id,
@@ -558,7 +648,7 @@ def decide(
             offers=offers,
             rate=rate,
         )
-    o = _offer(pick, config, seed, misses, top, key)
+    o = _offer(pick, config, seed, misses, top, key, not played)
     return Choice(
         policy=policy.id,
         action=Action.ROUND,
@@ -577,7 +667,7 @@ def decide(
     )
 
 
-def _why(c: Candidate, misses: int, top: float, probed: bool = False) -> list[Why]:
+def _why(c: Candidate, misses: int, top: float, probed: bool = False, first: bool = False) -> list[Why]:
     why = [c.action]
     if probed:
         why.append(Why.PROBE)
@@ -585,18 +675,22 @@ def _why(c: Candidate, misses: int, top: float, probed: bool = False) -> list[Wh
         why.append(Why.CONTRAST)
     if misses >= GUARDED:
         why.append(Why.EASIER)
+    elif c.breather:
+        why.append(Why.WARM_UP if first else Why.BREATHER)
     if c.liked > 0:
         why.append(Why.LIKED)
     if c.stepped > 0:
         why.append(Why.STEP_UP)
-    elif c.stepped < 0 and misses < GUARDED:  # after misses, EASIER already says why
-        why.append(Why.STEP_DOWN)
-    if c.utility < top:
+    elif c.stepped < 0 and misses < GUARDED and not c.breather:  # after misses or for a breather, that says why
+        why.append(Why.SLOWER if c.slowed else Why.STEP_DOWN)
+    if c.utility < top and not (c.breather and misses < GUARDED):
+        # A breather's step is its reason, whatever drew its kind: the owner asked that "why this round" say it was
+        # made easier to balance the hard ones, not only that it was a pick by chance.
         why.append(Why.EXPLORE)
     return why
 
 
-def _offer(c: Candidate, config: Config, seed: int, misses: int, top: float, key: str) -> Offer:
+def _offer(c: Candidate, config: Config, seed: int, misses: int, top: float, key: str, first: bool = False) -> Offer:
     shape = next(s for s in SHAPES if s.mode is c.mode)
     found = _probe_seed(c.mode, c.level, c.probe, key) if c.probe is not None and c.level is not None else None
     return Offer(
@@ -608,7 +702,7 @@ def _offer(c: Candidate, config: Config, seed: int, misses: int, top: float, key
         level=c.level,
         probe=None if found is None else c.probe,
         skill=c.skill,
-        rationale=_why(c, misses, top, found is not None),
+        rationale=_why(c, misses, top, found is not None, first),
     )
 
 
@@ -641,6 +735,9 @@ def _candidate(
     misses: int,
     failed: Mode | None,
     liked: float = 0.0,
+    breather: bool = False,
+    fit: Learned | None = None,
+    seen: dict[Mode, dict[str, float]] | None = None,
 ) -> Candidate:
     w = policy.weights
     g = k.graph
@@ -664,7 +761,9 @@ def _candidate(
     else:
         action = Why.CONSOLIDATE
 
-    level, stepped = _step(k, shape, misses) if policy.version >= STEPS_FROM else (None, 0)
+    level, stepped, eased = _step(k, shape, misses, breather) if policy.version >= STEPS_FROM else (None, 0, False)
+    stair = k.stairs.get(shape.mode)
+    slowed = policy.version >= MIX_FROM and stair is not None and stair.slowed and stepped < 0
     laid = config.choices if level is None else rounds.TEMPLATES[shape.mode].levels[level].choices
     p_right = k.p_right(shape.skills, shape.options(laid))
     before = g.before.get(shape.primary, frozenset())
@@ -707,6 +806,8 @@ def _candidate(
     elif played[-2:] == [shape.mode, shape.mode]:
         set_aside = SetAside.REPEAT
 
+    ahead = policy.version >= QUICK_FROM and not due and me.p < MASTERED and not breather
+    # Summed in this order, as every version before 14 did, so a replay rounds to the same last digit.
     utility = (
         w.learning * learning
         + w.information * information
@@ -717,8 +818,45 @@ def _candidate(
         + w.diagnostic * diagnostic
         + w.misconception * misconception
         + w.transfer * due
-        + (w.ahead if policy.version >= QUICK_FROM and not due and me.p < MASTERED else 0.0)
+        + (w.ahead if ahead else 0.0)
     )
+    if fit is not None or seen is not None:
+        steps = len(rounds.TEMPLATES[shape.mode].levels)
+        x = {
+            "learning": learning,
+            "information": information,
+            "retention": retention,
+            "diagnostic": diagnostic,
+            "misconception": misconception,
+            "transfer": float(due),
+            "ahead": float(ahead),
+            "bias": 1.0,
+            "p_right": p_right,
+            "sweet": max(0.0, 1 - abs(p_right - 0.75) / 0.75),
+            "level_share": (level or 0) / (steps - 1) if steps > 1 else 0.0,
+            "step_up": float(stepped > 0),
+            "step_down": float(stepped < 0),
+            "breather": float(eased),
+            "slowed": float(slowed),
+            "contrast": float(contrast),
+            "new": float(action in (Why.PLACEMENT, Why.INTRODUCE)),
+            "review": float(action is Why.REVIEW),
+            "consolidate": float(action is Why.CONSOLIDATE),
+            "known": me.p,
+            "evidence": min(1.0, math.log1p(me.own) / math.log1p(20)),
+            "repetition": repetition,
+            "switch": switch,
+            "liked": liked,
+            "misses": float(min(misses, FRUSTRATED)),
+            "position": len(played) / config.max_rounds,
+            "struggling": (1 - sum(k.recent) / len(k.recent)) if k.recent else 0.0,
+            "stage": sum(k.p(s) for s in g.skills) / len(g.skills) if g.skills else 0.0,
+        }
+        if seen is not None:
+            seen[shape.mode] = {f: round(v, 6) for f, v in x.items()}
+        if fit is not None:  # the learning terms by the fit's weights; enjoyment, frustration and repetition as set
+            rest = w.enjoyment * enjoyment - w.frustration * frustration - w.repetition * repetition
+            utility = learned_score(fit.weights, x) + rest
     return Candidate(
         mode=shape.mode,
         skill=shape.primary,
@@ -737,6 +875,8 @@ def _candidate(
         stepped=stepped,
         probe=probe,
         misconception=misconception,
+        breather=eased,
+        slowed=slowed,
         utility=round(utility, 6),
         probability=0.0,
         set_aside=set_aside,
@@ -746,7 +886,7 @@ def _candidate(
 def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozenset[str]:
     """The taught skills a kind waits on (utility@7): each named skill's strong prerequisites, and every named skill
     but its primary that a practice kind teaches; from utility@8 also the first words for a letter kind, and Capitals
-    for a sound kind; from utility@12 the first words and Missing number for a days or months kind."""
+    for a sound kind; from utility@15 the first words and Missing number for a days or months kind."""
     need: set[str] = set()
     for s in shape.skills:
         if s != shape.primary:
@@ -782,18 +922,22 @@ def _probe(k: Knowledge, mode: Mode, level: int | None) -> tuple[str | None, flo
     return m, 1.0 if t.status is Status.SUSPECTED else 0.5
 
 
-def _step(k: Knowledge, shape: RoundShape, misses: int) -> tuple[int, int]:
-    """The step a round of `shape` is played at, and whether that is harder (1) or easier (-1) than the last one."""
+def _step(k: Knowledge, shape: RoundShape, misses: int, breather: bool = False) -> tuple[int, int, bool]:
+    """The step a round of `shape` is played at, whether that is harder (1) or easier (-1) than the last one, and
+    whether it was laid a step below its stair as a breather (utility@13). After misses the step is eased already."""
     steps = len(rounds.TEMPLATES[shape.mode].levels)
     stair = k.stairs.get(shape.mode)
     # no stair yet: the easiest step, or halfway up for a skill already known
     start = steps // 2 if k.p(shape.primary) >= MASTERED else 0
     level = stair.level if stair is not None else start
+    eased = False
     if misses >= GUARDED:
         level = max(0, level - 1)
+    elif breather and level > 0:
+        level, eased = level - 1, True
     if stair is None:
-        return level, 0
-    return level, (level > stair.last) - (level < stair.last)
+        return level, 0, eased
+    return level, (level > stair.last) - (level < stair.last), eased
 
 
 _SAY: dict[Why, str] = {
@@ -816,7 +960,13 @@ _SAY: dict[Why, str] = {
     Why.PROBE: "It offers a likely mix-up ({probe}), to tell a mix-up from a slip.",
     Why.TRANSFER: "Known in its own kind of round, so checked in a new one, to see that it carries over: {skill}.",
     Why.LONGER: "Going better than usual, so this run is longer.",
+    Why.SLOWER: "A step easier, as the last one of these took them much longer than usual: {step}.",
+    Why.BREATHER: "The last {mix} rounds were hard ones, so this one is a step easier, to balance them out: {step}.",
+    Why.WARM_UP: "The first round of the session, so a step easier, to start gently: {step}.",
 }
+
+
+_WORDS = {1: "one", 2: "two", 3: "three", 4: "four"}  # MIX in words, for the breather's sentence
 
 
 def step_says(mode: Mode | None, level: int | None) -> str:
@@ -844,6 +994,8 @@ def explain(c: Choice, titles: Mapping[str, str], config: Config, rounds_played:
     if c.action in (Action.BREAK, Action.END):  # a run that has just ended longer than set, in the past tense
         said[Why.LONGER] = "It went better than usual, so it ran longer."
     return " ".join(
-        said[w].format(skill=skill, rounds=played, cap=cap, minutes=config.max_minutes, step=step, probe=probe)
+        said[w].format(
+            skill=skill, rounds=played, cap=cap, minutes=config.max_minutes, step=step, probe=probe, mix=_WORDS[MIX]
+        )
         for w in codes
     )

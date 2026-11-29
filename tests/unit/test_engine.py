@@ -371,14 +371,14 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     assert opened[Mode.MISSING] > opened[Mode.COUNTING] > 0
     assert opened[Mode.LETTERS] > opened[Mode.SORT_SOUNDS] > opened[Mode.CAPITALS] > opened[Mode.SAME_LETTER]
     assert opened[Mode.SAME_LETTER] > max(opened[Mode.MATCHING], opened[Mode.COLOURS], opened[Mode.SHAPES]) > 0
-    # days and months (utility@12): after Missing number, the week before the year, a neighbour before tomorrow
+    # days and months (utility@15): after Missing number, the week before the year, a neighbour before tomorrow
     assert opened[Mode.DAYS] > opened[Mode.MISSING]
     assert opened[Mode.TOMORROW] > opened[Mode.MISSING_DAY] > opened[Mode.DAYS]
     assert opened[Mode.MISSING_MONTH] > opened[Mode.MONTHS] > opened[Mode.DAYS]
 
 
 def test_days_and_months_wait_on_the_first_words_and_missing_number() -> None:
-    """0.29.0: a day is a word heard and seen, and the day after is the number after on the week, so every time kind
+    """0.32.0: a day is a word heard and seen, and the day after is the number after on the week, so every time kind
     waits on the first words and Missing number; then each on the one before it (packs/time.toml)."""
     for m in DATES:
         assert policy.needs(model.SHAPE[m], G) >= policy.TIME_WAITS, m
@@ -386,12 +386,12 @@ def test_days_and_months_wait_on_the_first_words_and_missing_number() -> None:
     assert "maths.time.days_order" in policy.needs(model.SHAPE[Mode.MISSING_DAY], G)
     assert "maths.time.day_before_after" in policy.needs(model.SHAPE[Mode.TOMORROW], G)
     assert "maths.time.days_order" in policy.needs(model.SHAPE[Mode.MONTHS], G)
-    # no kind before them waits on them, and a decision of utility@11 is remade without their skills
+    # no kind before them waits on them, and a decision of utility@14 is remade without their skills
     assert not any(
-        policy.needs(model.SHAPE[m], G) & policy.SKILLS_SINCE[12] for m in rounds.TEMPLATES if m not in DATES
+        policy.needs(model.SHAPE[m], G) & policy.SKILLS_SINCE[15] for m in rounds.TEMPLATES if m not in DATES
     )
-    assert policy.later_skills(11) >= {model.SHAPE[m].primary for m in DATES}
-    assert policy.later_skills(12) == frozenset()
+    assert policy.later_skills(14) >= {model.SHAPE[m].primary for m in DATES}
+    assert policy.later_skills(15) == frozenset()
 
 
 def test_policies_before_7_neither_offer_the_first_steps_nor_hold_a_kind_back() -> None:
@@ -672,7 +672,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@12)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1065,9 +1065,9 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
         Mode.SAME_SHAPE,
         Mode.SHAPE_TWINS,
     }
-    # no days or months before 12
-    assert {s.mode for s in policy.kept("utility@11").shapes} == set(rounds.TEMPLATES) - DATES
-    assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {POLICY.id}
+    # no days or months before 15 (no decision was made by 12)
+    assert {s.mode for s in policy.kept("utility@14").shapes} == set(rounds.TEMPLATES) - DATES
+    assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {"utility@13", "utility@14", POLICY.id}
 
 
 def test_deleting_a_learner_deletes_their_ratings_and_overrides(db_session: Session, fox: str) -> None:
@@ -1181,6 +1181,13 @@ def test_a_round_at_another_step_moves_the_stair_only_when_it_says_more() -> Non
     assert (stretched.stairs[Mode.MISSING].level, stretched.stairs[Mode.MISSING].wrong) == (1, 0)
 
 
+def going(started: datetime = T0) -> Past:
+    """A session one easy round in, so the next round is played at its stairs, not as a warm-up (utility@13)."""
+    return Past(
+        started=started, decisions=[(Action.ROUND, Mode.MATCHING)], answers=[(Mode.MATCHING, True)], eased=[True]
+    )
+
+
 def candidate(c: policy.Choice, mode: Mode) -> policy.Candidate:
     return next(x for x in c.candidates if x.mode is mode)
 
@@ -1194,7 +1201,7 @@ def test_the_engine_sets_each_round_at_its_kinds_step() -> None:
     assert c.choices == rounds.TEMPLATES[c.mode].levels[0].choices  # the step's choices, not the grown-up's 4
 
     k = steps(Mode.COUNTING, (0, True), (0, True), (0, True))
-    c = decide(k, past(), CONFIG, "s:1", T0 + timedelta(minutes=5))
+    c = decide(k, going(), CONFIG, "s:1", T0 + timedelta(minutes=5))
     counting = candidate(c, Mode.COUNTING)
     assert (counting.level, counting.stepped) == (1, 1)
     # Fewer tiles at the easiest step make a lucky answer likelier: the prediction uses the step's options.
@@ -1210,7 +1217,7 @@ def test_a_known_skill_starts_halfway_up_and_misses_ease_it_one_step() -> None:
     told = Told(id="t1", skill=COUNT, says="can", observer="parent", at=T0)
     k = fold([], G, told=[told])
     halfway = len(rounds.TEMPLATES[Mode.COUNTING].levels) // 2
-    assert candidate(decide(k, past(), CONFIG, "s:0", T0), Mode.COUNTING).level == halfway
+    assert candidate(decide(k, going(), CONFIG, "s:0", T0), Mode.COUNTING).level == halfway
     missed = past(*[(Mode.MATCHING, False)] * policy.GUARDED)
     eased = candidate(decide(k, missed, CONFIG, "s:1", T0), Mode.COUNTING)
     assert eased.level == halfway - 1
@@ -1220,7 +1227,7 @@ def test_a_known_skill_starts_halfway_up_and_misses_ease_it_one_step() -> None:
 def test_a_step_up_is_said_in_the_rationale_and_in_words() -> None:
     k = steps(Mode.COUNTING, (0, True), (0, True), (0, True))
     for i in range(400):
-        c = decide(k, past(), CONFIG, f"s:{i}", T0 + timedelta(minutes=5))
+        c = decide(k, going(), CONFIG, f"s:{i}", T0 + timedelta(minutes=5))
         if c.mode is Mode.COUNTING:
             break
     else:
@@ -1229,7 +1236,7 @@ def test_a_step_up_is_said_in_the_rationale_and_in_words() -> None:
     assert "A step harder than last time: numbers to 5, 4 to pick from." in explain(c, {}, CONFIG, 3)
     down = steps(Mode.ORDER, (1, False), (1, False))
     for i in range(400):
-        c = decide(down, past(), CONFIG, f"t:{i}", T0 + timedelta(minutes=5))
+        c = decide(down, going(), CONFIG, f"t:{i}", T0 + timedelta(minutes=5))
         if c.mode is Mode.ORDER:
             break
     else:

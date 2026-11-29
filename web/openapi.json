@@ -177,6 +177,11 @@
      "action": {
       "$ref": "#/components/schemas/Why"
      },
+     "breather": {
+      "default": false,
+      "title": "Breather",
+      "type": "boolean"
+     },
      "contrast": {
       "title": "Contrast",
       "type": "boolean"
@@ -266,6 +271,11 @@
       "title": "Skill",
       "type": "string"
      },
+     "slowed": {
+      "default": false,
+      "title": "Slowed",
+      "type": "boolean"
+     },
      "stepped": {
       "default": 0,
       "title": "Stepped",
@@ -316,6 +326,16 @@
       "minimum": 2.0,
       "title": "Choices",
       "type": "integer"
+     },
+     "fit": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Learned"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "max_minutes": {
       "default": 15,
@@ -1231,6 +1251,27 @@
      "preference"
     ],
     "title": "KindRow",
+    "type": "object"
+   },
+   "Learned": {
+    "description": "A fit as a session runs with it: its id (where its report is, `learned.Fitted`) and a weight per feature, in\nthe hand-set utility's units. Snapshotted in the session's settings, so a replay decides with the same weights.",
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "weights": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Weights",
+      "type": "object"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "Learned",
     "type": "object"
    },
    "LearnerRow": {
@@ -2534,7 +2575,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@12",
+      "default": "utility@15",
       "title": "Policy",
       "type": "string"
      },
@@ -3654,7 +3695,10 @@
      "step_down",
      "misconception_probe",
      "transfer_probe",
-     "longer_run"
+     "longer_run",
+     "eased_after_slow",
+     "breather",
+     "warm_up"
     ],
     "title": "Why",
     "type": "string"
