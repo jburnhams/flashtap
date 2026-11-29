@@ -142,7 +142,7 @@ def play(
             eased.append(easy)
             shape = SHAPE[mode]
             choices = CONFIG.choices if level is None else rounds.TEMPLATES[mode].levels[level].choices
-            options = shape.options(choices)
+            options = shape.options(choices, level)
             knowing = (1 - sim.slip) * (1 - STEP_COST * (level or 0))
             right = rng.random() < (knowing if set(shape.skills) <= sim.known else guess(options))
             if trace is not None:

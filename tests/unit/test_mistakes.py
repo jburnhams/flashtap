@@ -4,6 +4,7 @@ both reach the Learner report, and the engine's checks of a suspected misconcept
 migrated database where it matters. Learners are invented ("Fox")."""
 
 import functools
+import itertools
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -491,8 +492,14 @@ def play(db: Session, learner: str, start: datetime, g: Graph | None = None) -> 
 
 
 def test_sessions_that_probe_replay_exactly_and_utility_4_ignores_the_tally(
-    db_session: Session, fox: str, monkeypatch: pytest.MonkeyPatch
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # The learner's and sessions' ids seed the engine's draws, so they are fixed here: with random ids, whether 48
+    # rounds happen to probe is a draw, and since utility@17 shares the rounds out between areas, about 1 in 30 drew
+    # none (0.34.0).
+    made = itertools.count(1)
+    monkeypatch.setattr(uuid, "uuid4", lambda: uuid.UUID(int=next(made)))
+    fox = store.add_learner(db_session, "Fox", at=T0).id
     # A grown-up's "can do it" on the first words and the letters, so the letter and sound kinds are open (utility@8)
     known = set(content.load().skills)
     for skill in sorted(policy.FIRST_WORDS | policy.LETTERS_KNOWN | {"literacy.letters.same"}):
