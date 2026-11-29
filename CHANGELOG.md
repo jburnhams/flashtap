@@ -4,6 +4,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-29
 
+**strata-react 2.1.10, and steady screenshots for rounds read aloud (0.29.0, branch `claude/project-thread-buqv4i`)**
+The reading-aloud work needed strata-react's `ReadAlong`, `useReadAloud` and the grids' captions, hover and `reading` (strata-react #429), now released as 2.1.10. Against it, some Play screenshots showed the first tile lit on one run and not on the next: the reading starts when the prompt has been said, and a silent clip or the browser's voice ends at a different moment on every run.
+
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.1.10`, which replaces the local build these changes were tested on.
+- `web/.storybook/preview.tsx`: under Playwright (`navigator.webdriver`), clips never finish playing and the browser's voice says nothing, so every shot is the round as it opens. This is a stand-in until strata-visual does it (strata-react#431). Storybook in a person's browser still speaks.
+- `web/tests/visual/baselines/`: Missing number (light, dark), Missing day (light, dark) and Days in order on a phone (light) redrawn without a tile or gap lit for reading. The earlier baselines had caught the reading mid-way.
+- `docs/implementation-plan.md`: names the stand-in.
+
 **The voice sweep back under CI's timeout (0.29.0, branch `claude/project-thread-buqv4i`)**
 The new cue steps made `voice.lines()`, swept once cold in each test process, run past the 300 s per-test timeout on the Windows unit job with coverage (`test_jobs.py`). The lines it finds are unchanged (4,971, compared before and after).
 

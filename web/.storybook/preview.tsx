@@ -14,6 +14,16 @@ import { mswLoader } from 'msw-storybook-addon/csf3'
 import { StrataQueryProvider, ThemeProvider, createQueryClient, type ColorSchemePreference } from 'strata-react'
 import { handlers, resetMock } from '../src/mocks/handlers'
 
+// Speech held still under Playwright (the visual suite), until strata-visual does it as it freezes animations: what a
+// round shows next waits on speech ending (tiles read in turn after the prompt, 0.29.0), and a silent clip or the
+// browser's voice ends at a different moment on every run, so a shot caught the reading part of the time. Nothing said
+// ever ends here, so every shot is the round as it opens. Storybook in a person's browser speaks as the app does.
+// Stand-in for strata-react#431; named in docs/implementation-plan.md.
+if (navigator.webdriver) {
+  HTMLMediaElement.prototype.play = () => new Promise<void>(() => {})
+  if ('speechSynthesis' in window) window.speechSynthesis.speak = () => {}
+}
+
 const withApp: Decorator = (Story, context) => {
   const theme = (context.globals as { theme?: ColorSchemePreference }).theme ?? 'light'
   // No retry, so an error story shows its error at once rather than after the app's one retry.
