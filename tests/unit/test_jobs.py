@@ -98,7 +98,8 @@ def test_the_served_app_queues_a_build_at_start_and_stops_its_worker_with_the_se
     with TestClient(app) as client:
         until(lambda: sum(j["role"] == "speak" for j in fake_models.jobs) >= 2)
         items = {t["kind"]: t for t in client.get("/api/jobs").json()["items"]}
-        assert set(items) == {jobs.VOICE_BUILD, jobs.TALK_WRITE}  # the talk is written at every start too
+        # the talk is written and the scheduler refitted at every start too
+        assert set(items) == {jobs.VOICE_BUILD, jobs.TALK_WRITE, jobs.ENGINE_FIT}
         assert items[jobs.VOICE_BUILD]["state"] == "running"
     build = next(j for j in job_queue(app).page().items if j.kind == jobs.VOICE_BUILD)
     assert build.state == "queued"  # stopped with the server: the rest next start

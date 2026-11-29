@@ -104,7 +104,10 @@ def remake(
     g: Graph,
     ratings: Sequence[Rated] = (),
     told: Sequence[Told] = (),
+    seen: dict[Mode, dict[str, float]] | None = None,
 ) -> Choice:
+    """Decision `d` made again from what its time could see; `seen`, when given, gets every candidate's features
+    (`features.py`), which is how a fit (`learned.py`) reads decisions made before features were worked out."""
     policy = kept(d.policy)
     # made before some first steps' skills joined the graph: remade without them
     if later := later_skills(policy.version):
@@ -112,11 +115,20 @@ def remake(
     k = fold(as_of(events, d.at), g, policy.params, told_as_of(told, d.at))
     past = past_of(started, decisions, events, d.session_id, d.at, d.seq)
     likes = likes_as_of(ratings, decisions, d.at)
-    return decide(k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes)
+    return decide(k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes, seen=seen)
 
 
 def _fields(c: Choice) -> dict[str, object]:
     return Choice.model_validate(c.model_dump(include=set(Choice.model_fields))).model_dump(mode="json")
+
+
+def remade_exactly(d: Logged, c: Choice) -> bool:
+    """Whether `c`, decision `d` remade, is `d` in every field and candidate, as `replay` compares them (an export
+    from before 0.7.0 recorded no packs, so its content is not compared)."""
+    a, b = _fields(d), _fields(c)
+    if d.content is None:
+        b["content"] = None
+    return a == b
 
 
 def replay(
@@ -156,7 +168,7 @@ def replay(
         a, b = _fields(d), _fields(remake(d, events, decisions, started, config, g, ratings, told))
         if d.content is None:
             b["content"] = None  # an export from before 0.7.0 recorded no packs (all were at 1): nothing to compare
-        diff = [k for k in a if a[k] != b[k]]
+        diff = [k for k in a if a[k] != b[k]]  # `remade_exactly` is the same comparison
         if diff:
             parts = [f"{k} was {a[k]!r}, remade {b[k]!r}" for k in diff if k != "candidates"]
             out.append(f"{where}: " + "; ".join([*parts, *(["the candidates differ"] if "candidates" in diff else [])]))

@@ -37,6 +37,7 @@ import os
 import re
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
@@ -48,7 +49,7 @@ from strata_python.tasks.queue import Queue
 from strata_python.tasks.web import add_jobs
 
 from flashtap import __version__, content, jobs, rounds, settings, talk, voice
-from flashtap.engine import model, sessions
+from flashtap.engine import learned, model, sessions
 from flashtap.engine.policy import Config
 from flashtap.learners import db as learner_db
 from flashtap.learners import store
@@ -235,6 +236,8 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
             break_every=settings.break_every(),
             choice_every=settings.choice_every(),
             rate_every=settings.rate_every(),
+            # the latest fit whose offline check passed (`flashtap engine fit`, engine/learned.py), else none
+            fit=learned.serving(Path(settings.SETTINGS.home())),
         )
         return sessions.start(s, body.learner_id, config)
 
