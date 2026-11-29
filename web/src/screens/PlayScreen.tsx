@@ -64,7 +64,7 @@
 // or wrong. With the grown-up choosing the kind, the faces still come every few rounds for a learner who is recorded.
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Button, ButtonLink, isRefusal, ChoiceGrid, ClockFace, ChoiceGridSkeleton, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
+import { Button, ButtonLink, isRefusal, ChoiceGrid, ClockFace, ChoiceGridSkeleton, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, useSpeaking, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
 import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, MODES, newId, PLACE_MECHANICS, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type Option, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { LANG, useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -609,7 +609,11 @@ const RUN_KEY = 'run:'
 /** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
  * down to the next round by itself while `onward` (the faces, when asked, hold it until one is tapped). */
 function RoundHeader({ round, over, onNext, onward = true }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean }) {
-  const left = useCountdown(over !== null && onward, useContext(NextAfter), onNext)
+  // The count's end waits, on 1, for what is being said (the cheer, a letter's name and sound, the miss reveal) to
+  // end: the next round's prompt would cut it off (the owner, 2026-11-29: "the delay should be greatest of countdown
+  // and time to say post question speech"). A tap on Next still moves on at once.
+  const speaking = useSpeaking()
+  const left = useCountdown(over !== null && onward, useContext(NextAfter), onNext, undefined, { hold: speaking })
   return (
     <>
       <PageHeader
