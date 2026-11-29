@@ -74,15 +74,16 @@ export default defineVisualConfig({
         name: 'order',
         path: '/?mode=order',
         states: {
-          // Partway: two numbers placed and checked (first right, second not yet), a third picked up.
+          // Every number placed and checked (first and fourth right, second and third not yet; the Check waits for all
+          // four in an order), then 4 picked up again.
           checked: {
             setup: async page => {
-              for (const [n, where] of [['1', 'first'], ['7', 'second']]) {
+              for (const [n, where] of [['1', 'first'], ['7', 'second'], ['4', 'third'], ['9', 'fourth']]) {
                 await page.getByRole('button', { name: n, exact: true }).click()
                 await page.getByRole('button', { name: `Put ${n} in ${where}` }).click()
               }
               await page.getByRole('button', { name: 'Check' }).click()
-              await page.getByRole('button', { name: '9', exact: true }).click()
+              await page.getByRole('button', { name: '4', exact: true }).click()
               await page.getByText('Not yet').first().waitFor()
             },
           },

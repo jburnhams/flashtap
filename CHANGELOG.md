@@ -4,6 +4,16 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-28
 
+**Check waits for every piece where the answer count is set (0.28.0, branch `claude/project-thread-ykwfvs`)**
+Asked for: "where a set number of answers are needed (ie match each X to their Y) then grey out the check button until all are done. Only show the check button as green and enabled from the start where the number of matches / clicks is unknown / part of the challenge." The rule is the round's own: when the places hold exactly as many as there are pieces (order, capitals, twins, first sounds, sort sounds) every piece has a place, so the Check is greyed until the pile is empty; where some pieces stay out (give a number, number card, colour, shape and letter boxes) how many is the challenge, so the Check is ready from the start, empty basket included. Before, every placing round greyed it only until the first piece was placed. The greying is strata-react's (`PlaceBoard` `check.untilPlaced`, strata-react #422).
+
+- `web/src/screens/PlayScreen.tsx`: `everyPiece` (the places' `holds` add up to the pieces) passed as `check.untilPlaced`; `disabled: !placed` gone; the opening comment says when the Check waits.
+- `web/package.json`, `web/package-lock.json`: strata-react ^2.1.7 (`check.untilPlaced`).
+- `pyproject.toml`, `uv.lock`: 0.28.0.
+- `web/tests/integration/PlayScreen.test.tsx`: an order's Check stays greyed until the fourth number is in, and again when a number is bumped back to the pile; a basket's is ready from the start; the order, capitals, first-check and score tests place every piece before checking.
+- `web/strata-visual.config.ts`: the order's checked state places all four numbers (first and fourth right), then picks 4 up again.
+- Baselines: `order--checked--*` (all four placed and marked), `give--default--*` and `screens-play--give-a-number--*` (the Check green from the start); nothing else moved.
+
 **Take strata-python 0.2.28's bounded Postgres pool (branch `claude/project-thread-vxhse0`)**
 strata-python 0.2.28 (PR #97) bounds every Postgres pool (2 idle, 30 at most, a 10 s wait) and has the shared server end a session left idle in a transaction for 2 min, after the reels People tab ran the server out of connections. The owner asked for every app on the shared database to take the same pool and the same database-free file links. Audited for a transaction held across slow work or a file route that looks each file up: none here, as every route reads and writes in one short request and nothing calls a service while a session is open.
 

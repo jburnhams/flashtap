@@ -223,29 +223,47 @@ describe('Play, the new kinds of round', () => {
     })
   })
 
-  it('cannot be checked before anything is placed', async () => {
-    openApp('/?mode=order')
+  it('cannot be checked until every number is placed in an order, a set number of answers', async () => {
+    const { user } = openApp('/?mode=order') // 1 4 7 9
     await screen.findByRole('heading', { level: 1, name: 'Put the numbers in order, smallest first.' })
-    expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled()
+    const check = () => screen.getByRole('button', { name: 'Check' })
+    expect(check()).toBeDisabled()
+    for (const [n, where] of [['1', 'first'], ['4', 'second'], ['7', 'third']]) {
+      await user.click(piece(n))
+      await user.click(place(`Put ${n} in ${where}`))
+      expect(check()).toBeDisabled()
+    }
+    await user.click(piece('9'))
+    await user.click(place('Put 9 in fourth'))
+    expect(check()).toBeEnabled()
+  })
+
+  it('has its Check ready from the start where how many to place is the challenge', async () => {
+    openApp('/?mode=give')
+    await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })
+    expect(screen.getByRole('button', { name: 'Check' })).toBeEnabled()
   })
 
   it('marks the places that are right and the ones that are not yet, then takes the order', async () => {
     const { user } = openApp('/?mode=order') // 1 4 7 9
     await screen.findByRole('heading', { level: 1, name: 'Put the numbers in order, smallest first.' })
-    const put = async (n: string, where: string) => {
+    const put = async (n: string, where: string | RegExp) => {
       await user.click(piece(n))
-      await user.click(place(`Put ${n} in ${where}`))
+      await user.click(place(where instanceof RegExp ? where : `Put ${n} in ${where}`))
     }
     await put('1', 'first')
     await put('7', 'second')
+    await put('4', 'third')
+    await put('9', 'fourth')
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(place('first, right')).toHaveTextContent('Right')
     expect(place('second, not yet')).toHaveTextContent('Not yet')
-    expect(place('third, not yet')).toHaveTextContent('Not yet') // empty, so not right either
-    await user.click(piece('7'))
-    await user.click(place('Put 7 in third, not yet'))
-    await put('4', 'second')
-    await put('9', 'fourth, not yet') // checked while empty: its mark stays until something goes in
+    expect(place('third, not yet')).toHaveTextContent('Not yet')
+    expect(place('fourth, right')).toHaveTextContent('Right')
+    // 7 on top of 4 sends 4 back to the pile, so the Check waits again until it is placed.
+    await put('7', /^Put 7 in third.*in place of 4/)
+    expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled()
+    await put('4', /^Put 4 in second/)
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(screen.getByText('That’s right.')).toBeInTheDocument()
     expect(screen.getAllByRole('button').filter(b => b.getAttribute('data-variant') === 'default')).toHaveLength(1)
@@ -266,8 +284,10 @@ describe('Play, the new kinds of round', () => {
     mock.tries = 1
     const { user } = openApp('/?mode=capitals')
     await screen.findByRole('heading', { level: 1, name: 'Put each small letter on its capital.' })
-    await user.click(piece('small b'))
-    await user.click(place('Put small b in capital D'))
+    for (const [small, capital] of [['b', 'D'], ['d', 'B'], ['p', 'P'], ['e', 'E']]) {
+      await user.click(piece(`small ${small}`))
+      await user.click(place(`Put small ${small} in capital ${capital}`))
+    }
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(screen.getByText('The answer is shown below.')).toBeInTheDocument()
     expect(within(screen.getByRole('group', { name: 'In capital B' })).getByRole('button', { name: 'small b' })).toBeDisabled()
@@ -365,13 +385,13 @@ describe('Play records rounds for the learner playing', () => {
   it('sends a placing round’s arrangement at its first check', async () => {
     mock.tries = 1
     const { user } = openApp(`/?learner=${FOX}&mode=order`)
-    for (const [n, where] of [['1', 'first'], ['9', 'second']]) {
+    for (const [n, where] of [['1', 'first'], ['9', 'second'], ['4', 'third'], ['7', 'fourth']]) {
       await user.click(await screen.findByRole('button', { name: n }))
       await user.click(screen.getByRole('button', { name: `Put ${n} in ${where}` }))
     }
     await user.click(screen.getByRole('button', { name: 'Check' }))
     await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
-    expect(mock.attempts[0]).toMatchObject({ mode: 'order', first_answer: { placement: { n1: 'first', n9: 'second' } }, tries: 1, outcome: 'missed' })
+    expect(mock.attempts[0]).toMatchObject({ mode: 'order', first_answer: { placement: { n1: 'first', n9: 'second', n4: 'third', n7: 'fourth' } }, tries: 1, outcome: 'missed' })
   })
 
   it('keeps an answer the server cannot take, says so for the grown-up, and sends it once the server is back', async () => {
@@ -755,7 +775,7 @@ describe('Play, the running score', () => {
     mock.tries = 1
     const { user } = openApp(`/?learner=${FOX}&mode=order`)
     await vi.waitFor(() => expect(score()).toEqual(['12 right', '3 wrong']))
-    for (const [n, where] of [['1', 'first'], ['9', 'second']]) {
+    for (const [n, where] of [['1', 'first'], ['9', 'second'], ['4', 'third'], ['7', 'fourth']]) {
       await user.click(await screen.findByRole('button', { name: n }))
       await user.click(screen.getByRole('button', { name: `Put ${n} in ${where}` }))
     }
