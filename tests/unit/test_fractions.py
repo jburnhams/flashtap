@@ -90,8 +90,14 @@ def test_what_part_names_the_shape_shown_or_says_its_parts_are_not_equal(mode, w
         assert r.fraction is not None
         assert r.read_aloud
         answers.add(right(r).word)
+        many = "halves" if mode is Mode.NAME_HALF else "quarters"
+        for o in r.options:  # said in full, written short enough for a tile
+            assert o.picture == (f"not {many}" if o.word.endswith(f"not {many}") else o.word)
+            # never "No, it’s not two parts, not halves."
+            assert "not two parts" not in o.feedback
+            assert "not four parts" not in o.feedback
         if r.fraction.cut == "unequal":
-            assert right(r).word.endswith(f"not {'halves' if mode is Mode.NAME_HALF else 'quarters'}")
+            assert right(r).word.endswith(f"not {many}")
             assert any(o.word == words and o.distractor == dx.UNEQUAL_PARTS for o in r.options)
         else:
             assert right(r).word == words

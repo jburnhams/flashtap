@@ -65,7 +65,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Button, ButtonLink, isRefusal, ChoiceGrid, Clock, ChoiceGridSkeleton, DigitalClock, isDigitalStyle, SetClock, type ClockTime, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, useSpeaking, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
+import { Button, ButtonLink, isRefusal, ChoiceGrid, Clock, ChoiceGridSkeleton, DigitalClock, FractionShape, isDigitalStyle, SetClock, type ClockTime, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, useSpeaking, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
 import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, MODES, newId, PLACE_MECHANICS, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type Option, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { LANG, useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -154,6 +154,16 @@ export const modeLabels: Record<Mode, string> = {
   day_first: 'First in the day',
   twenty_four_words: '24-hour clock in words',
   roman_number: 'Roman numbers',
+  halves: 'Find the half',
+  quarters: 'Find the quarter',
+  half_of: 'Half of',
+  quarter_of: 'A quarter of',
+  fair_share: 'Share fairly',
+  name_half: 'What part: halves',
+  name_quarter: 'What part: quarters',
+  half_count: 'Half of: how many',
+  quarter_count: 'A quarter of: how many',
+  share_count: 'Fair share: how many',
   mixed: 'Mixed',
 }
 
@@ -691,7 +701,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
-      {(round.show || round.clock) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      {(round.show || round.clock || round.fraction) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <ChoiceGrid
         label="Choices"
         items={round.options}
@@ -720,8 +730,38 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
  * clock for the learner.
  */
 function tilePicture(o: Option, over = false) {
+  if (o.fraction) return <span aria-hidden className="block w-full"><FractionView fraction={o.fraction} /></span>
+  if (o.picture.includes(SHARE_GAP)) return <ShareView picture={o.picture} />
   if (!o.clock) return o.picture
   return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
+}
+
+/** Between two plates' shares in a Share fairly tile's picture (`GAP` in the server's `kinds/fractions.py`). */
+const SHARE_GAP = ' | '
+
+/**
+ * A Share fairly tile (0.35.0): each plate's share in a box of its own, side by side, so a learner compares the plates
+ * at a glance. Drawn as one wrapping row of pictures with bars between, the shares ran into each other and a plate's
+ * things wrapped onto the next line under another plate's. A title-sized picture, not the tile's, so four plates of
+ * three fit a phone's tile; the plates spread out where the tile is wider (the tile is a container).
+ */
+function ShareView({ picture }: { picture: string }) {
+  return (
+    <span aria-hidden className="flex items-stretch justify-center gap-2 @xs:gap-3">
+      {picture.split(SHARE_GAP).map((share, i) => (
+        <span key={i} className="flex flex-col items-center justify-center gap-1 rounded-surface border border-border px-2 py-3 type-title @xs:px-4 @xs:py-4">
+          {share.split(' ').map((thing, j) => <span key={j}>{thing}</span>)}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+type RoundFraction = NonNullable<Round['fraction']>
+
+/** A shape cut into parts with some shaded (Find the half, 0.35.0), drawn by strata-react's `FractionShape`. */
+function FractionView({ fraction, label, className }: { fraction: RoundFraction; label?: string; className?: string }) {
+  return <FractionShape shape={fraction.shape} parts={fraction.parts} shaded={fraction.shaded} cut={fraction.cut} label={label} className={className} />
 }
 
 type RoundClock = NonNullable<Round['clock']>
@@ -827,6 +867,8 @@ function SetTheClock({ round, onNext, onAnswered, onRated }: { round: Round; onN
 function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; again?: number; peeks?: number; onLook?: () => void; run?: RunReading }) {
   const voice = useVoice()
   const count = useContext(LookCount)
+  // What part is shaded (0.35.0): the shape to read, named only "A shape", as its fraction in words is the answer.
+  if (round.fraction) return <FractionView fraction={round.fraction} label="A shape" className="w-48 justify-self-center" />
   if (round.clock) {
     // What time (0.33.0): the clock to read, named only "A clock", as its time in words is the answer. How long (0.34.0)
     // shows the clock it ends at beside it ("A clock" and "A later clock"), an arrow between.

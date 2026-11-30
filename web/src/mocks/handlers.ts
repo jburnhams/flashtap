@@ -299,6 +299,10 @@ export const stationClock = http.get(at(paths.round), () => HttpResponse.json(ro
 export const howLongDigits = http.get(at(paths.round), () => HttpResponse.json(roundFor('how_long_digits')))
 /** 24-hour clock in words (0.34.0): a transfer kind. */
 export const twentyFourWords = http.get(at(paths.round), () => HttpResponse.json(roundFor('twenty_four_words')))
+/** What part is shaded (0.35.0): a shape to name, a transfer kind. */
+export const nameHalf = http.get(at(paths.round), () => HttpResponse.json(roundFor('name_half')))
+/** Half of: how many (0.35.0): an amount shown, a transfer kind. */
+export const halfCount = http.get(at(paths.round), () => HttpResponse.json(roundFor('half_count')))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)
 export const learnersNone = http.get(at(paths.learners), () => HttpResponse.json([]))

@@ -281,10 +281,19 @@ def _name(rng: random.Random, choices: int, parts: int) -> Body:
         options=[
             Option(
                 id="w_" + w.replace(" ", "_").replace(",", ""),
-                picture=w,
+                # the tile says it short ("not halves"), so it fits a tile as "one quarter" does; it is read in full
+                picture=f"not {_PART[parts][1]}" if w == not_equal else w,
                 word=w,
                 correct=w == right,
-                feedback=f"Yes! It’s {right}." if w == right else f"No, it’s not {w}.",
+                feedback=(
+                    f"Yes! It’s {right}."
+                    if w == right
+                    else "No, its parts are all the same size."
+                    if w == not_equal
+                    else "No, its parts are not the same size."
+                    if right == not_equal
+                    else f"No, it’s not {w}."
+                ),
                 distractor=why,
                 reveal=f"The right one was {right}." if w == right else "",
             )

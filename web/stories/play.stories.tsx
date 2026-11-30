@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../src/screens/PlayScreen'
 import { AppAt } from './app-at'
@@ -62,6 +62,15 @@ export const TheDayInOrder: Story = { render: () => <AppAt route="/?mode=day_ord
 export const TwentyFourHour: Story = { render: () => <AppAt route="/?mode=twenty_four" /> }
 export const TwentyFourHourInWords: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(twentyFourWords) }
 export const RomanNumerals: Story = { render: () => <AppAt route="/?mode=roman_clock" /> }
+/** Halves and quarters (0.35.0): shapes cut into parts, equal or not; half of a pile on a plate; fair shares; and the
+ * other way, the part shaded named in words and half of an amount counted. */
+export const FindTheHalf: Story = { render: () => <AppAt route="/?mode=halves" /> }
+export const FindTheHalfPhone: Story = { render: () => <AppAt route="/?mode=halves" />, tags: ['visual-phone'] }
+export const FindTheQuarter: Story = { render: () => <AppAt route="/?mode=quarters" /> }
+export const HalfOf: Story = { render: () => <AppAt route="/?mode=half_of" /> }
+export const ShareFairly: Story = { render: () => <AppAt route="/?mode=fair_share" /> }
+export const WhatPartIsShaded: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(nameHalf) }
+export const HalfOfHowMany: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(halfCount) }
 /** A learner chosen in Who is playing: each round is recorded for them. */
 export const PlayingAsFox: Story = { render: () => <AppAt route={`/?mode=mixed&learner=${FOX}`} /> }
 /** Chosen for them: the adaptive engine picks each round for the learner and says why, for the grown-up. */

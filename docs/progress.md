@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-11-29: Halves and quarters (0.35.0)
+
+- The Year 1 audit (docs/curriculum-year1.md) found about twenty goals with no round: most of number beyond 10, addition and subtraction, fractions, measures, money, 3-D shapes, blending and the rest of phonics past initial sounds. Fractions came first, as asked.
+- Sharing between two plates cannot be a place round: a piece that either plate may take would make two arrangements right, which `mechanics.check` refuses. Share fairly is a tap among shares drawn side by side instead, and Half of is a give round with a plate (any half of the pile is right).
+- A shape cut in two that is not cut in halves is the trap every shape round offers first, so `unequal_parts` is probed at every step.
+- The quarter clock kinds wait on a quarter of a shape through a strong edge, not a special rule: `needs` already reads strong prerequisites, and a utility@17 decision is remade on the graph without the fraction skills, which takes the edge away with them.
+
 ## 2026-11-29: Telling the time in full, and a balance of areas (0.34.0)
 
 - Setting a clock is judged by the server like a tap: every time on the minute hand's grid is an option (144 at five minutes), so nothing new is needed to judge it, and the traps and misconceptions carry over. The payload is larger (about 30 KB for five minutes); judged worth it against a second judging path.

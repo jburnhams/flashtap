@@ -134,6 +134,20 @@ A set clock is judged as a tap: the server sends every time the minute hand can 
 
 From policy `utility@17` the engine also keeps a **balance of areas** (the owner, 2026-11-29: "it's now only showing or mostly only showing time/dates questions ... need to ensure a balance of Qs"): every kind belongs to an area (time, number, shapes, letters and sounds, words; `policy.AREAS`), an area that had two of the last six rounds waits while another has a kind open, a new skill waits while the one introduced in the last three rounds is still new, and the chance share is spread over the areas first. On simulated strong learners, time went from 51% of the rounds after it opened to 29%, and the longest run of one area from 32 rounds to 4; skills learnt over six sessions went from 16.9 to 16.0 (simulated learners do not tire of one area).
 
+## Halves and quarters
+
+`fractions.toml` (**new**, 0.35.0; the owner: "you asking about quarter to and quarter past but no other fractions are covered. surely should do halves and quarters of shapes etc as well / first?") adds Year 1's fractions, each with a practice kind and a transfer kind (`src/flashtap/kinds/fractions.py`); shapes are drawn by strata-react's `FractionShape`. Sharing fairly (`maths.patterns.equal_sharing`, in `maths-number.toml` since 0.1, version 3 gives it an edge from giving a number) gets its first kinds too.
+
+| Skill | Practice kind | Asks | Transfer kind |
+| --- | --- | --- | --- |
+| Find half of a shape | Find the half | "Find the shape with half shaded." among shapes cut into parts that are not the same size, quarters and thirds; steps go from circles and rectangles in strips to every shape cut every way, then different shapes on one round | What part: halves (a shape shown, "one half" or "two parts, not halves" picked among words) |
+| Find a quarter of a shape | Find the quarter | as above, for one of four equal parts | What part: quarters |
+| Find half of an amount | Half of | "Put half of the 8 apples on the plate." (any half; the pile is the whole), to 6, 10, then 12 | Half of: how many (numerals) |
+| Find a quarter of an amount | A quarter of | as above, of 4 and 8, to 12, then 16 | A quarter of: how many |
+| Share fairly | Share fairly | "Which shares the 6 apples fairly between 2 plates?", each tile the plates' shares side by side; then 3 plates | Fair share: how many |
+
+The order is the one Year 1 sets them out in: a half before a quarter, a shape (seen) before an amount (counted). Halves wait on naming shapes, a quarter on a half, an amount on its shape and on giving a number. `time.toml` version 4 gives quarter past and to a strong edge from a quarter of a shape and half past a weaker one from a half, so from policy `utility@18` the quarter clock kinds open only once a quarter of a shape is shown. The shape kinds always offer a shape cut into parts of different sizes, the trap for `maths.misconception.unequal_parts` (calling any one of two parts a half). Thirds and three quarters are Year 2's and are only ever wrong answers. `curriculum-uk-ks1.toml` version 4 maps Year 1's two fraction statements.
+
 ## Transfer kinds
 
 A skill a learner gets right in the one kind of round that practises it may be that game learnt, not the skill (spec §11, "strong skill in one mechanic only"). So every skill a practice kind assesses has one **transfer kind** (`rounds.TRANSFER`, 0.13.0): the same skill asked another way, held out of practice (Mixed and Play's list never offer it; the engine plays it only to check a skill it rates known; `src/flashtap/learners/transfer.py`). A skill is Generalised only once its latest two answers there are right.
