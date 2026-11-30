@@ -11,7 +11,7 @@ export default mergeConfig(viteConfig, defineConfig({
       { extends: true, test: { name: 'unit', include: ['tests/unit/**/*.test.{ts,tsx}'], environment: 'node' } },
       { extends: true, test: { name: 'integration', include: ['tests/integration/**/*.test.{ts,tsx}'], environment: 'jsdom', setupFiles: ['tests/utils/setup.ts'] } },
     ],
-    // src/mocks is the test double, not the app; it is exercised by every test and story that uses it.
-    coverage: { provider: 'v8', include: ['src/**/*.{ts,tsx}', 'play/**/*.{ts,tsx}'], exclude: ['src/main.tsx', 'src/mocks/**'], reporter: ['text', 'lcov'] },
+    // src/mocks and player/mocks.ts are the test doubles, not the apps; every test and story that uses them exercises them.
+    coverage: { provider: 'v8', include: ['src/**/*.{ts,tsx}', 'play/**/*.{ts,tsx}', 'player/**/*.{ts,tsx}'], exclude: ['src/main.tsx', 'src/mocks/**', 'player/main.tsx', 'player/mocks.ts'], reporter: ['text', 'lcov'] },
   },
 }))

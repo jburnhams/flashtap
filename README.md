@@ -18,6 +18,7 @@ uv run flashtap learners list             # the learners; `learners rebuild expo
 uv run flashtap player import activity.json  # log the Flashtap player's answers and moves (docs/player.md); a file twice lands once
 uv run flashtap player journey <learner-id> --out journey.json  # a learner's next journey for the player; exit 1 while a clip is missing
 uv run flashtap player rehearse  # simulated learners playing their journeys through the step rule
+cd web && npm run build:player && cd ../player && npm ci && npm run dev   # the Flashtap player: its page and Worker on :8787 (docs/player.md)
 uv run flashtap engine simulate           # simulated learners: each model's held-out log loss, and skills learnt under the engine vs at random
 uv run flashtap engine fit --write        # fit the scheduler's learned weights from the learner records, check them, save (docs/learned-policy.md)
 uv run flashtap engine learn              # the same on simulated learners, and the fit played off against the hand-set weights
@@ -53,6 +54,8 @@ Without the web build, `flashtap serve` answers with a plain stand-in page that 
 | `POST /api/v1/evaluations/replay` | Remake a learner's logged decisions and score each model's predictions (`{learner_id}`), or run a simulation (`{simulated: {learners, sessions, seed}}`) |
 | `GET /api/v1/voice` | Every line that has a clip (its URL) and every phonics sound with its letters, how the browser describes it and its clip |
 | `GET /api/v1/voice/clips/{name}` | A clip (WAV, cached for good: named by its content) |
+| `GET /api/v1/learners/{id}/journey` | The journey the Flashtap player would be sent now (docs/player.md): topics and reviews with rounds at every step, the step rule's numbers, the talk and the clips |
+| `POST /api/v1/player/activity` | Log what the Flashtap player recorded (`flashtap-player-activity@1`), as `flashtap player import` does; `taken` lists the ids it may drop |
 | `GET /api/v1/learners/{id}/talk` | What may be said at each moment around a round (a cheer, another go, a hello, each kind's intro), the learner's nickname filled in |
 | `PUT`, `DELETE /api/v1/voice/recordings?line=/ʃ/` | Keep a person's recording of a sound (a WAV body, at most 10 s), over any made clip; or remove it |
 | `GET`, `PUT /api/settings` | `mode`, `choices`, `tries` and the session settings (from strata-python) |
@@ -66,6 +69,7 @@ Without the web build, `flashtap serve` answers with a plain stand-in page that 
 | [docs/overview.md](docs/overview.md) | The design brief: goals, architecture, layout |
 | [docs/implementation-plan.md](docs/implementation-plan.md) | The plan from here to an adaptive learning engine (from the adaptive learning spec), PR by PR |
 | [docs/content.md](docs/content.md) | Content packs: what they hold, how to write one, what the check refuses |
+| [docs/player.md](docs/player.md) | The Flashtap player: a Cloudflare Worker (`player/`) and its page (`web/player/`) playing journeys Flashtap makes, into the same log |
 | [docs/progress.md](docs/progress.md) | The log of what was tried, measured and decided |
 | [docs/deploying.md](docs/deploying.md) | Running it as a service |
 | [AGENTS.md](AGENTS.md) | Repository conventions and commands (for people and coding agents) |
@@ -78,6 +82,7 @@ uv run pytest tests/integration                 # the CLI and HTTP API end-to-en
 cd web && npm run typecheck && npm run test:coverage:gate   # web unit + jsdom tests against coverage-floor.json
 uv run flashtap openapi && cd web && npm run api-types    # after a response model changes: the schema, then the web app's types from it
 cd web && npm run storybook                     # every screen in every server state, on :6006
+cd player && npm run typecheck && npm test      # the player's Worker: its step rule against the Python twin, sign-in, the Worker in workerd on a local D1 and R2
 cd web && npm run test:visual                   # screenshots of the stories and routes, light and dark, against tests/visual/baselines/
 ```
 

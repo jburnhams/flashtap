@@ -21,7 +21,9 @@
     "build-storybook": "storybook build --quiet -o storybook-static",
     "build:visual": "vite build --outDir dist-visual --emptyOutDir",
     "test:visual": "npm run build:visual && npm run build-storybook && strata-visual",
-    "test:visual:update": "npm run build:visual && npm run build-storybook && strata-visual --update"
+    "test:visual:update": "npm run build:visual && npm run build-storybook && strata-visual --update",
+    "build:player": "node node_modules/typescript7/bin/tsc --noEmit && vite build --config vite.player.config.ts",
+    "dev:player": "vite --config vite.player.config.ts"
   },
   "dependencies": {
     "@fontsource/andika": "^5.3.0",
