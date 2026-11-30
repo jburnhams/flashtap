@@ -255,7 +255,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => (round.mode === 'more_fewer' ? <GroupView picture={o.picture} /> : tilePicture(o, done))}
+        renderPicture={o => (round.mode === 'more_fewer' ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : tilePicture(o, done))}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -328,19 +328,62 @@ function ShareView({ picture }: { picture: string }) {
 /** What spreads a More or fewer group out (`WIDE * 2` in the server's `kinds/calculation.py`: two em spaces). */
 const SPREAD = '\u2003\u2003'
 
-/**
- * A More or fewer tile (0.36.0): its group as rows of title-sized pictures, packed tight or spread wide. At the tile's
- * own picture size each picture wrapped onto a line of its own, so a spread-out group was only a column like any other
- * and the trap (fewer things taking more room) was gone; title-sized, a bunched group of seven keeps to a line or two
- * and the spread one runs longer. Pictures are cut by grapheme, as one emoji can be more than one code point.
- */
-function GroupView({ picture }: { picture: string }) {
+/** A More or fewer group's things, and whether they are spread out (one cell apart) or packed tight. */
+function groupThings(picture: string): { things: string[]; spread: boolean } {
   const spread = picture.includes(SPREAD)
-  const things = spread ? picture.split(SPREAD) : [...new Intl.Segmenter().segment(picture)].map(g => g.segment)
+  return { spread, things: spread ? picture.split(SPREAD) : [...new Intl.Segmenter().segment(picture)].map(g => g.segment) }
+}
+
+/** Where each thing sits in a group laid out `cols` cells wide: packed side by side, or spread with a cell between. */
+function groupCells(n: number, spread: boolean, cols: number): { x: number; y: number }[] {
+  const pitch = spread ? 2 : 1
+  const across = Math.max(1, Math.floor((cols - 1) / pitch) + 1)
+  return Array.from({ length: n }, (_, i) => ({ x: (i % across) * pitch, y: Math.floor(i / across) * pitch }))
+}
+
+/**
+ * The square every group of a round is drawn in, in cells of one thing (the owner, 2026-11-30: "it should work out the
+ * biggest each item can be and still fit all in the biggest group then size others to match"). Every width is tried and
+ * the one whose tallest group makes the smallest square wins; every tile draws in that square, so a thing is the same
+ * size in each and the groups are compared by how many, never by how big. A spread group takes its extra room within
+ * the same square, so the trap (fewer things taking more room) still shows.
+ */
+function groupBox(pictures: string[]): number {
+  const groups = pictures.map(groupThings)
+  const most = Math.max(1, ...groups.map(g => (g.spread ? 2 * g.things.length - 1 : g.things.length)))
+  let best = most
+  for (let cols = 1; cols <= most; cols++) {
+    const extent = (g: { things: string[]; spread: boolean }) => {
+      const cells = groupCells(g.things.length, g.spread, cols)
+      return Math.max(0, ...cells.map(c => Math.max(c.x, c.y))) + 1
+    }
+    best = Math.min(best, Math.max(cols, ...groups.map(extent)))
+  }
+  return best
+}
+
+/**
+ * A More or fewer tile (0.36.0; sized to its round, 0.44.0): its group drawn in the round's square (`groupBox`), each
+ * thing one cell, packed tight or spread a cell apart and centred, filling the tile. At one fixed type size the things
+ * were small in every tile, as a tile had to hold the biggest group at that size; now the biggest group fills its tile
+ * and the others keep the same size. Pictures are cut by grapheme, as one emoji can be more than one code point.
+ */
+function GroupView({ picture, box }: { picture: string; box: number }) {
+  const { things, spread } = groupThings(picture)
+  const cells = groupCells(things.length, spread, box)
+  const width = Math.max(...cells.map(c => c.x)) + 1
+  const height = Math.max(...cells.map(c => c.y)) + 1
+  // centred in the square: the group's own extent, offset by half the room left over
+  const dx = (box - width) / 2
+  const dy = (box - height) / 2
   return (
-    <span aria-hidden className={cn('flex flex-wrap items-center justify-center type-title', spread ? 'gap-x-8 gap-y-2' : 'gap-0')}>
-      {things.map((thing, i) => <span key={i}>{thing}</span>)}
-    </span>
+    <svg aria-hidden viewBox={`0 0 ${box} ${box}`} className="aspect-square w-36 @3xs:w-56 @xs:w-72">
+      {things.map((thing, i) => (
+        <text key={i} x={cells[i]!.x + dx + 0.5} y={cells[i]!.y + dy + 0.5} fontSize={0.85} textAnchor="middle" dominantBaseline="central">
+          {thing}
+        </text>
+      ))}
+    </svg>
   )
 }
 
