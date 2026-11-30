@@ -1,6 +1,6 @@
 # The Flashtap player
 
-A thin player for people outside the owner's network: a Cloudflare Worker (with D1 for records and R2 for clips) that plays **journeys** Flashtap makes for each learner, varies them with a fixed step rule, and records everything. Flashtap stays the brain (rounds, judging, estimates, the engine, the voice) and stays a player too. Both write the same attempt log, so a learner can use either. Status: proposal adopted by the owner on 2026-11-30; milestones 1 (0.38.0), 2 (0.39.0), 3 (0.40.0) and 4 (0.41.0) are in; the sync is to build.
+A thin player for people outside the owner's network: a Cloudflare Worker (with D1 for records and R2 for clips) that plays **journeys** Flashtap makes for each learner, varies them with a fixed step rule, and records everything. Flashtap stays the brain (rounds, judging, estimates, the engine, the voice) and stays a player too. Both write the same attempt log, so a learner can use either. Status: proposal adopted by the owner on 2026-11-30; milestones 1 (0.38.0), 2 (0.39.0), 3 (0.40.0), 4 (0.41.0) and the sync (0.43.0) are in; the trial is next.
 
 ## One repo, three parts
 
@@ -60,7 +60,7 @@ Fixed code in the Worker, every number from the journey (`Rule`), so tuning happ
 | `POST /api/answer` | the page | the first answer, judged with the round's key, logged with the rule's moves; sent again, at once or later, answered as before and logged once. Both times need their offset, as Flashtap's import does |
 | `GET /clips/<hash>.wav` | the page | a generated clip from R2, cached for good (its name is its sound's hash) |
 | `PUT /admin/learners`, `PUT /admin/journeys/<learner>`, `POST /admin/clips/missing`, `PUT /admin/clips/<file>` | the sync | learners (with `clear_password`), a learner's next journey, the clips R2 lacks and each upload |
-| `GET /admin/activity`, `POST /admin/activity/taken` | the sync | what was played, as `flashtap player import` reads it, and dropping what Flashtap logged (its `taken`) |
+| `GET /admin/activity`, `POST /admin/activity/taken` | the sync | what was played, as `flashtap player import` reads it, a page at a time from a cursor (`attempts_after`, `events_after`, given back as `after`), and dropping what Flashtap logged (its `taken`) |
 
 - **Shapes from Flashtap.** `GET /api/v1/learners/{id}/journey` (the journey the player would be sent now) and `POST /api/v1/player/activity` (an import over HTTP) put `Journey` and `Activity` in Flashtap's OpenAPI schema, so the Worker's types come from the same generated file as the web app's (`web/src/api.generated.ts`).
 - **A journey is split on arrival**: its rounds one to a row, the rest as one row, so a request reads one round rather than a whole journey within its 10 ms of CPU.
@@ -82,14 +82,18 @@ A learner is created on Flashtap and has no password until its first sign-in on 
 
 ## Sync
 
-`flashtap player sync`, run by a job on the owner's server: the full sync nightly and the pull every hour (the owner, 2026-11-30), so the engine and Flashtap's own play see player answers within the hour.
+Done (0.43.0): `src/flashtap/player/sync.py`, `flashtap player sync [--full]` by hand, and the `player_sync` job the server queues itself. The full sync runs nightly and the pull every hour (the owner, 2026-11-30), so the engine and Flashtap's own play see player answers within the hour.
 
-1. Pull: read activity from the Worker's admin endpoints, `player import` it, tell the Worker the ids taken.
-2. Plan: run the engine over the whole log and build each learner's next journey.
-3. Voice: fill the clip manifest, upload missing clips.
-4. Push: learners (id, nickname, a cleared password), journeys and rounds. A journey being played is swapped at the start of its next session.
+1. Pull: read the activity from `GET /admin/activity` a page at a time, each page starting where the last ended (`attempts_after`, `events_after`; the Worker says where in `after`), import it as `player import` does, and post the ids taken so the Worker drops them. A record Flashtap refused is not taken: it stays on the Worker, is tried again at each pull and is named in each report.
+2. Plan: after the pull, so it sees the day's answers, build each learner's next journey from the whole log (`player journey`).
+3. Voice: a journey with a line that has no generated clip is not sent, and that learner plays yesterday's journey. The server's voice build (queued at every start, and after a learner is added) makes what is missing; the full sync runs again every 15 minutes until every journey is sent, up to the queue's retries.
+4. Push: every learner (id and nickname), then the clips the Worker lacks (`POST /admin/clips/missing`, then a `PUT` for each), then the journeys. The Worker swaps a journey in at the learner's next visit.
 
-The admin endpoints need a bearer token, held in the Worker's secrets and in the service's environment (`FLASHTAP_PLAYER_TOKEN`, to come), never in the repo.
+The server runs it once `FLASHTAP_PLAYER_URL` (the Worker's address) and `FLASHTAP_PLAYER_TOKEN` (its `ADMIN_TOKEN`) are in its environment. A ticker queues a `player_sync` job every hour: a pull, or a full sync when none has sent every journey for 20 hours and it is between 1 and 6 in the morning on the server's clock, or for 36 hours whatever the time. `player-sync.json` beside the settings keeps when the last full one finished, and `GET /api/jobs` shows each run's counts and anything refused. The token is in the server's environment and the Worker's secrets only.
+
+A forgotten password: `flashtap player clear-password <nickname>` tells the Worker at once. The name can then be claimed with a new password, and every device signed in as that learner is signed out.
+
+`flashtap player sync` exits 1 when something needs a person (a record refused or judged otherwise, a journey kept back) and 2 when the player is not configured or does not answer.
 
 ## Milestones
 
@@ -98,6 +102,6 @@ The admin endpoints need a bearer token, held in the Worker's secrets and in the
 2. Journeys: done (0.39.0). The model, `flashtap player journey`, the clip manifest and its check, the step rule's Python twin with its fixture, and `flashtap player rehearse`.
 3. Shared play UI: done (0.40.0). The board, the round loop, the turn logic, the talk and the voice moved from `web/src/` into `web/play/`, which imports nothing from the app but the generated API types; Flashtap's web app uses it with no visible change (310 of 310 visual baselines match). The round source has no `pick`: a choice of two kinds is Flashtap's engine session, which the player's journeys do not have.
 4. Player: done (0.41.0). The Worker (`player/`), its D1 tables, its page (`web/player/`, a second build of `web/`), its rule tested against the Python twin's fixture, and the journey and activity shapes in Flashtap's API schema. See "The Worker" above.
-5. Sync and trial: `flashtap player sync` and its job, then the trial.
+5. Sync: done (0.43.0), above. Then the trial: deploy the Worker ("Deploying" above), put its address and token in the server's environment, and add the trial's learners on Flashtap.
 
 Milestones 2 and 3 can run side by side; 4 needs both; 5 needs all.

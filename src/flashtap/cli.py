@@ -1,5 +1,5 @@
 """Command line: `doctor` checks the environment, `round` prints a round, `content check` and `content list` read the
-content packs, `learners list` and `learners rebuild` read the learner records, `player import` logs what the Flashtap player recorded, `player journey` makes a learner's next journey for it and `player rehearse` plays journeys with simulated learners, `engine simulate` runs the adaptive
+content packs, `learners list` and `learners rebuild` read the learner records, `player import` logs what the Flashtap player recorded, `player journey` makes a learner's next journey for it, `player sync` pulls its answers in and pushes journeys, clips and learners out, `player clear-password` lets a name be claimed again and `player rehearse` plays journeys with simulated learners, `engine simulate` runs the adaptive
 engine on simulated learners, `voice lines`, `voice status` and `voice build` list and make the recorded voice, `talk write`, `talk list` and
 `talk strike` write, show and strike the varied lines around a round, `openapi` writes the API's schema (the
 source of the web app's types), `set` shows or changes a setting, `serve` starts the web server."""
@@ -242,26 +242,14 @@ def cmd_player_journey(args: argparse.Namespace) -> int:
     Exit 1 when a line it may say has no generated clip, as the sync then keeps the journey live before it."""
     from sqlalchemy.orm import Session
 
-    from flashtap import talk, voice
-    from flashtap.engine import model
     from flashtap.learners import db
-    from flashtap.player import journey
+    from flashtap.player import sync
 
     _utf8()
     engine = db.open_engine()
     try:
         with Session(engine) as s:
-            j = journey.build(
-                s,
-                args.learner,
-                model.graph(),
-                journey.config(),
-                datetime.now(UTC),
-                book=talk.Store(voice.home()).read(),
-                manifest=voice.Store(voice.home()).read(),
-                titles={k.id: k.title for k in _skills()},
-                per_step=args.per_step,
-            )
+            j = sync.build_journey(s, args.learner, datetime.now(UTC), per_step=args.per_step)
     except KeyError as e:
         print(e.args[0], file=sys.stderr)
         return 2
@@ -281,6 +269,60 @@ def cmd_player_journey(args: argparse.Namespace) -> int:
     for line, why in c.missing.items():
         print(f"missing clip ({why}): {line}")
     return 0 if c.ready else 1
+
+
+def cmd_player_sync(args: argparse.Namespace) -> int:
+    """Pull the player's answers into the log; with --full, then push learners, clips and journeys (player/sync.py).
+    Exit 1 when something needs a person (a record refused or judged otherwise, a journey kept back), 2 when the
+    player is not configured or could not be reached, so a timer that runs it shows the failure."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.learners import db
+    from flashtap.player import sync
+
+    _utf8()
+    try:
+        player = sync.configured()
+        engine = db.open_engine()
+        try:
+            with Session(engine) as s:
+                done = sync.sync(player, s, datetime.now(UTC), full=args.full)
+        finally:
+            engine.dispose()
+    except (sync.NotConfigured, sync.HttpError) as e:
+        print(e, file=sys.stderr)
+        return 2
+    if args.json:
+        print(done.model_dump_json(indent=2))
+    else:
+        for line in sync.describe(done):
+            print(line)
+    return 0 if done.clean else 1
+
+
+def cmd_player_clear_password(args: argparse.Namespace) -> int:
+    """Let a learner's name be claimed again on the player, with a new password chosen at its next sign-in."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.learners import db
+    from flashtap.player import sync
+
+    try:
+        player = sync.configured()
+        engine = db.open_engine()
+        try:
+            with Session(engine) as s:
+                who = sync.clear_password(player, s, args.nickname)
+        finally:
+            engine.dispose()
+    except KeyError as e:
+        print(e.args[0], file=sys.stderr)
+        return 1
+    except (sync.NotConfigured, sync.HttpError) as e:
+        print(e, file=sys.stderr)
+        return 2
+    print(f"{who.nickname} chooses a new password at their next sign-in on the player; their devices are signed out")
+    return 0
 
 
 def cmd_player_rehearse(args: argparse.Namespace) -> int:
@@ -470,6 +512,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     pj.add_argument("--out", help="write the journey (flashtap-journey@1 JSON) here")
     pj.add_argument("--per-step", type=int, default=6, help="rounds made at each step (default %(default)s)")
     pj.set_defaults(fn=cmd_player_journey)
+    ps = psub.add_parser("sync", help="pull the player's answers in; --full also pushes learners, clips and journeys")
+    ps.add_argument("--full", action="store_true", help="after the pull, plan and push every learner's next journey")
+    ps.add_argument("--json", action="store_true")
+    ps.set_defaults(fn=cmd_player_sync)
+    pc = psub.add_parser("clear-password", help="let a learner's name be claimed again on the player")
+    pc.add_argument("nickname", help="the learner's nickname (flashtap learners list)")
+    pc.set_defaults(fn=cmd_player_clear_password)
     pr = psub.add_parser("rehearse", help="simulated learners playing their journeys through the step rule")
     pr.add_argument("--learners", type=int, default=30)
     pr.add_argument("--sessions", type=int, default=2, help="sessions on Flashtap before the journey is made")

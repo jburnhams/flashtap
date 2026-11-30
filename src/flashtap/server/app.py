@@ -46,6 +46,7 @@ from pydantic import BaseModel
 from strata_python import web
 from strata_python.db.web import DbSession, add_database, database
 from strata_python.tasks.queue import Queue
+from strata_python.tasks.ticker import Ticker
 from strata_python.tasks.web import add_jobs
 
 from flashtap import __version__, content, jobs, rounds, settings, talk, voice
@@ -55,7 +56,7 @@ from flashtap.learners import db as learner_db
 from flashtap.learners import store
 from flashtap.learners.evidence import Told
 from flashtap.learners.report import EvidenceRow, SkillInfo, evidence_rows
-from flashtap.player import activity, journey
+from flashtap.player import activity, journey, sync
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -335,9 +336,14 @@ def run_jobs(app: FastAPI, *, isolate: bool = True) -> FastAPI:
     async def lifespan(a: Any) -> AsyncGenerator[Any]:
         async with inner(a) as state:
             worker = jobs.start(job_queue(app), isolate=isolate)
+            # the player's sync, hourly, only where the Worker is configured (docs/player.md "Sync")
+            ticker = Ticker(3600, lambda: jobs.queue_player_sync(job_queue(app)), name="player-sync", immediately=True)
+            if sync.is_configured():
+                ticker.start()
             try:
                 yield state
             finally:
+                ticker.stop()
                 worker.stop()
 
     app.router.lifespan_context = lifespan

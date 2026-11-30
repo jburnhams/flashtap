@@ -1,5 +1,13 @@
 # Progress log
 
+## 2026-11-30: The Flashtap player's sync (0.43.0)
+
+- The server runs the sync itself, as a job on the queue it already has (an hourly ticker queues it), rather than a systemd timer beside it: one place to see each run (`GET /api/jobs`), retries for free, and nothing more to set up on the owner's server than two environment variables.
+- A full sync is due once a night by a stamp file, not at the nightly restart: a restart is a deploy, not a clock, and a server off all night still syncs in full within 36 hours.
+- A journey with an unvoiced line is held back alone, and the job tries again every 15 minutes: the voice build that makes the line runs at the same start, so the first try often comes before it.
+- Requests are batched in hundreds: each id, file or learner is a D1 statement or an R2 lookup on the Worker, and a free plan limits the work in one request.
+- Played end to end against `wrangler dev`: push, two rounds on the Worker, pull; the Worker was left empty, a clip was served from its R2, and a cleared password let the name be claimed again.
+
 ## 2026-11-30: Hearing and reading words (0.42.0)
 
 - The words pack already had about forty decodable pictures split into their sounds, enough for every kind here; adding words would have changed the draws of every kind that picks from the same categories, and bumping the words pack moves every kind's content versions, so none were added. The lexicon now carries each word's sounds (`Thing.sounds`).

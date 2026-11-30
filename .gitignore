@@ -21,3 +21,4 @@ dist/
 player/node_modules/
 player/public/
 player/.wrangler/
+player/.dev.vars

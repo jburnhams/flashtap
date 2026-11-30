@@ -304,7 +304,10 @@ async function admin(req: Request, env: Env, url: URL): Promise<Response> {
   if (route === 'POST /admin/clips/missing') return missingClips(env, await body<{ files?: string[] }>(req))
   const clip = /^\/admin\/clips\/([^/]+)$/.exec(url.pathname)
   if (clip && req.method === 'PUT') return putClip(env, clip[1], req)
-  if (route === 'GET /admin/activity') return activity(env, Number(url.searchParams.get('limit') ?? 500))
+  if (route === 'GET /admin/activity') {
+    const q = url.searchParams
+    return activity(env, Number(q.get('limit') ?? 500), Number(q.get('attempts_after') ?? 0), Number(q.get('events_after') ?? 0))
+  }
   if (route === 'POST /admin/activity/taken') return taken(env, await body<{ taken?: string[] }>(req))
   throw new Refused(404, 'Not found.')
 }
@@ -363,15 +366,20 @@ async function putClip(env: Env, file: string, req: Request): Promise<Response> 
   return json({ clip: file }, 201)
 }
 
-/** What the player recorded and Flashtap has not taken yet, as `flashtap player import` reads it. */
-async function activity(env: Env, limit: number): Promise<Response> {
+/** What the player recorded and Flashtap has not taken yet, as `flashtap player import` reads it, a page at a time.
+ * `after` says where the next page starts in each table: a record Flashtap refused stays here (a person looks at it),
+ * so without it a page full of refused records would hide every record behind them (Codex on #88). */
+async function activity(env: Env, limit: number, attemptsAfter: number, eventsAfter: number): Promise<Response> {
   const most = Math.min(Math.max(Number.isFinite(limit) ? limit : 500, 1), 5000)
-  const a = await env.DB.prepare('SELECT record FROM attempts ORDER BY rowid LIMIT ?').bind(most).all<{ record: string }>()
-  const e = await env.DB.prepare('SELECT record FROM events ORDER BY rowid LIMIT ?').bind(most).all<{ record: string }>()
-  const out: Activity = {
+  const from = (n: number) => (Number.isInteger(n) && n > 0 ? n : 0)
+  type Row = { at: number; record: string }
+  const a = await env.DB.prepare('SELECT rowid AS at, record FROM attempts WHERE rowid > ? ORDER BY rowid LIMIT ?').bind(from(attemptsAfter), most).all<Row>()
+  const e = await env.DB.prepare('SELECT rowid AS at, record FROM events WHERE rowid > ? ORDER BY rowid LIMIT ?').bind(from(eventsAfter), most).all<Row>()
+  const out: Activity & { after: { attempts: number; events: number } } = {
     format: 'flashtap-player-activity@1',
     attempts: a.results.map(r => JSON.parse(r.record) as PlayerAttempt),
     events: e.results.map(r => JSON.parse(r.record) as PathEvent),
+    after: { attempts: a.results.at(-1)?.at ?? from(attemptsAfter), events: e.results.at(-1)?.at ?? from(eventsAfter) },
   }
   return json(out)
 }

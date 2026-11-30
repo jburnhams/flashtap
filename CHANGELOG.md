@@ -4,6 +4,19 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
+**The Flashtap player's sync (0.43.0, branch `claude/project-thread-fwzct5`)**
+Asked for: merge the player and carry on; this is milestone 5's sync (docs/player.md). Tried end to end against the Worker under `wrangler dev`: a full sync pushed a learner, a clip and a journey, two rounds were played on the Worker, and the next pull logged both answers and both moves and left the Worker empty.
+
+- `src/flashtap/player/sync.py` (**new**): the Worker's admin routes through strata-python's `Http` (a bearer token, writes never replayed); `pull` (activity a page at a time from the Worker's cursor into the log, the ids taken posted back, a refused record left on the Worker and named), `push` (learners, the clips the Worker lacks, then each journey whose every line has a generated clip; the rest keep yesterday's), `sync`, `clear_password`, `describe`; address and token from `FLASHTAP_PLAYER_URL` and `FLASHTAP_PLAYER_TOKEN` only.
+- `src/flashtap/cli.py`: `flashtap player sync [--full] [--json]` (exit 1 when something needs a person, 2 when the player is not configured or does not answer) and `flashtap player clear-password <nickname>`; `player journey` builds through `sync.build_journey`.
+- `src/flashtap/jobs.py`: the `player_sync` job (a pull, or with `full` the push; tried again in 15 minutes while the player is away or a journey waits for its clips), `queue_player_sync`, and when a full sync is due (`full_sync_due`: none for 20 hours and it is 1 to 6 in the morning, or none for 36 hours), kept in `player-sync.json` beside the settings.
+- `player/src/worker.ts`: `GET /admin/activity` pages from a cursor (`attempts_after`, `events_after`) and says where the page ended (`after`), so a page of records Flashtap refused, which stay on the Worker, no longer hides the records behind them (Codex on #88). `player/tests/worker.test.ts`: a page at a time.
+- `src/flashtap/server/app.py`: `run_jobs` starts an hourly ticker that queues the sync, only when the player is configured.
+- `tests/unit/test_player_sync.py` (**new**, 10 tests) against a scripted Worker (`http_server`).
+- `.gitignore`: `player/.dev.vars`, where `wrangler dev` reads local secrets.
+- `pyproject.toml`: 0.43.0. `uv.lock`.
+- `docs/player.md` ("Sync" written as built, milestone 5), `docs/deploying.md` (step 8, the player's address and token), README, AGENTS.md, `docs/implementation-plan.md` item 24, `docs/progress.md`, `tests/unit/README.md`.
+
 **Hearing and reading words (0.42.0, policy `utility@21`, branch `claude/project-thread-buqv4i`)**
 Asked for: "check the curriculum generally to ensure we have everything up to and including year 1 - for the later stuff then ensure we have enough easy lead ins but need to let learners go at own pace on full expanse of material", one PR per strand of the audit (`docs/curriculum-year1.md`); this is the fourth strand: oral blending, rhyme and segmenting, reading words and exception words.
 
