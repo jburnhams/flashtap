@@ -30,11 +30,11 @@ describe('Fraction rounds', () => {
     expect(screen.getByRole('row', { name: /^two parts, not halves/ })).toHaveTextContent('not halves')
   })
 
-  it('draws each plate of a share in a box of its own, side by side', async () => {
+  it('draws each plate of a share on a round plate of its own', async () => {
     openApp('/?mode=fair_share')
     expect(await screen.findByRole('heading', { level: 1, name: 'Which shares the 6 pigs fairly between 3 plates?' })).toBeInTheDocument()
     const fair = screen.getByRole('row', { name: /^2 on each/ })
-    const plates = fair.querySelectorAll('.rounded-surface')
+    const plates = fair.querySelectorAll('.rounded-pill')
     expect([...plates].map(p => p.textContent)).toEqual(['🐖🐖', '🐖🐖', '🐖🐖'])
   })
 

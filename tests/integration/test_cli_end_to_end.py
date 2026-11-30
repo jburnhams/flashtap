@@ -19,7 +19,7 @@ def test_a_setting_changed_from_the_cli_reaches_the_api(cli, client):
 
 
 def test_content_check_as_a_process_reads_the_packaged_packs(cli_subprocess, tmp_path):
-    assert cli_subprocess("content", "check").stdout.startswith("ok: 12 packs")
+    assert cli_subprocess("content", "check").stdout.startswith("ok: 13 packs")
     (tmp_path / "cycle.toml").write_text(
         'pack = "cycle"\nversion = 1\ntitle = "Cycle"\nstatus = "draft"\n'
         '[[sources]]\nid = "s.x"\ntitle = "S"\nurl = "https://example.com"\n'
@@ -35,7 +35,9 @@ def test_content_check_as_a_process_reads_the_packaged_packs(cli_subprocess, tmp
     assert "prerequisite_strong cycle: d.a -> d.b -> d.a" in r.stdout
 
 
-def test_voice_build_makes_clips_through_strata_models_and_the_app_serves_them(cli, client, fake_models, tmp_path):
+def test_voice_build_makes_clips_through_strata_models_and_the_app_serves_them(
+    cli, client, fake_models, tmp_path, voice_lines
+):
     """`flashtap voice build` against the strata-models stand-in over real HTTP: each job writes a real WAV where the
         service would, the store keeps it, and the API serves it. Every sound, a consonant too, goes as `sound`
     (strata-models #112 says a consonant pure)."""
@@ -68,7 +70,7 @@ def test_voice_build_makes_clips_through_strata_models_and_the_app_serves_them(c
     assert cli("voice", "lines", "--missing").stdout.count("missing") > 1000
 
 
-def test_voice_build_says_which_lines_failed(cli, fake_models):
+def test_voice_build_says_which_lines_failed(cli, fake_models, voice_lines):
     fake_models.fail("CUDA out of memory", role="speak")
     r = cli("voice", "build", "--only", "sentences", "--limit", "2", check=False)
     # the first job fails; the next "succeeds" with the stand-in's default answer, a WAV path that is not there

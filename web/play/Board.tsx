@@ -35,7 +35,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FractionShape, Glimpse, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Balance, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, Solid, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -186,7 +186,7 @@ const RUN_KEY = 'run:'
 
 /** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
  * down to the next round by itself while `onward` (the faces, when asked, hold it until one is tapped). */
-function RoundHeader({ round, over, onNext, onward = true }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean }) {
+function RoundHeader({ round, over, onNext, onward = true, title = round.prompt }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean; title?: string }) {
   // The count's end waits, on 1, for what is being said (the cheer, a letter's name and sound, the miss reveal) to
   // end: the next round's prompt would cut it off (the owner, 2026-11-29: "the delay should be greatest of countdown
   // and time to say post question speech"). A tap on Next still moves on at once.
@@ -195,7 +195,7 @@ function RoundHeader({ round, over, onNext, onward = true }: { round: Round; ove
   return (
     <>
       <PageHeader
-        title={round.prompt}
+        title={title}
         actions={<Say text={round.say} verb="Say again" />}
         // The count is drawn, not spoken or named: the button stays "Next" to a screen reader and to a test.
         // The finding's room is held from the first tap (hidden, inert), so the board does not drop when "That’s right."
@@ -220,6 +220,11 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   const rated = useRated(onRated)
   const state = outcome(round, turn)
   const done = state !== 'playing'
+  // A question set out in steps (`round.lead`, 0.44.0; the owner, 2026-11-30: "explain the premise in a couple of
+  // steps, then reveal choices"): its steps are the heading and the choices wait, kept in their place but hidden and
+  // out of reach, until the question has been said, so the learner hears what it is about before there is anything
+  // to tap.
+  const staged = round.lead.length > 0 && !prompted && !done
 
   // ChoiceGrid draws the state and refuses a second tap on a closed tile; the answer key stays here.
   const tileState = (o: Option): ChoiceState =>
@@ -242,14 +247,15 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
 
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
-      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
-      {(round.show || round.clock || round.fraction) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} title={staged ? round.lead.join(' ') : round.prompt} />
+      {(round.show || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      <div className={cn(staged && 'invisible')} inert={staged} data-staged={staged || undefined}>
       <ChoiceGrid
         label="Choices"
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => (round.mode === 'more_fewer' ? <GroupView picture={o.picture} /> : tilePicture(o, done))}
+        renderPicture={o => (round.mode === 'more_fewer' ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : tilePicture(o, done))}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -259,6 +265,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         onHover={reading.hover && (o => reading.hover?.(o.word))}
         reading={reading.reading}
       />
+      </div>
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
   )
@@ -273,6 +280,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
  */
 function tilePicture(o: Option, over = false) {
   if (o.fraction) return <span aria-hidden className="block w-full"><FractionView fraction={o.fraction} /></span>
+  if (o.drawing) return <span aria-hidden className="block w-full"><DrawingView drawing={o.drawing} /></span>
   if (o.picture.includes(SHARE_GAP)) return <ShareView picture={o.picture} />
   if (!o.clock) return o.picture
   return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
@@ -282,17 +290,35 @@ function tilePicture(o: Option, over = false) {
 const SHARE_GAP = ' | '
 
 /**
- * A Share fairly tile (0.35.0): each plate's share in a box of its own, side by side, so a learner compares the plates
- * at a glance. Drawn as one wrapping row of pictures with bars between, the shares ran into each other and a plate's
- * things wrapped onto the next line under another plate's. A title-sized picture, not the tile's, so four plates of
- * three fit a phone's tile; the plates spread out where the tile is wider (the tile is a container).
+ * A Share fairly tile (0.35.0): each plate's share on a round plate of its own, the plates filling the tile, so a
+ * learner compares the plates at a glance. Drawn as one wrapping row of pictures with bars between, the shares ran into
+ * each other; drawn as thin upright boxes (0.35.0 to 0.43.0), the boxes were small in the tile, did not look like
+ * plates and the sharing was not clear (the owner, 2026-11-30: "ideally plates be circular or square not thin
+ * rectangle"). So the plates are circles, two across, a third centred below and four as two rows of two, and a plate's things sit in
+ * a small grid in the middle of it, as they would be set out on a plate.
  */
+// A plate's things grown to fill it: the type steps stop at a title, which left two pigs small on a plate a third of
+// the tile across; scaled, not a larger type step, as five things must still fit in three columns.
+// The columns are by count too: one thing alone, two to four in pairs, five or more in threes.
+const GROW: Record<number, string> = {
+  0: 'grid-cols-1',
+  1: 'grid-cols-1 scale-150 @xs:scale-200',
+  2: 'grid-cols-2 scale-150 @xs:scale-200',
+  3: 'grid-cols-2 scale-125 @xs:scale-150',
+  4: 'grid-cols-2 scale-125 @xs:scale-150',
+  5: 'grid-cols-3',
+}
+
 function ShareView({ picture }: { picture: string }) {
+  const plates = picture.split(SHARE_GAP).map(share => share.split(' ').filter(Boolean))
   return (
-    <span aria-hidden className="flex items-stretch justify-center gap-2 @xs:gap-3">
-      {picture.split(SHARE_GAP).map((share, i) => (
-        <span key={i} className="flex flex-col items-center justify-center gap-1 rounded-surface border border-border px-2 py-3 type-title @xs:px-4 @xs:py-4">
-          {share.split(' ').map((thing, j) => <span key={j}>{thing}</span>)}
+    // Sized by the tile (a container) in steps, as the tile's picture slot is only as wide as what is in it.
+    <span aria-hidden className="grid w-36 grid-cols-2 justify-items-center gap-1 @3xs:w-56 @3xs:gap-2 @xs:w-72">
+      {plates.map((things, i) => (
+        <span key={i} className={cn('grid aspect-square w-full place-content-center rounded-pill border-2 border-border bg-muted p-1', plates.length === 3 && i === 2 && 'col-span-2 w-1/2')}>
+          <span className={cn('grid place-items-center type-body @3xs:type-heading @xs:type-title', GROW[Math.min(things.length, 5)])}>
+            {things.map((thing, j) => <span key={j}>{thing}</span>)}
+          </span>
         </span>
       ))}
     </span>
@@ -302,19 +328,62 @@ function ShareView({ picture }: { picture: string }) {
 /** What spreads a More or fewer group out (`WIDE * 2` in the server's `kinds/calculation.py`: two em spaces). */
 const SPREAD = '\u2003\u2003'
 
-/**
- * A More or fewer tile (0.36.0): its group as rows of title-sized pictures, packed tight or spread wide. At the tile's
- * own picture size each picture wrapped onto a line of its own, so a spread-out group was only a column like any other
- * and the trap (fewer things taking more room) was gone; title-sized, a bunched group of seven keeps to a line or two
- * and the spread one runs longer. Pictures are cut by grapheme, as one emoji can be more than one code point.
- */
-function GroupView({ picture }: { picture: string }) {
+/** A More or fewer group's things, and whether they are spread out (one cell apart) or packed tight. */
+function groupThings(picture: string): { things: string[]; spread: boolean } {
   const spread = picture.includes(SPREAD)
-  const things = spread ? picture.split(SPREAD) : [...new Intl.Segmenter().segment(picture)].map(g => g.segment)
+  return { spread, things: spread ? picture.split(SPREAD) : [...new Intl.Segmenter().segment(picture)].map(g => g.segment) }
+}
+
+/** Where each thing sits in a group laid out `cols` cells wide: packed side by side, or spread with a cell between. */
+function groupCells(n: number, spread: boolean, cols: number): { x: number; y: number }[] {
+  const pitch = spread ? 2 : 1
+  const across = Math.max(1, Math.floor((cols - 1) / pitch) + 1)
+  return Array.from({ length: n }, (_, i) => ({ x: (i % across) * pitch, y: Math.floor(i / across) * pitch }))
+}
+
+/**
+ * The square every group of a round is drawn in, in cells of one thing (the owner, 2026-11-30: "it should work out the
+ * biggest each item can be and still fit all in the biggest group then size others to match"). Every width is tried and
+ * the one whose tallest group makes the smallest square wins; every tile draws in that square, so a thing is the same
+ * size in each and the groups are compared by how many, never by how big. A spread group takes its extra room within
+ * the same square, so the trap (fewer things taking more room) still shows.
+ */
+function groupBox(pictures: string[]): number {
+  const groups = pictures.map(groupThings)
+  const most = Math.max(1, ...groups.map(g => (g.spread ? 2 * g.things.length - 1 : g.things.length)))
+  let best = most
+  for (let cols = 1; cols <= most; cols++) {
+    const extent = (g: { things: string[]; spread: boolean }) => {
+      const cells = groupCells(g.things.length, g.spread, cols)
+      return Math.max(0, ...cells.map(c => Math.max(c.x, c.y))) + 1
+    }
+    best = Math.min(best, Math.max(cols, ...groups.map(extent)))
+  }
+  return best
+}
+
+/**
+ * A More or fewer tile (0.36.0; sized to its round, 0.44.0): its group drawn in the round's square (`groupBox`), each
+ * thing one cell, packed tight or spread a cell apart and centred, filling the tile. At one fixed type size the things
+ * were small in every tile, as a tile had to hold the biggest group at that size; now the biggest group fills its tile
+ * and the others keep the same size. Pictures are cut by grapheme, as one emoji can be more than one code point.
+ */
+function GroupView({ picture, box }: { picture: string; box: number }) {
+  const { things, spread } = groupThings(picture)
+  const cells = groupCells(things.length, spread, box)
+  const width = Math.max(...cells.map(c => c.x)) + 1
+  const height = Math.max(...cells.map(c => c.y)) + 1
+  // centred in the square: the group's own extent, offset by half the room left over
+  const dx = (box - width) / 2
+  const dy = (box - height) / 2
   return (
-    <span aria-hidden className={cn('flex flex-wrap items-center justify-center type-title', spread ? 'gap-x-8 gap-y-2' : 'gap-0')}>
-      {things.map((thing, i) => <span key={i}>{thing}</span>)}
-    </span>
+    <svg aria-hidden viewBox={`0 0 ${box} ${box}`} className="aspect-square w-36 @3xs:w-56 @xs:w-72">
+      {things.map((thing, i) => (
+        <text key={i} x={cells[i]!.x + dx + 0.5} y={cells[i]!.y + dy + 0.5} fontSize={0.85} textAnchor="middle" dominantBaseline="central">
+          {thing}
+        </text>
+      ))}
+    </svg>
   )
 }
 
@@ -387,6 +456,42 @@ function GroupsView({ show }: { show: string }) {
 }
 
 type RoundFraction = NonNullable<Round['fraction']>
+type RoundDrawing = NonNullable<Round['drawing']>
+
+/** What a big drawing is called for a screen reader (0.44.0): what it is, never what it shows, which is the answer. */
+const DRAWN: Record<RoundDrawing['kind'], string> = {
+  money: 'A coin or note',
+  solid: 'A 3-D shape',
+  fill: 'A glass of water',
+  balance: 'A balance',
+  length: 'Some cubes',
+  turn: 'An arrow and a turn',
+}
+
+const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = { money: 'w-48', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96' }
+
+/**
+ * A measure, a coin or note, a 3-D shape or a turn (0.44.0, the server's `kinds/measures.py`), each drawn by its
+ * strata-react component: on a tile, filling it, or as the big picture.
+ */
+function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; label?: string; className?: string }) {
+  switch (drawing.kind) {
+    case 'money':
+      return <Money pence={drawing.pence} toScale={drawing.to_scale} label={label} className={className} />
+    case 'solid':
+      return <Solid shape={drawing.shape} label={label} className={className} />
+    case 'fill':
+      return <FillLevel level={drawing.level} label={label} className={className} />
+    case 'balance':
+      return <Balance left={drawing.left} right={drawing.right} down={drawing.down} label={label} className={className} />
+    case 'length':
+      return <LengthBar length={drawing.length} max={drawing.max} look={drawing.look} upright={drawing.upright} label={label} className={className} />
+    case 'turn': {
+      const turn = drawing.quarters ? { quarters: drawing.quarters as 1 | 2 | 3 | 4, clockwise: drawing.clockwise } : undefined
+      return <TurnArrow facing={drawing.facing} turn={turn} label={label} className={className} />
+    }
+  }
+}
 
 /** A shape cut into parts with some shaded (Find the half, 0.35.0), drawn by strata-react's `FractionShape`. */
 function FractionView({ fraction, label, className }: { fraction: RoundFraction; label?: string; className?: string }) {
@@ -496,6 +601,10 @@ function SetTheClock({ round, onNext, onAnswered, onRated }: { round: Round; onN
 function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; again?: number; peeks?: number; onLook?: () => void; run?: RunReading }) {
   const voice = useVoice()
   const count = useContext(LookCount)
+  // A coin, shape, glass, balance, length or arrow to read (0.44.0), named only by what it is, as reading it is the answer.
+  // A balance's pans hold pictures, and a row of cubes sits on a frame of ten, so both are drawn wider than a coin, a
+  // shape, a glass or an arrow, which fill their square.
+  if (round.drawing) return <DrawingView drawing={round.drawing} label={DRAWN[round.drawing.kind]} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
   // What part is shaded (0.35.0): the shape to read, named only "A shape", as its fraction in words is the answer.
   if (round.fraction) return <FractionView fraction={round.fraction} label="A shape" className="w-48 justify-self-center" />
   if (round.clock) {

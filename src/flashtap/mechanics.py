@@ -27,7 +27,7 @@ six is a reversal, not a miscount).
 from enum import StrEnum
 from itertools import pairwise
 from random import Random
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 from strata_python.contracts import ApiModel
@@ -172,6 +172,23 @@ class Mode(StrEnum):
     SOUNDS_PICTURE = "sounds_picture"
     WORD_FOR_PICTURE = "word_for_picture"
     MISSING_WORD = "missing_word"
+    # Measures, money, 3-D shapes and turns (0.44.0, kinds/measures.py): longer and taller, heavier, fuller, find the
+    # coin, worth more, 3-D shapes, turns; then their transfer kinds, held out: how many cubes, which balance, how full,
+    # name the coin, more pence, name the shape, name the turn
+    LONGER = "longer"
+    HEAVIER = "heavier"
+    FULLER = "fuller"
+    FIND_COIN = "find_coin"
+    WORTH_MORE = "worth_more"
+    SHAPES_3D = "shapes_3d"
+    TURNS = "turns"
+    HOW_MANY_CUBES = "how_many_cubes"
+    WHICH_BALANCE = "which_balance"
+    HOW_FULL = "how_full"
+    NAME_COIN = "name_coin"
+    MORE_PENCE = "more_pence"
+    NAME_SHAPE_3D = "name_shape_3d"
+    NAME_TURN = "name_turn"
     MIXED = "mixed"
 
 
@@ -247,6 +264,72 @@ class Fraction(BaseModel):
     cut: FractionCut = "strips"
 
 
+# The pictures of measures, money, 3-D shapes and turns (0.44.0, kinds/measures.py), each one of strata-react's drawings
+# (2.1.17), on a tile in place of its picture or as the big picture. One field, `drawing`, carries any of them, told apart
+# by `kind`, so a new drawing is a new member and not a new field on every round.
+MoneyValue = Literal[1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000]
+SolidShape = Literal["cube", "cuboid", "sphere", "cylinder", "cone", "pyramid", "prism"]
+Facing = Literal["up", "right", "down", "left"]
+BalanceDown = Literal["left", "right", "level"]
+LengthLook = Literal["ribbon", "pencil", "cubes"]
+
+
+class MoneyDrawing(BaseModel):
+    """A coin or a note (`Money`): its value in pence, drawn to scale beside the £2 coin or filling its box."""
+
+    kind: Literal["money"] = "money"
+    pence: MoneyValue
+    to_scale: bool = False
+
+
+class SolidDrawing(BaseModel):
+    """A 3-D shape (`Solid`)."""
+
+    kind: Literal["solid"] = "solid"
+    shape: SolidShape
+
+
+class FillDrawing(BaseModel):
+    """A glass of water filled to a level (`FillLevel`), from 0 (empty) to 1 (full)."""
+
+    kind: Literal["fill"] = "fill"
+    level: float = Field(ge=0, le=1)
+
+
+class BalanceDrawing(BaseModel):
+    """A balance with a picture in each pan (`Balance`), tipped to the side that is `down`."""
+
+    kind: Literal["balance"] = "balance"
+    left: str
+    right: str
+    down: BalanceDown
+
+
+class LengthDrawing(BaseModel):
+    """Something drawn to a length on a frame `max` units long (`LengthBar`), along or `upright`."""
+
+    kind: Literal["length"] = "length"
+    length: int = Field(ge=1)
+    max: int = Field(default=10, ge=1)
+    look: LengthLook = "ribbon"
+    upright: bool = False
+
+
+class TurnDrawing(BaseModel):
+    """An arrow pointing one way (`TurnArrow`), with a turn of `quarters` drawn round it (0: none)."""
+
+    kind: Literal["turn"] = "turn"
+    facing: Facing
+    quarters: int = Field(default=0, ge=0, le=4)
+    clockwise: bool = True
+
+
+Drawing = Annotated[
+    MoneyDrawing | SolidDrawing | FillDrawing | BalanceDrawing | LengthDrawing | TurnDrawing,
+    Field(discriminator="kind"),
+]
+
+
 class Option(BaseModel):
     id: str
     picture: str  # what the tile shows: an emoji, a numeral or a letter
@@ -265,6 +348,9 @@ class Option(BaseModel):
     clock: Clock | None = None
     # A shape cut into parts drawn on the tile in place of `picture` (0.35.0: Find the half), as `clock` is.
     fraction: Fraction | None = None
+    # A coin, a 3-D shape, a glass, a balance, a length or an arrow drawn on the tile in place of `picture` (0.44.0), as
+    # `clock` is.
+    drawing: Drawing | None = None
 
 
 class Piece(BaseModel):
@@ -295,6 +381,10 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     skills: list[SkillRole]
     prompt: str  # shown as the heading: "Find the cow", "Listen, then tap the letter"
     say: str  # said aloud; differs from prompt where printing it would give the answer to a reader
+    # A question set out in steps before it is asked (0.44.0; the owner, 2026-11-30: "explain the premise in a couple of
+    # steps, then reveal choices"): shown in turn as the heading while `say` (which says them first) is said, and the
+    # choices come only once it has been; empty asks at once.
+    lead: list[str] = Field(default_factory=list[str])
     # Said when the big picture of a heard round is tapped (0.23.0): a Sounds round's sound on its own, to hear again as
     # often as wanted; empty says `say` again.
     hear: str = ""
@@ -303,6 +393,7 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     # The clock a stretch of time ends at (0.34.0, How long), drawn after `clock`, which is where it starts.
     until: Clock | None = None
     fraction: Fraction | None = None  # a shape cut into parts as the big picture (0.35.0: What part is shaded)
+    drawing: Drawing | None = None  # a coin, shape, glass, balance, length or arrow as the big picture (0.44.0)
     # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
     # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
     # `show` is one picture, not a run.

@@ -17,9 +17,9 @@ describe('Reading the tiles aloud', () => {
   it('reads each tile in turn after the prompt, lit as it is said, and stops at the first tap', async () => {
     speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
     const { user } = openApp('/?mode=tomorrow')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Today is Sunday. What day was yesterday?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pretend today is Sunday. What day was yesterday?' })).toBeInTheDocument()
     const order = tiles().map(t => t.getAttribute('aria-label'))
-    await waitFor(() => expect(speech.texts().at(-1)).toBe('Today is Sunday. What day was yesterday?'))
+    await waitFor(() => expect(speech.texts().at(-1)).toBe('Pretend today is Sunday. What day was yesterday?'))
     expect(lit()).toEqual([])
     speech.finish()
     await waitFor(() => expect(lit()).toEqual([order[0]]))
@@ -37,10 +37,10 @@ describe('Reading the tiles aloud', () => {
   it('says a tile when a mouse comes over it once the prompt is said, never a touch', async () => {
     speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
     openApp('/?mode=tomorrow')
-    await screen.findByRole('heading', { level: 1, name: 'Today is Sunday. What day was yesterday?' })
-    await waitFor(() => expect(speech.texts().at(-1)).toBe('Today is Sunday. What day was yesterday?'))
+    await screen.findByRole('heading', { level: 1, name: 'Pretend today is Sunday. What day was yesterday?' })
+    await waitFor(() => expect(speech.texts().at(-1)).toBe('Pretend today is Sunday. What day was yesterday?'))
     fireEvent.pointerEnter(tile('Friday'), { pointerType: 'mouse' })
-    expect(speech.texts().at(-1)).toBe('Today is Sunday. What day was yesterday?') // the prompt is not cut off
+    expect(speech.texts().at(-1)).toBe('Pretend today is Sunday. What day was yesterday?') // the prompt is not cut off
     speech.finish()
     await waitFor(() => expect(lit()).toHaveLength(1)) // the reading has begun
     fireEvent.pointerEnter(tile('Friday'), { pointerType: 'mouse' })
@@ -53,7 +53,7 @@ describe('Reading the tiles aloud', () => {
   it('draws a day’s number under it and a month’s season with its number and name', async () => {
     speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
     openApp('/?mode=tomorrow')
-    await screen.findByRole('heading', { level: 1, name: 'Today is Sunday. What day was yesterday?' })
+    await screen.findByRole('heading', { level: 1, name: 'Pretend today is Sunday. What day was yesterday?' })
     expect(tile('Saturday').querySelector('[data-caption]')).toHaveTextContent('6')
   })
 

@@ -11,7 +11,8 @@ clips (strata-react's `speak(parts)`) and the browser says only what has no clip
   both are tested against `web/tests/fixtures/voice-segments.json`), so a clip is found by the sentence's own text.
 - **Which lines** (`lines()`): what every template says and answers over a sweep of seeds, choices and steps of difficulty, the sentences the
   web app builds around them (`web/play/turns.ts`, `web/play/Board.tsx`; kept in step by hand, see `APP_LINES`), and each
-  sound of the phonics inventory. tests/unit/test_voice.py checks that rounds from seeds outside the sweep say nothing
+  sound of the phonics inventory, kept in `lines.json` beside the clips under a hash of the code and packs (0.44.0), so
+  the minutes-long sweep runs again only when either changes. tests/unit/test_voice.py checks that rounds from seeds outside the sweep say nothing
   new, so a line is never silently left to the browser.
 - **Sounds**: every phonics sound is made by `speak`'s `sound` (strata-models #112, 2026-11-24). A vowel is said from
   its IPA as written; a consonant is said at the start of a carrier syllable and cut from before the vowel, so /m/ is
@@ -238,9 +239,33 @@ def swept_seeds(mode: rounds.Mode) -> int:
     return min(STEP_SEEDS, DATE_SEEDS) if rounds.TEMPLATES[mode].cue is dates.cue else STEP_SEEDS
 
 
+# `lines()` kept beside the clips (0.44.0): the sweep is about four minutes of one core (two million rounds), run at
+# every server start and in three integration tests at once, which with the measures kinds passed CI's 300 s limit on
+# Windows. The lines are a function of the code and the packs alone, so they are kept under a hash of both and swept
+# again only when either changes.
+LINES_FILE = "lines.json"
+
+
+class Swept(BaseModel):
+    """`LINES_FILE`: the lines and the `fingerprint` of the code and packs they were swept from."""
+
+    key: str
+    lines: list[str]
+
+
 @cache
-def lines() -> list[str]:
-    """Every line Flashtap says, sentences first (sorted), then the phonics sounds in the inventory's order."""
+def fingerprint() -> str:
+    """A hash of every file the lines can depend on: the package's Python and its packs (not the voice's clips)."""
+    root = Path(__file__).parent
+    h = hashlib.sha256()
+    for f in sorted([*root.rglob("*.py"), *root.rglob("*.toml")]):
+        h.update(f.relative_to(root).as_posix().encode())
+        h.update(f.read_bytes())
+    return h.hexdigest()
+
+
+def swept_lines() -> list[str]:
+    """`lines()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds."""
     said = sweep(range(SWEEP_SEEDS), range(STEP_SEEDS)) | set(APP_LINES)
     titles = [rounds.TEMPLATES[m].name for m in rounds.PLAYABLE]
     said.update(f"{a} or {b}?" for a in titles for b in titles if a != b)  # a choice of two (PlayScreen PickOne)
@@ -250,6 +275,22 @@ def lines() -> list[str]:
         if token not in sounds:
             sounds.append(token)
     return sorted(s for s in said if phoneme_of(s) is None) + sounds
+
+
+@cache
+def lines() -> list[str]:
+    """Every line Flashtap says, sentences first (sorted), then the phonics sounds in the inventory's order: read from
+    `LINES_FILE` when it was written by this code over these packs, else swept and written there."""
+    path = home() / LINES_FILE
+    key = fingerprint()
+    if path.exists():
+        kept = Swept.model_validate_json(path.read_text(encoding="utf-8"))
+        if kept.key == key:
+            return kept.lines
+    said = swept_lines()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    files.write_text_atomic(path, Swept(key=key, lines=said).model_dump_json())
+    return said
 
 
 def wanted(nicknames: Iterable[str | None] = ()) -> list[str]:
@@ -504,6 +545,12 @@ def sound_rows(m: Manifest) -> list[SoundRow]:
             source=c.source if c else None,
         )
     return list(rows.values())
+
+
+def unvoiced(m: Manifest) -> list[str]:
+    """The phonics sounds with no clip yet, as lines (`/b/`): a session waits on them for the kinds that say a word's
+    sounds in a row (`policy.SAYS_SOUNDS`), where describing a sound by a word it is heard in gives the answer away."""
+    return [r.line for r in sound_rows(m) if r.clip is None]
 
 
 def voice_out(store: Store) -> VoiceOut:

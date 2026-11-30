@@ -15,7 +15,9 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
 3. **Eligibility**: a candidate is set aside (and logged with why) when a strong prerequisite has evidence of not being
    known yet (`prerequisite_gap`), when two misses in a row make it a likely third (`frustration_guard`), or when it was
    the last two rounds (`just_played`); from `utility@17` also when its area has had its share of the last rounds
-   (`area_full`) or a skill introduced just before is still new (`new_lately`): see 17.
+   (`area_full`) or a skill introduced just before is still new (`new_lately`): see 17; from `utility@23` also when
+   its topic is further along the pathway than the learner has reached (`later_on_path`), when enough topics are being
+   learnt already (`learning_enough`), or when the run is due a topic they know (`familiar_due`): see 23.
 4. **Utility**, the spec's sum: expected learning (how far from known, times how ready its prerequisites are),
    information (the entropy of the predicted answer, weighted up during placement and by how many unseen skills the
    graph would place from it), retention need, enjoyment (a success chance near three in four, and a change of
@@ -135,6 +137,18 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    kinds open after it. `utility@17` and before weigh none of them and are remade on the graph without their skills,
    which takes the new edge away with them.
 
+23. **A pathway, and old topics mixed in** (from `utility@23`, `pathway.py`): the owner (2026-11-30): new topics were
+   "exposed to the learner irrespective of difficulty - need to have a sense of where everything fits on an overall
+   pathway and only introduce new topics after their prerequisites not all at once", and "the learner should still be
+   getting the old topics and Qs mixed in, even if thought ready for newer stuff, dont go full on". So every practice
+   kind sits in one of a few ordered bands (`pathway.BANDS`), and a kind whose band is past the furthest the learner
+   has reached (`pathway.reached`: most of the band before shown) is set aside (`later_on_path`), as a kind whose
+   skills are not shown is; while `LEARNING_MOST` skills are being learnt (answered, not yet shown) no other is
+   introduced (`learning_enough`); and when `FAMILIAR_AFTER` of the last `FAMILIAR_WINDOW` rounds were on skills not
+   yet shown, the next is one they know (`familiar_due`), so at least a third of a run is on what they can already do.
+   The last two go first when nothing else is open, and a later band opens only when nothing at all can be played,
+   so a learner is never stuck. `utility@22` and before decide without any of them, so they replay.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -154,9 +168,20 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from flashtap import content, mistakes, rounds
+from flashtap.engine import pathway
 from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
-from flashtap.engine.model import CALM_STAIR, QUICK_STAIR, SHAPES, SLOW_STAIR, Graph, Knowledge, Params, RoundShape
+from flashtap.engine.model import (
+    CALM_STAIR,
+    QUICK_STAIR,
+    SHAPE,
+    SHAPES,
+    SLOW_STAIR,
+    Graph,
+    Knowledge,
+    Params,
+    RoundShape,
+)
 from flashtap.engine.pace import Usual, length, stretch
 from flashtap.learners.misconceptions import MisconceptionStatus as Status
 from flashtap.mechanics import SEED_LIMIT, Mode
@@ -213,7 +238,14 @@ class SetAside(StrEnum):
     NOT_YET = "not_yet"  # a skill it needs has not been shown yet (utility@7 on)
     AREA_FULL = "area_full"  # its area had its share of the last rounds while another area is open (utility@17 on)
     NEW_LATELY = "new_lately"  # a skill introduced in the last rounds is still new (utility@17 on)
+    LATER = "later_on_path"  # its band is past the furthest the learner has reached (utility@23 on)
+    LEARNING_ENOUGH = "learning_enough"  # enough skills are being learnt already to bring in another (utility@23 on)
+    FAMILIAR_DUE = "familiar_due"  # the run is due a round on a skill they know (utility@23 on)
+    UNVOICED = "sounds_unvoiced"  # it says sounds in a row and one has no clip yet (utility@23 on)
 
+
+# The set-asides that only space things out: the second of a choice may come from them (utility@17, @23).
+SOFT = frozenset({SetAside.AREA_FULL, SetAside.NEW_LATELY, SetAside.LEARNING_ENOUGH, SetAside.FAMILIAR_DUE})
 
 # What makes a round played not a stretch, for utility@13's mix: a breather, a step eased, or a skill already known.
 EASY = frozenset({Why.BREATHER, Why.WARM_UP, Why.EASIER, Why.STEP_DOWN, Why.SLOWER, Why.CONSOLIDATE, Why.REVIEW})
@@ -233,6 +265,10 @@ class Config(BaseModel):
     # The learned weights the session plays with (utility@14 on, `features.py`, `learned.py`): the fit the server was
     # serving when the session started, if its offline check passed; None plays the hand-set weights.
     fit: Learned | None = None
+    # utility@23 on: the phonics sounds with no clip yet (`voice.sound_rows`), so a kind that says sounds in a row waits
+    # for them (`SAYS_SOUNDS`): the browser can only describe a sound by a word it is heard in, and in Sound talk that
+    # word is often the answer ("the first sound in bus" for the b of bus; the owner, 2026-11-30)
+    unvoiced: list[str] = Field(default_factory=list[str])
 
 
 class Candidate(BaseModel):
@@ -451,7 +487,10 @@ class Policy:
     # strand; 19 and before weigh none of them and are remade without their skills.
     # 21 (0.42.0): sound talk, rhyme, counting sounds, reading words and tricky words (kinds/phonics.py), the fourth
     # Year 1 strand; 20 and before weigh none of them and are remade without their skills.
-    version: int = 21
+    # 22 (0.44.0): longer and taller, heavier, full and empty, coins and their worth, 3-D shapes and turns
+    # (kinds/measures.py), the fifth Year 1 strand; 21 and before weigh none of them and are remade without their skills.
+    # 23 (0.44.0): the pathway and old topics mixed in (`pathway.py`, `_pathway`); 22 and before decide without them.
+    version: int = 23
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -597,7 +636,26 @@ PHONICS_KINDS = frozenset(  # sound talk, rhyme, counting sounds, reading words 
         Mode.MISSING_WORD,
     }
 )
-_TO_20 = _ALL - PHONICS_KINDS  # every kind utility@20 weighed
+MEASURE_KINDS = frozenset(  # measures, money, 3-D shapes and turns (0.44.0)
+    {
+        Mode.LONGER,
+        Mode.HEAVIER,
+        Mode.FULLER,
+        Mode.FIND_COIN,
+        Mode.WORTH_MORE,
+        Mode.SHAPES_3D,
+        Mode.TURNS,
+        Mode.HOW_MANY_CUBES,
+        Mode.WHICH_BALANCE,
+        Mode.HOW_FULL,
+        Mode.NAME_COIN,
+        Mode.MORE_PENCE,
+        Mode.NAME_SHAPE_3D,
+        Mode.NAME_TURN,
+    }
+)
+_TO_21 = _ALL - MEASURE_KINDS  # every kind utility@21 weighed
+_TO_20 = _TO_21 - PHONICS_KINDS  # every kind utility@20 weighed
 _TO_19 = _TO_20 - COUNTING_KINDS  # every kind utility@19 weighed
 _TO_18 = _TO_19 - NUMBER_KINDS  # every kind utility@18 weighed
 _TO_17 = _TO_18 - FRACTION_KINDS  # every kind utility@17 weighed
@@ -627,7 +685,9 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@18": _TO_18,
     "utility@19": _TO_19,
     "utility@20": _TO_20,
-    "utility@21": _ALL,
+    "utility@21": _TO_21,
+    "utility@22": _ALL,
+    "utility@23": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -644,6 +704,11 @@ CLOCKS_FROM = 16  # the first version with the clock kinds
 FULL_TIME_FROM = 17  # the first version with telling the time in full
 BALANCE_FROM = 17  # the first version that balances areas and spaces new skills out (`_balance`)
 FRACTIONS_FROM = 18  # the first version with halves and quarters
+# The kinds whose rounds say a sound where a word it is heard in could stand for the answer (`Config.unvoiced`,
+# utility@23): a word's sounds one after another, and Same first sound's sound (0.44.0), whose example word may be the
+# picture to find.
+SAYS_SOUNDS = frozenset({Mode.SOUND_TALK, Mode.ROBOT_TALK, Mode.SAME_SOUND})
+PATH_FROM = 23  # the first version that follows the pathway and mixes known topics in (`pathway.py`, `_pathway`)
 
 # The areas a run is balanced over (utility@17): a skill's area is the first of these its id starts with.
 AREAS: tuple[tuple[str, str], ...] = (
@@ -657,6 +722,14 @@ AREA_WINDOW = 6  # the last rounds an area's share is counted over
 AREA_MOST = 2  # rounds of one area in that window after which another area goes first: a third
 NEW_GAP = 3  # rounds after a new skill is introduced before another one is
 NEW_UNTIL = 3  # a skill is new to a learner until they have answered this many rounds of it
+# utility@23: how many skills may be in the learning at once (answered and not yet shown) before no other is introduced,
+# and how many of the last rounds may be on skills not yet shown before the next is on one they know: two of three, so
+# a run is at least a third what they can already do (the owner: old topics "mixed in ... dont go full on"). On 60
+# simulated learners over 6 sessions, skills learnt: 3.3 under utility@22, 2.3 with the bands alone, 1.9 with them and
+# one round in three known, 1.3 with one in two; the bands are the owner's ask and the mix is kept to a third.
+LEARNING_MOST = 3
+FAMILIAR_WINDOW = 3
+FAMILIAR_AFTER = 2
 
 
 def area(skill: str) -> str:
@@ -690,6 +763,30 @@ def _balance(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
     return cands
 
 
+def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> list[Candidate]:
+    """utility@23's mix: while `LEARNING_MOST` skills are being learnt no other is introduced, and after
+    `FAMILIAR_AFTER` of the last `FAMILIAR_WINDOW` rounds on skills not yet shown the next is on one they know. Each is
+    applied only when something stays open after it, and not while placing a new learner, who knows nothing yet."""
+    if not cands or k.counted < PLACING:
+        return cands
+
+    def aside(c: Candidate, why: SetAside) -> Candidate:
+        return c.model_copy(update={"set_aside": why})
+
+    new = (Why.INTRODUCE, Why.PLACEMENT)
+    learning = sum(1 for s in TAUGHT if k.state(s).own and not _shown(k, s))
+    open_ = [c for c in cands if c.set_aside is None]
+    if learning >= LEARNING_MOST and any(c.action not in new for c in open_):
+        cands = [aside(c, SetAside.LEARNING_ENOUGH) if c.set_aside is None and c.action in new else c for c in cands]
+    stretching = sum(not _shown(k, SHAPE[m].primary) for m in played[-FAMILIAR_WINDOW:])
+    open_ = [c for c in cands if c.set_aside is None]
+    if stretching >= FAMILIAR_AFTER and any(_shown(k, c.skill) for c in open_):
+        cands = [
+            aside(c, SetAside.FAMILIAR_DUE) if c.set_aside is None and not _shown(k, c.skill) else c for c in cands
+        ]
+    return cands
+
+
 # Skills that joined the graph with a version: an older decision is remade on the graph without them (replay.py), as
 # it was made: `Graph.without` closes the graph again with no chain through them, so a skill that joined between two
 # older ones (a quarter of a shape, between Shapes and the clock's quarters) takes its link with it.
@@ -705,6 +802,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (19, NUMBER_KINDS),
         (20, COUNTING_KINDS),
         (21, PHONICS_KINDS),
+        (22, MEASURE_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
@@ -806,18 +904,23 @@ def decide(
     liked = likes or {}
     breather = policy.version >= MIX_FROM and past.breather()
     fit = config.fit if policy.version >= LEARNED_FROM else None
+    band = pathway.reached(lambda s: _shown(k, s)) if policy.version >= PATH_FROM else len(pathway.BANDS)
     cands = [
-        _candidate(k, s, past, config, now, policy, misses, failed, liked.get(s.mode.value, 0.0), breather, fit, seen)
+        _candidate(
+            k, s, past, config, now, policy, misses, failed, liked.get(s.mode.value, 0.0), breather, fit, seen, band
+        )
         for s in policy.shapes
     ]
     if policy.version >= BALANCE_FROM:
         cands = _balance(cands, played, k)
+    if policy.version >= PATH_FROM:
+        cands = _pathway(cands, played, k)
     open_ = [c for c in cands if c.set_aside is None]
     if (
         not open_
     ):  # never stuck: drop the softer filters first, the prerequisite gap, then not yet, a held-out kind never
         playable = [c for c in cands if c.set_aside is not SetAside.HELD_OUT]
-        opened = [c for c in playable if c.set_aside is not SetAside.NOT_YET]
+        opened = [c for c in playable if c.set_aside not in (SetAside.NOT_YET, SetAside.LATER, SetAside.UNVOICED)]
         open_ = [c for c in opened if c.set_aside is not SetAside.PREREQUISITE] or opened or playable
     best = max(c.utility for c in open_)
     weights = [math.exp((c.utility - best) / policy.tau) for c in open_]
@@ -845,7 +948,7 @@ def decide(
         # utility@17: when the balance leaves no kind of another mechanic open, the second comes from those it set
         # aside, so the learner still has a real choice; the drawn candidate stays first, and another kind of the same
         # mechanic is the last resort.
-        soft = [c for c in logged if c.set_aside in (SetAside.AREA_FULL, SetAside.NEW_LATELY)]
+        soft = [c for c in logged if c.set_aside in SOFT]
         second = _second(pick, pool, unlike_only=True) or _second(pick, soft, unlike_only=True)
         second = second or _second(pick, pool) or _second(pick, soft)
     if second is not None:
@@ -954,6 +1057,7 @@ def _candidate(
     breather: bool = False,
     fit: Learned | None = None,
     seen: dict[Mode, dict[str, float]] | None = None,
+    band: int = len(pathway.BANDS),
 ) -> Candidate:
     w = policy.weights
     g = k.graph
@@ -1017,6 +1121,10 @@ def _candidate(
         set_aside = SetAside.PREREQUISITE  # a known gap says more than not yet shown, so it is named first
     elif policy.version >= OPENS_FROM and not all(_shown(k, q) for q in needs(shape, g, policy.version)):
         set_aside = SetAside.NOT_YET
+    elif policy.version >= PATH_FROM and pathway.BAND_OF.get(shape.mode, 0) > band:
+        set_aside = SetAside.LATER
+    elif policy.version >= PATH_FROM and config.unvoiced and shape.mode in SAYS_SOUNDS:
+        set_aside = SetAside.UNVOICED
     elif misses >= GUARDED and p_right < 0.6:
         set_aside = SetAside.FRUSTRATION
     elif played[-2:] == [shape.mode, shape.mode]:

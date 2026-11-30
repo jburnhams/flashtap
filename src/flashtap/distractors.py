@@ -70,6 +70,21 @@ SAME_VOWEL = "same_vowel"  # a word with the same vowel sound that does not rhym
 LETTERS_COUNTED = "letters_counted"  # the letters counted, not the sounds (4 for fish, f-i-sh)
 WRONG_SOUND = "wrong_sound"  # the robot's word with a sound changed, taken for the word (yes when it said d-o-t)
 SPELT_ALIKE = "spelt_alike"  # a tricky word that starts or ends with the same two letters (she for the)
+# Measures, money, 3-D shapes and turns (0.44.0, kinds/measures.py)
+OTHER_END = "other_end"  # the other end of the comparison: the shortest for the longest, the lighter for the heavier
+NOT_THE_MOST = "not_the_most"  # one between: longer than some, not the longest
+LEVEL = "level"  # "the same" when one side is down, or one thing when the balance is level
+BIGGER_LOOKS = "bigger_looks"  # the bigger, lighter thing taken for the heavier (the balloon for the stone)
+OTHER_LEVEL = "other_level"  # a glass filled to another level (a quarter full for half full)
+LOOKS_ALIKE = (
+    "looks_alike"  # a coin or 3-D shape that looks like the right one (the 1p for the 2p, a cuboid for a cube)
+)
+PENCE_POUNDS = "pence_pounds"  # the same digits in pence or pounds (2p for £2)
+BIGGER_COIN = "bigger_coin"  # the bigger coin, worth less (the 2p for the 5p)
+FLAT_FACE = "flat_face"  # the flat shape of a solid's face (a square for a cube)
+OTHER_WAY_ROUND = "other_way_round"  # the turn made the other way (anticlockwise for clockwise)
+NO_TURN = "no_turn"  # where the arrow started
+OTHER_TURN = "other_turn"  # another amount of turn
 
 
 def near_numbers(n: int, low: int, high: int, rng: random.Random) -> list[int]:

@@ -132,7 +132,7 @@ describe('Play, the new kinds of round', () => {
     openApp('/')
     const kind = await screen.findByRole('combobox', { name: 'Kind of round' })
     expect(within(kind).getAllByRole('option').map(o => o.textContent)).toEqual([
-      'Chosen for them', 'Same animal', 'Same colour', 'Same shape', 'Same letter', 'Same number', 'Matching', 'Colours', 'Shapes', 'Letters', 'Counting', 'Missing number', 'Quick look', 'Listen', 'Give a number', 'Order', 'Capitals', 'Sort by sound', 'Sounds', 'Days in order', 'Missing day', 'Tomorrow', 'Months in order', 'Missing month', 'O’clock and half past', 'Quarter past and to', 'Five minutes', 'Set the clock: hours', 'Set the clock: quarters', 'Set the clock: five minutes', 'Digital clock', 'To the minute', 'Later', 'How long', 'Time facts', 'Parts of the day', 'The day in order', '24-hour clock', 'Roman numerals', 'Find the half', 'Find the quarter', 'Half of', 'A quarter of', 'Share fairly', 'More or fewer', 'Bonds to 5', 'Bonds to 10', 'Doubles', 'Odd or even', 'Add', 'Take away', 'Count on', 'Count in steps', 'Number words', 'Sound talk', 'Rhyme', 'Count the sounds', 'Read the word', 'Tricky words', 'Mixed',
+      'Chosen for them', 'Same animal', 'Same colour', 'Same shape', 'Same letter', 'Same number', 'Matching', 'Colours', 'Shapes', 'Letters', 'Counting', 'Missing number', 'Quick look', 'Listen', 'Give a number', 'Order', 'Capitals', 'Sort by sound', 'Sounds', 'Days in order', 'Missing day', 'Tomorrow', 'Months in order', 'Missing month', 'O’clock and half past', 'Quarter past and to', 'Five minutes', 'Set the clock: hours', 'Set the clock: quarters', 'Set the clock: five minutes', 'Digital clock', 'To the minute', 'Later', 'How long', 'Time facts', 'Parts of the day', 'The day in order', '24-hour clock', 'Roman numerals', 'Find the half', 'Find the quarter', 'Half of', 'A quarter of', 'Share fairly', 'More or fewer', 'Bonds to 5', 'Bonds to 10', 'Doubles', 'Odd or even', 'Add', 'Take away', 'Count on', 'Count in steps', 'Number words', 'Sound talk', 'Rhyme', 'Count the sounds', 'Read the word', 'Tricky words', 'Longer and taller', 'Heavier', 'Full and empty', 'Find the coin', 'Worth more', '3-D shapes', 'Turns', 'Mixed',
     ])
   })
 
@@ -148,7 +148,7 @@ describe('Play, the new kinds of round', () => {
 
   it('asks for yesterday from a day it names, with the day names as tiles', async () => {
     const { user } = openApp('/?mode=tomorrow')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Today is Sunday. What day was yesterday?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pretend today is Sunday. What day was yesterday?' })).toBeInTheDocument()
     expect(tiles().map(t => t.getAttribute('aria-label')).sort()).toEqual(['Friday', 'Monday', 'Saturday', 'Sunday'])
     await user.click(screen.getByRole('row', { name: tile('Saturday') }))
     expect(screen.getByText('That’s right.')).toBeInTheDocument()

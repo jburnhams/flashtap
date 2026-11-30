@@ -14,9 +14,12 @@ describe('Number rounds', () => {
     const { user } = openApp('/?mode=more_fewer')
     expect(await screen.findByRole('heading', { level: 1, name: 'Which has fewer?' })).toBeInTheDocument()
     expect(tiles()).toHaveLength(3)
-    // each picture its own box, so a spread group's gaps are drawn and an emoji is never cut in half
-    const counts = tiles().map(t => [...t.querySelectorAll('span')].filter(s => s.textContent === '🐓').length)
-    expect(counts.sort()).toEqual([4, 5, 7])
+    // each picture drawn on its own, so a spread group's gaps are drawn and an emoji is never cut in half
+    const drawn = tiles().map(t => [...t.querySelectorAll('svg text')].filter(s => s.textContent === '🐓'))
+    expect(drawn.map(d => d.length).sort()).toEqual([4, 5, 7])
+    // every group in one square, so a chicken is the same size in each tile and the biggest group fills its tile
+    const boxes = new Set(tiles().map(t => t.querySelector('svg')!.getAttribute('viewBox')))
+    expect([...boxes]).toEqual(['0 0 3 3'])
     await user.click(screen.getByRole('row', { name: /^4 chickens/ }))
     expect(within(screen.getByRole('row', { name: /^4 chickens/ })).getByText('Right')).toBeInTheDocument()
   })

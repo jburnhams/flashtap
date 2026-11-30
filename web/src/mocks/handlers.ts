@@ -321,6 +321,22 @@ export const soundsPicture = http.get(at(paths.round), () => HttpResponse.json(r
 export const wordForPicture = http.get(at(paths.round), () => HttpResponse.json(roundFor('word_for_picture')))
 /** Missing word (0.42.0): a sentence with a tricky word missing, a transfer kind. */
 export const missingWord = http.get(at(paths.round), () => HttpResponse.json(roundFor('missing_word')))
+/** How many cubes (0.44.0): a row of cubes to count, a transfer kind. */
+export const howManyCubes = http.get(at(paths.round), () => HttpResponse.json(roundFor('how_many_cubes')))
+/** Which balance (0.44.0): three balances, one showing what was said, a transfer kind. */
+export const whichBalance = http.get(at(paths.round), () => HttpResponse.json(roundFor('which_balance')))
+/** How full (0.44.0): a glass of water to name, a transfer kind. */
+export const howFull = http.get(at(paths.round), () => HttpResponse.json(roundFor('how_full')))
+/** Name the coin (0.44.0): a coin to name among its values, a transfer kind. */
+export const nameCoin = http.get(at(paths.round), () => HttpResponse.json(roundFor('name_coin')))
+/** More pence (0.44.0): amounts heard and the most found, a transfer kind. */
+export const morePence = http.get(at(paths.round), () => HttpResponse.json(roundFor('more_pence')))
+/** Name the shape (0.44.0): a 3-D shape to name, a flat face among the names, a transfer kind. */
+export const nameShape3d = http.get(at(paths.round), () => HttpResponse.json(roundFor('name_shape_3d')))
+/** Name the turn (0.44.0): an arrow turning, the turn to name, a transfer kind. */
+export const nameTurn = http.get(at(paths.round), () => HttpResponse.json(roundFor('name_turn')))
+/** Same first sound (0.44.0): a question set out in two steps before its pictures show, a transfer kind. */
+export const sameSound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_sound')))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)
 export const learnersNone = http.get(at(paths.learners), () => HttpResponse.json([]))

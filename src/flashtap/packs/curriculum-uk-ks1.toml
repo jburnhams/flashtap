@@ -1,4 +1,4 @@
-# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0, comparing, bonds, adding and taking away and doubling in 0.36.0, counting to 100, in steps and number words in 0.37.0, and Year 1 English word reading in 0.42.0): the statements on time so far, each mapped to
+# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0, comparing, bonds, adding and taking away and doubling in 0.36.0, counting to 100, in steps and number words in 0.37.0, Year 1 English word reading in 0.42.0, and Year 1 measures, money, 3-D shapes and turns in 0.44.0): the statements on time so far, each mapped to
 # skills or set aside with the reason. More key stage 1 statements join as their skills do.
 #
 # Stages are labels, as for the EYFS goals (curriculum-uk-eyfs.toml): which programme names a skill, never what a
@@ -6,8 +6,8 @@
 # be found in the source, and nothing in Flashtap reads it. Wording is the programme's, from the edition named.
 
 pack = "curriculum.uk_ks1"
-version = 7
-title = "Curriculum: national curriculum key stage 1 (mathematics: time, fractions, counting, comparing, adding and taking away; English: word reading)"
+version = 8
+title = "Curriculum: national curriculum key stage 1 (mathematics: time, fractions, counting, comparing, adding and taking away, measures, money, shape and turns; English: word reading)"
 status = "draft"
 
 [[sources]]
@@ -175,6 +175,51 @@ area = "Mathematics"
 goal = "Number and place value"
 text = "Read and write numbers from 1 to 20 in numerals and words."
 skills = ["maths.numerals.words", "maths.numerals.recognise"]
+
+# Year 1 measures, money, 3-D shapes and turns (0.44.0, packs/measures.toml, kinds/measures.py). Measuring and recording
+# lengths, masses and capacities in units is met by counting cubes; the scales and jugs with numbers are Year 2's.
+
+[[objectives]]
+id = "uk_ks1.y1.measurement.compare"
+stage = "ks1"
+area = "Mathematics"
+goal = "Measurement"
+text = "Compare, describe and solve practical problems for: lengths and heights (for example, long/short, longer/shorter, tall/short, double/half); mass/weight (for example, heavy/light, heavier than, lighter than); capacity and volume (for example, full/empty, more than, less than, half, half full, quarter)."
+skills = ["maths.measures.compare_length", "maths.measures.compare_mass", "maths.measures.compare_capacity"]
+
+[[objectives]]
+id = "uk_ks1.y1.measurement.measure"
+stage = "ks1"
+area = "Mathematics"
+goal = "Measurement"
+text = "Measure and begin to record lengths and heights, mass/weight, capacity and volume."
+skills = ["maths.measures.compare_length"]
+note = "Lengths measured in cubes (How many cubes, a transfer kind); mass and capacity in units wait on a scale and a jug drawn with numbers."
+
+[[objectives]]
+id = "uk_ks1.y1.measurement.money"
+stage = "ks1"
+area = "Mathematics"
+goal = "Measurement"
+text = "Recognise and know the value of different denominations of coins and notes."
+skills = ["maths.money.coins", "maths.money.coin_value"]
+
+[[objectives]]
+id = "uk_ks1.y1.geometry.shapes_3d"
+stage = "ks1"
+area = "Mathematics"
+goal = "Geometry: properties of shapes"
+text = "Recognise and name common 2-D and 3-D shapes, including: 2-D shapes (for example, rectangles (including squares), circles and triangles); 3-D shapes (for example, cuboids (including cubes), pyramids and spheres)."
+skills = ["maths.geometry.name_2d", "maths.geometry.name_3d"]
+
+[[objectives]]
+id = "uk_ks1.y1.geometry.turns"
+stage = "ks1"
+area = "Mathematics"
+goal = "Geometry: position and direction"
+text = "Describe position, directions and movements, including whole, half, quarter and three-quarter turns."
+skills = ["maths.geometry.turns"]
+note = "Turns of an arrow; position words (above, between, next to) are not played yet."
 
 # Year 1 English, word reading (0.42.0). The statements on endings, contractions and reading aloud join with their
 # skills (docs/curriculum-year1.md, strand 6).

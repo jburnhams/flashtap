@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from flashtap import content, rounds
 from flashtap.content.model import Relation
-from flashtap.engine import evaluate, model, policy, replay, sessions, simulate
+from flashtap.engine import evaluate, model, pathway, policy, replay, sessions, simulate
 from flashtap.engine.model import Graph, Knowledge, Params, fold
 from flashtap.engine.policy import POLICY, Action, Config, Past, SetAside, Why, decide, explain
 from flashtap.learners import db as learner_db
@@ -30,6 +30,7 @@ FULL_TIME = policy.FULL_TIME_KINDS
 NUMBERS = policy.NUMBER_KINDS
 COUNTS = policy.COUNTING_KINDS
 PHONICS = policy.PHONICS_KINDS
+MEASURES = policy.MEASURE_KINDS
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
 LAST = "maths.cardinality.last_number"
@@ -306,9 +307,13 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
     assert {decide(k, past(), CONFIG, f"s:{i}", T0).mode for i in range(100)} <= policy.STARTER
 
 
+NEEDS_ONLY = policy.kept("utility@22")
+
+
 def test_rounds_open_one_shown_skill_at_a_time_and_only_by_success() -> None:
     def open_(k: Knowledge) -> set[Mode]:
-        return {x.mode for x in decide(k, past(), CONFIG, "s:0", T0).candidates if x.set_aside is None}
+        # utility@22, the last version without the pathway, which would hold these kinds back too (0.44.0)
+        return {x.mode for x in decide(k, past(), CONFIG, "s:0", T0, NEEDS_ONLY).candidates if x.set_aside is None}
 
     start = open_(Knowledge(G))
     rights = [event(Mode.SAME_NUMBER, at=T0 - timedelta(minutes=10 - i)) for i in range(6)]
@@ -340,7 +345,8 @@ def test_letters_wait_on_the_first_words_and_sounds_on_the_letters() -> None:
     the first words are shown, and a sound kind only once the letters are matched to their capitals too."""
 
     def open_(k: Knowledge) -> set[Mode]:
-        return {x.mode for x in decide(k, past(), CONFIG, "s:0", T0).candidates if x.set_aside is None}
+        # utility@22, the last version without the pathway, which would hold these kinds back too (0.44.0)
+        return {x.mode for x in decide(k, past(), CONFIG, "s:0", T0, NEEDS_ONLY).candidates if x.set_aside is None}
 
     literacy = {m for m in rounds.PRACTICE if any(s.startswith("literacy.") for s in model.SHAPE[m].skills)}
     assert {Mode.SAME_LETTER, Mode.LETTERS, Mode.SOUNDS, Mode.LISTEN, Mode.CAPITALS, Mode.SORT_SOUNDS} | {
@@ -457,10 +463,15 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[19]
         | policy.SKILLS_SINCE[20]
         | policy.SKILLS_SINCE[21]
+        | policy.SKILLS_SINCE[22]
     )
     assert (
         policy.later_skills(17)
-        == policy.SKILLS_SINCE[18] | policy.SKILLS_SINCE[19] | policy.SKILLS_SINCE[20] | policy.SKILLS_SINCE[21]
+        == policy.SKILLS_SINCE[18]
+        | policy.SKILLS_SINCE[19]
+        | policy.SKILLS_SINCE[20]
+        | policy.SKILLS_SINCE[21]
+        | policy.SKILLS_SINCE[22]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -744,7 +755,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1124,7 +1135,7 @@ def test_decisions_logged_by_utility_1_are_remade_by_the_current_policy(
 
 def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     """A new kind changes every decision's candidates, so it comes with a new version and older ones keep their set."""
-    LATER = FULL_TIME | FRACTIONS | NUMBERS | COUNTS | PHONICS  # the kinds after utility@16
+    LATER = FULL_TIME | FRACTIONS | NUMBERS | COUNTS | PHONICS | MEASURES  # the kinds after utility@16
     assert Mode.SOUNDS not in {s.mode for s in policy.kept("utility@2").shapes}
     assert policy.kept("utility@1").shapes == policy.kept("utility@2").shapes
     assert {s.mode for s in POLICY.shapes} == set(rounds.TEMPLATES)
@@ -1144,10 +1155,13 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     assert {s.mode for s in policy.kept("utility@16").shapes} == set(rounds.TEMPLATES) - LATER
     assert {s.mode for s in policy.kept("utility@17").shapes} == set(
         rounds.TEMPLATES
-    ) - FRACTIONS - NUMBERS - COUNTS - PHONICS
-    assert {s.mode for s in policy.kept("utility@18").shapes} == set(rounds.TEMPLATES) - NUMBERS - COUNTS - PHONICS
-    assert {s.mode for s in policy.kept("utility@19").shapes} == set(rounds.TEMPLATES) - COUNTS - PHONICS
-    assert {s.mode for s in policy.kept("utility@20").shapes} == set(rounds.TEMPLATES) - PHONICS
+    ) - FRACTIONS - NUMBERS - COUNTS - PHONICS - MEASURES
+    assert {s.mode for s in policy.kept("utility@18").shapes} == set(
+        rounds.TEMPLATES
+    ) - NUMBERS - COUNTS - PHONICS - MEASURES
+    assert {s.mode for s in policy.kept("utility@19").shapes} == set(rounds.TEMPLATES) - COUNTS - PHONICS - MEASURES
+    assert {s.mode for s in policy.kept("utility@20").shapes} == set(rounds.TEMPLATES) - PHONICS - MEASURES
+    assert {s.mode for s in policy.kept("utility@21").shapes} == set(rounds.TEMPLATES) - MEASURES
     assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {
         "utility@13",
         "utility@14",
@@ -1157,6 +1171,8 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
         "utility@18",
         "utility@19",
         "utility@20",
+        "utility@21",
+        "utility@22",
         POLICY.id,
     }
 
@@ -1519,8 +1535,122 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
     assert "maths.geometry.name_2d" not in old.before["maths.time.quarter"]
     assert policy.SKILLS_SINCE[18] == {model.SHAPE[m].primary for m in FRACTIONS}
     assert (
-        later == policy.SKILLS_SINCE[18] | policy.SKILLS_SINCE[19] | policy.SKILLS_SINCE[20] | policy.SKILLS_SINCE[21]
+        later
+        == policy.SKILLS_SINCE[18]
+        | policy.SKILLS_SINCE[19]
+        | policy.SKILLS_SINCE[20]
+        | policy.SKILLS_SINCE[21]
+        | policy.SKILLS_SINCE[22]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS
     assert {policy.area(model.SHAPE[m].primary) for m in FRACTIONS} == {"number"}
+
+
+# ---------------------------------------------------------------------------------------- the pathway (utility@23)
+def band_skills(*bands: int) -> list[str]:
+    return sorted({s for b in bands for s in pathway.SKILLS[b]})
+
+
+def test_the_pathway_places_every_practice_kind_once_after_everything_it_waits_on() -> None:
+    placed = [m for _, modes in pathway.BANDS for m in modes]
+    assert sorted(placed) == sorted(rounds.PRACTICE)  # every practice kind, once, and no transfer kind
+    first = {s: min(b for b, skills in enumerate(pathway.SKILLS) if s in skills) for s in policy.TAUGHT}
+    for m, b in pathway.BAND_OF.items():
+        assert all(first[q] <= b for q in policy.needs(model.SHAPE[m], G)), m  # nothing it needs comes later
+    assert not any(w in title.lower() for title, _ in pathway.BANDS for w in ("year", "age", "reception", "stage"))
+
+
+def test_a_band_opens_once_most_of_the_band_before_is_shown() -> None:
+    assert pathway.reached(lambda s: False) == 0
+    first = sorted(pathway.SKILLS[0])
+    assert pathway.reached(lambda s: s in first[:2]) == 0  # two of four: not yet
+    assert pathway.reached(lambda s: s in first[:3]) == 1  # three of four
+    # judged from the band before only: one first step forgotten closes nothing further on
+    second = band_skills(1)
+    assert pathway.reached(lambda s: s in second) == 2
+
+
+def test_a_topic_further_along_the_pathway_waits_even_when_what_it_needs_is_shown() -> None:
+    """The owner (2026-11-30): new topics came "irrespective of difficulty". Find the coin needs only a numeral matched,
+    but it is in the fifth band, so it waits until the bands before it are mostly shown; utility@22 opened it at once."""
+    k = fold([], G, told=started())
+    c = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
+    assert c[Mode.FIND_COIN].set_aside is SetAside.LATER
+    old = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0, policy.kept("utility@22")).candidates}
+    assert old[Mode.FIND_COIN].set_aside is None
+    # with the bands before it shown it opens
+    k = fold([], G, told=started(*band_skills(0, 1, 2, 3)))
+    c = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
+    assert c[Mode.FIND_COIN].set_aside is None
+    assert c[Mode.TURNS].set_aside in (SetAside.LATER, SetAside.NOT_YET)  # the band after still waits
+
+
+def test_a_run_mixes_known_topics_in_and_brings_in_few_new_ones_at_once() -> None:
+    """The owner (2026-11-30): "the learner should still be getting the old topics and Qs mixed in, even if thought
+    ready for newer stuff, dont go full on". After two of the last three rounds on skills not yet shown, the next is on
+    one they know; and while three skills are being learnt, no other is introduced."""
+    known = band_skills(0, 1)
+    answered = [event(Mode.MATCHING, at=T0 - timedelta(minutes=60 - i)) for i in range(12)]
+
+    def learnt(*modes: Mode) -> list[Event]:  # answered half right: being learnt, not shown
+        return [
+            event(m, right=i % 2 == 0, at=T0 - timedelta(minutes=40 - 8 * j - i))
+            for j, m in enumerate(modes)
+            for i in range(6)
+        ]
+
+    two = [Mode.CAPITALS, Mode.MORE_FEWER]
+    k = fold(answered + learnt(*two), G, told=started(*known))
+    assert not any(policy._shown(k, model.SHAPE[m].primary) for m in two)  # pyright: ignore[reportPrivateUsage]
+    c = decide(k, past(*((m, True) for m in two)), CONFIG, "s:0", T0)
+    opened = [x for x in c.candidates if x.set_aside is None]
+    assert opened
+    assert all(policy._shown(k, x.skill) for x in opened)  # pyright: ignore[reportPrivateUsage]
+    assert {x.mode for x in c.candidates if x.set_aside is SetAside.FAMILIAR_DUE} >= set(two)
+    # after a round they know, the ones being learnt come back
+    c = decide(k, past((Mode.CAPITALS, True), (Mode.MATCHING, True), (Mode.COUNTING, True)), CONFIG, "s:1", T0)
+    assert not any(x.set_aside is SetAside.FAMILIAR_DUE for x in c.candidates)
+    # two of the last three still being learnt: one they know again
+    c = decide(k, past((Mode.CAPITALS, True), (Mode.MORE_FEWER, True), (Mode.COUNTING, True)), CONFIG, "s:1", T0)
+    assert any(x.set_aside is SetAside.FAMILIAR_DUE for x in c.candidates)
+    # three skills being learnt: nothing new comes in, and those three and the known ones do
+    k = fold(answered + learnt(*two, Mode.DOUBLES), G, told=started(*known))
+    c = decide(k, past(), CONFIG, "s:2", T0)
+    new = [x for x in c.candidates if x.action in (Why.INTRODUCE, Why.PLACEMENT)]
+    assert new
+    assert all(x.set_aside is not None for x in new)
+    assert any(x.set_aside is SetAside.LEARNING_ENOUGH for x in new)
+    # utility@22 mixed nothing in
+    old = decide(k, past(*((m, True) for m in two)), CONFIG, "s:0", T0, policy.kept("utility@22"))
+    assert not any(x.set_aside in (SetAside.FAMILIAR_DUE, SetAside.LEARNING_ENOUGH) for x in old.candidates)
+
+
+def test_a_strong_simulated_learner_meets_the_topics_in_the_pathways_order() -> None:
+    """A quick simulated learner who knows much at the start: each kind it first plays is never more than one band past
+    the furthest band of the kinds it has played before, so no topic comes from far along the pathway."""
+    rng = random.Random(3)
+    sim = simulate.learner(0, G, rng)
+    while sim.theta < 0.9:
+        sim = simulate.learner(0, G, rng)
+    log = simulate.play(sim, G, 6, POLICY)
+    furthest = 0
+    for e in log:
+        b = pathway.BAND_OF.get(Mode(e.mode))
+        if b is None:
+            continue
+        assert b <= furthest + 1, e.mode
+        furthest = max(furthest, b)
+
+
+def test_sound_talk_waits_until_every_sound_has_a_clip() -> None:
+    """The owner (2026-11-30): Sound talk said "the first sound in bus" for a sound with no clip, and the answer was
+    bus. A kind that says sounds in a row is set aside while any phonics sound has no clip (`Config.unvoiced`)."""
+    known = band_skills(0, 1, 2)
+    k = fold([], G, told=started(*known))
+    voiced = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
+    assert voiced[Mode.SOUND_TALK].set_aside is None
+    silent = CONFIG.model_copy(update={"unvoiced": ["/b/"]})
+    c = {x.mode: x for x in decide(k, past(), silent, "s:0", T0).candidates}
+    assert c[Mode.SOUND_TALK].set_aside is SetAside.UNVOICED
+    assert c[Mode.SOUNDS].set_aside is None  # one sound said three times, described if it must be, still plays

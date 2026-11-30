@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../play'
 import { AppAt } from './app-at'
@@ -69,6 +69,7 @@ export const FindTheHalfPhone: Story = { render: () => <AppAt route="/?mode=halv
 export const FindTheQuarter: Story = { render: () => <AppAt route="/?mode=quarters" /> }
 export const HalfOf: Story = { render: () => <AppAt route="/?mode=half_of" /> }
 export const ShareFairly: Story = { render: () => <AppAt route="/?mode=fair_share" /> }
+export const ShareFairlyPhone: Story = { render: () => <AppAt route="/?mode=fair_share" />, tags: ['visual-phone'] }
 export const WhatPartIsShaded: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(nameHalf) }
 export const HalfOfHowMany: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(halfCount) }
 /** More and fewer, bonds, doubles, odd and even, adding and taking away (0.36.0): pictures to count at first, the
@@ -107,6 +108,28 @@ export const SoundsToPicture: Story = { render: () => <AppAt route="/" />, befor
 export const WordForThePicture: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(wordForPicture) }
 export const MissingWord: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(missingWord) }
 export const MissingWordPhone: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(missingWord), tags: ['visual-phone'] }
+/** Measures, money, 3-D shapes and turns (0.44.0): things drawn to size, a balance, glasses of water, coins drawn to
+ * scale, 3-D shapes and an arrow turning; and the other way, cubes counted, a balance found, a glass, a coin, a shape and
+ * a turn named and amounts heard. */
+export const LongerAndTaller: Story = { render: () => <AppAt route="/?mode=longer" /> }
+export const Heavier: Story = { render: () => <AppAt route="/?mode=heavier" /> }
+export const HeavierPhone: Story = { render: () => <AppAt route="/?mode=heavier" />, tags: ['visual-phone'] }
+export const FullAndEmpty: Story = { render: () => <AppAt route="/?mode=fuller" /> }
+export const FindTheCoin: Story = { render: () => <AppAt route="/?mode=find_coin" /> }
+export const FindTheCoinPhone: Story = { render: () => <AppAt route="/?mode=find_coin" />, tags: ['visual-phone'] }
+export const WorthMore: Story = { render: () => <AppAt route="/?mode=worth_more" /> }
+export const Shapes3d: Story = { render: () => <AppAt route="/?mode=shapes_3d" /> }
+export const Turns: Story = { render: () => <AppAt route="/?mode=turns" /> }
+export const TurnsPhone: Story = { render: () => <AppAt route="/?mode=turns" />, tags: ['visual-phone'] }
+export const HowManyCubes: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(howManyCubes) }
+export const WhichBalance: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(whichBalance) }
+export const HowFull: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(howFull) }
+export const NameCoin: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(nameCoin) }
+export const MorePence: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(morePence) }
+export const NameShape3d: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(nameShape3d) }
+export const NameTurn: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(nameTurn) }
+/** Same first sound (0.44.0): the picture named and its first sound said before the pictures to choose from show. */
+export const SameFirstSound: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(sameSound) }
 /** A learner chosen in Who is playing: each round is recorded for them. */
 export const PlayingAsFox: Story = { render: () => <AppAt route={`/?mode=mixed&learner=${FOX}`} /> }
 /** Chosen for them: the adaptive engine picks each round for the learner and says why, for the grown-up. */

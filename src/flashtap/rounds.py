@@ -41,6 +41,7 @@ from flashtap.kinds import (
     counting,
     dates,
     fractions,
+    measures,
     phonics,
     place,
     starter,
@@ -337,7 +338,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=7, cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.TOMORROW, 1, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
+            Mode.TOMORROW, 2, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
             (("maths.time.yesterday_tomorrow", P), ("maths.time.day_before_after", S)), dates.tomorrow,
             _dates((2, "tomorrow, 2 to pick from", 0, N), (3, "tomorrow, 3 to pick from", 0, N),
                    (3, "tomorrow, 3 to pick from", 0, X), (3, "yesterday or tomorrow, 3 to pick from", 1, X),
@@ -524,7 +525,7 @@ TEMPLATES: dict[Mode, Template] = {
             _plain(place.letter_box), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)), held_out=True,
         ),
         Template(
-            Mode.SAME_SOUND, 2, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
+            Mode.SAME_SOUND, 3, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
             (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), _plain(choose.same_sound),
             _worded((2, "2 to pick from", WS), (3, "3 to pick from", WS), (3, "3 to pick from", W),
                     (4, "4 to pick from", W0)),
@@ -574,7 +575,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True, most=7,
         ),
         Template(
-            Mode.TODAY, 1, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
+            Mode.TODAY, 2, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
             (("maths.time.yesterday_tomorrow", P),), _plain(dates.today), _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=7,
         ),
@@ -921,6 +922,96 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.word_recognition.exception_words", P),), _plain(phonics.missing_word), _picks(2, 3, 4),
             held_out=True, most=phonics.MOST,
         ),
+        # Measures, money, 3-D shapes and turns (0.44.0, the fifth Year 1 strand of docs/curriculum-year1.md,
+        # kinds/measures.py, packs/measures.toml): every picture drawn by strata-react, never a photo.
+        Template(
+            Mode.LONGER, 1, Mechanic.SELECT_ONE, "Longer and taller", "Find the longest, shortest or tallest",
+            (("maths.measures.compare_length", P),), measures.longer,
+            _steps((2, "far apart, the longer", measures.LONG_FAR), (3, "the longest or shortest", measures.LONG_SHORT),
+                   (3, "stood up, the tallest or shortest", measures.TALL), (4, "cubes one apart", measures.CUBES_CLOSE)),
+            most=measures.MOST,
+        ),
+        Template(
+            Mode.HEAVIER, 1, Mechanic.SELECT_ONE, "Heavier", "See a balance and find which is heavier or lighter",
+            (("maths.measures.compare_mass", P), ("language.vocabulary.receptive", C)), measures.heavier,
+            _steps((2, "the heavy thing the big one", measures.HEAVY_PLAIN), (2, "heavier or lighter", measures.HEAVY_LIGHTER),
+                   (2, "a big light thing against a small heavy one", measures.HEAVY_SURPRISE),
+                   (3, "or the same", measures.HEAVY_LEVEL)),
+            most=measures.BALANCE_MOST,
+        ),
+        Template(
+            Mode.FULLER, 1, Mechanic.SELECT_ONE, "Full and empty", "Find the full, empty or half-full glass",
+            (("maths.measures.compare_capacity", P),), measures.fuller,
+            _steps((2, "full or empty", measures.FULL_EMPTY), (3, "full or empty", measures.FULL_AMONG),
+                   (3, "half full", measures.HALF_FULL), (4, "the most or least water", measures.MOST_WATER)),
+            most=measures.MOST,
+        ),
+        Template(
+            Mode.FIND_COIN, 1, Mechanic.SELECT_ONE, "Find the coin", "Find the named coin or note",
+            (("maths.money.coins", P), ("maths.numerals.recognise", C)), measures.find_coin,
+            _steps((2, "coins of different metals", measures.COIN_METALS), (3, "any coins", measures.COIN_ANY),
+                   (4, "coins that look alike", measures.COIN_ALIKE), (4, "pence beside pounds, and notes", measures.COIN_POUNDS)),
+            most=measures.MOST,
+        ),
+        Template(
+            Mode.WORTH_MORE, 1, Mechanic.SELECT_ONE, "Worth more", "Find the coin or note worth more",
+            (("maths.money.coin_value", P), ("maths.money.coins", S)), measures.worth_more,
+            _steps((2, "the bigger coin worth more", measures.WORTH_BIG), (2, "any two coins", measures.WORTH_ANY),
+                   (2, "the bigger coin worth less", measures.WORTH_SMALLER), (4, "the most, notes too", measures.WORTH_MOST)),
+            most=measures.MOST,
+        ),
+        Template(
+            Mode.SHAPES_3D, 1, Mechanic.SELECT_ONE, "3-D shapes", "Find the named 3-D shape",
+            (("maths.geometry.name_3d", P),), measures.shapes_3d,
+            _steps((2, "cube, sphere, cylinder and cone", measures.SOLID_FIRST), (3, "cube, sphere, cylinder and cone", measures.SOLID_FIRST),
+                   (3, "every shape beside its look-alike", measures.SOLID_ALL), (4, "beside the flat shape of a face", measures.SOLID_FLAT)),
+            most=measures.MOST,
+        ),
+        Template(
+            Mode.TURNS, 1, Mechanic.SELECT_ONE, "Turns", "See an arrow turn and find where it points",
+            (("maths.geometry.turns", P),), measures.turns,
+            _steps((2, "half turns", measures.TURN_HALF), (3, "half and whole turns", measures.TURN_WHOLE),
+                   (3, "quarter turns clockwise", measures.TURN_QUARTER), (4, "quarter turns either way", measures.TURN_EITHER),
+                   (4, "three-quarter turns too", measures.TURN_THREE)),
+            most=measures.MOST,
+        ),
+        # The same skills the other way (0.44.0): cubes counted, a sentence's balance found, a glass or a coin or a
+        # shape or a turn named in words read aloud, and values compared with no coins drawn.
+        Template(
+            Mode.HOW_MANY_CUBES, 1, Mechanic.SELECT_ONE, "How many cubes", "See a row or tower of cubes and find how long it is",
+            (("maths.measures.compare_length", P),), _plain(measures.how_many_cubes), _picks(2, 3, 4), held_out=True,
+            most=measures.MOST,
+        ),
+        Template(
+            Mode.WHICH_BALANCE, 1, Mechanic.SELECT_ONE, "Which balance", "Hear which is heavier and find the balance that shows it",
+            (("maths.measures.compare_mass", P),), _plain(measures.which_balance), _picks(2, 3), held_out=True,
+            most=measures.BALANCE_MOST,
+        ),
+        Template(
+            Mode.HOW_FULL, 1, Mechanic.SELECT_ONE, "How full", "See a glass and say how full it is",
+            (("maths.measures.compare_capacity", P),), _plain(measures.how_full), _picks(2, 3, 4), held_out=True,
+            most=measures.MOST, read_aloud=True,
+        ),
+        Template(
+            Mode.NAME_COIN, 1, Mechanic.SELECT_ONE, "Name the coin", "See a coin or note and find its value",
+            (("maths.money.coins", P),), _plain(measures.name_coin), _picks(2, 3, 4), held_out=True,
+            most=measures.MOST, read_aloud=True,
+        ),
+        Template(
+            Mode.MORE_PENCE, 1, Mechanic.SELECT_ONE, "More pence", "Hear some amounts and find the one worth the most",
+            (("maths.money.coin_value", P),), _plain(measures.more_pence), _picks(2, 3, 4), held_out=True,
+            most=measures.MOST, read_aloud=True,
+        ),
+        Template(
+            Mode.NAME_SHAPE_3D, 1, Mechanic.SELECT_ONE, "Name the shape", "See a 3-D shape and find its name",
+            (("maths.geometry.name_3d", P),), _plain(measures.name_shape_3d), _picks(2, 3, 4), held_out=True,
+            most=measures.MOST, read_aloud=True,
+        ),
+        Template(
+            Mode.NAME_TURN, 1, Mechanic.SELECT_ONE, "Name the turn", "See an arrow turn and find the name of the turn",
+            (("maths.geometry.turns", P),), _plain(measures.name_turn), _picks(2, 3, 4), held_out=True,
+            most=measures.MOST, read_aloud=True,
+        ),
     )
 }  # fmt: skip
 
@@ -1050,6 +1141,20 @@ PICTURES: dict[Mode, str] = {
     Mode.SOUNDS_PICTURE: "\U0001f3a7",  # headphones
     Mode.WORD_FOR_PICTURE: "\U0001f516",  # bookmark
     Mode.MISSING_WORD: "\U0001f575\ufe0f",  # detective
+    Mode.LONGER: "\U0001f4cf",  # straight ruler
+    Mode.HEAVIER: "\u2696\ufe0f",  # balance scale
+    Mode.FULLER: "\U0001f95b",  # glass of milk
+    Mode.FIND_COIN: "\U0001fa99",  # coin
+    Mode.WORTH_MORE: "\U0001f4b0",  # money bag
+    Mode.SHAPES_3D: "\U0001f9ca",  # ice cube
+    Mode.TURNS: "\U0001f504",  # anticlockwise arrows
+    Mode.HOW_MANY_CUBES: "\U0001f9f1",  # brick
+    Mode.WHICH_BALANCE: "\U0001f418",  # elephant
+    Mode.HOW_FULL: "\U0001fad7",  # pouring liquid
+    Mode.NAME_COIN: "\U0001f4b7",  # pound banknote
+    Mode.MORE_PENCE: "\U0001f6cd\ufe0f",  # shopping bags
+    Mode.NAME_SHAPE_3D: "\U0001f3b2",  # die
+    Mode.NAME_TURN: "\U0001f9ed",  # compass
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {
@@ -1153,11 +1258,13 @@ def generate(
             skills=[SkillRole(skill=s, role=r) for s, r in t.skills],
             prompt=b.prompt,
             say=b.say or b.prompt,
+            lead=b.lead,
             hear=b.hear,
             show=b.show,
             clock=b.clock,
             until=b.until,
             fraction=b.fraction,
+            drawing=b.drawing,
             run=b.run,
             exposure_ms=exposure_ms,
             peeks=peeks,

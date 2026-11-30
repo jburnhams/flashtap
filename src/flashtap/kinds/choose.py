@@ -474,8 +474,15 @@ def same_sound(rng: random.Random, choices: int) -> Body:
     wrong += dx.fill(rng, wanted - len(wrong), [], others, {answer, cue, *(t for t, _ in wrong)})
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)
+    # Set out in two steps before it is asked (0.44.0): the picture named, then its first sound on its own, so the
+    # question that follows has one thing in it, a sound. Asked at once ("What starts with the same sound as bus?"),
+    # the pictures were up while it was said and the learner had to hold the word, find its sound and compare it with
+    # each picture's at once (the owner, 2026-11-30: "too confusing").
+    sound_line = f"/{sound}/"
     return Body(
         prompt=f"What starts with the same sound as {cue.word}?",
+        lead=[f"This is {cue.a}.", f"Listen to how {cue.word} starts."],
+        say=f"This is {cue.a}. {cue.word.capitalize()} starts with {sound_line}. What else starts with {sound_line}?",
         show=cue.picture,
         options=_options(shown, answer, f"Yes! {answer.label} and {cue.word} start the same."),
         answer=answer.id,

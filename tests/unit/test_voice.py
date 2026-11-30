@@ -59,6 +59,21 @@ def test_lines_hold_every_sound_once_after_the_sentences():
     assert not any(", " in x and " and " in x and x[0].isdigit() for x in said)  # lists are their numbers
 
 
+def test_lines_are_kept_under_a_hash_of_the_code_and_packs_and_read_back():
+    said = voice.lines()
+    path = voice.home() / voice.LINES_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        path.write_text(voice.Swept(key=voice.fingerprint(), lines=["Kept."]).model_dump_json(), encoding="utf-8")
+        voice.lines.cache_clear()
+        assert voice.lines() == ["Kept."]  # read back, not swept again
+        assert len(voice.fingerprint()) == 64
+    finally:  # leave the process with the real lines, read back from the file rather than swept a second time
+        path.write_text(voice.Swept(key=voice.fingerprint(), lines=said).model_dump_json(), encoding="utf-8")
+        voice.lines.cache_clear()
+        assert voice.lines() == said
+
+
 def test_rounds_beyond_the_sweep_say_nothing_new():
     """The sweep is exhaustive in practice: seeds it never saw add no line, so no line is left to the browser."""
     assert voice.sweep(range(10**6, 10**6 + 150)) <= set(voice.lines())
