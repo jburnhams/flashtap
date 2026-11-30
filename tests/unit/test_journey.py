@@ -250,3 +250,22 @@ def test_the_cli_rehearses(capsys: pytest.CaptureFixture[str]) -> None:
         == 0
     )
     assert json.loads(capsys.readouterr().out)["rule"]["up_after"] == 2
+
+
+def test_a_journey_is_planned_with_the_fit_flashtap_serves() -> None:
+    """The learned fit a new Flashtap session takes is the one a journey is planned with (Codex on #84)."""
+    from test_learned import rows  # pyright: ignore[reportMissingImports, reportUnknownVariableType]
+
+    from flashtap import settings
+    from flashtap.engine import learned
+
+    home = Path(settings.SETTINGS.home())
+    assert journey.config().fit is None  # none served yet: the hand-set weights
+    learned.write(learned.make(rows(2000, size=2.0), T0), home)  # pyright: ignore[reportUnknownArgumentType]
+    served = learned.serving(home)
+    assert served is not None
+    c = journey.config()
+    assert (c.fit, c.choices, c.tries) == (served, settings.choices(), settings.tries())
+    k = Knowledge(G)
+    with_fit = journey.plan(k, c, T0, "j1")[0]
+    assert [x.utility for x in with_fit] != [x.utility for x in journey.plan(k, CONFIG, T0, "j1")[0]]

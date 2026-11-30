@@ -35,7 +35,8 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from flashtap import __version__, rounds, talk, voice
+from flashtap import __version__, rounds, settings, talk, voice
+from flashtap.engine import learned
 from flashtap.engine.model import Graph, Knowledge, fold
 from flashtap.engine.policy import POLICY, Candidate, Config, Past, Why, area, decide
 from flashtap.engine.replay import as_of, likes_as_of
@@ -110,6 +111,14 @@ class Journey(BaseModel):
 
     def shapes(self) -> tuple[list[Shape], list[Shape]]:
         return [t.shape() for t in self.topics], [t.shape() for t in self.reviews]
+
+
+def config() -> Config:
+    """The settings a journey is planned with: Flashtap's choices and tries, and the learned fit a new session on
+    Flashtap would take (`learned.serving`, as `server/app.py` does), so both players rank kinds the same way."""
+    return Config(
+        choices=settings.choices(), tries=settings.tries(), fit=learned.serving(Path(settings.SETTINGS.home()))
+    )
 
 
 def rule_for(k: Knowledge) -> Rule:

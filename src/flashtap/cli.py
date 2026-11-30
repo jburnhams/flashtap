@@ -244,12 +244,10 @@ def cmd_player_journey(args: argparse.Namespace) -> int:
 
     from flashtap import talk, voice
     from flashtap.engine import model
-    from flashtap.engine.policy import Config
     from flashtap.learners import db
     from flashtap.player import journey
 
     _utf8()
-    config = Config(choices=settings.choices(), tries=settings.tries())
     engine = db.open_engine()
     try:
         with Session(engine) as s:
@@ -257,7 +255,7 @@ def cmd_player_journey(args: argparse.Namespace) -> int:
                 s,
                 args.learner,
                 model.graph(),
-                config,
+                journey.config(),
                 datetime.now(UTC),
                 book=talk.Store(voice.home()).read(),
                 manifest=voice.Store(voice.home()).read(),
