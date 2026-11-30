@@ -1,5 +1,11 @@
 # Progress log
 
+## 2026-11-30: The Flashtap player, one log for two players (0.36.0)
+
+- The engine decides every round from the learner's whole log, so it cannot run in a player that syncs nightly; the player gets a fixed step rule whose numbers the nightly job sets per learner, and the engine stays where the log is (docs/player.md).
+- A player answer is an ordinary attempt (`asked = "player"`) rather than a table of its own, so estimates, replays, exports and reports needed no change; only the path moves are new. Flashtap judges each again from its rebuilt round, as it does a browser's, so a player with a wrong key cannot write a wrong first answer into the log.
+- Spike: PBKDF2-SHA-256 under wrangler 4's local workerd took about 2 ms at 10,000 iterations, 15 ms at 100,000, and Node 26's WebCrypto 8.5 ms at 50,000 and 18 ms at 100,000. The free plan's CPU limit (about 10 ms a request) fits 50,000. Local workerd did not refuse 600,000 (88 ms); the deployed runtime's limit of 100,000 is prior knowledge, not checked here.
+
 ## 2026-11-29: Halves and quarters (0.35.0)
 
 - The Year 1 audit (docs/curriculum-year1.md) found about twenty goals with no round: most of number beyond 10, addition and subtraction, fractions, measures, money, 3-D shapes, blending and the rest of phonics past initial sounds. Fractions came first, as asked.

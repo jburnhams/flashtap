@@ -50,7 +50,8 @@
        {
         "enum": [
          "next",
-         "offline"
+         "offline",
+         "player"
         ],
         "type": "string"
        }
@@ -883,7 +884,7 @@
       "type": "string"
      },
      "format": {
-      "default": "flashtap-learner@7",
+      "default": "flashtap-learner@8",
       "enum": [
        "flashtap-learner@1",
        "flashtap-learner@2",
@@ -891,7 +892,8 @@
        "flashtap-learner@4",
        "flashtap-learner@5",
        "flashtap-learner@6",
-       "flashtap-learner@7"
+       "flashtap-learner@7",
+       "flashtap-learner@8"
       ],
       "title": "Format",
       "type": "string"
@@ -911,6 +913,13 @@
        "$ref": "#/components/schemas/Told"
       },
       "title": "Overrides",
+      "type": "array"
+     },
+     "path": {
+      "items": {
+       "$ref": "#/components/schemas/PathRow"
+      },
+      "title": "Path",
       "type": "array"
      },
      "ratings": {
@@ -1925,6 +1934,20 @@
     "title": "ModelInfo",
     "type": "object"
    },
+   "Move": {
+    "description": "What the player's step rule did (docs/player.md, \"The step rule\"; logged by `flashtap.player.activity`).",
+    "enum": [
+     "step_up",
+     "step_down",
+     "skip",
+     "topic_done",
+     "restart",
+     "repeat",
+     "clip_missing"
+    ],
+    "title": "Move",
+    "type": "string"
+   },
    "Next": {
     "description": "`POST /api/v1/sessions/{id}/next`: a round to play (`round`, checked, with its tries), an offered break, or the\nend of the session, with the rationale codes, the same in words for a grown-up, and what else was weighed.",
     "properties": {
@@ -2431,6 +2454,106 @@
      "total"
     ],
     "title": "Page[Task]",
+    "type": "object"
+   },
+   "PathRow": {
+    "description": "A move as the export carries it.",
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "attempt_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attempt Id"
+     },
+     "detail": {
+      "additionalProperties": true,
+      "title": "Detail",
+      "type": "object"
+     },
+     "event_id": {
+      "title": "Event Id",
+      "type": "string"
+     },
+     "journey_id": {
+      "title": "Journey Id",
+      "type": "string"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/Move"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mode"
+     },
+     "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+     },
+     "rule": {
+      "additionalProperties": true,
+      "title": "Rule",
+      "type": "object"
+     },
+     "session_id": {
+      "title": "Session Id",
+      "type": "string"
+     },
+     "step_from": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step From"
+     },
+     "step_to": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step To"
+     }
+    },
+    "required": [
+     "event_id",
+     "session_id",
+     "journey_id",
+     "kind",
+     "mode",
+     "step_from",
+     "step_to",
+     "attempt_id",
+     "rule",
+     "detail",
+     "at",
+     "received_at"
+    ],
+    "title": "PathRow",
     "type": "object"
    },
    "PhonicsRow": {
