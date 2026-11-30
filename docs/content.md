@@ -148,6 +148,22 @@ From policy `utility@17` the engine also keeps a **balance of areas** (the owner
 
 The order is the one Year 1 sets them out in: a half before a quarter, a shape (seen) before an amount (counted). Halves wait on naming shapes, a quarter on a half, an amount on its shape and on giving a number. `time.toml` version 4 gives quarter past and to a strong edge from a quarter of a shape and half past a weaker one from a half, so from policy `utility@18` the quarter clock kinds open only once a quarter of a shape is shown. The shape kinds always offer a shape cut into parts of different sizes, the trap for `maths.misconception.unequal_parts` (calling any one of two parts a half). Thirds and three quarters are Year 2's and are only ever wrong answers. `curriculum-uk-ks1.toml` version 4 maps Year 1's two fraction statements.
 
+## More and fewer, bonds, doubles, adding and taking away
+
+0.36.0, the second strand of the Year 1 audit ([curriculum-year1.md](curriculum-year1.md)): seven practice kinds and seven transfer kinds (`src/flashtap/kinds/calculation.py`), over skills `maths-number.toml` already had, with `maths.calculation.add` and `maths.calculation.subtract` new in version 4.
+
+| Skill | Practice kind | Asks | Transfer kind |
+| --- | --- | --- | --- |
+| Tell which has more, fewer or the same | More or fewer | "Which has more?" among groups to 5, then more or fewer to 10; at the last step the group with fewer is spread out wide (or, asked for fewer, the one with most bunched up), the trap `longer_is_more` | More, fewer or the same (two kinds in rows, one above the other) |
+| Recall the pairs that make each number to 5 | Bonds to 5 | "3 and how many make 5?", one part drawn with a spot for each one missing, then no spots | Pairs to 5 ("Which two make 4?") |
+| Recall the pairs that make 10 | Bonds to 10 | as above, wholes 6 to 10 | Pairs to 10 |
+| Know doubles to 10, then to 20 | Doubles | "Double 3 is how many?", two groups drawn, then "3 + 3", then doubles to 20 | Double what? ("8 is double what?") |
+| Tell odd from even | Odd or even | "Is 5 odd or even?", the pictures set out in pairs, then the numeral to 20 | Find the even (or odd) number |
+| Add two numbers to 20 | Add | "2 + 3 = ?" with pictures to 5 and to 10, then numerals to 10 and to 20 (a one-digit number to a two-digit one, as Year 1 sets it) | Missing number: add ("3 + ? = 5") |
+| Take away to 20 | Take away | "5 − 2 = ?", every picture drawn with those taken away crossed out, then numerals | Missing number: take away ("7 − ? = 4") |
+
+Each waits on the one it stands on (strong edges): More or fewer and Doubles on counting a set, Odd or even on doubles, seeing a number as two parts on giving a number (so Bonds to 5 does not open before a learner can count out), Bonds to 10 on Bonds to 5, Add on Bonds to 5, Take away on Add. The wrong numbers are the ones the slips give: the part already shown (`given`), the whole (`whole_amount`), the other operation (`wrong_operation`), the number not doubled (`not_doubled`), the other parity (`other_parity`). `curriculum-uk-ks1.toml` version 5 maps Year 1's comparing, +/− and = statements, bonds within 20, adding and taking away to 20, missing numbers and doubling.
+
 ## Transfer kinds
 
 A skill a learner gets right in the one kind of round that practises it may be that game learnt, not the skill (spec §11, "strong skill in one mechanic only"). So every skill a practice kind assesses has one **transfer kind** (`rounds.TRANSFER`, 0.13.0): the same skill asked another way, held out of practice (Mixed and Play's list never offer it; the engine plays it only to check a skill it rates known; `src/flashtap/learners/transfer.py`). A skill is Generalised only once its latest two answers there are right.

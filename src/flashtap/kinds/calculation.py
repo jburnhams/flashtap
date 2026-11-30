@@ -1,0 +1,413 @@
+"""More and fewer, number bonds, doubles, odd and even, adding and taking away (0.36.0): the second Year 1 strand of
+docs/curriculum-year1.md. The skills are in packs/maths-number.toml (version 4: comparing, part-whole, bonds and doubles
+were there with no round to play them; adding and taking away are new), mapped to the key stage 1 statements in
+packs/curriculum-uk-ks1.toml. Each opens from the one before it (the packs' strong edges, which engine/policy.py
+`needs` reads): more and fewer after counting, bonds to 5 after counting a set, bonds to 10 after bonds to 5, adding
+after bonds to 5, taking away after adding, doubles after counting and odd and even after doubles.
+
+Every kind starts with pictures and moves to numerals by step (`top`), so a learner meets a sum first as things to see
+and count, and then as a number sentence, at their own pace.
+
+- **More or fewer** (`select_one`): "Which has more?" Each tile a group of the same picture. Steps: more, numbers to 5;
+  more or fewer, to 10; then the trap for `maths.misconception.longer_is_more`, where the group with fewer is spread
+  out wide (or, asked for fewer, the group with more is bunched up).
+- **Bonds to 5**, **Bonds to 10** (`select_one`): "3 and how many make 5?" The part shown, with an empty spot for each one
+  missing at the first steps; numerals to pick.
+- **Doubles** (`select_one`): "Double 3 is how many?" Two equal groups, then "3 + 3", then doubles to 10.
+- **Odd or even** (`select_one`): "Is 7 odd or even?" The pictures set out in pairs, then the numeral alone.
+- **Add** and **Take away** (`select_one`): "3 + 2 = ?" with the pictures, then numerals, then to 20.
+
+Transfer kinds (held out of practice): **More, fewer or the same** (two kinds of thing in one picture: are there more
+apples or more pigs, or the same?); **Pairs to 5** and **Pairs to 10** (which two make the number); **Double what?**
+(the number a double was made from); **Find the even number** (or odd, among numerals); **Missing number: add** and
+**Missing number: take away** (3 + ? = 5).
+
+Wrong options, named for the slip each would show (`flashtap.distractors`): the set spread out or bunched up
+(`SPREAD_OUT`); the other operation (`WRONG_OPERATION`: 5 for 3 take away 2); the part given or the whole (`GIVEN`,
+`WHOLE_AMOUNT`: 3 or 5 for 3 and ? make 5); the number not doubled (`NOT_DOUBLED`); the other parity
+(`OTHER_PARITY`); and near numbers.
+"""
+
+import random
+from collections.abc import Sequence
+
+from flashtap import distractors as dx
+from flashtap import lexicon
+from flashtap.kinds import Body
+from flashtap.mechanics import Option
+
+MOST = 4  # numerals to pick from at most (`rounds.Template.most`)
+GROUPS = 3  # groups to compare at most: a fourth group of up to ten pictures does not fit a phone's tiles
+SLOT = "⚪"  # white circle: the empty spot for each one missing from a bond
+GONE = "❌"  # before a picture: that one is taken away, drawn crossed out (web PlayScreen `TakeAwayView`)
+WIDE = "\u2003"  # em space: what spreads a group out
+MINUS = "\u2212"  # the minus sign, as a sum is printed
+PAIR = "\u2003"  # between the pairs of an odd or even set, and the two groups of a double
+
+# `top` for More or fewer: 0 asks for more, groups of 1 to 5; 1 more or fewer to 10; 2 (or None, a round by hand) the
+# same with the trap set (one group spread out).
+MORE_TO_5, BOTH_TO_10, SPREAD = 0, 1, 2
+# `top` for the bonds: 0 an empty spot for each one missing; 1 the part alone.
+WITH_SLOTS, NO_SLOTS = 0, 1
+# `top` for Doubles: 0 two groups of pictures, doubles to 5 + 5; 1 "3 + 3" in numerals; 2 doubles to 10 + 10.
+DOUBLE_PICTURES, DOUBLE_NUMERALS, DOUBLE_TO_20 = 0, 1, 2
+# `top` for Odd or even: 0 pictures in pairs, to 6; 1 to 10; 2 the numeral alone, to 20.
+PAIRS_TO_6, PAIRS_TO_10, NUMERAL_TO_20 = 0, 1, 2
+# `top` for Add and Take away: 0 pictures, to 5; 1 pictures, to 10; 2 numerals, to 10; 3 numerals, to 20.
+PICTURES_TO_5, PICTURES_TO_10, NUMERALS_TO_10, NUMERALS_TO_20 = 0, 1, 2, 3
+
+
+def _thing(rng: random.Random) -> lexicon.Thing:
+    return rng.choice(lexicon.words().countable)
+
+
+def _numerals(
+    rng: random.Random, n: int, choices: int, preferred: Sequence[tuple[int, str]], low: int, high: int
+) -> list[tuple[int, str]]:
+    """`n` and `choices - 1` wrong numbers in [low, high]: the named slips first, then the nearest."""
+    near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(n, low, high, rng)]
+    shown = [(n, ""), *dx.fill(rng, min(choices, MOST) - 1, [*preferred, *near], range(low, high + 1), {n})]
+    rng.shuffle(shown)
+    return shown
+
+
+def _pick_number(prompt: str, say: str, show: str, n: int, shown: list[tuple[int, str]], done: str) -> Body:
+    """A round answered with a numeral: `done` is said after a right tap ("3 and 2 make 5.")."""
+    return Body(
+        prompt=prompt,
+        say=say,
+        show=show,
+        options=[
+            Option(
+                id=f"n{k}",
+                picture=str(k),
+                word=str(k),
+                correct=k == n,
+                feedback=f"Yes! {done}" if k == n else f"No, not {k}.",
+                distractor=why,
+                reveal=f"The right one was {n}: {done[0].lower()}{done[1:]}" if k == n else "",
+            )
+            for k, why in shown
+        ],
+        answer=f"n{n}",
+    )
+
+
+# More or fewer
+
+
+def _group(picture: str, k: int, spread: bool) -> str:
+    """A group of `k` pictures: bunched up (no gaps, so it takes the least room) or spread out wide."""
+    return (WIDE * 2 if spread else "").join([picture] * k)
+
+
+def more_fewer(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    choices = min(choices, GROUPS)
+    top = SPREAD if top is None else top
+    most = 5 if top == MORE_TO_5 else 10
+    fewer = top != MORE_TO_5 and rng.random() < 0.5
+    trapped = top >= SPREAD and choices > 1
+    # From 2 when there is a trap: one picture cannot be spread out, so the trap would not show.
+    counts = rng.sample(range(2 if trapped else 1, most + 1), choices)
+    n = min(counts) if fewer else max(counts)
+    thing = _thing(rng)
+    # The trap (step 2): asked for more, the group with fewest is spread out; asked for fewer, the group with most is
+    # bunched up and the right one spread out, so a learner who judges by room picks the trap either way.
+    trap = (max(counts) if fewer else min(counts)) if trapped else None
+    spread = dict.fromkeys(counts, False)
+    if trap is not None:
+        if fewer:
+            spread[n] = True
+        else:
+            spread[trap] = True
+    word = "fewer" if fewer else "more"
+    return Body(
+        prompt=f"Which has {word}?",
+        say=f"Which group has {word} {thing.many}?",
+        options=[
+            Option(
+                id=f"g{k}",
+                picture=_group(thing.picture, k, spread[k]),
+                word=f"{k} {thing.word if k == 1 else thing.many}",
+                correct=k == n,
+                feedback=f"Yes! {k} is {word}." if k == n else f"No, that has {k}. Count them.",
+                distractor="" if k == n else dx.SPREAD_OUT if k == trap else dx.NEAR_NUMBER,
+                reveal=f"The right one has {k}." if k == n else "",
+            )
+            for k in counts
+        ],
+        answer=f"g{n}",
+    )
+
+
+def more_or_same(rng: random.Random, choices: int) -> Body:
+    """Transfer for More or fewer: two kinds of thing in one picture, and which has more, or the same."""
+    a, b = rng.sample(lexicon.words().countable, 2)
+    na, nb = rng.randint(1, 8), rng.randint(1, 8)
+    if rng.random() < 0.3:
+        nb = na  # the same now and then, so "the same" is an answer and not only a trap
+    right = "a" if na > nb else "b" if nb > na else "same"
+    tiles = [("a", a.picture, f"more {a.many}"), ("b", b.picture, f"more {b.many}"), ("same", "=", "the same")]
+    if choices < len(tiles):  # two to pick from: the answer and one of the others, in their usual order
+        keep = {right, rng.choice([i for i, _, _ in tiles if i != right])}
+        tiles = [t for t in tiles if t[0] in keep]
+    show = f"{_group(a.picture, na, False)}{WIDE * 3}{_group(b.picture, nb, False)}"
+    said = {"a": f"there are more {a.many}", "b": f"there are more {b.many}", "same": "there are the same"}
+    return Body(
+        prompt=f"More {a.many} or more {b.many}?",
+        say=f"Are there more {a.many} or more {b.many}, or the same?",
+        show=show,
+        options=[
+            Option(
+                id=i,
+                picture=picture,
+                word=word,
+                correct=i == right,
+                feedback=f"Yes! {na} and {nb}." if i == right else f"No, {said[right]}.",
+                distractor="" if i == right else dx.NEAR_NUMBER,
+                reveal=f"The right one was {word}." if i == right else "",
+            )
+            for i, picture, word in tiles
+        ],
+        answer=right,
+        read_aloud=True,
+    )
+
+
+# Bonds
+
+
+def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[int]) -> Body:
+    whole = rng.choice(wholes)
+    part = rng.randint(1, whole - 1)
+    n = whole - part
+    thing = _thing(rng)
+    slots = top == WITH_SLOTS
+    show = " ".join([thing.picture] * part) + ((" " + " ".join([SLOT] * n)) if slots else "")
+    shown = _numerals(rng, n, choices, [(part, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)], 0, whole + 2)
+    return _pick_number(
+        f"{part} and how many make {whole}?",
+        f"{part} and how many make {whole}?",
+        show,
+        n,
+        shown,
+        f"{part} and {n} make {whole}.",
+    )
+
+
+def bonds_5(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    return _bond(rng, choices, top, (2, 3, 4, 5, 5))  # 5 the most: it is the bond the kind is named for
+
+
+def bonds_10(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    return _bond(rng, choices, top, (6, 7, 8, 9, 10, 10, 10))
+
+
+def _pairs(rng: random.Random, choices: int, whole: int) -> Body:
+    """Transfer for the bonds: which two numbers make `whole`, among pairs that make one more or one less."""
+    choices = min(choices, MOST)
+    a = rng.randint(1, whole - 1)
+    right = (a, whole - a)
+    wrong: list[tuple[tuple[int, int], str]] = []
+    for total in rng.sample((whole - 1, whole + 1), 2):
+        for x in rng.sample(range(1, total), total - 1):
+            pair = (x, total - x)
+            if pair not in (p for p, _ in wrong) and len(wrong) < choices - 1:
+                wrong.append((pair, dx.NEAR_NUMBER))
+    shown = [(right, ""), *wrong[: choices - 1]]
+    rng.shuffle(shown)
+    return Body(
+        prompt=f"Which two make {whole}?",
+        options=[
+            Option(
+                id=f"p{x}_{y}",
+                picture=f"{x} + {y}",
+                word=f"{x} and {y}",
+                correct=(x, y) == right,
+                feedback=f"Yes! {x} and {y} make {whole}." if (x, y) == right else f"No, {x} and {y} make {x + y}.",
+                distractor=why,
+                reveal=f"The right one was {x} and {y}." if (x, y) == right else "",
+            )
+            for (x, y), why in shown
+        ],
+        answer=f"p{right[0]}_{right[1]}",
+    )
+
+
+def pairs_5(rng: random.Random, choices: int) -> Body:
+    return _pairs(rng, choices, rng.choice((4, 5, 5)))
+
+
+def pairs_10(rng: random.Random, choices: int) -> Body:
+    return _pairs(rng, choices, rng.choice((8, 9, 10, 10)))
+
+
+# Doubles
+
+
+def doubles(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    top = DOUBLE_TO_20 if top is None else top
+    n = rng.randint(1, 10 if top == DOUBLE_TO_20 else 5)
+    thing = _thing(rng)
+    pictures = top == DOUBLE_PICTURES
+    show = f"{' '.join([thing.picture] * n)}{PAIR * 2}{' '.join([thing.picture] * n)}" if pictures else f"{n} + {n}"
+    preferred = [(n, dx.NOT_DOUBLED), (2 * n + 1, dx.NEAR_NUMBER), (2 * n - 1, dx.NEAR_NUMBER)]
+    shown = _numerals(rng, 2 * n, choices, preferred, 1, 2 * n + 2)
+    return _pick_number(
+        f"Double {n} is how many?",
+        f"Double {n} is how many?",
+        show,
+        2 * n,
+        shown,
+        f"double {n} is {2 * n}.".capitalize(),
+    )
+
+
+def double_what(rng: random.Random, choices: int) -> Body:
+    """Transfer for Doubles: the number a double was made from ("8 is double what?")."""
+    n = rng.randint(1, 10)
+    thing = _thing(rng)
+    shown = _numerals(rng, n, choices, [(2 * n, dx.WHOLE_AMOUNT), (n + 1, dx.NEAR_NUMBER)], 1, max(2 * n, n + 4))
+    return _pick_number(
+        f"{2 * n} is double what?",
+        f"{2 * n} is double what number?",
+        " ".join([thing.picture] * (2 * n)) if n <= 5 else str(2 * n),
+        n,
+        shown,
+        f"double {n} is {2 * n}.".capitalize(),
+    )
+
+
+# Odd and even
+
+
+def _parity(k: int) -> str:
+    return "even" if k % 2 == 0 else "odd"
+
+
+def odd_even(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    top = NUMERAL_TO_20 if top is None else top
+    k = rng.randint(1, {PAIRS_TO_6: 6, PAIRS_TO_10: 10}.get(top, 20))
+    thing = _thing(rng)
+    pairs = [thing.picture * 2] * (k // 2) + ([thing.picture] if k % 2 else [])
+    show = PAIR.join(pairs) if top != NUMERAL_TO_20 else str(k)
+    right = _parity(k)
+    why = "they all pair up" if right == "even" else "one is left over"
+    return Body(
+        prompt=f"Is {k} odd or even?",
+        show=show,
+        options=[
+            Option(
+                id=w,
+                picture=w,
+                word=w,
+                correct=w == right,
+                feedback=f"Yes! {k} is {right}: {why}." if w == right else f"No, {k} is {right}: {why}.",
+                distractor="" if w == right else dx.OTHER_PARITY,
+                reveal=f"The right one was {right}." if w == right else "",
+            )
+            for w in ("odd", "even")
+        ],
+        answer=right,
+        read_aloud=True,
+    )
+
+
+def find_even(rng: random.Random, choices: int) -> Body:
+    """Transfer for Odd or even: the one number of the asked kind among numerals of the other."""
+    choices = min(choices, MOST)
+    want = rng.choice(("even", "odd"))
+    n = rng.choice([k for k in range(1, 21) if _parity(k) == want])
+    others = [k for k in dx.near_numbers(n, 1, 20, rng) if _parity(k) != want][: choices - 1]
+    shown = [(n, ""), *((k, dx.OTHER_PARITY) for k in others)]
+    rng.shuffle(shown)
+    return _pick_number(f"Find the {want} number.", f"Find the {want} number.", "", n, shown, f"{n} is {want}.")
+
+
+# Add and take away
+
+
+def _sum(rng: random.Random, top: int, take: bool) -> tuple[int, int]:
+    """Two numbers whose sum (adding) or whose first (taking away) is at most the step's top, none of them 0 at the
+    picture steps (nothing to draw), and a one-digit second number to 20 (Year 1: "one-digit and two-digit numbers to
+    20")."""
+    most = {PICTURES_TO_5: 5, PICTURES_TO_10: 10, NUMERALS_TO_10: 10}.get(top, 20)
+    low = 1 if top <= PICTURES_TO_10 else 0
+    whole = rng.randint(max(2, low * 2), most)
+    b = rng.randint(low, min(9, whole - low))
+    return (whole, b) if take else (whole - b, b)
+
+
+def add(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    top = NUMERALS_TO_20 if top is None else top
+    a, b = _sum(rng, top, take=False)
+    n = a + b
+    thing = _thing(rng)
+    pictures = top <= PICTURES_TO_10
+    show = f"{' '.join([thing.picture] * a)} + {' '.join([thing.picture] * b)}" if pictures else ""
+    preferred = [(abs(a - b), dx.WRONG_OPERATION), (max(a, b), dx.GIVEN)]
+    shown = _numerals(rng, n, choices, preferred, 0, max(n + 2, 5))
+    return _pick_number(f"{a} + {b} = ?", f"{a} add {b} makes how many?", show, n, shown, f"{a} add {b} makes {n}.")
+
+
+def take_away(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    top = NUMERALS_TO_20 if top is None else top
+    a, b = _sum(rng, top, take=True)
+    n = a - b
+    thing = _thing(rng)
+    pictures = top <= PICTURES_TO_10
+    show = " ".join([thing.picture] * n + [GONE + thing.picture] * b) if pictures else ""
+    preferred = [(a + b, dx.WRONG_OPERATION), (b, dx.GIVEN), (a, dx.WHOLE_AMOUNT)]
+    shown = _numerals(rng, n, choices, preferred, 0, max(a + b, 5))
+    return _pick_number(
+        f"{a} {MINUS} {b} = ?", f"{a} take away {b} leaves how many?", show, n, shown, f"{a} take away {b} leaves {n}."
+    )
+
+
+def add_missing(rng: random.Random, choices: int) -> Body:
+    """Transfer for Add: the missing number in a sum ("3 + ? = 5")."""
+    whole = rng.randint(2, 20)
+    a = rng.randint(1, min(whole - 1, 19))
+    n = whole - a
+    shown = _numerals(
+        rng, n, choices, [(whole, dx.WHOLE_AMOUNT), (whole + a, dx.WRONG_OPERATION), (a, dx.GIVEN)], 0, whole + a
+    )
+    return _pick_number(
+        f"{a} + ? = {whole}",
+        f"{a} add what makes {whole}?",
+        "",
+        n,
+        shown,
+        f"{a} add {n} makes {whole}.",
+    )
+
+
+def take_missing(rng: random.Random, choices: int) -> Body:
+    """Transfer for Take away: the missing number taken ("5 take away what leaves 3")."""
+    whole = rng.randint(2, 20)
+    left = rng.randint(0, whole - 1)
+    n = whole - left
+    preferred = [(whole + left, dx.WRONG_OPERATION), (left, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)]
+    shown = _numerals(rng, n, choices, preferred, 0, max(whole + left, 5))
+    return _pick_number(
+        f"{whole} {MINUS} ? = {left}",
+        f"{whole} take away what leaves {left}?",
+        "",
+        n,
+        shown,
+        f"{whole} take away {n} leaves {left}.",
+    )
+
+
+# The skills these kinds assess (packs/maths-number.toml version 4).
+SKILLS = frozenset(
+    {
+        "maths.comparison.more_fewer",
+        "maths.composition.bonds_to_5",
+        "maths.composition.bonds_to_10",
+        "maths.composition.doubles",
+        "maths.patterns.odd_even",
+        "maths.calculation.add",
+        "maths.calculation.subtract",
+    }
+)

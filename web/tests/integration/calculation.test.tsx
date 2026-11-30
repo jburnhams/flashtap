@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import { addMissing, moreOrSame } from '../../src/mocks/handlers'
+import { server } from '../utils/server'
+import { openApp, screen, within } from '../utils/render'
+
+// More and fewer, bonds, doubles, odd and even, adding and taking away (0.36.0): a More or fewer tile draws its group
+// in a row, packed or spread out; Take away draws every one there was with those gone crossed out; More, fewer or the
+// same puts each kind in a row of its own; and the sentences with a gap ask in their title.
+
+const tiles = () => within(screen.getByRole('grid', { name: 'Choices' })).getAllByRole('row')
+
+describe('Number rounds', () => {
+  it('draws each More or fewer group as its pictures, one by one, and is answered by the group with fewer', async () => {
+    const { user } = openApp('/?mode=more_fewer')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Which has fewer?' })).toBeInTheDocument()
+    expect(tiles()).toHaveLength(3)
+    // each picture its own box, so a spread group's gaps are drawn and an emoji is never cut in half
+    const counts = tiles().map(t => [...t.querySelectorAll('span')].filter(s => s.textContent === '🐓').length)
+    expect(counts.sort()).toEqual([4, 5, 7])
+    await user.click(screen.getByRole('row', { name: /^4 chickens/ }))
+    expect(within(screen.getByRole('row', { name: /^4 chickens/ })).getByText('Right')).toBeInTheDocument()
+  })
+
+  it('shows every one there was in Take away, those taken away crossed out', async () => {
+    openApp('/?mode=take_away')
+    expect(await screen.findByRole('heading', { level: 1, name: '4 − 3 = ?' })).toBeInTheDocument()
+    expect(document.querySelectorAll('.opacity-40')).toHaveLength(3)
+  })
+
+  it('puts each kind of thing in a row of its own to compare', async () => {
+    server.use(moreOrSame)
+    openApp('/')
+    expect(await screen.findByRole('heading', { level: 1, name: 'More cows or more pigs?' })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /^the same/ })).toBeInTheDocument()
+  })
+
+  it('asks for the missing number in its title, with numbers to pick from', async () => {
+    server.use(addMissing)
+    openApp('/')
+    expect(await screen.findByRole('heading', { level: 1, name: '1 + ? = 3' })).toBeInTheDocument()
+    expect(tiles().map(t => t.textContent)).toEqual(['1', '2', '3', '4'])
+  })
+})

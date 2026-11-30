@@ -7,7 +7,7 @@ round, are exactly the tap a named misconception in the packs predicts: a 9 for 
 `maths.misconception.one_to_one_slip`, Monday for tomorrow when today is Tuesday is
 `maths.time.misconception.yesterday_tomorrow` (0.32.0), a clock with its hands swapped is `maths.time.misconception.clock_hands` (0.33.0), an hour of 100 minutes is
 `maths.time.misconception.decimal_time`, 3:45 pm written 03:45 is `maths.time.misconception.am_pm` and VI read as four
-is `maths.time.misconception.roman_order` (0.34.0). `traps` lists, for one round, the options that would show each one, so that an
+is `maths.time.misconception.roman_order` (0.34.0), a half that is not cut equally is `maths.misconception.unequal_parts` (0.35.0), and the group spread out wide taken for more is `maths.misconception.longer_is_more` (0.36.0). `traps` lists, for one round, the options that would show each one, so that an
 attempt can store, at the moment it is judged, what its round offered and what the tap showed (Attempt.traps): one
 wrong answer is a slip, a pattern of them where chance would give few is a hypothesis worth checking
 (`learners/misconceptions.py`).
@@ -39,6 +39,7 @@ DECIMAL_TIME = "maths.time.misconception.decimal_time"  # 0.34.0, packs/time.tom
 AM_PM = "maths.time.misconception.am_pm"
 ROMAN_ORDER = "maths.time.misconception.roman_order"
 UNEQUAL_PARTS = "maths.misconception.unequal_parts"  # 0.35.0, packs/fractions.toml
+LONGER_IS_MORE = "maths.misconception.longer_is_more"  # 0.36.0: More or fewer is the first kind to probe it
 NAMED = (
     REVERSAL_6_9,
     TEEN_REVERSAL,
@@ -50,6 +51,7 @@ NAMED = (
     AM_PM,
     ROMAN_ORDER,
     UNEQUAL_PARTS,
+    LONGER_IS_MORE,
 )  # every id here is in the packs (test_mistakes.py)
 
 MIRROR = frozenset("bdpq")
@@ -82,6 +84,8 @@ PROBES: Mapping[str, Mapping[Mode, int]] = {
     ROMAN_ORDER: {Mode.ROMAN_CLOCK: 0},
     # Find the half and Find the quarter offer the shape cut into parts of different sizes first, at every step.
     UNEQUAL_PARTS: {Mode.HALVES: 0, Mode.QUARTERS: 0},
+    # More or fewer spreads out the group with fewer (or bunches up the one with more) from its last step.
+    LONGER_IS_MORE: {Mode.MORE_FEWER: 3},
 }
 # The kinds where the other side of a given day is yesterday for tomorrow (or the wrong way from yesterday or
 # tomorrow to today): in Day after and Month after the other side is the before-after slip, which is the skill itself.
@@ -119,6 +123,8 @@ def shows(r: Round, o: Option) -> str | None:
         return ROMAN_ORDER
     if o.distractor == dx.UNEQUAL_PARTS and r.mode in (Mode.HALVES, Mode.QUARTERS):
         return UNEQUAL_PARTS
+    if o.distractor == dx.SPREAD_OUT:
+        return LONGER_IS_MORE
     if o.distractor == dx.NEAR_NUMBER and r.mode is Mode.COUNTING:
         a, b = _number(right), _number(o)
         if a is not None and b is not None and abs(a - b) <= COUNT_SLIP:

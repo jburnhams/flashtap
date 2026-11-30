@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../src/screens/PlayScreen'
 import { AppAt } from './app-at'
@@ -71,6 +71,18 @@ export const HalfOf: Story = { render: () => <AppAt route="/?mode=half_of" /> }
 export const ShareFairly: Story = { render: () => <AppAt route="/?mode=fair_share" /> }
 export const WhatPartIsShaded: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(nameHalf) }
 export const HalfOfHowMany: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(halfCount) }
+/** More and fewer, bonds, doubles, odd and even, adding and taking away (0.36.0): pictures to count at first, the
+ * spread-out trap in More or fewer, and the other way, two kinds compared and a number sentence with a gap. */
+export const MoreOrFewer: Story = { render: () => <AppAt route="/?mode=more_fewer" /> }
+export const MoreOrFewerPhone: Story = { render: () => <AppAt route="/?mode=more_fewer" />, tags: ['visual-phone'] }
+export const BondsToTen: Story = { render: () => <AppAt route="/?mode=bonds_10" /> }
+export const BondsToTenPhone: Story = { render: () => <AppAt route="/?mode=bonds_10" />, tags: ['visual-phone'] }
+export const Doubles: Story = { render: () => <AppAt route="/?mode=doubles" /> }
+export const OddOrEven: Story = { render: () => <AppAt route="/?mode=odd_even" /> }
+export const Add: Story = { render: () => <AppAt route="/?mode=add" /> }
+export const TakeAway: Story = { render: () => <AppAt route="/?mode=take_away" /> }
+export const MoreFewerOrTheSame: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(moreOrSame) }
+export const MissingNumberAdd: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(addMissing) }
 /** A learner chosen in Who is playing: each round is recorded for them. */
 export const PlayingAsFox: Story = { render: () => <AppAt route={`/?mode=mixed&learner=${FOX}`} /> }
 /** Chosen for them: the adaptive engine picks each round for the learner and says why, for the grown-up. */

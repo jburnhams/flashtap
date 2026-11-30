@@ -65,7 +65,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Button, ButtonLink, isRefusal, ChoiceGrid, Clock, ChoiceGridSkeleton, DigitalClock, FractionShape, isDigitalStyle, SetClock, type ClockTime, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, useSpeaking, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
+import { Button, ButtonLink, cn, isRefusal, ChoiceGrid, Clock, ChoiceGridSkeleton, DigitalClock, FractionShape, isDigitalStyle, SetClock, type ClockTime, DataView, Done, EmptyState, format, Field, Glimpse, NativeSelect, PageHeader, PlaceBoard, SayAgain, SayPicture, Skeleton, useCountdown, useLoad, useSpeaking, ReadAlong, useReadAloud, useSearchParam, type ChoiceState, type Delivery, type Load, type PlaceState } from 'strata-react'
 import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, MODES, newId, PLACE_MECHANICS, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type Option, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { LANG, useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -164,6 +164,20 @@ export const modeLabels: Record<Mode, string> = {
   half_count: 'Half of: how many',
   quarter_count: 'A quarter of: how many',
   share_count: 'Fair share: how many',
+  more_fewer: 'More or fewer',
+  bonds_5: 'Bonds to 5',
+  bonds_10: 'Bonds to 10',
+  doubles: 'Doubles',
+  odd_even: 'Odd or even',
+  add: 'Add',
+  take_away: 'Take away',
+  more_or_same: 'More, fewer or the same',
+  pairs_5: 'Pairs to 5',
+  pairs_10: 'Pairs to 10',
+  double_what: 'Double what?',
+  find_even: 'Find the even number',
+  add_missing: 'Missing number: add',
+  take_missing: 'Missing number: take away',
   mixed: 'Mixed',
 }
 
@@ -707,7 +721,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => tilePicture(o, done)}
+        renderPicture={o => (round.mode === 'more_fewer' ? <GroupView picture={o.picture} /> : tilePicture(o, done))}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -754,6 +768,70 @@ function ShareView({ picture }: { picture: string }) {
         </span>
       ))}
     </span>
+  )
+}
+
+/** What spreads a More or fewer group out (`WIDE * 2` in the server's `kinds/calculation.py`: two em spaces). */
+const SPREAD = '\u2003\u2003'
+
+/**
+ * A More or fewer tile (0.36.0): its group as rows of title-sized pictures, packed tight or spread wide. At the tile's
+ * own picture size each picture wrapped onto a line of its own, so a spread-out group was only a column like any other
+ * and the trap (fewer things taking more room) was gone; title-sized, a bunched group of seven keeps to a line or two
+ * and the spread one runs longer. Pictures are cut by grapheme, as one emoji can be more than one code point.
+ */
+function GroupView({ picture }: { picture: string }) {
+  const spread = picture.includes(SPREAD)
+  const things = spread ? picture.split(SPREAD) : [...new Intl.Segmenter().segment(picture)].map(g => g.segment)
+  return (
+    <span aria-hidden className={cn('flex flex-wrap items-center justify-center type-title', spread ? 'gap-x-8 gap-y-2' : 'gap-0')}>
+      {things.map((thing, i) => <span key={i}>{thing}</span>)}
+    </span>
+  )
+}
+
+/** Before a picture in a Take away round: that one is taken away (`GONE` in the server's `kinds/calculation.py`). */
+const GONE = '\u274C'
+
+/**
+ * A Take away round's pictures (0.36.0): every one there was, those taken away faded under a cross, so the learner sees
+ * how many there were, how many went and how many are left. Crosses in place of the pictures taken away hid how many
+ * there had been, and the sum asks for it first.
+ */
+function TakeAwayView({ show }: { show: string }) {
+  return (
+    <div aria-hidden className="type-picture picture-lead flex flex-wrap justify-center justify-self-center gap-x-3">
+      {show.split(' ').map((thing, i) =>
+        thing.startsWith(GONE) ? (
+          <span key={i} className="relative">
+            <span className="opacity-40">{thing.slice(GONE.length)}</span>
+            <span className="absolute inset-0 text-center">{GONE}</span>
+          </span>
+        ) : (
+          <span key={i}>{thing}</span>
+        ),
+      )}
+    </div>
+  )
+}
+
+/** Between the two kinds of thing in a More, fewer or the same picture (`WIDE * 3` in `kinds/calculation.py`). */
+const KINDS_GAP = '\u2003\u2003\u2003'
+
+/**
+ * More, fewer or the same (0.36.0): each kind of thing in a row of its own, one above the other and lined up from the
+ * left, so the learner can match them one to one. On one line, the second kind wrapped under the first and the two
+ * ran together.
+ */
+function RowsView({ show }: { show: string }) {
+  return (
+    <div aria-hidden className="grid justify-self-center gap-2 type-title sm:type-picture">
+      {show.split(KINDS_GAP).map((row, i) => (
+        <div key={i} className="flex flex-wrap">
+          {[...new Intl.Segmenter().segment(row)].map((g, j) => <span key={j}>{g.segment}</span>)}
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -906,6 +984,8 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
       />
     )
   }
+  if (round.mode === 'take_away' && round.show) return <TakeAwayView show={round.show} />
+  if (round.mode === 'more_or_same') return <RowsView show={round.show} />
   const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{round.show}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>

@@ -481,8 +481,9 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 right = next(o for o in r.options if o.correct).clock
                 assert right is not None
                 assert right.minutes in CLOCK_SETS[mode][step.top]
-            # the time kinds say what `top` means in test_timekeeping, the fraction kinds in test_fractions
-            elif step.top is not None and mode not in DATES | FULL_TIME | FRACTION_TOPS:
+            # the time kinds say what `top` means in test_timekeeping, the fraction kinds in test_fractions, the number
+            # kinds of 0.36.0 in test_calculation
+            elif step.top is not None and mode not in DATES | FULL_TIME | FRACTION_TOPS | CALCULATION:
                 assert _asked(r) <= step.top
 
 
@@ -958,13 +959,21 @@ def test_month_pictures_tell_every_month_apart():
 
 FRACTION_TOPS = {Mode.HALVES, Mode.QUARTERS, Mode.FAIR_SHARE}  # `top` is what is drawn, or an amount shared
 NAME_FRACTIONS = {Mode.NAME_HALF, Mode.NAME_QUARTER}  # a fraction's words, read as the clock's are (0.35.0)
+CALCULATION = policy.NUMBER_KINDS  # `top` is a kind's own step (kinds/calculation.py), not the largest number (0.36.0)
+SAID_WORDS = {Mode.ODD_EVEN, Mode.MORE_OR_SAME}  # "odd", "even", "more apples", "the same": words, read aloud
 
 
 def test_only_word_and_first_sound_tiles_are_read_aloud():
     """Hearing a tile must never give the answer away: Listen and Sounds tiles are the skill, so they are never read."""
     for mode in rounds.PLAYABLE:
         r = rounds.generate(mode, 4, 1)
-        words = mode in DATES | TIME_WORDS or mode in {Mode.SAME_SOUND, Mode.SORT_SOUNDS, *READ_CLOCKS, *NAME_FRACTIONS}
+        words = mode in DATES | TIME_WORDS or mode in {
+            Mode.SAME_SOUND,
+            Mode.SORT_SOUNDS,
+            *READ_CLOCKS,
+            *NAME_FRACTIONS,
+            *SAID_WORDS,
+        }
         assert r.read_aloud == words, mode
         assert r.say_on_hover == r.read_aloud, mode
 

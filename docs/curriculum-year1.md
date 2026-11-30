@@ -9,18 +9,18 @@ Legend: **played** (a kind of round practises it), **pack only** (a skill in a p
 | Goal (EYFS ELG or Year 1) | Now | Plan |
 |---|---|---|
 | Count objects, subitise to 5, numerals to 10 (ELG number) | played | |
-| Number bonds to 5, some to 10; doubles (ELG number) | pack only | Bonds: which group makes 5 (two parts drawn); doubles: same again |
-| Compare quantities to 10: more, fewer, the same (ELG patterns) | pack only | Which has more / fewer, two groups |
-| Odd and even, sharing fairly (ELG patterns) | pack only | Sort into pairs (one left over or not); share into two plates |
+| Number bonds to 5, some to 10; doubles (ELG number) | played (0.36.0) | Bonds to 5 and Bonds to 10 (one part drawn, a spot for each one missing at first), Doubles (two groups, then numerals) |
+| Compare quantities to 10: more, fewer, the same (ELG patterns) | played (0.36.0) | More or fewer (at its last step the group with fewer spread out wider); More, fewer or the same (transfer) |
+| Odd and even, sharing fairly (ELG patterns) | played (0.35.0, 0.36.0) | Odd or even (pictures set out in pairs, then the numeral to 20); Share fairly |
 | Count beyond 20, across a decade (ELG patterns) | pack only | Missing number and Order to 100 by steps |
 | Count to and across 100, forwards and backwards (Y1) | missing | as above, backwards too |
 | Count in 2s, 5s and 10s (Y1) | missing | Missing number in a run of 2s, 5s, 10s |
 | One more, one less to 100 (Y1) | played to 20 | steps to 100 |
-| Equal to, more than, less than, most, least (Y1) | pack only | Which has more; biggest and smallest number |
+| Equal to, more than, less than, most, least (Y1) | played (0.36.0) | More or fewer, Biggest number; More, fewer or the same |
 | Read numbers to 20 in words (Y1) | missing | Find the number word (read aloud first, then not) |
-| +, − and = statements; bonds within 20; add and take away to 20; missing numbers (Y1) | missing | Add and take away with pictures first, then numerals; missing number in a sum |
-| Doubling, sharing, grouping, arrays (Y1) | missing | Groups of pictures: how many in all |
-| A half and a quarter of a shape and of an amount (Y1) | missing | **First**: halves, then quarters, of shapes (equal parts only), then of amounts; then quarter past and quarter to lean on them |
+| +, − and = statements; bonds within 20; add and take away to 20; missing numbers (Y1) | played (0.36.0) | Add and Take away (pictures to 5, to 10, then numerals to 10 and to 20, one-digit to or from two-digit); Missing number: add and take away (transfer) |
+| Doubling, sharing, grouping, arrays (Y1) | doubling and sharing played (0.35.0, 0.36.0) | Grouping and arrays: groups of pictures, how many in all |
+| A half and a quarter of a shape and of an amount (Y1) | played (0.35.0) | Halves, then quarters, of shapes, then of amounts; quarter past and quarter to lean on them |
 | Long and short, tall, heavy and light, full and empty, half full (Y1) | missing | Which is longer, taller, heavier, fuller (pictures drawn to size) |
 | Quicker, slower, earlier, later (Y1) | played (earlier, later) | |
 | Coins and notes (Y1) | missing | Find the coin (drawn, never a photo); which is worth more |
@@ -47,4 +47,4 @@ Legend: **played** (a kind of round practises it), **pack only** (a skill in a p
 
 ## Order
 
-Each new strand opens from the one before it, so the engine leads a learner in at the easiest step and on at their own pace; nothing is gated by age or year. 1) Fractions of shapes and amounts, with quarter past and quarter to behind quarters. 2) More, fewer and the same, then bonds and doubles, then add and take away. 3) Counting on to 100 and in 2s, 5s and 10s. 4) Oral blending, rhyme and segmenting, then reading words and exception words. 5) Measures, money, 3-D shapes and turns. 6) Word endings, alphabet order, stories.
+Each new strand opens from the one before it, so the engine leads a learner in at the easiest step and on at their own pace; nothing is gated by age or year. 1) Fractions of shapes and amounts, with quarter past and quarter to behind quarters (done, 0.35.0). 2) More, fewer and the same, then bonds and doubles, then add and take away (done, 0.36.0: More or fewer waits on counting, Bonds to 5 on Give a number, Add on Bonds to 5 and Take away on Add, so each opens only on the one before). 3) Counting on to 100 and in 2s, 5s and 10s. 4) Oral blending, rhyme and segmenting, then reading words and exception words. 5) Measures, money, 3-D shapes and turns. 6) Word endings, alphabet order, stories.

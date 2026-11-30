@@ -49,6 +49,13 @@ OTHER_FRACTION = "other_fraction"
 WHOLE_AMOUNT = "whole_amount"
 UNEQUAL_SHARE = "unequal_share"
 LEFT_OVER = "left_over"
+# Comparing, bonds, doubles, odd and even, adding and taking away (0.36.0, kinds/calculation.py): a set that looks
+# bigger because it is spread out (or looks smaller because it is bunched up); the other operation (added for take
+# away, taken away for add); a number not doubled; odd for even and even for odd.
+SPREAD_OUT = "spread_out"
+WRONG_OPERATION = "wrong_operation"
+NOT_DOUBLED = "not_doubled"
+OTHER_PARITY = "other_parity"
 
 
 def near_numbers(n: int, low: int, high: int, rng: random.Random) -> list[int]:
