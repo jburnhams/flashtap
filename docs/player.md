@@ -1,6 +1,6 @@
 # The Flashtap player
 
-A thin player for people outside the owner's network: a Cloudflare Worker (with D1 for records and R2 for clips) that plays **journeys** Flashtap makes for each learner, varies them with a fixed step rule, and records everything. Flashtap stays the brain (rounds, judging, estimates, the engine, the voice) and stays a player too. Both write the same attempt log, so a learner can use either. Status: proposal adopted by the owner on 2026-11-30; milestone 1 is in (0.36.0), the rest is to build.
+A thin player for people outside the owner's network: a Cloudflare Worker (with D1 for records and R2 for clips) that plays **journeys** Flashtap makes for each learner, varies them with a fixed step rule, and records everything. Flashtap stays the brain (rounds, judging, estimates, the engine, the voice) and stays a player too. Both write the same attempt log, so a learner can use either. Status: proposal adopted by the owner on 2026-11-30; milestone 1 is in (0.37.0), the rest is to build.
 
 ## One repo, three parts
 
@@ -13,7 +13,7 @@ The owner chose one repository (2026-11-30): the server (`src/`), the shared pla
 | Player (`player/`) | a Cloudflare Worker, TypeScript | sign-in, today's journeys, rounds with their answer keys (never sent to the browser), the step rule, the activity until the sync collects it |
 | Sync (`flashtap player sync`) | a job on the owner's server | pull activity in, plan, voice, push journeys, rounds, clips and learners out; the server calls out, so nothing on it is exposed |
 
-## One log, two players (done, 0.36.0)
+## One log, two players (done, 0.37.0)
 
 - `flashtap player import <activity.json>` (`src/flashtap/player/activity.py`) reads a `flashtap-player-activity@1` file: the player's **answers** and its **moves**.
 - Answers land as ordinary attempts, `asked = "player"`, through `store.record`: every estimate, replay, export and report covers both players unchanged. Flashtap judges each one again from the rebuilt round; the player's own judgement (`player_correct`) only drove what the learner saw then. Where the two differ, Flashtap's stands: the round is logged as it would have gone (one try, "right" or "missed"; the tries that followed a wrong key are dropped) and the import names the attempt.
@@ -61,7 +61,7 @@ The admin endpoints need a bearer token, held in the Worker's secrets and in the
 ## Milestones
 
 0. Spike: done, above.
-1. One log for two players: done (0.36.0).
+1. One log for two players: done (0.37.0).
 2. Journeys: the model, `flashtap journey build`, the clip manifest and its check, the step rule's Python twin and simulated learners playing it.
 3. Shared play UI: `web/src/screens/PlayScreen.tsx` and its helpers move behind the round source into `play/`; Flashtap's web app uses it with no visible change (visual baselines unchanged).
 4. Player: the Worker, its D1 schema and the web shell over `play/`, its rule tested against the same fixtures as the Python twin.

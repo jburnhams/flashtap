@@ -1,4 +1,4 @@
-"""The Flashtap player's moves along a learner's journey (0.36.0, `learners/models.py` PlayerEvent, docs/player.md):
+"""The Flashtap player's moves along a learner's journey (0.37.0, `learners/models.py` PlayerEvent, docs/player.md):
 step up or down, skip, topic done, restart, repeat, clip missing. A new table: nothing before it changes.
 
 Revision ID: 4a40d51c67b7
