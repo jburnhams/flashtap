@@ -1,0 +1,118 @@
+# Measures, money, 3-D shapes and turns (0.44.0): the fifth Year 1 strand of docs/curriculum-year1.md (kinds/measures.py).
+# Year 1 compares lengths and heights, mass, and capacity; recognises coins and notes; names 3-D shapes; and describes
+# whole, half, quarter and three-quarter turns (national curriculum, mathematics, Year 1; packs/curriculum-uk-ks1.toml).
+#
+# Every picture is drawn by strata-react (`LengthBar`, `Balance`, `FillLevel`, `Money`, `Solid`, `TurnArrow`), never a
+# photo. The order is Flashtap's judgement: comparing lengths first, as it is seen at a glance and follows comparing
+# groups (More or fewer); mass and capacity from it; coins once numerals are known, their worth once the coins are;
+# 3-D shapes after the 2-D ones they are made of; turns after a quarter of a shape, as the audit planned. For a teacher
+# to check with the rest (docs/content.md).
+
+pack = "maths.measures"
+version = 1
+title = "Measures, money, 3-D shapes and turns"
+status = "draft"
+
+[[strands]]
+id = "maths.measures"
+domain = "maths"
+title = "Measures: length, mass and capacity"
+
+[[strands]]
+id = "maths.money"
+domain = "maths"
+title = "Money"
+
+[[strands]]
+id = "maths.shape_space"
+domain = "maths"
+title = "3-D shapes, position and turns"
+
+[[skills]]
+id = "maths.measures.compare_length"
+title = "Compare lengths and heights"
+strand = "maths.measures"
+description = "Find the longest, shortest or tallest of things drawn to size on one frame, then by counting the cubes they are measured in."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.comparison.more_fewer", confidence = "low", source = "src.flashtap_judgement", note = "Comparing two groups by how many comes before comparing two things by how long; both are which is more." },
+]
+
+[[skills]]
+id = "maths.measures.compare_mass"
+title = "Compare mass: heavier and lighter"
+strand = "maths.measures"
+description = "Read a balance: the side that goes down holds the heavier thing, and level pans hold the same."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.measures.compare_length", confidence = "low", source = "src.flashtap_judgement", note = "Longer and shorter is the comparison that can be seen; heavier needs a balance to show it." },
+]
+
+[[skills]]
+id = "maths.measures.compare_capacity"
+title = "Compare capacity: full, empty and half full"
+strand = "maths.measures"
+description = "Find the full, the empty, the half-full and the fuller glass of water."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.measures.compare_length", confidence = "low", source = "src.flashtap_judgement", note = "How full a glass is is read from how high the water comes: a height compared." },
+  { relation = "facilitates", from = "maths.fractions.half_shape", confidence = "low", source = "src.flashtap_judgement", note = "Half full is half of the glass's height." },
+]
+
+[[skills]]
+id = "maths.money.coins"
+title = "Recognise coins and notes"
+strand = "maths.money"
+description = "Find a named coin or note among UK coins and notes drawn with their outline, metal and value."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.numerals.recognise", confidence = "medium", source = "src.flashtap_judgement", note = "A coin is told by the number on it." },
+]
+
+[[skills]]
+id = "maths.money.coin_value"
+title = "Which coin is worth more"
+strand = "maths.money"
+description = "Find the coin or note worth more, or the most, whatever its size: a 5p is worth more than a 2p although it is smaller."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.money.coins", confidence = "medium", source = "src.flashtap_judgement", note = "A coin's worth is read from its value, once the coin is known." },
+  { relation = "facilitates", from = "maths.comparison.more_fewer", confidence = "low", source = "src.flashtap_judgement", note = "Worth more is more pence." },
+]
+
+[[skills]]
+id = "maths.geometry.name_3d"
+title = "Name 3-D shapes"
+strand = "maths.shape_space"
+description = "Find the cube, cuboid, sphere, cylinder, cone, pyramid or prism, then among the flat shapes their faces are."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.geometry.name_2d", confidence = "medium", source = "src.flashtap_judgement", note = "A 3-D shape is named after the flat shapes are, and its faces are those shapes." },
+]
+
+[[skills]]
+id = "maths.geometry.turns"
+title = "Whole, half, quarter and three-quarter turns"
+strand = "maths.shape_space"
+description = "Say where an arrow points after a turn, a half and a whole turn first, then quarter turns clockwise and anticlockwise, then three quarters."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.fractions.quarter_shape", confidence = "low", source = "src.flashtap_judgement", note = "A quarter turn is a quarter of a whole turn, so it waits on a quarter of a shape (docs/curriculum-year1.md)." },
+]
+
+[[misconceptions]]
+id = "maths.misconception.bigger_is_heavier"
+title = "Takes the bigger thing for the heavier"
+skills = ["maths.measures.compare_mass"]
+signs = "Picks the bigger thing on a balance whose other side is down: a balloon over a stone."
+probe = "Put a big light thing against a small heavy one on the balance: a learner who judges by size picks the big one more often than chance."
+source = "src.flashtap_judgement"
+
+[[misconceptions]]
+id = "maths.misconception.bigger_coin_more"
+title = "Takes the bigger coin for the one worth more"
+skills = ["maths.money.coin_value"]
+signs = "Picks the 2p over the 5p, or the 10p over the 20p: the bigger coin, worth less."
+probe = "Ask which is worth more of two coins where the bigger is worth less: a learner who judges by size picks it more often than chance."
+source = "src.flashtap_judgement"
+
+[[misconceptions]]
+id = "maths.misconception.turn_wrong_way"
+title = "Turns clockwise and anticlockwise the wrong way"
+skills = ["maths.geometry.turns"]
+signs = "After a quarter turn clockwise, picks where a quarter turn anticlockwise would leave the arrow, or the other way."
+probe = "Offer both quarter turns' ends: a learner who mixes up clockwise and anticlockwise picks the other one more often than chance."
+source = "src.flashtap_judgement"

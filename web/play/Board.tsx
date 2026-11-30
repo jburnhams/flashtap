@@ -35,7 +35,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FractionShape, Glimpse, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Balance, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, Solid, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -243,7 +243,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
-      {(round.show || round.clock || round.fraction) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      {(round.show || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <ChoiceGrid
         label="Choices"
         items={round.options}
@@ -273,6 +273,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
  */
 function tilePicture(o: Option, over = false) {
   if (o.fraction) return <span aria-hidden className="block w-full"><FractionView fraction={o.fraction} /></span>
+  if (o.drawing) return <span aria-hidden className="block w-full"><DrawingView drawing={o.drawing} /></span>
   if (o.picture.includes(SHARE_GAP)) return <ShareView picture={o.picture} />
   if (!o.clock) return o.picture
   return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
@@ -387,6 +388,42 @@ function GroupsView({ show }: { show: string }) {
 }
 
 type RoundFraction = NonNullable<Round['fraction']>
+type RoundDrawing = NonNullable<Round['drawing']>
+
+/** What a big drawing is called for a screen reader (0.44.0): what it is, never what it shows, which is the answer. */
+const DRAWN: Record<RoundDrawing['kind'], string> = {
+  money: 'A coin or note',
+  solid: 'A 3-D shape',
+  fill: 'A glass of water',
+  balance: 'A balance',
+  length: 'Some cubes',
+  turn: 'An arrow and a turn',
+}
+
+const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = { money: 'w-48', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96' }
+
+/**
+ * A measure, a coin or note, a 3-D shape or a turn (0.44.0, the server's `kinds/measures.py`), each drawn by its
+ * strata-react component: on a tile, filling it, or as the big picture.
+ */
+function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; label?: string; className?: string }) {
+  switch (drawing.kind) {
+    case 'money':
+      return <Money pence={drawing.pence} toScale={drawing.to_scale} label={label} className={className} />
+    case 'solid':
+      return <Solid shape={drawing.shape} label={label} className={className} />
+    case 'fill':
+      return <FillLevel level={drawing.level} label={label} className={className} />
+    case 'balance':
+      return <Balance left={drawing.left} right={drawing.right} down={drawing.down} label={label} className={className} />
+    case 'length':
+      return <LengthBar length={drawing.length} max={drawing.max} look={drawing.look} upright={drawing.upright} label={label} className={className} />
+    case 'turn': {
+      const turn = drawing.quarters ? { quarters: drawing.quarters as 1 | 2 | 3 | 4, clockwise: drawing.clockwise } : undefined
+      return <TurnArrow facing={drawing.facing} turn={turn} label={label} className={className} />
+    }
+  }
+}
 
 /** A shape cut into parts with some shaded (Find the half, 0.35.0), drawn by strata-react's `FractionShape`. */
 function FractionView({ fraction, label, className }: { fraction: RoundFraction; label?: string; className?: string }) {
@@ -496,6 +533,10 @@ function SetTheClock({ round, onNext, onAnswered, onRated }: { round: Round; onN
 function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; again?: number; peeks?: number; onLook?: () => void; run?: RunReading }) {
   const voice = useVoice()
   const count = useContext(LookCount)
+  // A coin, shape, glass, balance, length or arrow to read (0.44.0), named only by what it is, as reading it is the answer.
+  // A balance's pans hold pictures, and a row of cubes sits on a frame of ten, so both are drawn wider than a coin, a
+  // shape, a glass or an arrow, which fill their square.
+  if (round.drawing) return <DrawingView drawing={round.drawing} label={DRAWN[round.drawing.kind]} className={cn('justify-self-center', SHOWN_WIDTH[round.drawing.kind])} />
   // What part is shaded (0.35.0): the shape to read, named only "A shape", as its fraction in words is the answer.
   if (round.fraction) return <FractionView fraction={round.fraction} label="A shape" className="w-48 justify-self-center" />
   if (round.clock) {

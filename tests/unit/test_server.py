@@ -55,6 +55,8 @@ def test_modes_lists_every_mode(client):
         "count_on", "count_steps", "number_words", "next_number", "count_groups", "word_to_number",
         "sound_talk", "rhyme", "count_sounds", "read_word", "tricky_words",
         "robot_talk", "odd_rhyme", "sounds_picture", "word_for_picture", "missing_word",
+        "longer", "heavier", "fuller", "find_coin", "worth_more", "shapes_3d", "turns",
+        "how_many_cubes", "which_balance", "how_full", "name_coin", "more_pence", "name_shape_3d", "name_turn",
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {
@@ -289,7 +291,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@21"
+    assert s["policy"] == "utility@22"
     assert s["config"] == {
         "choices": 3,
         "tries": 1,

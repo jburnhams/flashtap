@@ -1,5 +1,13 @@
 # Progress log
 
+## 2026-11-30: Measures, money, 3-D shapes and turns (0.44.0)
+
+- A picture that is a measure is sent as data (`Round.drawing`, `Option.drawing`) and drawn by strata-react, not as an emoji or a picture name: a length, a balance's tilt, a water level or a coin's size is what the learner reads, so it has to be drawn to scale, and the same data draws it on the Flashtap player.
+- Coins are drawn to their real sizes relative to each other (`to_scale`) when they are compared, so Worth more can set the 2p beside the smaller 10p; Name the coin draws the coin alone, filling the picture.
+- Each trap waits for its step: the bigger thing on a balance from Heavier's third step, the bigger coin from Worth more's third, the other way round from Turns' third, so the first steps teach the reading before the trap tests it.
+- The big balance and the row of cubes are drawn wider than a coin or a shape (`Board.tsx` `SHOWN_WIDTH`): at the width of a coin, a row of four cubes on a frame of ten was too small to count.
+- Left for later: measuring in units other than cubes, adding coins, position words (above, behind, left of).
+
 ## 2026-11-30: The Flashtap player's sync (0.43.0)
 
 - The server runs the sync itself, as a job on the queue it already has (an hourly ticker queues it), rather than a systemd timer beside it: one place to see each run (`GET /api/jobs`), retries for free, and nothing more to set up on the owner's server than two environment variables.

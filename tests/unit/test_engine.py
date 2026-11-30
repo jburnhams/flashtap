@@ -30,6 +30,7 @@ FULL_TIME = policy.FULL_TIME_KINDS
 NUMBERS = policy.NUMBER_KINDS
 COUNTS = policy.COUNTING_KINDS
 PHONICS = policy.PHONICS_KINDS
+MEASURES = policy.MEASURE_KINDS
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
 LAST = "maths.cardinality.last_number"
@@ -457,10 +458,15 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[19]
         | policy.SKILLS_SINCE[20]
         | policy.SKILLS_SINCE[21]
+        | policy.SKILLS_SINCE[22]
     )
     assert (
         policy.later_skills(17)
-        == policy.SKILLS_SINCE[18] | policy.SKILLS_SINCE[19] | policy.SKILLS_SINCE[20] | policy.SKILLS_SINCE[21]
+        == policy.SKILLS_SINCE[18]
+        | policy.SKILLS_SINCE[19]
+        | policy.SKILLS_SINCE[20]
+        | policy.SKILLS_SINCE[21]
+        | policy.SKILLS_SINCE[22]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -744,7 +750,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1124,7 +1130,7 @@ def test_decisions_logged_by_utility_1_are_remade_by_the_current_policy(
 
 def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     """A new kind changes every decision's candidates, so it comes with a new version and older ones keep their set."""
-    LATER = FULL_TIME | FRACTIONS | NUMBERS | COUNTS | PHONICS  # the kinds after utility@16
+    LATER = FULL_TIME | FRACTIONS | NUMBERS | COUNTS | PHONICS | MEASURES  # the kinds after utility@16
     assert Mode.SOUNDS not in {s.mode for s in policy.kept("utility@2").shapes}
     assert policy.kept("utility@1").shapes == policy.kept("utility@2").shapes
     assert {s.mode for s in POLICY.shapes} == set(rounds.TEMPLATES)
@@ -1144,10 +1150,13 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     assert {s.mode for s in policy.kept("utility@16").shapes} == set(rounds.TEMPLATES) - LATER
     assert {s.mode for s in policy.kept("utility@17").shapes} == set(
         rounds.TEMPLATES
-    ) - FRACTIONS - NUMBERS - COUNTS - PHONICS
-    assert {s.mode for s in policy.kept("utility@18").shapes} == set(rounds.TEMPLATES) - NUMBERS - COUNTS - PHONICS
-    assert {s.mode for s in policy.kept("utility@19").shapes} == set(rounds.TEMPLATES) - COUNTS - PHONICS
-    assert {s.mode for s in policy.kept("utility@20").shapes} == set(rounds.TEMPLATES) - PHONICS
+    ) - FRACTIONS - NUMBERS - COUNTS - PHONICS - MEASURES
+    assert {s.mode for s in policy.kept("utility@18").shapes} == set(
+        rounds.TEMPLATES
+    ) - NUMBERS - COUNTS - PHONICS - MEASURES
+    assert {s.mode for s in policy.kept("utility@19").shapes} == set(rounds.TEMPLATES) - COUNTS - PHONICS - MEASURES
+    assert {s.mode for s in policy.kept("utility@20").shapes} == set(rounds.TEMPLATES) - PHONICS - MEASURES
+    assert {s.mode for s in policy.kept("utility@21").shapes} == set(rounds.TEMPLATES) - MEASURES
     assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {
         "utility@13",
         "utility@14",
@@ -1157,6 +1166,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
         "utility@18",
         "utility@19",
         "utility@20",
+        "utility@21",
         POLICY.id,
     }
 
@@ -1519,7 +1529,12 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
     assert "maths.geometry.name_2d" not in old.before["maths.time.quarter"]
     assert policy.SKILLS_SINCE[18] == {model.SHAPE[m].primary for m in FRACTIONS}
     assert (
-        later == policy.SKILLS_SINCE[18] | policy.SKILLS_SINCE[19] | policy.SKILLS_SINCE[20] | policy.SKILLS_SINCE[21]
+        later
+        == policy.SKILLS_SINCE[18]
+        | policy.SKILLS_SINCE[19]
+        | policy.SKILLS_SINCE[20]
+        | policy.SKILLS_SINCE[21]
+        | policy.SKILLS_SINCE[22]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS

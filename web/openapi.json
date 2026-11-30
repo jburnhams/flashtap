@@ -200,6 +200,41 @@
     "title": "AttemptIn",
     "type": "object"
    },
+   "BalanceDrawing": {
+    "description": "A balance with a picture in each pan (`Balance`), tipped to the side that is `down`.",
+    "properties": {
+     "down": {
+      "enum": [
+       "left",
+       "right",
+       "level"
+      ],
+      "title": "Down",
+      "type": "string"
+     },
+     "kind": {
+      "const": "balance",
+      "default": "balance",
+      "title": "Kind",
+      "type": "string"
+     },
+     "left": {
+      "title": "Left",
+      "type": "string"
+     },
+     "right": {
+      "title": "Right",
+      "type": "string"
+     }
+    },
+    "required": [
+     "left",
+     "right",
+     "down"
+    ],
+    "title": "BalanceDrawing",
+    "type": "object"
+   },
    "Candidate": {
     "properties": {
      "action": {
@@ -1012,6 +1047,28 @@
     "title": "Export",
     "type": "object"
    },
+   "FillDrawing": {
+    "description": "A glass of water filled to a level (`FillLevel`), from 0 (empty) to 1 (full).",
+    "properties": {
+     "kind": {
+      "const": "fill",
+      "default": "fill",
+      "title": "Kind",
+      "type": "string"
+     },
+     "level": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Level",
+      "type": "number"
+     }
+    },
+    "required": [
+     "level"
+    ],
+    "title": "FillDrawing",
+    "type": "object"
+   },
    "FirstAnswer": {
     "description": "The first answer given: one option's id (a one-tap round), or where each piece was at the first check.",
     "properties": {
@@ -1181,6 +1238,20 @@
        "sounds_picture",
        "word_for_picture",
        "missing_word",
+       "longer",
+       "heavier",
+       "fuller",
+       "find_coin",
+       "worth_more",
+       "shapes_3d",
+       "turns",
+       "how_many_cubes",
+       "which_balance",
+       "how_full",
+       "name_coin",
+       "more_pence",
+       "name_shape_3d",
+       "name_turn",
        "mixed"
       ],
       "title": "Mode",
@@ -1731,6 +1802,48 @@
     "title": "LearnerRow",
     "type": "object"
    },
+   "LengthDrawing": {
+    "description": "Something drawn to a length on a frame `max` units long (`LengthBar`), along or `upright`.",
+    "properties": {
+     "kind": {
+      "const": "length",
+      "default": "length",
+      "title": "Kind",
+      "type": "string"
+     },
+     "length": {
+      "minimum": 1.0,
+      "title": "Length",
+      "type": "integer"
+     },
+     "look": {
+      "default": "ribbon",
+      "enum": [
+       "ribbon",
+       "pencil",
+       "cubes"
+      ],
+      "title": "Look",
+      "type": "string"
+     },
+     "max": {
+      "default": 10,
+      "minimum": 1.0,
+      "title": "Max",
+      "type": "integer"
+     },
+     "upright": {
+      "default": false,
+      "title": "Upright",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "length"
+    ],
+    "title": "LengthDrawing",
+    "type": "object"
+   },
    "Logged": {
     "description": "A decision as stored and exported: the choice, where it was made and when, and for a choice what was picked.",
     "properties": {
@@ -2144,6 +2257,20 @@
      "sounds_picture",
      "word_for_picture",
      "missing_word",
+     "longer",
+     "heavier",
+     "fuller",
+     "find_coin",
+     "worth_more",
+     "shapes_3d",
+     "turns",
+     "how_many_cubes",
+     "which_balance",
+     "how_full",
+     "name_coin",
+     "more_pence",
+     "name_shape_3d",
+     "name_turn",
      "mixed"
     ],
     "title": "Mode",
@@ -2198,6 +2325,44 @@
      "description"
     ],
     "title": "ModelInfo",
+    "type": "object"
+   },
+   "MoneyDrawing": {
+    "description": "A coin or a note (`Money`): its value in pence, drawn to scale beside the £2 coin or filling its box.",
+    "properties": {
+     "kind": {
+      "const": "money",
+      "default": "money",
+      "title": "Kind",
+      "type": "string"
+     },
+     "pence": {
+      "enum": [
+       1,
+       2,
+       5,
+       10,
+       20,
+       50,
+       100,
+       200,
+       500,
+       1000,
+       2000
+      ],
+      "title": "Pence",
+      "type": "integer"
+     },
+     "to_scale": {
+      "default": false,
+      "title": "To Scale",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "pence"
+    ],
+    "title": "MoneyDrawing",
     "type": "object"
    },
    "Move": {
@@ -2571,6 +2736,47 @@
       "default": "",
       "title": "Distractor",
       "type": "string"
+     },
+     "drawing": {
+      "anyOf": [
+       {
+        "discriminator": {
+         "mapping": {
+          "balance": "#/components/schemas/BalanceDrawing",
+          "fill": "#/components/schemas/FillDrawing",
+          "length": "#/components/schemas/LengthDrawing",
+          "money": "#/components/schemas/MoneyDrawing",
+          "solid": "#/components/schemas/SolidDrawing",
+          "turn": "#/components/schemas/TurnDrawing"
+         },
+         "propertyName": "kind"
+        },
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/MoneyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/SolidDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/FillDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BalanceDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/LengthDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TurnDrawing"
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drawing"
      },
      "feedback": {
       "title": "Feedback",
@@ -3456,7 +3662,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@21",
+      "default": "utility@22",
       "title": "Policy",
       "type": "string"
      },
@@ -3561,6 +3767,47 @@
       "default": "",
       "title": "Done Feedback",
       "type": "string"
+     },
+     "drawing": {
+      "anyOf": [
+       {
+        "discriminator": {
+         "mapping": {
+          "balance": "#/components/schemas/BalanceDrawing",
+          "fill": "#/components/schemas/FillDrawing",
+          "length": "#/components/schemas/LengthDrawing",
+          "money": "#/components/schemas/MoneyDrawing",
+          "solid": "#/components/schemas/SolidDrawing",
+          "turn": "#/components/schemas/TurnDrawing"
+         },
+         "propertyName": "kind"
+        },
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/MoneyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/SolidDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/FillDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BalanceDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/LengthDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TurnDrawing"
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drawing"
      },
      "exposure_ms": {
       "anyOf": [
@@ -3718,6 +3965,7 @@
      "clock",
      "until",
      "fraction",
+     "drawing",
      "run",
      "exposure_ms",
      "peeks",
@@ -4272,6 +4520,35 @@
     "title": "SkillUse",
     "type": "object"
    },
+   "SolidDrawing": {
+    "description": "A 3-D shape (`Solid`).",
+    "properties": {
+     "kind": {
+      "const": "solid",
+      "default": "solid",
+      "title": "Kind",
+      "type": "string"
+     },
+     "shape": {
+      "enum": [
+       "cube",
+       "cuboid",
+       "sphere",
+       "cylinder",
+       "cone",
+       "pyramid",
+       "prism"
+      ],
+      "title": "Shape",
+      "type": "string"
+     }
+    },
+    "required": [
+     "shape"
+    ],
+    "title": "SolidDrawing",
+    "type": "object"
+   },
    "SoundRow": {
     "properties": {
      "clip": {
@@ -4664,6 +4941,44 @@
      "passed"
     ],
     "title": "Transfer",
+    "type": "object"
+   },
+   "TurnDrawing": {
+    "description": "An arrow pointing one way (`TurnArrow`), with a turn of `quarters` drawn round it (0: none).",
+    "properties": {
+     "clockwise": {
+      "default": true,
+      "title": "Clockwise",
+      "type": "boolean"
+     },
+     "facing": {
+      "enum": [
+       "up",
+       "right",
+       "down",
+       "left"
+      ],
+      "title": "Facing",
+      "type": "string"
+     },
+     "kind": {
+      "const": "turn",
+      "default": "turn",
+      "title": "Kind",
+      "type": "string"
+     },
+     "quarters": {
+      "default": 0,
+      "maximum": 4.0,
+      "minimum": 0.0,
+      "title": "Quarters",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "facing"
+    ],
+    "title": "TurnDrawing",
     "type": "object"
    },
    "ValidationError": {

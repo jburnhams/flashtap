@@ -632,6 +632,26 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * BalanceDrawing
+         * @description A balance with a picture in each pan (`Balance`), tipped to the side that is `down`.
+         */
+        BalanceDrawing: {
+            /**
+             * Down
+             * @enum {string}
+             */
+            down: "left" | "right" | "level";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "balance";
+            /** Left */
+            left: string;
+            /** Right */
+            right: string;
+        };
         /** Candidate */
         Candidate: {
             action: components["schemas"]["Why"];
@@ -981,6 +1001,19 @@ export interface components {
             skills: components["schemas"]["SkillReport"][];
         };
         /**
+         * FillDrawing
+         * @description A glass of water filled to a level (`FillLevel`), from 0 (empty) to 1 (full).
+         */
+        FillDrawing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "fill";
+            /** Level */
+            level: number;
+        };
+        /**
          * FirstAnswer
          * @description The first answer given: one option's id (a one-tap round), or where each piece was at the first check.
          */
@@ -1004,7 +1037,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "mixed";
+            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "mixed";
             /** Next After */
             next_after: number;
             /** Rate Every */
@@ -1216,6 +1249,35 @@ export interface components {
             nickname: string;
         };
         /**
+         * LengthDrawing
+         * @description Something drawn to a length on a frame `max` units long (`LengthBar`), along or `upright`.
+         */
+        LengthDrawing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "length";
+            /** Length */
+            length: number;
+            /**
+             * Look
+             * @default ribbon
+             * @enum {string}
+             */
+            look: "ribbon" | "pencil" | "cubes";
+            /**
+             * Max
+             * @default 10
+             */
+            max: number;
+            /**
+             * Upright
+             * @default false
+             */
+            upright: boolean;
+        };
+        /**
          * Logged
          * @description A decision as stored and exported: the choice, where it was made and when, and for a choice what was picked.
          */
@@ -1314,7 +1376,7 @@ export interface components {
          *     saved settings still name them).
          * @enum {string}
          */
-        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "mixed";
+        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "mixed";
         /** ModeInfo */
         ModeInfo: {
             /** Description */
@@ -1330,6 +1392,27 @@ export interface components {
             description: string;
             /** Model */
             model: string;
+        };
+        /**
+         * MoneyDrawing
+         * @description A coin or a note (`Money`): its value in pence, drawn to scale beside the £2 coin or filling its box.
+         */
+        MoneyDrawing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "money";
+            /**
+             * Pence
+             * @enum {integer}
+             */
+            pence: 1 | 2 | 5 | 10 | 20 | 50 | 100 | 200 | 500 | 1000 | 2000;
+            /**
+             * To Scale
+             * @default false
+             */
+            to_scale: boolean;
         };
         /**
          * Move
@@ -1471,6 +1554,8 @@ export interface components {
              * @default
              */
             distractor: string;
+            /** Drawing */
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"]) | null;
             /** Feedback */
             feedback: string;
             fraction?: components["schemas"]["Fraction"] | null;
@@ -1825,7 +1910,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@21
+             * @default utility@22
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -1865,6 +1950,8 @@ export interface components {
              * @default
              */
             done_feedback: string;
+            /** Drawing */
+            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"]) | null;
             /** Exposure Ms */
             exposure_ms: number | null;
             fraction: components["schemas"]["Fraction"] | null;
@@ -2143,6 +2230,22 @@ export interface components {
             /** Skill */
             skill: string;
         };
+        /**
+         * SolidDrawing
+         * @description A 3-D shape (`Solid`).
+         */
+        SolidDrawing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "solid";
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "cube" | "cuboid" | "sphere" | "cylinder" | "cone" | "pyramid" | "prism";
+        };
         /** SoundRow */
         SoundRow: {
             /** Clip */
@@ -2290,6 +2393,32 @@ export interface components {
             right: number;
             /** Tried */
             tried: number;
+        };
+        /**
+         * TurnDrawing
+         * @description An arrow pointing one way (`TurnArrow`), with a turn of `quarters` drawn round it (0: none).
+         */
+        TurnDrawing: {
+            /**
+             * Clockwise
+             * @default true
+             */
+            clockwise: boolean;
+            /**
+             * Facing
+             * @enum {string}
+             */
+            facing: "up" | "right" | "down" | "left";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "turn";
+            /**
+             * Quarters
+             * @default 0
+             */
+            quarters: number;
         };
         /** ValidationError */
         ValidationError: {

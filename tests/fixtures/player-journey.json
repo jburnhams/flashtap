@@ -8,7 +8,7 @@
    "nickname": "Fox",
    "made_at": "2026-11-30T18:00:00Z",
    "app_version": "fixture",
-   "policy": "utility@21",
+   "policy": "utility@22",
    "evidence": 0,
    "choices": 4,
    "tries": 2,
@@ -30,7 +30,7 @@
      "skill": "maths.numerals.same",
      "skill_title": "maths.numerals.same",
      "why": "placement_probe",
-     "utility": 6.378411,
+     "utility": 6.849509,
      "start": 0,
      "steps": [
       {
@@ -62,6 +62,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -76,7 +77,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n3",
@@ -88,7 +90,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "n3",
@@ -124,6 +127,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -138,7 +142,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n3",
@@ -150,7 +155,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "n1",
@@ -192,6 +198,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -206,7 +213,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n2",
@@ -218,7 +226,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n1",
@@ -230,7 +239,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "n3",
@@ -266,6 +276,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -280,7 +291,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n1",
@@ -292,7 +304,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n3",
@@ -304,7 +317,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "n3",
@@ -346,6 +360,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -360,7 +375,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n1",
@@ -372,7 +388,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n2",
@@ -384,7 +401,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "n1",
@@ -420,6 +438,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -434,7 +453,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n4",
@@ -446,7 +466,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n2",
@@ -458,7 +479,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "n5",
@@ -500,6 +522,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -514,7 +537,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n4",
@@ -526,7 +550,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n1",
@@ -538,7 +563,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n2",
@@ -550,7 +576,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "n4",
@@ -586,6 +613,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -600,7 +628,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n4",
@@ -612,7 +641,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n3",
@@ -624,7 +654,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "n1",
@@ -636,7 +667,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "n3",
@@ -657,7 +689,7 @@
      "skill": "maths.geometry.same_shape",
      "skill_title": "maths.geometry.same_shape",
      "why": "placement_probe",
-     "utility": 5.907313,
+     "utility": 6.378411,
      "start": 0,
      "steps": [
       {
@@ -689,6 +721,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -703,7 +736,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "blue_square",
@@ -715,7 +749,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "blue_square",
@@ -751,6 +786,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -765,7 +801,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "blue_circle",
@@ -777,7 +814,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "orange_diamond",
@@ -819,6 +857,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -833,7 +872,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "blue_circle",
@@ -845,7 +885,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "white_square",
@@ -857,7 +898,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "white_square",
@@ -893,6 +935,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -907,7 +950,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "yellow_circle",
@@ -919,7 +963,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "orange_square",
@@ -931,7 +976,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "orange_square",
@@ -973,6 +1019,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -987,7 +1034,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "green_circle",
@@ -999,7 +1047,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "orange_square",
@@ -1011,7 +1060,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "red_circle",
@@ -1023,7 +1073,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "orange_square",
@@ -1059,6 +1110,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1073,7 +1125,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "black_square",
@@ -1085,7 +1138,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "red_circle",
@@ -1097,7 +1151,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "blue_circle",
@@ -1109,7 +1164,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "black_square",
@@ -1162,6 +1218,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1176,7 +1233,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "dog",
@@ -1188,7 +1246,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "tiger",
@@ -1224,6 +1283,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1238,7 +1298,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "horse",
@@ -1250,7 +1311,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "bee",
@@ -1292,6 +1354,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1306,7 +1369,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "fish",
@@ -1318,7 +1382,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "elephant",
@@ -1330,7 +1395,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "dog",
@@ -1366,6 +1432,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1380,7 +1447,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "cow",
@@ -1392,7 +1460,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "pig",
@@ -1404,7 +1473,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "pig",
@@ -1446,6 +1516,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1460,7 +1531,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "rat",
@@ -1472,7 +1544,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "fish",
@@ -1484,7 +1557,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "cow",
@@ -1496,7 +1570,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "monkey",
@@ -1532,6 +1607,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1546,7 +1622,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "fox",
@@ -1558,7 +1635,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "pig",
@@ -1570,7 +1648,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "tiger",
@@ -1582,7 +1661,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "dog",
@@ -1635,6 +1715,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1649,7 +1730,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "yellow_circle",
@@ -1661,7 +1743,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "red_circle",
@@ -1697,6 +1780,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1711,7 +1795,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "orange_square",
@@ -1723,7 +1808,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "red_square",
@@ -1765,6 +1851,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1779,7 +1866,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "green_circle",
@@ -1791,7 +1879,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "red_circle",
@@ -1803,7 +1892,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "black_square",
@@ -1839,6 +1929,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1853,7 +1944,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "red_circle",
@@ -1865,7 +1957,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "black_square",
@@ -1877,7 +1970,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "green_circle",
@@ -1919,6 +2013,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -1933,7 +2028,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "white_square",
@@ -1945,7 +2041,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "green_square",
@@ -1957,7 +2054,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "orange_square",
@@ -1969,7 +2067,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "orange_square",
@@ -2005,6 +2104,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -2019,7 +2119,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "white_square",
@@ -2031,7 +2132,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "red_square",
@@ -2043,7 +2145,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "green_circle",
@@ -2055,7 +2158,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "orange_diamond",
@@ -2167,7 +2271,7 @@
    "nickname": "Fox",
    "made_at": "2026-11-30T18:00:00Z",
    "app_version": "fixture",
-   "policy": "utility@21",
+   "policy": "utility@22",
    "evidence": 6,
    "choices": 4,
    "tries": 2,
@@ -2221,6 +2325,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -2290,6 +2395,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -2365,6 +2471,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -2449,6 +2556,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -2561,6 +2669,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -2653,6 +2762,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -2762,6 +2872,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -2874,6 +2985,7 @@
          "clock": null,
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -3008,6 +3120,7 @@
          },
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -3022,7 +3135,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0105",
@@ -3034,7 +3148,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0110",
@@ -3046,7 +3161,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0115",
@@ -3058,7 +3174,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0120",
@@ -3070,7 +3187,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0125",
@@ -3082,7 +3200,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0130",
@@ -3094,7 +3213,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0135",
@@ -3106,7 +3226,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0140",
@@ -3118,7 +3239,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0145",
@@ -3130,7 +3252,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0150",
@@ -3142,7 +3265,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0155",
@@ -3154,7 +3278,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0200",
@@ -3166,7 +3291,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0205",
@@ -3178,7 +3304,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0210",
@@ -3190,7 +3317,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0215",
@@ -3202,7 +3330,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0220",
@@ -3214,7 +3343,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0225",
@@ -3226,7 +3356,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0230",
@@ -3238,7 +3369,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0235",
@@ -3250,7 +3382,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0240",
@@ -3262,7 +3395,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0245",
@@ -3274,7 +3408,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0250",
@@ -3286,7 +3421,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0255",
@@ -3298,7 +3434,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0300",
@@ -3310,7 +3447,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0305",
@@ -3322,7 +3460,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0310",
@@ -3334,7 +3473,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0315",
@@ -3346,7 +3486,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0320",
@@ -3358,7 +3499,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0325",
@@ -3370,7 +3512,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0330",
@@ -3382,7 +3525,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0335",
@@ -3394,7 +3538,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0340",
@@ -3406,7 +3551,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0345",
@@ -3418,7 +3564,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0350",
@@ -3430,7 +3577,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0355",
@@ -3442,7 +3590,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0400",
@@ -3454,7 +3603,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0405",
@@ -3466,7 +3616,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0410",
@@ -3478,7 +3629,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0415",
@@ -3490,7 +3642,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0420",
@@ -3502,7 +3655,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0425",
@@ -3514,7 +3668,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0430",
@@ -3526,7 +3681,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0435",
@@ -3538,7 +3694,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0440",
@@ -3550,7 +3707,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0445",
@@ -3562,7 +3720,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0450",
@@ -3574,7 +3733,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0455",
@@ -3586,7 +3746,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0500",
@@ -3598,7 +3759,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0505",
@@ -3610,7 +3772,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0510",
@@ -3622,7 +3785,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0515",
@@ -3634,7 +3798,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0520",
@@ -3646,7 +3811,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0525",
@@ -3658,7 +3824,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0530",
@@ -3670,7 +3837,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0535",
@@ -3682,7 +3850,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0540",
@@ -3694,7 +3863,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0545",
@@ -3706,7 +3876,8 @@
            "reveal": "This is quarter to six.",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0550",
@@ -3718,7 +3889,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0555",
@@ -3730,7 +3902,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0600",
@@ -3742,7 +3915,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0605",
@@ -3754,7 +3928,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0610",
@@ -3766,7 +3941,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0615",
@@ -3778,7 +3954,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0620",
@@ -3790,7 +3967,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0625",
@@ -3802,7 +3980,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0630",
@@ -3814,7 +3993,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0635",
@@ -3826,7 +4006,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0640",
@@ -3838,7 +4019,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0645",
@@ -3850,7 +4032,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0650",
@@ -3862,7 +4045,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0655",
@@ -3874,7 +4058,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0700",
@@ -3886,7 +4071,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0705",
@@ -3898,7 +4084,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0710",
@@ -3910,7 +4097,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0715",
@@ -3922,7 +4110,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0720",
@@ -3934,7 +4123,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0725",
@@ -3946,7 +4136,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0730",
@@ -3958,7 +4149,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0735",
@@ -3970,7 +4162,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0740",
@@ -3982,7 +4175,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0745",
@@ -3994,7 +4188,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0750",
@@ -4006,7 +4201,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0755",
@@ -4018,7 +4214,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0800",
@@ -4030,7 +4227,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0805",
@@ -4042,7 +4240,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0810",
@@ -4054,7 +4253,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0815",
@@ -4066,7 +4266,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0820",
@@ -4078,7 +4279,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0825",
@@ -4090,7 +4292,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0830",
@@ -4102,7 +4305,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0835",
@@ -4114,7 +4318,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0840",
@@ -4126,7 +4331,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0845",
@@ -4138,7 +4344,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0850",
@@ -4150,7 +4357,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0855",
@@ -4162,7 +4370,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0900",
@@ -4174,7 +4383,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0905",
@@ -4186,7 +4396,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0910",
@@ -4198,7 +4409,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0915",
@@ -4210,7 +4422,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0920",
@@ -4222,7 +4435,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0925",
@@ -4234,7 +4448,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0930",
@@ -4246,7 +4461,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0935",
@@ -4258,7 +4474,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0940",
@@ -4270,7 +4487,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0945",
@@ -4282,7 +4500,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0950",
@@ -4294,7 +4513,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0955",
@@ -4306,7 +4526,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1000",
@@ -4318,7 +4539,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1005",
@@ -4330,7 +4552,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1010",
@@ -4342,7 +4565,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1015",
@@ -4354,7 +4578,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1020",
@@ -4366,7 +4591,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1025",
@@ -4378,7 +4604,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1030",
@@ -4390,7 +4617,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1035",
@@ -4402,7 +4630,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1040",
@@ -4414,7 +4643,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1045",
@@ -4426,7 +4656,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1050",
@@ -4438,7 +4669,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1055",
@@ -4450,7 +4682,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1100",
@@ -4462,7 +4695,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1105",
@@ -4474,7 +4708,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1110",
@@ -4486,7 +4721,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1115",
@@ -4498,7 +4734,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1120",
@@ -4510,7 +4747,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1125",
@@ -4522,7 +4760,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1130",
@@ -4534,7 +4773,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1135",
@@ -4546,7 +4786,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1140",
@@ -4558,7 +4799,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1145",
@@ -4570,7 +4812,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1150",
@@ -4582,7 +4825,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1155",
@@ -4594,7 +4838,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1200",
@@ -4606,7 +4851,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1205",
@@ -4618,7 +4864,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1210",
@@ -4630,7 +4877,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1215",
@@ -4642,7 +4890,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1220",
@@ -4654,7 +4903,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1225",
@@ -4666,7 +4916,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1230",
@@ -4678,7 +4929,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1235",
@@ -4690,7 +4942,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1240",
@@ -4702,7 +4955,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1245",
@@ -4714,7 +4968,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1250",
@@ -4726,7 +4981,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1255",
@@ -4738,7 +4994,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "t_0545",
@@ -4788,6 +5045,7 @@
          },
          "until": null,
          "fraction": null,
+         "drawing": null,
          "run": [],
          "exposure_ms": null,
          "peeks": 0,
@@ -4802,7 +5060,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0105",
@@ -4814,7 +5073,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0110",
@@ -4826,7 +5086,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0115",
@@ -4838,7 +5099,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0120",
@@ -4850,7 +5112,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0125",
@@ -4862,7 +5125,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0130",
@@ -4874,7 +5138,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0135",
@@ -4886,7 +5151,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0140",
@@ -4898,7 +5164,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0145",
@@ -4910,7 +5177,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0150",
@@ -4922,7 +5190,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0155",
@@ -4934,7 +5203,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0200",
@@ -4946,7 +5216,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0205",
@@ -4958,7 +5229,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0210",
@@ -4970,7 +5242,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0215",
@@ -4982,7 +5255,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0220",
@@ -4994,7 +5268,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0225",
@@ -5006,7 +5281,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0230",
@@ -5018,7 +5294,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0235",
@@ -5030,7 +5307,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0240",
@@ -5042,7 +5320,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0245",
@@ -5054,7 +5333,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0250",
@@ -5066,7 +5346,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0255",
@@ -5078,7 +5359,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0300",
@@ -5090,7 +5372,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0305",
@@ -5102,7 +5385,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0310",
@@ -5114,7 +5398,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0315",
@@ -5126,7 +5411,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0320",
@@ -5138,7 +5424,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0325",
@@ -5150,7 +5437,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0330",
@@ -5162,7 +5450,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0335",
@@ -5174,7 +5463,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0340",
@@ -5186,7 +5476,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0345",
@@ -5198,7 +5489,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0350",
@@ -5210,7 +5502,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0355",
@@ -5222,7 +5515,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0400",
@@ -5234,7 +5528,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0405",
@@ -5246,7 +5541,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0410",
@@ -5258,7 +5554,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0415",
@@ -5270,7 +5567,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0420",
@@ -5282,7 +5580,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0425",
@@ -5294,7 +5593,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0430",
@@ -5306,7 +5606,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0435",
@@ -5318,7 +5619,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0440",
@@ -5330,7 +5632,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0445",
@@ -5342,7 +5645,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0450",
@@ -5354,7 +5658,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0455",
@@ -5366,7 +5671,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0500",
@@ -5378,7 +5684,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0505",
@@ -5390,7 +5697,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0510",
@@ -5402,7 +5710,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0515",
@@ -5414,7 +5723,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0520",
@@ -5426,7 +5736,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0525",
@@ -5438,7 +5749,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0530",
@@ -5450,7 +5762,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0535",
@@ -5462,7 +5775,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0540",
@@ -5474,7 +5788,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0545",
@@ -5486,7 +5801,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0550",
@@ -5498,7 +5814,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0555",
@@ -5510,7 +5827,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0600",
@@ -5522,7 +5840,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0605",
@@ -5534,7 +5853,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0610",
@@ -5546,7 +5866,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0615",
@@ -5558,7 +5879,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0620",
@@ -5570,7 +5892,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0625",
@@ -5582,7 +5905,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0630",
@@ -5594,7 +5918,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0635",
@@ -5606,7 +5931,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0640",
@@ -5618,7 +5944,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0645",
@@ -5630,7 +5957,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0650",
@@ -5642,7 +5970,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0655",
@@ -5654,7 +5983,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0700",
@@ -5666,7 +5996,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0705",
@@ -5678,7 +6009,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0710",
@@ -5690,7 +6022,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0715",
@@ -5702,7 +6035,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0720",
@@ -5714,7 +6048,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0725",
@@ -5726,7 +6061,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0730",
@@ -5738,7 +6074,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0735",
@@ -5750,7 +6087,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0740",
@@ -5762,7 +6100,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0745",
@@ -5774,7 +6113,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0750",
@@ -5786,7 +6126,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0755",
@@ -5798,7 +6139,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0800",
@@ -5810,7 +6152,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0805",
@@ -5822,7 +6165,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0810",
@@ -5834,7 +6178,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0815",
@@ -5846,7 +6191,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0820",
@@ -5858,7 +6204,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0825",
@@ -5870,7 +6217,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0830",
@@ -5882,7 +6230,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0835",
@@ -5894,7 +6243,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0840",
@@ -5906,7 +6256,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0845",
@@ -5918,7 +6269,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0850",
@@ -5930,7 +6282,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0855",
@@ -5942,7 +6295,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0900",
@@ -5954,7 +6308,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0905",
@@ -5966,7 +6321,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0910",
@@ -5978,7 +6334,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0915",
@@ -5990,7 +6347,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0920",
@@ -6002,7 +6360,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0925",
@@ -6014,7 +6373,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0930",
@@ -6026,7 +6386,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0935",
@@ -6038,7 +6399,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0940",
@@ -6050,7 +6412,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0945",
@@ -6062,7 +6425,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0950",
@@ -6074,7 +6438,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_0955",
@@ -6086,7 +6451,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1000",
@@ -6098,7 +6464,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1005",
@@ -6110,7 +6477,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1010",
@@ -6122,7 +6490,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1015",
@@ -6134,7 +6503,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1020",
@@ -6146,7 +6516,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1025",
@@ -6158,7 +6529,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1030",
@@ -6170,7 +6542,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1035",
@@ -6182,7 +6555,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1040",
@@ -6194,7 +6568,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1045",
@@ -6206,7 +6581,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1050",
@@ -6218,7 +6594,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1055",
@@ -6230,7 +6607,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1100",
@@ -6242,7 +6620,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1105",
@@ -6254,7 +6633,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1110",
@@ -6266,7 +6646,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1115",
@@ -6278,7 +6659,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1120",
@@ -6290,7 +6672,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1125",
@@ -6302,7 +6685,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1130",
@@ -6314,7 +6698,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1135",
@@ -6326,7 +6711,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1140",
@@ -6338,7 +6724,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1145",
@@ -6350,7 +6737,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1150",
@@ -6362,7 +6750,8 @@
            "reveal": "This is ten to twelve.",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1155",
@@ -6374,7 +6763,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1200",
@@ -6386,7 +6776,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1205",
@@ -6398,7 +6789,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1210",
@@ -6410,7 +6802,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1215",
@@ -6422,7 +6815,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1220",
@@ -6434,7 +6828,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1225",
@@ -6446,7 +6841,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1230",
@@ -6458,7 +6854,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1235",
@@ -6470,7 +6867,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1240",
@@ -6482,7 +6880,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1245",
@@ -6494,7 +6893,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1250",
@@ -6506,7 +6906,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           },
           {
            "id": "t_1255",
@@ -6518,7 +6919,8 @@
            "reveal": "",
            "caption": "",
            "clock": null,
-           "fraction": null
+           "fraction": null,
+           "drawing": null
           }
          ],
          "answer": "t_1150",
@@ -6781,6 +7183,7 @@
     "clock": null,
     "until": null,
     "fraction": null,
+    "drawing": null,
     "run": [],
     "exposure_ms": null,
     "peeks": 0,
@@ -6795,7 +7198,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "l_e",
@@ -6807,7 +7211,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      }
     ],
     "answer": "l_e",
@@ -6869,6 +7274,7 @@
     "clock": null,
     "until": null,
     "fraction": null,
+    "drawing": null,
     "run": [],
     "exposure_ms": 3000,
     "peeks": 2,
@@ -6883,7 +7289,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "n2",
@@ -6895,7 +7302,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "n4",
@@ -6907,7 +7315,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      }
     ],
     "answer": "n3",
@@ -6973,6 +7382,7 @@
     "clock": null,
     "until": null,
     "fraction": null,
+    "drawing": null,
     "run": [
      "0",
      "1",
@@ -6993,7 +7403,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "n5",
@@ -7005,7 +7416,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "n3",
@@ -7017,7 +7429,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      }
     ],
     "answer": "n4",
@@ -7079,6 +7492,7 @@
     "clock": null,
     "until": null,
     "fraction": null,
+    "drawing": null,
     "run": [],
     "exposure_ms": null,
     "peeks": 0,
@@ -7193,6 +7607,7 @@
     "clock": null,
     "until": null,
     "fraction": null,
+    "drawing": null,
     "run": [],
     "exposure_ms": null,
     "peeks": 0,
@@ -7289,6 +7704,7 @@
     "clock": null,
     "until": null,
     "fraction": null,
+    "drawing": null,
     "run": [],
     "exposure_ms": null,
     "peeks": 0,
@@ -7303,7 +7719,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "pig",
@@ -7315,7 +7732,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      }
     ],
     "answer": "pig",
@@ -7377,6 +7795,7 @@
     "clock": null,
     "until": null,
     "fraction": null,
+    "drawing": null,
     "run": [],
     "exposure_ms": null,
     "peeks": 0,
@@ -7503,6 +7922,7 @@
     },
     "until": null,
     "fraction": null,
+    "drawing": null,
     "run": [],
     "exposure_ms": null,
     "peeks": 0,
@@ -7517,7 +7937,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0130",
@@ -7529,7 +7950,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0200",
@@ -7541,7 +7963,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0230",
@@ -7553,7 +7976,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0300",
@@ -7565,7 +7989,8 @@
       "reveal": "This is three o’clock.",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0330",
@@ -7577,7 +8002,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0400",
@@ -7589,7 +8015,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0430",
@@ -7601,7 +8028,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0500",
@@ -7613,7 +8041,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0530",
@@ -7625,7 +8054,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0600",
@@ -7637,7 +8067,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0630",
@@ -7649,7 +8080,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0700",
@@ -7661,7 +8093,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0730",
@@ -7673,7 +8106,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0800",
@@ -7685,7 +8119,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0830",
@@ -7697,7 +8132,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0900",
@@ -7709,7 +8145,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_0930",
@@ -7721,7 +8158,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_1000",
@@ -7733,7 +8171,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_1030",
@@ -7745,7 +8184,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_1100",
@@ -7757,7 +8197,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_1130",
@@ -7769,7 +8210,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_1200",
@@ -7781,7 +8223,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      },
      {
       "id": "t_1230",
@@ -7793,7 +8236,8 @@
       "reveal": "",
       "caption": "",
       "clock": null,
-      "fraction": null
+      "fraction": null,
+      "drawing": null
      }
     ],
     "answer": "t_0300",
@@ -7860,6 +8304,7 @@
     "clock": null,
     "until": null,
     "fraction": null,
+    "drawing": null,
     "run": [],
     "exposure_ms": null,
     "peeks": 0,
