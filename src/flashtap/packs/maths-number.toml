@@ -2,9 +2,11 @@
 # Skills are capabilities with parameter ranges, not ages or years; later skills join as more [[skills]] here or in a
 # new pack, with edges back to these. Version 4 (0.36.0) added adding and taking away to 20 (`maths.calculation`) and
 # the edges that open comparing, doubles and odd and even, the first kinds to play them (kinds/calculation.py).
+# Version 5 (0.37.0) added counting in 2s, 5s and 10s and reading number words, the edges that open counting on to 100
+# (kinds/counting.py), and the -teen and -ty mix-up.
 
 pack = "maths.number"
-version = 4
+version = 5
 title = "Number: counting, cardinality, subitising, numerals, comparison, composition"
 status = "draft"
 
@@ -75,6 +77,18 @@ description = "Carry on past 19, 29, 39: the pattern of the counting system beyo
 dimensions = { number_range = [10, 100] }
 edges = [
   { relation = "prerequisite_strong", from = "maths.verbal_count.forwards", confidence = "high", source = "src.ncetm_mastering_number" },
+  { relation = "prerequisite_strong", from = "maths.verbal_count.one_more", confidence = "medium", source = "src.flashtap_judgement", note = "Counting on past 20 carries on from the run to 20 Missing number plays (version 5, 0.37.0: Count on is the first kind to play it)." },
+]
+
+[[skills]]
+id = "maths.verbal_count.steps"
+title = "Count in 2s, 5s and 10s"
+strand = "maths.verbal_count"
+description = "Say the multiples of 2, 5 and 10 in order, forwards and back, and use them to count groups."
+dimensions = { number_range = [0, 100], steps = ["2s", "5s", "10s"] }
+edges = [
+  { relation = "prerequisite_strong", from = "maths.verbal_count.decades", confidence = "medium", source = "src.flashtap_judgement", note = "Counting in 10s to 100 is the decades said in turn; 2s and 5s lean on the same pattern (version 5)." },
+  { relation = "facilitates", to = "maths.composition.doubles", confidence = "medium", source = "src.flashtap_judgement" },
 ]
 
 [[skills]]
@@ -170,6 +184,17 @@ title = "Find the numeral for a spoken number"
 strand = "maths.numerals"
 description = "Hear a number word and pick its numeral."
 dimensions = { number_range = [0, 10], representation = ["spoken"] }
+
+[[skills]]
+id = "maths.numerals.words"
+title = "Read numbers to 20 in words"
+strand = "maths.numerals"
+description = "Read a number word to twenty and find its numeral, and the other way; tell a -teen from its -ty (sixteen, sixty)."
+dimensions = { number_range = [0, 20], representation = ["words", "numerals"] }
+edges = [
+  { relation = "prerequisite_strong", from = "maths.verbal_count.one_more", confidence = "medium", source = "src.flashtap_judgement", note = "The words to 20 are read once the numbers to 20 are known in order (version 5, 0.37.0)." },
+  { relation = "prerequisite_strong", from = "literacy.gpc.initial_letter", confidence = "medium", source = "src.flashtap_judgement", note = "A number word is read, not heard: it waits until letters' sounds are known." },
+]
 
 [[skills]]
 id = "maths.numerals.quantity"
@@ -362,4 +387,12 @@ title = "Reverses teen numerals (12 and 21)"
 skills = ["maths.numerals.recognise"]
 signs = "Taps 21 for twelve: 'twelve' is heard ones first, but written tens first."
 probe = "12 and 21 both offered."
+source = "src.flashtap_judgement"
+
+[[misconceptions]]
+id = "maths.misconception.teen_ty"
+title = "Mixes up -teen and -ty (sixteen and sixty)"
+skills = ["maths.numerals.words"]
+signs = "Reads sixteen as 60, or picks 'sixty' for 16, more than other near words."
+probe = "A -teen word offered beside its -ty word."
 source = "src.flashtap_judgement"

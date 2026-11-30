@@ -12,12 +12,12 @@ Legend: **played** (a kind of round practises it), **pack only** (a skill in a p
 | Number bonds to 5, some to 10; doubles (ELG number) | played (0.36.0) | Bonds to 5 and Bonds to 10 (one part drawn, a spot for each one missing at first), Doubles (two groups, then numerals) |
 | Compare quantities to 10: more, fewer, the same (ELG patterns) | played (0.36.0) | More or fewer (at its last step the group with fewer spread out wider); More, fewer or the same (transfer) |
 | Odd and even, sharing fairly (ELG patterns) | played (0.35.0, 0.36.0) | Odd or even (pictures set out in pairs, then the numeral to 20); Share fairly |
-| Count beyond 20, across a decade (ELG patterns) | pack only | Missing number and Order to 100 by steps |
-| Count to and across 100, forwards and backwards (Y1) | missing | as above, backwards too |
-| Count in 2s, 5s and 10s (Y1) | missing | Missing number in a run of 2s, 5s, 10s |
-| One more, one less to 100 (Y1) | played to 20 | steps to 100 |
+| Count beyond 20, across a decade (ELG patterns) | played (0.37.0) | Count on: a run with a gap across a ten, to 30 and then to 100 |
+| Count to and across 100, forwards and backwards (Y1) | played (0.37.0) | Count on, forwards then back, the ten itself missing at its last step; What comes next (transfer) |
+| Count in 2s, 5s and 10s (Y1) | played (0.37.0) | Count in steps: 10s, then 2s, then 5s, then any, forwards or back; Count the groups (transfer: groups of 2, 5 or 10 drawn) |
+| One more, one less to 100 (Y1) | played (0.37.0) | Count on and What comes next to 100 |
 | Equal to, more than, less than, most, least (Y1) | played (0.36.0) | More or fewer, Biggest number; More, fewer or the same |
-| Read numbers to 20 in words (Y1) | missing | Find the number word (read aloud first, then not) |
+| Read numbers to 20 in words (Y1) | played (0.37.0) | Number words (the word for a numeral, the -ty word beside each -teen at its last step); Word to number (transfer). Not read aloud: reading the word is the skill |
 | +, − and = statements; bonds within 20; add and take away to 20; missing numbers (Y1) | played (0.36.0) | Add and Take away (pictures to 5, to 10, then numerals to 10 and to 20, one-digit to or from two-digit); Missing number: add and take away (transfer) |
 | Doubling, sharing, grouping, arrays (Y1) | doubling and sharing played (0.35.0, 0.36.0) | Grouping and arrays: groups of pictures, how many in all |
 | A half and a quarter of a shape and of an amount (Y1) | played (0.35.0) | Halves, then quarters, of shapes, then of amounts; quarter past and quarter to lean on them |
@@ -47,4 +47,4 @@ Legend: **played** (a kind of round practises it), **pack only** (a skill in a p
 
 ## Order
 
-Each new strand opens from the one before it, so the engine leads a learner in at the easiest step and on at their own pace; nothing is gated by age or year. 1) Fractions of shapes and amounts, with quarter past and quarter to behind quarters (done, 0.35.0). 2) More, fewer and the same, then bonds and doubles, then add and take away (done, 0.36.0: More or fewer waits on counting, Bonds to 5 on Give a number, Add on Bonds to 5 and Take away on Add, so each opens only on the one before). 3) Counting on to 100 and in 2s, 5s and 10s. 4) Oral blending, rhyme and segmenting, then reading words and exception words. 5) Measures, money, 3-D shapes and turns. 6) Word endings, alphabet order, stories.
+Each new strand opens from the one before it, so the engine leads a learner in at the easiest step and on at their own pace; nothing is gated by age or year. 1) Fractions of shapes and amounts, with quarter past and quarter to behind quarters (done, 0.35.0). 2) More, fewer and the same, then bonds and doubles, then add and take away (done, 0.36.0: More or fewer waits on counting, Bonds to 5 on Give a number, Add on Bonds to 5 and Take away on Add, so each opens only on the one before). 3) Counting on to 100 and in 2s, 5s and 10s, and number words (done, 0.37.0: Count on waits on Missing number, Count in steps on Count on, Number words on Missing number and Letters). 4) Oral blending, rhyme and segmenting, then reading words and exception words. 5) Measures, money, 3-D shapes and turns. 6) Word endings, alphabet order, stories.

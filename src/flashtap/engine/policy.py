@@ -447,7 +447,9 @@ class Policy:
     # their skills, and so without the quarter clock's new edge from a quarter of a shape.
     # 19 (0.36.0): more and fewer, bonds, doubles, odd and even, adding and taking away (kinds/calculation.py), the
     # second Year 1 strand; 18 and before weigh none of them and are remade without their skills.
-    version: int = 19
+    # 20 (0.37.0): counting on to 100, in 2s, 5s and 10s, and number words (kinds/counting.py), the third Year 1
+    # strand; 19 and before weigh none of them and are remade without their skills.
+    version: int = 20
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -569,7 +571,18 @@ NUMBER_KINDS = frozenset(  # more and fewer, bonds, doubles, odd and even, addin
         Mode.TAKE_MISSING,
     }
 )
-_TO_18 = _ALL - NUMBER_KINDS  # every kind utility@18 weighed
+COUNTING_KINDS = frozenset(  # counting on to 100, in 2s, 5s and 10s, number words (0.37.0)
+    {
+        Mode.COUNT_ON,
+        Mode.COUNT_STEPS,
+        Mode.NUMBER_WORDS,
+        Mode.NEXT_NUMBER,
+        Mode.COUNT_GROUPS,
+        Mode.WORD_TO_NUMBER,
+    }
+)
+_TO_19 = _ALL - COUNTING_KINDS  # every kind utility@19 weighed
+_TO_18 = _TO_19 - NUMBER_KINDS  # every kind utility@18 weighed
 _TO_17 = _TO_18 - FRACTION_KINDS  # every kind utility@17 weighed
 _TO_16 = _TO_17 - FULL_TIME_KINDS  # every kind utility@16 weighed
 _TO_15 = _TO_16 - CLOCK_KINDS  # every kind utility@15 weighed
@@ -595,7 +608,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@16": _TO_16,
     "utility@17": _TO_17,
     "utility@18": _TO_18,
-    "utility@19": _ALL,
+    "utility@19": _TO_19,
+    "utility@20": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -671,6 +685,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (17, FULL_TIME_KINDS),
         (18, FRACTION_KINDS),
         (19, NUMBER_KINDS),
+        (20, COUNTING_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,

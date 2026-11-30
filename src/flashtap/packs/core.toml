@@ -1,8 +1,9 @@
 # The sources every other pack cites, the domains and the parameter dimensions skills are defined over.
 # How to write a pack: docs/content.md. `checked` is the date someone compared the packs with the source itself.
+# Version 2 (0.37.0): number words as a representation, and the steps a count goes up in.
 
 pack = "core"
-version = 1
+version = 2
 title = "Sources, domains and dimensions"
 status = "draft"
 
@@ -96,8 +97,15 @@ description = "How a set of things is laid out."
 id = "representation"
 title = "Representation"
 kind = "set"
-values = ["objects", "dots", "fingers", "numerals", "spoken"]
-description = "What stands for the number."
+values = ["objects", "dots", "fingers", "numerals", "spoken", "words"]
+description = "What stands for the number: \"words\" is the number word written (sixteen)."
+
+[[dimensions]]
+id = "steps"
+title = "Steps"
+kind = "set"
+values = ["1s", "2s", "5s", "10s"]
+description = "What a count goes up or down in."
 
 [[dimensions]]
 id = "exposure"

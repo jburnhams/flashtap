@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../src/screens/PlayScreen'
 import { AppAt } from './app-at'
@@ -83,6 +83,15 @@ export const Add: Story = { render: () => <AppAt route="/?mode=add" /> }
 export const TakeAway: Story = { render: () => <AppAt route="/?mode=take_away" /> }
 export const MoreFewerOrTheSame: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(moreOrSame) }
 export const MissingNumberAdd: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(addMissing) }
+/** Counting on to 100, in 2s, 5s and 10s, and number words (0.37.0): a run past 20 with the ten missing, a run in 2s,
+ * a number's word beside its -ty twin; and the other way, groups counted in steps and a word read. */
+export const CountOn: Story = { render: () => <AppAt route="/?mode=count_on" /> }
+export const CountInSteps: Story = { render: () => <AppAt route="/?mode=count_steps" /> }
+export const NumberWords: Story = { render: () => <AppAt route="/?mode=number_words" /> }
+export const NumberWordsPhone: Story = { render: () => <AppAt route="/?mode=number_words" />, tags: ['visual-phone'] }
+export const CountTheGroups: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(countGroups) }
+export const CountTheGroupsPhone: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(countGroups), tags: ['visual-phone'] }
+export const WordToNumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(wordToNumber) }
 /** A learner chosen in Who is playing: each round is recorded for them. */
 export const PlayingAsFox: Story = { render: () => <AppAt route={`/?mode=mixed&learner=${FOX}`} /> }
 /** Chosen for them: the adaptive engine picks each round for the learner and says why, for the grown-up. */
