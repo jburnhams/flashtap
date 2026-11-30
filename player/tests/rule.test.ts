@@ -1,11 +1,12 @@
 // The Worker's step rule against its Python twin: every walk, draw and shuffle in tests/fixtures/step-rule.json, which
 // tests/unit/test_step_rule.py writes from src/flashtap/player/rule.py.
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { answer, mulberry32, next, shuffle, start, topicOf, type Rule, type Shape } from '../src/rule'
 
 type Case = { name: string; rule: Rule; seed: number; topics: Shape[]; reviews: Shape[]; answers: boolean[]; expect: { play: unknown; moves: unknown[] }[] }
-const fixture = JSON.parse(readFileSync(new URL('../../tests/fixtures/step-rule.json', import.meta.url), 'utf-8')) as {
+const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '../../tests/fixtures/step-rule.json'), 'utf-8')) as {
   mulberry32: { seed: number; draws: number[] }[]
   shuffles: { seed: number; items: number[]; out: number[] }[]
   cases: Case[]

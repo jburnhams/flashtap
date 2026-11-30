@@ -1,10 +1,11 @@
 // The Worker reads journeys and judges answers as Flashtap does: tests/fixtures/player-journey.json holds journeys
 // Flashtap made and its verdicts on answers to a round of every mechanic (tests/unit/test_journey.py writes it).
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { judge, shapeOf, split, type FirstAnswer, type Journey, type Round } from '../src/journey'
 
-export const fixture = JSON.parse(readFileSync(new URL('../../tests/fixtures/player-journey.json', import.meta.url), 'utf-8')) as {
+export const fixture = JSON.parse(readFileSync(join(import.meta.dirname, '../../tests/fixtures/player-journey.json'), 'utf-8')) as {
   journeys: Journey[]
   judged: { round: Round; answers: { first_answer: FirstAnswer; right: boolean | null }[] }[]
 }

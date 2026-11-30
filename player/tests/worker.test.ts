@@ -1,6 +1,7 @@
 // The Worker itself, run in workerd through Miniflare with a local D1 (migrated from migrations/) and R2: what Flashtap's
 // sync pushes, a learner signing in and playing through the step rule, and the activity the sync takes back.
 import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { build } from 'esbuild'
 import { Miniflare } from 'miniflare'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -18,7 +19,7 @@ const VISIT = '0a0a0a0a-0a0a-4a0a-8a0a-0a0a0a0a0a0a'
 let mf: Miniflare
 
 beforeAll(async () => {
-  const out = await build({ entryPoints: [new URL('../src/worker.ts', import.meta.url).pathname], bundle: true, format: 'esm', write: false, platform: 'neutral', target: 'es2024' })
+  const out = await build({ entryPoints: [join(import.meta.dirname, '../src/worker.ts')], bundle: true, format: 'esm', write: false, platform: 'neutral', target: 'es2024' })
   mf = new Miniflare({
     modules: true,
     script: out.outputFiles[0].text,
@@ -28,16 +29,16 @@ beforeAll(async () => {
     bindings: { ADMIN_TOKEN: TOKEN, COOKIE_SECRET: 'a test secret, not a real one' },
   })
   const db = await mf.getD1Database('DB')
-  const dir = new URL('../migrations/', import.meta.url)
+  const dir = join(import.meta.dirname, '../migrations')
   for (const f of readdirSync(dir).sort()) {
-    const sql = readFileSync(new URL(f, dir), 'utf-8').replace(/--.*$/gm, '')
+    const sql = readFileSync(join(dir, f), 'utf-8').replace(/--.*$/gm, '')
     for (const statement of sql.split(';').map(s => s.trim()).filter(Boolean)) await db.prepare(statement).run()
   }
 })
 
 afterAll(() => mf?.dispose())
 
-type Init = { method?: string; body?: unknown; cookie?: string; token?: string | null; raw?: BodyInit }
+type Init = { method?: string; body?: unknown; cookie?: string; token?: string | null; raw?: string | Uint8Array }
 
 async function call(path: string, init: Init = {}) {
   const headers: Record<string, string> = {}
