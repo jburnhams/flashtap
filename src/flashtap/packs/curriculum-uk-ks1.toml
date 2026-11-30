@@ -1,4 +1,4 @@
-# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0, comparing, bonds, adding and taking away and doubling in 0.36.0, counting to 100, in steps and number words in 0.37.0): the statements on time so far, each mapped to
+# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0, comparing, bonds, adding and taking away and doubling in 0.36.0, counting to 100, in steps and number words in 0.37.0, and Year 1 English word reading in 0.38.0): the statements on time so far, each mapped to
 # skills or set aside with the reason. More key stage 1 statements join as their skills do.
 #
 # Stages are labels, as for the EYFS goals (curriculum-uk-eyfs.toml): which programme names a skill, never what a
@@ -6,8 +6,8 @@
 # be found in the source, and nothing in Flashtap reads it. Wording is the programme's, from the edition named.
 
 pack = "curriculum.uk_ks1"
-version = 6
-title = "Curriculum: national curriculum key stage 1 (mathematics: time, fractions, counting, comparing, adding and taking away)"
+version = 7
+title = "Curriculum: national curriculum key stage 1 (mathematics: time, fractions, counting, comparing, adding and taking away; English: word reading)"
 status = "draft"
 
 [[sources]]
@@ -16,6 +16,13 @@ title = "Mathematics programmes of study: key stages 1 and 2"
 publisher = "Department for Education"
 edition = "September 2013"
 url = "https://www.gov.uk/government/publications/national-curriculum-in-england-mathematics-programmes-of-study"
+
+[[sources]]
+id = "src.nc_english_2013"
+title = "English programmes of study: key stages 1 and 2"
+publisher = "Department for Education"
+edition = "September 2013"
+url = "https://www.gov.uk/government/publications/national-curriculum-in-england-english-programmes-of-study"
 
 [curriculum]
 id = "uk_ks1"
@@ -168,3 +175,48 @@ area = "Mathematics"
 goal = "Number and place value"
 text = "Read and write numbers from 1 to 20 in numerals and words."
 skills = ["maths.numerals.words", "maths.numerals.recognise"]
+
+# Year 1 English, word reading (0.38.0). The statements on endings, contractions and reading aloud join with their
+# skills (docs/curriculum-year1.md, strand 6).
+
+[[objectives]]
+id = "uk_ks1.y1.reading.decode"
+stage = "ks1"
+area = "English"
+goal = "Word reading"
+text = "Apply phonic knowledge and skills as the route to decode words."
+skills = ["literacy.decoding.blend_words"]
+
+[[objectives]]
+id = "uk_ks1.y1.reading.gpc_speed"
+stage = "ks1"
+area = "English"
+goal = "Word reading"
+text = "Respond speedily with the correct sound to graphemes (letters or groups of letters) for all 40+ phonemes, including, where applicable, alternative sounds for graphemes."
+skills = ["literacy.gpc.sound_from_grapheme", "literacy.gpc.grapheme_from_sound"]
+note = "Saying the sound needs speech input; choosing the letters for a sound heard is the evidence until then, and its speed is read as fluency."
+
+[[objectives]]
+id = "uk_ks1.y1.reading.blend_unfamiliar"
+stage = "ks1"
+area = "English"
+goal = "Word reading"
+text = "Read accurately by blending sounds in unfamiliar words containing GPCs that have been taught."
+skills = ["literacy.decoding.blend_words", "literacy.phonemic.blend_oral"]
+
+[[objectives]]
+id = "uk_ks1.y1.reading.exception_words"
+stage = "ks1"
+area = "English"
+goal = "Word reading"
+text = "Read common exception words, noting unusual correspondences between spelling and sound and where these occur in the word."
+skills = ["literacy.word_recognition.exception_words"]
+
+[[objectives]]
+id = "uk_ks1.y1.reading.more_syllables"
+stage = "ks1"
+area = "English"
+goal = "Word reading"
+text = "Read other words of more than one syllable that contain taught GPCs."
+skills = ["literacy.decoding.blend_words"]
+note = "Read the word's last step has two-syllable words (rocket, chicken); more come as the words pack grows."

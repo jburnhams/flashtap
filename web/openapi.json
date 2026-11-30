@@ -1106,6 +1106,16 @@
        "next_number",
        "count_groups",
        "word_to_number",
+       "sound_talk",
+       "rhyme",
+       "count_sounds",
+       "read_word",
+       "tricky_words",
+       "robot_talk",
+       "odd_rhyme",
+       "sounds_picture",
+       "word_for_picture",
+       "missing_word",
        "mixed"
       ],
       "title": "Mode",
@@ -1909,6 +1919,16 @@
      "next_number",
      "count_groups",
      "word_to_number",
+     "sound_talk",
+     "rhyme",
+     "count_sounds",
+     "read_word",
+     "tricky_words",
+     "robot_talk",
+     "odd_rhyme",
+     "sounds_picture",
+     "word_for_picture",
+     "missing_word",
      "mixed"
     ],
     "title": "Mode",
@@ -2846,7 +2866,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@20",
+      "default": "utility@21",
       "title": "Policy",
       "type": "string"
      },

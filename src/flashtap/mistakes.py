@@ -7,8 +7,9 @@ round, are exactly the tap a named misconception in the packs predicts: a 9 for 
 `maths.misconception.one_to_one_slip`, Monday for tomorrow when today is Tuesday is
 `maths.time.misconception.yesterday_tomorrow` (0.32.0), a clock with its hands swapped is `maths.time.misconception.clock_hands` (0.33.0), an hour of 100 minutes is
 `maths.time.misconception.decimal_time`, 3:45 pm written 03:45 is `maths.time.misconception.am_pm` and VI read as four
-is `maths.time.misconception.roman_order` (0.34.0), a half that is not cut equally is `maths.misconception.unequal_parts` (0.35.0), the group spread out wide taken for more is `maths.misconception.longer_is_more` (0.36.0), and sixty for sixteen is
-`maths.misconception.teen_ty` (0.37.0). `traps` lists, for one round, the options that would show each one, so that an
+is `maths.time.misconception.roman_order` (0.34.0), a half that is not cut equally is `maths.misconception.unequal_parts` (0.35.0), the group spread out wide taken for more is `maths.misconception.longer_is_more` (0.36.0), sixty for sixteen is
+`maths.misconception.teen_ty` (0.37.0), and car for a rhyme with cat, four sounds in fish and cap read for cat are
+`literacy.misconception.rhyme_start`, `letters_for_sounds` and `first_letter_guess` (0.38.0). `traps` lists, for one round, the options that would show each one, so that an
 attempt can store, at the moment it is judged, what its round offered and what the tap showed (Attempt.traps): one
 wrong answer is a slip, a pattern of them where chance would give few is a hypothesis worth checking
 (`learners/misconceptions.py`).
@@ -42,6 +43,9 @@ ROMAN_ORDER = "maths.time.misconception.roman_order"
 UNEQUAL_PARTS = "maths.misconception.unequal_parts"  # 0.35.0, packs/fractions.toml
 LONGER_IS_MORE = "maths.misconception.longer_is_more"  # 0.36.0: More or fewer is the first kind to probe it
 TEEN_TY = "maths.misconception.teen_ty"  # 0.37.0: Number words
+RHYME_START = "literacy.misconception.rhyme_start"  # 0.38.0: Rhyme
+LETTERS_FOR_SOUNDS = "literacy.misconception.letters_for_sounds"  # 0.38.0: Count the sounds
+FIRST_LETTER_GUESS = "literacy.misconception.first_letter_guess"  # 0.38.0: Read the word
 NAMED = (
     REVERSAL_6_9,
     TEEN_REVERSAL,
@@ -55,6 +59,9 @@ NAMED = (
     UNEQUAL_PARTS,
     LONGER_IS_MORE,
     TEEN_TY,
+    RHYME_START,
+    LETTERS_FOR_SOUNDS,
+    FIRST_LETTER_GUESS,
 )  # every id here is in the packs (test_mistakes.py)
 
 MIRROR = frozenset("bdpq")
@@ -92,6 +99,12 @@ PROBES: Mapping[str, Mapping[Mode, int]] = {
     LONGER_IS_MORE: {Mode.MORE_FEWER: 3},
     # Number words offers each -teen's -ty word (sixty for sixteen) from its last step.
     TEEN_TY: {Mode.NUMBER_WORDS: 3},
+    # Rhyme offers a word that starts like the given one from its third step; Count the sounds the letter count from
+    # its third, where every word has two letters for a sound; Read the word a picture starting with the same letter
+    # from its second (kinds/phonics.py).
+    RHYME_START: {Mode.RHYME: 2},
+    LETTERS_FOR_SOUNDS: {Mode.COUNT_SOUNDS: 2},
+    FIRST_LETTER_GUESS: {Mode.READ_WORD: 1},
 }
 # The kinds where the other side of a given day is yesterday for tomorrow (or the wrong way from yesterday or
 # tomorrow to today): in Day after and Month after the other side is the before-after slip, which is the skill itself.
@@ -133,6 +146,14 @@ def shows(r: Round, o: Option) -> str | None:
         return LONGER_IS_MORE
     if o.distractor == dx.TEEN_TY:
         return TEEN_TY
+    # A word that starts the same is the rhyme slip in the rhyme kinds and the first-letter guess in the reading ones;
+    # in Sound talk, where nothing is read, it is the skill itself (the rest of the word not heard), so it names none.
+    if o.distractor == dx.SAME_START and r.mode in (Mode.RHYME, Mode.ODD_RHYME):
+        return RHYME_START
+    if o.distractor == dx.SAME_START and r.mode in (Mode.READ_WORD, Mode.WORD_FOR_PICTURE):
+        return FIRST_LETTER_GUESS
+    if o.distractor == dx.LETTERS_COUNTED:
+        return LETTERS_FOR_SOUNDS
     if o.distractor == dx.NEAR_NUMBER and r.mode is Mode.COUNTING:
         a, b = _number(right), _number(o)
         if a is not None and b is not None and abs(a - b) <= COUNT_SLIP:

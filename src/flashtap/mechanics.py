@@ -159,6 +159,19 @@ class Mode(StrEnum):
     NEXT_NUMBER = "next_number"
     COUNT_GROUPS = "count_groups"
     WORD_TO_NUMBER = "word_to_number"
+    # Hearing and reading words (0.38.0, kinds/phonics.py): sound talk, rhyme, counting sounds, reading a word, tricky
+    # words; then their transfer kinds, held out: robot talk, odd one out, sounds to picture, word for the picture,
+    # missing word
+    SOUND_TALK = "sound_talk"
+    RHYME = "rhyme"
+    COUNT_SOUNDS = "count_sounds"
+    READ_WORD = "read_word"
+    TRICKY_WORDS = "tricky_words"
+    ROBOT_TALK = "robot_talk"
+    ODD_RHYME = "odd_rhyme"
+    SOUNDS_PICTURE = "sounds_picture"
+    WORD_FOR_PICTURE = "word_for_picture"
+    MISSING_WORD = "missing_word"
     MIXED = "mixed"
 
 

@@ -1,0 +1,201 @@
+"""Hearing and reading words (kinds/phonics.py, 0.38.0): what each kind asks, what its steps change, and the wrong
+answers each slip would give."""
+
+import pytest
+
+from flashtap import distractors as dx
+from flashtap import lexicon, mistakes, rounds
+from flashtap.kinds import phonics as ph
+from flashtap.mechanics import Mode
+
+SEEDS = range(300)
+
+
+def right(r: rounds.Round) -> rounds.Option:
+    return next(o for o in r.options if o.correct)
+
+
+def thing(id_: str) -> lexicon.Thing:
+    return next(t for t in lexicon.words().decodable if t.id == id_)
+
+
+def test_the_decodable_words_carry_their_sounds_and_rhymes():
+    cat, fish, chips, fox = thing("cat"), thing("fish"), thing("chips"), thing("fox")
+    assert ph.said(cat) == "/k/ /æ/ /t/"
+    assert ph.rime(cat) == ph.rime(thing("hat")) == ("æ", "t")
+    assert ph.rime(thing("car")) == ph.rime(thing("star"))
+    assert (len(fish.sounds), ph.letters(fish)) == (3, 4)
+    assert (len(chips.sounds), ph.letters(chips)) == (4, 5)
+    assert [g.grapheme for g in fox.sounds] == ["f", "o", "x"]
+    # Only segmented words are decodable: a word given its onset alone (horse) or nothing (aeroplane) has no sounds.
+    ids = {t.id for t in lexicon.words().decodable}
+    assert {"cat", "fish", "rocket"} <= ids
+    assert not {"horse", "aeroplane", "red_circle"} & ids
+
+
+@pytest.mark.parametrize("mode", [Mode.SOUND_TALK, Mode.READ_WORD])
+def test_sound_talk_and_read_the_word_start_with_the_first_sound_enough_then_take_it_away(mode):
+    for seed in SEEDS:
+        easy = rounds.at_level(mode, ph.APART, seed)
+        word = thing(right(easy).id)
+        assert len(word.sounds) == 3
+        assert all(len(g.grapheme) == 1 for g in word.sounds)
+        # first step: every other picture starts with another sound, so the first sound is enough
+        assert all(thing(o.id).sounds[0].phoneme != word.sounds[0].phoneme for o in easy.options if not o.correct)
+        same = rounds.at_level(mode, ph.SAME_START, seed)
+        assert any(o.distractor == dx.SAME_START for o in same.options)
+        two = thing(right(rounds.at_level(mode, ph.DIGRAPHS, seed)).id)
+        assert any(len(g.grapheme) > 1 for g in two.sounds)
+
+
+def test_sound_talk_says_the_sounds_and_never_the_word():
+    for seed in SEEDS:
+        r = rounds.generate(Mode.SOUND_TALK, 4, seed)
+        word = thing(right(r).id)
+        assert r.hear == ph.said(word)
+        assert r.say.startswith(ph.said(word))
+        assert word.word not in r.say.replace(ph.said(word), "")
+        assert r.show == "\U0001f50a"
+
+
+def test_read_the_word_shows_the_word_and_never_says_it_and_its_traps_start_with_its_letter():
+    for seed in SEEDS:
+        r = rounds.at_level(Mode.READ_WORD, ph.SAME_START, seed)
+        word = right(r).word
+        assert r.show == word
+        assert word not in r.say
+        traps = [o for o in r.options if o.distractor == dx.SAME_START]
+        assert traps
+        assert all(o.word[0] == word[0] for o in traps)
+        assert mistakes.traps(r) == {mistakes.FIRST_LETTER_GUESS: [o.id for o in traps]}
+
+
+def test_rhyme_offers_one_rhyme_and_from_its_third_step_a_word_that_starts_the_same():
+    for seed in SEEDS:
+        r = rounds.at_level(Mode.RHYME, 2, seed)
+        word = next(t for t in lexicon.words().decodable if r.prompt == f"Which one rhymes with {t.word}?")
+        assert r.show == word.picture
+        rhymes = [o for o in r.options if ph.rime(thing(o.id)) == ph.rime(word)]
+        assert rhymes == [right(r)]
+        assert word.id not in {o.id for o in r.options}
+        trap = [o for o in r.options if o.distractor == dx.SAME_START]
+        assert len(trap) == 1
+        assert thing(trap[0].id).sounds[0] == word.sounds[0]
+        assert mistakes.traps(r) == {mistakes.RHYME_START: [trap[0].id]}
+        first = rounds.at_level(Mode.RHYME, 0, seed)
+        assert not any(o.distractor == dx.SAME_START for o in first.options)
+    vowels = {o.distractor for s in SEEDS for o in rounds.at_level(Mode.RHYME, 3, s).options}
+    assert dx.SAME_VOWEL in vowels
+
+
+def test_count_the_sounds_counts_sounds_not_letters_and_offers_the_letters_from_its_third_step():
+    for seed in SEEDS:
+        r = rounds.at_level(Mode.COUNT_SOUNDS, 2, seed)
+        word = next(t for t in lexicon.words().decodable if r.prompt == f"How many sounds in {t.word}?")
+        assert right(r).word == str(len(word.sounds))
+        assert "x" not in word.word  # x writes two sounds with one letter
+        counted = [o for o in r.options if o.distractor == dx.LETTERS_COUNTED]
+        assert [o.word for o in counted] == [str(ph.letters(word))]
+        assert mistakes.traps(r) == {mistakes.LETTERS_FOR_SOUNDS: [counted[0].id]}
+        assert not any(o.distractor == dx.LETTERS_COUNTED for o in rounds.at_level(Mode.COUNT_SOUNDS, 0, seed).options)
+    longest = {right(rounds.at_level(Mode.COUNT_SOUNDS, 3, s)).word for s in SEEDS}
+    assert {"2", "3", "4", "5"} == longest
+
+
+def test_tricky_words_grow_a_phase_at_a_time_and_end_beside_words_spelt_alike():
+    for level in range(len(ph.TRICKY)):
+        words = {w for ws in ph.TRICKY[: level + 1] for w in ws}
+        for seed in SEEDS:
+            r = rounds.at_level(Mode.TRICKY_WORDS, level, seed)
+            assert {o.word for o in r.options} <= words
+            assert r.hear == right(r).word
+            assert r.say == f"Find the word {right(r).word}. {right(r).word}."
+    alike = [
+        o for s in SEEDS for o in rounds.at_level(Mode.TRICKY_WORDS, 3, s).options if o.distractor == dx.SPELT_ALIKE
+    ]
+    assert alike
+    assert {"he", "she", "they", "there"} <= set(ph._spelt_alike("the", ph.ALL_TRICKY))
+    assert not ph._spelt_alike("I", ph.ALL_TRICKY)  # one letter looks like no other
+
+
+def test_robot_talk_is_right_half_the_time_and_changes_one_sound_when_it_is_not():
+    yes = 0
+    for seed in SEEDS:
+        r = rounds.generate(Mode.ROBOT_TALK, 2, seed)
+        word = next(t for t in lexicon.words().decodable if t.picture == r.show)
+        heard = r.hear.split(" ")
+        meant = ph.said(word).split(" ")
+        assert len(heard) == len(meant)
+        if right(r).id == "yes":
+            yes += 1
+            assert heard == meant
+        else:
+            assert sum(a != b for a, b in zip(heard, meant, strict=True)) == 1
+            assert next(o for o in r.options if o.id == "yes").distractor == dx.WRONG_SOUND
+    assert 100 < yes < 200
+
+
+def test_odd_one_out_has_one_word_that_does_not_rhyme_with_the_other_two():
+    for seed in SEEDS:
+        r = rounds.generate(Mode.ODD_RHYME, 3, seed)
+        rimes = [ph.rime(thing(o.id)) for o in r.options]
+        odd = ph.rime(thing(right(r).id))
+        assert rimes.count(odd) == 1
+        assert len({x for x in rimes if x != odd}) == 1
+
+
+def test_sounds_to_picture_finds_the_one_word_with_that_many_sounds():
+    for seed in SEEDS:
+        r = rounds.generate(Mode.SOUNDS_PICTURE, 4, seed)
+        n = int(r.show)
+        counts = [len(thing(o.id).sounds) for o in r.options]
+        assert counts.count(n) == 1
+        assert len(thing(right(r).id).sounds) == n
+        for o in r.options:
+            if o.distractor == dx.LETTERS_COUNTED:
+                assert ph.letters(thing(o.id)) == n
+
+
+def test_word_for_the_picture_shows_written_words_that_start_the_same_or_rhyme():
+    why = set[str]()
+    for seed in SEEDS:
+        r = rounds.generate(Mode.WORD_FOR_PICTURE, 4, seed)
+        word = thing(right(r).id)
+        assert r.show == word.picture
+        assert all(o.picture == o.word for o in r.options)
+        why |= {o.distractor for o in r.options}
+    assert {dx.SAME_START, dx.SAME_RIME} <= why
+
+
+def test_missing_word_takes_one_tricky_word_out_of_a_sentence_said_in_full():
+    for seed in SEEDS:
+        r = rounds.generate(Mode.MISSING_WORD, 4, seed)
+        assert r.say in ph.SENTENCES
+        assert r.show.count(ph.GAP) == 1
+        word = right(r).picture
+        assert r.show.replace(ph.GAP, word) == r.say
+        assert right(r).word in ph.ALL_TRICKY
+        # no other option is a word the sentence has, so only the missing one fits
+        others = {o.word.lower() for o in r.options if not o.correct}
+        assert not others & {w.strip(".?!,").lower() for w in r.say.split(" ")}
+    assert all(
+        any(w.strip(".?!").lower() in {t.lower() for t in ph.ALL_TRICKY} for w in s.split(" ")) for s in ph.SENTENCES
+    )
+
+
+def test_every_phonics_kind_has_a_transfer_kind_and_waits_until_its_skills_are_shown():
+    for m in (Mode.SOUND_TALK, Mode.RHYME, Mode.COUNT_SOUNDS, Mode.READ_WORD, Mode.TRICKY_WORDS):
+        primary = rounds.TEMPLATES[m].skills[0][0]
+        assert rounds.HELD_OUT.get(rounds.TRANSFER[primary]) == primary
+        for level in range(len(rounds.TEMPLATES[m].levels)):
+            want = rounds.TEMPLATES[m].levels[level].choices
+            assert all(len(rounds.at_level(m, level, s).options) == want for s in range(50))
+
+
+def test_odd_one_out_with_two_to_pick_from_shows_the_word_to_rhyme_with():
+    for seed in SEEDS:
+        r = rounds.generate(Mode.ODD_RHYME, 2, seed)
+        word = next(t for t in lexicon.words().decodable if t.picture == r.show)
+        assert r.prompt == f"Which one does not rhyme with {word.word}?"
+        assert [ph.rime(thing(o.id)) == ph.rime(word) for o in r.options].count(True) == 1
+        assert ph.rime(thing(right(r).id)) != ph.rime(word)

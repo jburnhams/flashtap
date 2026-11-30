@@ -184,6 +184,16 @@ export const modeLabels: Record<Mode, string> = {
   next_number: 'What comes next',
   count_groups: 'Count the groups',
   word_to_number: 'Word to number',
+  sound_talk: 'Sound talk',
+  rhyme: 'Rhyme',
+  count_sounds: 'Count the sounds',
+  read_word: 'Read the word',
+  tricky_words: 'Tricky words',
+  robot_talk: 'Robot talk',
+  odd_rhyme: 'Odd one out',
+  sounds_picture: 'Sounds to picture',
+  word_for_picture: 'Word for the picture',
+  missing_word: 'Missing word',
   mixed: 'Mixed',
 }
 
@@ -1016,6 +1026,8 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   if (round.mode === 'take_away' && round.show) return <TakeAwayView show={round.show} />
   if (round.mode === 'more_or_same') return <RowsView show={round.show} />
   if (round.mode === 'count_groups') return <GroupsView show={round.show} />
+  // A sentence to read (Missing word, 0.38.0) at the size of a title: at a picture's size six words fill a phone
+  if (round.mode === 'missing_word') return <div className="type-title justify-self-center text-center py-6" aria-hidden>{round.show}</div>
   const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{round.show}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
