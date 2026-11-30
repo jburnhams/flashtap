@@ -1,0 +1,1193 @@
+{
+ "about": "The step rule's Python twin (src/flashtap/player/rule.py) walked through fixed answers: each case's journey shape, rule and answers, and per answer the round shown and the moves made; and the shuffle's generator. The Worker's rule must give the same (docs/player.md). Written by tests/unit/test_step_rule.py with UPDATE_FIXTURES=1, checked by it otherwise.",
+ "mulberry32": [
+  {
+   "seed": 0,
+   "draws": [
+    0.26642920868471265,
+    0.0003297457005828619,
+    0.2232720274478197
+   ]
+  },
+  {
+   "seed": 1,
+   "draws": [
+    0.6270739405881613,
+    0.002735721180215478,
+    0.5274470399599522
+   ]
+  },
+  {
+   "seed": 123456789,
+   "draws": [
+    0.2577907438389957,
+    0.9707721115555614,
+    0.7853280142880976
+   ]
+  },
+  {
+   "seed": 4294967295,
+   "draws": [
+    0.8964226141106337,
+    0.189478256739676,
+    0.7156526781618595
+   ]
+  }
+ ],
+ "shuffles": [
+  {
+   "seed": 0,
+   "items": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "out": [
+    3,
+    2,
+    0,
+    1
+   ]
+  },
+  {
+   "seed": 8,
+   "items": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "out": [
+    2,
+    3,
+    1,
+    0
+   ]
+  },
+  {
+   "seed": 123456789,
+   "items": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "out": [
+    5,
+    2,
+    0,
+    3,
+    4,
+    1
+   ]
+  },
+  {
+   "seed": 4294967295,
+   "items": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "out": [
+    3,
+    1,
+    2,
+    0,
+    4
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "name": "a new learner climbs on every right answer and finishes at the top",
+   "rule": {
+    "up_after": 1,
+    "down_after": 1,
+    "topic_rounds": 10,
+    "top_right": 2,
+    "skip_wrong": 3,
+    "skip_window": 4,
+    "review_every": 6,
+    "order": "in_order"
+   },
+   "seed": 0,
+   "topics": [
+    {
+     "start": 0,
+     "rounds": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "start": 1,
+     "rounds": [
+      3,
+      3
+     ]
+    }
+   ],
+   "reviews": [],
+   "answers": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "expect": [
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_up",
+       "topic": 0,
+       "step_from": 0,
+       "step_to": 1
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_up",
+       "topic": 0,
+       "step_from": 1,
+       "step_to": 2
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 2,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 2,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 0,
+       "step_from": 2,
+       "step_to": 2
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": false,
+      "step": 1,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": false,
+      "step": 1,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 1,
+       "step_from": 1,
+       "step_to": 1
+      },
+      {
+       "kind": "restart",
+       "topic": -1,
+       "step_from": null,
+       "step_to": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "two right to step up, two missed to step down",
+   "rule": {
+    "up_after": 2,
+    "down_after": 2,
+    "topic_rounds": 10,
+    "top_right": 3,
+    "skip_wrong": 3,
+    "skip_window": 4,
+    "review_every": 6,
+    "order": "in_order"
+   },
+   "seed": 0,
+   "topics": [
+    {
+     "start": 1,
+     "rounds": [
+      4,
+      4,
+      4
+     ]
+    }
+   ],
+   "reviews": [],
+   "answers": [
+    true,
+    false,
+    true,
+    true,
+    false,
+    false,
+    true
+   ],
+   "expect": [
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 2,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 3,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_up",
+       "topic": 0,
+       "step_from": 1,
+       "step_to": 2
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 2,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 2,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_down",
+       "topic": 0,
+       "step_from": 2,
+       "step_to": 1
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 0,
+      "repeat": true
+     },
+     "moves": [
+      {
+       "kind": "repeat",
+       "topic": 0,
+       "step_from": 1,
+       "step_to": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "still failing at the lowest step skips the topic",
+   "rule": {
+    "up_after": 1,
+    "down_after": 1,
+    "topic_rounds": 10,
+    "top_right": 3,
+    "skip_wrong": 3,
+    "skip_window": 4,
+    "review_every": 6,
+    "order": "in_order"
+   },
+   "seed": 0,
+   "topics": [
+    {
+     "start": 1,
+     "rounds": [
+      4,
+      4
+     ]
+    },
+    {
+     "start": 0,
+     "rounds": [
+      4,
+      4
+     ]
+    }
+   ],
+   "reviews": [],
+   "answers": [
+    false,
+    false,
+    false,
+    false,
+    true
+   ],
+   "expect": [
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_down",
+       "topic": 0,
+       "step_from": 1,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 2,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "skip",
+       "topic": 0,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_up",
+       "topic": 1,
+       "step_from": 0,
+       "step_to": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a review round every few rounds moves nothing",
+   "rule": {
+    "up_after": 1,
+    "down_after": 1,
+    "topic_rounds": 10,
+    "top_right": 3,
+    "skip_wrong": 3,
+    "skip_window": 4,
+    "review_every": 2,
+    "order": "in_order"
+   },
+   "seed": 0,
+   "topics": [
+    {
+     "start": 0,
+     "rounds": [
+      5,
+      5,
+      5
+     ]
+    }
+   ],
+   "reviews": [
+    {
+     "start": 2,
+     "rounds": [
+      0,
+      0,
+      3
+     ]
+    },
+    {
+     "start": 0,
+     "rounds": [
+      2
+     ]
+    }
+   ],
+   "answers": [
+    true,
+    true,
+    false,
+    true,
+    false,
+    true,
+    true
+   ],
+   "expect": [
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_up",
+       "topic": 0,
+       "step_from": 0,
+       "step_to": 1
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_up",
+       "topic": 0,
+       "step_from": 1,
+       "step_to": 2
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": true,
+      "step": 2,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 2,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 2,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_down",
+       "topic": 0,
+       "step_from": 2,
+       "step_to": 1
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": true,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_up",
+       "topic": 0,
+       "step_from": 1,
+       "step_to": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a finished journey starts again a step higher, a skipped topic where it was",
+   "rule": {
+    "up_after": 1,
+    "down_after": 1,
+    "topic_rounds": 2,
+    "top_right": 3,
+    "skip_wrong": 2,
+    "skip_window": 2,
+    "review_every": 6,
+    "order": "in_order"
+   },
+   "seed": 0,
+   "topics": [
+    {
+     "start": 0,
+     "rounds": [
+      4,
+      4,
+      4
+     ]
+    },
+    {
+     "start": 0,
+     "rounds": [
+      4,
+      4,
+      4
+     ]
+    }
+   ],
+   "reviews": [],
+   "answers": [
+    true,
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    false
+   ],
+   "expect": [
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_up",
+       "topic": 0,
+       "step_from": 0,
+       "step_to": 1
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_down",
+       "topic": 0,
+       "step_from": 1,
+       "step_to": 0
+      },
+      {
+       "kind": "topic_done",
+       "topic": 0,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": false,
+      "step": 0,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "skip",
+       "topic": 1,
+       "step_from": 0,
+       "step_to": 0
+      },
+      {
+       "kind": "restart",
+       "topic": -1,
+       "step_from": null,
+       "step_to": null
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 1,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_up",
+       "topic": 0,
+       "step_from": 1,
+       "step_to": 2
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 2,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 0,
+       "step_from": 2,
+       "step_to": 2
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": false,
+      "step": 0,
+      "index": 2,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_up",
+       "topic": 1,
+       "step_from": 0,
+       "step_to": 1
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": false,
+      "step": 1,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "step_down",
+       "topic": 1,
+       "step_from": 1,
+       "step_to": 0
+      },
+      {
+       "kind": "topic_done",
+       "topic": 1,
+       "step_from": 0,
+       "step_to": 0
+      },
+      {
+       "kind": "restart",
+       "topic": -1,
+       "step_from": null,
+       "step_to": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shuffled passes after the first",
+   "rule": {
+    "up_after": 1,
+    "down_after": 1,
+    "topic_rounds": 1,
+    "top_right": 3,
+    "skip_wrong": 3,
+    "skip_window": 4,
+    "review_every": 6,
+    "order": "shuffled"
+   },
+   "seed": 7,
+   "topics": [
+    {
+     "start": 0,
+     "rounds": [
+      9
+     ]
+    },
+    {
+     "start": 0,
+     "rounds": [
+      9
+     ]
+    },
+    {
+     "start": 0,
+     "rounds": [
+      9
+     ]
+    },
+    {
+     "start": 0,
+     "rounds": [
+      9
+     ]
+    }
+   ],
+   "reviews": [],
+   "answers": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "expect": [
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 0,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 1,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 2,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 2,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 3,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 3,
+       "step_from": 0,
+       "step_to": 0
+      },
+      {
+       "kind": "restart",
+       "topic": -1,
+       "step_from": null,
+       "step_to": null
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 2,
+      "review": false,
+      "step": 0,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 2,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 3,
+      "review": false,
+      "step": 0,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 3,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": false,
+      "step": 0,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 1,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 0,
+       "step_from": 0,
+       "step_to": 0
+      },
+      {
+       "kind": "restart",
+       "topic": -1,
+       "step_from": null,
+       "step_to": null
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 1,
+      "review": false,
+      "step": 0,
+      "index": 2,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 1,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 3,
+      "review": false,
+      "step": 0,
+      "index": 2,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 3,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 2,
+      "review": false,
+      "step": 0,
+      "index": 2,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 2,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 2,
+      "repeat": false
+     },
+     "moves": [
+      {
+       "kind": "topic_done",
+       "topic": 0,
+       "step_from": 0,
+       "step_to": 0
+      },
+      {
+       "kind": "restart",
+       "topic": -1,
+       "step_from": null,
+       "step_to": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a step whose rounds have all been shown shows them again",
+   "rule": {
+    "up_after": 5,
+    "down_after": 1,
+    "topic_rounds": 20,
+    "top_right": 3,
+    "skip_wrong": 3,
+    "skip_window": 4,
+    "review_every": 6,
+    "order": "in_order"
+   },
+   "seed": 0,
+   "topics": [
+    {
+     "start": 0,
+     "rounds": [
+      2,
+      2
+     ]
+    }
+   ],
+   "reviews": [],
+   "answers": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "expect": [
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 1,
+      "repeat": false
+     },
+     "moves": []
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 0,
+      "repeat": true
+     },
+     "moves": [
+      {
+       "kind": "repeat",
+       "topic": 0,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    },
+    {
+     "play": {
+      "topic": 0,
+      "review": false,
+      "step": 0,
+      "index": 1,
+      "repeat": true
+     },
+     "moves": [
+      {
+       "kind": "repeat",
+       "topic": 0,
+       "step_from": 0,
+       "step_to": 0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

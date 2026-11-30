@@ -64,6 +64,24 @@ def learner(i: int, g: Graph, rng: random.Random) -> Sim:
     )
 
 
+def answers(sim: Sim, mode: Mode, level: int | None) -> bool:
+    """A first answer from `sim` to a round of `mode` at step `level`: right with chance 1 - slip, less `STEP_COST` a
+    step, when it knows every skill the round names, else by luck. Shared with the player's rehearsal
+    (player/rehearse.py), so both players are played by the same learners."""
+    shape = SHAPE[mode]
+    choices = CONFIG.choices if level is None else rounds.TEMPLATES[mode].levels[level].choices
+    knowing = (1 - sim.slip) * (1 - STEP_COST * (level or 0))
+    return sim.rng.random() < (knowing if set(shape.skills) <= sim.known else guess(shape.options(choices, level)))
+
+
+def learns(sim: Sim, mode: Mode, g: Graph) -> None:
+    """After a round, `sim` may learn what it asks, its primary skill most, if it knows those skills' prerequisites."""
+    for skill, role in SHAPE[mode].roles:
+        rate = sim.learn if role == "primary" else sim.learn / 2
+        if skill not in sim.known and g.before[skill] <= sim.known and sim.rng.random() < rate:
+            sim.known.add(skill)
+
+
 def _uniform(key: str) -> tuple[Mode, int]:
     rng = random.Random(key)
     return rng.choice(PRACTICE).mode, rng.randrange(SEED_LIMIT)
@@ -115,12 +133,12 @@ def play(
         now = day + timedelta(minutes=rng.randrange(0, 120))
         past = Past(started=now)
         decisions: list[tuple[Action, Mode | None]] = []
-        answers: list[tuple[Mode, bool]] = []
+        answered: list[tuple[Mode, bool]] = []
         eased: list[bool] = []  # per round played, whether it was not a stretch (utility@13's mix)
         seq = -1
         while True:  # the policy ends every session: at most max_rounds rounds, never two breaks running
             seq += 1
-            past = Past(started=past.started, decisions=list(decisions), answers=list(answers), eased=list(eased))
+            past = Past(started=past.started, decisions=list(decisions), answers=list(answered), eased=list(eased))
             easy = False
             if policy is not None:
                 seen: dict[Mode, dict[str, float]] | None = {} if trace is not None else None
@@ -143,8 +161,7 @@ def play(
             shape = SHAPE[mode]
             choices = CONFIG.choices if level is None else rounds.TEMPLATES[mode].levels[level].choices
             options = shape.options(choices, level)
-            knowing = (1 - sim.slip) * (1 - STEP_COST * (level or 0))
-            right = rng.random() < (knowing if set(shape.skills) <= sim.known else guess(options))
+            right = answers(sim, mode, level)
             if trace is not None:
                 trace.known.append(len(sim.known))
             e = Event(
@@ -169,11 +186,8 @@ def play(
             )
             log.append(e)
             k.observe(e)
-            answers.append((mode, right))
-            for skill, role in shape.roles:  # the round teaches what it asks, its primary skill most
-                rate = sim.learn if role == "primary" else sim.learn / 2
-                if skill not in sim.known and g.before[skill] <= sim.known and rng.random() < rate:
-                    sim.known.add(skill)
+            answered.append((mode, right))
+            learns(sim, mode, g)
             now += timedelta(seconds=rng.randrange(15, 40))
         gap = rng.randrange(1, 4)
         for s in sorted(sim.known):

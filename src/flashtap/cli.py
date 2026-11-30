@@ -1,5 +1,5 @@
 """Command line: `doctor` checks the environment, `round` prints a round, `content check` and `content list` read the
-content packs, `learners list` and `learners rebuild` read the learner records, `player import` logs what the Flashtap player recorded, `engine simulate` runs the adaptive
+content packs, `learners list` and `learners rebuild` read the learner records, `player import` logs what the Flashtap player recorded, `player journey` makes a learner's next journey for it and `player rehearse` plays journeys with simulated learners, `engine simulate` runs the adaptive
 engine on simulated learners, `voice lines`, `voice status` and `voice build` list and make the recorded voice, `talk write`, `talk list` and
 `talk strike` write, show and strike the varied lines around a round, `openapi` writes the API's schema (the
 source of the web app's types), `set` shows or changes a setting, `serve` starts the web server."""
@@ -237,6 +237,67 @@ def cmd_player_import(args: argparse.Namespace) -> int:
     return 0 if done.clean else 1
 
 
+def cmd_player_journey(args: argparse.Namespace) -> int:
+    """Make a learner's next journey for the player (player/journey.py): print what it holds, write it with `--out`.
+    Exit 1 when a line it may say has no generated clip, as the sync then keeps the journey live before it."""
+    from sqlalchemy.orm import Session
+
+    from flashtap import talk, voice
+    from flashtap.engine import model
+    from flashtap.learners import db
+    from flashtap.player import journey
+
+    _utf8()
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            j = journey.build(
+                s,
+                args.learner,
+                model.graph(),
+                journey.config(),
+                datetime.now(UTC),
+                book=talk.Store(voice.home()).read(),
+                manifest=voice.Store(voice.home()).read(),
+                titles={k.id: k.title for k in _skills()},
+                per_step=args.per_step,
+            )
+    except KeyError as e:
+        print(e.args[0], file=sys.stderr)
+        return 2
+    finally:
+        engine.dispose()
+    if args.out:
+        Path(args.out).write_text(j.model_dump_json(), encoding="utf-8")
+    r = j.rule
+    print(f"journey {j.id} for {j.nickname}, from {j.evidence} counted answer(s)")
+    print(f"rule: up after {r.up_after} right, down after {r.down_after} missed")
+    for t in j.topics:
+        print(f"  {t.title}: {t.why.value}, from step {t.start + 1} of {len(t.steps)} ({t.skill_title})")
+    for t in j.reviews:
+        print(f"  review {t.title}: step {t.start + 1} ({t.skill_title})")
+    c = j.clips
+    print(f"clips: {len(c.files)} of {len(c.files) + len(c.missing)} line(s) voiced")
+    for line, why in c.missing.items():
+        print(f"missing clip ({why}): {line}")
+    return 0 if c.ready else 1
+
+
+def cmd_player_rehearse(args: argparse.Namespace) -> int:
+    """Simulated learners playing their journeys through the step rule's twin (player/rehearse.py)."""
+    from flashtap.player import rehearse
+    from flashtap.player.rule import Rule
+
+    rule = None if args.up_after is None else Rule(up_after=args.up_after, down_after=args.down_after)
+    r = rehearse.rehearse(args.learners, args.sessions, args.rounds, args.seed, rule)
+    if args.json:
+        print(r.model_dump_json(indent=1))
+    else:
+        for line in rehearse.describe(r):
+            print(line)
+    return 0
+
+
 def voice_default() -> str:
     from flashtap.voice import DEFAULT_VOICE
 
@@ -404,6 +465,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--json", action="store_true", help="the report as JSON: the ids taken, refused and judged otherwise"
     )
     pi.set_defaults(fn=cmd_player_import)
+    pj = psub.add_parser("journey", help="make a learner's next journey; exit 1 if a line it says has no clip")
+    pj.add_argument("learner", help="the learner's id (flashtap learners list)")
+    pj.add_argument("--out", help="write the journey (flashtap-journey@1 JSON) here")
+    pj.add_argument("--per-step", type=int, default=6, help="rounds made at each step (default %(default)s)")
+    pj.set_defaults(fn=cmd_player_journey)
+    pr = psub.add_parser("rehearse", help="simulated learners playing their journeys through the step rule")
+    pr.add_argument("--learners", type=int, default=30)
+    pr.add_argument("--sessions", type=int, default=2, help="sessions on Flashtap before the journey is made")
+    pr.add_argument("--rounds", type=int, default=60, help="rounds of the journey each plays")
+    pr.add_argument("--seed", type=int, default=1)
+    pr.add_argument("--up-after", type=int, default=None, help="one rule for all: right in a row to step up")
+    pr.add_argument("--down-after", type=int, default=1, help="with --up-after: missed in a row to step down")
+    pr.add_argument("--json", action="store_true")
+    pr.set_defaults(fn=cmd_player_rehearse)
     vo = sub.add_parser("voice", help="the recorded voice: what Flashtap says, and its clips")
     vsub = vo.add_subparsers(dest="voice_cmd", required=True)
     vl = vsub.add_parser("lines", help="every line Flashtap says, with its clip's source or 'missing'")
