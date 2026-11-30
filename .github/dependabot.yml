@@ -8,6 +8,10 @@ updates:
     directory: /web
     schedule: { interval: weekly }
     groups: { web: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /player
+    schedule: { interval: weekly }
+    groups: { player: { patterns: ["*"] } }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

@@ -1,6 +1,7 @@
 """flashtap.player.journey: a learner's journey for the player, planned by the engine, its rounds and clips made ahead."""
 
 import json
+import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -269,3 +270,100 @@ def test_a_journey_is_planned_with_the_fit_flashtap_serves() -> None:
     k = Knowledge(G)
     with_fit = journey.plan(k, c, T0, "j1")[0]
     assert [x.utility for x in with_fit] != [x.utility for x in journey.plan(k, CONFIG, T0, "j1")[0]]
+
+
+PLAYER_FIXTURE = Path(__file__).resolve().parents[2] / "tests/fixtures/player-journey.json"
+
+
+def _answers(r: rounds.Round) -> list[dict[str, object]]:
+    """A right, a wrong and an impossible first answer to `r`, each with Flashtap's verdict (`store.first_right`)."""
+    if r.mechanic in store.PLACE:
+        placed: dict[str, str] = {}
+        for place in r.places:
+            placed.update(dict.fromkeys(place.takes[: place.holds], place.id))
+        tries: list[dict[str, object]] = [
+            {"placement": placed},
+            {"placement": {}},
+            {"placement": {"no-such-piece": r.places[0].id}},
+        ]
+    else:
+        wrong = next(o.id for o in r.options if not o.correct)
+        tries = [{"option": r.answer}, {"option": wrong}, {"option": "no-such-option"}]
+    out: list[dict[str, object]] = []
+    for first in tries:
+        a = store.AttemptIn.model_validate(
+            {
+                "event_id": "a" * 32,
+                "learner_id": "f0f0f0f0",
+                "session_id": "b" * 32,
+                "asked": "player",
+                "presented_at": T0,
+                "answered_at": T0,
+                "tries": 1,
+                "outcome": "right",
+                "first_answer": first,
+                **r.model_dump(include={"mode", "version", "choices", "seed", "level", "content"}),
+            }
+        )
+        try:
+            verdict: bool | None = store.first_right(a)[1]
+        except ValueError:
+            verdict = None  # refused: the answer is not one this round has
+        out.append({"first_answer": first, "right": verdict})
+    return out
+
+
+def _player_fixture() -> dict[str, object]:
+    k = Knowledge(G)
+    for i, skill in enumerate(G.skills):  # a learner who knows a lot: reviews as well as topics
+        k.tell(Told(id=f"{i:032x}", skill=skill, says="can", observer="parent", at=T0 - timedelta(days=2)))
+    for n in range(6):
+        k.observe(event(Mode.SAME_NUMBER, True, T0 - timedelta(days=1, minutes=-n), n % 4))
+    new = journey.make(
+        Knowledge(G),
+        learner_id="f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0",
+        nickname="Fox",
+        config=CONFIG,
+        now=T0,
+        book=talk.Book(),
+        manifest=voice.Manifest(),
+        journey_id="1" * 32,
+        per_step=2,
+    )
+    known = journey.make(
+        k,
+        learner_id="f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0",
+        nickname="Fox",
+        config=CONFIG,
+        now=T0,
+        book=talk.Book(),
+        manifest=voice.Manifest(),
+        journey_id="2" * 32,
+        per_step=2,
+    )
+    by_mechanic: dict[str, rounds.Round] = {}
+    for mode in Mode:
+        if mode is not Mode.MIXED:
+            r = rounds.at_level(mode, 0, 1)
+            by_mechanic.setdefault(r.mechanic.value, r)
+    return {
+        "about": (
+            "Two journeys as Flashtap makes them (a new learner's, and one for a learner who knows a lot, with reviews),"
+            " and a round of every mechanic with first answers and Flashtap's verdict on each (null: refused), for the"
+            " player's Worker tests (player/tests). Written by tests/unit/test_journey.py with UPDATE_FIXTURES=1,"
+            " checked by it otherwise; app_version is fixed so a release does not change it."
+        ),
+        "journeys": [j.model_copy(update={"app_version": "fixture"}).model_dump(mode="json") for j in (new, known)],
+        "judged": [
+            {"round": r.model_dump(mode="json"), "answers": _answers(r)} for _, r in sorted(by_mechanic.items())
+        ],
+    }
+
+
+def test_the_players_fixture_is_flashtaps_journeys_and_verdicts() -> None:
+    want = _player_fixture()
+    if os.environ.get("UPDATE_FIXTURES"):
+        PLAYER_FIXTURE.write_text(json.dumps(want, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert json.loads(PLAYER_FIXTURE.read_text(encoding="utf-8")) == want
+    for j in json.loads(PLAYER_FIXTURE.read_text(encoding="utf-8"))["journeys"]:
+        Journey.model_validate(j)

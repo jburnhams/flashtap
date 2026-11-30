@@ -363,6 +363,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learners/{learner_id}/journey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Journey */
+        get: operations["get_journey_api_v1_learners__learner_id__journey_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learners/{learner_id}/overrides": {
         parameters: {
             query?: never;
@@ -408,6 +425,23 @@ export interface paths {
         get: operations["get_talk_api_v1_learners__learner_id__talk_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/player/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Activity */
+        post: operations["post_activity_api_v1_player_activity_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -536,6 +570,22 @@ export interface components {
          */
         Action: "round" | "choice" | "break" | "end";
         /**
+         * Activity
+         * @description `flashtap player import`: what the player recorded since the last sync collected it.
+         */
+        Activity: {
+            /** Attempts */
+            attempts?: components["schemas"]["PlayerAttempt"][];
+            /** Events */
+            events?: components["schemas"]["PathEvent"][];
+            /**
+             * Format
+             * @default flashtap-player-activity@1
+             * @constant
+             */
+            format: "flashtap-player-activity@1";
+        };
+        /**
          * AttemptIn
          * @description `POST /api/attempts`: one round answered, sent once the round is over (or left).
          */
@@ -640,6 +690,21 @@ export interface components {
             stepped: number;
             /** Utility */
             utility: number;
+        };
+        /**
+         * Clips
+         * @description Every line the journey may say: its generated clip's file name (`<hash>.wav`, as the voice store names it and
+         *     R2 will), or the reason it has none.
+         */
+        Clips: {
+            /** Files */
+            files: {
+                [key: string]: string;
+            };
+            /** Missing */
+            missing: {
+                [key: string]: "none" | "recorded only";
+            };
         };
         /**
          * Clock
@@ -1030,6 +1095,66 @@ export interface components {
             try_: string;
         };
         /**
+         * Imported
+         * @description What an import did: the ids the player may now drop (`taken`), and what it should keep and show a person.
+         */
+        Imported: {
+            /** Attempts */
+            attempts: number;
+            /** Disagreed */
+            disagreed: string[];
+            /** Duplicates */
+            duplicates: number;
+            /** Events */
+            events: number;
+            /** Refused */
+            refused: components["schemas"]["Refused"][];
+            /** Taken */
+            taken: string[];
+        };
+        /** Journey */
+        Journey: {
+            /** App Version */
+            app_version: string;
+            /** Choices */
+            choices: number;
+            clips: components["schemas"]["Clips"];
+            /** Evidence */
+            evidence: number;
+            /**
+             * Format
+             * @default flashtap-journey@1
+             * @constant
+             */
+            format: "flashtap-journey@1";
+            /** Id */
+            id: string;
+            /** Learner Id */
+            learner_id: string;
+            /**
+             * Made At
+             * Format: date-time
+             */
+            made_at: string;
+            /** Nickname */
+            nickname: string;
+            /** Policy */
+            policy: string;
+            /** Reviews */
+            reviews: components["schemas"]["Topic"][];
+            rule: components["schemas"]["Rule"];
+            /** Seed */
+            seed: number;
+            /** Talk */
+            talk: {
+                [key: string]: string[];
+            };
+            /** Topics */
+            topics: components["schemas"]["Topic"][];
+            /** Tries */
+            tries: number;
+        };
+        /**
          * KindRow
          * @description One kind of round as this learner has played it: how it went, how it was rated, how often picked.
          */
@@ -1406,6 +1531,41 @@ export interface components {
             total: number | null;
         };
         /**
+         * PathEvent
+         * @description One move the player made along a learner's journey.
+         */
+        PathEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Attempt Id */
+            attempt_id?: string | null;
+            /** Detail */
+            detail?: {
+                [key: string]: unknown;
+            };
+            /** Event Id */
+            event_id: string;
+            /** Journey Id */
+            journey_id: string;
+            kind: components["schemas"]["Move"];
+            /** Learner Id */
+            learner_id: string;
+            mode?: components["schemas"]["Mode"] | null;
+            /** Rule */
+            rule?: {
+                [key: string]: unknown;
+            };
+            /** Session Id */
+            session_id: string;
+            /** Step From */
+            step_from?: number | null;
+            /** Step To */
+            step_to?: number | null;
+        };
+        /**
          * PathRow
          * @description A move as the export carries it.
          */
@@ -1497,6 +1657,55 @@ export interface components {
             takes: string[];
             /** Word */
             word: string;
+        };
+        /**
+         * PlayerAttempt
+         * @description One round answered on the player: the browser's attempt, with what the player judged it at the time.
+         */
+        PlayerAttempt: {
+            /**
+             * Answered At
+             * Format: date-time
+             */
+            answered_at: string;
+            /** Asked */
+            asked: components["schemas"]["Mode"] | ("next" | "offline" | "player");
+            /** Choices */
+            choices: number;
+            /** Content */
+            content?: {
+                [key: string]: number;
+            } | null;
+            /** Decision Id */
+            decision_id?: string | null;
+            /** Event Id */
+            event_id: string;
+            first_answer: components["schemas"]["FirstAnswer"];
+            /** Learner Id */
+            learner_id: string;
+            /** Level */
+            level?: number | null;
+            mode: components["schemas"]["Mode"];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "right" | "missed" | "left";
+            /** Player Correct */
+            player_correct: boolean;
+            /**
+             * Presented At
+             * Format: date-time
+             */
+            presented_at: string;
+            /** Seed */
+            seed: number;
+            /** Session Id */
+            session_id: string;
+            /** Tries */
+            tries: number;
+            /** Version */
+            version: number;
         };
         /**
          * Profile
@@ -1598,6 +1807,13 @@ export interface components {
              * @enum {integer}
              */
             value: -1 | 0 | 1;
+        };
+        /** Refused */
+        Refused: {
+            /** Event Id */
+            event_id: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * ReplayIn
@@ -1702,6 +1918,53 @@ export interface components {
             until: components["schemas"]["Clock"] | null;
             /** Version */
             version: number;
+        };
+        /**
+         * Rule
+         * @description The step rule's numbers, set per learner each night (`journey.rule_for`) and carried in the journey.
+         */
+        Rule: {
+            /**
+             * Down After
+             * @default 1
+             */
+            down_after: number;
+            /**
+             * Order
+             * @default in_order
+             * @enum {string}
+             */
+            order: "in_order" | "shuffled";
+            /**
+             * Review Every
+             * @default 6
+             */
+            review_every: number;
+            /**
+             * Skip Window
+             * @default 4
+             */
+            skip_window: number;
+            /**
+             * Skip Wrong
+             * @default 3
+             */
+            skip_wrong: number;
+            /**
+             * Top Right
+             * @default 3
+             */
+            top_right: number;
+            /**
+             * Topic Rounds
+             * @default 10
+             */
+            topic_rounds: number;
+            /**
+             * Up After
+             * @default 1
+             */
+            up_after: number;
         };
         /**
          * RunningScore
@@ -1904,6 +2167,15 @@ export interface components {
          * @enum {string}
          */
         State: "unobserved" | "introduced" | "emerging" | "independent" | "generalised" | "retained";
+        /** Step */
+        Step: {
+            /** Level */
+            level: number;
+            /** Rounds */
+            rounds: components["schemas"]["Round"][];
+            /** Says */
+            says: string;
+        };
         /** StrikeIn */
         StrikeIn: {
             /**
@@ -1986,6 +2258,23 @@ export interface components {
             skill: string;
             /** Withdrawn At */
             withdrawn_at?: string | null;
+        };
+        /** Topic */
+        Topic: {
+            mode: components["schemas"]["Mode"];
+            /** Skill */
+            skill: string;
+            /** Skill Title */
+            skill_title: string;
+            /** Start */
+            start: number;
+            /** Steps */
+            steps: components["schemas"]["Step"][];
+            /** Title */
+            title: string;
+            /** Utility */
+            utility: number;
+            why: components["schemas"]["Why"];
         };
         /**
          * Transfer
@@ -2750,6 +3039,37 @@ export interface operations {
             };
         };
     };
+    get_journey_api_v1_learners__learner_id__journey_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Journey"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_override_api_v1_learners__learner_id__overrides_post: {
         parameters: {
             query?: never;
@@ -2833,6 +3153,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TalkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_activity_api_v1_player_activity_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Activity"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Imported"];
                 };
             };
             /** @description Validation Error */

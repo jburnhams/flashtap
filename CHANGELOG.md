@@ -4,6 +4,19 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
+**The Flashtap player: its Worker and page (0.41.0, branch `claude/project-thread-fwzct5`)**
+Asked for: carry on through the player plan (docs/player.md) without waiting for each merge; this is milestone 4, the player itself. It corrects one claim of the plan: a round's answers do reach the learner's page, as on Flashtap, because the shared board says at once whether a tap was right; the Worker judges again from its own copy.
+
+- `player/` (**new**): the Cloudflare Worker. `src/worker.ts` (sign-in with first claim and a limit of 5 wrong passwords per name in 15 minutes, a signed cookie undone by a cleared password, the next round by the step rule and the same round when asked again, answers judged and logged once, clips from R2, the sync's `/admin/*` routes behind a bearer token), `src/rule.ts` (the step rule, step for step as `src/flashtap/player/rule.py`), `src/auth.ts` (PBKDF2-SHA-256 at 50,000 iterations, HMAC cookies), `src/journey.ts` (Flashtap's generated types, a journey split into rows, `judge` reusing `web/play/turns.ts`), `migrations/0001_learners_and_activity.sql`, `wrangler.toml` (no account, ids or hostname), `package.json` with pinned wrangler, miniflare, esbuild, vitest and TypeScript 7, `tests/` (rule, auth, journey, and the Worker in workerd through Miniflare with a local D1 and R2: 24 tests).
+- `web/player/` (**new**): the player's page, a second build of `web/` (`vite.player.config.ts`, `npm run build:player`, `npm run dev:player`) into `player/public/`: `PlayerScreen.tsx` (name, then a chosen or typed password, then the journey on the shared board), `source.ts` (the round source: answers in order, resent before the next round, a refused one let go), `api.ts`, `routes.tsx`, `main.tsx`, `index.html`, `app.css`, `mocks.ts` (MSW).
+- `src/flashtap/server/app.py`: `GET /api/v1/learners/{id}/journey` (the journey the player would be sent now) and `POST /api/v1/player/activity` (an import over HTTP), which put `Journey` and `Activity` in the schema the Worker's types come from. `web/openapi.json`, `web/src/api.generated.ts`.
+- `src/flashtap/player/journey.py`: the docstring says the page gets the answers.
+- `tests/fixtures/player-journey.json` (**new**): two journeys and Flashtap's verdicts on a right, a wrong and an impossible answer to a round of every mechanic, written by `tests/unit/test_journey.py` with `UPDATE_FIXTURES=1` and checked by it. `tests/unit/test_server.py`: the two routes.
+- `web/tests/integration/PlayerScreen.test.tsx` (**new**, 6 tests), `web/stories/player.stories.tsx` (**new**) and 8 new baselines (`screens-player--*`); `web/vitest.config.ts` (`player/` in the coverage gate, its mocks out), `web/tsconfig.json`, `web/package.json`.
+- `.github/workflows/unit.yml`: a `player` job (typecheck, tests) and the player's page built in the `web` job. `.github/dependabot.yml`: `player/`. `.gitignore`: `player/node_modules/`, `public/`, `.wrangler/`.
+- `pyproject.toml`: 0.41.0. `uv.lock`.
+- `docs/player.md` ("The Worker", milestone 4 done, the rounds' answers corrected), README (commands, routes, docs table), AGENTS.md, `docs/implementation-plan.md` item 24, `docs/progress.md`, `tests/unit/README.md`, `web/tests/README.md`.
+
 **The shared play UI in `web/play/` (0.40.0, branch `claude/project-thread-fwzct5`)**
 Asked for: carry on through the player plan (docs/player.md) after milestone 2 merged; this is milestone 3, the play UI both players draw rounds with. The plan said a top-level `play/`; it is `web/play/` instead, so the server's deploy, which rebuilds `web/`, needs no change (recommended on a decision card, plan updated).
 

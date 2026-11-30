@@ -71,6 +71,26 @@ jobs:
         run: npm run build
       - name: Build Storybook
         run: npm run build-storybook
+      - name: Build the Flashtap player's page (web/player/, into player/public/)
+        run: npm run build:player
+
+  player:
+    # The Flashtap player's Worker (player/, docs/player.md): its step rule against the Python twin's fixture, sign-in,
+    # and the Worker itself in workerd through Miniflare with a local D1 and R2.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: player
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+          cache: npm
+          cache-dependency-path: player/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
 
   visual:
     name: Visual regression (Storybook and the app's routes in Chromium, light and dark)

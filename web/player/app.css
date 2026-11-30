@@ -1,0 +1,5 @@
+/* The player's stylesheet: Flashtap's own (the same look), with Tailwind told to read the shared play UI and this
+   page, since the player's build is rooted here and would otherwise see only this folder. */
+@import "../src/styles/app.css";
+@source "../play";
+@source "./";

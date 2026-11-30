@@ -55,6 +55,7 @@ from flashtap.learners import db as learner_db
 from flashtap.learners import store
 from flashtap.learners.evidence import Told
 from flashtap.learners.report import EvidenceRow, SkillInfo, evidence_rows
+from flashtap.player import activity, journey
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -240,6 +241,27 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
             fit=learned.serving(Path(settings.SETTINGS.home())),
         )
         return sessions.start(s, body.learner_id, config)
+
+    @app.get("/api/v1/learners/{learner_id}/journey", response_model=journey.Journey)
+    def get_journey(learner_id: str, s: Db) -> journey.Journey:  # pyright: ignore[reportUnusedFunction]
+        # The journey the Flashtap player would be sent if it were planned now (docs/player.md "Journeys"): for a
+        # grown-up to see, and the shape the player's Worker reads its journeys in (player/src/journey.ts).
+        return journey.build(
+            s,
+            learner_id,
+            g,
+            journey.config(),
+            store.now(),
+            book=talk.Store(voice.home()).read(),
+            manifest=voice.Store(voice.home()).read(),
+            titles=titles,
+        )
+
+    @app.post("/api/v1/player/activity", response_model=activity.Imported)
+    def post_activity(body: activity.Activity, s: Db) -> activity.Imported:  # pyright: ignore[reportUnusedFunction]
+        # What the Flashtap player recorded, logged as `flashtap player import` logs a file; `taken` are the ids the
+        # player may drop. Its body is the shape the Worker writes its activity in (player/src/worker.ts).
+        return activity.import_activity(s, body)
 
     @app.post("/api/v1/sessions/{session_id}/next", response_model=sessions.Next)
     def post_next(session_id: str, body: sessions.NextIn, s: Db) -> sessions.Next:  # pyright: ignore[reportUnusedFunction]

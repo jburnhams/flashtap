@@ -1,0 +1,25 @@
+# The Flashtap player's Worker (docs/player.md). No account, database id, bucket id or hostname is written here: the
+# repository is public (AGENTS.md rule 4). `wrangler deploy` provisions the D1 database and R2 bucket named below on the
+# owner's account the first time, and the route or custom domain is set in the Cloudflare dashboard. The two secrets
+# are set with `wrangler secret put ADMIN_TOKEN` and `wrangler secret put COOKIE_SECRET`, and kept in the owner's
+# password manager; the admin token is also the sync's (FLASHTAP_PLAYER_TOKEN on the owner's server).
+name = "flashtap-player"
+main = "src/worker.ts"
+compatibility_date = "2026-07-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "flashtap-player"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "CLIPS"
+bucket_name = "flashtap-player-clips"
+
+# The player's page: a second build of web/ (`npm run build:player` there) over the play UI both apps share. The
+# Worker answers its own paths first; every other path is the page, so a reload on any of its routes works.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/admin/*", "/clips/*"]

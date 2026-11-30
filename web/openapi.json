@@ -34,6 +34,33 @@
     "title": "Action",
     "type": "string"
    },
+   "Activity": {
+    "description": "`flashtap player import`: what the player recorded since the last sync collected it.",
+    "properties": {
+     "attempts": {
+      "items": {
+       "$ref": "#/components/schemas/PlayerAttempt"
+      },
+      "title": "Attempts",
+      "type": "array"
+     },
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/PathEvent"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "format": {
+      "const": "flashtap-player-activity@1",
+      "default": "flashtap-player-activity@1",
+      "title": "Format",
+      "type": "string"
+     }
+    },
+    "title": "Activity",
+    "type": "object"
+   },
    "AttemptIn": {
     "description": "`POST /api/attempts`: one round answered, sent once the round is over (or left).",
     "properties": {
@@ -305,6 +332,35 @@
      "set_aside"
     ],
     "title": "Candidate",
+    "type": "object"
+   },
+   "Clips": {
+    "description": "Every line the journey may say: its generated clip's file name (`<hash>.wav`, as the voice store names it and\nR2 will), or the reason it has none.",
+    "properties": {
+     "files": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Files",
+      "type": "object"
+     },
+     "missing": {
+      "additionalProperties": {
+       "enum": [
+        "none",
+        "recorded only"
+       ],
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "object"
+     }
+    },
+    "required": [
+     "files",
+     "missing"
+    ],
+    "title": "Clips",
     "type": "object"
    },
    "Clock": {
@@ -1362,6 +1418,156 @@
      "try_"
     ],
     "title": "Hypothesis",
+    "type": "object"
+   },
+   "Imported": {
+    "description": "What an import did: the ids the player may now drop (`taken`), and what it should keep and show a person.",
+    "properties": {
+     "attempts": {
+      "title": "Attempts",
+      "type": "integer"
+     },
+     "disagreed": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Disagreed",
+      "type": "array"
+     },
+     "duplicates": {
+      "title": "Duplicates",
+      "type": "integer"
+     },
+     "events": {
+      "title": "Events",
+      "type": "integer"
+     },
+     "refused": {
+      "items": {
+       "$ref": "#/components/schemas/Refused"
+      },
+      "title": "Refused",
+      "type": "array"
+     },
+     "taken": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Taken",
+      "type": "array"
+     }
+    },
+    "required": [
+     "attempts",
+     "events",
+     "duplicates",
+     "taken",
+     "refused",
+     "disagreed"
+    ],
+    "title": "Imported",
+    "type": "object"
+   },
+   "Journey": {
+    "properties": {
+     "app_version": {
+      "title": "App Version",
+      "type": "string"
+     },
+     "choices": {
+      "title": "Choices",
+      "type": "integer"
+     },
+     "clips": {
+      "$ref": "#/components/schemas/Clips"
+     },
+     "evidence": {
+      "title": "Evidence",
+      "type": "integer"
+     },
+     "format": {
+      "const": "flashtap-journey@1",
+      "default": "flashtap-journey@1",
+      "title": "Format",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "learner_id": {
+      "title": "Learner Id",
+      "type": "string"
+     },
+     "made_at": {
+      "format": "date-time",
+      "title": "Made At",
+      "type": "string"
+     },
+     "nickname": {
+      "title": "Nickname",
+      "type": "string"
+     },
+     "policy": {
+      "title": "Policy",
+      "type": "string"
+     },
+     "reviews": {
+      "items": {
+       "$ref": "#/components/schemas/Topic"
+      },
+      "title": "Reviews",
+      "type": "array"
+     },
+     "rule": {
+      "$ref": "#/components/schemas/Rule"
+     },
+     "seed": {
+      "exclusiveMaximum": 4294967296.0,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "talk": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Talk",
+      "type": "object"
+     },
+     "topics": {
+      "items": {
+       "$ref": "#/components/schemas/Topic"
+      },
+      "title": "Topics",
+      "type": "array"
+     },
+     "tries": {
+      "title": "Tries",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "learner_id",
+     "nickname",
+     "made_at",
+     "app_version",
+     "policy",
+     "evidence",
+     "choices",
+     "tries",
+     "rule",
+     "seed",
+     "topics",
+     "reviews",
+     "talk",
+     "clips"
+    ],
+    "title": "Journey",
     "type": "object"
    },
    "KindRow": {
@@ -2496,6 +2702,105 @@
     "title": "Page[Task]",
     "type": "object"
    },
+   "PathEvent": {
+    "description": "One move the player made along a learner's journey.",
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "attempt_id": {
+      "anyOf": [
+       {
+        "pattern": "^[0-9a-fA-F-]{8,36}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Attempt Id"
+     },
+     "detail": {
+      "additionalProperties": true,
+      "title": "Detail",
+      "type": "object"
+     },
+     "event_id": {
+      "pattern": "^[0-9a-fA-F-]{8,36}$",
+      "title": "Event Id",
+      "type": "string"
+     },
+     "journey_id": {
+      "pattern": "^[0-9a-fA-F-]{8,36}$",
+      "title": "Journey Id",
+      "type": "string"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/Move"
+     },
+     "learner_id": {
+      "pattern": "^[0-9a-fA-F-]{8,36}$",
+      "title": "Learner Id",
+      "type": "string"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Mode"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rule": {
+      "additionalProperties": true,
+      "title": "Rule",
+      "type": "object"
+     },
+     "session_id": {
+      "pattern": "^[0-9a-fA-F-]{8,36}$",
+      "title": "Session Id",
+      "type": "string"
+     },
+     "step_from": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step From"
+     },
+     "step_to": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step To"
+     }
+    },
+    "required": [
+     "event_id",
+     "learner_id",
+     "session_id",
+     "journey_id",
+     "kind",
+     "at"
+    ],
+    "title": "PathEvent",
+    "type": "object"
+   },
    "PathRow": {
     "description": "A move as the export carries it.",
     "properties": {
@@ -2741,6 +3046,150 @@
     "title": "Place",
     "type": "object"
    },
+   "PlayerAttempt": {
+    "description": "One round answered on the player: the browser's attempt, with what the player judged it at the time.",
+    "properties": {
+     "answered_at": {
+      "format": "date-time",
+      "title": "Answered At",
+      "type": "string"
+     },
+     "asked": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Mode"
+       },
+       {
+        "enum": [
+         "next",
+         "offline",
+         "player"
+        ],
+        "type": "string"
+       }
+      ],
+      "title": "Asked"
+     },
+     "choices": {
+      "maximum": 8.0,
+      "minimum": 2.0,
+      "title": "Choices",
+      "type": "integer"
+     },
+     "content": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Content"
+     },
+     "decision_id": {
+      "anyOf": [
+       {
+        "pattern": "^[0-9a-fA-F-]{8,36}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Id"
+     },
+     "event_id": {
+      "pattern": "^[0-9a-fA-F-]{8,36}$",
+      "title": "Event Id",
+      "type": "string"
+     },
+     "first_answer": {
+      "$ref": "#/components/schemas/FirstAnswer"
+     },
+     "learner_id": {
+      "pattern": "^[0-9a-fA-F-]{8,36}$",
+      "title": "Learner Id",
+      "type": "string"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "outcome": {
+      "enum": [
+       "right",
+       "missed",
+       "left"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     },
+     "player_correct": {
+      "title": "Player Correct",
+      "type": "boolean"
+     },
+     "presented_at": {
+      "format": "date-time",
+      "title": "Presented At",
+      "type": "string"
+     },
+     "seed": {
+      "exclusiveMaximum": 2147483648.0,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "session_id": {
+      "pattern": "^[0-9a-fA-F-]{8,36}$",
+      "title": "Session Id",
+      "type": "string"
+     },
+     "tries": {
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Tries",
+      "type": "integer"
+     },
+     "version": {
+      "minimum": 1.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "event_id",
+     "learner_id",
+     "session_id",
+     "mode",
+     "version",
+     "choices",
+     "seed",
+     "asked",
+     "presented_at",
+     "answered_at",
+     "first_answer",
+     "tries",
+     "outcome",
+     "player_correct"
+    ],
+    "title": "PlayerAttempt",
+    "type": "object"
+   },
    "Profile": {
     "description": "`GET /api/learners/{id}/profile`: the learner, what was recorded and every skill's estimates and state.",
     "properties": {
@@ -2952,6 +3401,24 @@
      "value"
     ],
     "title": "RatingIn",
+    "type": "object"
+   },
+   "Refused": {
+    "properties": {
+     "event_id": {
+      "title": "Event Id",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "event_id",
+     "reason"
+    ],
+    "title": "Refused",
     "type": "object"
    },
    "ReplayIn": {
@@ -3244,6 +3711,71 @@
      "say_on_hover"
     ],
     "title": "Round",
+    "type": "object"
+   },
+   "Rule": {
+    "description": "The step rule's numbers, set per learner each night (`journey.rule_for`) and carried in the journey.",
+    "properties": {
+     "down_after": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Down After",
+      "type": "integer"
+     },
+     "order": {
+      "default": "in_order",
+      "enum": [
+       "in_order",
+       "shuffled"
+      ],
+      "title": "Order",
+      "type": "string"
+     },
+     "review_every": {
+      "default": 6,
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Review Every",
+      "type": "integer"
+     },
+     "skip_window": {
+      "default": 4,
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Skip Window",
+      "type": "integer"
+     },
+     "skip_wrong": {
+      "default": 3,
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Skip Wrong",
+      "type": "integer"
+     },
+     "top_right": {
+      "default": 3,
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Top Right",
+      "type": "integer"
+     },
+     "topic_rounds": {
+      "default": 10,
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Topic Rounds",
+      "type": "integer"
+     },
+     "up_after": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Up After",
+      "type": "integer"
+     }
+    },
+    "title": "Rule",
     "type": "object"
    },
    "RunningScore": {
@@ -3801,6 +4333,32 @@
     "title": "State",
     "type": "string"
    },
+   "Step": {
+    "properties": {
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "rounds": {
+      "items": {
+       "$ref": "#/components/schemas/Round"
+      },
+      "title": "Rounds",
+      "type": "array"
+     },
+     "says": {
+      "title": "Says",
+      "type": "string"
+     }
+    },
+    "required": [
+     "level",
+     "says",
+     "rounds"
+    ],
+    "title": "Step",
+    "type": "object"
+   },
    "StrikeIn": {
     "properties": {
      "reason": {
@@ -4004,6 +4562,55 @@
      "at"
     ],
     "title": "Told",
+    "type": "object"
+   },
+   "Topic": {
+    "properties": {
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "skill": {
+      "title": "Skill",
+      "type": "string"
+     },
+     "skill_title": {
+      "title": "Skill Title",
+      "type": "string"
+     },
+     "start": {
+      "title": "Start",
+      "type": "integer"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/Step"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "utility": {
+      "title": "Utility",
+      "type": "number"
+     },
+     "why": {
+      "$ref": "#/components/schemas/Why"
+     }
+    },
+    "required": [
+     "mode",
+     "title",
+     "skill",
+     "skill_title",
+     "why",
+     "utility",
+     "start",
+     "steps"
+    ],
+    "title": "Topic",
     "type": "object"
    },
    "Transfer": {
@@ -5216,6 +5823,45 @@
     "summary": "Post Replay"
    }
   },
+  "/api/v1/learners/{learner_id}/journey": {
+   "get": {
+    "operationId": "get_journey_api_v1_learners__learner_id__journey_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "learner_id",
+      "required": true,
+      "schema": {
+       "title": "Learner Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Journey"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Journey"
+   }
+  },
   "/api/v1/learners/{learner_id}/overrides": {
    "post": {
     "operationId": "post_override_api_v1_learners__learner_id__overrides_post",
@@ -5343,6 +5989,44 @@
      }
     },
     "summary": "Get Talk"
+   }
+  },
+  "/api/v1/player/activity": {
+   "post": {
+    "operationId": "post_activity_api_v1_player_activity_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Activity"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Imported"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Activity"
    }
   },
   "/api/v1/sessions": {

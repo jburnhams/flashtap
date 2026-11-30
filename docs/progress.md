@@ -1,5 +1,15 @@
 # Progress log
 
+## 2026-11-30: The Flashtap player's Worker and page (0.41.0)
+
+- A round's answers reach the page. The plan had kept them on the Worker, but the shared board says at once whether a tap was right and shows the answer after the last try, as on Flashtap, whose page has always had them; asking the Worker on every tap would put a round trip between a child's tap and its answer. The Worker judges each first answer again from its own copy, and Flashtap judges a third time on import, its verdict standing.
+- The Worker keeps a journey's rounds one to a row and the rest as one row: a journey with a few hundred rounds is a few hundred kilobytes of JSON, and parsing it on every request would spend much of the free plan's 10 ms of CPU.
+- The rule's state is plain JSON in the learner's row with the round on screen, keyed by the visit and the round's number, so a reload or a lost reply gets the same round back, not a new one the rule counted.
+- The page waits for every answer before asking for the next round, since the rule moves on the answers; the first version of its queue never sent anything after its first empty drain (a `??=` whose promise finished before it was assigned), which playing it in a browser against `wrangler dev` found and a test now covers.
+- The Worker's types are Flashtap's: two routes (a learner's journey now, and an activity import over HTTP) put `Journey` and `Activity` in the OpenAPI schema, and both apps' TypeScript comes from the one generated file.
+- Played end to end in Chromium against `wrangler dev` with a local D1: a name claimed, three rounds of Same number (right, right, wrong), the rule stepping up twice and down once, and the Worker's activity read by Flashtap's `Activity` model.
+- Miniflare 5 (the beta wrangler 4.169 runs) takes a new configuration shape; the tests use Miniflare 4, whose workerd supports compatibility dates to 2026-07-30, so `wrangler.toml` says 2026-07-01.
+
 ## 2026-11-30: The shared play UI (0.40.0)
 
 - The play UI is `web/play/`, inside `web/`, not a root npm workspace beside it: the server's deploy rebuilds `web/` only when it changes, with `npm ci` there, and a workspace would have needed that changed on the server for no gain. The player's page will be a second Vite build in `web/` over the same folder.
