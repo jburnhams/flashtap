@@ -1,5 +1,16 @@
 # Progress log
 
+## 2026-11-30: Hearing and reading words (0.42.0)
+
+- The words pack already had about forty decodable pictures split into their sounds, enough for every kind here; adding words would have changed the draws of every kind that picks from the same categories, and bumping the words pack moves every kind's content versions, so none were added. The lexicon now carries each word's sounds (`Thing.sounds`).
+- Sound talk's first step lays out pictures whose first sounds all differ, so the first sound alone is enough: the easy lead-in. From the next step a picture starting the same is always there, so the rest of the word has to be heard; Read the word does the same with the first letter, and that one is the trap for `first_letter_guess` (a picture starting with the same letter, cap or chips for cat).
+- Nothing yet plays saying a letter's sound (`literacy.gpc.sound_from_grapheme` needs speech input), so a kind that waited on it would wait on its prerequisites only; Read the word and Tricky words wait on Sounds instead (`grapheme_from_sound`), with the reason in the edge.
+- Rhyme opens on the first words alone, as Letters and Sounds Phase 1 does rhyme before any letter. It is the one new kind a learner meets before the letters.
+- Robot talk is the one kind with two tiles at every step (yes or no). It was chosen as Sound talk's transfer because it turns the task round (the word is known from its picture; the sounds are to be judged), which a third picture-finding round would not.
+- A sentence at a picture's size filled a phone in three lines; Missing word shows it at title size.
+- The voice sweep builds about 32,000 rounds a kind; Rhyme first took 3 ms a round (its word lists rebuilt each time), which pushed the sweep tests past their 300 s limit when four ran at once. The lists are cached per word now (0.4 ms), and the ten kinds add about 32 s of one core to the sweep.
+- Numbered 0.42.0: the player's PRs took 0.38.0, 0.39.0 and 0.40.0, and #87 0.41.0. The policy stays `utility@21`, as neither of those changes the engine.
+
 ## 2026-11-30: The Flashtap player's Worker and page (0.41.0)
 
 - A round's answers reach the page. The plan had kept them on the Worker, but the shared board says at once whether a tap was right and shows the answer after the last try, as on Flashtap, whose page has always had them; asking the Worker on every tap would put a round trip between a child's tap and its answer. The Worker judges each first answer again from its own copy, and Flashtap judges a third time on import, its verdict standing.
