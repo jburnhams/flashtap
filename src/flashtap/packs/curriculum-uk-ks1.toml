@@ -1,4 +1,4 @@
-# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0, comparing, bonds, adding and taking away and doubling in 0.36.0, counting to 100, in steps and number words in 0.37.0, and Year 1 English word reading in 0.38.0): the statements on time so far, each mapped to
+# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0, comparing, bonds, adding and taking away and doubling in 0.36.0, counting to 100, in steps and number words in 0.37.0, and Year 1 English word reading in 0.40.0): the statements on time so far, each mapped to
 # skills or set aside with the reason. More key stage 1 statements join as their skills do.
 #
 # Stages are labels, as for the EYFS goals (curriculum-uk-eyfs.toml): which programme names a skill, never what a
@@ -176,7 +176,7 @@ goal = "Number and place value"
 text = "Read and write numbers from 1 to 20 in numerals and words."
 skills = ["maths.numerals.words", "maths.numerals.recognise"]
 
-# Year 1 English, word reading (0.38.0). The statements on endings, contractions and reading aloud join with their
+# Year 1 English, word reading (0.40.0). The statements on endings, contractions and reading aloud join with their
 # skills (docs/curriculum-year1.md, strand 6).
 
 [[objectives]]

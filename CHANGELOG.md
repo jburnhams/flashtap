@@ -4,7 +4,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
-**Hearing and reading words (0.38.0, policy `utility@21`, branch `claude/project-thread-buqv4i`)**
+**Hearing and reading words (0.40.0, policy `utility@21`, branch `claude/project-thread-buqv4i`)**
 Asked for: "check the curriculum generally to ensure we have everything up to and including year 1 - for the later stuff then ensure we have enough easy lead ins but need to let learners go at own pace on full expanse of material", one PR per strand of the audit (`docs/curriculum-year1.md`); this is the fourth strand: oral blending, rhyme and segmenting, reading words and exception words.
 
 - `src/flashtap/kinds/phonics.py` (**new**): Sound talk (sounds heard, picture found), Rhyme, Count the sounds, Read the word (written, never said) and Tricky words, and their transfer kinds Robot talk, Odd one out, Sounds to picture, Word for the picture and Missing word. The tricky words and Missing word's sentences are here, drafts until checked. Rhyme, Odd one out and Sounds to picture read their tiles aloud; each word's rhymes and mates are cached, as the voice sweep builds tens of thousands of rounds a kind.
@@ -16,7 +16,21 @@ Asked for: "check the curriculum generally to ensure we have everything up to an
 - `web/src/screens/PlayScreen.tsx`: Missing word shows its sentence at title size. `web/src/api.ts`: the five practice kinds in `MODES`. `web/src/mocks/fixtures.ts`, `handlers.ts` (`robotTalk`, `oddRhyme`, `soundsPicture`, `wordForPicture`, `missingWord`): the ten rounds, pack versions. `web/stories/play.stories.tsx`: twelve stories; their baselines are new, no other baseline moved. `web/openapi.json`, `web/src/api.generated.ts` regenerated.
 - Tests: `tests/unit/test_phonics.py` (**new**); `test_engine.py` (versions; Rhyme opens with the first words), `test_rounds.py` (the kinds that read their tiles), `test_cli.py` (44 objectives), `test_server.py` (modes, `utility@21`); `web/tests/integration/phonics.test.tsx` (**new**), `PlayScreen.test.tsx` (the kinds list).
 - Docs: `docs/content.md` (the strand's table and edges), `docs/curriculum-year1.md` (rows now played), `docs/implementation-plan.md` item 23 (and 0.37.0 no longer in review), `docs/progress.md`; README and AGENTS: fifty-eight practice kinds, fifty-seven transfer kinds.
-- `pyproject.toml`, `uv.lock`: 0.38.0.
+- `pyproject.toml`, `uv.lock`: 0.40.0 (the player's #82 took 0.38.0 and its open #84 claims 0.39.0; main merged in).
+
+**One log for two players: the Flashtap player's answers and moves (0.38.0, branch `claude/project-thread-fwzct5`)**
+Asked for: split Flashtap into a light "Flashtap player" on Cloudflare "with own storage and db - it has learning journeys by user, enough content for them to use and records all activity", with "a nightly sync process from existing flashtap which reads activity and updates learning journey and generates more content", so people outside the owner's network can use it; and "keep flashtap working alongside it as a player - ie both players should feed into same log so a learner on both still works", with "little duplicated code". The owner chose one repo in three parts (server, shared play UI, player) and answered the plan's questions (first-claim sign-in, generated clips only, nightly sync plus an hourly pull, step rule numbers set per learner from the engine's confidence with new learners ramping fast). This is the plan's milestones 0 (a timing spike) and 1 (one log).
+
+- `docs/player.md` (**new**): the design, the owner's decisions, the spike's result (PBKDF2-SHA-256 about 8 ms at 50,000 iterations, 15 to 18 ms at 100,000, against about 10 ms of CPU a request on the free plan) and the milestones.
+- `src/flashtap/player/__init__.py`, `src/flashtap/player/activity.py` (**new**): `Activity` (`flashtap-player-activity@1`: the player's answers, each with its own judgement, and its moves), `import_activity` (answers through `store.record` as `asked = "player"` and judged again; moves into `player_events`; idempotent by the player's ids; a bad record refused alone and named; answers the player judged otherwise named, Flashtap's judgement standing).
+- Review on #82 (Codex): an answer the player judged otherwise is logged as the round would have gone under Flashtap's verdict (one try, "right" or "missed"), not refused for tries and an outcome that followed the player's wrong key (`activity._as_flashtap_saw_it`, `store.first_right` split out of `_judge`); and `flashtap player import` reads a file loosely (`activity.Records`), so one malformed record is refused alone and named instead of stopping the whole file.
+- `src/flashtap/learners/models.py`: `PlayerEvent`, the `player_events` table (eight tables now). `src/flashtap/migrations/20261130_4a40d51c67b7_player_events_from_the_flashtap_player.py` (**new**): makes it.
+- `src/flashtap/learners/store.py`: `AttemptIn.asked` takes `"player"`, which answers no engine decision, like `"offline"`; `Move`, `PathRow` and `path_of`; the export is `flashtap-learner@8` with the learner's `path` (older files read with none).
+- `src/flashtap/cli.py`: `flashtap player import <activity.json> [--json]`, exit 1 when anything was refused or judged otherwise.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated (`asked` gains `"player"`; the export's `path`).
+- `pyproject.toml`, `uv.lock`: 0.38.0 (#81 took 0.36.0, #83 0.37.0).
+- `tests/unit/test_player.py` (**new**, 8 tests): answers and moves land, a file twice lands once, the player's disagreements both ways, a malformed record, refusals one by one, delete, an older export, the command. `tests/integration/test_cli_end_to_end.py`: the command as a process. `test_server.py`, `test_engine.py`, `test_learners.py`: the export is `@8`.
+- `docs/implementation-plan.md` item 24, `docs/progress.md`, README and AGENTS: the player.
 
 **Counting on to 100, in 2s, 5s and 10s, and number words (0.37.0, policy `utility@20`, branch `claude/project-thread-buqv4i`)**
 Asked for: "check the curriculum generally to ensure we have everything up to and including year 1 - for the later stuff then ensure we have enough easy lead ins but need to let learners go at own pace on full expanse of material", one PR per strand of the audit (`docs/curriculum-year1.md`); this is the third strand.

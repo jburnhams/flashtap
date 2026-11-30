@@ -63,7 +63,7 @@ IN_ONES = "in_ones"  # one on from the last number in a run of 2s, 5s or 10s
 GROUPS_COUNTED = "groups_counted"  # the number of groups, not of things (3 for three pairs)
 TEEN_TY = "teen_ty"  # a -teen's -ty twin, or back (sixty for sixteen)
 LOOK_ALIKE = "look_alike"  # a number word that starts the same ("seven" for "six")
-# Hearing and reading words (0.38.0, kinds/phonics.py)
+# Hearing and reading words (0.40.0, kinds/phonics.py)
 SAME_START = "same_start"  # a word with the same first sound, different after it (cap for cat)
 SAME_RIME = "same_rime"  # a word that rhymes with the right one, so only its first sound differs (hat for cat)
 SAME_VOWEL = "same_vowel"  # a word with the same vowel sound that does not rhyme (map for cat)

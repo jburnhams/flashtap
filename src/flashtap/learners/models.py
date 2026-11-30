@@ -1,6 +1,6 @@
 """The learner records (plan PR 4; the spec's §14 event store): who plays, when, and every round they answered.
 
-Seven tables in the app's schema (strata_python.db; migrations in `src/flashtap/migrations/`):
+Eight tables in the app's schema (strata_python.db; migrations in `src/flashtap/migrations/`):
 
 - `learners`: a pseudonymous id (random, means nothing outside this database) and a nickname chosen by the grown-up.
   Nothing else: no age, birth date, year group, school or photo (AGENTS.md rule 8, spec §17). What comes next is
@@ -20,6 +20,7 @@ Seven tables in the app's schema (strata_python.db; migrations in `src/flashtap/
 - `overrides`: a grown-up's observation of one skill ("can do it", "not yet"; §13 "manual teacher/parent overrides
   with source-labelled evidence", §15 `POST /v1/learners/{id}/overrides`), labelled with who said it. Append-only but
   for `withdrawn_at`, set once: a withdrawn override counts for nothing from then on, as a struck attempt does.
+- `player_events`: the Flashtap player's moves along a learner's journey (step up, skip, restart ...; 0.38.0).
 - `tombstones`: an attempt struck out by a grown-up ("someone else was playing") and why. The attempt stays, so the
   log is still append-only; every estimate skips struck attempts.
 
@@ -190,6 +191,30 @@ class Tombstone(Base):
     event_id: Mapped[str] = mapped_column(ForeignKey("attempts.event_id", ondelete="CASCADE"), primary_key=True)
     reason: Mapped[str] = mapped_column(String(200))
     at: Mapped[datetime]
+
+
+class PlayerEvent(Base):
+    """One move the Flashtap player made along a learner's journey (0.38.0, docs/player.md): a step up or down, a topic
+    skipped or done, a journey restarted, a round shown again, a clip that failed to play. Append-only and keyed by the
+    player's own `event_id`, so an activity file imported twice lands once. Evidence about the path, never about a
+    skill: estimates read only the attempts, which the player's rounds land in like any other (asked "player")."""
+
+    __tablename__ = "player_events"
+    event_id: Mapped[str] = mapped_column(String(ID_LENGTH), primary_key=True)
+    learner_id: Mapped[str] = mapped_column(ForeignKey("learners.id", ondelete="CASCADE"), index=True)
+    # The player's session and journey: not foreign keys, as a session with no answered round has no `sessions` row
+    # and journeys live in the player.
+    session_id: Mapped[str] = mapped_column(String(ID_LENGTH))
+    journey_id: Mapped[str] = mapped_column(String(ID_LENGTH))
+    kind: Mapped[str] = mapped_column(String(16))  # player.activity.Move
+    mode: Mapped[str | None] = mapped_column(String(32))  # the topic's kind of round, where there is one
+    step_from: Mapped[int | None]
+    step_to: Mapped[int | None]
+    attempt_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))  # the answer that led to it, where one did
+    rule: Mapped[dict[str, Any]]  # the step rule's settings it ran under, as the journey gave them
+    detail: Mapped[dict[str, Any]]  # what else the move needs said (a clip's line), {} when nothing
+    at: Mapped[datetime]  # when the player made it (its clock)
+    received_at: Mapped[datetime]  # when Flashtap imported it
 
 
 # Background work (0.14.0, `flashtap.jobs`): strata-python's job queue, a table in this schema so its migrations make

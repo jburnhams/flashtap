@@ -1,4 +1,4 @@
-"""Hearing and reading words (kinds/phonics.py, 0.38.0): what each kind asks, what its steps change, and the wrong
+"""Hearing and reading words (kinds/phonics.py, 0.40.0): what each kind asks, what its steps change, and the wrong
 answers each slip would give."""
 
 import pytest

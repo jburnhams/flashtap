@@ -119,7 +119,7 @@ def test_an_attempt_at_a_step_is_judged_on_the_round_at_that_step(client):
     assert client.post("/api/attempts", json=attempt).json()["first_correct"] is True
     assert client.post("/api/attempts", json={**attempt, "level": 1}).status_code == 409  # the same event, changed
     log = client.get(f"/api/learners/{fox}/export").json()
-    assert log["format"] == "flashtap-learner@7"
+    assert log["format"] == "flashtap-learner@8"
     assert [e["level"] for e in log["events"]] == [2]
 
 
@@ -388,7 +388,7 @@ def test_choices_picks_ratings_and_overrides_over_http(client):
     out = client.post("/api/v1/evaluations/replay", json={"learner_id": fox}).json()
     assert (out["reproduced"], out["differences"]) == (out["decisions"], [])
     export = client.get(f"/api/learners/{fox}/export").json()
-    assert export["format"] == "flashtap-learner@7"
+    assert export["format"] == "flashtap-learner@8"
     assert len(export["ratings"]) == 1
     assert len(export["overrides"]) == 1
 

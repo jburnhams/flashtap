@@ -357,7 +357,7 @@ def test_letters_wait_on_the_first_words_and_sounds_on_the_letters() -> None:
     # the first words but one: still none
     words = sorted(policy.FIRST_WORDS)
     assert not open_(fold([], G, told=started(*words[:-1]))) & literacy
-    # all of them: Same letter, and with it shown Capitals, and Rhyme, which is heard in the pictures' words (0.38.0),
+    # all of them: Same letter, and with it shown Capitals, and Rhyme, which is heard in the pictures' words (0.40.0),
     # but no sound kind
     assert open_(fold([], G, told=started(*words))) & literacy == {Mode.SAME_LETTER, Mode.CAPITALS, Mode.RHYME}
     # Capitals shown too: the sound kinds that wait on nothing else open
@@ -719,7 +719,7 @@ def test_replay_remakes_every_logged_decision_even_after_a_strike(db_session: Se
     assert out.scores[0].attempts == len(store.events(db_session, fox)) - 1
 
     saved = store.export(db_session, fox, [])
-    assert saved.format == "flashtap-learner@7"
+    assert saved.format == "flashtap-learner@8"
     assert saved.sessions[0].config is not None
     starts = {x.id: (x.started_at, x.config) for x in saved.sessions}
     assert replay.replay(saved.events, saved.decisions, starts, G) == (out.decisions, [])

@@ -3,7 +3,7 @@ import { missingWord, robotTalk, wordForPicture } from '../../src/mocks/handlers
 import { server } from '../utils/server'
 import { openApp, screen, within } from '../utils/render'
 
-// Hearing and reading words (0.38.0): a word's sounds heard and its picture found, a written word read for its
+// Hearing and reading words (0.40.0): a word's sounds heard and its picture found, a written word read for its
 // picture, tricky words on the tiles, a robot's sounds checked and a sentence with a word missing.
 
 const tiles = () => within(screen.getByRole('grid', { name: 'Choices' })).getAllByRole('row')

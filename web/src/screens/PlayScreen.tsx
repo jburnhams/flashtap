@@ -1026,7 +1026,7 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   if (round.mode === 'take_away' && round.show) return <TakeAwayView show={round.show} />
   if (round.mode === 'more_or_same') return <RowsView show={round.show} />
   if (round.mode === 'count_groups') return <GroupsView show={round.show} />
-  // A sentence to read (Missing word, 0.38.0) at the size of a title: at a picture's size six words fill a phone
+  // A sentence to read (Missing word, 0.40.0) at the size of a title: at a picture's size six words fill a phone
   if (round.mode === 'missing_word') return <div className="type-title justify-self-center text-center py-6" aria-hidden>{round.show}</div>
   const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{round.show}</div>
   if (round.exposure_ms === null) return picture

@@ -546,7 +546,7 @@ export interface components {
              */
             answered_at: string;
             /** Asked */
-            asked: components["schemas"]["Mode"] | ("next" | "offline");
+            asked: components["schemas"]["Mode"] | ("next" | "offline" | "player");
             /** Choices */
             choices: number;
             /** Content */
@@ -897,15 +897,17 @@ export interface components {
             exported_at: string;
             /**
              * Format
-             * @default flashtap-learner@7
+             * @default flashtap-learner@8
              * @enum {string}
              */
-            format: "flashtap-learner@1" | "flashtap-learner@2" | "flashtap-learner@3" | "flashtap-learner@4" | "flashtap-learner@5" | "flashtap-learner@6" | "flashtap-learner@7";
+            format: "flashtap-learner@1" | "flashtap-learner@2" | "flashtap-learner@3" | "flashtap-learner@4" | "flashtap-learner@5" | "flashtap-learner@6" | "flashtap-learner@7" | "flashtap-learner@8";
             learner: components["schemas"]["LearnerRow"];
             /** Models */
             models: components["schemas"]["ModelInfo"][];
             /** Overrides */
             overrides?: components["schemas"]["Told"][];
+            /** Path */
+            path?: components["schemas"]["PathRow"][];
             /** Ratings */
             ratings?: components["schemas"]["Rated"][];
             /** Sessions */
@@ -1205,6 +1207,12 @@ export interface components {
             model: string;
         };
         /**
+         * Move
+         * @description What the player's step rule did (docs/player.md, "The step rule"; logged by `flashtap.player.activity`).
+         * @enum {string}
+         */
+        Move: "step_up" | "step_down" | "skip" | "topic_done" | "restart" | "repeat" | "clip_missing";
+        /**
          * Next
          * @description `POST /api/v1/sessions/{id}/next`: a round to play (`round`, checked, with its tries), an offered break, or the
          *     end of the session, with the rationale codes, the same in words for a grown-up, and what else was weighed.
@@ -1396,6 +1404,45 @@ export interface components {
             next: string | null;
             /** Total */
             total: number | null;
+        };
+        /**
+         * PathRow
+         * @description A move as the export carries it.
+         */
+        PathRow: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Attempt Id */
+            attempt_id: string | null;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Event Id */
+            event_id: string;
+            /** Journey Id */
+            journey_id: string;
+            kind: components["schemas"]["Move"];
+            /** Mode */
+            mode: string | null;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Rule */
+            rule: {
+                [key: string]: unknown;
+            };
+            /** Session Id */
+            session_id: string;
+            /** Step From */
+            step_from: number | null;
+            /** Step To */
+            step_to: number | null;
         };
         /** PhonicsRow */
         PhonicsRow: {

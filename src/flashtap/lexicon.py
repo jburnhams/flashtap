@@ -26,7 +26,7 @@ class Thing:
     onset: GPC | None = None  # the first sound, when the phonics inventory has it
     colour: str | None = None  # shapes only
     shape: str | None = None  # shapes only
-    # Every sound in order, when the pack segments the word (0.38.0): the decodable words, for the kinds that hear,
+    # Every sound in order, when the pack segments the word (0.40.0): the decodable words, for the kinds that hear,
     # count and read a whole word's sounds (kinds/phonics.py). Empty for a word given only its onset.
     sounds: tuple[GPC, ...] = ()
 

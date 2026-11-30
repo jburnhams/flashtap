@@ -92,7 +92,7 @@ export const NumberWordsPhone: Story = { render: () => <AppAt route="/?mode=numb
 export const CountTheGroups: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(countGroups) }
 export const CountTheGroupsPhone: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(countGroups), tags: ['visual-phone'] }
 export const WordToNumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(wordToNumber) }
-/** Hearing and reading words (0.38.0): sounds to blend, a rhyme, sounds to count, a word to read, a tricky word heard;
+/** Hearing and reading words (0.40.0): sounds to blend, a rhyme, sounds to count, a word to read, a tricky word heard;
  * and the other way, a robot's sounds checked, the odd one out, the picture with so many sounds, a picture's word and
  * a tricky word missing from a sentence. */
 export const SoundTalk: Story = { render: () => <AppAt route="/?mode=sound_talk" /> }
