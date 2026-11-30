@@ -120,15 +120,24 @@ describe('the Flashtap player', () => {
     expect((await call('/api/answer', { cookie, body: { play: 'f'.repeat(32), ...answerTo(first.body.round, true) } })).status).toBe(409)
     expect((await call('/api/answer', { cookie, body: { play: first.body.play, ...answerTo(first.body.round, true), tries: 2 } })).status).toBe(400)
     expect((await call('/api/answer', { cookie, body: { play: first.body.play, first_answer: { option: 'nope' }, tries: 1, outcome: 'right', presented_at: '2026-11-30T10:00:00Z', answered_at: '2026-11-30T10:00:01Z' } })).status).toBe(400)
+    // a time without its offset would refuse the whole import on Flashtap, so the Worker refuses it here
+    for (const answered_at of ['2026-11-30T10:00:04', 'yesterday', '2026-11-30T09:00:00Z']) {
+      expect((await call('/api/answer', { cookie, body: { play: first.body.play, ...answerTo(first.body.round, true), answered_at } })).status).toBe(400)
+    }
     const right = await call('/api/answer', { cookie, body: { play: first.body.play, ...answerTo(first.body.round, true) } })
     expect(right.body).toEqual({ right: true })
     // sent again (its reply was lost), it is answered as before and logged once
     expect((await call('/api/answer', { cookie, body: { play: first.body.play, ...answerTo(first.body.round, true) } })).body).toEqual({ right: true })
     // a new learner steps up after one right answer (the journey's rule), so the next round is a step harder
     expect(fresh.rule.up_after).toBe(1)
-    const second = await call('/api/next', { cookie, body: { visit: VISIT, n: 1 } })
+    // asked for twice at once (a retry while the first is slow, two tabs), both get the one round, logged once
+    const [second, again] = await Promise.all([0, 1].map(() => call('/api/next', { cookie, body: { visit: VISIT, n: 1 } })))
     expect(second.body.round).toEqual(t0.steps.find(s => s.level === t0.start + 1)!.rounds[0])
-    expect((await call('/api/answer', { cookie, body: { play: second.body.play, ...answerTo(second.body.round, false) } })).body).toEqual({ right: false })
+    expect(again.body).toEqual(second.body)
+    // and an answer sent twice at once is judged once, the same way for both
+    const sent = { play: second.body.play, ...answerTo(second.body.round, false) }
+    const verdicts = await Promise.all([0, 1].map(() => call('/api/answer', { cookie, body: sent })))
+    expect(verdicts.map(v => v.body)).toEqual([{ right: false }, { right: false }])
   })
 
   it('keeps the activity for the sync in the shape Flashtap imports, until it is taken', async () => {
@@ -158,6 +167,19 @@ describe('the Flashtap player', () => {
     // the visit under way carries on with the journey it started
     const same = await call('/api/next', { cookie, body: { visit: VISIT, n: 2 } })
     expect(fresh.topics.flatMap(t => t.steps.flatMap(s => s.rounds))).toContainEqual(same.body.round)
+    // a request that loses the race for the walk (another moved it on between its read and its write; Miniflare serves
+    // requests one at a time, so a trigger stands in for the other request) writes nothing and says so
+    const db = await mf.getD1Database('DB')
+    await db.prepare('CREATE TRIGGER lose BEFORE UPDATE OF walk ON learners BEGIN SELECT RAISE(IGNORE); END').run()
+    const before = (await call('/admin/activity')).body as Activity
+    const lost = await call('/api/answer', { cookie, body: { play: same.body.play, ...answerTo(same.body.round, true) } })
+    expect(lost.status).toBe(409)
+    await db.prepare('DROP TRIGGER lose').run()
+    expect((await call('/admin/activity')).body).toEqual(before)
+    expect((await call('/api/answer', { cookie, body: { play: same.body.play, ...answerTo(same.body.round, true) } })).body).toEqual({ right: true })
+    await db.prepare('CREATE TRIGGER lose BEFORE UPDATE OF walk ON learners BEGIN SELECT RAISE(IGNORE); END').run()
+    expect((await call('/api/next', { cookie, body: { visit: VISIT, n: 3 } })).status).toBe(409)
+    await db.prepare('DROP TRIGGER lose').run()
     const visit = '0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b'
     const fromNew = await call('/api/next', { cookie, body: { visit, n: 0 } })
     const k0 = known.topics[0]

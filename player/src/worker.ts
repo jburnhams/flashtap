@@ -22,9 +22,17 @@ export type Env = {
 type LearnerRow = { id: string; nickname: string; password: string | null; journey_id: string | null; next_journey_id: string | null; walk: string | null }
 
 /** The step rule's state on a journey, and the round on screen: which visit and which of its rounds asked for it. */
-type Kept = { journey_id: string; visit: string; n: number; play_id: string | null; state: WalkState }
+type Kept = { journey_id: string; visit: string; n: number; play_id: string | null; state: WalkState; rev?: string }
+
+// Two requests for one learner can overlap (a slow one and its retry, two tabs). Each writes the learner's walk only if
+// it is still the one it read (`walk IS ?`), with a fresh `rev`, so the walk it wrote is its own; the rows that go with
+// it (an attempt, the moves) are inserted only if the walk is the one it wrote, in the same batch, which D1 runs as one
+// transaction. The request that lost reads again and answers with what the winner kept (Codex on #87).
+const IF_OURS = 'WHERE (SELECT walk FROM learners WHERE id = ?) = ?'
 
 const ID = /^[0-9a-fA-F-]{8,36}$/ // an id as Flashtap takes one (store.IdText)
+// A time with its offset, as Flashtap's AwareDatetime takes it: a time without one would refuse the whole import
+const AWARE = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/i
 const CLIP = /^[0-9a-f]{8,64}\.wav$/ // a clip as the voice store names it: the hash of its sound
 
 class Refused extends Error {
@@ -167,7 +175,8 @@ function moveRecords(meta: Meta, learner: string, visit: string, moves: Moved[],
   }))
 }
 
-const insertEvent = (env: Env, e: PathEvent) => env.DB.prepare('INSERT INTO events (event_id, learner_id, record) VALUES (?, ?, ?)').bind(e.event_id, e.learner_id, JSON.stringify(e))
+const insertEvent = (env: Env, e: PathEvent, walk: string) =>
+  env.DB.prepare(`INSERT INTO events (event_id, learner_id, record) SELECT ?, ?, ? ${IF_OURS}`).bind(e.event_id, e.learner_id, JSON.stringify(e), e.learner_id, walk)
 
 /** Round `n` of visit `visit`: the one the rule picks, or the same one again when the page asks twice. A new visit
  * starts the journey pushed since the last, from its beginning. */
@@ -192,12 +201,21 @@ async function next(env: Env, row: LearnerRow, b: { visit?: string; n?: number }
   const [play, moves] = nextRule(walk)
   const id = hex()
   const at = now()
-  const stored: Kept = { journey_id: meta.id, visit, n: n!, play_id: id, state: walk.state }
+  const stored = JSON.stringify({ journey_id: meta.id, visit, n: n!, play_id: id, state: walk.state, rev: id } satisfies Kept)
   const events = moveRecords(meta, row.id, visit, moves, null, at).map(e => (play.review ? { ...e, mode: meta.reviews[play.topic].mode } : e))
-  await env.DB.batch([
-    env.DB.prepare('UPDATE learners SET journey_id = ?, next_journey_id = ?, walk = ? WHERE id = ?').bind(meta.id, nextJourney, JSON.stringify(stored), row.id),
-    ...events.map(e => insertEvent(env, e)),
+  const [saved] = await env.DB.batch([
+    env.DB.prepare('UPDATE learners SET journey_id = ?, next_journey_id = ?, walk = ? WHERE id = ? AND walk IS ?').bind(meta.id, nextJourney, stored, row.id, row.walk),
+    ...events.map(e => insertEvent(env, e, stored)),
   ])
+  if (!saved.meta.changes) {
+    // another request moved the walk on first: if it served this same round, this one gets it too
+    const now = await env.DB.prepare('SELECT * FROM learners WHERE id = ?').bind(row.id).first<LearnerRow>()
+    const theirs = now?.walk ? (JSON.parse(now.walk) as Kept) : null
+    if (theirs?.visit === visit && theirs.n === n && theirs.play_id && theirs.state.pending) {
+      return json({ play: theirs.play_id, round: await roundAt(env, theirs.journey_id, theirs.state.pending) })
+    }
+    throw new Refused(409, 'This round was asked for twice at once. Ask again.')
+  }
   return json({ play: id, round: await roundAt(env, meta.id, play) })
 }
 
@@ -217,7 +235,8 @@ async function answer(env: Env, row: LearnerRow, b: AnswerIn): Promise<Response>
   if (!first_answer || !Number.isInteger(tries) || tries! < 1 || tries! > 100 || !['right', 'missed', 'left'].includes(outcome ?? '')) {
     throw new Refused(400, 'An answer needs its first answer, tries and outcome.')
   }
-  if (!presented_at || !answered_at || Number.isNaN(Date.parse(presented_at)) || Date.parse(answered_at) < Date.parse(presented_at)) {
+  const times = [presented_at, answered_at]
+  if (!times.every(t => typeof t === 'string' && AWARE.test(t) && !Number.isNaN(Date.parse(t))) || Date.parse(answered_at!) < Date.parse(presented_at!)) {
     throw new Refused(400, 'An answer needs when its round was shown and answered, in that order.')
   }
   let right: boolean
@@ -238,8 +257,8 @@ async function answer(env: Env, row: LearnerRow, b: AnswerIn): Promise<Response>
     level: round.level,
     content: round.content,
     asked: 'player',
-    presented_at,
-    answered_at,
+    presented_at: presented_at!,
+    answered_at: answered_at!,
     first_answer,
     tries: tries!,
     outcome: outcome as PlayerAttempt['outcome'],
@@ -247,12 +266,19 @@ async function answer(env: Env, row: LearnerRow, b: AnswerIn): Promise<Response>
   }
   const walk = walkOf(meta, kept.state)
   const moves = answerRule(walk, right)
-  const events = moveRecords(meta, row.id, kept.visit, moves, attempt.event_id, answered_at)
-  await env.DB.batch([
-    env.DB.prepare('INSERT INTO attempts (event_id, learner_id, record) VALUES (?, ?, ?)').bind(attempt.event_id, row.id, JSON.stringify(attempt)),
-    env.DB.prepare('UPDATE learners SET walk = ? WHERE id = ?').bind(JSON.stringify({ ...kept, state: walk.state }), row.id),
-    ...events.map(e => insertEvent(env, e)),
+  const events = moveRecords(meta, row.id, kept.visit, moves, attempt.event_id, attempt.answered_at)
+  const after = JSON.stringify({ ...kept, state: walk.state, rev: hex() } satisfies Kept)
+  const [saved] = await env.DB.batch([
+    env.DB.prepare('UPDATE learners SET walk = ? WHERE id = ? AND walk IS ?').bind(after, row.id, row.walk),
+    env.DB.prepare(`INSERT INTO attempts (event_id, learner_id, record) SELECT ?, ?, ? ${IF_OURS}`).bind(attempt.event_id, row.id, JSON.stringify(attempt), row.id, after),
+    ...events.map(e => insertEvent(env, e, after)),
   ])
+  if (!saved.meta.changes) {
+    // the same answer sent twice at once: the one that landed says how it went
+    const theirs = await env.DB.prepare('SELECT record FROM attempts WHERE event_id = ?').bind(attempt.event_id).first<string>('record')
+    if (theirs) return json({ right: (JSON.parse(theirs) as PlayerAttempt).player_correct })
+    throw new Refused(409, 'That round is no longer being played.')
+  }
   return json({ right })
 }
 

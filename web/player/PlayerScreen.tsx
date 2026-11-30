@@ -3,10 +3,11 @@
 // rounds with (web/play/). A device stays signed in; a name's first sign-in chooses its password.
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { AsyncButton, Button, DataView, EmptyState, Field, Input, PageHeader, useAsyncAction, useLoad } from 'strata-react'
 import { NextAfter, PLAY_AREA, ProvideTalk, ProvideVoice, Rounds, RoundSkeleton } from '../play'
 import { api, keys, type Me } from './api'
-import { playerSource } from './source'
+import { playerSource, type PlayerSource } from './source'
 
 const newVisit = () => crypto.randomUUID()
 
@@ -23,7 +24,21 @@ export function PlayerScreen() {
 
 function Signed({ me }: { me: Me }) {
   const queryClient = useQueryClient()
+  // One visit per sign-in: the Worker starts a journey pushed since at a new visit. The source lives here, above the
+  // board, so signing out can send what it holds before the cookie that lets it send them goes.
+  const [visit] = useState(newVisit)
+  const [source] = useState(() => playerSource(visit))
+  const [leaving, setLeaving] = useState(false)
   const signOut = useAsyncAction(async () => {
+    // Take the board down first, at once, so a round half played is reported as left into the source's queue, then send
+    // the queue; an answer still unsent when the cookie is cleared could never be sent.
+    flushSync(() => setLeaving(true))
+    try {
+      await source.flush()
+    } catch {
+      setLeaving(false)
+      throw new Error('Your last answers have not reached Flashtap yet. Sign out again once you are online.')
+    }
     await api.signOut()
     queryClient.setQueryData(keys.me, null)
   })
@@ -37,15 +52,12 @@ function Signed({ me }: { me: Me }) {
   return (
     <div className="grid gap-6">
       {header}
-      {me.ready ? <Play me={me} /> : <EmptyState title="Nothing to play yet">Flashtap makes the rounds each night. Come back tomorrow.</EmptyState>}
+      {leaving ? null : me.ready ? <Play me={me} source={source} visit={visit} /> : <EmptyState title="Nothing to play yet">Flashtap makes the rounds each night. Come back tomorrow.</EmptyState>}
     </div>
   )
 }
 
-function Play({ me }: { me: Extract<Me, { ready: true }> }) {
-  // One visit per time this screen is shown: the Worker starts a journey pushed since at a new visit.
-  const [visit] = useState(newVisit)
-  const [source] = useState(() => playerSource(visit))
+function Play({ me, source, visit }: { me: Extract<Me, { ready: true }>; source: PlayerSource; visit: string }) {
   return (
     <ProvideVoice clips={me.clips} ready>
       <ProvideTalk learner={me.nickname} pools={me.talk}>

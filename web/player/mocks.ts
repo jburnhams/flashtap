@@ -54,6 +54,7 @@ export const playerHandlers = [
     return HttpResponse.json({ play: `play-${n}`, round: j[Math.min(n, j.length - 1)] })
   }),
   http.post('*/api/answer', async ({ request }) => {
+    if (!playerMock.signedIn) return refuse(401, 'Sign in first.') // an answer after the cookie is gone is lost
     const sent = (await request.json()) as Sent
     playerMock.answers.push(sent)
     return HttpResponse.json({ right: sent.outcome === 'right' && sent.tries === 1 })

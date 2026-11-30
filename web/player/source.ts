@@ -12,8 +12,11 @@ type Sent = Parameters<typeof api.answer>[0]
 
 const roundKey = (r: Round) => `${r.mode}:${r.level ?? ''}:${r.seed}`
 
+/** A round source that can also be told to send every answer it holds now, as signing out must before the cookie goes. */
+export type PlayerSource = RoundSource & { flush: () => Promise<void> }
+
 /** A source for one visit: `visit` names it to the Worker, which starts a journey pushed since at a new visit. */
-export function playerSource(visit: string, send: typeof api = api): RoundSource {
+export function playerSource(visit: string, send: typeof api = api): PlayerSource {
   const unsent: Sent[] = []
   const plays = new Map<string, string>() // round -> the Worker's id for it being played
   let flushing: Promise<void> | null = null
@@ -43,5 +46,6 @@ export function playerSource(visit: string, send: typeof api = api): RoundSource
       return play
     },
     rateEvery: 0, // the player keeps no faces yet: the activity it sends Flashtap has answers and moves only
+    flush,
   }
 }

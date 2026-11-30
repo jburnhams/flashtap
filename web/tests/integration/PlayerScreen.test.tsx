@@ -74,6 +74,32 @@ describe('the player', () => {
     expect(playerMock.signedIn).toBe(false)
   })
 
+  it('sends a round left half done before signing out', async () => {
+    playerMock.signedIn = true
+    const { user } = open()
+    await user.click(await screen.findByRole('row', { name: tile('pig') })) // wrong: the round goes on
+    expect(playerMock.answers).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Who is playing?' })).toBeInTheDocument()
+    expect(playerMock.answers).toEqual([expect.objectContaining({ play: 'play-0', first_answer: { option: 'pig' }, tries: 1, outcome: 'left' })])
+    expect(playerMock.signedIn).toBe(false)
+  })
+
+  it('stays signed in while an answer cannot be sent, and sends it before signing out', async () => {
+    playerMock.signedIn = true
+    server.use(answerUnreachable)
+    const { user } = open()
+    await user.click(await screen.findByRole('row', { name: tile('cow') }))
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(await screen.findAllByText(/have not reached Flashtap yet/)).not.toHaveLength(0)
+    expect(playerMock.signedIn).toBe(true)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Find the cow.' })).toBeInTheDocument() // back to play
+    server.use(...playerHandlers)
+    await user.click(screen.getByRole('button', { name: /Sign out|Try again/ }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Who is playing?' })).toBeInTheDocument()
+    expect(playerMock.answers).toEqual([expect.objectContaining({ play: 'play-0', outcome: 'right' })])
+  })
+
   it('sends an answer that did not get through again before asking for the next round', async () => {
     playerMock.signedIn = true
     server.use(answerUnreachable)

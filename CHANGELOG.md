@@ -4,6 +4,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
+**The player's review fixes (0.41.0, branch `claude/project-thread-fwzct5`, PR #87)**
+Asked for: the three points Codex raised on #87. Each has a test that fails on the code before it.
+
+- `player/src/worker.ts`: an answer's `presented_at` and `answered_at` must carry an offset (`Z` or `+01:00`), as Flashtap's `AwareDatetime` does, so one bad time can no longer refuse a whole import. `next` and `answer` write the learner's walk only if it is still the one they read, with a fresh `rev`, and insert the attempt and moves only if that write was theirs, in one D1 batch; the request that loses answers with what the winner kept (the same round, the same verdict) or a 409, so a doubled request is logged once.
+- `web/player/source.ts`: the source has `flush`. `web/player/PlayerScreen.tsx`: the source lives above the board; Sign out takes the board down first (a half-played round is reported as left), sends every answer held, then clears the cookie, and stays signed in with a sentence when they cannot be sent. `web/player/mocks.ts`: an answer with no one signed in is refused.
+- `player/tests/worker.test.ts`: times without an offset, two requests at once, and a request that loses the race for the walk (a SQLite trigger stands in for the other request, since Miniflare serves one at a time). `web/tests/integration/PlayerScreen.test.tsx`: signing out mid-round and while offline (8 tests).
+- `docs/player.md`: the route table says the above.
+
 **The Flashtap player: its Worker and page (0.41.0, branch `claude/project-thread-fwzct5`)**
 Asked for: carry on through the player plan (docs/player.md) without waiting for each merge; this is milestone 4, the player itself. It corrects one claim of the plan: a round's answers do reach the learner's page, as on Flashtap, because the shared board says at once whether a tap was right; the Worker judges again from its own copy.
 

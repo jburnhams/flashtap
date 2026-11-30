@@ -54,10 +54,10 @@ Fixed code in the Worker, every number from the journey (`Rule`), so tuning happ
 | Route | Who | What |
 |---|---|---|
 | `POST /api/nickname` | the page | whether a name is known, and whether its first sign-in sets its password |
-| `POST /api/sign-in`, `/api/sign-out` | the page | first claim or the password, then a signed cookie (60 days, undone by a cleared or changed password); 5 wrong tries per name in 15 minutes, then a wait |
+| `POST /api/sign-in`, `/api/sign-out` | the page | first claim or the password, then a signed cookie (60 days, undone by a cleared or changed password); 5 wrong tries per name in 15 minutes, then a wait. The page sends every answer it holds, a round left half done included, before it signs out, and stays signed in while it cannot |
 | `GET /api/me` | the page | the name, and the talk and clips of the journey it will play (`ready: false` before Flashtap has made one) |
-| `POST /api/next` | the page | round `n` of a visit, picked by the rule; asked again for the same `n`, the same round. A new visit starts a journey pushed since |
-| `POST /api/answer` | the page | the first answer, judged with the round's key, logged with the rule's moves; sent again, answered as before and logged once |
+| `POST /api/next` | the page | round `n` of a visit, picked by the rule; asked again for the same `n`, the same round, also when both requests arrive at once (each writes the walk only if it is still the one it read). A new visit starts a journey pushed since |
+| `POST /api/answer` | the page | the first answer, judged with the round's key, logged with the rule's moves; sent again, at once or later, answered as before and logged once. Both times need their offset, as Flashtap's import does |
 | `GET /clips/<hash>.wav` | the page | a generated clip from R2, cached for good (its name is its sound's hash) |
 | `PUT /admin/learners`, `PUT /admin/journeys/<learner>`, `POST /admin/clips/missing`, `PUT /admin/clips/<file>` | the sync | learners (with `clear_password`), a learner's next journey, the clips R2 lacks and each upload |
 | `GET /admin/activity`, `POST /admin/activity/taken` | the sync | what was played, as `flashtap player import` reads it, and dropping what Flashtap logged (its `taken`) |
