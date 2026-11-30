@@ -622,7 +622,7 @@ def profile(
     )
 
 
-# The Flashtap player's moves (0.37.0, docs/player.md; logged by `flashtap.player.activity`)
+# The Flashtap player's moves (0.38.0, docs/player.md; logged by `flashtap.player.activity`)
 
 
 class Move(StrEnum):
@@ -693,7 +693,7 @@ class Export(BaseModel):
     # content packs; @4 (0.8.0) ratings, a grown-up's overrides, and choices with their picks; @5 (0.11.0) each
     # attempt's and decision's step of difficulty; @6 (0.12.0) each attempt's distractor and traps, each decision's
     # probe, and each skill's fluency and suspected misconceptions; @7 (0.13.0) each skill's transfer evidence, and
-    # generalised read from it; @8 (0.37.0) the Flashtap player's moves. Older files still read, with none of what
+    # generalised read from it; @8 (0.38.0) the Flashtap player's moves. Older files still read, with none of what
     # they lack.
     format: Literal[
         "flashtap-learner@1",

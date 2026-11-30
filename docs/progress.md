@@ -1,6 +1,6 @@
 # Progress log
 
-## 2026-11-30: The Flashtap player, one log for two players (0.37.0)
+## 2026-11-30: The Flashtap player, one log for two players (0.38.0)
 
 - The engine decides every round from the learner's whole log, so it cannot run in a player that syncs nightly; the player gets a fixed step rule whose numbers the nightly job sets per learner, and the engine stays where the log is (docs/player.md).
 - A player answer is an ordinary attempt (`asked = "player"`) rather than a table of its own, so estimates, replays, exports and reports needed no change; only the path moves are new. Flashtap judges each again from its rebuilt round, as it does a browser's, so a player with a wrong key cannot write a wrong first answer into the log.

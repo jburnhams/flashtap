@@ -4,7 +4,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
-**One log for two players: the Flashtap player's answers and moves (0.37.0, branch `claude/project-thread-fwzct5`)**
+**One log for two players: the Flashtap player's answers and moves (0.38.0, branch `claude/project-thread-fwzct5`)**
 Asked for: split Flashtap into a light "Flashtap player" on Cloudflare "with own storage and db - it has learning journeys by user, enough content for them to use and records all activity", with "a nightly sync process from existing flashtap which reads activity and updates learning journey and generates more content", so people outside the owner's network can use it; and "keep flashtap working alongside it as a player - ie both players should feed into same log so a learner on both still works", with "little duplicated code". The owner chose one repo in three parts (server, shared play UI, player) and answered the plan's questions (first-claim sign-in, generated clips only, nightly sync plus an hourly pull, step rule numbers set per learner from the engine's confidence with new learners ramping fast). This is the plan's milestones 0 (a timing spike) and 1 (one log).
 
 - `docs/player.md` (**new**): the design, the owner's decisions, the spike's result (PBKDF2-SHA-256 about 8 ms at 50,000 iterations, 15 to 18 ms at 100,000, against about 10 ms of CPU a request on the free plan) and the milestones.
@@ -14,7 +14,7 @@ Asked for: split Flashtap into a light "Flashtap player" on Cloudflare "with own
 - `src/flashtap/learners/store.py`: `AttemptIn.asked` takes `"player"`, which answers no engine decision, like `"offline"`; `Move`, `PathRow` and `path_of`; the export is `flashtap-learner@8` with the learner's `path` (older files read with none).
 - `src/flashtap/cli.py`: `flashtap player import <activity.json> [--json]`, exit 1 when anything was refused or judged otherwise.
 - `web/openapi.json`, `web/src/api.generated.ts`: regenerated (`asked` gains `"player"`; the export's `path`).
-- `pyproject.toml`, `uv.lock`: 0.37.0 (#81 takes 0.36.0).
+- `pyproject.toml`, `uv.lock`: 0.38.0 (#81 took 0.36.0, #83 0.37.0).
 - `tests/unit/test_player.py` (**new**, 8 tests): answers and moves land, a file twice lands once, the player's disagreements both ways, a malformed record, refusals one by one, delete, an older export, the command. `tests/integration/test_cli_end_to_end.py`: the command as a process. `test_server.py`, `test_engine.py`, `test_learners.py`: the export is `@8`.
 - `docs/implementation-plan.md` item 24, `docs/progress.md`, README and AGENTS: the player.
 

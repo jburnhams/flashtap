@@ -20,7 +20,7 @@ Eight tables in the app's schema (strata_python.db; migrations in `src/flashtap/
 - `overrides`: a grown-up's observation of one skill ("can do it", "not yet"; §13 "manual teacher/parent overrides
   with source-labelled evidence", §15 `POST /v1/learners/{id}/overrides`), labelled with who said it. Append-only but
   for `withdrawn_at`, set once: a withdrawn override counts for nothing from then on, as a struck attempt does.
-- `player_events`: the Flashtap player's moves along a learner's journey (step up, skip, restart ...; 0.37.0).
+- `player_events`: the Flashtap player's moves along a learner's journey (step up, skip, restart ...; 0.38.0).
 - `tombstones`: an attempt struck out by a grown-up ("someone else was playing") and why. The attempt stays, so the
   log is still append-only; every estimate skips struck attempts.
 
@@ -194,7 +194,7 @@ class Tombstone(Base):
 
 
 class PlayerEvent(Base):
-    """One move the Flashtap player made along a learner's journey (0.37.0, docs/player.md): a step up or down, a topic
+    """One move the Flashtap player made along a learner's journey (0.38.0, docs/player.md): a step up or down, a topic
     skipped or done, a journey restarted, a round shown again, a clip that failed to play. Append-only and keyed by the
     player's own `event_id`, so an activity file imported twice lands once. Evidence about the path, never about a
     skill: estimates read only the attempts, which the player's rounds land in like any other (asked "player")."""
