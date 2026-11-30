@@ -16,6 +16,8 @@ uv run flashtap round --mode counting     # one round in the terminal; --seed N 
 uv run flashtap content check            # the content packs: no dangling edges, no prerequisite cycles, every goal mapped or set aside
 uv run flashtap learners list             # the learners; `learners rebuild export.json` checks an export's estimates and engine decisions against its events
 uv run flashtap player import activity.json  # log the Flashtap player's answers and moves (docs/player.md); a file twice lands once
+uv run flashtap player journey <learner-id> --out journey.json  # a learner's next journey for the player; exit 1 while a clip is missing
+uv run flashtap player rehearse  # simulated learners playing their journeys through the step rule
 uv run flashtap engine simulate           # simulated learners: each model's held-out log loss, and skills learnt under the engine vs at random
 uv run flashtap engine fit --write        # fit the scheduler's learned weights from the learner records, check them, save (docs/learned-policy.md)
 uv run flashtap engine learn              # the same on simulated learners, and the fit played off against the hand-set weights

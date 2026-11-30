@@ -9,7 +9,13 @@
 - Robot talk is the one kind with two tiles at every step (yes or no). It was chosen as Sound talk's transfer because it turns the task round (the word is known from its picture; the sounds are to be judged), which a third picture-finding round would not.
 - A sentence at a picture's size filled a phone in three lines; Missing word shows it at title size.
 - The voice sweep builds about 32,000 rounds a kind; Rhyme first took 3 ms a round (its word lists rebuilt each time), which pushed the sweep tests past their 300 s limit when four ran at once. The lists are cached per word now (0.4 ms), and the ten kinds add about 32 s of one core to the sweep.
-- Numbered 0.40.0: the player's first PR took 0.38.0 and its next claims 0.39.0. The policy stays `utility@21`, as neither of those changes the engine.
+- Numbered 0.40.0: the player's PRs took 0.38.0 and 0.39.0. The policy stays `utility@21`, as neither of those changes the engine.
+## 2026-11-30: Journeys for the Flashtap player (0.39.0)
+
+- A journey is the engine's scoring run once, not a second planner: `decide` with a fresh session gives every kind's candidate with its step and its set aside, so the journey opens exactly what the engine would and starts each kind where the engine would play it. The cost is that a new learner's journey holds only the four first steps; the next plan opens more.
+- The voice build voices only the seeds its sweep goes through, so a journey's rounds are drawn from those seeds (`voice.swept_seeds`); otherwise a round with a seed past the sweep could say a line nobody voiced. The clip check is then a check on the manifest, not on the seeds.
+- The rule's shuffle uses mulberry32, not Python's `random`, so the Worker can copy it exactly in TypeScript; checked against the reference JavaScript under Node 26.
+- `flashtap player rehearse` (30 simulated learners, 2 sessions on Flashtap first, then 60 rounds of their journey, seed 1, each with their own numbers): 70% of first answers right in the lowest ability band, 76% in the middle and 83% in the highest; the lowest band skipped about 3 topics in 60 rounds, the highest about 1. A journey with 6 rounds a step showed rounds again about 7 times in 60 rounds for the lowest band, which climbs and falls through the same steps most.
 
 ## 2026-11-30: The Flashtap player, one log for two players (0.38.0)
 
