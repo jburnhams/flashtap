@@ -157,6 +157,11 @@ describe('the Flashtap player', () => {
     expect((await call('/admin/activity/taken', { body: { taken } })).body).toEqual({ dropped: 2 })
     const left = (await call('/admin/activity')).body as Activity
     expect([left.attempts!.length, left.events!.length]).toEqual([1, 1])
+    // a page at a time, from where the last ended: records kept back (refused by Flashtap) do not hide the rest
+    const first = (await call('/admin/activity?limit=1')).body
+    expect(first.attempts).toEqual(left.attempts)
+    const rest = (await call(`/admin/activity?limit=1&attempts_after=${first.after.attempts}&events_after=${first.after.events}`)).body
+    expect([rest.attempts.length, rest.events.length, rest.after]).toEqual([0, 0, first.after])
     expect((await call('/admin/activity/taken', { body: { taken: [] } })).body).toEqual({ dropped: 0 })
   })
 

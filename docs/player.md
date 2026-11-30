@@ -60,7 +60,7 @@ Fixed code in the Worker, every number from the journey (`Rule`), so tuning happ
 | `POST /api/answer` | the page | the first answer, judged with the round's key, logged with the rule's moves; sent again, at once or later, answered as before and logged once. Both times need their offset, as Flashtap's import does |
 | `GET /clips/<hash>.wav` | the page | a generated clip from R2, cached for good (its name is its sound's hash) |
 | `PUT /admin/learners`, `PUT /admin/journeys/<learner>`, `POST /admin/clips/missing`, `PUT /admin/clips/<file>` | the sync | learners (with `clear_password`), a learner's next journey, the clips R2 lacks and each upload |
-| `GET /admin/activity`, `POST /admin/activity/taken` | the sync | what was played, as `flashtap player import` reads it, and dropping what Flashtap logged (its `taken`) |
+| `GET /admin/activity`, `POST /admin/activity/taken` | the sync | what was played, as `flashtap player import` reads it, a page at a time from a cursor (`attempts_after`, `events_after`, given back as `after`), and dropping what Flashtap logged (its `taken`) |
 
 - **Shapes from Flashtap.** `GET /api/v1/learners/{id}/journey` (the journey the player would be sent now) and `POST /api/v1/player/activity` (an import over HTTP) put `Journey` and `Activity` in Flashtap's OpenAPI schema, so the Worker's types come from the same generated file as the web app's (`web/src/api.generated.ts`).
 - **A journey is split on arrival**: its rounds one to a row, the rest as one row, so a request reads one round rather than a whole journey within its 10 ms of CPU.
@@ -84,7 +84,7 @@ A learner is created on Flashtap and has no password until its first sign-in on 
 
 Done (0.43.0): `src/flashtap/player/sync.py`, `flashtap player sync [--full]` by hand, and the `player_sync` job the server queues itself. The full sync runs nightly and the pull every hour (the owner, 2026-11-30), so the engine and Flashtap's own play see player answers within the hour.
 
-1. Pull: read the activity from `GET /admin/activity` a page at a time, import it as `player import` does, and post the ids taken so the Worker drops them. A record Flashtap refused is not taken: it stays on the Worker, is tried again at each pull and is named in each report.
+1. Pull: read the activity from `GET /admin/activity` a page at a time, each page starting where the last ended (`attempts_after`, `events_after`; the Worker says where in `after`), import it as `player import` does, and post the ids taken so the Worker drops them. A record Flashtap refused is not taken: it stays on the Worker, is tried again at each pull and is named in each report.
 2. Plan: after the pull, so it sees the day's answers, build each learner's next journey from the whole log (`player journey`).
 3. Voice: a journey with a line that has no generated clip is not sent, and that learner plays yesterday's journey. The server's voice build (queued at every start, and after a learner is added) makes what is missing; the full sync runs again every 15 minutes until every journey is sent, up to the queue's retries.
 4. Push: every learner (id and nickname), then the clips the Worker lacks (`POST /admin/clips/missing`, then a `PUT` for each), then the journeys. The Worker swaps a journey in at the learner's next visit.

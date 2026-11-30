@@ -5,7 +5,7 @@ learner records and a real voice store in the test's home."""
 import hashlib
 import json
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 import pytest
 from sqlalchemy.orm import Session
@@ -33,7 +33,7 @@ def player(http_server: ScriptedServer, monkeypatch: pytest.MonkeyPatch) -> Scri
     return http_server
 
 
-def page(a: Activity) -> object:
+def page(a: Activity) -> dict[str, Any]:
     return a.model_dump(mode="json")
 
 
@@ -72,11 +72,30 @@ def test_a_pull_logs_the_players_answers_and_tells_it_what_was_taken(player: Scr
     assert not done.clean
     reads = [r for r in player.requests if r.path == "/admin/activity"]
     assert len(reads) == 1  # a page shorter than PAGE was all there was
-    assert reads[0].query == {"limit": [str(sync.PAGE)]}
+    assert reads[0].query == {"limit": [str(sync.PAGE)], "attempts_after": ["0"], "events_after": ["0"]}
     assert all(r.headers["authorization"] == f"Bearer {TOKEN}" for r in player.requests)
     taken = [r.json()["taken"] for r in player.requests if r.path == "/admin/activity/taken"]
     assert taken == [[a.event_id, m.event_id]]  # not the refused one: the player keeps it for a person
     assert sync.describe(done)[1].startswith(f"refused {bad.event_id}: ")
+
+
+def test_a_full_page_of_refused_records_does_not_hide_the_rest(
+    player: ScriptedServer, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sync, "PAGE", 1)
+    fox = store.add_learner(db_session, "Fox", at=T0).id
+    bad = answer(fox).model_copy(update={"learner_id": "0" * 32})
+    a = answer(fox, n=1)
+    for records, after in [([bad], 7), ([a], 9), ([], 9)]:
+        body = {**page(Activity(attempts=records)), "after": {"attempts": after, "events": 0}}
+        player.route("GET", "/admin/activity", body, once=True)
+    player.route("POST", "/admin/activity/taken", {"dropped": 1})
+    done = sync.pull(sync.configured(), db_session)
+    assert (done.attempts, [r.event_id for r in done.refused]) == (1, [bad.event_id])
+    starts = [r.query["attempts_after"] for r in player.requests if r.path == "/admin/activity"]
+    assert starts == [["0"], ["7"], ["9"]]  # each page from where the last ended, past the refused record
+    taken = [r.json()["taken"] for r in player.requests if r.path == "/admin/activity/taken"]
+    assert taken == [[a.event_id]]  # the refused page took nothing, so nothing was posted
 
 
 def test_an_empty_player_is_one_read(player: ScriptedServer, db_session: Session) -> None:

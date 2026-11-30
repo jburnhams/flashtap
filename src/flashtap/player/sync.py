@@ -54,8 +54,12 @@ class Player:
         reply = self.http.request(method, self.url + path, idempotent=idempotent, **kw).raise_for_status()
         return reply.json() if reply.body else None
 
-    def activity(self, limit: int = PAGE) -> activity.Records:
-        return activity.Records.model_validate(self._call("GET", "/admin/activity", params={"limit": limit}))
+    def page(self, after: "Cursor | None" = None, limit: int = PAGE) -> "tuple[activity.Records, Cursor]":
+        """A page of what the Worker holds, from `after` on, and where the next page starts."""
+        at = after or Cursor()
+        params = {"limit": limit, "attempts_after": at.attempts, "events_after": at.events}
+        raw = self._call("GET", "/admin/activity", params=params)
+        return activity.Records.model_validate(raw), Cursor.model_validate(raw.get("after") or {})
 
     def taken(self, ids: Sequence[str]) -> None:
         for part in _chunks(ids):  # dropping an id twice drops nothing more, so a retry is safe
@@ -104,6 +108,14 @@ def is_configured(env: Mapping[str, str] | None = None) -> bool:
     return True
 
 
+class Cursor(BaseModel):
+    """Where a page of the Worker's activity ended, in each of its tables: the next page starts after it, so records
+    Flashtap refused (which stay on the Worker for a person) never hide the ones behind them (Codex on #88)."""
+
+    attempts: int = 0
+    events: int = 0
+
+
 class Pulled(BaseModel):
     """What a pull logged, summed over its pages; `refused` stays on the Worker for a person to look at."""
 
@@ -133,10 +145,12 @@ class Synced(BaseModel):
 
 
 def pull(player: Player, db: Session) -> Pulled:
-    """The player's activity into the log, until the Worker holds only what Flashtap refused."""
+    """The player's activity into the log, a page at a time from the oldest, each page's taken ids posted back."""
     out = Pulled()
+    seen: set[str] = set()
+    after = Cursor()
     while True:
-        page = player.activity()
+        page, after = player.page(after)
         if not (page.attempts or page.events):
             break
         done = activity.import_activity(db, page)
@@ -144,11 +158,10 @@ def pull(player: Player, db: Session) -> Pulled:
         out.events += done.events
         out.duplicates += done.duplicates
         out.disagreed += done.disagreed
+        out.refused += [r for r in done.refused if r.event_id not in seen]
+        seen |= {r.event_id for r in done.refused}
         player.taken(done.taken)
-        if not done.taken or (len(page.attempts) < PAGE and len(page.events) < PAGE):
-            # what is left was refused (it would come back on every page) or there is nothing left
-            seen = {r.event_id for r in out.refused}
-            out.refused += [r for r in done.refused if r.event_id not in seen]
+        if len(page.attempts) < PAGE and len(page.events) < PAGE:
             break
     return out
 
