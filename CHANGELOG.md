@@ -4,6 +4,13 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
+**Faster unit tests: one voice sweep a run, in parallel on CI (branch `claude/project-thread-buqv4i`)**
+Asked for: "tests still slow tho - ie 10 mins for windows unit tests". The unit job ran serially, and four tests each swept every template for the voice's lines in their own process (about four minutes of one core a sweep).
+
+- `tests/conftest.py`: the `swept` and `voice_lines` fixtures moved here from `tests/integration/conftest.py`, so both suites sweep once a run, shared by every xdist worker. `tests/unit/test_voice.py`, `test_cli.py`, `test_jobs.py`, `test_talk.py`: the tests that read the lines take `voice_lines` (test_talk reads them before it moves the voice's home).
+- `src/flashtap/voice.py`: `kept_or_made`, the kept file's read-or-make, so the case of a changed key is tested on a tiny list (`test_kept_lines_are_made_again_only_when_their_key_changes`) rather than a second sweep.
+- `.github/workflows/unit.yml`: the unit tests run with `-n auto` and print the 15 slowest. Locally the unit suite with coverage went from 4 min 43 s to 3 min 6 s on four cores; coverage 99.31%, unchanged.
+
 **A pathway through every topic, known topics mixed in, and questions in stages (0.44.0, policy `utility@23`, branch `claude/project-thread-buqv4i`)**
 Asked for, on trying the new key stage 1 kinds: "need to have a sense of where everything fits on an overall pathway and only introduce new topics after their prerequisites not all at once"; "the learner should still be getting the old topics and Qs mixed in, even if thought ready for newer stuff, dont go full on"; Same first sound "too confusing ... explain the premise in a couple of steps, then reveal choices"; Sound talk said "first sound in bus, main sound in sun"; the sharing plates "too small ... ideally plates be circular or square"; and "pretend today is" for the day questions. Same PR as the measures (#92).
 

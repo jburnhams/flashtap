@@ -4,6 +4,7 @@
 
 import json
 import re
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -45,7 +46,7 @@ def test_the_browser_describes_a_sound_by_where_it_is_heard_never_by_its_letters
     assert voice.describe("tʃ") == "the first sound in chip"
 
 
-def test_lines_hold_every_sound_once_after_the_sentences():
+def test_lines_hold_every_sound_once_after_the_sentences(voice_lines):
     said = voice.lines()
     sounds = [x for x in said if voice.phoneme_of(x)]
     assert said[-len(sounds) :] == sounds
@@ -59,7 +60,7 @@ def test_lines_hold_every_sound_once_after_the_sentences():
     assert not any(", " in x and " and " in x and x[0].isdigit() for x in said)  # lists are their numbers
 
 
-def test_lines_are_kept_under_a_hash_of_the_code_and_packs_and_read_back():
+def test_lines_are_kept_under_a_hash_of_the_code_and_packs_and_read_back(voice_lines):
     said = voice.lines()
     path = voice.home() / voice.LINES_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -74,7 +75,21 @@ def test_lines_are_kept_under_a_hash_of_the_code_and_packs_and_read_back():
         assert voice.lines() == said
 
 
-def test_rounds_beyond_the_sweep_say_nothing_new():
+def test_kept_lines_are_made_again_only_when_their_key_changes(tmp_path: Path):
+    path = tmp_path / "voice" / voice.LINES_FILE
+    made: list[str] = []
+
+    def make(said: str) -> Callable[[], list[str]]:
+        return lambda: made.append(said) or [said]
+
+    assert voice.kept_or_made(path, "a", make("First.")) == ["First."]  # nothing kept: made and kept
+    assert voice.kept_or_made(path, "a", make("Second.")) == ["First."]  # kept under the same key: read back
+    assert voice.kept_or_made(path, "b", make("Third.")) == ["Third."]  # the code or packs changed: made again
+    assert made == ["First.", "Third."]
+    assert voice.Swept.model_validate_json(path.read_text(encoding="utf-8")).key == "b"
+
+
+def test_rounds_beyond_the_sweep_say_nothing_new(voice_lines):
     """The sweep is exhaustive in practice: seeds it never saw add no line, so no line is left to the browser."""
     assert voice.sweep(range(10**6, 10**6 + 150)) <= set(voice.lines())
 
@@ -89,7 +104,7 @@ def test_the_sweep_says_the_same_in_one_process_as_shared_out(monkeypatch):
     assert voice.sweep(range(3), range(2)) == shared
 
 
-def test_every_step_of_difficulty_is_in_the_lines():
+def test_every_step_of_difficulty_is_in_the_lines(voice_lines):
     """The engine's steps ask about numbers rounds by hand never do (up to 10 for Give, to 20 for Missing and Order),
     so the sweep walks every step too; rounds at a step from seeds outside the sweep add nothing either."""
     said = set(voice.lines())
@@ -273,7 +288,7 @@ def test_build_never_remakes_a_recording_for_new_settings(store: voice.Store, tm
     assert speak.calls == []
 
 
-def test_the_words_play_reads_out_are_made_by_the_voice_build():
+def test_the_words_play_reads_out_are_made_by_the_voice_build(voice_lines):
     """A run's parts and its gap, and the tiles of a round read aloud (0.32.0), are lines, so they play as clips."""
     said = set(voice.lines())
     assert {voice.RUN_GAP_SAID, "Monday", "December", "second", "7"} <= said

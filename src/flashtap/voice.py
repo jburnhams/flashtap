@@ -281,13 +281,16 @@ def swept_lines() -> list[str]:
 def lines() -> list[str]:
     """Every line Flashtap says, sentences first (sorted), then the phonics sounds in the inventory's order: read from
     `LINES_FILE` when it was written by this code over these packs, else swept and written there."""
-    path = home() / LINES_FILE
-    key = fingerprint()
+    return kept_or_made(home() / LINES_FILE, fingerprint(), swept_lines)
+
+
+def kept_or_made(path: Path, key: str, make: Callable[[], list[str]]) -> list[str]:
+    """The lines kept at `path` when they were kept under `key`, else `make()`'s, kept there under `key`."""
     if path.exists():
         kept = Swept.model_validate_json(path.read_text(encoding="utf-8"))
         if kept.key == key:
             return kept.lines
-    said = swept_lines()
+    said = make()
     path.parent.mkdir(parents=True, exist_ok=True)
     files.write_text_atomic(path, Swept(key=key, lines=said).model_dump_json())
     return said

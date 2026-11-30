@@ -134,10 +134,13 @@ def test_pools_fill_in_the_nickname_and_leave_out_name_lines_without_one(store: 
     assert talk.speakable("R2") is None
 
 
-def test_every_line_said_for_each_learner_goes_to_the_voice_build(store: talk.Store, monkeypatch: pytest.MonkeyPatch):
+def test_every_line_said_for_each_learner_goes_to_the_voice_build(
+    store: talk.Store, monkeypatch: pytest.MonkeyPatch, voice_lines
+):
     talk.write(store, ["right", "start"], ask=Writer(["Lovely, {name}!", "Hello, {name}. Let's go."]))
     said = talk.said(store.read(), ["Fox", "Owl"])
     assert {"Yes!", "Lovely, Fox!", "Lovely, Owl!", "Let's play.", "Hello, Fox. Let's go."} <= set(said)
+    voice.lines()  # read from the run's kept sweep (`voice_lines`) before the voice's home moves to the talk store
     monkeypatch.setattr(voice, "home", lambda: store.root)
     wanted = voice.wanted(["Fox"])
     assert wanted[: len(voice.lines())] == voice.lines()  # the rounds' lines first, as before
