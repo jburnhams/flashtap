@@ -27,6 +27,7 @@ G = model.graph()
 DATES = policy.TIME_KINDS
 CLOCKS = policy.CLOCK_KINDS
 FULL_TIME = policy.FULL_TIME_KINDS
+NUMBERS = policy.NUMBER_KINDS
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
 LAST = "maths.cardinality.last_number"
@@ -366,8 +367,9 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     # answer and puts the next thing to learn first (it was about 250); under 120 from utility@16, whose three clock
     # kinds share the rounds from round 35 (the last sound kinds opened at 107); under 300 from utility@17, which
     # brings in one new skill every few rounds, between familiar ones, keeps each area to a third of a run and has 24
-    # more time kinds to open (the last opened at about 260)
-    for n in range(300):
+    # more time kinds to open (the last opened at about 260); under 500 from utility@19, with seven more number kinds
+    # sharing the number area's third (the last, a station clock, opened at 451)
+    for n in range(500):
         now = T0 + timedelta(minutes=n)
         so_far = Past(started=T0, decisions=[(Action.ROUND, m) for m, _ in answers], answers=answers)
         c = decide(k, so_far, endless, f"w:{n}", now)
@@ -439,8 +441,11 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
     assert not any(
         policy.needs(model.SHAPE[m], G) & policy.SKILLS_SINCE[17] for m in rounds.TEMPLATES if m not in FULL_TIME
     )
-    assert policy.later_skills(16) == {model.SHAPE[m].primary for m in FULL_TIME} | policy.SKILLS_SINCE[18]
-    assert policy.later_skills(17) == policy.SKILLS_SINCE[18]
+    assert (
+        policy.later_skills(16)
+        == {model.SHAPE[m].primary for m in FULL_TIME} | policy.SKILLS_SINCE[18] | policy.SKILLS_SINCE[19]
+    )
+    assert policy.later_skills(17) == policy.SKILLS_SINCE[18] | policy.SKILLS_SINCE[19]
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
 
@@ -723,7 +728,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1103,7 +1108,7 @@ def test_decisions_logged_by_utility_1_are_remade_by_the_current_policy(
 
 def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     """A new kind changes every decision's candidates, so it comes with a new version and older ones keep their set."""
-    LATER = FULL_TIME | FRACTIONS  # the kinds after utility@16
+    LATER = FULL_TIME | FRACTIONS | NUMBERS  # the kinds after utility@16
     assert Mode.SOUNDS not in {s.mode for s in policy.kept("utility@2").shapes}
     assert policy.kept("utility@1").shapes == policy.kept("utility@2").shapes
     assert {s.mode for s in POLICY.shapes} == set(rounds.TEMPLATES)
@@ -1121,13 +1126,15 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     assert {s.mode for s in policy.kept("utility@14").shapes} == set(rounds.TEMPLATES) - DATES - CLOCKS - LATER
     assert {s.mode for s in policy.kept("utility@15").shapes} == set(rounds.TEMPLATES) - CLOCKS - LATER
     assert {s.mode for s in policy.kept("utility@16").shapes} == set(rounds.TEMPLATES) - LATER
-    assert {s.mode for s in policy.kept("utility@17").shapes} == set(rounds.TEMPLATES) - FRACTIONS
+    assert {s.mode for s in policy.kept("utility@17").shapes} == set(rounds.TEMPLATES) - FRACTIONS - NUMBERS
+    assert {s.mode for s in policy.kept("utility@18").shapes} == set(rounds.TEMPLATES) - NUMBERS
     assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {
         "utility@13",
         "utility@14",
         "utility@15",
         "utility@16",
         "utility@17",
+        "utility@18",
         POLICY.id,
     }
 
@@ -1288,7 +1295,9 @@ def test_a_known_skill_starts_halfway_up_and_misses_ease_it_one_step() -> None:
 
 def test_a_step_up_is_said_in_the_rationale_and_in_words() -> None:
     k = steps(Mode.COUNTING, (0, True), (0, True), (0, True))
-    for i in range(400):
+    # Counting is drawn by the uniform share alone here (Give a number, which it opens, is the pick): 1 in about 270
+    # from utility@19, whose number kinds share it too, so the seeds go to 2000
+    for i in range(2000):
         c = decide(k, going(), CONFIG, f"s:{i}", T0 + timedelta(minutes=5))
         if c.mode is Mode.COUNTING:
             break
@@ -1297,7 +1306,7 @@ def test_a_step_up_is_said_in_the_rationale_and_in_words() -> None:
     assert Why.STEP_UP in c.rationale
     assert "A step harder than last time: numbers to 5, 4 to pick from." in explain(c, {}, CONFIG, 3)
     down = steps(Mode.ORDER, (1, False), (1, False))
-    for i in range(400):
+    for i in range(2000):
         c = decide(down, going(), CONFIG, f"t:{i}", T0 + timedelta(minutes=5))
         if c.mode is Mode.ORDER:
             break
@@ -1370,7 +1379,8 @@ def test_a_transfer_kind_is_held_out_until_its_skill_is_known_in_practice_then_c
 
 def test_a_transfer_probe_is_drawn_and_says_why_in_words() -> None:
     k = fold(counted(*[(Mode.COUNTING, True)] * 6), G)
-    for i in range(400):
+    # 1000 seeds: since utility@19 counting also opens More or fewer and Doubles, which share the probe's small chance
+    for i in range(1000):
         c = decide(k, past(started=LATER), CONFIG, f"s:{i}", LATER)
         if c.mode is Mode.WHICH_GROUP:
             break
@@ -1485,8 +1495,8 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
     assert old.skills == tuple(s for s in G.skills if s not in later)
     assert {s: set(old.before[s]) for s in old.skills} == {s: needs(s) & set(old.skills) for s in old.skills}
     assert "maths.geometry.name_2d" not in old.before["maths.time.quarter"]
-    assert later == {model.SHAPE[m].primary for m in FRACTIONS}
-    assert policy.later_skills(18) == frozenset()
+    assert policy.SKILLS_SINCE[18] == {model.SHAPE[m].primary for m in FRACTIONS}
+    assert later == policy.SKILLS_SINCE[18] | policy.SKILLS_SINCE[19]
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS
     assert {policy.area(model.SHAPE[m].primary) for m in FRACTIONS} == {"number"}

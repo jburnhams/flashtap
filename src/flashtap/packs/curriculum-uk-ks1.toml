@@ -1,4 +1,4 @@
-# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0): the statements on time so far, each mapped to
+# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0, comparing, bonds, adding and taking away and doubling in 0.36.0): the statements on time so far, each mapped to
 # skills or set aside with the reason. More key stage 1 statements join as their skills do.
 #
 # Stages are labels, as for the EYFS goals (curriculum-uk-eyfs.toml): which programme names a skill, never what a
@@ -6,8 +6,8 @@
 # be found in the source, and nothing in Flashtap reads it. Wording is the programme's, from the edition named.
 
 pack = "curriculum.uk_ks1"
-version = 4
-title = "Curriculum: national curriculum key stage 1 (mathematics: time and fractions)"
+version = 5
+title = "Curriculum: national curriculum key stage 1 (mathematics: time, fractions, comparing, adding and taking away)"
 status = "draft"
 
 [[sources]]
@@ -88,3 +88,51 @@ area = "Mathematics"
 goal = "Fractions"
 text = "Recognise, find and name a quarter as one of four equal parts of an object, shape or quantity."
 skills = ["maths.fractions.quarter_shape", "maths.fractions.quarter_amount"]
+
+[[objectives]]
+id = "uk_ks1.y1.number.compare"
+stage = "ks1"
+area = "Mathematics"
+goal = "Number and place value"
+text = "Use the language of: equal to, more than, less than (fewer), most, least."
+skills = ["maths.comparison.more_fewer", "maths.comparison.order"]
+
+[[objectives]]
+id = "uk_ks1.y1.addition.statements"
+stage = "ks1"
+area = "Mathematics"
+goal = "Addition and subtraction"
+text = "Read, write and interpret mathematical statements involving addition (+), subtraction (–) and equals (=) signs."
+skills = ["maths.calculation.add", "maths.calculation.subtract"]
+
+[[objectives]]
+id = "uk_ks1.y1.addition.bonds"
+stage = "ks1"
+area = "Mathematics"
+goal = "Addition and subtraction"
+text = "Represent and use number bonds and related subtraction facts within 20."
+skills = ["maths.composition.bonds_to_5", "maths.composition.bonds_to_10", "maths.calculation.subtract"]
+
+[[objectives]]
+id = "uk_ks1.y1.addition.to_20"
+stage = "ks1"
+area = "Mathematics"
+goal = "Addition and subtraction"
+text = "Add and subtract one-digit and two-digit numbers to 20, including zero."
+skills = ["maths.calculation.add", "maths.calculation.subtract"]
+
+[[objectives]]
+id = "uk_ks1.y1.addition.missing"
+stage = "ks1"
+area = "Mathematics"
+goal = "Addition and subtraction"
+text = "Solve one-step problems that involve addition and subtraction, using concrete objects and pictorial representations, and missing number problems such as 7 = ? – 9."
+skills = ["maths.calculation.add", "maths.calculation.subtract"]
+
+[[objectives]]
+id = "uk_ks1.y1.multiplication.doubling"
+stage = "ks1"
+area = "Mathematics"
+goal = "Multiplication and division"
+text = "Solve one-step problems involving multiplication and division, by calculating the answer using concrete objects, pictorial representations and arrays with the support of the teacher."
+skills = ["maths.composition.doubles", "maths.patterns.equal_sharing"]

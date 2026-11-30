@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from flashtap import content, kinds
-from flashtap.kinds import Body, choose, clocks, dates, fractions, place, starter, timekeeping
+from flashtap.kinds import Body, calculation, choose, clocks, dates, fractions, place, starter, timekeeping
 from flashtap.mechanics import (
     PLACE,
     SEED_LIMIT,
@@ -714,6 +714,94 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.patterns.equal_sharing", P),), _plain(fractions.share_count), _picks(2, 3, 4), held_out=True,
             most=fractions.MOST,
         ),
+        # More and fewer, bonds, doubles, odd and even, adding and taking away (0.36.0, packs/maths-number.toml version 4,
+        # kinds/calculation.py): each starts with pictures and moves to numerals by step (`top`, the module's constants).
+        Template(
+            Mode.MORE_FEWER, 1, Mechanic.SELECT_ONE, "More or fewer", "Find the group with more, or with fewer",
+            (("maths.comparison.more_fewer", P),), calculation.more_fewer,
+            _steps((2, "more, to 5", calculation.MORE_TO_5), (3, "more, to 5", calculation.MORE_TO_5),
+                   (3, "more or fewer, to 10", calculation.BOTH_TO_10), (3, "one group spread out", calculation.SPREAD)),
+            most=calculation.GROUPS,
+        ),
+        Template(
+            Mode.BONDS_5, 1, Mechanic.SELECT_ONE, "Bonds to 5", "See part of a number to 5 and find the other part",
+            (("maths.composition.bonds_to_5", P),), calculation.bonds_5,
+            _steps((3, "a spot for each one missing", calculation.WITH_SLOTS), (4, "a spot for each one missing", calculation.WITH_SLOTS),
+                   (4, "the part alone", calculation.NO_SLOTS)),
+            most=calculation.MOST,
+        ),
+        Template(
+            Mode.BONDS_10, 1, Mechanic.SELECT_ONE, "Bonds to 10", "See part of a number to 10 and find the other part",
+            (("maths.composition.bonds_to_10", P),), calculation.bonds_10,
+            _steps((3, "a spot for each one missing", calculation.WITH_SLOTS), (4, "a spot for each one missing", calculation.WITH_SLOTS),
+                   (4, "the part alone", calculation.NO_SLOTS)),
+            most=calculation.MOST,
+        ),
+        Template(
+            Mode.DOUBLES, 1, Mechanic.SELECT_ONE, "Doubles", "Find double a number",
+            (("maths.composition.doubles", P),), calculation.doubles,
+            _steps((3, "two groups, to 5 + 5", calculation.DOUBLE_PICTURES), (4, "two groups, to 5 + 5", calculation.DOUBLE_PICTURES),
+                   (4, "numerals, to 5 + 5", calculation.DOUBLE_NUMERALS), (4, "numerals, to 10 + 10", calculation.DOUBLE_TO_20)),
+            most=calculation.MOST,
+        ),
+        Template(
+            Mode.ODD_EVEN, 1, Mechanic.SELECT_ONE, "Odd or even", "See a number and say whether it is odd or even",
+            (("maths.patterns.odd_even", P),), calculation.odd_even,
+            _steps((2, "in pairs, to 6", calculation.PAIRS_TO_6), (2, "in pairs, to 10", calculation.PAIRS_TO_10),
+                   (2, "the numeral alone, to 20", calculation.NUMERAL_TO_20)),
+            most=2, read_aloud=True,
+        ),
+        Template(
+            Mode.ADD, 1, Mechanic.SELECT_ONE, "Add", "Add two numbers, with pictures and then without",
+            (("maths.calculation.add", P),), calculation.add,
+            _steps((3, "pictures, to 5", calculation.PICTURES_TO_5), (4, "pictures, to 10", calculation.PICTURES_TO_10),
+                   (4, "numerals, to 10", calculation.NUMERALS_TO_10), (4, "numerals, to 20", calculation.NUMERALS_TO_20)),
+            most=calculation.MOST,
+        ),
+        Template(
+            Mode.TAKE_AWAY, 1, Mechanic.SELECT_ONE, "Take away", "Take one number from another, with pictures and then without",
+            (("maths.calculation.subtract", P),), calculation.take_away,
+            _steps((3, "pictures, to 5", calculation.PICTURES_TO_5), (4, "pictures, to 10", calculation.PICTURES_TO_10),
+                   (4, "numerals, to 10", calculation.NUMERALS_TO_10), (4, "numerals, to 20", calculation.NUMERALS_TO_20)),
+            most=calculation.MOST,
+        ),
+        # The same skills the other way (0.36.0): two kinds of thing compared; the pair that makes a number; the number
+        # a double was made from; the even (or odd) number among the others; the missing number in a sum.
+        Template(
+            Mode.MORE_OR_SAME, 1, Mechanic.SELECT_ONE, "More, fewer or the same", "See two kinds of thing and say which has more, or the same",
+            (("maths.comparison.more_fewer", P),), _plain(calculation.more_or_same), (Level(3, "3 to pick from"),),
+            held_out=True, most=3, read_aloud=True,
+        ),
+        Template(
+            Mode.PAIRS_5, 1, Mechanic.SELECT_ONE, "Pairs to 5", "Find the two numbers that make 5",
+            (("maths.composition.bonds_to_5", P),), _plain(calculation.pairs_5), _picks(2, 3, 4), held_out=True,
+            most=calculation.MOST,
+        ),
+        Template(
+            Mode.PAIRS_10, 1, Mechanic.SELECT_ONE, "Pairs to 10", "Find the two numbers that make 10",
+            (("maths.composition.bonds_to_10", P),), _plain(calculation.pairs_10), _picks(2, 3, 4), held_out=True,
+            most=calculation.MOST,
+        ),
+        Template(
+            Mode.DOUBLE_WHAT, 1, Mechanic.SELECT_ONE, "Double what?", "See a double and find the number it was made from",
+            (("maths.composition.doubles", P),), _plain(calculation.double_what), _picks(2, 3, 4), held_out=True,
+            most=calculation.MOST,
+        ),
+        Template(
+            Mode.FIND_EVEN, 1, Mechanic.SELECT_ONE, "Find the even number", "Find the even number, or the odd one, among others",
+            (("maths.patterns.odd_even", P),), _plain(calculation.find_even), _picks(2, 3, 4), held_out=True,
+            most=calculation.MOST,
+        ),
+        Template(
+            Mode.ADD_MISSING, 1, Mechanic.SELECT_ONE, "Missing number: add", "Find the number missing from a sum",
+            (("maths.calculation.add", P),), _plain(calculation.add_missing), _picks(2, 3, 4), held_out=True,
+            most=calculation.MOST,
+        ),
+        Template(
+            Mode.TAKE_MISSING, 1, Mechanic.SELECT_ONE, "Missing number: take away", "Find the number missing from a take away",
+            (("maths.calculation.subtract", P),), _plain(calculation.take_missing), _picks(2, 3, 4), held_out=True,
+            most=calculation.MOST,
+        ),
     )
 }  # fmt: skip
 
@@ -813,6 +901,20 @@ PICTURES: dict[Mode, str] = {
     Mode.HALF_COUNT: "\U0001f353",  # strawberry
     Mode.QUARTER_COUNT: "\U0001f352",  # cherries
     Mode.SHARE_COUNT: "\U0001f91d",  # handshake
+    Mode.MORE_FEWER: "\u2696\ufe0f",  # balance scale
+    Mode.BONDS_5: "\U0001f590\ufe0f",  # hand with fingers splayed: five
+    Mode.BONDS_10: "\U0001f450",  # open hands: ten
+    Mode.DOUBLES: "\U0001fa9e",  # mirror
+    Mode.ODD_EVEN: "\U0001f9e6",  # socks: pairs
+    Mode.ADD: "\U0001f4e5",  # inbox tray: more come in
+    Mode.TAKE_AWAY: "\u2796",  # minus
+    Mode.MORE_OR_SAME: "\U0001f7f0",  # heavy equals sign
+    Mode.PAIRS_5: "\U0001f91a",  # raised back of hand
+    Mode.PAIRS_10: "\U0001f51f",  # keycap ten
+    Mode.DOUBLE_WHAT: "\U0001f46d",  # two people holding hands
+    Mode.FIND_EVEN: "\U0001f9e4",  # gloves: a pair
+    Mode.ADD_MISSING: "\u2754",  # white question mark
+    Mode.TAKE_MISSING: "\U0001f573\ufe0f",  # hole
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

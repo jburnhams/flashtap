@@ -303,6 +303,10 @@ export const twentyFourWords = http.get(at(paths.round), () => HttpResponse.json
 export const nameHalf = http.get(at(paths.round), () => HttpResponse.json(roundFor('name_half')))
 /** Half of: how many (0.35.0): an amount shown, a transfer kind. */
 export const halfCount = http.get(at(paths.round), () => HttpResponse.json(roundFor('half_count')))
+/** More, fewer or the same (0.36.0): two kinds of thing in one picture, a transfer kind. */
+export const moreOrSame = http.get(at(paths.round), () => HttpResponse.json(roundFor('more_or_same')))
+/** Missing number: add (0.36.0): a number sentence with a gap, a transfer kind. */
+export const addMissing = http.get(at(paths.round), () => HttpResponse.json(roundFor('add_missing')))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)
 export const learnersNone = http.get(at(paths.learners), () => HttpResponse.json([]))
