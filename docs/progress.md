@@ -1,5 +1,13 @@
 # Progress log
 
+## 2026-11-30: More and fewer, bonds, doubles, adding and taking away (0.36.0)
+
+- Bonds to 5 opened for a brand-new learner and took over the first runs: seeing a number as two parts had no strong prerequisite, so its bonds were ready from the start. It now waits on giving a number (`maths.cardinality.give_n`), which is how a part is counted out.
+- More or fewer's trap only shows when a group can be spread: one picture cannot, so the trap step draws groups of 2 or more. On a tile at its own picture size each picture wrapped onto its own line and the spread group was a column like any other; the tile draws the group at title size (`GroupView`), packed tight or spread, so the group with fewer runs as long or longer.
+- Take away drew crosses in place of the pictures taken away, which hid how many there had been; every picture is drawn, those taken away faded under a cross.
+- The voice sweep has to reach every line, so each kind's feedback names one number ("Yes! 5 is more.") rather than the whole sum.
+- With counting known, More or fewer and Doubles now share the chance a transfer probe had; the engine test that waits for one runs 1,000 seeds, not 400.
+
 ## 2026-11-29: Halves and quarters (0.35.0)
 
 - The Year 1 audit (docs/curriculum-year1.md) found about twenty goals with no round: most of number beyond 10, addition and subtraction, fractions, measures, money, 3-D shapes, blending and the rest of phonics past initial sounds. Fractions came first, as asked.

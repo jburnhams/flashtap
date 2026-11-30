@@ -2,6 +2,22 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-11-30
+
+**More and fewer, bonds, doubles, odd and even, adding and taking away (0.36.0, policy `utility@19`, branch `claude/project-thread-buqv4i`)**
+Asked for: "check the curriculum generally to ensure we have everything up to and including year 1 - for the later stuff then ensure we have enough easy lead ins but need to let learners go at own pace on full expanse of material", one PR per strand of the audit (`docs/curriculum-year1.md`); this is the second strand.
+
+- `src/flashtap/kinds/calculation.py` (**new**): More or fewer, Bonds to 5, Bonds to 10, Doubles, Odd or even, Add, Take away, and their transfer kinds (More, fewer or the same; Pairs to 5 and to 10; Double what?; Find the even number; Missing number: add and take away). Pictures first, then numerals; four tiles at most.
+- `src/flashtap/mechanics.py`: fourteen modes. `src/flashtap/rounds.py`: their templates, steps and icons; Odd or even and More, fewer or the same read their tiles aloud.
+- `src/flashtap/distractors.py`: `spread_out`, `wrong_operation`, `not_doubled`, `other_parity`. `src/flashtap/mistakes.py`: `longer_is_more` (more things where they take more room) named and probed at More or fewer's last step.
+- `src/flashtap/packs/maths-number.toml` version 4: strand `maths.calculation` with `add` and `subtract` (**new** skills); strong edges from counting to more and fewer and to doubles, from doubles to odd and even (was facilitates), from giving a number to two parts of a number. Doubles go to 20, odd and even to 20. `packs/curriculum-uk-ks1.toml` version 5: six Year 1 objectives (comparing, +/− and = statements, bonds within 20, adding and taking away to 20, missing numbers, doubling).
+- `src/flashtap/engine/policy.py`: version 19 weighs the number kinds (`NUMBER_KINDS`, `OFFERS`, `SKILLS_SINCE[19]`); 18 and before are remade on the graph without their skills.
+- `web/src/screens/PlayScreen.tsx`: a More or fewer tile draws its group at title size, packed or spread (`GroupView`); Take away draws every picture with those taken away faded under a cross (`TakeAwayView`); More, fewer or the same puts each kind in a row of its own (`RowsView`). `web/src/api.ts`: the seven practice kinds in `MODES`. `web/src/mocks/fixtures.ts`, `handlers.ts` (`moreOrSame`, `addMissing`): the fourteen rounds, pack versions. `web/stories/play.stories.tsx`: ten stories; their baselines are new, no other baseline moved. `web/openapi.json`, `web/src/api.generated.ts` regenerated.
+- Tests: `tests/unit/test_calculation.py` (**new**, 15 tests); `test_engine.py` (what each waits on, versions, the transfer probe over 1,000 seeds and the step-up and opening runs longer, as more kinds now share the chances); `test_rounds.py`, `test_cli.py` (35 objectives), `test_server.py` (modes, `utility@19`); `web/tests/integration/calculation.test.tsx` (**new**), `PlayScreen.test.tsx` (the kinds list).
+- Docs: `docs/content.md` (the strand's table and edges), `docs/curriculum-year1.md` (rows now played; also corrects the fractions row, still "missing" after 0.35.0), `docs/implementation-plan.md` item 23, `docs/progress.md`; README and AGENTS: fifty practice kinds, forty-nine transfer kinds.
+- Review on #81: asked for fewer among three groups, the trap tagged `spread_out` is the next smallest after the answer, bunched up and so the shortest, not the one with most; a tap on the largest was being counted as `longer_is_more` though it does not look shortest (Codex).
+- `pyproject.toml`, `uv.lock`: 0.36.0.
+
 ## 2026-11-29
 
 **Halves and quarters, and a Year 1 audit (0.35.0, policy `utility@18`, branch `claude/project-thread-buqv4i`)**

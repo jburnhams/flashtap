@@ -134,6 +134,23 @@ class Mode(StrEnum):
     HALF_COUNT = "half_count"
     QUARTER_COUNT = "quarter_count"
     SHARE_COUNT = "share_count"
+    # More and fewer, bonds, doubles, odd and even, adding and taking away (0.36.0, kinds/calculation.py); then their
+    # transfer kinds, held out: more, fewer or the same; which pair makes a number; double what; find the even number;
+    # the missing number in a sum
+    MORE_FEWER = "more_fewer"
+    BONDS_5 = "bonds_5"
+    BONDS_10 = "bonds_10"
+    DOUBLES = "doubles"
+    ODD_EVEN = "odd_even"
+    ADD = "add"
+    TAKE_AWAY = "take_away"
+    MORE_OR_SAME = "more_or_same"
+    PAIRS_5 = "pairs_5"
+    PAIRS_10 = "pairs_10"
+    DOUBLE_WHAT = "double_what"
+    FIND_EVEN = "find_even"
+    ADD_MISSING = "add_missing"
+    TAKE_MISSING = "take_missing"
     MIXED = "mixed"
 
 

@@ -1,9 +1,10 @@
 # Number to 10 and the counting system: the first slice of the maths ontology (spec §4).
-# Skills are capabilities with parameter ranges, not ages or years; later skills (place value, addition within 20)
-# join as more [[skills]] here or in a new pack, with edges back to these.
+# Skills are capabilities with parameter ranges, not ages or years; later skills join as more [[skills]] here or in a
+# new pack, with edges back to these. Version 4 (0.36.0) added adding and taking away to 20 (`maths.calculation`) and
+# the edges that open comparing, doubles and odd and even, the first kinds to play them (kinds/calculation.py).
 
 pack = "maths.number"
-version = 3
+version = 4
 title = "Number: counting, cardinality, subitising, numerals, comparison, composition"
 status = "draft"
 
@@ -46,6 +47,11 @@ title = "Part-whole"
 id = "maths.patterns"
 domain = "maths"
 title = "Number patterns"
+
+[[strands]]
+id = "maths.calculation"
+domain = "maths"
+title = "Adding and taking away"
 
 [[strands]]
 id = "maths.geometry"
@@ -197,6 +203,7 @@ dimensions = { number_range = [1, 10], arrangement = ["line", "scattered"] }
 edges = [
   { relation = "facilitates", from = "maths.cardinality.last_number", confidence = "high", source = "src.ncetm_mastering_number" },
   { relation = "facilitates", from = "maths.subitising.perceptual", confidence = "medium", source = "src.ncetm_mastering_number" },
+  { relation = "prerequisite_strong", from = "maths.counting.objects", confidence = "medium", source = "src.flashtap_judgement", note = "Groups to 10 are compared by counting them, so More or fewer opens after Counting (version 4, 0.36.0: More or fewer is the first kind to play it)." },
 ]
 
 [[skills]]
@@ -222,6 +229,7 @@ dimensions = { number_range = [2, 10] }
 edges = [
   { relation = "prerequisite_strong", from = "maths.cardinality.last_number", confidence = "high", source = "src.ncetm_mastering_number" },
   { relation = "facilitates", from = "maths.cardinality.conservation", confidence = "medium", source = "src.ncetm_mastering_number" },
+  { relation = "prerequisite_strong", from = "maths.cardinality.give_n", confidence = "medium", source = "src.flashtap_judgement", note = "A part is a number of things made and counted out, so the bonds open after Give a number (version 4, 0.36.0)." },
 ]
 
 [[skills]]
@@ -246,12 +254,37 @@ edges = [
 
 [[skills]]
 id = "maths.composition.doubles"
-title = "Know doubles to 10"
+title = "Know doubles to 10, then to 20"
 strand = "maths.composition"
-description = "1 and 1, 2 and 2 ... 5 and 5, recalled."
-dimensions = { number_range = [2, 10] }
+description = "1 and 1, 2 and 2 ... 5 and 5, recalled; then doubles to 10 and 10 (Year 1's doubling)."
+dimensions = { number_range = [2, 20] }
 edges = [
   { relation = "facilitates", from = "maths.composition.part_whole", confidence = "medium", source = "src.ncetm_mastering_number" },
+  { relation = "prerequisite_strong", from = "maths.counting.objects", confidence = "medium", source = "src.flashtap_judgement", note = "A double is first seen as two groups counted (version 4, 0.36.0)." },
+]
+
+# Adding and taking away (version 4, 0.36.0): Year 1's "add and subtract one-digit and two-digit numbers to 20,
+# including zero", first with pictures, then as number sentences (kinds/calculation.py). Adding opens from the bonds to
+# 5 (a sum is a whole made of two parts), taking away from adding.
+
+[[skills]]
+id = "maths.calculation.add"
+title = "Add two numbers to 20"
+strand = "maths.calculation"
+description = "Find how many two groups make together, from pictures and then from a number sentence (3 + 2 = ?), to 10 and then to 20."
+dimensions = { number_range = [0, 20], representation = ["objects", "numerals"] }
+edges = [
+  { relation = "prerequisite_strong", from = "maths.composition.bonds_to_5", confidence = "medium", source = "src.flashtap_judgement", note = "A sum is a whole made of two parts, met first as the bonds to 5." },
+]
+
+[[skills]]
+id = "maths.calculation.subtract"
+title = "Take away to 20"
+strand = "maths.calculation"
+description = "Find how many are left when some are taken away, from pictures and then from a number sentence (5 − 2 = ?), to 10 and then to 20."
+dimensions = { number_range = [0, 20], representation = ["objects", "numerals"] }
+edges = [
+  { relation = "prerequisite_strong", from = "maths.calculation.add", confidence = "medium", source = "src.flashtap_judgement", note = "Taking away undoes adding; Year 1 teaches them side by side, adding first." },
 ]
 
 # Patterns
@@ -260,10 +293,10 @@ edges = [
 id = "maths.patterns.odd_even"
 title = "Tell odd from even"
 strand = "maths.patterns"
-description = "Even numbers pair up with none left over; odd numbers leave one."
-dimensions = { number_range = [1, 10] }
+description = "Even numbers pair up with none left over; odd numbers leave one; then the numeral alone, to 20."
+dimensions = { number_range = [1, 20] }
 edges = [
-  { relation = "facilitates", from = "maths.composition.doubles", confidence = "medium", source = "src.ncetm_mastering_number" },
+  { relation = "prerequisite_strong", from = "maths.composition.doubles", confidence = "low", source = "src.flashtap_judgement", note = "An even number is a double: the pairs are its two equal halves (version 4, 0.36.0)." },
 ]
 
 [[skills]]
