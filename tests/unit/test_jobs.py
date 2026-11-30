@@ -32,7 +32,7 @@ def speaker(fake_models, tmp_path: Path) -> None:
     fake_models.models["speak"] = "kokoro-v1"
 
 
-def test_a_short_build_makes_its_lines_and_a_second_finds_nothing_to_make(fake_models, tmp_path):
+def test_a_short_build_makes_its_lines_and_a_second_finds_nothing_to_make(fake_models, tmp_path, voice_lines):
     speaker(fake_models, tmp_path)
     app = create_app()
     q = job_queue(app)
@@ -53,7 +53,7 @@ def test_a_short_build_makes_its_lines_and_a_second_finds_nothing_to_make(fake_m
     database(app).close()
 
 
-def test_a_build_with_lines_left_unmade_runs_again_later(fake_models, tmp_path):
+def test_a_build_with_lines_left_unmade_runs_again_later(fake_models, tmp_path, voice_lines):
     speaker(fake_models, tmp_path)
     fake_models.fail("CUDA out of memory", role="speak")
     app = create_app()
@@ -72,7 +72,7 @@ def test_a_build_with_lines_left_unmade_runs_again_later(fake_models, tmp_path):
     database(app).close()
 
 
-def test_a_build_asked_to_stop_leaves_the_rest_and_runs_again_at_once(fake_models, tmp_path):
+def test_a_build_asked_to_stop_leaves_the_rest_and_runs_again_at_once(fake_models, tmp_path, voice_lines):
     speaker(fake_models, tmp_path)
     app = create_app()
     q = job_queue(app)
@@ -91,7 +91,9 @@ def test_a_build_asked_to_stop_leaves_the_rest_and_runs_again_at_once(fake_model
     database(app).close()
 
 
-def test_the_served_app_queues_a_build_at_start_and_stops_its_worker_with_the_server(fake_models, tmp_path):
+def test_the_served_app_queues_a_build_at_start_and_stops_its_worker_with_the_server(
+    fake_models, tmp_path, voice_lines
+):
     speaker(fake_models, tmp_path)
     voice.lines()  # swept once per process (about a minute cold), so the worker starts on the lines at once
     app = run_jobs(create_app(), isolate=False)
@@ -106,7 +108,7 @@ def test_the_served_app_queues_a_build_at_start_and_stops_its_worker_with_the_se
     database(app).close()
 
 
-def test_talk_is_written_by_the_write_role_then_voiced(fake_models, tmp_path):
+def test_talk_is_written_by_the_write_role_then_voiced(fake_models, tmp_path, voice_lines):
     """The talk job asks strata-models' write role for each moment over HTTP (the plugin's stand-in), keeps what passes
     the checks, and queues a voice build for it; a moment the service refuses is tried again later."""
     from flashtap import talk

@@ -192,7 +192,7 @@ def test_openapi_writes_the_schema_and_the_committed_file_is_current(capsys, tmp
     assert cli.main(["openapi", "-o", str(out), "--check"]) == 0
 
 
-def test_voice_lines_status_and_a_build_with_no_service(capsys, monkeypatch):
+def test_voice_lines_status_and_a_build_with_no_service(capsys, monkeypatch, voice_lines):
     """The recorded voice from the CLI with nothing made yet. With no strata-models to reach, `build` names each line
     it could not make and fails; tests/integration runs it against the service's stand-in."""
     from strata_python.testing import sine_wav
