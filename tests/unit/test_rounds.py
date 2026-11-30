@@ -7,6 +7,7 @@ from hypothesis import strategies as st
 from flashtap import distractors as dx
 from flashtap import kinds, lexicon, mistakes, rounds, voice
 from flashtap import mechanics as mx
+from flashtap.engine import policy
 from flashtap.kinds import clocks, dates
 from flashtap.mechanics import (
     CHOOSE,
@@ -36,7 +37,10 @@ def test_a_thousand_seeds_of_every_template_give_one_unmistakable_answer(mode):
         choices = MIN_CHOICES + seed % (MAX_CHOICES - MIN_CHOICES + 1)
         r = rounds.generate(mode, choices, seed)
         assert (r.mode, r.version, r.mechanic) == (mode, TEMPLATES[mode].version, TEMPLATES[mode].mechanic)
-        if r.mechanic in CHOOSE:
+        if r.mechanic is Mechanic.SET_CLOCK:  # every time on the hand's grid is an option: the clock is set, not picked
+            assert [o.id for o in r.options if o.correct] == [r.answer]
+            assert len({o.picture for o in r.options}) == len(r.options) == 12 * 60 // (r.clock.step or 1)
+        elif r.mechanic in CHOOSE:
             assert [o.id for o in r.options if o.correct] == [r.answer]
             shown = min(choices, TEMPLATES[mode].most)  # the week has seven days to offer
             assert len(r.options) == shown
@@ -471,13 +475,14 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
             assert (r.level, r.choices) == (level, step.choices)
             assert rounds.generate(r.mode, r.choices, r.seed, r.version, r.content, r.level) == r  # it rebuilds
             if r.mechanic in CHOOSE:
-                assert len(r.options) == step.choices
+                assert len(r.options) == step.choices or r.mechanic is Mechanic.SET_CLOCK
                 assert [o.id for o in r.options if o.correct] == [r.answer]
             if step.top is not None and mode in CLOCK_SETS:  # the first set of times, then all of them
                 right = next(o for o in r.options if o.correct).clock
                 assert right is not None
                 assert right.minutes in CLOCK_SETS[mode][step.top]
-            elif step.top is not None and mode not in DATES:
+            # the time kinds say what `top` means in test_timekeeping
+            elif step.top is not None and mode not in DATES | FULL_TIME:
                 assert _asked(r) <= step.top
 
 
@@ -785,6 +790,21 @@ CLOCK_SETS = {
     Mode.CLOCK_FIVES: clocks.FIVE_MINUTES,
 }
 READ_CLOCKS = frozenset({Mode.READ_HOURS, Mode.READ_QUARTERS, Mode.READ_FIVES})
+FULL_TIME = policy.FULL_TIME_KINDS
+# The time kinds (0.34.0) whose tiles are words, read aloud as the read-a-clock tiles are: reading is not the skill.
+TIME_WORDS = frozenset(
+    {
+        Mode.DAY_PARTS,
+        Mode.DAY_DOING,
+        Mode.DAY_ORDER,
+        Mode.DAY_FIRST,
+        Mode.HOW_LONG,
+        Mode.HOW_LONG_DIGITS,
+        Mode.FACTS_BACK,
+        Mode.READ_MINUTES,
+        Mode.TWENTY_FOUR_WORDS,
+    }
+)
 DATES = frozenset(
     {
         Mode.DAYS,
@@ -940,7 +960,7 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
     """Hearing a tile must never give the answer away: Listen and Sounds tiles are the skill, so they are never read."""
     for mode in rounds.PLAYABLE:
         r = rounds.generate(mode, 4, 1)
-        words = mode in DATES or mode in {Mode.SAME_SOUND, Mode.SORT_SOUNDS, *READ_CLOCKS}
+        words = mode in DATES | TIME_WORDS or mode in {Mode.SAME_SOUND, Mode.SORT_SOUNDS, *READ_CLOCKS}
         assert r.read_aloud == words, mode
         assert r.say_on_hover == r.read_aloud, mode
 

@@ -1,0 +1,73 @@
+# The national curriculum for England, lower key stage 2 mathematics (0.34.0): the statements on time, each mapped to
+# skills or set aside with the reason, as for key stage 1 (curriculum-uk-ks1.toml). Stages are labels, never what a
+# learner may play; the ids keep the year (y3, y4) so a statement can be found in the source.
+
+pack = "curriculum.uk_lks2"
+version = 1
+title = "Curriculum: national curriculum lower key stage 2 (mathematics: time)"
+status = "draft"
+
+[[sources]]
+id = "src.nc_maths_2013_ks2"
+title = "Mathematics programmes of study: key stages 1 and 2"
+publisher = "Department for Education"
+edition = "September 2013"
+url = "https://www.gov.uk/government/publications/national-curriculum-in-england-mathematics-programmes-of-study"
+
+[curriculum]
+id = "uk_lks2"
+title = "National curriculum in England, lower key stage 2"
+source = "src.nc_maths_2013_ks2"
+stages = [{ id = "lks2", title = "Lower key stage 2" }]
+
+[[objectives]]
+id = "uk_lks2.y3.measurement.analogue_roman_24"
+stage = "lks2"
+area = "Mathematics"
+goal = "Measurement"
+text = "Tell and write the time from an analogue clock, including using Roman numerals from I to XII, and 12-hour and 24-hour clocks."
+skills = ["maths.time.minutes", "maths.time.roman", "maths.time.digital", "maths.time.twenty_four"]
+note = "Telling only; writing the time is not asked."
+
+[[objectives]]
+id = "uk_lks2.y3.measurement.nearest_minute"
+stage = "lks2"
+area = "Mathematics"
+goal = "Measurement"
+text = "Estimate and read time with increasing accuracy to the nearest minute; record and compare time in terms of seconds, minutes and hours; use vocabulary such as o’clock, a.m./p.m., morning, afternoon, noon and midnight."
+skills = ["maths.time.minutes", "maths.time.facts", "maths.time.day_parts", "maths.time.twenty_four"]
+note = "Estimating is not asked."
+
+[[objectives]]
+id = "uk_lks2.y3.measurement.seconds_days"
+stage = "lks2"
+area = "Mathematics"
+goal = "Measurement"
+text = "Know the number of seconds in a minute and the number of days in each month, year and leap year."
+skills = ["maths.time.facts"]
+note = "Seconds in a minute and days in a year; the days in each month and a leap year are not asked yet."
+
+[[objectives]]
+id = "uk_lks2.y3.measurement.durations"
+stage = "lks2"
+area = "Mathematics"
+goal = "Measurement"
+text = "Compare durations of events (for example, to calculate the time taken by particular events or tasks)."
+skills = ["maths.time.durations"]
+
+[[objectives]]
+id = "uk_lks2.y4.measurement.convert_clocks"
+stage = "lks2"
+area = "Mathematics"
+goal = "Measurement"
+text = "Read, write and convert time between analogue and digital 12- and 24-hour clocks."
+skills = ["maths.time.digital", "maths.time.twenty_four"]
+note = "Reading and converting; writing is not asked."
+
+[[objectives]]
+id = "uk_lks2.y4.measurement.convert_units"
+stage = "lks2"
+area = "Mathematics"
+goal = "Measurement"
+text = "Solve problems involving converting from hours to minutes; minutes to seconds; years to months; weeks to days."
+out_of_scope = "Not yet: needs multiplying, which no kind asks."

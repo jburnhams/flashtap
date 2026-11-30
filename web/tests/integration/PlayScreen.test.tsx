@@ -132,7 +132,7 @@ describe('Play, the new kinds of round', () => {
     openApp('/')
     const kind = await screen.findByRole('combobox', { name: 'Kind of round' })
     expect(within(kind).getAllByRole('option').map(o => o.textContent)).toEqual([
-      'Chosen for them', 'Same animal', 'Same colour', 'Same shape', 'Same letter', 'Same number', 'Matching', 'Colours', 'Shapes', 'Letters', 'Counting', 'Missing number', 'Quick look', 'Listen', 'Give a number', 'Order', 'Capitals', 'Sort by sound', 'Sounds', 'Days in order', 'Missing day', 'Tomorrow', 'Months in order', 'Missing month', 'O’clock and half past', 'Quarter past and to', 'Five minutes', 'Mixed',
+      'Chosen for them', 'Same animal', 'Same colour', 'Same shape', 'Same letter', 'Same number', 'Matching', 'Colours', 'Shapes', 'Letters', 'Counting', 'Missing number', 'Quick look', 'Listen', 'Give a number', 'Order', 'Capitals', 'Sort by sound', 'Sounds', 'Days in order', 'Missing day', 'Tomorrow', 'Months in order', 'Missing month', 'O’clock and half past', 'Quarter past and to', 'Five minutes', 'Set the clock: hours', 'Set the clock: quarters', 'Set the clock: five minutes', 'Digital clock', 'To the minute', 'Later', 'How long', 'Time facts', 'Parts of the day', 'The day in order', '24-hour clock', 'Roman numerals', 'Mixed',
     ])
   })
 

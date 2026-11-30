@@ -30,11 +30,15 @@ clips (strata-react's `speak(parts)`) and the browser says only what has no clip
 """
 
 import hashlib
+import multiprocessing
+import os
 import re
 from collections.abc import Callable, Iterable
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
+from itertools import repeat
 from pathlib import Path
 from typing import Any, Literal
 
@@ -45,7 +49,7 @@ from strata_python.contracts import ApiModel
 from strata_python.wav import read_wav
 
 from flashtap import lexicon, rounds, settings, talk
-from flashtap.kinds import dates
+from flashtap.kinds import dates, timekeeping
 from flashtap.mechanics import Mechanic
 
 APP = "flashtap"  # the app name strata-models files the jobs under
@@ -138,19 +142,33 @@ STEP_SEEDS = 6000
 # The clock kinds (0.33.0) keep the full counts: up to 144 times each, and 300 seeds missed some ("Find twenty to
 # four."); they are quick to build, so the sweep took 105 s with them, against 100 s without.
 DATE_SEEDS = 300
+# Seeds for a Set the clock kind (0.34.0): its rounds lay out every time on the hand's grid whatever the number of
+# choices, so one number of choices is swept, and 1,500 seeds ask every one of its at most 144 times (about 720 are
+# needed on average); swept like the others, its 144 options per round took the sweep from 105 s to over 200 s.
+SET_SEEDS = 1500
+# The other kinds of telling the time in full (0.34.0) are swept at their most choices only: the times and words a
+# round can say do not depend on how many it lays out, and the most choices say the most of them per round (the
+# sweep's count of lines is the same as with every number of choices). With every number of choices the sweep took
+# over 200 s, against 105 s before them; this way 143 s. Their steps keep every seed: at 1,200, 318 lines went unsaid.
+
+
+@cache
+def _cut(text: str) -> tuple[str, ...]:
+    """`segments`, kept: the sweep cuts the same few thousand sentences hundreds of thousands of times."""
+    return tuple(segments(text))
 
 
 def _round_lines(r: rounds.Round) -> Iterable[str]:
-    yield from segments(r.say)
+    yield from _cut(r.say)
     for o in r.options:
-        yield from segments(o.feedback)
+        yield from _cut(o.feedback)
     if r.options:  # a choose round missed: play.ts adds where the answer was
         right = next(o for o in r.options if o.correct)
-        yield from segments(
+        yield from _cut(
             right.reveal or f"The right one was {right.word if right.word.isdigit() else f'the {right.word}'}."
         )
     if r.done_feedback:
-        yield from segments(r.done_feedback)
+        yield from _cut(r.done_feedback)
     if r.run:  # read a part at a time after the question, the gap as "missing" (0.32.0)
         yield from (RUN_GAP_SAID if p == "?" else p for p in r.run)
     if r.read_aloud or r.say_on_hover:  # each tile's word, said as Play reads the tiles in turn and on hover (0.32.0)
@@ -163,25 +181,52 @@ def _round_lines(r: rounds.Round) -> Iterable[str]:
 
 def sweep(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> set[str]:
     """Every line the rounds of these seeds say, over every template and number of choices, and every step of
-    difficulty (the engine's steps reach numbers the rounds by hand never ask about: "Put 8 ducks in the basket.")."""
-    seen: set[str] = set()
+    difficulty (the engine's steps reach numbers the rounds by hand never ask about: "Put 8 ducks in the basket.").
+
+    One kind per process (0.34.0): the sweep builds about two million rounds, which took 270 s of the tests' 300 s
+    limit under coverage once telling the time in full came in. A kind's lines depend only on the kind and the
+    seeds, so the kinds are shared out and their lines joined; spawned, not forked, so every OS runs it the same way."""
     every = list(seeds)
     stepped = every if step_seeds is None else list(step_seeds)
-    for mode in rounds.PLAYABLE:
-        dated = rounds.TEMPLATES[mode].cue is dates.cue
-        for choices in range(rounds.MIN_CHOICES, rounds.MAX_CHOICES + 1):
-            for seed in every[:DATE_SEEDS] if dated else every:
-                seen.update(_round_lines(rounds.generate(mode, choices, seed)))
-        # A step's rounds are a function of its seed, its number of choices and its `top`: the rest of a step (its cue,
-        # how long a quick look shows) changes what is drawn or when, never what is said, so steps that share those two
-        # are swept once (the day and month kinds' cue steps had made the sweep run past CI's timeout on Windows).
-        swept: set[tuple[int, int | None]] = set()
+    kinds = list(rounds.PLAYABLE)
+    workers = min(len(kinds), os.cpu_count() or 1)
+    if workers < 2:
+        return set[str]().union(*(_sweep_kind(mode, every, stepped) for mode in kinds))
+    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
+        # Slowest first (the kinds with the most steps), so no process is left with a long kind at the end.
+        kinds.sort(key=lambda m: -len(rounds.TEMPLATES[m].levels))
+        return set[str]().union(*pool.map(_sweep_kind, kinds, repeat(every), repeat(stepped)))
+
+
+def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[str]:
+    """`sweep` for one kind of round."""
+    seen: set[str] = set()
+    t = rounds.TEMPLATES[mode]
+    dated = t.cue is dates.cue
+    widest = t.skills[0][0] in timekeeping.SKILLS  # every number of choices says the same lines (above)
+    if rounds.TEMPLATES[mode].mechanic is Mechanic.SET_CLOCK:
+        for seed in range(SET_SEEDS):
+            seen.update(_round_lines(rounds.generate(mode, rounds.MIN_CHOICES, seed)))
+        tops: dict[int | None, int] = {}  # a step's cue changes what is drawn, never said: one step per `top`
         for level, step in enumerate(rounds.TEMPLATES[mode].levels):
-            if (step.choices, step.top) in swept:
-                continue
-            swept.add((step.choices, step.top))
-            for seed in stepped[:DATE_SEEDS] if dated else stepped:
+            tops.setdefault(step.top, level)
+        for level in tops.values():
+            for seed in range(SET_SEEDS):
                 seen.update(_round_lines(rounds.at_level(mode, level, seed)))
+        return seen
+    for choices in [rounds.MAX_CHOICES] if widest else range(rounds.MIN_CHOICES, rounds.MAX_CHOICES + 1):
+        for seed in every[:DATE_SEEDS] if dated else every:
+            seen.update(_round_lines(rounds.generate(mode, choices, seed)))
+    # A step's rounds are a function of its seed, its number of choices and its `top`: the rest of a step (its cue,
+    # how long a quick look shows) changes what is drawn or when, never what is said, so steps that share those two
+    # are swept once (the day and month kinds' cue steps had made the sweep run past CI's timeout on Windows).
+    swept: set[tuple[int, int | None]] = set()
+    for level, step in enumerate(rounds.TEMPLATES[mode].levels):
+        if (step.choices, step.top) in swept:
+            continue
+        swept.add((step.choices, step.top))
+        for seed in stepped[:DATE_SEEDS] if dated else stepped:
+            seen.update(_round_lines(rounds.at_level(mode, level, seed)))
     return seen
 
 

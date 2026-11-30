@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from flashtap import content, kinds
-from flashtap.kinds import Body, choose, clocks, dates, place, starter
+from flashtap.kinds import Body, choose, clocks, dates, place, starter, timekeeping
 from flashtap.mechanics import (
     PLACE,
     SEED_LIMIT,
@@ -137,6 +137,27 @@ _FACES = {ALL: "", QTR: ", only 12, 3, 6 and 9 on the clock", BARE: ", no number
 def _clocks(*steps: tuple[int, str, int, int]) -> tuple[Level, ...]:
     """A clock kind's steps: (clocks to pick from, which times, 0 for the first set or 1 for all, the numbers drawn)."""
     return tuple(Level(n, f"{says}, {n} to pick from{_FACES[c]}", top, cue=c) for n, says, top, c in steps)
+
+
+def _timed(*steps: tuple[int, str, int | None, int]) -> tuple[Level, ...]:
+    """A find-a-clock kind's steps (0.34.0): (clocks to pick from, which times, `top` for the times or None, the numbers
+    drawn)."""
+    return tuple(Level(n, f"{says}, {n} to pick from{_FACES[c]}", top, cue=c) for n, says, top, c in steps)
+
+
+DIG = timekeeping.SET_DIGITS
+_SETTING = {DIG: ", the digits under the clock", ALL: "", QTR: _FACES[QTR], BARE: _FACES[BARE]}
+
+
+def _setting(*steps: tuple[str, int, int]) -> tuple[Level, ...]:
+    """A Set the clock kind's steps (0.34.0): (which times, `top`, the cue). Nothing is picked, so every step lays out
+    the fewest choices; the times and the cues are the levers."""
+    return tuple(Level(MIN_CHOICES, says + _SETTING[c], top, cue=c) for says, top, c in steps)
+
+
+def _steps(*steps: tuple[int, str, int | None]) -> tuple[Level, ...]:
+    """Steps of (choices, what it asks, `top`)."""
+    return tuple(Level(n, f"{says}, {n} to pick from", top) for n, says, top in steps)
 
 
 W0, W, WS = kinds.WORDS_ON_HOVER, kinds.WORDS_SAID, kinds.WORDS_SHOWN
@@ -355,6 +376,88 @@ TEMPLATES: dict[Mode, Template] = {
                     (4, "every five minutes", 1, QTR), (4, "every five minutes", 1, BARE)),
             cue=clocks.cue,
         ),
+        # Telling the time in full (0.34.0, packs/time.toml version 3, kinds/timekeeping.py): setting the hands, digital
+        # clocks, to the minute, later, how long, the facts of time, the parts of the day and its events in order, 24-hour
+        # times and Roman numerals. Each in the order key stage 1 and lower key stage 2 teach them.
+        Template(
+            Mode.SET_HOURS, 1, Mechanic.SET_CLOCK, "Set the clock: hours", "Hear a time and move the clock’s hands to it, o’clock or half past",
+            (("maths.time.set_hour_half", P), ("maths.time.hour_half", S)), timekeeping.set_hours,
+            _setting(("o’clock", 0, DIG), ("o’clock and half past", 1, DIG), ("o’clock and half past", 1, ALL),
+                     ("o’clock and half past", 1, QTR)),
+            cue=timekeeping.set_cue,
+        ),
+        Template(
+            Mode.SET_QUARTERS, 1, Mechanic.SET_CLOCK, "Set the clock: quarters", "Hear a time and move the clock’s hands to it, to the quarter",
+            (("maths.time.set_quarter", P), ("maths.time.quarter", S)), timekeeping.set_quarters,
+            _setting(("quarter past and to", 0, DIG), ("every quarter", 1, DIG), ("every quarter", 1, ALL),
+                     ("every quarter", 1, QTR), ("every quarter", 1, BARE)),
+            cue=timekeeping.set_cue,
+        ),
+        Template(
+            Mode.SET_FIVES, 1, Mechanic.SET_CLOCK, "Set the clock: five minutes", "Hear a time and move the clock’s hands to it, to five minutes",
+            (("maths.time.set_five_minutes", P), ("maths.time.five_minutes", S)), timekeeping.set_fives,
+            _setting(("five minutes past", 0, DIG), ("every five minutes", 1, DIG), ("every five minutes", 1, ALL),
+                     ("every five minutes", 1, QTR), ("every five minutes", 1, BARE)),
+            cue=timekeeping.set_cue,
+        ),
+        Template(
+            Mode.CLOCK_DIGITS, 1, Mechanic.SELECT_ONE, "Digital clock", "See a digital clock and tap the clock with the same time",
+            (("maths.time.digital", P), ("maths.time.hour_half", S)), timekeeping.clock_digits,
+            _timed((2, "o’clock and half past", 0, ALL), (3, "o’clock and half past", 0, ALL), (3, "every quarter", 1, ALL),
+                   (4, "every quarter", 1, ALL), (4, "every five minutes", 2, ALL), (4, "every five minutes", 2, QTR)),
+            cue=clocks.cue,
+        ),
+        Template(
+            Mode.CLOCK_MINUTES, 1, Mechanic.SELECT_ONE, "To the minute", "Hear a time to the minute and tap its clock",
+            (("maths.time.minutes", P), ("maths.time.five_minutes", S)), _plain(timekeeping.clock_minutes),
+            _timed((2, "any minute", None, ALL), (3, "any minute", None, ALL), (4, "any minute", None, ALL),
+                   (4, "any minute", None, QTR)),
+            cue=clocks.cue,
+        ),
+        Template(
+            Mode.LATER, 1, Mechanic.SELECT_ONE, "Later", "See a clock and find the time it will be a while later",
+            (("maths.time.later_earlier", P), ("maths.time.quarter", S)), timekeeping.later,
+            _steps((2, "an hour or two later", 0), (3, "an hour or two later", 0), (3, "half an hour or an hour later", 1),
+                   (3, "quarters of an hour later", 2), (4, "quarters of an hour later", 2), (4, "five minutes to an hour and a half later", 3)),
+        ),
+        Template(
+            Mode.HOW_LONG, 1, Mechanic.SELECT_ONE, "How long", "See two clocks and find how long it is from one to the other",
+            (("maths.time.durations", P), ("maths.time.later_earlier", S)), timekeeping.how_long,
+            _steps((2, "whole hours", 0), (3, "whole hours", 0), (3, "half hours", 1), (3, "quarters of an hour", 2),
+                   (4, "quarters of an hour", 2), (4, "five minutes to an hour", 3)),
+            read_aloud=True,
+        ),
+        Template(
+            Mode.TIME_FACTS, 1, Mechanic.SELECT_ONE, "Time facts", "How many minutes in an hour, days in a week, and more",
+            (("maths.time.facts", P),), timekeeping.time_facts,
+            _steps((2, "the week, the year and the hour", 0), (3, "the week, the year and the hour", 0),
+                   (3, "and the day and the minute", 1), (4, "and the day and the minute", 1),
+                   (4, "and half and quarter hours", 2), (4, "and weeks and days in a year", 3)),
+        ),
+        Template(
+            Mode.DAY_PARTS, 1, Mechanic.SELECT_ONE, "Parts of the day", "See something we do and find the part of the day it happens in",
+            (("maths.time.day_parts", P),), _plain(timekeeping.day_parts),
+            _steps((2, "morning or night", None), (3, "morning, evening or night", None), (4, "any part of the day", None)),
+            most=4, read_aloud=True,
+        ),
+        Template(
+            Mode.DAY_ORDER, 1, Mechanic.SEQUENCE, "The day in order", "Put a day’s events in the order they happen",
+            (("maths.time.sequence_events", P), ("maths.time.day_parts", S)), _plain(timekeeping.day_order),
+            _picks(3, 4, 5), read_aloud=True,
+        ),
+        Template(
+            Mode.TWENTY_FOUR, 1, Mechanic.SELECT_ONE, "24-hour clock", "See a time with am or pm and find the 24-hour clock that shows it",
+            (("maths.time.twenty_four", P), ("maths.time.digital", S)), timekeeping.twenty_four,
+            _steps((2, "afternoon hours", 0), (3, "afternoon hours", 0), (3, "afternoon times", 1), (4, "afternoon times", 1),
+                   (4, "any time of day", 2)),
+        ),
+        Template(
+            Mode.ROMAN_CLOCK, 1, Mechanic.SELECT_ONE, "Roman numerals", "Hear a time and tap the clock with Roman numerals that shows it",
+            (("maths.time.roman", P), ("maths.time.five_minutes", S)), timekeeping.roman_clock,
+            _timed((2, "o’clock and half past", 0, ALL), (3, "o’clock and half past", 0, ALL), (3, "every quarter", 1, ALL),
+                   (4, "every quarter", 1, ALL), (4, "every five minutes", 2, ALL)),
+            cue=clocks.cue,
+        ),
         # Transfer kinds (0.13.0), one per skill a practice kind assesses: the same skill in another mechanic or
         # another representation, held out of practice (spec §9, §13; docs/content.md "Transfer kinds").
         Template(
@@ -489,6 +592,63 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.time.five_minutes", P),), _plain(clocks.read_fives), _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
+        # Telling the time in full the other way (0.34.0).
+        Template(
+            Mode.STATION_HOURS, 1, Mechanic.SET_CLOCK, "Station clock: hours", "Set a station clock, with no numbers, to o’clock or half past",
+            (("maths.time.set_hour_half", P),), _plain(timekeeping.station_hours), (Level(MIN_CHOICES, "a station clock"),),
+            held_out=True,
+        ),
+        Template(
+            Mode.STATION_QUARTERS, 1, Mechanic.SET_CLOCK, "Station clock: quarters", "Set a station clock, with no numbers, to the quarter",
+            (("maths.time.set_quarter", P),), _plain(timekeeping.station_quarters), (Level(MIN_CHOICES, "a station clock"),),
+            held_out=True,
+        ),
+        Template(
+            Mode.STATION_FIVES, 1, Mechanic.SET_CLOCK, "Station clock: five minutes", "Set a station clock, with no numbers, to five minutes",
+            (("maths.time.set_five_minutes", P),), _plain(timekeeping.station_fives), (Level(MIN_CHOICES, "a station clock"),),
+            held_out=True,
+        ),
+        Template(
+            Mode.DIGITS_FOR_CLOCK, 1, Mechanic.SELECT_ONE, "Clock to digits", "See a clock and tap the digital clock with the same time",
+            (("maths.time.digital", P),), _plain(timekeeping.digits_for_clock), _picks(2, 3, 4), held_out=True,
+        ),
+        Template(
+            Mode.READ_MINUTES, 1, Mechanic.SELECT_ONE, "What time: to the minute", "See a clock and find its time to the minute",
+            (("maths.time.minutes", P),), _plain(timekeeping.read_minutes), _picks(2, 3, 4), held_out=True, read_aloud=True,
+        ),
+        Template(
+            Mode.EARLIER, 1, Mechanic.SELECT_ONE, "Earlier", "See a clock and find the time it was a while before",
+            (("maths.time.later_earlier", P),), _plain(timekeeping.earlier), _picks(2, 3, 4), held_out=True,
+        ),
+        Template(
+            Mode.HOW_LONG_DIGITS, 1, Mechanic.SELECT_ONE, "How long: digital", "See two digital clocks and find how long it is between them",
+            (("maths.time.durations", P),), _plain(timekeeping.how_long_digits), _picks(2, 3, 4), held_out=True,
+            read_aloud=True,
+        ),
+        Template(
+            Mode.FACTS_BACK, 1, Mechanic.SELECT_ONE, "Time facts the other way", "There are 60 of these in an hour: what are they?",
+            (("maths.time.facts", P),), _plain(timekeeping.facts_back), _picks(2, 3, 4), held_out=True, most=6,
+            read_aloud=True,
+        ),
+        Template(
+            Mode.DAY_DOING, 1, Mechanic.SELECT_ONE, "What might you be doing", "Told the part of the day, find something we do then",
+            (("maths.time.day_parts", P),), _plain(timekeeping.day_doing), _picks(2, 3, 4), held_out=True, most=7,
+            read_aloud=True,
+        ),
+        Template(
+            Mode.DAY_FIRST, 1, Mechanic.SELECT_ONE, "First in the day", "Find which of a day’s events happens first",
+            (("maths.time.sequence_events", P),), _plain(timekeeping.day_first), _picks(2, 3, 4), held_out=True, most=4,
+            read_aloud=True,
+        ),
+        Template(
+            Mode.TWENTY_FOUR_WORDS, 1, Mechanic.SELECT_ONE, "24-hour clock in words", "See a 24-hour clock and find its time in words",
+            (("maths.time.twenty_four", P),), _plain(timekeeping.twenty_four_words), _picks(2, 3, 4), held_out=True,
+            read_aloud=True,
+        ),
+        Template(
+            Mode.ROMAN_NUMBER, 1, Mechanic.SELECT_ONE, "Roman numbers", "See a Roman numeral from a clock and find its number",
+            (("maths.time.roman", P),), _plain(timekeeping.roman_number), _picks(2, 3, 4), held_out=True,
+        ),
     )
 }  # fmt: skip
 
@@ -554,6 +714,30 @@ PICTURES: dict[Mode, str] = {
     Mode.READ_HOURS: "\U0001f570\ufe0f",  # mantelpiece clock
     Mode.READ_QUARTERS: "\u23f0",  # alarm clock
     Mode.READ_FIVES: "\u231a",  # watch
+    Mode.SET_HOURS: "\U0001f55b",  # twelve o'clock
+    Mode.SET_QUARTERS: "\U0001f559",  # nine o'clock
+    Mode.SET_FIVES: "\U0001f55f",  # four-thirty
+    Mode.CLOCK_DIGITS: "\U0001f522",  # input numbers
+    Mode.CLOCK_MINUTES: "\U0001f50d",  # magnifying glass: counting the marks
+    Mode.LATER: "\u23e9",  # fast-forward
+    Mode.HOW_LONG: "\u23f3",  # hourglass
+    Mode.TIME_FACTS: "\U0001f4cf",  # ruler
+    Mode.DAY_PARTS: "\U0001f307",  # sunset
+    Mode.DAY_ORDER: "\U0001f963",  # bowl with spoon: breakfast first
+    Mode.TWENTY_FOUR: "\U0001f4df",  # pager: digits
+    Mode.ROMAN_CLOCK: "\U0001f3db\ufe0f",  # classical building
+    Mode.STATION_HOURS: "\U0001f689",  # station
+    Mode.STATION_QUARTERS: "\U0001f686",  # train
+    Mode.STATION_FIVES: "\U0001f687",  # metro
+    Mode.DIGITS_FOR_CLOCK: "\U0001f4f1",  # mobile phone
+    Mode.READ_MINUTES: "\U0001f9ed",  # compass
+    Mode.EARLIER: "\u23ea",  # rewind
+    Mode.HOW_LONG_DIGITS: "\u231b",  # hourglass done
+    Mode.FACTS_BACK: "\U0001f504",  # arrows round
+    Mode.DAY_DOING: "\U0001f319",  # moon
+    Mode.DAY_FIRST: "\u23f0",  # alarm clock: waking first
+    Mode.TWENTY_FOUR_WORDS: "\U0001f5e8\ufe0f",  # speech bubble
+    Mode.ROMAN_NUMBER: "\U0001f3fa",  # amphora
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {
@@ -660,6 +844,7 @@ def generate(
             hear=b.hear,
             show=b.show,
             clock=b.clock,
+            until=b.until,
             run=b.run,
             exposure_ms=exposure_ms,
             peeks=peeks,

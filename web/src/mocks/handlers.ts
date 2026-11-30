@@ -293,6 +293,12 @@ export const quickLookGoes = http.get(at(paths.round), () => HttpResponse.json({
 export const quickLookStays = http.get(at(paths.round), () => HttpResponse.json({ ...roundFor('quick_look'), exposure_ms: 3_600_000 }))
 /** What time (0.33.0): a transfer kind, which Play's list does not offer, served whatever is asked for. */
 export const readClock = http.get(at(paths.round), () => HttpResponse.json(roundFor('read_hours')))
+/** Set a station clock (0.34.0): a transfer kind, served whatever is asked for. */
+export const stationClock = http.get(at(paths.round), () => HttpResponse.json(roundFor('station_quarters')))
+/** How long, the other way (0.34.0): two digital clocks, a transfer kind. */
+export const howLongDigits = http.get(at(paths.round), () => HttpResponse.json(roundFor('how_long_digits')))
+/** 24-hour clock in words (0.34.0): a transfer kind. */
+export const twentyFourWords = http.get(at(paths.round), () => HttpResponse.json(roundFor('twenty_four_words')))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)
 export const learnersNone = http.get(at(paths.learners), () => HttpResponse.json([]))

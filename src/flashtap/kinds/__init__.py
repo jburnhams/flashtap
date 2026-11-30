@@ -16,7 +16,8 @@ class Body:
     say: str = ""  # empty: say the prompt
     hear: str = ""  # said when the big picture is tapped; empty: `say` again
     show: str = ""
-    clock: Clock | None = None  # a clock as the big picture (kinds/clocks.py)
+    clock: Clock | None = None  # a clock as the big picture (kinds/clocks.py), or the clock to set
+    until: Clock | None = None  # a second clock, the end of a stretch of time (How long, kinds/timekeeping.py)
     run: list[str] = field(default_factory=list[str])  # `show`'s parts, read one at a time ("?" the gap)
     exposure_ms: int | None = None
     peeks: int = 0  # brief exposure: looks again the learner may ask for once it hides

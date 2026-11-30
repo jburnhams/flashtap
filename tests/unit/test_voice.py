@@ -64,6 +64,16 @@ def test_rounds_beyond_the_sweep_say_nothing_new():
     assert voice.sweep(range(10**6, 10**6 + 150)) <= set(voice.lines())
 
 
+def test_the_sweep_says_the_same_in_one_process_as_shared_out(monkeypatch):
+    """The sweep shares the kinds out between processes; on a machine with one core it runs them in this one, and
+    the two say the same lines (the processes are spawned, so coverage sees the kinds' sweep only here)."""
+    shared = voice.sweep(range(3), range(2))
+    monkeypatch.setattr(voice.os, "cpu_count", lambda: 1)
+    assert voice.sweep(range(3), range(2)) == shared
+    monkeypatch.setattr(voice.os, "cpu_count", lambda: None)  # not known: one process
+    assert voice.sweep(range(3), range(2)) == shared
+
+
 def test_every_step_of_difficulty_is_in_the_lines():
     """The engine's steps ask about numbers rounds by hand never do (up to 10 for Give, to 20 for Missing and Order),
     so the sweep walks every step too; rounds at a step from seeds outside the sweep add nothing either."""

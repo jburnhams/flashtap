@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../src/screens/PlayScreen'
 import { AppAt } from './app-at'
@@ -45,6 +45,23 @@ export const TomorrowPhone: Story = { render: () => <AppAt route="/?mode=tomorro
 export const ClockHours: Story = { render: () => <AppAt route="/?mode=clock_hours" /> }
 export const ClockHoursPhone: Story = { render: () => <AppAt route="/?mode=clock_hours" />, tags: ['visual-phone'] }
 export const WhatTime: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(readClock) }
+/** Telling the time in full (0.34.0): a clock whose hands are set, then checked; on a phone; a station clock to set. */
+export const SetTheClock: Story = { render: () => <AppAt route="/?mode=set_hours" /> }
+export const SetTheClockPhone: Story = { render: () => <AppAt route="/?mode=set_hours" />, tags: ['visual-phone'] }
+export const SetStationClock: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(stationClock) }
+/** Digital and analogue both ways, to the minute, later, how long (two clocks), facts, the day, 24-hour, Roman. */
+export const DigitalClock: Story = { render: () => <AppAt route="/?mode=clock_digits" /> }
+export const ToTheMinute: Story = { render: () => <AppAt route="/?mode=clock_minutes" /> }
+export const Later: Story = { render: () => <AppAt route="/?mode=later" /> }
+export const HowLong: Story = { render: () => <AppAt route="/?mode=how_long" /> }
+export const HowLongPhone: Story = { render: () => <AppAt route="/?mode=how_long" />, tags: ['visual-phone'] }
+export const HowLongDigital: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(howLongDigits) }
+export const TimeFacts: Story = { render: () => <AppAt route="/?mode=time_facts" /> }
+export const PartsOfTheDay: Story = { render: () => <AppAt route="/?mode=day_parts" /> }
+export const TheDayInOrder: Story = { render: () => <AppAt route="/?mode=day_order" /> }
+export const TwentyFourHour: Story = { render: () => <AppAt route="/?mode=twenty_four" /> }
+export const TwentyFourHourInWords: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(twentyFourWords) }
+export const RomanNumerals: Story = { render: () => <AppAt route="/?mode=roman_clock" /> }
 /** A learner chosen in Who is playing: each round is recorded for them. */
 export const PlayingAsFox: Story = { render: () => <AppAt route={`/?mode=mixed&learner=${FOX}`} /> }
 /** Chosen for them: the adaptive engine picks each round for the learner and says why, for the grown-up. */

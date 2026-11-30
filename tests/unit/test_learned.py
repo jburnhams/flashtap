@@ -193,7 +193,7 @@ def test_the_play_off_refuses_a_fit_that_teaches_simulated_learners_less():
     assert good.passed
     # weights that pick the rounds least likely to teach: unknown skills shunned, known ones sought
     worse = good.model_copy(update={"weights": {**HAND_W, "learning": -20.0, "known": 20.0}})
-    out = simulate.guard(worse, learners=6, sessions=2)
+    out = simulate.guard(worse, learners=6, sessions=3)  # 3 from utility@17, whose balance slows the first two
     assert out.playoff is not None
     assert out.playoff.learned < out.playoff.hand
     assert not out.passed

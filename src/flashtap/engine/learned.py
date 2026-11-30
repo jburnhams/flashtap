@@ -50,7 +50,19 @@ from pydantic import BaseModel
 
 from flashtap.engine.features import FEATURES, HAND, STATE, Learned, prior, score
 from flashtap.engine.model import Graph, Knowledge, Params
-from flashtap.engine.policy import LEARNED_FROM, POLICY, REPLAYS, Action, Candidate, Config, Logged, Policy, kept
+from flashtap.engine.policy import (
+    BALANCE_FROM,
+    LEARNED_FROM,
+    POLICY,
+    REPLAYS,
+    Action,
+    Candidate,
+    Config,
+    Logged,
+    Policy,
+    area,
+    kept,
+)
 from flashtap.engine.replay import remade_exactly, remake
 from flashtap.learners.engagement import Rated
 from flashtap.learners.evidence import Event, Told, ordered
@@ -86,6 +98,7 @@ class Row:
     picked: int
     reward: float
     at: datetime | None = None  # when it was made: a fit across learners is checked on the latest, whoever made them
+    areas: tuple[str, ...] = ()  # each candidate's area, for utility@17's uniform share (none: every kind alike)
 
 
 class Check(BaseModel):
@@ -216,6 +229,7 @@ def row(
         picked=picked,
         reward=reward,
         at=at,
+        areas=tuple(area(c.skill) for c in open_),
     )
 
 
@@ -287,7 +301,7 @@ def _centred(r: Row) -> dict[str, float]:
 
 def _all_centred(r: Row) -> list[dict[str, float]]:
     """Every candidate of `r` centred as `_centred` does the picked one, for the model's prediction of each."""
-    return [_centred(Row(r.group, r.xs, r.rests, r.chances, i, r.reward)) for i in range(len(r.xs))]
+    return [_centred(Row(r.group, r.xs, r.rests, r.chances, i, r.reward, areas=r.areas)) for i in range(len(r.xs))]
 
 
 def fit(rows: Sequence[Row], hand: Mapping[str, float], strength: float = STRENGTH) -> Model | None:
@@ -340,7 +354,12 @@ def chances(row: Row, weights: Mapping[str, float], policy: Policy = POLICY) -> 
     best = max(us)
     w = [math.exp((u - best) / policy.tau) for u in us]
     total = sum(w)
-    return [(1 - policy.epsilon) * x / total + policy.epsilon / len(us) for x in w]
+    if policy.version >= BALANCE_FROM and len(row.areas) == len(us):  # each open area alike, then each kind in it
+        n = len(set(row.areas))
+        uniform = [1 / (n * row.areas.count(a)) for a in row.areas]
+    else:
+        uniform = [1 / len(us)] * len(us)
+    return [(1 - policy.epsilon) * x / total + policy.epsilon * u for x, u in zip(w, uniform, strict=True)]
 
 
 def check(

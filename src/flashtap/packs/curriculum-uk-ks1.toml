@@ -1,4 +1,4 @@
-# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0): the statements on time so far, each mapped to
+# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0): the statements on time so far, each mapped to
 # skills or set aside with the reason. More key stage 1 statements join as their skills do.
 #
 # Stages are labels, as for the EYFS goals (curriculum-uk-eyfs.toml): which programme names a skill, never what a
@@ -6,7 +6,7 @@
 # be found in the source, and nothing in Flashtap reads it. Wording is the programme's, from the edition named.
 
 pack = "curriculum.uk_ks1"
-version = 2
+version = 3
 title = "Curriculum: national curriculum key stage 1 (mathematics: time)"
 status = "draft"
 
@@ -29,8 +29,7 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Measurement"
 text = "Sequence events in chronological order using language (for example, before and after, next, first, today, yesterday, tomorrow, morning, afternoon and evening)."
-skills = ["maths.time.yesterday_tomorrow", "maths.time.day_before_after"]
-note = "Morning, afternoon and evening, and events other than days, are not asked yet."
+skills = ["maths.time.yesterday_tomorrow", "maths.time.day_before_after", "maths.time.day_parts", "maths.time.sequence_events"]
 
 [[objectives]]
 id = "uk_ks1.y1.measurement.dates"
@@ -46,8 +45,8 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Measurement"
 text = "Tell the time to the hour and half past the hour and draw the hands on a clock face to show these times."
-skills = ["maths.time.hour_half"]
-note = "Telling the time only (0.33.0): drawing the hands is a placing round still to design."
+skills = ["maths.time.hour_half", "maths.time.set_hour_half"]
+note = "Drawing the hands is setting them, on a clock whose hands move (0.34.0)."
 
 [[objectives]]
 id = "uk_ks1.y2.measurement.five_minutes"
@@ -55,8 +54,8 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Measurement"
 text = "Tell and write the time to five minutes, including quarter past/to the hour and draw the hands on a clock face to show these times."
-skills = ["maths.time.quarter", "maths.time.five_minutes"]
-note = "Telling the time only (0.33.0): writing it and drawing the hands are not asked yet."
+skills = ["maths.time.quarter", "maths.time.five_minutes", "maths.time.set_quarter", "maths.time.set_five_minutes"]
+note = "Drawing the hands is setting them (0.34.0); writing the time is not asked, as no learner here is asked to write."
 
 [[objectives]]
 id = "uk_ks1.y2.measurement.minutes_hours"
@@ -64,7 +63,7 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Measurement"
 text = "Know the number of minutes in an hour and the number of hours in a day."
-out_of_scope = "Not yet: a fact to recall, for the clock rounds."
+skills = ["maths.time.facts"]
 
 [[objectives]]
 id = "uk_ks1.y2.measurement.compare_intervals"
@@ -72,4 +71,4 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Measurement"
 text = "Compare and sequence intervals of time."
-out_of_scope = "Not yet: needs the clock rounds first."
+skills = ["maths.time.later_earlier", "maths.time.durations"]

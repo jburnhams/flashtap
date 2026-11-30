@@ -70,8 +70,8 @@ def test_serve_starts_the_server_on_the_default_port(monkeypatch):
 def test_content_check_passes_on_the_shipped_packs(capsys):
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
-    assert out.startswith("ok: 10 packs, ")
-    assert "21 objectives (16 mapped, 5 out of scope)" in out
+    assert out.startswith("ok: 11 packs, ")
+    assert "27 objectives (23 mapped, 4 out of scope)" in out
 
 
 def test_content_check_names_each_problem(tmp_path, capsys):
@@ -100,7 +100,7 @@ def test_content_list_json_is_the_api_shape(capsys):
     assert cli.main(["content", "list", "--json"]) == 0
     s = json.loads(capsys.readouterr().out)
     assert set(s) == {"packs", "skills", "objectives", "phonics"}
-    assert len(s["objectives"]) == 21
+    assert len(s["objectives"]) == 27
 
 
 def test_learners_list_and_rebuild(capsys, tmp_path):

@@ -109,6 +109,31 @@ From policy `utility@15` every time kind also waits on the first words and on Mi
 
 A time is said in UK English on a 12-hour clock ("quarter to four", "twenty-five past ten"), the same words as strata-react's `clockWords`. The numbers go one step at a time and only after the times have widened, and every clock in a round gets the same, so none points at the answer (`clocks.cue`); a round played by hand and the transfer kinds keep all twelve. The wrong clocks are named for their slip: the hands read the other way round (`swapped_hands`, which comes first whenever it makes another time, and is `maths.time.misconception.clock_hands` in `flashtap.mistakes`), past read as to (`past_to`: quarter past three for quarter to three), the hour either side (`near_hour`) and other minutes on the same hour (`near_minutes`). The clock kinds wait on `TIME_WAITS` like the days (policy `utility@16`).
 
+## Telling the time in full
+
+`time.toml` version 3 (0.34.0, the owner: "do Drawing the hands, and showing digital times beside the clocks and anything else related - this should be extensive") adds twelve skills, each with a practice kind and a transfer kind (`src/flashtap/kinds/timekeeping.py`). Every clock is drawn by strata-react's `Clock` in the face the round names: the classroom clock, a railway clock with no numbers (the transfer kinds of setting), a classic clock with Roman numerals, or a digital clock of seven segments or plain figures. A tile's clock shows its digits under it once the round is over, so every clock answered is also seen written.
+
+| Skill | Practice kind | Asks | Transfer kind |
+| --- | --- | --- | --- |
+| Set the hands to o’clock and half past | Set the clock: hours | strata-react's `SetClock`: the hands are dragged, pressed or keyed to "Set the clock to half past three.", then Check | Station clock: hours (no numbers) |
+| ... to quarter past and to | Set the clock: quarters | as above, the minute hand stopping at quarters | Station clock: quarters |
+| ... to five minutes | Set the clock: five minutes | as above, at fives, the minutes round the rim at first | Station clock: five minutes |
+| Match a digital time to a clock | Digital clock | a digital clock shown, the analogue clock with the same time picked | Clock to digits (the other way) |
+| Tell the time to the minute | To the minute | "Find seven minutes past three." among clocks | What time: to the minute |
+| Find a time later or earlier | Later | "It is half past two. What time will it be in a quarter of an hour?" | Earlier |
+| Find how long from one time to another | How long | two clocks, the start and the end, and the time between in words | How long: digital |
+| Know the facts of time | Time facts | "How many minutes are there in an hour?" | Time facts the other way ("60 of these in an hour") |
+| Know the parts of the day | Parts of the day | an event ("eat breakfast") and the part of the day it happens in | What might you be doing |
+| Put a day's events in order | The day in order | the events of a day arranged in order | First in the day |
+| Read the 24-hour clock | 24-hour clock | a 12-hour time with am or pm, its 24-hour digits picked | 24-hour clock in words |
+| Read Roman numerals on a clock | Roman numerals | "Find five past one." among Roman clocks (IIII for four, as a clock writes it) | Roman numbers |
+
+A set clock is judged as a tap: the server sends every time the minute hand can stop at as an option (`Mechanic.SET_CLOCK`, in the choose family), and Play checks the option whose `picture` is the time the hands show, so the traps (hands swapped, past for to, the hour next to it) and the misconceptions read as on a Find the clock round. Its steps take the cues away one by one: the digits under the clock as the hands move, then every number, then the quarters, then none. Three new misconceptions are named and probed: an hour of 100 minutes (`decimal_time`), a 24-hour time kept as the 12-hour one (`am_pm`) and IV read as VI (`roman_order`).
+
+`curriculum-uk-ks1.toml` version 3 maps every key stage 1 statement on time, and `curriculum-uk-lks2.toml` (**new**) the Year 3 and 4 ones (converting between units is out of scope).
+
+From policy `utility@17` the engine also keeps a **balance of areas** (the owner, 2026-11-29: "it's now only showing or mostly only showing time/dates questions ... need to ensure a balance of Qs"): every kind belongs to an area (time, number, shapes, letters and sounds, words; `policy.AREAS`), an area that had two of the last six rounds waits while another has a kind open, a new skill waits while the one introduced in the last three rounds is still new, and the chance share is spread over the areas first. On simulated strong learners, time went from 51% of the rounds after it opened to 29%, and the longest run of one area from 32 rounds to 4; skills learnt over six sessions went from 16.9 to 16.0 (simulated learners do not tire of one area).
+
 ## Transfer kinds
 
 A skill a learner gets right in the one kind of round that practises it may be that game learnt, not the skill (spec §11, "strong skill in one mechanic only"). So every skill a practice kind assesses has one **transfer kind** (`rounds.TRANSFER`, 0.13.0): the same skill asked another way, held out of practice (Mixed and Play's list never offer it; the engine plays it only to check a skill it rates known; `src/flashtap/learners/transfer.py`). A skill is Generalised only once its latest two answers there are right.
@@ -140,6 +165,16 @@ A skill a learner gets right in the one kind of round that practises it may be t
 | Tell the time to the hour and half past | O’clock and half past | What time: hours | one clock shown, its time picked among times in words (read aloud), the other direction |
 | Tell the time to quarter past and to | Quarter past and to | What time: quarters | as above |
 | Tell the time to five minutes | Five minutes | What time: five minutes | as above |
+| Set the hands to o’clock and half past, quarters, five minutes | Set the clock: hours, quarters, five minutes | Station clock: hours, quarters, five minutes | a railway clock, with no numbers |
+| Match a digital time to a clock | Digital clock | Clock to digits | the other way: a clock shown, its digits picked |
+| Tell the time to the minute | To the minute | What time: to the minute | one clock shown, its time picked in words |
+| Find a time later or earlier | Later | Earlier | the other way |
+| Find how long from one time to another | How long | How long: digital | both clocks digital |
+| Know the facts of time | Time facts | Time facts the other way | the unit picked, not the number |
+| Know the parts of the day | Parts of the day | What might you be doing | an event picked for a part of the day |
+| Put a day's events in order | The day in order | First in the day | the first of a few picked |
+| Read the 24-hour clock | 24-hour clock | 24-hour clock in words | its time in words picked |
+| Read Roman numerals on a clock | Roman numerals | Roman numbers | one numeral, its number picked |
 
 These are judgements about what counts as "the same skill in another form", like the `src.flashtap_judgement` edges, and are for the same review.
 

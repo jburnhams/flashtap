@@ -168,11 +168,12 @@ def test_a_round_eased_after_a_slow_answer_says_so() -> None:
     assert "took them much longer than usual: 4 to pick from." in explain(c, {}, CONFIG, 1)
 
 
+# The rounds before: Same number, of another area than Matching, so utility@17's balance never sets Matching aside.
 def past(*eased: bool) -> Past:
     return Past(
         started=T0,
-        decisions=[(Action.ROUND, Mode.SAME_COLOUR)] * len(eased),
-        answers=[(Mode.SAME_COLOUR, True)] * len(eased),
+        decisions=[(Action.ROUND, Mode.SAME_NUMBER)] * len(eased),
+        answers=[(Mode.SAME_NUMBER, True)] * len(eased),
         eased=list(eased),
     )
 
@@ -266,7 +267,7 @@ def test_a_logged_decision_knows_whether_it_was_easy() -> None:
 
 def test_a_session_with_slow_answers_and_breathers_replays_exactly(db_session: Session) -> None:
     fox = store.add_learner(db_session, "Fox", at=T0).id
-    config = Config(choices=4, tries=0, max_rounds=12, break_every=0)
+    config = Config(choices=4, tries=0, max_rounds=20, break_every=0)
     at = T0
     info = sessions.start(db_session, fox, config, at=at)
     made: list[sessions.Next] = []

@@ -307,13 +307,45 @@
     "type": "object"
    },
    "Clock": {
-    "description": "An analogue clock to draw (0.33.0): strata-react's `ClockFace`, on a tile or as the big picture. `numbers` is\na step's cue (kinds/clocks.py `cue`): all twelve, only 12, 3, 6 and 9, or none.",
+    "description": "A clock to draw (0.33.0): strata-react's `Clock`, on a tile or as the big picture. `numbers` is a step's cue\n(kinds/clocks.py `cue`): all twelve, only 12, 3, 6 and 9, or none. 0.34.0 adds the face (an analogue face, or a\ndigital one, which reads `hours` 0 to 23 with `hour12` and `period`), the minutes written round the rim, the time in\ndigits under an analogue clock as a cue, and `step`: a clock with one is set by the learner (`Mechanic.SET_CLOCK`),\nits minute hand snapping to that many minutes, starting from the time it shows.",
     "properties": {
+     "digits": {
+      "default": false,
+      "title": "Digits",
+      "type": "boolean"
+     },
+     "face": {
+      "default": "teaching",
+      "enum": [
+       "teaching",
+       "railway",
+       "classic",
+       "bauhaus",
+       "aviator",
+       "modern",
+       "minimal",
+       "segments",
+       "flip",
+       "plain"
+      ],
+      "title": "Face",
+      "type": "string"
+     },
+     "hour12": {
+      "default": true,
+      "title": "Hour12",
+      "type": "boolean"
+     },
      "hours": {
-      "maximum": 12.0,
-      "minimum": 1.0,
+      "maximum": 23.0,
+      "minimum": 0.0,
       "title": "Hours",
       "type": "integer"
+     },
+     "minute_numbers": {
+      "default": false,
+      "title": "Minute Numbers",
+      "type": "boolean"
      },
      "minutes": {
       "maximum": 59.0,
@@ -330,6 +362,24 @@
       ],
       "title": "Numbers",
       "type": "string"
+     },
+     "period": {
+      "default": false,
+      "title": "Period",
+      "type": "boolean"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "maximum": 30.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
      }
     },
     "required": [
@@ -1002,6 +1052,30 @@
        "read_hours",
        "read_quarters",
        "read_fives",
+       "set_hours",
+       "set_quarters",
+       "set_fives",
+       "clock_digits",
+       "clock_minutes",
+       "later",
+       "how_long",
+       "time_facts",
+       "day_parts",
+       "day_order",
+       "twenty_four",
+       "roman_clock",
+       "station_hours",
+       "station_quarters",
+       "station_fives",
+       "digits_for_clock",
+       "read_minutes",
+       "earlier",
+       "how_long_digits",
+       "facts_back",
+       "day_doing",
+       "day_first",
+       "twenty_four_words",
+       "roman_number",
        "mixed"
       ],
       "title": "Mode",
@@ -1555,7 +1629,8 @@
      "give_n",
      "sequence",
      "match_pairs",
-     "sort"
+     "sort",
+     "set_clock"
     ],
     "title": "Mechanic",
     "type": "string"
@@ -1703,6 +1778,30 @@
      "read_hours",
      "read_quarters",
      "read_fives",
+     "set_hours",
+     "set_quarters",
+     "set_fives",
+     "clock_digits",
+     "clock_minutes",
+     "later",
+     "how_long",
+     "time_facts",
+     "day_parts",
+     "day_order",
+     "twenty_four",
+     "roman_clock",
+     "station_hours",
+     "station_quarters",
+     "station_fives",
+     "digits_for_clock",
+     "read_minutes",
+     "earlier",
+     "how_long_digits",
+     "facts_back",
+     "day_doing",
+     "day_first",
+     "twenty_four_words",
+     "roman_number",
      "mixed"
     ],
     "title": "Mode",
@@ -2630,7 +2729,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@16",
+      "default": "utility@17",
       "title": "Policy",
       "type": "string"
      },
@@ -2850,6 +2949,16 @@
       ],
       "title": "Tries"
      },
+     "until": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Clock"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "version": {
       "minimum": 1.0,
       "title": "Version",
@@ -2870,6 +2979,7 @@
      "hear",
      "show",
      "clock",
+     "until",
      "run",
      "exposure_ms",
      "peeks",
@@ -3037,7 +3147,9 @@
      "frustration_guard",
      "just_played",
      "held_out",
-     "not_yet"
+     "not_yet",
+     "area_full",
+     "new_lately"
     ],
     "title": "SetAside",
     "type": "string"

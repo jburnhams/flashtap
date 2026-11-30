@@ -40,10 +40,14 @@ def test_modes_lists_every_mode(client):
         "matching", "colours", "shapes", "letters", "counting",
         "missing", "quick_look", "listen", "give", "order", "capitals", "sort_sounds", "sounds",
         "days", "missing_day", "tomorrow", "months", "missing_month", "clock_hours", "clock_quarters", "clock_fives",
+        "set_hours", "set_quarters", "set_fives", "clock_digits", "clock_minutes", "later", "how_long", "time_facts",
+        "day_parts", "day_order", "twenty_four", "roman_clock",
         "hear_find", "colour_box", "shape_box", "which_group", "quick_dots", "one_more", "biggest", "number_card",
         "small_letters", "letter_box", "same_sound", "first_sounds",
         "picture_twins", "colour_twins", "shape_twins", "letter_twins", "number_twins",
         "first_day", "day_after", "today", "first_month", "month_after", "read_hours", "read_quarters", "read_fives",
+        "station_hours", "station_quarters", "station_fives", "digits_for_clock", "read_minutes", "earlier",
+        "how_long_digits", "facts_back", "day_doing", "day_first", "twenty_four_words", "roman_number",
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {
@@ -169,7 +173,7 @@ def test_content_lists_skills_objectives_and_phonics(client):
     skills = {k["id"]: k for k in s["skills"]}
     assert skills["literacy.gpc.initial_letter"]["modes"] == ["letter_box", "letters"]
     assert skills["maths.subitising.perceptual"]["stages"] == ["eyfs"]
-    assert sum(1 for o in s["objectives"] if o["out_of_scope"]) == 5
+    assert sum(1 for o in s["objectives"] if o["out_of_scope"]) == 4
     assert s["phonics"][0]["sets"][0]["gpcs"][1] == {"grapheme": "a", "phoneme": "æ", "example": "ant"}
 
 
@@ -278,7 +282,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@16"
+    assert s["policy"] == "utility@17"
     assert s["config"] == {
         "choices": 3,
         "tries": 1,
