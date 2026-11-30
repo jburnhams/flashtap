@@ -41,6 +41,14 @@ END_TIME = "end_time"
 DECIMAL = "decimal"
 KEPT_TWELVE = "kept_twelve"
 ROMAN_MIRROR = "roman_mirror"
+# Halves and quarters (0.35.0, kinds/fractions.py): parts that are not the same size (a shape cut in two that is not cut
+# in halves); another fraction (a quarter for a half); the whole amount kept; a share that is not the same on each plate,
+# or that leaves some over.
+UNEQUAL_PARTS = "unequal_parts"
+OTHER_FRACTION = "other_fraction"
+WHOLE_AMOUNT = "whole_amount"
+UNEQUAL_SHARE = "unequal_share"
+LEFT_OVER = "left_over"
 
 
 def near_numbers(n: int, low: int, high: int, rng: random.Random) -> list[int]:

@@ -48,6 +48,8 @@ def test_modes_lists_every_mode(client):
         "first_day", "day_after", "today", "first_month", "month_after", "read_hours", "read_quarters", "read_fives",
         "station_hours", "station_quarters", "station_fives", "digits_for_clock", "read_minutes", "earlier",
         "how_long_digits", "facts_back", "day_doing", "day_first", "twenty_four_words", "roman_number",
+        "halves", "quarters", "half_of", "quarter_of", "fair_share",
+        "name_half", "name_quarter", "half_count", "quarter_count", "share_count",
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {
@@ -282,7 +284,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@17"
+    assert s["policy"] == "utility@18"
     assert s["config"] == {
         "choices": 3,
         "tries": 1,

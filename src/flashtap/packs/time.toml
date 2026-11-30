@@ -2,7 +2,8 @@
 # yesterday, today and tomorrow. Version 2 (0.33.0): telling the time on an analogue clock, to the hour and half past,
 # quarter past and to, then five minutes (kinds/clocks.py), in the order key stage 1 teaches them. Version 3 (0.34.0):
 # telling the time in full (kinds/timekeeping.py): setting the hands, digital clocks, to the minute, later and earlier,
-# how long, the facts of time, the parts of the day and its events in order, 24-hour times and Roman numerals.
+# how long, the facts of time, the parts of the day and its events in order, 24-hour times and Roman numerals. Version 4
+# (0.35.0): quarter past and to wait on a quarter of a shape, and half past is helped by half of one (packs/fractions.toml).
 #
 # The order of these skills is Flashtap's judgement, not a source's: the week is learnt by heart in order before a day
 # can be found from its neighbour, and that before yesterday and tomorrow, which are a neighbour named from today. The
@@ -11,7 +12,7 @@
 # scheduler's order, not an edge here. For a teacher to check with the rest (docs/content.md).
 
 pack = "maths.time"
-version = 3
+version = 4
 title = "Time: days, months, yesterday and tomorrow, and the clock"
 status = "draft"
 
@@ -83,6 +84,7 @@ description = "Read o’clock and half past on an analogue clock: the short hand
 edges = [
   { relation = "prerequisite_strong", from = "maths.numerals.recognise", confidence = "medium", source = "src.flashtap_judgement", note = "The hour is read from the numeral the short hand points at." },
   { relation = "facilitates", from = "maths.time.days_order", confidence = "low", source = "src.flashtap_judgement", note = "Time words and their order come first; the clock is the shorter cycle again." },
+  { relation = "facilitates", from = "maths.fractions.half_shape", confidence = "low", source = "src.flashtap_judgement", note = "Half past is half way round the clock (0.35.0)." },
 ]
 
 [[skills]]
@@ -92,6 +94,7 @@ strand = "maths.time"
 description = "Read quarter past and quarter to, with the hour hand between two numbers: past the one it has passed, to the one it is coming to."
 edges = [
   { relation = "prerequisite_strong", from = "maths.time.hour_half", confidence = "medium", source = "src.flashtap_judgement", note = "The same two hands, with the long one on 3 or 9 and the short one between hours." },
+  { relation = "prerequisite_strong", from = "maths.fractions.quarter_shape", confidence = "medium", source = "src.flashtap_judgement", note = "Quarter past is a quarter of the way round: a quarter is met in a shape first (the owner, 2026-11-29; 0.35.0)." },
 ]
 
 [[skills]]

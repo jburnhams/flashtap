@@ -1,0 +1,50 @@
+# Curriculum audit: everything to the end of Year 1
+
+What a learner can practise in Flashtap, checked on 2026-11-29 against the EYFS Early Learning Goals and the Year 1 programmes of study of the national curriculum in England (mathematics; English reading and spelling). Flashtap's rounds are taps, drags and listening, so goals that are met by writing, speaking or reading a book aloud are marked out of scope here and left to the grown-up. The packs map skills to objectives (`src/flashtap/packs/curriculum-uk-*.toml`); this page is the gap list behind the next milestones in [implementation-plan.md](implementation-plan.md).
+
+Legend: **played** (a kind of round practises it), **pack only** (a skill in a pack with no round yet), **missing** (not in any pack), **out** (not a tap round).
+
+## Mathematics
+
+| Goal (EYFS ELG or Year 1) | Now | Plan |
+|---|---|---|
+| Count objects, subitise to 5, numerals to 10 (ELG number) | played | |
+| Number bonds to 5, some to 10; doubles (ELG number) | pack only | Bonds: which group makes 5 (two parts drawn); doubles: same again |
+| Compare quantities to 10: more, fewer, the same (ELG patterns) | pack only | Which has more / fewer, two groups |
+| Odd and even, sharing fairly (ELG patterns) | pack only | Sort into pairs (one left over or not); share into two plates |
+| Count beyond 20, across a decade (ELG patterns) | pack only | Missing number and Order to 100 by steps |
+| Count to and across 100, forwards and backwards (Y1) | missing | as above, backwards too |
+| Count in 2s, 5s and 10s (Y1) | missing | Missing number in a run of 2s, 5s, 10s |
+| One more, one less to 100 (Y1) | played to 20 | steps to 100 |
+| Equal to, more than, less than, most, least (Y1) | pack only | Which has more; biggest and smallest number |
+| Read numbers to 20 in words (Y1) | missing | Find the number word (read aloud first, then not) |
+| +, − and = statements; bonds within 20; add and take away to 20; missing numbers (Y1) | missing | Add and take away with pictures first, then numerals; missing number in a sum |
+| Doubling, sharing, grouping, arrays (Y1) | missing | Groups of pictures: how many in all |
+| A half and a quarter of a shape and of an amount (Y1) | missing | **First**: halves, then quarters, of shapes (equal parts only), then of amounts; then quarter past and quarter to lean on them |
+| Long and short, tall, heavy and light, full and empty, half full (Y1) | missing | Which is longer, taller, heavier, fuller (pictures drawn to size) |
+| Quicker, slower, earlier, later (Y1) | played (earlier, later) | |
+| Coins and notes (Y1) | missing | Find the coin (drawn, never a photo); which is worth more |
+| Sequence events; days, weeks, months; the hour and half past (Y1) | played | Quarter past and quarter to now wait on quarters |
+| Name 2-D shapes (Y1) | played | |
+| Name 3-D shapes (Y1) | missing | Find the cube, sphere, cone, cylinder (drawn) |
+| Position, direction; whole, half, quarter, three-quarter turns (Y1) | missing | Which way did it turn (after halves and quarters) |
+
+## English (reading and spelling)
+
+| Goal | Now | Plan |
+|---|---|---|
+| Letter sounds, first sounds, letter shapes, capitals and small letters (ELG word reading) | played | |
+| Blend sounds into a word; read simple words (ELG, Y1) | pack only | Hear the sounds, find the picture (oral blending), then read the word, find the picture |
+| Split a word into sounds (ELG) | pack only | How many sounds; which sound is in the middle, at the end |
+| Rhyme, alliteration (EYFS) | pack only | Which one rhymes; which start the same |
+| Phase 5 graphemes and their alternatives (Y1) | missing | extend the phonics pack and Sounds |
+| Common exception words (ELG, Y1) | pack only | Find the word you hear (the, said, was...) |
+| Endings -s, -es, -ing, -ed, -er, -est; un-; compound words (Y1) | missing | Which word fits the picture (one cat, two cats) |
+| Letter names and the alphabet in order (Y1 spelling) | missing | Order the letters; the missing letter |
+| Days of the week spelt (Y1 spelling) | played as reading | |
+| Answer a question about a story; put its events in order; predict (ELG comprehension) | pack only | Short spoken story with picture answers (later milestone) |
+| Writing, handwriting, saying sentences aloud | out | |
+
+## Order
+
+Each new strand opens from the one before it, so the engine leads a learner in at the easiest step and on at their own pace; nothing is gated by age or year. 1) Fractions of shapes and amounts, with quarter past and quarter to behind quarters. 2) More, fewer and the same, then bonds and doubles, then add and take away. 3) Counting on to 100 and in 2s, 5s and 10s. 4) Oral blending, rhyme and segmenting, then reading words and exception words. 5) Measures, money, 3-D shapes and turns. 6) Word endings, alphabet order, stories.

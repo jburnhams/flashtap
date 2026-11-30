@@ -122,6 +122,18 @@ class Mode(StrEnum):
     DAY_FIRST = "day_first"
     TWENTY_FOUR_WORDS = "twenty_four_words"
     ROMAN_NUMBER = "roman_number"
+    # Halves and quarters (0.35.0, packs/fractions.toml, kinds/fractions.py): of shapes, of amounts, and sharing fairly;
+    # then their transfer kinds, held out: name the part shaded, count half or a quarter, count a fair share
+    HALVES = "halves"
+    QUARTERS = "quarters"
+    HALF_OF = "half_of"
+    QUARTER_OF = "quarter_of"
+    FAIR_SHARE = "fair_share"
+    NAME_HALF = "name_half"
+    NAME_QUARTER = "name_quarter"
+    HALF_COUNT = "half_count"
+    QUARTER_COUNT = "quarter_count"
+    SHARE_COUNT = "share_count"
     MIXED = "mixed"
 
 
@@ -182,6 +194,21 @@ class Clock(BaseModel):
     step: int | None = Field(default=None, ge=1, le=30)
 
 
+FractionOutline = Literal["circle", "square", "rectangle", "triangle"]
+FractionCut = Literal["strips", "rows", "grid", "diagonal", "unequal"]
+
+
+class Fraction(BaseModel):
+    """A shape cut into parts with some shaded (0.35.0, kinds/fractions.py): strata-react's `FractionShape`, on a tile
+    or as the big picture. `shaded` lists the parts shaded, from 0; `cut` how it is cut (`unequal`: parts of different
+    sizes, a shape cut in two that is not cut in halves)."""
+
+    shape: FractionOutline
+    parts: int = Field(ge=1, le=8)
+    shaded: list[int]
+    cut: FractionCut = "strips"
+
+
 class Option(BaseModel):
     id: str
     picture: str  # what the tile shows: an emoji, a numeral or a letter
@@ -198,6 +225,8 @@ class Option(BaseModel):
     # A clock drawn on the tile in place of `picture` (0.33.0: Find the clock), whose `picture` is then the time in
     # digits, which only keeps the tiles told apart. None: the tile is its picture.
     clock: Clock | None = None
+    # A shape cut into parts drawn on the tile in place of `picture` (0.35.0: Find the half), as `clock` is.
+    fraction: Fraction | None = None
 
 
 class Piece(BaseModel):
@@ -235,6 +264,7 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     clock: Clock | None = None  # a clock drawn as the big picture (0.33.0: What time); None for none
     # The clock a stretch of time ends at (0.34.0, How long), drawn after `clock`, which is where it starts.
     until: Clock | None = None
+    fraction: Fraction | None = None  # a shape cut into parts as the big picture (0.35.0: What part is shaded)
     # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
     # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
     # `show` is one picture, not a run.

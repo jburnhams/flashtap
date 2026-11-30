@@ -1076,6 +1076,16 @@
        "day_first",
        "twenty_four_words",
        "roman_number",
+       "halves",
+       "quarters",
+       "half_of",
+       "quarter_of",
+       "fair_share",
+       "name_half",
+       "name_quarter",
+       "half_count",
+       "quarter_count",
+       "share_count",
        "mixed"
       ],
       "title": "Mode",
@@ -1169,6 +1179,53 @@
      "trend"
     ],
     "title": "Fluency",
+    "type": "object"
+   },
+   "Fraction": {
+    "description": "A shape cut into parts with some shaded (0.35.0, kinds/fractions.py): strata-react's `FractionShape`, on a tile\nor as the big picture. `shaded` lists the parts shaded, from 0; `cut` how it is cut (`unequal`: parts of different\nsizes, a shape cut in two that is not cut in halves).",
+    "properties": {
+     "cut": {
+      "default": "strips",
+      "enum": [
+       "strips",
+       "rows",
+       "grid",
+       "diagonal",
+       "unequal"
+      ],
+      "title": "Cut",
+      "type": "string"
+     },
+     "parts": {
+      "maximum": 8.0,
+      "minimum": 1.0,
+      "title": "Parts",
+      "type": "integer"
+     },
+     "shaded": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Shaded",
+      "type": "array"
+     },
+     "shape": {
+      "enum": [
+       "circle",
+       "square",
+       "rectangle",
+       "triangle"
+      ],
+      "title": "Shape",
+      "type": "string"
+     }
+    },
+    "required": [
+     "shape",
+     "parts",
+     "shaded"
+    ],
+    "title": "Fraction",
     "type": "object"
    },
    "GPCRow": {
@@ -1802,6 +1859,16 @@
      "day_first",
      "twenty_four_words",
      "roman_number",
+     "halves",
+     "quarters",
+     "half_of",
+     "quarter_of",
+     "fair_share",
+     "name_half",
+     "name_quarter",
+     "half_count",
+     "quarter_count",
+     "share_count",
      "mixed"
     ],
     "title": "Mode",
@@ -2219,6 +2286,16 @@
      "feedback": {
       "title": "Feedback",
       "type": "string"
+     },
+     "fraction": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Fraction"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "id": {
       "title": "Id",
@@ -2729,7 +2806,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@17",
+      "default": "utility@18",
       "title": "Policy",
       "type": "string"
      },
@@ -2845,6 +2922,16 @@
        }
       ],
       "title": "Exposure Ms"
+     },
+     "fraction": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Fraction"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "hear": {
       "default": "",
@@ -2980,6 +3067,7 @@
      "show",
      "clock",
      "until",
+     "fraction",
      "run",
      "exposure_ms",
      "peeks",

@@ -1,0 +1,68 @@
+# Fractions (0.35.0): halves and quarters of a shape and of an amount (kinds/fractions.py), the fractions Year 1 names.
+# The owner (2026-11-29) asked for halves and quarters of shapes before quarter past and quarter to, so the clock's
+# quarters have an edge from the quarter of a shape (packs/time.toml version 4), so the engine keeps the quarter clock
+# kinds until a quarter of a shape is shown (engine/policy.py, `needs`).
+#
+# The order is Flashtap's judgement, the order Year 1 sets them out in: a half before a quarter, a shape before an
+# amount (a shape's equal parts are seen; an amount's are counted), and sharing fairly (packs/maths-number.toml) under
+# a half of an amount. Thirds and three quarters are Year 2's and are only ever wrong answers here. For a teacher to
+# check with the rest (docs/content.md).
+
+pack = "maths.fractions"
+version = 1
+title = "Fractions: halves and quarters of shapes and amounts"
+status = "draft"
+
+[[strands]]
+id = "maths.fractions"
+domain = "maths"
+title = "Fractions"
+
+[[skills]]
+id = "maths.fractions.half_shape"
+title = "Find half of a shape"
+strand = "maths.fractions"
+description = "Find a shape cut into two equal parts with one shaded, among shapes cut into parts that are not the same size, quarters and other parts."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.geometry.name_2d", confidence = "low", source = "src.flashtap_judgement", note = "The shapes cut up are the ones named, so a learner meets halves after Shapes." },
+]
+
+[[skills]]
+id = "maths.fractions.quarter_shape"
+title = "Find a quarter of a shape"
+strand = "maths.fractions"
+description = "Find a shape cut into four equal parts with one shaded, among halves, unequal parts and three quarters."
+edges = [
+  { relation = "prerequisite_strong", from = "maths.fractions.half_shape", confidence = "medium", source = "src.flashtap_judgement", note = "A quarter is half of a half, and equal parts are first met in two." },
+]
+
+[[skills]]
+id = "maths.fractions.half_amount"
+title = "Find half of an amount"
+strand = "maths.fractions"
+description = "Put half of a group of pictures on a plate, and say how many half of a group is: halves of even numbers to 12."
+dimensions = { number_range = [2, 12] }
+edges = [
+  { relation = "prerequisite_strong", from = "maths.fractions.half_shape", confidence = "low", source = "src.flashtap_judgement", note = "Equal parts are seen in a shape before they are counted in a group." },
+  { relation = "prerequisite_strong", from = "maths.cardinality.give_n", confidence = "medium", source = "src.flashtap_judgement", note = "Putting half on the plate is giving a number of things." },
+  { relation = "facilitates", from = "maths.patterns.equal_sharing", confidence = "medium", source = "src.flashtap_judgement", note = "Half of a group is a fair share between two." },
+]
+
+[[skills]]
+id = "maths.fractions.quarter_amount"
+title = "Find a quarter of an amount"
+strand = "maths.fractions"
+description = "Put a quarter of a group of pictures on a plate, and say how many a quarter of a group is: quarters of 4, 8, 12 and 16."
+dimensions = { number_range = [4, 16] }
+edges = [
+  { relation = "prerequisite_strong", from = "maths.fractions.half_amount", confidence = "medium", source = "src.flashtap_judgement", note = "A quarter of a group is half of its half." },
+  { relation = "prerequisite_strong", from = "maths.fractions.quarter_shape", confidence = "low", source = "src.flashtap_judgement", note = "Four equal parts are seen in a shape first." },
+]
+
+[[misconceptions]]
+id = "maths.misconception.unequal_parts"
+title = "Calls any one of two parts a half"
+skills = ["maths.fractions.half_shape", "maths.fractions.quarter_shape"]
+signs = "Picks a shape cut in two parts of different sizes, one shaded, as a half; or four parts of different sizes as quarters."
+probe = "Offer the shape cut into parts that are not the same size beside the right one: a learner who counts parts without looking at their size picks it more often than chance."
+source = "src.flashtap_judgement"

@@ -290,7 +290,11 @@ def test_rows_from_the_learner_records_and_a_session_with_a_fit_replays_exactly(
     assert diffs == []
     assert same == len(decisions)
     # a row of the fitted session gives back its logged chances when the fit itself is put back in (Codex on #76)
-    fitted = learned.rows_from(db_session, G, horizon=2)[-1]
+    # (one with a choice: a row with one kind open gives it every chance under any weights, which a session's draws,
+    # seeded by its random ids, sometimes leave last once the areas are balanced)
+    fitted = next(
+        r for r in reversed(learned.rows_from(db_session, G, horizon=2)) if len(r.chances) > 1 and r.at and r.at > at
+    )
     assert learned.chances(fitted, fit.weights) == pytest.approx(list(fitted.chances), abs=1e-4)
     # and the hand-set weights would not have picked as it did
     assert learned.chances(fitted, HAND_W) != pytest.approx(list(fitted.chances), abs=1e-4)

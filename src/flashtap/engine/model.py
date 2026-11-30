@@ -113,22 +113,42 @@ class Params:
 class Graph:
     """The strong prerequisites between the skills the rounds assess, closed over the whole content graph: a chain
     through a skill no round assesses yet still links its two ends. `before[s]` are the skills s needs; `after[s]`
-    the skills that need s."""
+    the skills that need s; `direct` the content graph's own strong edges (each skill's immediate prerequisites, every
+    skill in the packs), kept so `without` can close the graph again."""
 
     skills: tuple[str, ...]
     before: Mapping[str, frozenset[str]]
     after: Mapping[str, frozenset[str]]
+    direct: Mapping[str, frozenset[str]] = field(default_factory=dict[str, frozenset[str]])
 
     def depth(self, skill: str) -> int:
         """The longest chain of prerequisites under `skill`: 0 for a skill that needs none."""
         return max((self.depth(q) + 1 for q in self.before.get(skill, frozenset())), default=0)
 
     def without(self, gone: Iterable[str]) -> "Graph":
-        """The graph as it was before `gone` joined it: those skills and every link to them left out. Exact for
-        skills that are only ever prerequisites (the first steps), whose removal shortens no other chain."""
+        """The graph as it was before `gone` joined it: those skills and every chain through them left out, closed
+        again over the content graph's own edges. Dropping them from the closed graph alone kept what a chain through
+        them linked: a quarter of a shape (utility@18) sits between Shapes and the clock's quarters, so the clock's
+        quarters still needed Shapes on the older graph (Codex on #80)."""
         out = frozenset(gone)
-        keep = tuple(s for s in self.skills if s not in out)
-        return Graph(keep, {s: self.before[s] - out for s in keep}, {s: self.after[s] - out for s in keep})
+        return _closed(tuple(s for s in self.skills if s not in out), self.direct, out)
+
+
+def _closed(wanted: tuple[str, ...], direct: Mapping[str, frozenset[str]], gone: frozenset[str] = frozenset()) -> Graph:
+    """The graph over `wanted`, each closed over `direct`'s chains that do not pass through `gone`."""
+    keep = set(wanted)
+
+    def closure(s: str) -> set[str]:
+        seen: set[str] = set()
+        frontier = set(direct.get(s, frozenset())) - gone
+        while frontier:  # the packs refuse prerequisite cycles (content check), so this ends
+            seen |= frontier
+            frontier = {p for q in frontier for p in direct.get(q, frozenset())} - seen - gone
+        return seen
+
+    before = {s: frozenset(closure(s) & keep) for s in wanted}
+    after = {s: frozenset(d for d in wanted if s in before[d]) for s in wanted}
+    return Graph(wanted, before, after, direct)
 
 
 def graph(registry: Registry | None = None, skills: Iterable[str] | None = None) -> Graph:
@@ -140,18 +160,7 @@ def graph(registry: Registry | None = None, skills: Iterable[str] | None = None)
     for e in r.edges:
         if e.relation is Relation.PREREQUISITE_STRONG:
             direct.setdefault(e.target, set()).add(e.source)
-
-    def closure(s: str) -> set[str]:
-        seen: set[str] = set()
-        frontier = direct.get(s, set())
-        while frontier:  # the packs refuse prerequisite cycles (content check), so this ends
-            seen |= frontier
-            frontier = {p for q in frontier for p in direct.get(q, set())} - seen
-        return seen
-
-    before = {s: frozenset(closure(s) & set(wanted)) for s in wanted}
-    after = {s: frozenset(d for d in wanted if s in before[d]) for s in wanted}
-    return Graph(wanted, before, after)
+    return _closed(wanted, {s: frozenset(p) for s, p in direct.items()})
 
 
 @dataclass
