@@ -7,7 +7,8 @@ round, are exactly the tap a named misconception in the packs predicts: a 9 for 
 `maths.misconception.one_to_one_slip`, Monday for tomorrow when today is Tuesday is
 `maths.time.misconception.yesterday_tomorrow` (0.32.0), a clock with its hands swapped is `maths.time.misconception.clock_hands` (0.33.0), an hour of 100 minutes is
 `maths.time.misconception.decimal_time`, 3:45 pm written 03:45 is `maths.time.misconception.am_pm` and VI read as four
-is `maths.time.misconception.roman_order` (0.34.0), a half that is not cut equally is `maths.misconception.unequal_parts` (0.35.0), and the group spread out wide taken for more is `maths.misconception.longer_is_more` (0.36.0). `traps` lists, for one round, the options that would show each one, so that an
+is `maths.time.misconception.roman_order` (0.34.0), a half that is not cut equally is `maths.misconception.unequal_parts` (0.35.0), the group spread out wide taken for more is `maths.misconception.longer_is_more` (0.36.0), and sixty for sixteen is
+`maths.misconception.teen_ty` (0.37.0). `traps` lists, for one round, the options that would show each one, so that an
 attempt can store, at the moment it is judged, what its round offered and what the tap showed (Attempt.traps): one
 wrong answer is a slip, a pattern of them where chance would give few is a hypothesis worth checking
 (`learners/misconceptions.py`).
@@ -40,6 +41,7 @@ AM_PM = "maths.time.misconception.am_pm"
 ROMAN_ORDER = "maths.time.misconception.roman_order"
 UNEQUAL_PARTS = "maths.misconception.unequal_parts"  # 0.35.0, packs/fractions.toml
 LONGER_IS_MORE = "maths.misconception.longer_is_more"  # 0.36.0: More or fewer is the first kind to probe it
+TEEN_TY = "maths.misconception.teen_ty"  # 0.37.0: Number words
 NAMED = (
     REVERSAL_6_9,
     TEEN_REVERSAL,
@@ -52,14 +54,16 @@ NAMED = (
     ROMAN_ORDER,
     UNEQUAL_PARTS,
     LONGER_IS_MORE,
+    TEEN_TY,
 )  # every id here is in the packs (test_mistakes.py)
 
 MIRROR = frozenset("bdpq")
 COUNT_SLIP = 2  # a count this far out or nearer reads as an object skipped or counted twice
 
 # The kinds that can offer each trap, with the easiest step that can: 6 and 9 need numbers to 8 at least (step 2 of
-# Counting, step 1 of Missing number); Quick look never goes past 5. Teen reversal is in none yet: no kind offers
-# numbers past 20, and 12's reversal is 21. A b, d, p or q is in every step of the letter kinds. Tomorrow offers the
+# Counting, step 1 of Missing number); Quick look never goes past 5. Teen reversal is offered by Count on (0.37.0) at
+# its steps across a ten, whose runs cross 10 and 20, but not at its last, where the ten is missing: a probe needs every
+# step from its own, so none probes it yet. A b, d, p or q is in every step of the letter kinds. Tomorrow offers the
 # day on the other side of today at every step (kinds/dates.py).
 PROBES: Mapping[str, Mapping[Mode, int]] = {
     REVERSAL_6_9: {Mode.COUNTING: 2, Mode.MISSING: 1},
@@ -86,6 +90,8 @@ PROBES: Mapping[str, Mapping[Mode, int]] = {
     UNEQUAL_PARTS: {Mode.HALVES: 0, Mode.QUARTERS: 0},
     # More or fewer spreads out the group with fewer (or bunches up the one with more) from its last step.
     LONGER_IS_MORE: {Mode.MORE_FEWER: 3},
+    # Number words offers each -teen's -ty word (sixty for sixteen) from its last step.
+    TEEN_TY: {Mode.NUMBER_WORDS: 3},
 }
 # The kinds where the other side of a given day is yesterday for tomorrow (or the wrong way from yesterday or
 # tomorrow to today): in Day after and Month after the other side is the before-after slip, which is the skill itself.
@@ -125,6 +131,8 @@ def shows(r: Round, o: Option) -> str | None:
         return UNEQUAL_PARTS
     if o.distractor == dx.SPREAD_OUT:
         return LONGER_IS_MORE
+    if o.distractor == dx.TEEN_TY:
+        return TEEN_TY
     if o.distractor == dx.NEAR_NUMBER and r.mode is Mode.COUNTING:
         a, b = _number(right), _number(o)
         if a is not None and b is not None and abs(a - b) <= COUNT_SLIP:

@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from flashtap import content, kinds
-from flashtap.kinds import Body, calculation, choose, clocks, dates, fractions, place, starter, timekeeping
+from flashtap.kinds import Body, calculation, choose, clocks, counting, dates, fractions, place, starter, timekeeping
 from flashtap.mechanics import (
     PLACE,
     SEED_LIMIT,
@@ -802,6 +802,48 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.calculation.subtract", P),), _plain(calculation.take_missing), _picks(2, 3, 4), held_out=True,
             most=calculation.MOST,
         ),
+        # Counting on to 100, in 2s, 5s and 10s, and number words (0.37.0, the third Year 1 strand of
+        # docs/curriculum-year1.md, kinds/counting.py): a run with a gap, as Missing number, past 20 and then in steps;
+        # a number's word read among others.
+        Template(
+            Mode.COUNT_ON, 1, Mechanic.FILL_MISSING, "Count on", "Find the number missing from a run, to 100 and back",
+            (("maths.verbal_count.decades", P), ("maths.verbal_count.forwards", S), ("maths.numerals.recognise", C)),
+            counting.count_on,
+            _steps((3, "across a ten, to 30", counting.ON_TO_30), (4, "across a ten, to 100", counting.ON_TO_100),
+                   (4, "counting back, to 100", counting.BACK_TO_100), (4, "the ten missing, either way", counting.THE_TEN)),
+            most=counting.MOST,
+        ),
+        Template(
+            Mode.COUNT_STEPS, 1, Mechanic.FILL_MISSING, "Count in steps", "Find the number missing from a count in 2s, 5s or 10s",
+            (("maths.verbal_count.steps", P), ("maths.numerals.recognise", C)), counting.count_steps,
+            _steps((3, "in 10s", counting.TENS), (4, "in 2s, to 20", counting.TWOS), (4, "in 5s, to 50", counting.FIVES),
+                   (4, "in 2s, 5s or 10s, forwards or back", counting.ANY_STEP)),
+            most=counting.MOST,
+        ),
+        Template(
+            Mode.NUMBER_WORDS, 1, Mechanic.SELECT_ONE, "Number words", "See a number and find its word",
+            (("maths.numerals.words", P), ("maths.numerals.recognise", C)), counting.number_words,
+            _steps((3, "to 10", counting.WORDS_TO_10), (4, "to 10", counting.WORDS_TO_10), (4, "to 20", counting.WORDS_TO_20),
+                   (4, "to 20, beside the -ty words", counting.TEEN_OR_TY)),
+            most=counting.MOST,
+        ),
+        # The same skills the other way (0.37.0): the number just after or before; groups counted in steps; a word read
+        # and its numeral found.
+        Template(
+            Mode.NEXT_NUMBER, 1, Mechanic.SELECT_ONE, "What comes next", "Find the number just after or just before another, to 100",
+            (("maths.verbal_count.decades", P),), _plain(counting.next_number), _picks(2, 3, 4), held_out=True,
+            most=counting.MOST,
+        ),
+        Template(
+            Mode.COUNT_GROUPS, 1, Mechanic.SELECT_ONE, "Count the groups", "See groups of 2, 5 or 10 and find how many in all",
+            (("maths.verbal_count.steps", P),), _plain(counting.count_groups), _picks(2, 3, 4), held_out=True,
+            most=counting.MOST,
+        ),
+        Template(
+            Mode.WORD_TO_NUMBER, 1, Mechanic.SELECT_ONE, "Word to number", "Read a number word and find its numeral",
+            (("maths.numerals.words", P),), _plain(counting.word_to_number), _picks(2, 3, 4), held_out=True,
+            most=counting.MOST,
+        ),
     )
 }  # fmt: skip
 
@@ -915,6 +957,12 @@ PICTURES: dict[Mode, str] = {
     Mode.FIND_EVEN: "\U0001f9e4",  # gloves: a pair
     Mode.ADD_MISSING: "\u2754",  # white question mark
     Mode.TAKE_MISSING: "\U0001f573\ufe0f",  # hole
+    Mode.COUNT_ON: "\U0001f4af",  # hundred points
+    Mode.COUNT_STEPS: "\U0001f998",  # kangaroo: hops
+    Mode.NUMBER_WORDS: "\U0001f4d6",  # open book
+    Mode.NEXT_NUMBER: "\U0001f449",  # pointing right
+    Mode.COUNT_GROUPS: "\U0001f95a",  # egg: they come in boxes
+    Mode.WORD_TO_NUMBER: "\U0001f3f7\ufe0f",  # label
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

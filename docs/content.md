@@ -164,6 +164,18 @@ The order is the one Year 1 sets them out in: a half before a quarter, a shape (
 
 Each waits on the one it stands on (strong edges): More or fewer and Doubles on counting a set, Odd or even on doubles, seeing a number as two parts on giving a number (so Bonds to 5 does not open before a learner can count out), Bonds to 10 on Bonds to 5, Add on Bonds to 5, Take away on Add. The wrong numbers are the ones the slips give: the part already shown (`given`), the whole (`whole_amount`), the other operation (`wrong_operation`), the number not doubled (`not_doubled`), the other parity (`other_parity`). `curriculum-uk-ks1.toml` version 5 maps Year 1's comparing, +/− and = statements, bonds within 20, adding and taking away to 20, missing numbers and doubling.
 
+## Counting on to 100, in 2s, 5s and 10s, and number words
+
+0.37.0, the third strand of the Year 1 audit ([curriculum-year1.md](curriculum-year1.md)): three practice kinds and three transfer kinds (`src/flashtap/kinds/counting.py`). `maths-number.toml` version 5 adds `maths.verbal_count.steps` and `maths.numerals.words`; counting across a decade was there with no round of its own. `core.toml` version 2 adds the `steps` dimension and `words` as a representation.
+
+| Skill | Practice kind | Asks | Transfer kind |
+| --- | --- | --- | --- |
+| Count across a decade | Count on | "57, 58, 59, ?, 61": a run of five that crosses a ten, to 30, then to 100, then counting back, then the ten itself missing | What comes next ("What comes after 39?") |
+| Count in 2s, 5s and 10s | Count in steps | "Count in 2s. 12, ?, 16, 18, 20": 10s, 2s to 20, 5s to 50, then any of them forwards or back, always multiples | Count the groups (groups of 2, 5 or 10 drawn in boxes, ten as two rows of five: how many in all?) |
+| Read numbers to 20 in words | Number words | "Find the word for 18." among words, to 10 then to 20; at the last step each -teen beside its -ty word (eighty for 18) | Word to number (the word shown, never said) |
+
+Each waits on the one before (strong edges): counting across a decade on one more and one less (Missing number, the run to 20), counting in steps on counting across a decade, number words on one more and one less and on Letters (`literacy.gpc.initial_letter`), as a word is read, not heard; Number words' tiles are not read aloud for the same reason. The wrong answers: the ten before still said, or the next one (`wrong_ten`: 31 for 41, 50 for 40); counted up in a run that counts back (`wrong_way`); one on in a run of steps (`in_ones`); the number of groups (`groups_counted`); a teen's -ty twin (`teen_ty`, the new `maths.misconception.teen_ty`, probed at Number words' last step); a word that starts the same (`look_alike`); and a teen's digits reversed (`reversal`, `maths.misconception.teen_reversal`, offered by Count on across 10 and 20 but not probed, as its last step's gap is always a ten). `curriculum-uk-ks1.toml` version 6 maps Year 1's counting to and across 100, counting in multiples of 2, 5 and 10, one more and one less, and numbers to 20 in words.
+
 ## Transfer kinds
 
 A skill a learner gets right in the one kind of round that practises it may be that game learnt, not the skill (spec §11, "strong skill in one mechanic only"). So every skill a practice kind assesses has one **transfer kind** (`rounds.TRANSFER`, 0.13.0): the same skill asked another way, held out of practice (Mixed and Play's list never offer it; the engine plays it only to check a skill it rates known; `src/flashtap/learners/transfer.py`). A skill is Generalised only once its latest two answers there are right.

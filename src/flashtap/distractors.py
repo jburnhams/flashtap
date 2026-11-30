@@ -56,6 +56,13 @@ SPREAD_OUT = "spread_out"
 WRONG_OPERATION = "wrong_operation"
 NOT_DOUBLED = "not_doubled"
 OTHER_PARITY = "other_parity"
+# Counting on, in steps and number words (0.37.0, kinds/counting.py)
+WRONG_TEN = "wrong_ten"  # the ten before still said, or the next one (31 for 41, 50 for 40)
+WRONG_WAY = "wrong_way"  # counted up in a run that counts back, or the number on the other side
+IN_ONES = "in_ones"  # one on from the last number in a run of 2s, 5s or 10s
+GROUPS_COUNTED = "groups_counted"  # the number of groups, not of things (3 for three pairs)
+TEEN_TY = "teen_ty"  # a -teen's -ty twin, or back (sixty for sixteen)
+LOOK_ALIKE = "look_alike"  # a number word that starts the same ("seven" for "six")
 
 
 def near_numbers(n: int, low: int, high: int, rng: random.Random) -> list[int]:

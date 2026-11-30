@@ -1109,6 +1109,12 @@
        "find_even",
        "add_missing",
        "take_missing",
+       "count_on",
+       "count_steps",
+       "number_words",
+       "next_number",
+       "count_groups",
+       "word_to_number",
        "mixed"
       ],
       "title": "Mode",
@@ -1906,6 +1912,12 @@
      "find_even",
      "add_missing",
      "take_missing",
+     "count_on",
+     "count_steps",
+     "number_words",
+     "next_number",
+     "count_groups",
+     "word_to_number",
      "mixed"
     ],
     "title": "Mode",
@@ -2957,7 +2969,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@19",
+      "default": "utility@20",
       "title": "Policy",
       "type": "string"
      },

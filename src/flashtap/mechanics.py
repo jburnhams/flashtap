@@ -151,6 +151,14 @@ class Mode(StrEnum):
     FIND_EVEN = "find_even"
     ADD_MISSING = "add_missing"
     TAKE_MISSING = "take_missing"
+    # Counting on to 100, in 2s, 5s and 10s, and number words (0.37.0, kinds/counting.py); then their transfer kinds,
+    # held out: what comes next, count the groups, word to number
+    COUNT_ON = "count_on"
+    COUNT_STEPS = "count_steps"
+    NUMBER_WORDS = "number_words"
+    NEXT_NUMBER = "next_number"
+    COUNT_GROUPS = "count_groups"
+    WORD_TO_NUMBER = "word_to_number"
     MIXED = "mixed"
 
 
