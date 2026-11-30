@@ -111,9 +111,11 @@ def more_fewer(rng: random.Random, choices: int, top: int | None = None) -> Body
     counts = rng.sample(range(2 if trapped else 1, most + 1), choices)
     n = min(counts) if fewer else max(counts)
     thing = _thing(rng)
-    # The trap (step 2): asked for more, the group with fewest is spread out; asked for fewer, the group with most is
-    # bunched up and the right one spread out, so a learner who judges by room picks the trap either way.
-    trap = (max(counts) if fewer else min(counts)) if trapped else None
+    # The trap (step 2): asked for more, the group with fewest is spread out and looks longest; asked for fewer, the
+    # right one is spread out and the trap is the group that then looks shortest, the smallest of the others, all
+    # bunched up (not the one with most: among three, a middle group bunched up is shorter, Codex on #81). A learner
+    # who judges by room picks the trap either way, so a tap on it is evidence of `longer_is_more`.
+    trap = (sorted(counts)[1] if fewer else min(counts)) if trapped else None
     spread = dict.fromkeys(counts, False)
     if trap is not None:
         if fewer:

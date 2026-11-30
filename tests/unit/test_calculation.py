@@ -43,10 +43,13 @@ def test_more_or_fewer_asks_for_more_first_then_either_then_sets_the_spread_out_
         assert counts[r.answer] == (min if fewer else max)(counts.values())
         trap = [o for o in r.options if o.distractor == dx.SPREAD_OUT]
         assert len(trap) == 1
-        # the trap is the group with fewest drawn wide when more is asked, the one with most bunched up when fewer is
+        # the trap is the group with fewest drawn wide when more is asked; when fewer is, the answer is drawn wide
         spread = {o.id for o in r.options if calc.WIDE in o.picture}
         assert spread == ({r.answer} if fewer else {trap[0].id})
         assert mistakes.traps(r) == {mistakes.LONGER_IS_MORE: [trap[0].id]}
+        # the trap is the group a learner judging by length would pick: asked for fewer, the next smallest after the
+        # answer (the shortest of those bunched up); asked for more, the fewest (spread out)
+        assert int(trap[0].id[1:]) == (sorted(counts.values())[1] if fewer else min(counts.values()))
     assert all(size(o.picture) == int(o.id[1:]) for o in rounds.at_level(Mode.MORE_FEWER, 3, 1).options)
 
 

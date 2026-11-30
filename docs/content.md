@@ -154,7 +154,7 @@ The order is the one Year 1 sets them out in: a half before a quarter, a shape (
 
 | Skill | Practice kind | Asks | Transfer kind |
 | --- | --- | --- | --- |
-| Tell which has more, fewer or the same | More or fewer | "Which has more?" among groups to 5, then more or fewer to 10; at the last step the group with fewer is spread out wide (or, asked for fewer, the one with most bunched up), the trap `longer_is_more` | More, fewer or the same (two kinds in rows, one above the other) |
+| Tell which has more, fewer or the same | More or fewer | "Which has more?" among groups to 5, then more or fewer to 10; at the last step the group with fewest is spread out wide, so it looks longest (asked for fewer, the answer is spread out and the trap is the next smallest, bunched up and so shortest), the trap `longer_is_more` | More, fewer or the same (two kinds in rows, one above the other) |
 | Recall the pairs that make each number to 5 | Bonds to 5 | "3 and how many make 5?", one part drawn with a spot for each one missing, then no spots | Pairs to 5 ("Which two make 4?") |
 | Recall the pairs that make 10 | Bonds to 10 | as above, wholes 6 to 10 | Pairs to 10 |
 | Know doubles to 10, then to 20 | Doubles | "Double 3 is how many?", two groups drawn, then "3 + 3", then doubles to 20 | Double what? ("8 is double what?") |
