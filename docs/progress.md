@@ -9,7 +9,17 @@
 - Robot talk is the one kind with two tiles at every step (yes or no). It was chosen as Sound talk's transfer because it turns the task round (the word is known from its picture; the sounds are to be judged), which a third picture-finding round would not.
 - A sentence at a picture's size filled a phone in three lines; Missing word shows it at title size.
 - The voice sweep builds about 32,000 rounds a kind; Rhyme first took 3 ms a round (its word lists rebuilt each time), which pushed the sweep tests past their 300 s limit when four ran at once. The lists are cached per word now (0.4 ms), and the ten kinds add about 32 s of one core to the sweep.
-- Numbered 0.42.0: the player's PRs took 0.38.0, 0.39.0 and 0.40.0, and 0.41.0 is taken by another open PR. The policy stays `utility@21`, as neither of those changes the engine.
+- Numbered 0.42.0: the player's PRs took 0.38.0, 0.39.0 and 0.40.0, and #87 0.41.0. The policy stays `utility@21`, as neither of those changes the engine.
+
+## 2026-11-30: The Flashtap player's Worker and page (0.41.0)
+
+- A round's answers reach the page. The plan had kept them on the Worker, but the shared board says at once whether a tap was right and shows the answer after the last try, as on Flashtap, whose page has always had them; asking the Worker on every tap would put a round trip between a child's tap and its answer. The Worker judges each first answer again from its own copy, and Flashtap judges a third time on import, its verdict standing.
+- The Worker keeps a journey's rounds one to a row and the rest as one row: a journey with a few hundred rounds is a few hundred kilobytes of JSON, and parsing it on every request would spend much of the free plan's 10 ms of CPU.
+- The rule's state is plain JSON in the learner's row with the round on screen, keyed by the visit and the round's number, so a reload or a lost reply gets the same round back, not a new one the rule counted.
+- The page waits for every answer before asking for the next round, since the rule moves on the answers; the first version of its queue never sent anything after its first empty drain (a `??=` whose promise finished before it was assigned), which playing it in a browser against `wrangler dev` found and a test now covers.
+- The Worker's types are Flashtap's: two routes (a learner's journey now, and an activity import over HTTP) put `Journey` and `Activity` in the OpenAPI schema, and both apps' TypeScript comes from the one generated file.
+- Played end to end in Chromium against `wrangler dev` with a local D1: a name claimed, three rounds of Same number (right, right, wrong), the rule stepping up twice and down once, and the Worker's activity read by Flashtap's `Activity` model.
+- Miniflare 5 (the beta wrangler 4.169 runs) takes a new configuration shape; the tests use Miniflare 4, whose workerd supports compatibility dates to 2026-07-30, so `wrangler.toml` says 2026-07-01.
 
 ## 2026-11-30: The shared play UI (0.40.0)
 

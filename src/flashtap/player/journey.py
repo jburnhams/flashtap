@@ -16,7 +16,8 @@ would offer now, scored as it scores them, set asides and all, so a journey neve
   learner is struggling over every kind (`Knowledge.struggling`), as the engine slows its own climb (the owner,
   2026-11-30).
 - **Rounds** are made with seeds the voice build has already voiced (`voice.swept_seeds`), so every line a journey
-  says has a clip, and they carry their answers: the Worker judges with them and never sends them to the browser.
+  says has a clip, and they carry their answers: the Worker judges with them. The page gets each round as Flashtap's
+  own page does, answers included, to say at once whether a tap was right; the Worker judges again from its own copy.
 - **Talk** is the learner's lines with their nickname filled in (`talk.pools`), for the moments the player has and
   the kinds in the journey.
 - **Clips** (`clips`): every line the journey may say and the generated clip that says it. A line with none, or with

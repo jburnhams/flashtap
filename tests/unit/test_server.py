@@ -452,3 +452,47 @@ def test_talk_is_each_moment_with_the_learners_nickname_and_a_new_name_queues_a_
     client.patch(f"/api/learners/{fox}", json={"nickname": "Owl"})
     assert len([j for j in q.page().items if j.kind == jobs.VOICE_BUILD]) == 1
     assert client.get(f"/api/v1/learners/{fox}/talk").json()["lines"]["right"] == ["Yes!", "Lovely, Owl!"]
+
+
+def test_a_learners_journey_and_the_players_activity_over_http(client):
+    """`GET .../journey` is the journey the player would be sent now; `POST /api/v1/player/activity` logs what it
+    played, as `flashtap player import` does, and says which ids it may drop."""
+    fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
+    j = client.get(f"/api/v1/learners/{fox}/journey").json()
+    assert (j["format"], j["learner_id"], j["nickname"]) == ("flashtap-journey@1", fox, "Fox")
+    assert j["rule"]["up_after"] == 1  # a new learner steps up on every right answer
+    first = j["topics"][0]
+    r = next(s for s in first["steps"] if s["level"] == first["start"])["rounds"][0]
+    right = next(o["id"] for o in r["options"] if o["correct"])
+    attempt = {
+        "event_id": "a" * 32,
+        "learner_id": fox,
+        "session_id": "b" * 32,
+        "asked": "player",
+        "presented_at": "2026-11-30T10:00:00+00:00",
+        "answered_at": "2026-11-30T10:00:03+00:00",
+        "first_answer": {"option": right},
+        "tries": 1,
+        "outcome": "right",
+        "player_correct": True,
+        **{k: r[k] for k in ("mode", "version", "choices", "seed", "level", "content")},
+    }
+    move = {
+        "event_id": "c" * 32,
+        "learner_id": fox,
+        "session_id": "b" * 32,
+        "journey_id": j["id"],
+        "kind": "step_up",
+        "mode": r["mode"],
+        "step_from": first["start"],
+        "step_to": first["start"] + 1,
+        "attempt_id": "a" * 32,
+        "at": "2026-11-30T10:00:03+00:00",
+    }
+    body = {"format": "flashtap-player-activity@1", "attempts": [attempt], "events": [move]}
+    done = client.post("/api/v1/player/activity", json=body).json()
+    assert (done["attempts"], done["events"], done["refused"], done["disagreed"]) == (1, 1, [], [])
+    assert sorted(done["taken"]) == ["a" * 32, "c" * 32]
+    again = client.post("/api/v1/player/activity", json=body).json()
+    assert (again["attempts"], again["duplicates"]) == (0, 2)
+    assert client.get(f"/api/v1/learners/{'0' * 32}/journey").status_code == 404

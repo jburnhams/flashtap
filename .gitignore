@@ -18,3 +18,6 @@ web/storybook-static/
 web/dist-visual/
 web/tests/visual/output/
 dist/
+player/node_modules/
+player/public/
+player/.wrangler/
