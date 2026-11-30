@@ -12,7 +12,8 @@ logged, is never rewritten (§14).
 import re
 import uuid
 from datetime import UTC, datetime
-from typing import Literal, Self, cast
+from enum import StrEnum
+from typing import Any, Literal, Self, cast
 
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy import delete, func, select, update
@@ -32,6 +33,7 @@ from flashtap.learners.models import (
     Decision,
     Learner,
     Override,
+    PlayerEvent,
     Rating,
     Sitting,
     Tombstone,
@@ -187,8 +189,10 @@ class AttemptIn(BaseModel):
     # they are now, which is what that browser was served unless a pack changed in between.
     content: dict[str, int] | None = None
     # Who chose the kind: the grown-up (mixed, or the kind itself), the engine (next), or the device (offline: the
-    # engine could not be reached, so the round came from those the device kept of the kinds it had chosen that visit).
-    asked: Mode | Literal["next", "offline"]
+    # engine could not be reached, so the round came from those the device kept of the kinds it had chosen that visit),
+    # or the Flashtap player (player: a round from the journey Flashtap made it, chosen by the player's step rule and
+    # imported by `flashtap player import`, docs/player.md).
+    asked: Mode | Literal["next", "offline", "player"]
     presented_at: AwareDatetime
     answered_at: AwareDatetime
     first_answer: FirstAnswer
@@ -203,8 +207,11 @@ class Ack(BaseModel):
     duplicate: bool  # this event was already logged; nothing changed
 
 
-def _judge(a: AttemptIn) -> tuple[rounds.Round, bool]:
-    # ValueError (400) for a template version or pack version no longer kept
+def first_right(a: AttemptIn) -> tuple[rounds.Round, bool]:
+    """The round rebuilt and whether the first answer was right, without checking the rest of the attempt's story
+    (tries, outcome, times) against it: the player's import needs the verdict first, to tell a player that judged
+    otherwise from one that sent a bad record (`flashtap.player.activity`). ValueError (400) for a template or pack
+    version no longer kept, or an answer the round does not have."""
     r = rounds.generate(a.mode, a.choices, a.seed, a.version, a.content, a.level)
     ans = a.first_answer
     if r.mechanic in PLACE:
@@ -218,6 +225,11 @@ def _judge(a: AttemptIn) -> tuple[rounds.Round, bool]:
         if ans.option is None or ans.option not in {o.id for o in r.options}:
             raise ValueError("the first answer is not one of this round's options")
         right = ans.option == r.answer
+    return r, right
+
+
+def _judge(a: AttemptIn) -> tuple[rounds.Round, bool]:
+    r, right = first_right(a)
     if right and (a.tries != 1 or a.outcome != "right"):
         raise ValueError("the first answer was right, so the round ended there: one try, outcome right")
     if not right and a.outcome == "right" and a.tries < 2:
@@ -308,8 +320,8 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
     get_learner(db, a.learner_id)
     if a.mode is Mode.MIXED:
         raise ValueError("mode is the kind played; a mixed round reports its own kind")
-    if a.asked == "offline" and a.decision_id is not None:
-        raise ValueError("a round the device chose offline answers no engine decision")
+    if a.asked in ("offline", "player") and a.decision_id is not None:
+        raise ValueError(f"a round chosen {a.asked}, not by the engine, answers no engine decision")
     hold(db, a.learner_id)
     # A duplicate first, before the round is rebuilt: the packs may have moved on since it was logged.
     old = db.get(Attempt, a.event_id)
@@ -610,6 +622,62 @@ def profile(
     )
 
 
+# The Flashtap player's moves (0.38.0, docs/player.md; logged by `flashtap.player.activity`)
+
+
+class Move(StrEnum):
+    """What the player's step rule did (docs/player.md, "The step rule"; logged by `flashtap.player.activity`)."""
+
+    STEP_UP = "step_up"  # right enough times running: the next round one step harder
+    STEP_DOWN = "step_down"  # wrong enough times running: one step easier
+    SKIP = "skip"  # still failing at the lowest step: the topic is left for now
+    TOPIC_DONE = "topic_done"  # enough rounds played, or enough right at the topic's top step
+    RESTART = "restart"  # the journey ran out: started again, each topic a step higher
+    REPEAT = "repeat"  # no fresh round left at a step: one already answered shown again (weaker evidence)
+    CLIP_MISSING = "clip_missing"  # a line's clip failed to play on the device: the browser's voice said it
+
+
+class PathRow(BaseModel):
+    """A move as the export carries it."""
+
+    event_id: str
+    session_id: str
+    journey_id: str
+    kind: Move
+    mode: str | None
+    step_from: int | None
+    step_to: int | None
+    attempt_id: str | None
+    rule: dict[str, Any]
+    detail: dict[str, Any]
+    at: datetime
+    received_at: datetime
+
+
+def path_of(db: Session, learner_id: str) -> list[PathRow]:
+    """A learner's moves on the player, oldest first (their export, and the nightly job's reading of the path)."""
+    rows = db.scalars(
+        select(PlayerEvent).where(PlayerEvent.learner_id == learner_id).order_by(PlayerEvent.at, PlayerEvent.event_id)
+    )
+    return [
+        PathRow(
+            event_id=x.event_id,
+            session_id=x.session_id,
+            journey_id=x.journey_id,
+            kind=Move(x.kind),
+            mode=x.mode,
+            step_from=x.step_from,
+            step_to=x.step_to,
+            attempt_id=x.attempt_id,
+            rule=x.rule,
+            detail=x.detail,
+            at=utc(x.at),
+            received_at=utc(x.received_at),
+        )
+        for x in rows
+    ]
+
+
 class SessionOut(BaseModel):
     id: str
     started_at: datetime
@@ -625,7 +693,8 @@ class Export(BaseModel):
     # content packs; @4 (0.8.0) ratings, a grown-up's overrides, and choices with their picks; @5 (0.11.0) each
     # attempt's and decision's step of difficulty; @6 (0.12.0) each attempt's distractor and traps, each decision's
     # probe, and each skill's fluency and suspected misconceptions; @7 (0.13.0) each skill's transfer evidence, and
-    # generalised read from it. Older files still read, with none of what they lack.
+    # generalised read from it; @8 (0.38.0) the Flashtap player's moves. Older files still read, with none of what
+    # they lack.
     format: Literal[
         "flashtap-learner@1",
         "flashtap-learner@2",
@@ -634,7 +703,8 @@ class Export(BaseModel):
         "flashtap-learner@5",
         "flashtap-learner@6",
         "flashtap-learner@7",
-    ] = "flashtap-learner@7"
+        "flashtap-learner@8",
+    ] = "flashtap-learner@8"
     exported_at: datetime
     app_version: str
     learner: LearnerRow
@@ -643,6 +713,7 @@ class Export(BaseModel):
     decisions: list[Logged] = Field(default_factory=list[Logged])
     ratings: list[Rated] = Field(default_factory=list[Rated])
     overrides: list[Told] = Field(default_factory=list[Told])
+    path: list[PathRow] = Field(default_factory=list[PathRow])  # the player's moves (@8)
     models: list[ModelInfo]
     skills: list[SkillReport]
 
@@ -715,6 +786,7 @@ def export(db: Session, learner_id: str, skills: list[SkillInfo], at: datetime |
         decisions=made,
         ratings=rated,
         overrides=said,
+        path=path_of(db, learner_id),
         models=p.models,
         skills=p.skills,
     )

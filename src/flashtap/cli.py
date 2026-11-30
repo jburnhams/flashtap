@@ -1,5 +1,5 @@
 """Command line: `doctor` checks the environment, `round` prints a round, `content check` and `content list` read the
-content packs, `learners list` and `learners rebuild` read the learner records, `engine simulate` runs the adaptive
+content packs, `learners list` and `learners rebuild` read the learner records, `player import` logs what the Flashtap player recorded, `engine simulate` runs the adaptive
 engine on simulated learners, `voice lines`, `voice status` and `voice build` list and make the recorded voice, `talk write`, `talk list` and
 `talk strike` write, show and strike the varied lines around a round, `openapi` writes the API's schema (the
 source of the web app's types), `set` shows or changes a setting, `serve` starts the web server."""
@@ -212,6 +212,31 @@ def cmd_engine_simulate_learned(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_player_import(args: argparse.Namespace) -> int:
+    """Import a Flashtap player activity file into the learner records (docs/player.md). Exit 1 when any record was
+    refused or judged otherwise by the player, so the sync that runs it stops to be looked at."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.learners import db
+    from flashtap.player import activity
+
+    _utf8()
+    saved = activity.Records.model_validate_json(Path(args.activity).read_text(encoding="utf-8"))
+    engine = db.open_engine()
+    with Session(engine) as s:
+        done = activity.import_activity(s, saved)
+    engine.dispose()
+    if args.json:
+        print(done.model_dump_json(indent=2))
+    else:
+        print(f"{done.attempts} answer(s) and {done.events} move(s) logged, {done.duplicates} already logged")
+        for r in done.refused:
+            print(f"refused {r.event_id}: {r.reason}")
+        for e in done.disagreed:
+            print(f"judged otherwise by the player: {e} (Flashtap's judgement stands)")
+    return 0 if done.clean else 1
+
+
 def voice_default() -> str:
     from flashtap.voice import DEFAULT_VOICE
 
@@ -371,6 +396,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     sl.add_argument("--strength", type=float, default=200.0)
     sl.add_argument("--json", action="store_true")
     sl.set_defaults(fn=cmd_engine_simulate_learned)
+    pl = sub.add_parser("player", help="the Flashtap player's records (docs/player.md)")
+    psub = pl.add_subparsers(dest="player_cmd", required=True)
+    pi = psub.add_parser("import", help="log a player activity file's answers and moves (a file twice lands once)")
+    pi.add_argument("activity", help="a flashtap-player-activity@1 JSON file, as the player's sync hands it over")
+    pi.add_argument(
+        "--json", action="store_true", help="the report as JSON: the ids taken, refused and judged otherwise"
+    )
+    pi.set_defaults(fn=cmd_player_import)
     vo = sub.add_parser("voice", help="the recorded voice: what Flashtap says, and its clips")
     vsub = vo.add_subparsers(dest="voice_cmd", required=True)
     vl = vsub.add_parser("lines", help="every line Flashtap says, with its clip's source or 'missing'")

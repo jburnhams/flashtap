@@ -76,3 +76,51 @@ def test_voice_build_says_which_lines_failed(cli, fake_models):
     assert "FAILED 0: CUDA out of memory" in r.stdout
     assert "No such file" in r.stdout
     assert "made 0, kept 0, failed 2" in r.stdout
+
+
+def test_a_player_activity_file_imported_as_a_process_reaches_the_api(cli_subprocess, client, tmp_path):
+    """`flashtap player import` as a real process: the player's answer is judged and shows in the learner's export
+    beside its move, and the same file again changes nothing."""
+    fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
+    r = client.get("/api/round", params={"mode": "counting", "seed": 5, "choices": 4}).json()
+    at = "2026-11-30T09:00:00Z"
+    attempt = {
+        "event_id": "a" * 32,
+        "learner_id": fox,
+        "session_id": "5" * 32,
+        "mode": r["mode"],
+        "version": r["version"],
+        "choices": r["choices"],
+        "seed": r["seed"],
+        "content": r["content"],
+        "asked": "player",
+        "presented_at": at,
+        "answered_at": "2026-11-30T09:00:04Z",
+        "first_answer": {"option": r["answer"]},
+        "tries": 1,
+        "outcome": "right",
+        "player_correct": True,
+    }
+    move = {
+        "event_id": "b" * 32,
+        "learner_id": fox,
+        "session_id": "5" * 32,
+        "journey_id": "c" * 32,
+        "kind": "step_up",
+        "mode": "counting",
+        "step_from": 0,
+        "step_to": 1,
+        "attempt_id": "a" * 32,
+        "rule": {"up_after": 1},
+        "at": "2026-11-30T09:00:05Z",
+    }
+    file = tmp_path / "activity.json"
+    file.write_text(json.dumps({"attempts": [attempt], "events": [move]}), encoding="utf-8")
+    assert (
+        cli_subprocess("player", "import", str(file)).stdout == "1 answer(s) and 1 move(s) logged, 0 already logged\n"
+    )
+    again = json.loads(cli_subprocess("player", "import", str(file), "--json").stdout)
+    assert (again["attempts"], again["events"], again["duplicates"]) == (0, 0, 2)
+    export = client.get(f"/api/learners/{fox}/export").json()
+    assert [(e["event_id"], e["asked"], e["first_correct"]) for e in export["events"]] == [("a" * 32, "player", True)]
+    assert [(p["kind"], p["attempt_id"]) for p in export["path"]] == [("step_up", "a" * 32)]

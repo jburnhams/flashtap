@@ -103,6 +103,9 @@ One mechanic (tap one of N pictures), five unseeded round types, no learner stat
     - Done (0.36.0): more, fewer and the same, bonds to 5 and 10, doubles, odd and even, adding and taking away to 20, seven practice and seven transfer kinds (`kinds/calculation.py`, policy `utility@19`); the `longer_is_more` misconception probed in More or fewer.
     - Done (0.37.0, in review): counting on to 100 and back, counting in 2s, 5s and 10s, number words to 20; three practice and three transfer kinds (`kinds/counting.py`, policy `utility@20`); the `teen_ty` misconception probed in Number words.
     - Next, a PR per strand in the audit's order: oral blending, rhyme and segmenting, then reading words and exception words; measures, money, 3-D shapes and turns; word endings, alphabet order, stories. Each opens from the one before, at its easiest step, so a learner goes on at their own pace.
+24. **The Flashtap player (0.38.0, in review): one log for two players.** The owner: a light player on Cloudflare with its own storage, journeys per learner and enough content to play them, recording all activity, a nightly sync that reads it and makes more, and Flashtap kept as a player beside it, both feeding the same log. Design and decisions: [player.md](player.md).
+    - Done: milestone 0 (the password-hashing spike) and 1: `flashtap player import` logs the player's answers as attempts (`asked = "player"`, judged again) and its moves in `player_events`, once each.
+    - Next: journeys and `flashtap journey build` with the step rule's Python twin (2), and the play screen moved into `play/` (3), side by side; then the Worker in `player/` (4), then the sync and the trial (5).
 
 P5 (field validation) is a study, not code.
 
