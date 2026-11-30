@@ -5,7 +5,7 @@ import { installLayoutShims } from 'strata-react/testing'
 import { answers } from '../../src/api'
 import { handlers } from '../../src/mocks/handlers'
 import { resetMock, server } from './server'
-import { resetTalk } from '../../src/talk'
+import { resetTalk } from '../../play/talk'
 
 // jsdom does no layout and has no ResizeObserver: Strata's shims give measuring components (tables,
 // virtual lists) a box to render into, and an in-memory localStorage where Node 25+ hides jsdom's.

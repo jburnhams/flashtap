@@ -1,0 +1,28 @@
+// The shapes a round is drawn from, the same for both players: Flashtap's server makes every round (src/flashtap/
+// rounds.py) and the player's journeys carry them as made (src/flashtap/player/journey.py), so both read the schema
+// the server's OpenAPI document generates (../src/api.generated.ts). What the schema cannot say is narrowed here.
+import type { Schema } from '../src/api.generated'
+
+export type Mode = Schema<'Mode'>
+export type Mechanic = Schema<'Mechanic'>
+/** The mechanics answered by an arrangement (two taps or a drag, then Check); every other one is a tap. */
+export const PLACE_MECHANICS: readonly Mechanic[] = ['give_n', 'sequence', 'match_pairs', 'sort']
+/** One tile. `word` names it for a screen reader and is never printed: the tile would give the answer away. */
+export type Option = Schema<'Option'>
+export type Piece = Schema<'Piece'>
+/** A place's answer: it must hold exactly `holds` pieces, all from `takes`. */
+export type Place = Schema<'Place'>
+/** A checked round, rebuilt exactly from (mode, version, choices, seed, level). A one-tap round has `options` with
+ * exactly one right; a placing round has `pieces` and `places`. `mode` is the kind actually played, never Mixed (the
+ * server's type is the whole enum). */
+export type Round = Omit<Schema<'Round'>, 'mode'> & { mode: Exclude<Mode, 'mixed'> }
+/** A round's first answer as both players send it: the tile tapped, or where each piece was put. */
+export type FirstAnswer = { option: string } | { placement: Record<string, string> }
+/** What a round reports once it ends; the rest of an attempt (who, which session, the round's own fields) comes from
+ * the player that showed it. */
+export type Answered = Pick<Schema<'AttemptIn'>, 'tries' | 'outcome' | 'presented_at' | 'answered_at'> & { first_answer: FirstAnswer }
+/** A round's report, with whether its first answer was right by the round's own key (for a running score; the
+ * server judges it again). */
+export type OnAnswered = (a: Answered, right: boolean) => void
+/** A face after a round: liked it, all right, did not like it. Never an answer. */
+export type Face = 1 | 0 | -1

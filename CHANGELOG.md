@@ -4,6 +4,21 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
+**The shared play UI in `web/play/` (0.40.0, branch `claude/project-thread-fwzct5`)**
+Asked for: carry on through the player plan (docs/player.md) after milestone 2 merged; this is milestone 3, the play UI both players draw rounds with. The plan said a top-level `play/`; it is `web/play/` instead, so the server's deploy, which rebuilds `web/`, needs no change (recommended on a decision card, plan updated).
+
+- `web/play/round.ts` (**new**): the round's types (`Round`, `Option`, `Piece`, `Place`, `FirstAnswer`, `Answered`, `Face`, `PLACE_MECHANICS`) from the generated schema, so `web/play/` needs nothing from `web/src/api.ts`.
+- `web/play/turns.ts`: was `web/src/play.ts` (moved, imports only).
+- `web/play/Board.tsx` (**new**, moved from `PlayScreen.tsx`): the board for every mechanic, the faces, the countdown, the round's header and skeleton; it no longer clears the query cache itself.
+- `web/play/Rounds.tsx` (**new**): the run of rounds over a `RoundSource` (`next`, `answer`, `rate`, `rateEvery`), keyed by the caller's visit; Flashtap's `Game` is now this over its own API.
+- `web/play/voice.ts`, `web/play/talk.ts` (**new**, moved from `web/src/`): the sentence cutting, `useVoice` and `ProvideVoice` (clips passed in); the talk pools' rotation and `ProvideTalk` (pools passed in). `web/play/index.ts` (**new**): what the folder exports.
+- `web/src/voice.ts`, `web/src/talk.ts`: only Flashtap's loading now (`VoiceProvider`, `TalkProvider`), over the play providers.
+- `web/src/screens/PlayScreen.tsx`: choices, the learner, the planned session, picks, breaks and kept rounds; the board and loop come from `web/play/`. `web/src/api.ts`: re-exports the round types; `keys.round` takes the visit. `web/src/screens/BreakScreen.tsx`, `web/stories/play.stories.tsx`, `web/tests/unit/{logic,talk,voice}.test.ts`, `web/tests/utils/setup.ts`: imports.
+- `web/tsconfig.json`, `web/vitest.config.ts`: `play/` typechecked and in the coverage gate.
+- `src/flashtap/mechanics.py`, `talk.py`, `voice.py`: comments name the moved files. `tests/unit/test_voice.py`: reads the app's sentences from `web/play/` and `PlayScreen.tsx`.
+- `pyproject.toml`: 0.40.0. `uv.lock`.
+- `docs/player.md` (three parts and milestone 3 as built), `docs/implementation-plan.md` item 24 and the talk item's path, `docs/progress.md`, AGENTS.md, `web/tests/README.md` (the `play/` row, the turns path).
+
 **Journeys for the Flashtap player (0.39.0, branch `claude/project-thread-fwzct5`)**
 Asked for: "Continue" with the player plan (docs/player.md), after milestone 1 merged; this is milestone 2, the journeys Flashtap makes for the player and the step rule it walks them with. Milestone 3, the shared play UI, follows in its own PR.
 

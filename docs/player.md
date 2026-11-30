@@ -1,15 +1,15 @@
 # The Flashtap player
 
-A thin player for people outside the owner's network: a Cloudflare Worker (with D1 for records and R2 for clips) that plays **journeys** Flashtap makes for each learner, varies them with a fixed step rule, and records everything. Flashtap stays the brain (rounds, judging, estimates, the engine, the voice) and stays a player too. Both write the same attempt log, so a learner can use either. Status: proposal adopted by the owner on 2026-11-30; milestones 1 (0.38.0) and 2 (0.39.0) are in, the rest is to build.
+A thin player for people outside the owner's network: a Cloudflare Worker (with D1 for records and R2 for clips) that plays **journeys** Flashtap makes for each learner, varies them with a fixed step rule, and records everything. Flashtap stays the brain (rounds, judging, estimates, the engine, the voice) and stays a player too. Both write the same attempt log, so a learner can use either. Status: proposal adopted by the owner on 2026-11-30; milestones 1 (0.38.0), 2 (0.39.0) and 3 (0.40.0) are in, the rest is to build.
 
 ## One repo, three parts
 
-The owner chose one repository (2026-11-30): the server (`src/`), the shared play UI (`play/`, to come) and the player (`player/`, to come). A new kind of round then changes its Python, its screen, the journey types and the step rule's Python twin in one PR, with nothing published in between. The player's hostname and Cloudflare account are deployment details and live in the owner's private docs and the Worker's settings, never here (AGENTS.md rule 4).
+The owner chose one repository (2026-11-30): the server (`src/`), the shared play UI (`web/play/`, done in 0.40.0) and the player (`player/`, to come). The play UI lives inside `web/` rather than beside it as an npm workspace, so the server's deploy (which rebuilds `web/` when it changes) needs no change; the player's page will be a second build of `web/` over `web/play/`. A new kind of round then changes its Python, its screen, the journey types and the step rule's Python twin in one PR, with nothing published in between. The player's hostname and Cloudflare account are deployment details and live in the owner's private docs and the Worker's settings, never here (AGENTS.md rule 4).
 
 | Part | Runs on | Owns |
 |---|---|---|
 | Flashtap (`src/`, `web/`) | the owner's server | learners, the attempt log (the truth), the engine, round making, the voice, grown-up screens, and play as now |
-| Play UI (`play/`) | both apps | drawing a round and taking its answer, behind a small round source (next, answer, rate, pick); built from strata-react |
+| Play UI (`web/play/`) | both apps | drawing a round and taking its answer (`Board`), the run of rounds behind a small round source (`Rounds`, `RoundSource`: next, answer, rate), the talk and the voice providers; built from strata-react |
 | Player (`player/`) | a Cloudflare Worker, TypeScript | sign-in, today's journeys, rounds with their answer keys (never sent to the browser), the step rule, the activity until the sync collects it |
 | Sync (`flashtap player sync`) | a job on the owner's server | pull activity in, plan, voice, push journeys, rounds, clips and learners out; the server calls out, so nothing on it is exposed |
 
@@ -73,8 +73,8 @@ The admin endpoints need a bearer token, held in the Worker's secrets and in the
 0. Spike: done, above.
 1. One log for two players: done (0.38.0).
 2. Journeys: done (0.39.0). The model, `flashtap player journey`, the clip manifest and its check, the step rule's Python twin with its fixture, and `flashtap player rehearse`.
-3. Shared play UI: `web/src/screens/PlayScreen.tsx` and its helpers move behind the round source into `play/`; Flashtap's web app uses it with no visible change (visual baselines unchanged).
-4. Player: the Worker, its D1 schema and the web shell over `play/`, its rule tested against the same fixtures as the Python twin.
+3. Shared play UI: done (0.40.0). The board, the round loop, the turn logic, the talk and the voice moved from `web/src/` into `web/play/`, which imports nothing from the app but the generated API types; Flashtap's web app uses it with no visible change (310 of 310 visual baselines match). The round source has no `pick`: a choice of two kinds is Flashtap's engine session, which the player's journeys do not have.
+4. Player: the Worker, its D1 schema and the web shell over `web/play/`, its rule tested against the same fixtures as the Python twin.
 5. Sync and trial: `flashtap player sync` and its job, then the trial.
 
 Milestones 2 and 3 can run side by side; 4 needs both; 5 needs all.

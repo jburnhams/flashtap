@@ -7,7 +7,7 @@ import { roundFor } from '../../src/mocks/handlers'
 import { foxProfile } from '../../src/mocks/learners'
 import { transferNote } from '../../src/transfer'
 import type { SkillReport } from '../../src/api'
-import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, solution } from '../../src/play'
+import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, solution } from '../../play/turns'
 
 describe('api helpers', () => {
   it('builds the export link under the base and knows the modes', () => {
