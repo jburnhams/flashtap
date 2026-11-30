@@ -4,7 +4,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
-**Hearing and reading words (0.40.0, policy `utility@21`, branch `claude/project-thread-buqv4i`)**
+**Hearing and reading words (0.42.0, policy `utility@21`, branch `claude/project-thread-buqv4i`)**
 Asked for: "check the curriculum generally to ensure we have everything up to and including year 1 - for the later stuff then ensure we have enough easy lead ins but need to let learners go at own pace on full expanse of material", one PR per strand of the audit (`docs/curriculum-year1.md`); this is the fourth strand: oral blending, rhyme and segmenting, reading words and exception words.
 
 - `src/flashtap/kinds/phonics.py` (**new**): Sound talk (sounds heard, picture found), Rhyme, Count the sounds, Read the word (written, never said) and Tricky words, and their transfer kinds Robot talk, Odd one out, Sounds to picture, Word for the picture and Missing word. The tricky words and Missing word's sentences are here, drafts until checked. Rhyme, Odd one out and Sounds to picture read their tiles aloud; each word's rhymes and mates are cached, as the voice sweep builds tens of thousands of rounds a kind.
@@ -13,10 +13,26 @@ Asked for: "check the curriculum generally to ensure we have everything up to an
 - `src/flashtap/distractors.py`: `same_start`, `same_rime`, `same_vowel`, `letters_counted`, `wrong_sound`, `spelt_alike`. `src/flashtap/mistakes.py`: `rhyme_start`, `letters_for_sounds` and `first_letter_guess` named and probed (Rhyme from its third step, Count the sounds from its third, Read the word from its second).
 - `src/flashtap/packs/literacy-early.toml` version 2: strong edges into rhyme (from the first words), sound talk (from a word's first sound, was facilitates), counting sounds (from sound talk, was related to), reading words and tricky words (from Sounds); `literacy.misconception.rhyme_start` and `letters_for_sounds` (**new**). `packs/curriculum-uk-ks1.toml` version 7: the English programme as a source and five Year 1 word-reading objectives.
 - `src/flashtap/engine/policy.py`: version 21 weighs the phonics kinds (`PHONICS_KINDS`, `OFFERS`, `SKILLS_SINCE[21]`); 20 and before are remade on the graph without their skills.
-- `web/src/screens/PlayScreen.tsx`: Missing word shows its sentence at title size. `web/src/api.ts`: the five practice kinds in `MODES`. `web/src/mocks/fixtures.ts`, `handlers.ts` (`robotTalk`, `oddRhyme`, `soundsPicture`, `wordForPicture`, `missingWord`): the ten rounds, pack versions. `web/stories/play.stories.tsx`: twelve stories; their baselines are new, no other baseline moved. `web/openapi.json`, `web/src/api.generated.ts` regenerated.
+- `web/play/Board.tsx` (in `PlayScreen.tsx` until #86 moved the board): Missing word shows its sentence at title size. `web/src/screens/PlayScreen.tsx`: the kinds' names. `web/src/api.ts`: the five practice kinds in `MODES`. `web/src/mocks/fixtures.ts`, `handlers.ts` (`robotTalk`, `oddRhyme`, `soundsPicture`, `wordForPicture`, `missingWord`): the ten rounds, pack versions. `web/stories/play.stories.tsx`: twelve stories; their baselines are new, no other baseline moved. `web/openapi.json`, `web/src/api.generated.ts` regenerated.
 - Tests: `tests/unit/test_phonics.py` (**new**); `test_engine.py` (versions; Rhyme opens with the first words), `test_rounds.py` (the kinds that read their tiles), `test_cli.py` (44 objectives), `test_server.py` (modes, `utility@21`); `web/tests/integration/phonics.test.tsx` (**new**), `PlayScreen.test.tsx` (the kinds list).
 - Docs: `docs/content.md` (the strand's table and edges), `docs/curriculum-year1.md` (rows now played), `docs/implementation-plan.md` item 23 (and 0.37.0 no longer in review), `docs/progress.md`; README and AGENTS: fifty-eight practice kinds, fifty-seven transfer kinds.
-- `pyproject.toml`, `uv.lock`: 0.40.0 (the player's #82 took 0.38.0 and #84 0.39.0; main merged in).
+- `pyproject.toml`, `uv.lock`: 0.42.0 (the player's #82, #84 and #86 took 0.38.0 to 0.40.0, and #87 is open as 0.41.0; main merged in).
+
+**The shared play UI in `web/play/` (0.40.0, branch `claude/project-thread-fwzct5`)**
+Asked for: carry on through the player plan (docs/player.md) after milestone 2 merged; this is milestone 3, the play UI both players draw rounds with. The plan said a top-level `play/`; it is `web/play/` instead, so the server's deploy, which rebuilds `web/`, needs no change (recommended on a decision card, plan updated).
+
+- `web/play/round.ts` (**new**): the round's types (`Round`, `Option`, `Piece`, `Place`, `FirstAnswer`, `Answered`, `Face`, `PLACE_MECHANICS`) from the generated schema, so `web/play/` needs nothing from `web/src/api.ts`.
+- `web/play/turns.ts`: was `web/src/play.ts` (moved, imports only).
+- `web/play/Board.tsx` (**new**, moved from `PlayScreen.tsx`): the board for every mechanic, the faces, the countdown, the round's header and skeleton; it no longer clears the query cache itself.
+- `web/play/Rounds.tsx` (**new**): the run of rounds over a `RoundSource` (`next`, `answer`, `rate`, `rateEvery`), keyed by the caller's visit; Flashtap's `Game` is now this over its own API.
+- `web/play/voice.ts`, `web/play/talk.ts` (**new**, moved from `web/src/`): the sentence cutting, `useVoice` and `ProvideVoice` (clips passed in); the talk pools' rotation and `ProvideTalk` (pools passed in). `web/play/index.ts` (**new**): what the folder exports.
+- `web/src/voice.ts`, `web/src/talk.ts`: only Flashtap's loading now (`VoiceProvider`, `TalkProvider`), over the play providers.
+- `web/src/screens/PlayScreen.tsx`: choices, the learner, the planned session, picks, breaks and kept rounds; the board and loop come from `web/play/`. `web/src/api.ts`: re-exports the round types; `keys.round` takes the visit. `web/src/screens/BreakScreen.tsx`, `web/stories/play.stories.tsx`, `web/tests/unit/{logic,talk,voice}.test.ts`, `web/tests/utils/setup.ts`: imports.
+- `web/tsconfig.json`, `web/vitest.config.ts`: `play/` typechecked and in the coverage gate.
+- `src/flashtap/mechanics.py`, `talk.py`, `voice.py`: comments name the moved files. `tests/unit/test_voice.py`: reads the app's sentences from `web/play/` and `PlayScreen.tsx`.
+- `tests/unit/test_learned.py`: CI on #86 failed once (1 run in 30 locally) where the last fitted row was one the hand-set weights weigh within 1e-4 of the fit (a kind's floor and the explore share carry nearly all of it); every fitted row is now checked against the fit, and at least one must differ under the hand-set weights.
+- `pyproject.toml`: 0.40.0. `uv.lock`.
+- `docs/player.md` (three parts and milestone 3 as built), `docs/implementation-plan.md` item 24 and the talk item's path, `docs/progress.md`, AGENTS.md, `web/tests/README.md` (the `play/` row, the turns path).
 
 **Journeys for the Flashtap player (0.39.0, branch `claude/project-thread-fwzct5`)**
 Asked for: "Continue" with the player plan (docs/player.md), after milestone 1 merged; this is milestone 2, the journeys Flashtap makes for the player and the step rule it walks them with. Milestone 3, the shared play UI, follows in its own PR.

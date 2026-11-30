@@ -1,0 +1,8 @@
+// The shared play UI (docs/player.md): how a round is drawn and answered, said and gone round, the same in Flashtap and
+// in the Flashtap player, whose browser page is a second build of this web app. Nothing here reads Flashtap's API: a
+// player gives it rounds (`RoundSource`), clips (`ProvideVoice`) and talk (`ProvideTalk`).
+export { Board, HowWasIt, LookCount, NextAfter, pickMarks, PLAY_AREA, RoundSkeleton, Say } from './Board'
+export { Rounds, type Played, type RoundSource } from './Rounds'
+export { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type Mechanic, type Mode, type OnAnswered, type Option, type Piece, type Place, type Round } from './round'
+export { FIXED, ProvideTalk, resetTalk, talkOf, useTalk, type Pools, type Talk } from './talk'
+export { LANG, partsOf, ProvideVoice, segments, useVoice, type Clips, type Voice } from './voice'

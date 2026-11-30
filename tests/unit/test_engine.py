@@ -357,7 +357,7 @@ def test_letters_wait_on_the_first_words_and_sounds_on_the_letters() -> None:
     # the first words but one: still none
     words = sorted(policy.FIRST_WORDS)
     assert not open_(fold([], G, told=started(*words[:-1]))) & literacy
-    # all of them: Same letter, and with it shown Capitals, and Rhyme, which is heard in the pictures' words (0.40.0),
+    # all of them: Same letter, and with it shown Capitals, and Rhyme, which is heard in the pictures' words (0.42.0),
     # but no sound kind
     assert open_(fold([], G, told=started(*words))) & literacy == {Mode.SAME_LETTER, Mode.CAPITALS, Mode.RHYME}
     # Capitals shown too: the sound kinds that wait on nothing else open

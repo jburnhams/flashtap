@@ -449,7 +449,7 @@ class Policy:
     # second Year 1 strand; 18 and before weigh none of them and are remade without their skills.
     # 20 (0.37.0): counting on to 100, in 2s, 5s and 10s, and number words (kinds/counting.py), the third Year 1
     # strand; 19 and before weigh none of them and are remade without their skills.
-    # 21 (0.40.0): sound talk, rhyme, counting sounds, reading words and tricky words (kinds/phonics.py), the fourth
+    # 21 (0.42.0): sound talk, rhyme, counting sounds, reading words and tricky words (kinds/phonics.py), the fourth
     # Year 1 strand; 20 and before weigh none of them and are remade without their skills.
     version: int = 21
     weights: Weights = field(default_factory=Weights)
@@ -583,7 +583,7 @@ COUNTING_KINDS = frozenset(  # counting on to 100, in 2s, 5s and 10s, number wor
         Mode.WORD_TO_NUMBER,
     }
 )
-PHONICS_KINDS = frozenset(  # sound talk, rhyme, counting sounds, reading words and tricky words (0.40.0)
+PHONICS_KINDS = frozenset(  # sound talk, rhyme, counting sounds, reading words and tricky words (0.42.0)
     {
         Mode.SOUND_TALK,
         Mode.RHYME,

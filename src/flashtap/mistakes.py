@@ -9,7 +9,7 @@ round, are exactly the tap a named misconception in the packs predicts: a 9 for 
 `maths.time.misconception.decimal_time`, 3:45 pm written 03:45 is `maths.time.misconception.am_pm` and VI read as four
 is `maths.time.misconception.roman_order` (0.34.0), a half that is not cut equally is `maths.misconception.unequal_parts` (0.35.0), the group spread out wide taken for more is `maths.misconception.longer_is_more` (0.36.0), sixty for sixteen is
 `maths.misconception.teen_ty` (0.37.0), and car for a rhyme with cat, four sounds in fish and cap read for cat are
-`literacy.misconception.rhyme_start`, `letters_for_sounds` and `first_letter_guess` (0.40.0). `traps` lists, for one round, the options that would show each one, so that an
+`literacy.misconception.rhyme_start`, `letters_for_sounds` and `first_letter_guess` (0.42.0). `traps` lists, for one round, the options that would show each one, so that an
 attempt can store, at the moment it is judged, what its round offered and what the tap showed (Attempt.traps): one
 wrong answer is a slip, a pattern of them where chance would give few is a hypothesis worth checking
 (`learners/misconceptions.py`).
@@ -43,9 +43,9 @@ ROMAN_ORDER = "maths.time.misconception.roman_order"
 UNEQUAL_PARTS = "maths.misconception.unequal_parts"  # 0.35.0, packs/fractions.toml
 LONGER_IS_MORE = "maths.misconception.longer_is_more"  # 0.36.0: More or fewer is the first kind to probe it
 TEEN_TY = "maths.misconception.teen_ty"  # 0.37.0: Number words
-RHYME_START = "literacy.misconception.rhyme_start"  # 0.40.0: Rhyme
-LETTERS_FOR_SOUNDS = "literacy.misconception.letters_for_sounds"  # 0.40.0: Count the sounds
-FIRST_LETTER_GUESS = "literacy.misconception.first_letter_guess"  # 0.40.0: Read the word
+RHYME_START = "literacy.misconception.rhyme_start"  # 0.42.0: Rhyme
+LETTERS_FOR_SOUNDS = "literacy.misconception.letters_for_sounds"  # 0.42.0: Count the sounds
+FIRST_LETTER_GUESS = "literacy.misconception.first_letter_guess"  # 0.42.0: Read the word
 NAMED = (
     REVERSAL_6_9,
     TEEN_REVERSAL,

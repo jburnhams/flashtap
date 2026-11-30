@@ -1,6 +1,6 @@
 # Progress log
 
-## 2026-11-30: Hearing and reading words (0.40.0)
+## 2026-11-30: Hearing and reading words (0.42.0)
 
 - The words pack already had about forty decodable pictures split into their sounds, enough for every kind here; adding words would have changed the draws of every kind that picks from the same categories, and bumping the words pack moves every kind's content versions, so none were added. The lexicon now carries each word's sounds (`Thing.sounds`).
 - Sound talk's first step lays out pictures whose first sounds all differ, so the first sound alone is enough: the easy lead-in. From the next step a picture starting the same is always there, so the rest of the word has to be heard; Read the word does the same with the first letter, and that one is the trap for `first_letter_guess` (a picture starting with the same letter, cap or chips for cat).
@@ -9,7 +9,15 @@
 - Robot talk is the one kind with two tiles at every step (yes or no). It was chosen as Sound talk's transfer because it turns the task round (the word is known from its picture; the sounds are to be judged), which a third picture-finding round would not.
 - A sentence at a picture's size filled a phone in three lines; Missing word shows it at title size.
 - The voice sweep builds about 32,000 rounds a kind; Rhyme first took 3 ms a round (its word lists rebuilt each time), which pushed the sweep tests past their 300 s limit when four ran at once. The lists are cached per word now (0.4 ms), and the ten kinds add about 32 s of one core to the sweep.
-- Numbered 0.40.0: the player's PRs took 0.38.0 and 0.39.0. The policy stays `utility@21`, as neither of those changes the engine.
+- Numbered 0.42.0: the player's PRs took 0.38.0, 0.39.0 and 0.40.0, and 0.41.0 is taken by another open PR. The policy stays `utility@21`, as neither of those changes the engine.
+
+## 2026-11-30: The shared play UI (0.40.0)
+
+- The play UI is `web/play/`, inside `web/`, not a root npm workspace beside it: the server's deploy rebuilds `web/` only when it changes, with `npm ci` there, and a workspace would have needed that changed on the server for no gain. The player's page will be a second Vite build in `web/` over the same folder.
+- `web/play/` imports nothing from `web/src/` except the generated API types, so the player can build it without Flashtap's client, its query keys or its screens. What each app owns is passed in: the rounds through a `RoundSource` (next, answer, rate), the clips through `ProvideVoice`, the talk pools through `ProvideTalk`. The round loop's cache key is the caller's (`visit`), so the board no longer clears Flashtap's query cache itself.
+- The round source has no `pick`. A choice of two kinds is a decision of Flashtap's engine session, logged with its candidates; a journey is fixed ahead of time, so the player has nothing to offer a choice between. Picks stay in `PlayScreen.tsx`.
+- The move changed no pixel: 310 of 310 visual baselines match, and the web tests ran unchanged but for their imports.
+
 ## 2026-11-30: Journeys for the Flashtap player (0.39.0)
 
 - A journey is the engine's scoring run once, not a second planner: `decide` with a fresh session gives every kind's candidate with its step and its set aside, so the journey opens exactly what the engine would and starts each kind where the engine would play it. The cost is that a new learner's journey holds only the four first steps; the next plan opens more.

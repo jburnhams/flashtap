@@ -960,7 +960,7 @@ def test_month_pictures_tell_every_month_apart():
 FRACTION_TOPS = {Mode.HALVES, Mode.QUARTERS, Mode.FAIR_SHARE}  # `top` is what is drawn, or an amount shared
 NAME_FRACTIONS = {Mode.NAME_HALF, Mode.NAME_QUARTER}  # a fraction's words, read as the clock's are (0.35.0)
 # `top` is a kind's own step (kinds/calculation.py, kinds/counting.py, kinds/phonics.py), not the largest number
-# (0.36.0, 0.37.0, 0.40.0)
+# (0.36.0, 0.37.0, 0.42.0)
 CALCULATION = policy.NUMBER_KINDS | policy.COUNTING_KINDS | policy.PHONICS_KINDS
 SAID_WORDS = {Mode.ODD_EVEN, Mode.MORE_OR_SAME}  # "odd", "even", "more apples", "the same": words, read aloud
 
@@ -975,7 +975,7 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
             *READ_CLOCKS,
             *NAME_FRACTIONS,
             *SAID_WORDS,
-            Mode.RHYME,  # 0.40.0: the pictures' words are heard, which is the round
+            Mode.RHYME,  # 0.42.0: the pictures' words are heard, which is the round
             Mode.ODD_RHYME,
             Mode.SOUNDS_PICTURE,
         }

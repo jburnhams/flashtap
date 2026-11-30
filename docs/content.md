@@ -178,7 +178,7 @@ Each waits on the one before (strong edges): counting across a decade on one mor
 
 ## Hearing and reading words
 
-0.40.0, the fourth strand of the Year 1 audit ([curriculum-year1.md](curriculum-year1.md)): five practice kinds and five transfer kinds (`src/flashtap/kinds/phonics.py`). The skills were in `literacy-early.toml` with no round; version 2 of that pack orders them with strong edges and adds two misconceptions. The words are the decodable pictures already in `words.toml` (each split into its sounds, `segments`), so no picture was added and no other kind's rounds change; the tricky words (Letters and Sounds Phases 2 to 4, then the national curriculum's Year 1 list) and the thirty short sentences Missing word reads are in `kinds/phonics.py`, as drafts like the packs: they will move into a pack with the sentences skill.
+0.42.0, the fourth strand of the Year 1 audit ([curriculum-year1.md](curriculum-year1.md)): five practice kinds and five transfer kinds (`src/flashtap/kinds/phonics.py`). The skills were in `literacy-early.toml` with no round; version 2 of that pack orders them with strong edges and adds two misconceptions. The words are the decodable pictures already in `words.toml` (each split into its sounds, `segments`), so no picture was added and no other kind's rounds change; the tricky words (Letters and Sounds Phases 2 to 4, then the national curriculum's Year 1 list) and the thirty short sentences Missing word reads are in `kinds/phonics.py`, as drafts like the packs: they will move into a pack with the sentences skill.
 
 | Skill | Practice kind | Asks | Transfer kind |
 | --- | --- | --- | --- |

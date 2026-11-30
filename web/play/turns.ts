@@ -1,6 +1,6 @@
 // What happens when a tile is tapped, as plain functions so they are tested without a screen.
 
-import type { Place, Round } from './api'
+import type { Place, Round } from './round'
 
 export interface Turn {
   /** Ids tapped so far, in order. */

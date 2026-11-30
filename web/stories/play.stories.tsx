@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
-import { LookCount } from '../src/screens/PlayScreen'
+import { LookCount } from '../play'
 import { AppAt } from './app-at'
 
 /** Earlier stories in the same browser keep rounds (src/reserve.ts): a story of the server away starts with none. */
@@ -92,7 +92,7 @@ export const NumberWordsPhone: Story = { render: () => <AppAt route="/?mode=numb
 export const CountTheGroups: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(countGroups) }
 export const CountTheGroupsPhone: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(countGroups), tags: ['visual-phone'] }
 export const WordToNumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(wordToNumber) }
-/** Hearing and reading words (0.40.0): sounds to blend, a rhyme, sounds to count, a word to read, a tricky word heard;
+/** Hearing and reading words (0.42.0): sounds to blend, a rhyme, sounds to count, a word to read, a tricky word heard;
  * and the other way, a robot's sounds checked, the odd one out, the picture with so many sounds, a picture's word and
  * a tricky word missing from a sentence. */
 export const SoundTalk: Story = { render: () => <AppAt route="/?mode=sound_talk" /> }

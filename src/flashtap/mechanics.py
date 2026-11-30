@@ -159,7 +159,7 @@ class Mode(StrEnum):
     NEXT_NUMBER = "next_number"
     COUNT_GROUPS = "count_groups"
     WORD_TO_NUMBER = "word_to_number"
-    # Hearing and reading words (0.40.0, kinds/phonics.py): sound talk, rhyme, counting sounds, reading a word, tricky
+    # Hearing and reading words (0.42.0, kinds/phonics.py): sound talk, rhyme, counting sounds, reading a word, tricky
     # words; then their transfer kinds, held out: robot talk, odd one out, sounds to picture, word for the picture,
     # missing word
     SOUND_TALK = "sound_talk"
@@ -254,7 +254,7 @@ class Option(BaseModel):
     correct: bool
     feedback: str  # said when this option is tapped: the success message on the right one
     distractor: str = ""  # the generator that chose a wrong option; empty on the right one
-    # Where the answer was, said on the right one when the round is missed (web/src/play.ts `feedback`); empty: "The
+    # Where the answer was, said on the right one when the round is missed (web/play/turns.ts `feedback`); empty: "The
     # right one was the cow." Same letter says the letter's name and sound here, which its word alone cannot (0.22.0).
     reveal: str = ""
     # A line under the picture for a learner who cannot read its word yet (0.32.0): a month's number and name under its

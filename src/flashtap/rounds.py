@@ -856,7 +856,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.numerals.words", P),), _plain(counting.word_to_number), _picks(2, 3, 4), held_out=True,
             most=counting.MOST,
         ),
-        # Hearing and reading words (0.40.0, the fourth Year 1 strand of docs/curriculum-year1.md, kinds/phonics.py):
+        # Hearing and reading words (0.42.0, the fourth Year 1 strand of docs/curriculum-year1.md, kinds/phonics.py):
         # sounds blended by ear, rhymes, the sounds in a word counted, a written word read, tricky words found.
         Template(
             Mode.SOUND_TALK, 1, Mechanic.AUDIO_RESPOND, "Sound talk", "Hear a word's sounds one by one and tap its picture",
@@ -895,7 +895,7 @@ TEMPLATES: dict[Mode, Template] = {
                    (3, "and fourteen more", phonics.PHASE_4), (4, "the Year 1 list, beside words spelt alike", phonics.YEAR_1)),
             most=phonics.MOST,
         ),
-        # The same skills the other way (0.40.0): a robot's sounds checked; the one that does not rhyme; the picture
+        # The same skills the other way (0.42.0): a robot's sounds checked; the one that does not rhyme; the picture
         # with so many sounds; a picture's word read among others; a tricky word missing from a sentence.
         Template(
             Mode.ROBOT_TALK, 1, Mechanic.AUDIO_RESPOND, "Robot talk", "See a picture, hear a robot say its sounds and say if it is right",

@@ -87,9 +87,8 @@ def test_every_step_of_difficulty_is_in_the_lines():
 
 
 def test_the_app_lines_are_the_web_apps_own_wording():
-    web = (ROOT / "web/src/play.ts").read_text(encoding="utf-8") + (ROOT / "web/src/screens/PlayScreen.tsx").read_text(
-        encoding="utf-8"
-    )
+    files = [*sorted((ROOT / "web/play").glob("*.ts*")), ROOT / "web/src/screens/PlayScreen.tsx"]
+    web = "".join(f.read_text(encoding="utf-8") for f in files)
     for line in voice.APP_LINES:
         assert line in web, f"{line!r} is no longer said by the web app: update voice.APP_LINES"
     assert "The right one was" in web
@@ -263,5 +262,5 @@ def test_the_words_play_reads_out_are_made_by_the_voice_build():
     """A run's parts and its gap, and the tiles of a round read aloud (0.32.0), are lines, so they play as clips."""
     said = set(voice.lines())
     assert {voice.RUN_GAP_SAID, "Monday", "December", "second", "7"} <= said
-    play = (ROOT / "web/src/play.ts").read_text(encoding="utf-8")
+    play = (ROOT / "web/play/turns.ts").read_text(encoding="utf-8")
     assert f"RUN_GAP_SAID = '{voice.RUN_GAP_SAID}'" in play  # said the same in the web app

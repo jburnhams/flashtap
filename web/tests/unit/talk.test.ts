@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { rounds } from '../../src/mocks/fixtures'
 import { talkFixed, talkWritten } from '../../src/mocks/handlers'
-import { feedback, placeFeedback, solution, type Words } from '../../src/play'
-import { FIXED, resetTalk, rotate, startVisit, talkOf } from '../../src/talk'
+import { feedback, placeFeedback, solution, type Words } from '../../play/turns'
+import { FIXED, resetTalk, rotate, startVisit, talkOf } from '../../play/talk'
 
 const words = (right: string, retry: string, missed: string): Words => ({ right: () => right, retry: () => retry, missed: () => missed })
 

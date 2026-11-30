@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { partsOf, segments } from '../../src/voice'
+import { partsOf, segments } from '../../play/voice'
 
 // The server cuts a sentence into lines the same way (src/flashtap/voice.py `segments`, tests/unit/test_voice.py reads
 // this file too): a clip is found by its line's text, so the two must agree to the character.

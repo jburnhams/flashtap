@@ -1,4 +1,4 @@
-"""Hearing and reading words (0.40.0): the fourth Year 1 strand of docs/curriculum-year1.md. The skills were already
+"""Hearing and reading words (0.42.0): the fourth Year 1 strand of docs/curriculum-year1.md. The skills were already
 in packs/literacy-early.toml with no round of their own; version 2 of that pack orders them with strong edges (read by
 engine/policy.py `needs`): rhyme after the first words; sound talk after the first sound of a word; counting the
 sounds after sound talk; reading a word after sound talk and a letter's sound; tricky words after a letter's sound.
