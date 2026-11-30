@@ -1,5 +1,13 @@
 # Progress log
 
+## 2026-11-30: A pathway, known topics mixed in, questions in stages (0.44.0, `utility@23`)
+
+- Each kind already waited on the skills it builds on (`policy.needs`), but those chains are one or two steps deep, so a learner quick at the first steps had nearly every later kind open at once: a simulated strong learner on `utility@22` met coins at its 40th round and no letters in 120. The pathway (`engine/pathway.py`) puts every kind in one of seven bands in the programmes' order; a band opens once two thirds of the band before is shown, judged from that band alone, so a skill forgotten far back closes nothing later.
+- Mixing known topics in costs learning on simulated learners, which gain nothing from review beyond what BKT's forgetting gives them. Skills learnt in six sessions, 60 learners: `utility@22` 3.27; bands alone 2.28; bands with one round in three on a shown topic 1.93; one in two 1.30. One in three was taken as the owner asked for old topics mixed in; it is a number to turn (`FAMILIAR_AFTER`, `FAMILIAR_WINDOW`).
+- At most three topics being learnt at once (`LEARNING_MOST`): new kinds wait until one of them is shown.
+- Sound talk's "first sound in bus, main sound in sun" came from a sound with no clip on the server: the web app falls back to an example word when a `/sound/` has no clip, and Sound talk's example words can be the very pictures on the tiles. The rounds that say sounds now wait until every sound is voiced; the deployed server's missing clips are to be checked.
+- A staged question (`Round.lead`) is said before its choices appear, the tiles kept in the layout (`invisible`) so nothing moves when they come. Only Same first sound uses it so far; any round with a premise to explain can.
+
 ## 2026-11-30: Measures, money, 3-D shapes and turns (0.44.0)
 
 - A picture that is a measure is sent as data (`Round.drawing`, `Option.drawing`) and drawn by strata-react, not as an emoji or a picture name: a length, a balance's tilt, a water level or a coin's size is what the learner reads, so it has to be drawn to scale, and the same data draws it on the Flashtap player.

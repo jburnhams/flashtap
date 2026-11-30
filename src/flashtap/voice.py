@@ -506,6 +506,12 @@ def sound_rows(m: Manifest) -> list[SoundRow]:
     return list(rows.values())
 
 
+def unvoiced(m: Manifest) -> list[str]:
+    """The phonics sounds with no clip yet, as lines (`/b/`): a session waits on them for the kinds that say a word's
+    sounds in a row (`policy.SAYS_SOUNDS`), where describing a sound by a word it is heard in gives the answer away."""
+    return [r.line for r in sound_rows(m) if r.clip is None]
+
+
 def voice_out(store: Store) -> VoiceOut:
     m = store.read()
     return VoiceOut(clips={k: clip_url(c) for k, c in m.clips.items()}, sounds=sound_rows(m))

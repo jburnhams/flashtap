@@ -365,11 +365,16 @@ def test_an_attempt_stores_what_its_first_answer_showed_and_the_evidence_says_it
 
 # The numerals matched (utility@7 opens Counting only then), as a grown-up says, a day before.
 MATCHED = Told(id="m" * 32, skill="maths.numerals.same", says="can", observer="parent", at=T0 - timedelta(days=1))
+# Counting is on the pathway's second band (utility@23), which opens once most of the first steps are shown.
+FIRST_STEPS = [
+    Told(id=c * 32, skill=s, says="can", observer="parent", at=T0 - timedelta(days=1))
+    for c, s in (("c", "language.matching.colour"), ("p", "language.matching.picture"))
+]
 
 
 def suspicious(*more: Event) -> Knowledge:
     misses = (ev(right=False, tapped="n9", at=T0 - timedelta(hours=1, minutes=i)) for i in range(3))
-    return fold([*misses, *more], G, told=[MATCHED])
+    return fold([*misses, *more], G, told=[MATCHED, *FIRST_STEPS])
 
 
 def counting(c: policy.Choice) -> policy.Candidate:

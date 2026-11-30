@@ -14,6 +14,7 @@ from flashtap.mechanics import Clock, Drawing, Fraction, Option, Piece, Place
 class Body:
     prompt: str
     say: str = ""  # empty: say the prompt
+    lead: list[str] = field(default_factory=list[str])  # the question's premise, set out first (`Round.lead`)
     hear: str = ""  # said when the big picture is tapped; empty: `say` again
     show: str = ""
     clock: Clock | None = None  # a clock as the big picture (kinds/clocks.py), or the clock to set

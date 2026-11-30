@@ -809,6 +809,8 @@ export interface components {
             rate_every: number;
             /** Tries */
             tries: number;
+            /** Unvoiced */
+            unvoiced?: string[];
         };
         /** ContentSummary */
         ContentSummary: {
@@ -1910,7 +1912,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@22
+             * @default utility@23
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -1960,6 +1962,8 @@ export interface components {
              * @default
              */
             hear: string;
+            /** Lead */
+            lead: string[];
             /** Level */
             level: number | null;
             mechanic: components["schemas"]["Mechanic"];
@@ -2123,7 +2127,7 @@ export interface components {
          * SetAside
          * @enum {string}
          */
-        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately";
+        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately" | "later_on_path" | "learning_enough" | "familiar_due" | "sounds_unvoiced";
         /** SimReport */
         SimReport: {
             /** Attempts */

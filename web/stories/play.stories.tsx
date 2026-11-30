@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../play'
 import { AppAt } from './app-at'
@@ -69,6 +69,7 @@ export const FindTheHalfPhone: Story = { render: () => <AppAt route="/?mode=halv
 export const FindTheQuarter: Story = { render: () => <AppAt route="/?mode=quarters" /> }
 export const HalfOf: Story = { render: () => <AppAt route="/?mode=half_of" /> }
 export const ShareFairly: Story = { render: () => <AppAt route="/?mode=fair_share" /> }
+export const ShareFairlyPhone: Story = { render: () => <AppAt route="/?mode=fair_share" />, tags: ['visual-phone'] }
 export const WhatPartIsShaded: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(nameHalf) }
 export const HalfOfHowMany: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(halfCount) }
 /** More and fewer, bonds, doubles, odd and even, adding and taking away (0.36.0): pictures to count at first, the
@@ -127,6 +128,8 @@ export const NameCoin: Story = { render: () => <AppAt route="/" />, beforeEach: 
 export const MorePence: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(morePence) }
 export const NameShape3d: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(nameShape3d) }
 export const NameTurn: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(nameTurn) }
+/** Same first sound (0.44.0): the picture named and its first sound said before the pictures to choose from show. */
+export const SameFirstSound: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(sameSound) }
 /** A learner chosen in Who is playing: each round is recorded for them. */
 export const PlayingAsFox: Story = { render: () => <AppAt route={`/?mode=mixed&learner=${FOX}`} /> }
 /** Chosen for them: the adaptive engine picks each round for the learner and says why, for the grown-up. */

@@ -148,7 +148,7 @@ describe('Play, the new kinds of round', () => {
 
   it('asks for yesterday from a day it names, with the day names as tiles', async () => {
     const { user } = openApp('/?mode=tomorrow')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Today is Sunday. What day was yesterday?' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pretend today is Sunday. What day was yesterday?' })).toBeInTheDocument()
     expect(tiles().map(t => t.getAttribute('aria-label')).sort()).toEqual(['Friday', 'Monday', 'Saturday', 'Sunday'])
     await user.click(screen.getByRole('row', { name: tile('Saturday') }))
     expect(screen.getByText('That’s right.')).toBeInTheDocument()

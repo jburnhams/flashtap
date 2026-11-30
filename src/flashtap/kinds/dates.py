@@ -15,7 +15,8 @@ read the word yet can still hear it. Steps of difficulty change how many tiles t
   going round past Sunday (December), and the prompt names the first, so there is one right order.
 - **Missing day**, **Missing month** (`fill_missing`): a run of four with one gap. The names next to the gap are
   among the wrong ones, as the numbers next to the gap are in Missing number.
-- **Tomorrow** (`select_one`): "Today is Tuesday. What day is tomorrow?" The first steps ask only for tomorrow;
+- **Tomorrow** (`select_one`): "Pretend today is Tuesday. What day is tomorrow?" (0.44.0: "Pretend", as the owner asked, so
+  the day named is not taken for the real one) The first steps ask only for tomorrow;
   later ones ask for yesterday too. The day on the other side (Monday, for tomorrow) is always offered when there is
   room: tapping it is `maths.misconception.yesterday_tomorrow` (`flashtap.mistakes`), and today itself is the next.
 
@@ -203,9 +204,15 @@ def tomorrow(rng: random.Random, choices: int, top: int | None = None) -> Body:
     other = (today + (-1 if after else 1)) % n
     shown = _with(rng, DAYS, answer, choices, [(other, dx.OTHER_SIDE), (today, dx.GIVEN)])
     if after:
-        prompt, done = f"Today is {DAYS[today]}. What day is tomorrow?", f"Yes! Tomorrow is {DAYS[answer]}."
+        prompt, done = (
+            f"Pretend today is {DAYS[today]}. What day is tomorrow?",
+            f"Yes! Tomorrow would be {DAYS[answer]}.",
+        )
     else:
-        prompt, done = f"Today is {DAYS[today]}. What day was yesterday?", f"Yes! Yesterday was {DAYS[answer]}."
+        prompt, done = (
+            f"Pretend today is {DAYS[today]}. What day was yesterday?",
+            f"Yes! Yesterday would be {DAYS[answer]}.",
+        )
     return Body(
         prompt=prompt,
         show=DAYS[today],
@@ -275,11 +282,11 @@ def today(rng: random.Random, choices: int) -> Body:
     # counting the wrong way from the given day lands two away from today: the yesterday-tomorrow swap
     wrong_way = (given + (-1 if from_yesterday else 1)) % n
     shown = _with(rng, DAYS, answer, choices, [(wrong_way, dx.OTHER_SIDE), (given, dx.GIVEN)])
-    clue = f"Yesterday was {DAYS[given]}." if from_yesterday else f"Tomorrow is {DAYS[given]}."
+    clue = f"Pretend yesterday was {DAYS[given]}." if from_yesterday else f"Pretend tomorrow is {DAYS[given]}."
     return Body(
         prompt=f"{clue} What day is it today?",
         show=DAYS[given],
-        options=_options(DAYS, shown, answer, f"Yes! Today is {DAYS[answer]}."),
+        options=_options(DAYS, shown, answer, f"Yes! Today would be {DAYS[answer]}."),
         answer=_id(DAYS, answer),
     )
 

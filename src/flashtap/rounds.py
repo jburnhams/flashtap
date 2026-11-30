@@ -338,7 +338,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=7, cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.TOMORROW, 1, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
+            Mode.TOMORROW, 2, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
             (("maths.time.yesterday_tomorrow", P), ("maths.time.day_before_after", S)), dates.tomorrow,
             _dates((2, "tomorrow, 2 to pick from", 0, N), (3, "tomorrow, 3 to pick from", 0, N),
                    (3, "tomorrow, 3 to pick from", 0, X), (3, "yesterday or tomorrow, 3 to pick from", 1, X),
@@ -525,7 +525,7 @@ TEMPLATES: dict[Mode, Template] = {
             _plain(place.letter_box), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)), held_out=True,
         ),
         Template(
-            Mode.SAME_SOUND, 2, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
+            Mode.SAME_SOUND, 3, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
             (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), _plain(choose.same_sound),
             _worded((2, "2 to pick from", WS), (3, "3 to pick from", WS), (3, "3 to pick from", W),
                     (4, "4 to pick from", W0)),
@@ -575,7 +575,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True, most=7,
         ),
         Template(
-            Mode.TODAY, 1, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
+            Mode.TODAY, 2, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
             (("maths.time.yesterday_tomorrow", P),), _plain(dates.today), _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=7,
         ),
@@ -1258,6 +1258,7 @@ def generate(
             skills=[SkillRole(skill=s, role=r) for s, r in t.skills],
             prompt=b.prompt,
             say=b.say or b.prompt,
+            lead=b.lead,
             hear=b.hear,
             show=b.show,
             clock=b.clock,

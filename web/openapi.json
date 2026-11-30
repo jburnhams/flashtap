@@ -534,6 +534,13 @@
       "minimum": 0.0,
       "title": "Tries",
       "type": "integer"
+     },
+     "unvoiced": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Unvoiced",
+      "type": "array"
      }
     },
     "required": [
@@ -3662,7 +3669,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@22",
+      "default": "utility@23",
       "title": "Policy",
       "type": "string"
      },
@@ -3835,6 +3842,13 @@
       "title": "Hear",
       "type": "string"
      },
+     "lead": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Lead",
+      "type": "array"
+     },
      "level": {
       "anyOf": [
        {
@@ -3960,6 +3974,7 @@
      "skills",
      "prompt",
      "say",
+     "lead",
      "hear",
      "show",
      "clock",
@@ -4200,7 +4215,11 @@
      "held_out",
      "not_yet",
      "area_full",
-     "new_lately"
+     "new_lately",
+     "later_on_path",
+     "learning_enough",
+     "familiar_due",
+     "sounds_unvoiced"
     ],
     "title": "SetAside",
     "type": "string"

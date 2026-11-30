@@ -186,7 +186,7 @@ const RUN_KEY = 'run:'
 
 /** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
  * down to the next round by itself while `onward` (the faces, when asked, hold it until one is tapped). */
-function RoundHeader({ round, over, onNext, onward = true }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean }) {
+function RoundHeader({ round, over, onNext, onward = true, title = round.prompt }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean; title?: string }) {
   // The count's end waits, on 1, for what is being said (the cheer, a letter's name and sound, the miss reveal) to
   // end: the next round's prompt would cut it off (the owner, 2026-11-29: "the delay should be greatest of countdown
   // and time to say post question speech"). A tap on Next still moves on at once.
@@ -195,7 +195,7 @@ function RoundHeader({ round, over, onNext, onward = true }: { round: Round; ove
   return (
     <>
       <PageHeader
-        title={round.prompt}
+        title={title}
         actions={<Say text={round.say} verb="Say again" />}
         // The count is drawn, not spoken or named: the button stays "Next" to a screen reader and to a test.
         // The finding's room is held from the first tap (hidden, inert), so the board does not drop when "That’s right."
@@ -220,6 +220,11 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   const rated = useRated(onRated)
   const state = outcome(round, turn)
   const done = state !== 'playing'
+  // A question set out in steps (`round.lead`, 0.44.0; the owner, 2026-11-30: "explain the premise in a couple of
+  // steps, then reveal choices"): its steps are the heading and the choices wait, kept in their place but hidden and
+  // out of reach, until the question has been said, so the learner hears what it is about before there is anything
+  // to tap.
+  const staged = round.lead.length > 0 && !prompted && !done
 
   // ChoiceGrid draws the state and refuses a second tap on a closed tile; the answer key stays here.
   const tileState = (o: Option): ChoiceState =>
@@ -242,8 +247,9 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
 
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
-      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      <div className={cn(staged && 'invisible')} inert={staged} data-staged={staged || undefined}>
       <ChoiceGrid
         label="Choices"
         items={round.options}
@@ -259,6 +265,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         onHover={reading.hover && (o => reading.hover?.(o.word))}
         reading={reading.reading}
       />
+      </div>
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
   )
@@ -283,17 +290,35 @@ function tilePicture(o: Option, over = false) {
 const SHARE_GAP = ' | '
 
 /**
- * A Share fairly tile (0.35.0): each plate's share in a box of its own, side by side, so a learner compares the plates
- * at a glance. Drawn as one wrapping row of pictures with bars between, the shares ran into each other and a plate's
- * things wrapped onto the next line under another plate's. A title-sized picture, not the tile's, so four plates of
- * three fit a phone's tile; the plates spread out where the tile is wider (the tile is a container).
+ * A Share fairly tile (0.35.0): each plate's share on a round plate of its own, the plates filling the tile, so a
+ * learner compares the plates at a glance. Drawn as one wrapping row of pictures with bars between, the shares ran into
+ * each other; drawn as thin upright boxes (0.35.0 to 0.43.0), the boxes were small in the tile, did not look like
+ * plates and the sharing was not clear (the owner, 2026-11-30: "ideally plates be circular or square not thin
+ * rectangle"). So the plates are circles, two across, a third centred below and four as two rows of two, and a plate's things sit in
+ * a small grid in the middle of it, as they would be set out on a plate.
  */
+// A plate's things grown to fill it: the type steps stop at a title, which left two pigs small on a plate a third of
+// the tile across; scaled, not a larger type step, as five things must still fit in three columns.
+// The columns are by count too: one thing alone, two to four in pairs, five or more in threes.
+const GROW: Record<number, string> = {
+  0: 'grid-cols-1',
+  1: 'grid-cols-1 scale-150 @xs:scale-200',
+  2: 'grid-cols-2 scale-150 @xs:scale-200',
+  3: 'grid-cols-2 scale-125 @xs:scale-150',
+  4: 'grid-cols-2 scale-125 @xs:scale-150',
+  5: 'grid-cols-3',
+}
+
 function ShareView({ picture }: { picture: string }) {
+  const plates = picture.split(SHARE_GAP).map(share => share.split(' ').filter(Boolean))
   return (
-    <span aria-hidden className="flex items-stretch justify-center gap-2 @xs:gap-3">
-      {picture.split(SHARE_GAP).map((share, i) => (
-        <span key={i} className="flex flex-col items-center justify-center gap-1 rounded-surface border border-border px-2 py-3 type-title @xs:px-4 @xs:py-4">
-          {share.split(' ').map((thing, j) => <span key={j}>{thing}</span>)}
+    // Sized by the tile (a container) in steps, as the tile's picture slot is only as wide as what is in it.
+    <span aria-hidden className="grid w-36 grid-cols-2 justify-items-center gap-1 @3xs:w-56 @3xs:gap-2 @xs:w-72">
+      {plates.map((things, i) => (
+        <span key={i} className={cn('grid aspect-square w-full place-content-center rounded-pill border-2 border-border bg-muted p-1', plates.length === 3 && i === 2 && 'col-span-2 w-1/2')}>
+          <span className={cn('grid place-items-center type-body @3xs:type-heading @xs:type-title', GROW[Math.min(things.length, 5)])}>
+            {things.map((thing, j) => <span key={j}>{thing}</span>)}
+          </span>
         </span>
       ))}
     </span>

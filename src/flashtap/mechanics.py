@@ -381,6 +381,10 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     skills: list[SkillRole]
     prompt: str  # shown as the heading: "Find the cow", "Listen, then tap the letter"
     say: str  # said aloud; differs from prompt where printing it would give the answer to a reader
+    # A question set out in steps before it is asked (0.44.0; the owner, 2026-11-30: "explain the premise in a couple of
+    # steps, then reveal choices"): shown in turn as the heading while `say` (which says them first) is said, and the
+    # choices come only once it has been; empty asks at once.
+    lead: list[str] = Field(default_factory=list[str])
     # Said when the big picture of a heard round is tapped (0.23.0): a Sounds round's sound on its own, to hear again as
     # often as wanted; empty says `say` again.
     hear: str = ""

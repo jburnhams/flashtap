@@ -118,7 +118,10 @@ def config() -> Config:
     """The settings a journey is planned with: Flashtap's choices and tries, and the learned fit a new session on
     Flashtap would take (`learned.serving`, as `server/app.py` does), so both players rank kinds the same way."""
     return Config(
-        choices=settings.choices(), tries=settings.tries(), fit=learned.serving(Path(settings.SETTINGS.home()))
+        choices=settings.choices(),
+        tries=settings.tries(),
+        fit=learned.serving(Path(settings.SETTINGS.home())),
+        unvoiced=voice.unvoiced(voice.Store(voice.home()).read()),
     )
 
 

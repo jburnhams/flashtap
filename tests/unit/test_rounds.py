@@ -885,7 +885,7 @@ def test_today_is_found_from_yesterday_or_tomorrow_with_the_wrong_way_offered():
     for seed in range(300):
         r = rounds.generate(Mode.TODAY, 4, seed)
         given = dates.DAYS.index(r.show)
-        step = 1 if r.prompt.startswith("Yesterday") else -1
+        step = 1 if r.prompt.startswith("Pretend yesterday") else -1
         assert next(o.word for o in r.options if o.correct) == dates.DAYS[(given + step) % 7]
         wrong = next(o for o in r.options if o.distractor == dx.OTHER_SIDE)
         assert wrong.word == dates.DAYS[(given - step) % 7]
