@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../play'
 import { AppAt } from './app-at'
@@ -92,6 +92,21 @@ export const NumberWordsPhone: Story = { render: () => <AppAt route="/?mode=numb
 export const CountTheGroups: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(countGroups) }
 export const CountTheGroupsPhone: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(countGroups), tags: ['visual-phone'] }
 export const WordToNumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(wordToNumber) }
+/** Hearing and reading words (0.42.0): sounds to blend, a rhyme, sounds to count, a word to read, a tricky word heard;
+ * and the other way, a robot's sounds checked, the odd one out, the picture with so many sounds, a picture's word and
+ * a tricky word missing from a sentence. */
+export const SoundTalk: Story = { render: () => <AppAt route="/?mode=sound_talk" /> }
+export const Rhyme: Story = { render: () => <AppAt route="/?mode=rhyme" /> }
+export const CountTheSounds: Story = { render: () => <AppAt route="/?mode=count_sounds" /> }
+export const ReadTheWord: Story = { render: () => <AppAt route="/?mode=read_word" /> }
+export const ReadTheWordPhone: Story = { render: () => <AppAt route="/?mode=read_word" />, tags: ['visual-phone'] }
+export const TrickyWords: Story = { render: () => <AppAt route="/?mode=tricky_words" /> }
+export const RobotTalk: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(robotTalk) }
+export const OddOneOut: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(oddRhyme) }
+export const SoundsToPicture: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(soundsPicture) }
+export const WordForThePicture: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(wordForPicture) }
+export const MissingWord: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(missingWord) }
+export const MissingWordPhone: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(missingWord), tags: ['visual-phone'] }
 /** A learner chosen in Who is playing: each round is recorded for them. */
 export const PlayingAsFox: Story = { render: () => <AppAt route={`/?mode=mixed&learner=${FOX}`} /> }
 /** Chosen for them: the adaptive engine picks each round for the learner and says why, for the grown-up. */

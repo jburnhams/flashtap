@@ -33,7 +33,19 @@ from dataclasses import dataclass
 from functools import cache
 
 from flashtap import content, kinds
-from flashtap.kinds import Body, calculation, choose, clocks, counting, dates, fractions, place, starter, timekeeping
+from flashtap.kinds import (
+    Body,
+    calculation,
+    choose,
+    clocks,
+    counting,
+    dates,
+    fractions,
+    phonics,
+    place,
+    starter,
+    timekeeping,
+)
 from flashtap.mechanics import (
     PLACE,
     SEED_LIMIT,
@@ -844,6 +856,71 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.numerals.words", P),), _plain(counting.word_to_number), _picks(2, 3, 4), held_out=True,
             most=counting.MOST,
         ),
+        # Hearing and reading words (0.42.0, the fourth Year 1 strand of docs/curriculum-year1.md, kinds/phonics.py):
+        # sounds blended by ear, rhymes, the sounds in a word counted, a written word read, tricky words found.
+        Template(
+            Mode.SOUND_TALK, 1, Mechanic.AUDIO_RESPOND, "Sound talk", "Hear a word's sounds one by one and tap its picture",
+            (("literacy.phonemic.blend_oral", P), ("language.vocabulary.receptive", C)), phonics.sound_talk,
+            _steps((2, "three sounds, each starting differently", phonics.APART),
+                   (3, "three sounds, one starting the same", phonics.SAME_START),
+                   (3, "two letters for a sound", phonics.DIGRAPHS), (4, "any word, longer ones too", phonics.ANY_WORD)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.RHYME, 1, Mechanic.SELECT_ONE, "Rhyme", "Hear a word and tap the picture that rhymes with it",
+            (("literacy.phonological.rhyme", P), ("language.vocabulary.receptive", C)), phonics.rhyme,
+            _steps((2, "none starting the same", phonics.RHYME_APART), (3, "none starting the same", phonics.RHYME_APART),
+                   (3, "one starting the same", phonics.RHYME_START), (4, "one with the same vowel too", phonics.RHYME_VOWEL)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.COUNT_SOUNDS, 1, Mechanic.SELECT_ONE, "Count the sounds", "Hear a word and tap how many sounds it has",
+            (("literacy.phonemic.segment_oral", P), ("language.vocabulary.receptive", C)), phonics.count_sounds,
+            _steps((2, "two or three sounds", phonics.ONE_LETTER_EACH), (3, "two or three sounds", phonics.ONE_LETTER_EACH),
+                   (3, "two letters for a sound", phonics.TWO_LETTER_SOUNDS), (4, "up to five sounds", phonics.LONGER)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.READ_WORD, 1, Mechanic.SELECT_ONE, "Read the word", "Read a written word and tap its picture",
+            (("literacy.decoding.blend_words", P), ("literacy.gpc.sound_from_grapheme", S)), phonics.read_word,
+            _steps((2, "three letters, each starting differently", phonics.APART),
+                   (3, "three letters, one starting the same", phonics.SAME_START),
+                   (3, "two letters for a sound", phonics.DIGRAPHS), (4, "any word, longer ones too", phonics.ANY_WORD)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.TRICKY_WORDS, 1, Mechanic.AUDIO_RESPOND, "Tricky words", "Hear a word you cannot sound out and tap it",
+            (("literacy.word_recognition.exception_words", P),), phonics.tricky_words,
+            _steps((2, "the first six", phonics.PHASE_2), (3, "and twelve more", phonics.PHASE_3),
+                   (3, "and fourteen more", phonics.PHASE_4), (4, "the Year 1 list, beside words spelt alike", phonics.YEAR_1)),
+            most=phonics.MOST,
+        ),
+        # The same skills the other way (0.42.0): a robot's sounds checked; the one that does not rhyme; the picture
+        # with so many sounds; a picture's word read among others; a tricky word missing from a sentence.
+        Template(
+            Mode.ROBOT_TALK, 1, Mechanic.AUDIO_RESPOND, "Robot talk", "See a picture, hear a robot say its sounds and say if it is right",
+            (("literacy.phonemic.blend_oral", P),), _plain(phonics.robot_talk), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ODD_RHYME, 1, Mechanic.SELECT_ONE, "Odd one out", "Tap the picture that does not rhyme with the others",
+            (("literacy.phonological.rhyme", P),), _plain(phonics.odd_rhyme), _picks(2, 3), held_out=True,
+            most=phonics.ODD_MOST,
+        ),
+        Template(
+            Mode.SOUNDS_PICTURE, 1, Mechanic.SELECT_ONE, "Sounds to picture", "Find the picture whose word has so many sounds",
+            (("literacy.phonemic.segment_oral", P),), _plain(phonics.sounds_picture), _picks(2, 3, 4), held_out=True,
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.WORD_FOR_PICTURE, 1, Mechanic.SELECT_ONE, "Word for the picture", "See a picture and tap its written word",
+            (("literacy.decoding.blend_words", P),), _plain(phonics.word_for_picture), _picks(2, 3, 4), held_out=True,
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.MISSING_WORD, 1, Mechanic.SELECT_ONE, "Missing word", "Hear a sentence and tap the tricky word missing from it",
+            (("literacy.word_recognition.exception_words", P),), _plain(phonics.missing_word), _picks(2, 3, 4),
+            held_out=True, most=phonics.MOST,
+        ),
     )
 }  # fmt: skip
 
@@ -963,6 +1040,16 @@ PICTURES: dict[Mode, str] = {
     Mode.NEXT_NUMBER: "\U0001f449",  # pointing right
     Mode.COUNT_GROUPS: "\U0001f95a",  # egg: they come in boxes
     Mode.WORD_TO_NUMBER: "\U0001f3f7\ufe0f",  # label
+    Mode.SOUND_TALK: "\U0001f99c",  # parrot: it says it back
+    Mode.RHYME: "\U0001f3b6",  # musical notes
+    Mode.COUNT_SOUNDS: "\U0001f44f",  # clapping hands: a clap for each sound
+    Mode.READ_WORD: "\U0001f4da",  # books
+    Mode.TRICKY_WORDS: "\U0001f9d0",  # face with monocle
+    Mode.ROBOT_TALK: "\U0001f916",  # robot
+    Mode.ODD_RHYME: "\U0001f3a4",  # microphone
+    Mode.SOUNDS_PICTURE: "\U0001f3a7",  # headphones
+    Mode.WORD_FOR_PICTURE: "\U0001f516",  # bookmark
+    Mode.MISSING_WORD: "\U0001f575\ufe0f",  # detective
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

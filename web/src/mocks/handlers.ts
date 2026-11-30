@@ -311,6 +311,16 @@ export const addMissing = http.get(at(paths.round), () => HttpResponse.json(roun
 export const countGroups = http.get(at(paths.round), () => HttpResponse.json(roundFor('count_groups')))
 /** Word to number (0.37.0): a number word to read, a transfer kind. */
 export const wordToNumber = http.get(at(paths.round), () => HttpResponse.json(roundFor('word_to_number')))
+/** Robot talk (0.42.0): a picture and a robot's sounds to check, a transfer kind. */
+export const robotTalk = http.get(at(paths.round), () => HttpResponse.json(roundFor('robot_talk')))
+/** Odd one out (0.42.0): the picture that does not rhyme, a transfer kind. */
+export const oddRhyme = http.get(at(paths.round), () => HttpResponse.json(roundFor('odd_rhyme')))
+/** Sounds to picture (0.42.0): the picture with so many sounds, a transfer kind. */
+export const soundsPicture = http.get(at(paths.round), () => HttpResponse.json(roundFor('sounds_picture')))
+/** Word for the picture (0.42.0): written words to read, a transfer kind. */
+export const wordForPicture = http.get(at(paths.round), () => HttpResponse.json(roundFor('word_for_picture')))
+/** Missing word (0.42.0): a sentence with a tricky word missing, a transfer kind. */
+export const missingWord = http.get(at(paths.round), () => HttpResponse.json(roundFor('missing_word')))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)
 export const learnersNone = http.get(at(paths.learners), () => HttpResponse.json([]))

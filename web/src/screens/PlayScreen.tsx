@@ -158,6 +158,16 @@ export const modeLabels: Record<Mode, string> = {
   next_number: 'What comes next',
   count_groups: 'Count the groups',
   word_to_number: 'Word to number',
+  sound_talk: 'Sound talk',
+  rhyme: 'Rhyme',
+  count_sounds: 'Count the sounds',
+  read_word: 'Read the word',
+  tricky_words: 'Tricky words',
+  robot_talk: 'Robot talk',
+  odd_rhyme: 'Odd one out',
+  sounds_picture: 'Sounds to picture',
+  word_for_picture: 'Word for the picture',
+  missing_word: 'Missing word',
   mixed: 'Mixed',
 }
 

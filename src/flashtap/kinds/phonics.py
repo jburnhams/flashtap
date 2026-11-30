@@ -1,0 +1,545 @@
+"""Hearing and reading words (0.42.0): the fourth Year 1 strand of docs/curriculum-year1.md. The skills were already
+in packs/literacy-early.toml with no round of their own; version 2 of that pack orders them with strong edges (read by
+engine/policy.py `needs`): rhyme after the first words; sound talk after the first sound of a word; counting the
+sounds after sound talk; reading a word after sound talk and a letter's sound; tricky words after a letter's sound.
+The words are the pack's decodable pictures (packs/words.toml `segments`), so no new picture is drawn and no other kind
+changes; the tricky words and the sentences they are heard in are below, from Letters and Sounds (2007) and the
+national curriculum's Year 1 list, drafts like the packs until someone who teaches them has checked them.
+
+- **Sound talk** (`audio_respond`, `literacy.phonemic.blend_oral`): "/k/ /æ/ /t/", and the learner finds the cat.
+  Steps: three-sound words whose first sounds all differ (the first sound is enough); then a picture with the same
+  first sound beside it (cap for cat), so the rest must be heard; then words with two letters for a sound (sh, ee,
+  ar); then any word, the longer ones (tree, chips, rocket) too, beside one that rhymes.
+- **Rhyme** (`select_one`, `literacy.phonological.rhyme`): "Which one rhymes with cat?" Steps: two pictures, then
+  three; then a picture that starts like the word (car for cat), the trap
+  `literacy.misconception.rhyme_alliteration`; then four, with one that has its vowel but not its end (map for cat).
+- **Count the sounds** (`select_one`, `literacy.phonemic.segment_oral`): "How many sounds in fish?" Steps: words of
+  two and three sounds; then words with two letters for a sound (fish, moon), where the letters counted is offered,
+  the trap `literacy.misconception.letters_for_sounds`; then longer words up to five sounds. Words with x are left
+  out: x writes two sounds, /ks/, with one letter.
+- **Read the word** (`select_one`, `literacy.decoding.blend_words`): a word written ("cat") and never said, and the
+  learner finds its picture. Steps as Sound talk: from the step after the first a picture whose word starts with the
+  same letter is there (cap, chips for cat), the trap `literacy.misconception.first_letter_guess`.
+- **Tricky words** (`audio_respond`, `literacy.word_recognition.exception_words`): a word said ("was"), found among
+  written words. Steps: Letters and Sounds' Phase 2 words, then Phase 3, then Phase 4, then the Year 1 list too, beside
+  words spelt alike (she for the, come for some).
+
+Transfer kinds (held out of practice): **Robot talk** (a picture and a robot saying its sounds, right or with one
+changed: is the robot right?); **Odd one out** (three pictures, two of them rhyme); **Sounds to picture** ("Which
+picture has 3 sounds?"); **Word for the picture** (a picture, its word found among written ones); **Missing word** (a
+sentence heard in full and shown with a tricky word missing).
+"""
+
+import random
+from functools import cache
+
+from flashtap import distractors as dx
+from flashtap import lexicon
+from flashtap.kinds import Body
+from flashtap.kinds.choose import sound_token
+from flashtap.lexicon import Thing
+from flashtap.mechanics import InvalidRound, Option
+
+MOST = 4  # options to pick from at most
+ODD_MOST = 3  # Odd one out: a pair that rhymes and the odd one
+VOWEL_LETTERS = frozenset("aeiou")
+
+# `top` for Sound talk and Read the word: 0 three sounds, first sounds apart; 1 three sounds, one starting the same;
+# 2 a sound with two letters; 3 any word, longer ones too (None, a round by hand, as 3).
+APART, SAME_START, DIGRAPHS, ANY_WORD = 0, 1, 2, 3
+# `top` for Rhyme: 0 nothing that starts the same; 1 one that starts the same; 2 and one with the same vowel.
+RHYME_APART, RHYME_START, RHYME_VOWEL = 0, 1, 2
+# `top` for Count the sounds: 0 two and three sounds, a letter each; 1 two letters for a sound; 2 up to five sounds.
+ONE_LETTER_EACH, TWO_LETTER_SOUNDS, LONGER = 0, 1, 2
+# `top` for Tricky words: how many of `TRICKY`'s lists it draws from, and from 3 words spelt alike first.
+PHASE_2, PHASE_3, PHASE_4, YEAR_1 = 0, 1, 2, 3
+
+# Tricky words, in the order taught: Letters and Sounds' Phases 2, 3 and 4 (the "tricky words" of each phase), then the
+# rest of the national curriculum's Year 1 common exception words (English Appendix 1). "a" is left out: one letter
+# reads as itself. "I" keeps its capital.
+TRICKY: tuple[tuple[str, ...], ...] = (
+    ("the", "to", "I", "no", "go", "into"),
+    ("he", "she", "we", "me", "be", "was", "you", "they", "all", "are", "my", "her"),
+    ("said", "have", "like", "so", "do", "some", "come", "were", "there", "little", "one", "when", "out", "what"),
+    ("of", "says", "is", "his", "has", "your", "by", "here", "where", "love", "once", "ask", "friend", "school", "put",
+     "push", "pull", "full", "house", "our", "today"),
+)  # fmt: skip
+ALL_TRICKY = tuple(w for ws in TRICKY for w in ws)
+
+# Short sentences for Missing word, each with tricky words to take out and the rest decodable at Phase 2 to 4 (a draft:
+# the pack's sentences skill, `literacy.decoding.sentences`, will want them in a pack once they are checked).
+SENTENCES = (
+    "I can see the cat.",
+    "The dog is in the box.",
+    "We have a red hat.",
+    "She said no.",
+    "Do you like my hat?",
+    "Come and see the fish.",
+    "They are all in bed.",
+    "Here is my little dog.",
+    "Where is your sock?",
+    "There was one bee.",
+    "He put the map in the box.",
+    "What is in the pot?",
+    "Some of the chips are hot.",
+    "When can we go out?",
+    "My friend has a pet rat.",
+    "Our house has a red door.",
+    "Pull the cart to school.",
+    "His hat is on the bed.",
+    "I love you.",
+    "Once a fox sat on a log.",
+    "Ask her to come in.",
+    "Today we can go to the park.",
+    "The cat ran into the box.",
+    "Were you at school?",
+    "She says it is hot.",
+    "Push the van up the hill.",
+    "The cup is full.",
+    "Go to bed.",
+    "Me and you!",
+    "Be quick!",
+)
+GAP = "___"
+
+
+def said(t: Thing) -> str:
+    """A word's sounds as said in sound talk: "/k/ /æ/ /t/", each played from its recording (`flashtap.voice`)."""
+    return " ".join(sound_token(g.phoneme) for g in t.sounds)
+
+
+def letters(t: Thing) -> int:
+    return len(t.word.replace(" ", ""))
+
+
+def _vowel(t: Thing) -> int:
+    """Where the word's first vowel sound is: its first grapheme that starts with a vowel letter (a, ee, igh, ow, ar)."""
+    return next((i for i, g in enumerate(t.sounds) if g.grapheme[0] in VOWEL_LETTERS), len(t.sounds))
+
+
+@cache  # the sweep of every line (flashtap.voice) builds tens of thousands of rounds
+def rime(t: Thing) -> tuple[str, ...]:
+    """The sounds from the first vowel to the end: what two words that rhyme share (cat and hat: /æ/ /t/)."""
+    return tuple(g.phoneme for g in t.sounds[_vowel(t) :])
+
+
+def _first(t: Thing) -> str:
+    return t.sounds[0].phoneme
+
+
+def _two_letters(t: Thing) -> bool:
+    """A sound written with two letters or more (sh, ee, igh)."""
+    return any(len(g.grapheme) > 1 for g in t.sounds)
+
+
+def _phonemes(t: Thing) -> tuple[str, ...]:
+    return tuple(g.phoneme for g in t.sounds)
+
+
+def _things() -> tuple[Thing, ...]:
+    return lexicon.words().decodable
+
+
+def _picture_options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> list[Option]:
+    return [
+        Option(
+            id=t.id,
+            picture=t.picture,
+            word=t.word,
+            correct=t is answer,
+            feedback=success if t is answer else f"No, that's {t.a}.",
+            distractor="" if t is answer else why,
+        )
+        for t, why in shown
+    ]
+
+
+@cache
+def _word_pool(top: int) -> tuple[Thing, ...]:
+    """The words Sound talk and Read the word ask about at a step."""
+    things = _things()
+    plain = tuple(t for t in things if len(t.sounds) == 3 and not _two_letters(t))  # cat, dog, fox
+    if top == APART:
+        return plain
+    if top == SAME_START:
+        return tuple(t for t in plain if _start_mates(t))
+    if top == DIGRAPHS:
+        return tuple(t for t in things if _two_letters(t) and len(t.sounds) <= 3)
+    return things
+
+
+@cache
+def _start_mates(t: Thing) -> tuple[Thing, ...]:
+    """The words that start with the same sound and are not the same word after it (cap, coin for cat)."""
+    return tuple(o for o in _things() if o.id != t.id and _first(o) == _first(t) and _phonemes(o) != _phonemes(t))
+
+
+@cache
+def _letter_mates(t: Thing) -> tuple[Thing, ...]:
+    """The words that start with the same letter (cap, chips for cat): what a learner guessing from the first letter
+    would tap."""
+    return tuple(o for o in _things() if o.id != t.id and o.word[0] == t.word[0])
+
+
+@cache
+def _rhymes(t: Thing) -> tuple[Thing, ...]:
+    return tuple(o for o in _things() if o.id != t.id and rime(o) == rime(t))
+
+
+def _pictures(
+    rng: random.Random, answer: Thing, choices: int, top: int, mates: tuple[Thing, ...], start_why: str
+) -> list[tuple[Thing, str]]:
+    """The answer and wrong pictures for Sound talk and Read the word: none that starts the same at the first step
+    (the first sound or letter is enough there), one that does from the next, and one that rhymes at the last."""
+    things = _things()
+    starts = {o.id for o in mates}
+    preferred: list[tuple[Thing, str]] = []
+    if top >= SAME_START:
+        preferred += [(rng.choice(mates), start_why)] if mates else []
+    if top >= ANY_WORD:
+        rhymes = _rhymes(answer)
+        preferred += [(rng.choice(rhymes), dx.SAME_RIME)] if rhymes else []
+    pool = [o for o in things if top >= SAME_START or o.id not in starts]
+    # Words that sound the same are never both laid out; none in the pack does, but a word added later might.
+    same = {o for o in things if _phonemes(o) == _phonemes(answer)}
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, pool, same)
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    return shown
+
+
+# Sound talk
+
+
+def sound_talk(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    top = ANY_WORD if top is None else top
+    answer = rng.choice(_word_pool(top))
+    sounds = said(answer)
+    shown = _pictures(rng, answer, choices, top, _start_mates(answer), dx.SAME_START)
+    return Body(
+        prompt="Listen to the sounds, then tap the picture.",
+        # The sounds alone, then the question (Letters and Sounds' "sound talk"): the word is never said or shown, so
+        # finding it is blending the sounds heard. The big speaker says the sounds again.
+        say=f"{sounds}. Which picture is {sounds}?",
+        hear=sounds,
+        show="\U0001f50a",  # speaker
+        options=_picture_options(shown, answer, f"Yes! {sounds}, {answer.word}."),
+        answer=answer.id,
+    )
+
+
+# Rhyme
+
+
+def rhyme(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    top = RHYME_VOWEL if top is None else top
+    things = _things()
+    # A word that rhymes with another, and from the second step one that has a word starting like it that does not.
+    asked = _rhyme_words(top >= RHYME_START)
+    word = rng.choice(asked)
+    answer = rng.choice(_rhymes(word))
+    rhymers = {o for o in things if rime(o) == rime(word)}  # never a second right answer, nor the word itself
+    preferred: list[tuple[Thing, str]] = []
+    if top >= RHYME_START:
+        preferred.append((rng.choice(_start_traps(word)), dx.SAME_START))
+    if top >= RHYME_VOWEL:
+        vowels = [o for o in things if o not in rhymers and rime(o)[:1] == rime(word)[:1]]
+        preferred += [(rng.choice(vowels), dx.SAME_VOWEL)] if vowels else []
+    pool = [o for o in things if top >= RHYME_START or _first(o) != _first(word)]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, pool, rhymers)
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    return Body(
+        prompt=f"Which one rhymes with {word.word}?",
+        say=f"Which one rhymes with {word.word}? {word.word}.",
+        show=word.picture,
+        options=_picture_options(shown, answer, f"Yes! {word.word}, {answer.word}."),
+        answer=answer.id,
+        # The pictures are named in turn and on hover: hearing their words is the round, and a picture named wrongly
+        # ("cap" for a hat) is not the slip it tests (as kinds.words)
+        read_aloud=True,
+        say_on_hover=True,
+    )
+
+
+@cache
+def _rhyme_words(trapped: bool) -> tuple[Thing, ...]:
+    """The words Rhyme asks about: each has a rhyme, and when `trapped` a word that starts like it and does not."""
+    things = _things()
+    return tuple(t for t in things if _rhymes(t) and (not trapped or _start_traps(t)))
+
+
+@cache
+def _start_traps(t: Thing) -> tuple[Thing, ...]:
+    """Words that start like `t` and do not rhyme with it: car for cat, what a learner hearing the start would tap."""
+    return tuple(o for o in _things() if o.id != t.id and _first(o) == _first(t) and rime(o) != rime(t))
+
+
+# Count the sounds
+
+
+@cache
+def _countable(top: int) -> tuple[Thing, ...]:
+    things = tuple(t for t in _things() if not any(g.grapheme == "x" for g in t.sounds))  # x is two sounds
+    if top == ONE_LETTER_EACH:
+        return tuple(t for t in things if len(t.sounds) <= 3 and (letters(t) == len(t.sounds) or len(t.sounds) == 2))
+    if top == TWO_LETTER_SOUNDS:
+        return tuple(t for t in things if _two_letters(t) and len(t.sounds) <= 3)
+    return tuple(t for t in things if _two_letters(t))  # every one with more letters than sounds, up to five sounds
+
+
+def count_sounds(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    top = LONGER if top is None else top
+    answer = rng.choice(_countable(top))
+    n = len(answer.sounds)
+    preferred: list[tuple[int, str]] = []
+    if letters(answer) != n and top >= TWO_LETTER_SOUNDS:
+        preferred.append((letters(answer), dx.LETTERS_COUNTED))
+    preferred += [(k, dx.NEAR_NUMBER) for k in (n + 1, n - 1) if k >= 1]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, range(1, 7), {n})
+    shown = [(n, ""), *wrong]
+    rng.shuffle(shown)
+    return Body(
+        prompt=f"How many sounds in {answer.word}?",
+        say=f"How many sounds in {answer.word}? {answer.word}.",
+        hear=answer.word,
+        show=answer.picture,
+        options=[
+            Option(
+                id=f"n{k}",
+                picture=str(k),
+                word=str(k),
+                correct=k == n,
+                feedback=f"Yes! {said(answer)}, {n} sounds." if k == n else f"No, that's {k}.",
+                distractor=why,
+            )
+            for k, why in shown
+        ],
+        answer=f"n{n}",
+    )
+
+
+# Read the word
+
+
+def read_word(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    top = ANY_WORD if top is None else top
+    pool = _word_pool(top)
+    if top >= SAME_START:  # a word some other picture starts like, so the first letter is never enough
+        pool = tuple(t for t in pool if _letter_mates(t))
+    answer = rng.choice(pool)
+    shown = _pictures(rng, answer, choices, top, _letter_mates(answer), dx.SAME_START)
+    return Body(
+        prompt="Read the word, then tap its picture.",  # the word is printed and never said: reading it is the skill
+        show=answer.word,
+        options=_picture_options(shown, answer, f"Yes! {answer.word}."),
+        answer=answer.id,
+    )
+
+
+# Tricky words
+
+
+def _spelt_alike(word: str, pool: tuple[str, ...]) -> list[str]:
+    """Tricky words that start or end with the same two letters: she and the, some and come, put and push."""
+    w = word.lower()
+    return [o for o in pool if o != word and len(w) > 1 and (o.lower()[:2] == w[:2] or o.lower()[-2:] == w[-2:])]
+
+
+def _tricky(rng: random.Random, word: str, choices: int, pool: tuple[str, ...], alike: bool) -> list[tuple[str, str]]:
+    preferred = [(o, dx.SPELT_ALIKE) for o in rng.sample(_spelt_alike(word, pool), len(_spelt_alike(word, pool)))]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred if alike else [], pool, {word})
+    shown = [(word, ""), *wrong]
+    rng.shuffle(shown)
+    return shown
+
+
+def _word_options(shown: list[tuple[str, str]], word: str, success: str, capital: bool = False) -> list[Option]:
+    def look(w: str) -> str:
+        return w[0].upper() + w[1:] if capital else w
+
+    return [
+        Option(
+            id=f"w_{w.lower()}",
+            picture=look(w),
+            word=w,
+            correct=w == word,
+            feedback=success if w == word else f"No, that says {w}.",
+            distractor=why,
+        )
+        for w, why in shown
+    ]
+
+
+def tricky_words(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    top = YEAR_1 if top is None else top
+    pool = tuple(w for ws in TRICKY[: top + 1] for w in ws)
+    # The newest list first, half the time: a step's own words are what it adds, and the earlier ones are met often.
+    word = rng.choice(TRICKY[top] if rng.random() < 0.5 else pool)
+    shown = _tricky(rng, word, choices, pool, top >= YEAR_1)
+    return Body(
+        prompt="Listen, then tap the word.",
+        say=f"Find the word {word}. {word}.",
+        hear=word,
+        show="\U0001f50a",  # speaker: the word is heard, and found by its letters
+        options=_word_options(shown, word, f"Yes! That says {word}."),
+        answer=f"w_{word.lower()}",
+    )
+
+
+# Transfer kinds (held out of practice): each the same skill in another form.
+
+
+def robot_talk(rng: random.Random, choices: int) -> Body:
+    """Sound talk the other way round: the word is known from its picture and the sounds are to be checked. Half the
+    time the robot changes one sound (d-o-t for dog), so "yes" is right only when the sounds blend to the word."""
+    words = lexicon.words()
+    answer = rng.choice(_things())
+    right = rng.random() < 0.5
+    sounds = [g.phoneme for g in answer.sounds]
+    if not right:
+        at = rng.randrange(len(sounds))
+        inventory = sorted({g.phoneme for g in words.gpcs} - {sounds[at]})
+        near = [p for p in dx.phonological_neighbours(sounds[at]) if p in inventory]
+        sounds[at] = rng.choice(near or inventory)
+    robot = " ".join(sound_token(p) for p in sounds)
+    if not right and tuple(sounds) == _phonemes(answer):  # cannot happen: the changed sound differs
+        raise InvalidRound(f"robot_talk: {answer.id} unchanged")
+    yes = Option(
+        id="yes",
+        picture="\U0001f44d",  # thumbs up
+        word="yes",
+        correct=right,
+        feedback="Yes! The robot got it right." if right else f"No, the robot said {robot}. That's not {answer.word}.",
+        distractor="" if right else dx.WRONG_SOUND,
+    )
+    no = Option(
+        id="no",
+        picture="\U0001f44e",  # thumbs down
+        word="no",
+        correct=not right,
+        feedback=f"Yes! The robot got it wrong. {answer.word} is {said(answer)}."
+        if not right
+        else f"No, the robot got it right: {robot}, {answer.word}.",
+        distractor=dx.RANDOM if right else "",
+    )
+    del choices  # always two: yes and no
+    return Body(
+        prompt=f"Is the robot right? Is it {answer.a}?",
+        say=f"The robot says {robot}. Is that {answer.a}?",
+        hear=robot,
+        show=answer.picture,
+        options=[yes, no],
+        answer="yes" if right else "no",
+    )
+
+
+def odd_rhyme(rng: random.Random, choices: int) -> Body:
+    """Rhyme the other way round: the learner finds the one that does not rhyme. Three pictures, two of them rhyming;
+    with two to pick from, one of the pair is shown big as the word to rhyme with and the other is a tile."""
+    things = _things()
+    pair = rng.sample(rng.choice(_families()), 2)
+    traps = [o for o in things if rime(o) != rime(pair[0]) and _first(o) in {_first(p) for p in pair}]
+    others = [o for o in things if rime(o) != rime(pair[0])]
+    answer = rng.choice(traps or others)  # one that starts like a rhyming word, when there is one: car beside cat
+    given = pair[0] if choices < ODD_MOST else None
+    shown = [(answer, ""), *((p, dx.SAME_RIME) for p in pair if p is not given)]
+    rng.shuffle(shown)
+    word = pair[0].word
+    return Body(
+        prompt=f"Which one does not rhyme with {word}?" if given else "Which one does not rhyme?",
+        say=f"Which one does not rhyme with {word}? {word}."
+        if given
+        else "Two of these rhyme. Which one does not rhyme?",
+        show=given.picture if given else "\U0001f3b5",  # the word to rhyme with, or a musical note
+        options=_picture_options(shown, answer, f"Yes! {answer.word} does not rhyme with {word}."),
+        answer=answer.id,
+        read_aloud=True,  # the pictures are named in turn: the round is about hearing their words
+        say_on_hover=True,
+    )
+
+
+@cache
+def _families() -> tuple[tuple[Thing, ...], ...]:
+    """The words that rhyme, in groups of two or more (cat, hat, bat, rat; map, cap)."""
+    families: dict[tuple[str, ...], list[Thing]] = {}
+    for t in _things():
+        families.setdefault(rime(t), []).append(t)
+    return tuple(sorted((tuple(f) for f in families.values() if len(f) >= 2), key=lambda f: f[0].id))
+
+
+def sounds_picture(rng: random.Random, choices: int) -> Body:
+    """Count the sounds the other way round: the number is given, and the learner finds the word with that many."""
+    things = tuple(t for t in _things() if not any(g.grapheme == "x" for g in t.sounds))
+    n = rng.choice(sorted({len(t.sounds) for t in things}))
+    answer = rng.choice([t for t in things if len(t.sounds) == n])
+    traps = [(t, dx.LETTERS_COUNTED) for t in things if len(t.sounds) != n and letters(t) == n]
+    rng.shuffle(traps)
+    pool = [t for t in things if len(t.sounds) != n]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, traps, pool, set())
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    return Body(
+        prompt=f"Which picture has {n} sounds?",
+        say=f"Which picture has {n} sounds?",
+        show=str(n),
+        options=_picture_options(shown, answer, f"Yes! {said(answer)}, {answer.word}."),
+        answer=answer.id,
+        read_aloud=True,  # the words are heard to count their sounds; they are never written
+        say_on_hover=True,
+    )
+
+
+def word_for_picture(rng: random.Random, choices: int) -> Body:
+    """Read the word the other way round: the picture is given, and its word is found among written ones that start
+    the same or rhyme with it."""
+    things = _things()
+    answer = rng.choice(things)
+    preferred = [(t, dx.SAME_START) for t in _letter_mates(answer)]
+    rng.shuffle(preferred)
+    rhymes = [(t, dx.SAME_RIME) for t in _rhymes(answer)]
+    rng.shuffle(rhymes)
+    # One that starts the same and one that rhymes, in turn, so four tiles have both
+    mixed = [x for two in zip(preferred, rhymes, strict=False) for x in two]
+    mixed += preferred[len(rhymes) :] + rhymes[len(preferred) :]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, mixed, things, {answer})
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    return Body(
+        prompt="Which word is it?",
+        say="Which word goes with the picture?",
+        show=answer.picture,
+        options=[
+            Option(
+                id=t.id,
+                picture=t.word,
+                word=t.word,
+                correct=t is answer,
+                feedback=f"Yes! {answer.word}." if t is answer else f"No, that says {t.word}.",
+                distractor=why,
+            )
+            for t, why in shown
+        ],
+        answer=answer.id,
+    )
+
+
+def missing_word(rng: random.Random, choices: int) -> Body:
+    """Tricky words the other way round: a sentence is heard in full and shown with one tricky word taken out."""
+    sentence = rng.choice(SENTENCES)
+    words = sentence.split(" ")
+    bare = [w.strip(".?!,") for w in words]
+    at = rng.choice([i for i, w in enumerate(bare) if w in ALL_TRICKY or (i == 0 and w.lower() in ALL_TRICKY)])
+    word = bare[at] if bare[at] in ALL_TRICKY else bare[at].lower()
+    in_sentence = {w if w in ALL_TRICKY else w.lower() for w in bare}
+    pool = tuple(w for w in ALL_TRICKY if w not in in_sentence or w == word)  # never a word the sentence also has
+    shown = _tricky(rng, word, choices, pool, alike=True)
+    capital = at == 0 and word != "I"
+    gapped = " ".join(GAP + w[len(bare[i]) :] if i == at else w for i, w in enumerate(words))
+    return Body(
+        prompt="Listen, then tap the missing word.",
+        say=sentence,
+        show=gapped,
+        options=_word_options(shown, word, f"Yes! {sentence}", capital),
+        answer=f"w_{word.lower()}",
+    )

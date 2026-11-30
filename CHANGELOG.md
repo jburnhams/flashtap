@@ -17,6 +17,21 @@ Asked for: merge the player and carry on; this is milestone 5's sync (docs/playe
 - `pyproject.toml`: 0.43.0. `uv.lock`.
 - `docs/player.md` ("Sync" written as built, milestone 5), `docs/deploying.md` (step 8, the player's address and token), README, AGENTS.md, `docs/implementation-plan.md` item 24, `docs/progress.md`, `tests/unit/README.md`.
 
+**Hearing and reading words (0.42.0, policy `utility@21`, branch `claude/project-thread-buqv4i`)**
+Asked for: "check the curriculum generally to ensure we have everything up to and including year 1 - for the later stuff then ensure we have enough easy lead ins but need to let learners go at own pace on full expanse of material", one PR per strand of the audit (`docs/curriculum-year1.md`); this is the fourth strand: oral blending, rhyme and segmenting, reading words and exception words.
+
+- `src/flashtap/kinds/phonics.py` (**new**): Sound talk (sounds heard, picture found), Rhyme, Count the sounds, Read the word (written, never said) and Tricky words, and their transfer kinds Robot talk, Odd one out, Sounds to picture, Word for the picture and Missing word. The tricky words and Missing word's sentences are here, drafts until checked. Rhyme, Odd one out and Sounds to picture read their tiles aloud; each word's rhymes and mates are cached, as the voice sweep builds tens of thousands of rounds a kind.
+- `src/flashtap/lexicon.py`: a `Thing` carries its sounds when the pack segments it; `Lexicon.decodable`. No word was added, so no other kind's rounds change.
+- `src/flashtap/mechanics.py`: ten modes. `src/flashtap/rounds.py`: their templates, steps and icons.
+- `src/flashtap/distractors.py`: `same_start`, `same_rime`, `same_vowel`, `letters_counted`, `wrong_sound`, `spelt_alike`. `src/flashtap/mistakes.py`: `rhyme_start`, `letters_for_sounds` and `first_letter_guess` named and probed (Rhyme from its third step, Count the sounds from its third, Read the word from its second).
+- `src/flashtap/packs/literacy-early.toml` version 2: strong edges into rhyme (from the first words), sound talk (from a word's first sound, was facilitates), counting sounds (from sound talk, was related to), reading words and tricky words (from Sounds); `literacy.misconception.rhyme_start` and `letters_for_sounds` (**new**). `packs/curriculum-uk-ks1.toml` version 7: the English programme as a source and five Year 1 word-reading objectives.
+- `src/flashtap/engine/policy.py`: version 21 weighs the phonics kinds (`PHONICS_KINDS`, `OFFERS`, `SKILLS_SINCE[21]`); 20 and before are remade on the graph without their skills.
+- `web/play/Board.tsx` (in `PlayScreen.tsx` until #86 moved the board): Missing word shows its sentence at title size. `web/src/screens/PlayScreen.tsx`: the kinds' names. `web/src/api.ts`: the five practice kinds in `MODES`. `web/src/mocks/fixtures.ts`, `handlers.ts` (`robotTalk`, `oddRhyme`, `soundsPicture`, `wordForPicture`, `missingWord`): the ten rounds, pack versions. `web/stories/play.stories.tsx`: twelve stories; their baselines are new, no other baseline moved. `web/openapi.json`, `web/src/api.generated.ts` regenerated.
+- Tests: `tests/unit/test_phonics.py` (**new**); `test_engine.py` (versions; Rhyme opens with the first words), `test_rounds.py` (the kinds that read their tiles), `test_cli.py` (44 objectives), `test_server.py` (modes, `utility@21`); `web/tests/integration/phonics.test.tsx` (**new**), `PlayScreen.test.tsx` (the kinds list).
+- Docs: `docs/content.md` (the strand's table and edges), `docs/curriculum-year1.md` (rows now played), `docs/implementation-plan.md` item 23 (and 0.37.0 no longer in review), `docs/progress.md`; README and AGENTS: fifty-eight practice kinds, fifty-seven transfer kinds.
+- `pyproject.toml`, `uv.lock`: 0.42.0 (the player's #82, #84 and #86 took 0.38.0 to 0.40.0, and #87 0.41.0; main merged in).
+- `tests/fixtures/player-journey.json`: written again (`UPDATE_FIXTURES=1`), as `utility@21` plans the journeys with the new kinds.
+
 **The player's review fixes (0.41.0, branch `claude/project-thread-fwzct5`, PR #87)**
 Asked for: the three points Codex raised on #87. Each has a test that fails on the code before it.
 

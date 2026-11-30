@@ -449,7 +449,9 @@ class Policy:
     # second Year 1 strand; 18 and before weigh none of them and are remade without their skills.
     # 20 (0.37.0): counting on to 100, in 2s, 5s and 10s, and number words (kinds/counting.py), the third Year 1
     # strand; 19 and before weigh none of them and are remade without their skills.
-    version: int = 20
+    # 21 (0.42.0): sound talk, rhyme, counting sounds, reading words and tricky words (kinds/phonics.py), the fourth
+    # Year 1 strand; 20 and before weigh none of them and are remade without their skills.
+    version: int = 21
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -581,7 +583,22 @@ COUNTING_KINDS = frozenset(  # counting on to 100, in 2s, 5s and 10s, number wor
         Mode.WORD_TO_NUMBER,
     }
 )
-_TO_19 = _ALL - COUNTING_KINDS  # every kind utility@19 weighed
+PHONICS_KINDS = frozenset(  # sound talk, rhyme, counting sounds, reading words and tricky words (0.42.0)
+    {
+        Mode.SOUND_TALK,
+        Mode.RHYME,
+        Mode.COUNT_SOUNDS,
+        Mode.READ_WORD,
+        Mode.TRICKY_WORDS,
+        Mode.ROBOT_TALK,
+        Mode.ODD_RHYME,
+        Mode.SOUNDS_PICTURE,
+        Mode.WORD_FOR_PICTURE,
+        Mode.MISSING_WORD,
+    }
+)
+_TO_20 = _ALL - PHONICS_KINDS  # every kind utility@20 weighed
+_TO_19 = _TO_20 - COUNTING_KINDS  # every kind utility@19 weighed
 _TO_18 = _TO_19 - NUMBER_KINDS  # every kind utility@18 weighed
 _TO_17 = _TO_18 - FRACTION_KINDS  # every kind utility@17 weighed
 _TO_16 = _TO_17 - FULL_TIME_KINDS  # every kind utility@16 weighed
@@ -609,7 +626,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@17": _TO_17,
     "utility@18": _TO_18,
     "utility@19": _TO_19,
-    "utility@20": _ALL,
+    "utility@20": _TO_20,
+    "utility@21": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -686,6 +704,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (18, FRACTION_KINDS),
         (19, NUMBER_KINDS),
         (20, COUNTING_KINDS),
+        (21, PHONICS_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,

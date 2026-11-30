@@ -26,6 +26,9 @@ class Thing:
     onset: GPC | None = None  # the first sound, when the phonics inventory has it
     colour: str | None = None  # shapes only
     shape: str | None = None  # shapes only
+    # Every sound in order, when the pack segments the word (0.42.0): the decodable words, for the kinds that hear,
+    # count and read a whole word's sounds (kinds/phonics.py). Empty for a word given only its onset.
+    sounds: tuple[GPC, ...] = ()
 
     @property
     def many(self) -> str:
@@ -93,6 +96,11 @@ class Lexicon:
         whose words are two: "red circle")."""
         return tuple(t for t in self.everything if t.letter is not None and t.category != "shapes")
 
+    @property
+    def decodable(self) -> tuple[Thing, ...]:
+        """Every picture whose word the pack splits into sounds, each one GPC of the inventory (kinds/phonics.py)."""
+        return tuple(t for t in self.everything if t.sounds)
+
 
 @cache
 def words() -> Lexicon:
@@ -111,6 +119,7 @@ def words() -> Lexicon:
                 onset=r.onset(w),
                 colour=w.colour or None,
                 shape=w.shape or None,
+                sounds=tuple(r.word_gpcs(w)) if w.segments else (),
             )
             for w in r.words.values()
             if w.picture
