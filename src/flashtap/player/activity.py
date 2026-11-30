@@ -6,24 +6,25 @@ collects them: the rounds answered, and its moves along the journey. Both come h
 - **Answers** land as ordinary attempts (`store.record`, asked "player"), so every estimate, replay, export and report
   covers both players with nothing else to change. Flashtap judges each one again from its rebuilt round, as it does a
   browser's: the player's own judgement (`player_correct`) only drove what the learner saw then. Where the two differ,
-  Flashtap's stands and the import names the attempt, since the player judged it with a wrong key.
+  Flashtap's stands, the round is logged as it would have gone (`_as_flashtap_saw_it`), and the import names the
+  attempt, since the player judged it with a wrong key.
 - **Moves** (step up or down, skip, topic done, restart, repeat, clip missing) go in `player_events`: evidence about
   the path for the nightly job that plans the next journey, never about a skill.
 
 Every record carries the player's own id, so a file imported twice (a sync retried after it failed halfway) lands
 once: the same record again is a duplicate; a different one under a used id is refused, as an event once logged is
-never rewritten. One bad record is refused alone and named in the report; the rest still land, so the player can
+never rewritten. One bad record, a malformed one included (`Records`), is refused alone and named in the report; the rest still land, so the player can
 drop what was taken and keep the refused for a person to look at.
 """
 
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
 from flashtap.learners import store
-from flashtap.learners.models import Learner, PlayerEvent, utc
+from flashtap.learners.models import Attempt, Learner, PlayerEvent, utc
 from flashtap.learners.store import Conflict, IdOrNone, IdText, Move
 from flashtap.mechanics import Mode
 
@@ -127,18 +128,67 @@ def _reason(err: Exception) -> str:
     return err.args[0] if isinstance(err, KeyError) and err.args else str(err)
 
 
-def import_activity(db: Session, activity: Activity, at: datetime | None = None) -> Imported:
+class Records(BaseModel):
+    """An activity file read loosely: its envelope checked, each record left to be checked on its own, so one record
+    the player wrote badly (a `tries` of 0, a time with no zone) is refused alone instead of stopping the whole file
+    and every record after it on each sync. `flashtap player import` reads files this way."""
+
+    format: Literal["flashtap-player-activity@1"] = FORMAT
+    attempts: list[dict[str, Any]] = Field(default_factory=list[dict[str, Any]])
+    events: list[dict[str, Any]] = Field(default_factory=list[dict[str, Any]])
+
+
+def _id(raw: dict[str, Any]) -> str:
+    named = raw.get("event_id")
+    return named if isinstance(named, str) else "(no event_id)"
+
+
+def _invalid(err: ValidationError) -> str:
+    return "; ".join(f"{'.'.join(str(p) for p in e['loc']) or 'record'}: {e['msg']}" for e in err.errors())
+
+
+def _as_flashtap_saw_it(db: Session, a: PlayerAttempt) -> tuple[store.AttemptIn, bool]:
+    """The attempt to log, and whether Flashtap judges its first answer otherwise than the player did.
+
+    The player's tries and outcome follow its own verdict: a wrong answer it cheered ends after one try "right", and a
+    right one it refused goes on to more tries. Flashtap's verdict stands, so where the two differ the round is logged
+    as it would have gone, one try, "right" or "missed", which keeps the first answer (the only evidence a skill
+    gets) and drops what came after a wrong key. Logged already, the stored verdict is used: the packs may have moved
+    on since, so the round may no longer rebuild."""
+    sent = store.AttemptIn.model_validate(a.model_dump(exclude={"player_correct"}))
+    old = db.get(Attempt, a.event_id)
+    right = old.first_correct if old is not None else store.first_right(sent)[1]
+    if right == a.player_correct:
+        return sent, False
+    return sent.model_copy(update={"tries": 1, "outcome": "right" if right else "missed"}), True
+
+
+def import_activity(db: Session, activity: Activity | Records, at: datetime | None = None) -> Imported:
     """Log the player's answers and moves; see the module's docstring for what lands and what is refused."""
+    records = activity if isinstance(activity, Records) else Records.model_validate(activity.model_dump(mode="json"))
     new_attempts = new_events = duplicates = 0
     taken: list[str] = []
     refused: list[Refused] = []
     disagreed: list[str] = []
-    for a in sorted(activity.attempts, key=lambda x: x.presented_at):  # in the order played, as a browser sends them
+    answers: list[PlayerAttempt] = []
+    moves: list[PathEvent] = []
+    for raw in records.attempts:
+        try:
+            answers.append(PlayerAttempt.model_validate(raw))
+        except ValidationError as err:
+            refused.append(Refused(event_id=_id(raw), reason=_invalid(err)))
+    for raw in records.events:
+        try:
+            moves.append(PathEvent.model_validate(raw))
+        except ValidationError as err:
+            refused.append(Refused(event_id=_id(raw), reason=_invalid(err)))
+    for a in sorted(answers, key=lambda x: x.presented_at):  # in the order played, as a browser sends them
         if a.asked != "player":
             refused.append(Refused(event_id=a.event_id, reason="a player attempt is asked 'player'"))
             continue
         try:
-            ack = store.record(db, store.AttemptIn.model_validate(a.model_dump(exclude={"player_correct"})), at)
+            sent, otherwise = _as_flashtap_saw_it(db, a)
+            ack = store.record(db, sent, at)
         except (ValueError, KeyError, Conflict) as err:
             db.rollback()
             refused.append(Refused(event_id=a.event_id, reason=_reason(err)))
@@ -148,9 +198,9 @@ def import_activity(db: Session, activity: Activity, at: datetime | None = None)
             duplicates += 1
         else:
             new_attempts += 1
-        if ack.first_correct != a.player_correct:
+        if otherwise:
             disagreed.append(a.event_id)
-    for e in sorted(activity.events, key=lambda x: x.at):
+    for e in sorted(moves, key=lambda x: x.at):
         try:
             logged = _event(db, e, at or store.now())
         except (KeyError, Conflict) as err:

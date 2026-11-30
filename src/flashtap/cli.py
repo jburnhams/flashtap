@@ -221,7 +221,7 @@ def cmd_player_import(args: argparse.Namespace) -> int:
     from flashtap.player import activity
 
     _utf8()
-    saved = activity.Activity.model_validate_json(Path(args.activity).read_text(encoding="utf-8"))
+    saved = activity.Records.model_validate_json(Path(args.activity).read_text(encoding="utf-8"))
     engine = db.open_engine()
     with Session(engine) as s:
         done = activity.import_activity(s, saved)

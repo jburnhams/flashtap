@@ -9,12 +9,13 @@ Asked for: split Flashtap into a light "Flashtap player" on Cloudflare "with own
 
 - `docs/player.md` (**new**): the design, the owner's decisions, the spike's result (PBKDF2-SHA-256 about 8 ms at 50,000 iterations, 15 to 18 ms at 100,000, against about 10 ms of CPU a request on the free plan) and the milestones.
 - `src/flashtap/player/__init__.py`, `src/flashtap/player/activity.py` (**new**): `Activity` (`flashtap-player-activity@1`: the player's answers, each with its own judgement, and its moves), `import_activity` (answers through `store.record` as `asked = "player"` and judged again; moves into `player_events`; idempotent by the player's ids; a bad record refused alone and named; answers the player judged otherwise named, Flashtap's judgement standing).
+- Review on #82 (Codex): an answer the player judged otherwise is logged as the round would have gone under Flashtap's verdict (one try, "right" or "missed"), not refused for tries and an outcome that followed the player's wrong key (`activity._as_flashtap_saw_it`, `store.first_right` split out of `_judge`); and `flashtap player import` reads a file loosely (`activity.Records`), so one malformed record is refused alone and named instead of stopping the whole file.
 - `src/flashtap/learners/models.py`: `PlayerEvent`, the `player_events` table (eight tables now). `src/flashtap/migrations/20261130_4a40d51c67b7_player_events_from_the_flashtap_player.py` (**new**): makes it.
 - `src/flashtap/learners/store.py`: `AttemptIn.asked` takes `"player"`, which answers no engine decision, like `"offline"`; `Move`, `PathRow` and `path_of`; the export is `flashtap-learner@8` with the learner's `path` (older files read with none).
 - `src/flashtap/cli.py`: `flashtap player import <activity.json> [--json]`, exit 1 when anything was refused or judged otherwise.
 - `web/openapi.json`, `web/src/api.generated.ts`: regenerated (`asked` gains `"player"`; the export's `path`).
 - `pyproject.toml`, `uv.lock`: 0.36.0.
-- `tests/unit/test_player.py` (**new**, 7 tests): answers and moves land, a file twice lands once, the player's disagreements, refusals one by one, delete, an older export, the command. `tests/integration/test_cli_end_to_end.py`: the command as a process. `test_server.py`, `test_engine.py`, `test_learners.py`: the export is `@8`.
+- `tests/unit/test_player.py` (**new**, 8 tests): answers and moves land, a file twice lands once, the player's disagreements both ways, a malformed record, refusals one by one, delete, an older export, the command. `tests/integration/test_cli_end_to_end.py`: the command as a process. `test_server.py`, `test_engine.py`, `test_learners.py`: the export is `@8`.
 - `docs/implementation-plan.md` item 24, `docs/progress.md`, README and AGENTS: the player.
 
 ## 2026-11-29

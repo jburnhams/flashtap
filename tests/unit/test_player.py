@@ -15,7 +15,7 @@ from flashtap.learners import store
 from flashtap.learners.models import Attempt, PlayerEvent
 from flashtap.learners.store import Move
 from flashtap.mechanics import Mode
-from flashtap.player.activity import Activity, PathEvent, PlayerAttempt, import_activity
+from flashtap.player.activity import Activity, PathEvent, PlayerAttempt, Records, import_activity
 
 T0 = datetime(2026, 11, 30, 9, 0, tzinfo=UTC)
 SESSION = "5e5510000000000000000000000000aa"
@@ -24,7 +24,9 @@ RULE = {"up_after": 1, "down_after": 2}
 
 
 def answer(learner: str, *, seed: int = 1, right: bool = True, judged: bool | None = None, n: int = 0) -> PlayerAttempt:
-    """A real round answered on the player: right first time, or wrong then right; `judged` is the player's verdict."""
+    """A real round answered on the player: right first time, or wrong then right; `judged` is the player's verdict,
+    and the tries follow it, as they do on a player whose key is wrong (a wrong answer it cheered ends at once)."""
+    verdict = right if judged is None else judged
     r = rounds.generate(Mode.COUNTING, 4, seed)
     option = r.answer if right else next(o.id for o in r.options if not o.correct)
     at = T0 + timedelta(minutes=n)
@@ -41,9 +43,9 @@ def answer(learner: str, *, seed: int = 1, right: bool = True, judged: bool | No
         presented_at=at,
         answered_at=at + timedelta(seconds=3),
         first_answer=store.FirstAnswer(option=option),
-        tries=1 if right else 2,
+        tries=1 if verdict else 2,
         outcome="right",
-        player_correct=right if judged is None else judged,
+        player_correct=verdict,
     )
 
 
@@ -98,14 +100,34 @@ def test_a_file_imported_twice_lands_once(db_session: Session, fox: str) -> None
     assert (count(db_session, Attempt), count(db_session, PlayerEvent)) == (1, 2)
 
 
-def test_flashtap_judges_again_and_names_where_the_player_differed(db_session: Session, fox: str) -> None:
-    wrong_key = answer(fox, right=False, judged=True)  # the player cheered a wrong answer
-    done = import_activity(db_session, Activity(attempts=[wrong_key, answer(fox, seed=3, n=1)]))
-    assert done.disagreed == [wrong_key.event_id]
+def test_flashtap_judges_again_and_logs_the_round_as_it_would_have_gone(db_session: Session, fox: str) -> None:
+    cheered = answer(fox, right=False, judged=True)  # a wrong answer the player cheered: one try, "right"
+    refused = answer(fox, seed=3, right=True, judged=False, n=1)  # a right answer it refused: two tries
+    agreed = answer(fox, seed=4, n=2)
+    activity = Activity(attempts=[cheered, refused, agreed])
+    done = import_activity(db_session, activity)
+    assert (done.attempts, done.refused, done.disagreed) == (3, [], [cheered.event_id, refused.event_id])
     assert not done.clean
-    row = db_session.get(Attempt, wrong_key.event_id)
-    assert row is not None
-    assert row.first_correct is False
+    rows = {e: db_session.get(Attempt, e) for e in (cheered.event_id, refused.event_id)}
+    assert [(r.first_correct, r.tries, r.outcome) for r in rows.values() if r is not None] == [
+        (False, 1, "missed"),
+        (True, 1, "right"),
+    ]
+    again = import_activity(db_session, activity)  # the stored verdict, not a rebuild: still the same records
+    assert (again.duplicates, again.refused, again.disagreed) == (3, [], [cheered.event_id, refused.event_id])
+
+
+def test_a_malformed_record_is_refused_alone(db_session: Session, fox: str) -> None:
+    good, bad = answer(fox), answer(fox, seed=2, n=1)
+    records = Records(
+        attempts=[good.model_dump(mode="json"), {**bad.model_dump(mode="json"), "tries": 0}],
+        events=[{"kind": "step_up"}, move(fox).model_dump(mode="json")],
+    )
+    done = import_activity(db_session, records)
+    assert (done.attempts, done.events) == (1, 1)
+    assert [r.event_id for r in done.refused] == [bad.event_id, "(no event_id)"]
+    assert done.refused[0].reason == "tries: Input should be greater than or equal to 1"
+    assert done.refused[1].reason.startswith("event_id: Field required; ")
 
 
 def test_a_bad_record_is_refused_alone_and_the_rest_land(db_session: Session, fox: str) -> None:
@@ -185,10 +207,14 @@ def test_the_cli_imports_a_file_and_exits_1_on_anything_to_look_at(
     assert json.loads(capsys.readouterr().out)["duplicates"] == 2
     bad = answer(fox, seed=2, right=False, judged=True, n=1)
     stray = move(uuid.uuid4().hex, n=1)
-    file.write_text(Activity(attempts=[bad], events=[stray]).model_dump_json(), encoding="utf-8")
+    loose = json.loads(Activity(attempts=[bad], events=[stray]).model_dump_json())
+    loose["events"].append({"event_id": "f" * 32, "kind": "fly"})  # malformed: refused alone, the rest land
+    file.write_text(json.dumps(loose), encoding="utf-8")
     assert cli.main(["player", "import", str(file)]) == 1
-    assert capsys.readouterr().out.splitlines() == [
-        "1 answer(s) and 0 move(s) logged, 0 already logged",
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == "1 answer(s) and 0 move(s) logged, 0 already logged"
+    assert out[1].startswith(f"refused {'f' * 32}: learner_id: Field required; ")
+    assert out[2:] == [
         f"refused {stray.event_id}: No learner {stray.learner_id}",
         f"judged otherwise by the player: {bad.event_id} (Flashtap's judgement stands)",
     ]

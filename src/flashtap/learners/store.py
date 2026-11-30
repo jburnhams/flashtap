@@ -207,8 +207,11 @@ class Ack(BaseModel):
     duplicate: bool  # this event was already logged; nothing changed
 
 
-def _judge(a: AttemptIn) -> tuple[rounds.Round, bool]:
-    # ValueError (400) for a template version or pack version no longer kept
+def first_right(a: AttemptIn) -> tuple[rounds.Round, bool]:
+    """The round rebuilt and whether the first answer was right, without checking the rest of the attempt's story
+    (tries, outcome, times) against it: the player's import needs the verdict first, to tell a player that judged
+    otherwise from one that sent a bad record (`flashtap.player.activity`). ValueError (400) for a template or pack
+    version no longer kept, or an answer the round does not have."""
     r = rounds.generate(a.mode, a.choices, a.seed, a.version, a.content, a.level)
     ans = a.first_answer
     if r.mechanic in PLACE:
@@ -222,6 +225,11 @@ def _judge(a: AttemptIn) -> tuple[rounds.Round, bool]:
         if ans.option is None or ans.option not in {o.id for o in r.options}:
             raise ValueError("the first answer is not one of this round's options")
         right = ans.option == r.answer
+    return r, right
+
+
+def _judge(a: AttemptIn) -> tuple[rounds.Round, bool]:
+    r, right = first_right(a)
     if right and (a.tries != 1 or a.outcome != "right"):
         raise ValueError("the first answer was right, so the round ended there: one try, outcome right")
     if not right and a.outcome == "right" and a.tries < 2:
