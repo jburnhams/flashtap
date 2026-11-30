@@ -11,7 +11,8 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from flashtap import rounds
+from flashtap import content, rounds
+from flashtap.content.model import Relation
 from flashtap.engine import evaluate, model, policy, replay, sessions, simulate
 from flashtap.engine.model import Graph, Knowledge, Params, fold
 from flashtap.engine.policy import POLICY, Action, Config, Past, SetAside, Why, decide, explain
@@ -1469,7 +1470,22 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         assert "maths.fractions.quarter_shape" in policy.needs(model.SHAPE[m], G), m
         assert "maths.fractions.quarter_shape" not in policy.needs(model.SHAPE[m], G.without(policy.later_skills(17)))
     assert "maths.fractions.quarter_shape" not in policy.needs(model.SHAPE[Mode.CLOCK_HOURS], G)
-    assert policy.later_skills(17) == {model.SHAPE[m].primary for m in FRACTIONS}
+    # the older graph is the one with no fraction skills or edges at all, not this one with them only dropped: the
+    # chain Shapes -> a quarter of a shape -> the clock's quarters leaves the clock no longer needing Shapes (Codex on #80)
+    later = policy.later_skills(17)
+    direct: dict[str, set[str]] = {}
+    for e in content.load().edges:
+        if e.relation is Relation.PREREQUISITE_STRONG and later.isdisjoint((e.source, e.target)):
+            direct.setdefault(e.target, set()).add(e.source)
+
+    def needs(s: str) -> set[str]:
+        return {q for p in direct.get(s, set()) for q in (p, *needs(p))}
+
+    old = G.without(later)
+    assert old.skills == tuple(s for s in G.skills if s not in later)
+    assert {s: set(old.before[s]) for s in old.skills} == {s: needs(s) & set(old.skills) for s in old.skills}
+    assert "maths.geometry.name_2d" not in old.before["maths.time.quarter"]
+    assert later == {model.SHAPE[m].primary for m in FRACTIONS}
     assert policy.later_skills(18) == frozenset()
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS

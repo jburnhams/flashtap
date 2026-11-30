@@ -637,7 +637,8 @@ def _balance(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
 
 
 # Skills that joined the graph with a version: an older decision is remade on the graph without them (replay.py), as
-# it was made; no skill that came before them depends on them, so leaving them out restores it exactly.
+# it was made: `Graph.without` closes the graph again with no chain through them, so a skill that joined between two
+# older ones (a quarter of a shape, between Shapes and the clock's quarters) takes its link with it.
 SKILLS_SINCE: dict[int, frozenset[str]] = {
     v: frozenset(s.primary for s in SHAPES if s.mode in added)
     for v, added in (
