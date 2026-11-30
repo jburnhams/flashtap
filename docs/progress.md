@@ -6,6 +6,7 @@
 - Mixing known topics in costs learning on simulated learners, which gain nothing from review beyond what BKT's forgetting gives them. Skills learnt in six sessions, 60 learners: `utility@22` 3.27; bands alone 2.28; bands with one round in three on a shown topic 1.93; one in two 1.30. One in three was taken as the owner asked for old topics mixed in; it is a number to turn (`FAMILIAR_AFTER`, `FAMILIAR_WINDOW`).
 - At most three topics being learnt at once (`LEARNING_MOST`): new kinds wait until one of them is shown.
 - Sound talk's "first sound in bus, main sound in sun" came from a sound with no clip on the server: the web app falls back to an example word when a `/sound/` has no clip, and Sound talk's example words can be the very pictures on the tiles. The rounds that say sounds now wait until every sound is voiced; the deployed server's missing clips are to be checked.
+- The voice sweep (two million rounds, about four minutes of one core) is kept in `lines.json` beside the clips under a hash of the package's Python and packs: a server restart no longer sweeps, and the integration suite sweeps once for all three voice builds instead of three times at once, which had passed Windows CI's 300 s limit.
 - A staged question (`Round.lead`) is said before its choices appear, the tiles kept in the layout (`invisible`) so nothing moves when they come. Only Same first sound uses it so far; any round with a premise to explain can.
 
 ## 2026-11-30: Measures, money, 3-D shapes and turns (0.44.0)

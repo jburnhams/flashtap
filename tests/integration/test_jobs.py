@@ -14,9 +14,9 @@ from flashtap import jobs, voice
 from flashtap.server.app import create_app, job_queue, run_jobs
 
 
-# The build's first clip waits for `voice.lines()`, a sweep of every template over thousands of seeds: about 50 s on
-# Linux and about 120 s on a Windows runner, where 120 s here failed at 0.22.0 (3,732 lines, 3,634 before). The wait
-# is for the sweep, not for the job, so it is generous.
+# The build's first clip waits for `voice.lines()`. Its sweep of every template is done once for the run by the
+# `voice_lines` fixture (tests/integration/conftest.py) and read from its kept file here, but the wait stays generous
+# for a slow runner: 120 s here failed at 0.22.0, when every build swept for itself.
 def until(done: Callable[[], bool], seconds: float = 300.0) -> None:
     end = time.monotonic() + seconds
     while not done():
@@ -34,7 +34,9 @@ def speaker(fake_models, tmp_path: Path) -> None:
     fake_models.models["speak"] = "kokoro-v1"
 
 
-def test_serving_starts_a_voice_build_by_itself_and_stopping_leaves_the_rest_for_next_time(fake_models, tmp_path):
+def test_serving_starts_a_voice_build_by_itself_and_stopping_leaves_the_rest_for_next_time(
+    fake_models, tmp_path, voice_lines
+):
     speaker(fake_models, tmp_path)
     app = run_jobs(create_app(), isolate=False)  # threads here, so the stand-in's URL needs no handing on
     with TestClient(app) as client:
