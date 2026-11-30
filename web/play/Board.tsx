@@ -1,0 +1,634 @@
+// The shared play UI (docs/player.md, "One repo, three parts"): a round drawn and answered, the same in Flashtap and
+// in the Flashtap player. It knows nothing of where rounds come from or where answers go: a round comes in, its report
+// goes out through `onAnswered`, a face through `onRated`, and `onNext` asks for the next one (a round source,
+// ./Rounds.tsx, does that loop). What it says, it says through `useVoice` and `useTalk` (./voice.ts, ./talk.ts),
+// which each player provides from its own clips and pools.
+//
+// Two ways to answer, by the round's mechanic (src/flashtap/mechanics.py):
+// - one tap (select one, fill the missing number, quick look, listen): strata-react's `ChoiceGrid`.
+//   A wrong tap says what was tapped and greys that tile out; the right one says so and offers
+//   Next. A quick look counts down 3, 2, 1, shows its pictures for the round's `exposure_ms` with a bar
+//   emptying under them, then hides them, so the learner says how many they saw, not how many they
+//   counted; they come back (counted down and timed) after every wrong tap, and the round's `peeks`
+//   allow that many looks again on a button that goes once used (the owner, 2026-11-28). The engine's
+//   step sets both. Listen says a word the screen never prints. A round that is heard (Listen, Sounds, Hear and find)
+//   says its prompt again when its big speaker or picture is tapped (`SayPicture`; the owner, 2026-11-28), and a
+//   Sounds round just its sound (`hear`).
+// - an arrangement (give a number, put in order, match, sort): strata-react's `PlaceBoard`, two
+//   taps to move a picture (one tap in and out of a lone basket) or a drag, then its big Check, greyed out until
+//   every picture is placed where each has a place, ready from the start where how many is the challenge. A check marks each
+//   place right or "Not yet"; moving a piece in or out of a place clears its mark. A place that holds one (an
+//   order's slot, a capital) takes a piece put on top of the one there and sends that one back (`limit`; the
+//   owner, 2026-11-28); a basket or a group takes as many as are put in it, since too many is an answer to check.
+//
+// With a limit on tries (Settings), running out shows the answer: taps for a one-tap round, checks
+// for an arrangement. Once a round is over, Next counts down from three (Settings, `next_after`) and
+// the next round comes by itself, so a young learner never has to find the button; a tap on Next goes
+// at once. With the three faces asked, the count starts once a face is tapped, so it never takes the
+// faces away; untapped, Next waits.
+//
+// The screen (the owner, 2026-11-27): Play fills the main region, centred with room at the sides (`PLAY_AREA`); the
+// tiles, and an arrangement's pieces and places, share the row out between them (`stretch`) and the pictures grow with the screen
+// (styles/theme.css), the picture to match a step larger than the tiles' (`picture-lead`). Until a round is answered
+// its tiles, or the pieces of an arrangement, pulse one at a time in a random order (`beckon`, strata-react), so a
+// learner who does not know what to do sees what to press.
+
+import { ArrowRight } from 'lucide-react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FractionShape, Glimpse, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
+import { useTalk } from './talk'
+import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
+import { LANG, useVoice } from './voice'
+
+/** Play's own column: the whole width the shell gives it up to a large screen's, centred, with room at the sides
+ * (the owner, 2026-11-27: "grow with viewport to fill (tho with extra padding). Centre content"). Break uses it too. */
+export const PLAY_AREA = 'mx-auto grid w-full max-w-7xl gap-6 sm:px-6 lg:px-12'
+
+/** Seconds Next counts down before the next round comes by itself (Settings, `next_after`); 0 waits for a tap. */
+export const NextAfter = createContext(0)
+/** Seconds a quick look counts down before each look (3); a story sets 0 so its screenshot holds still. */
+export const LookCount = createContext(3)
+
+/** Marks for a tile that is neither right nor wrong (a face, a pick between two): whichever is tapped is picked. */
+export const pickMarks = { wrong: 'Not this one', right: 'Picked', answer: 'Picked' }
+
+const FACES: { value: Face; picture: string; word: string }[] = [
+  { value: 1, picture: '\u{1F600}', word: 'Liked it' },
+  { value: 0, picture: '\u{1F610}', word: 'It was all right' },
+  { value: -1, picture: '\u{1F641}', word: 'Did not like it' },
+]
+
+/** The three faces after a round. Optional: Next stays the filled button, and a face can be left untapped. */
+export function HowWasIt({ onRated }: { onRated: (v: Face) => Promise<unknown> }) {
+  const [said, setSaid] = useState<'no' | 'sent' | 'failed'>('no')
+  const rate = (v: Face) => {
+    setSaid('sent')
+    onRated(v).catch(() => setSaid('failed'))
+  }
+  if (said === 'sent') return <p role="status" className="type-body text-muted-foreground">Thank you.</p>
+  return (
+    <section aria-labelledby="how" className="grid gap-3">
+      <div className="flex items-center gap-2">
+        <h2 id="how" className="type-heading">How was that one?</h2>
+        <Say text="How was that one?" verb="Say" />
+      </div>
+      <ChoiceGrid label="How was that one?" items={FACES} itemKey={f => String(f.value)} itemLabel={f => f.word} renderPicture={f => f.picture} state={() => 'open'} marks={pickMarks} onChoose={f => rate(f.value)} stretch />
+      {said === 'failed' && <p role="status" className="type-caption text-muted-foreground">That face was not saved.</p>}
+    </section>
+  )
+}
+
+/**
+ * Keeps one round's attempt: when it was shown, the first answer and when, and the tries. `ended`
+ * reports it once; leaving the round half done (Next is not offered then, but a change of kind or
+ * of page is) reports it as left, as long as there was a first answer. The report function is read
+ * through a ref, so a new one on each render does not count as leaving.
+ */
+function useAttempt(report: OnAnswered | undefined) {
+  const latest = useRef(report)
+  useEffect(() => { latest.current = report })
+  // One mutable record per round, made once when the round appears (a lazy state initialiser, not a ref read in render).
+  const [log] = useState(() => ({ presented: new Date().toISOString(), first: null as { answer: FirstAnswer; at: string; right: boolean } | null, tries: 0, sent: false }))
+  const ended = useCallback((outcome: Answered['outcome']) => {
+    const x = log
+    if (x.sent || !x.first) return
+    x.sent = true
+    latest.current?.({ first_answer: x.first.answer, tries: x.tries, outcome, presented_at: x.presented, answered_at: x.first.at }, x.first.right)
+  }, [log])
+  useEffect(() => () => ended('left'), [ended])
+  const answered = (answer: FirstAnswer, right: boolean) => {
+    const x = log
+    x.tries += 1
+    x.first ??= { answer, at: new Date().toISOString(), right }
+  }
+  return { answered, ended }
+}
+
+/** A face sent through `onRated`, noted so Next can count down once one is tapped. */
+function useRated(onRated: ((v: Face) => Promise<unknown>) | undefined) {
+  const [done, setDone] = useState(false)
+  const rate = onRated && ((v: Face) => {
+    setDone(true)
+    return onRated(v)
+  })
+  return { done, rate }
+}
+
+/** Say it again, from the clips where they cover it: named by the words it says (a sound by its description). */
+export function Say({ text, verb }: { text: string; verb: string }) {
+  const voice = useVoice()
+  return <SayAgain text={voice.words(text)} parts={voice.parts(text)} lang={LANG} verb={verb} />
+}
+
+/** A round, answered by a tap or by an arrangement as its mechanic says. */
+export function Board({ round, onNext, onAnswered, onRated }: { round: Round; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+  const voice = useVoice()
+  // The talk is read through a ref: its pools arriving mid-round must not say the prompt again (they wait for the next).
+  const latestTalk = useTalk()
+  const talk = useRef(latestTalk)
+  useEffect(() => { talk.current = latestTalk })
+  // Said once per round, when the clips list is known; `voice` changes only then, so a later re-render never repeats it.
+  // The talk's opening (a hello, a new kind) is asked for then too, so it moves on only when it is said.
+  // Once it has been said (or cut off by a tap), a round whose tiles are words reads them in turn (`useTileReading`).
+  const [prompted, setPrompted] = useState<Round | null>(null)
+  useEffect(() => {
+    if (!voice.ready) return
+    const opening = talk.current.opening(round.mode)
+    voice.say(opening ? `${opening} ${round.say}` : round.say, () => setPrompted(round))
+  }, [round, round.say, round.mode, voice])
+  const said = prompted === round
+  if (round.mechanic === 'set_clock') return <SetTheClock round={round} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
+  return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} /> : <Choose round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
+}
+
+/**
+ * Reading a round to a learner who may not read yet (0.32.0, the owner, 2026-11-29). After the prompt has been said:
+ * - a run with a gap (Missing number's "4 5 ? 7 8", Missing day's names) is read a part at a time, each lit, "missing"
+ *   for the gap ("read out as part of question, highlighted in turn"), and the gap then stays lit and pulsing;
+ * - a round whose tiles are words or need their names (`read_aloud`: the days and months, the first-sound pictures at
+ *   their first steps) reads its tiles in turn, each lit ("speaking them means reading not needed"), and a tile says
+ *   its word when a mouse comes over it (`say_on_hover`, which the first-sound pictures keep at every step).
+ * One strata-react `useReadAloud` runs through the run and then the tiles. Hover starts only once the prompt is said,
+ * so a mouse resting over the board as a round opens does not cut the prompt off. The learner's first tap, move or
+ * hover ends the reading for good. A touch has no hover: a tap already says what was tapped.
+ */
+function useReading(round: Round, tiles: readonly { id: string; word: string }[], prompted: boolean) {
+  const voice = useVoice()
+  const on = round.read_aloud
+  const runKeys = round.run.map((_, i) => `${RUN_KEY}${i}`)
+  const said = (key: string) =>
+    key.startsWith(RUN_KEY)
+      ? runSaid(round.run.slice(Number(key.slice(RUN_KEY.length))).slice(0, 1))
+      : tiles.filter(t => t.id === key).map(t => t.word).join('') // the keys are the tiles'
+  const read = useReadAloud({
+    keys: [...runKeys, ...(on ? tiles.map(t => t.id) : [])],
+    say: (key, done) => voice.say(said(key), done),
+  })
+  const { start, stop } = read
+  useEffect(() => { if (prompted) start() }, [prompted, start])
+  const inRun = read.reading?.startsWith(RUN_KEY) ?? false
+  const hover = round.say_on_hover && prompted ? (word: string) => { stop(); voice.say(word) } : undefined
+  return {
+    reading: inRun ? null : read.reading,
+    stop,
+    hover,
+    run: {
+      reading: inRun ? read.reading : null,
+      // the gap stays lit once the run has been said, or the reading was stopped before it was
+      target: prompted && !inRun ? runKeys.filter((_, i) => round.run[i] === '?')[0] : undefined,
+      again: () => { stop(); voice.say(runSaid(round.run)) },
+    },
+  }
+}
+type RunReading = ReturnType<typeof useReading>['run']
+const RUN_KEY = 'run:'
+
+/** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
+ * down to the next round by itself while `onward` (the faces, when asked, hold it until one is tapped). */
+function RoundHeader({ round, over, onNext, onward = true }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean }) {
+  // The count's end waits, on 1, for what is being said (the cheer, a letter's name and sound, the miss reveal) to
+  // end: the next round's prompt would cut it off (the owner, 2026-11-29: "the delay should be greatest of countdown
+  // and time to say post question speech"). A tap on Next still moves on at once.
+  const speaking = useSpeaking()
+  const left = useCountdown(over !== null && onward, useContext(NextAfter), onNext, undefined, { hold: speaking })
+  return (
+    <>
+      <PageHeader
+        title={round.prompt}
+        actions={<Say text={round.say} verb="Say again" />}
+        // The count is drawn, not spoken or named: the button stays "Next" to a screen reader and to a test.
+        // The finding's room is held from the first tap (hidden, inert), so the board does not drop when "That’s right."
+        // and Next appear (the owner, 2026-11-28: "the board should stay constant, just pieces move"). Next is keyed
+        // by the outcome, so it mounts, and takes focus, only once the round is over.
+        finding={{ text: over === 'missed' ? 'The answer is shown below.' : 'That’s right.', hidden: over === null, action: <Button key={over ?? 'playing'} variant="default" onClick={onNext} autoFocus={over !== null}>Next{left !== null && <span aria-hidden className="tabular-nums" data-countdown>{` ${left}`}</span>}</Button> }}
+      />
+      <p id="prompt" className="sr-only">{round.prompt}</p>
+    </>
+  )
+}
+
+const marks = { wrong: 'Not this one', right: 'Right', answer: 'This one' }
+
+function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+  const [turn, setTurn] = useState<Turn>({ tapped: [] })
+  const [again, setAgain] = useState(0) // a quick look's pictures come back after each wrong tap while it is still playing
+  // A quick look takes no answer until its pictures have shown once: a tap during the first 3-2-1 would be a guess at
+  // pictures not yet seen, counted as a first answer (Codex on #64).
+  const [seen, setSeen] = useState(round.exposure_ms === null)
+  const attempt = useAttempt(onAnswered)
+  const rated = useRated(onRated)
+  const state = outcome(round, turn)
+  const done = state !== 'playing'
+
+  // ChoiceGrid draws the state and refuses a second tap on a closed tile; the answer key stays here.
+  const tileState = (o: Option): ChoiceState =>
+    turn.tapped.includes(o.id) ? (o.correct ? 'right' : 'wrong') : o.correct && done ? 'answer' : 'open'
+
+  const voice = useVoice()
+  const talk = useTalk()
+  const reading = useReading(round, round.options, prompted)
+  const tap = (id: string) => { // only an open tile reaches here: ChoiceGrid closes tapped tiles and, once answered, every tile
+    if (!seen) return
+    reading.stop()
+    const next = { tapped: [...turn.tapped, id] }
+    setTurn(next)
+    voice.say(feedback(round, next, talk))
+    attempt.answered({ option: id }, round.options.some(o => o.id === id && o.correct))
+    const after = outcome(round, next)
+    if (after !== 'playing') attempt.ended(after)
+    else if (round.exposure_ms !== null) setAgain(n => n + 1)
+  }
+
+  return (
+    <section aria-labelledby="prompt" className="grid gap-6">
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      {(round.show || round.clock || round.fraction) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      <ChoiceGrid
+        label="Choices"
+        items={round.options}
+        itemKey={o => o.id}
+        itemLabel={o => o.word}
+        renderPicture={o => (round.mode === 'more_fewer' ? <GroupView picture={o.picture} /> : tilePicture(o, done))}
+        state={tileState}
+        marks={marks}
+        onChoose={o => tap(o.id)}
+        stretch
+        beckon={seen}
+        renderCaption={round.options.some(o => o.caption) ? o => o.caption : undefined}
+        onHover={reading.hover && (o => reading.hover?.(o.word))}
+        reading={reading.reading}
+      />
+      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
+    </section>
+  )
+}
+
+/**
+ * A tile's picture: its clock where it has one (Find the clock, 0.33.0), drawn by strata-react's Clock to fill the
+ * tile in the round's face, hidden from a screen reader as the tile is already named with the time; else the picture
+ * itself. Once the round is over an analogue tile shows its digits under it (0.34.0, the owner: "showing digital times
+ * beside the clocks"), so every clock answered is also seen written; not before, where the digits would read the
+ * clock for the learner.
+ */
+function tilePicture(o: Option, over = false) {
+  if (o.fraction) return <span aria-hidden className="block w-full"><FractionView fraction={o.fraction} /></span>
+  if (o.picture.includes(SHARE_GAP)) return <ShareView picture={o.picture} />
+  if (!o.clock) return o.picture
+  return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
+}
+
+/** Between two plates' shares in a Share fairly tile's picture (`GAP` in the server's `kinds/fractions.py`). */
+const SHARE_GAP = ' | '
+
+/**
+ * A Share fairly tile (0.35.0): each plate's share in a box of its own, side by side, so a learner compares the plates
+ * at a glance. Drawn as one wrapping row of pictures with bars between, the shares ran into each other and a plate's
+ * things wrapped onto the next line under another plate's. A title-sized picture, not the tile's, so four plates of
+ * three fit a phone's tile; the plates spread out where the tile is wider (the tile is a container).
+ */
+function ShareView({ picture }: { picture: string }) {
+  return (
+    <span aria-hidden className="flex items-stretch justify-center gap-2 @xs:gap-3">
+      {picture.split(SHARE_GAP).map((share, i) => (
+        <span key={i} className="flex flex-col items-center justify-center gap-1 rounded-surface border border-border px-2 py-3 type-title @xs:px-4 @xs:py-4">
+          {share.split(' ').map((thing, j) => <span key={j}>{thing}</span>)}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** What spreads a More or fewer group out (`WIDE * 2` in the server's `kinds/calculation.py`: two em spaces). */
+const SPREAD = '\u2003\u2003'
+
+/**
+ * A More or fewer tile (0.36.0): its group as rows of title-sized pictures, packed tight or spread wide. At the tile's
+ * own picture size each picture wrapped onto a line of its own, so a spread-out group was only a column like any other
+ * and the trap (fewer things taking more room) was gone; title-sized, a bunched group of seven keeps to a line or two
+ * and the spread one runs longer. Pictures are cut by grapheme, as one emoji can be more than one code point.
+ */
+function GroupView({ picture }: { picture: string }) {
+  const spread = picture.includes(SPREAD)
+  const things = spread ? picture.split(SPREAD) : [...new Intl.Segmenter().segment(picture)].map(g => g.segment)
+  return (
+    <span aria-hidden className={cn('flex flex-wrap items-center justify-center type-title', spread ? 'gap-x-8 gap-y-2' : 'gap-0')}>
+      {things.map((thing, i) => <span key={i}>{thing}</span>)}
+    </span>
+  )
+}
+
+/** Before a picture in a Take away round: that one is taken away (`GONE` in the server's `kinds/calculation.py`). */
+const GONE = '\u274C'
+
+/**
+ * A Take away round's pictures (0.36.0): every one there was, those taken away faded under a cross, so the learner sees
+ * how many there were, how many went and how many are left. Crosses in place of the pictures taken away hid how many
+ * there had been, and the sum asks for it first.
+ */
+function TakeAwayView({ show }: { show: string }) {
+  return (
+    <div aria-hidden className="type-picture picture-lead flex flex-wrap justify-center justify-self-center gap-x-3">
+      {show.split(' ').map((thing, i) =>
+        thing.startsWith(GONE) ? (
+          <span key={i} className="relative">
+            <span className="opacity-40">{thing.slice(GONE.length)}</span>
+            <span className="absolute inset-0 text-center">{GONE}</span>
+          </span>
+        ) : (
+          <span key={i}>{thing}</span>
+        ),
+      )}
+    </div>
+  )
+}
+
+/** Between the two kinds of thing in a More, fewer or the same picture (`WIDE * 3` in `kinds/calculation.py`). */
+const KINDS_GAP = '\u2003\u2003\u2003'
+
+/**
+ * More, fewer or the same (0.36.0): each kind of thing in a row of its own, one above the other and lined up from the
+ * left, so the learner can match them one to one. On one line, the second kind wrapped under the first and the two
+ * ran together.
+ */
+function RowsView({ show }: { show: string }) {
+  return (
+    <div aria-hidden className="grid justify-self-center gap-2 type-title sm:type-picture">
+      {show.split(KINDS_GAP).map((row, i) => (
+        <div key={i} className="flex flex-wrap">
+          {[...new Intl.Segmenter().segment(row)].map((g, j) => <span key={j}>{g.segment}</span>)}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Columns for a group in Count the groups: a pair side by side, five in a row, ten as two rows of five (a ten frame). */
+const GROUP_COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 5: 'grid-cols-5', 10: 'grid-cols-5' }
+
+/**
+ * Count the groups (0.37.0): each group of 2, 5 or 10 in a box of its own, ten as two rows of five, so the learner sees
+ * the groups to count in steps and not one long row of things to count in ones. Groups are `SHARE_GAP` apart, as a
+ * Share fairly tile's plates are (`GROUP_GAP` in the server's `kinds/counting.py`).
+ */
+function GroupsView({ show }: { show: string }) {
+  return (
+    <div aria-hidden className="flex flex-wrap justify-center justify-self-center gap-3 type-title">
+      {show.split(SHARE_GAP).map((group, i) => {
+        const things = group.split(' ')
+        return (
+          <div key={i} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length])}>
+            {things.map((thing, j) => <span key={j}>{thing}</span>)}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+type RoundFraction = NonNullable<Round['fraction']>
+
+/** A shape cut into parts with some shaded (Find the half, 0.35.0), drawn by strata-react's `FractionShape`. */
+function FractionView({ fraction, label, className }: { fraction: RoundFraction; label?: string; className?: string }) {
+  return <FractionShape shape={fraction.shape} parts={fraction.parts} shaded={fraction.shaded} cut={fraction.cut} label={label} className={className} />
+}
+
+type RoundClock = NonNullable<Round['clock']>
+
+/**
+ * One of the round's clocks as the server describes it (0.34.0): strata-react's `Clock` in its face, analogue or
+ * digital, with the digits under an analogue one when `digits` asks. The server's `numbers` (the teaching clock's
+ * cue: every number, the quarters, none) is passed only to the teaching face: a railway or a Roman clock keeps the
+ * numerals of its own kind.
+ */
+function ClockView({ clock, label, digits = clock.digits, className }: { clock: RoundClock; label?: string; digits?: boolean; className?: string }) {
+  const digital = isDigitalStyle(clock.face)
+  const face = (
+    <Clock
+      face={clock.face}
+      hours={clock.hours}
+      minutes={clock.minutes}
+      numbers={clock.face === 'teaching' ? clock.numbers : undefined}
+      minuteNumbers={clock.minute_numbers || undefined}
+      hour12={clock.hour12}
+      period={clock.period}
+      label={label}
+      className="w-full"
+    />
+  )
+  if (digital || !digits) return <div className={className}>{face}</div>
+  return (
+    <div className={`grid gap-2 ${className ?? ''}`}>
+      {face}
+      <DigitalClock face="plain" hours={clock.hours} minutes={clock.minutes} hour12={clock.hour12} period={clock.period} className="w-1/2 justify-self-center" />
+    </div>
+  )
+}
+
+/** The hours a set clock shows, 1 to 12, as strata-react's `SetClock` takes them. */
+const twelve = (h: number) => ((h + 11) % 12) + 1
+/** A time as the server names a set clock's options: "3:05". */
+const setPicture = (t: ClockTime) => `${t.hours}:${String(t.minutes).padStart(2, '0')}`
+
+/**
+ * Set the clock (0.34.0, the owner: "do Drawing the hands"): the hands of strata-react's `SetClock` are dragged,
+ * pressed or keyed to the time asked, then Check. The server sends every time the minute hand can stop at as an
+ * option (its `step`), so a check is judged as a tap on the option the clock now shows: the traps (hands swapped, past
+ * for to, the hour next to it) and the misconceptions read the same as on a Find the clock round. Check is greyed
+ * until the hands move after a wrong check, so the same wrong time is never counted twice. Once over the clock shows
+ * the answer (the hands set right, when missed) with its digits under it.
+ */
+function SetTheClock({ round, onNext, onAnswered, onRated }: { round: Round; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+  const clock = round.clock as RoundClock // a set clock round always has its clock (mechanics.check)
+  const [time, setTime] = useState<ClockTime>({ hours: twelve(clock.hours), minutes: clock.minutes })
+  const [turn, setTurn] = useState<Turn>({ tapped: [] })
+  const attempt = useAttempt(onAnswered)
+  const rated = useRated(onRated)
+  const voice = useVoice()
+  const talk = useTalk()
+  const state = outcome(round, turn)
+  const done = state !== 'playing'
+  // The server sends an option for every stop on the minute hand's grid (mechanics.check), and SetClock stops only
+  // there, so the time shown always has one; and a set clock round has one right option.
+  const showing = round.options.find(o => o.picture === setPicture(time)) as Option
+  const right = round.options.find(o => o.correct) as Option
+  const checked = turn.tapped.at(-1) === showing.id
+  const check = () => {
+    const next = { tapped: [...turn.tapped, showing.id] }
+    setTurn(next)
+    voice.say(feedback(round, next, talk))
+    attempt.answered({ option: showing.id }, showing.correct)
+    const after = outcome(round, next)
+    if (after === 'missed') { // the hands go to the answer, and its digits show under them
+      const colon = right.picture.indexOf(':')
+      setTime({ hours: Number(right.picture.slice(0, colon)), minutes: Number(right.picture.slice(colon + 1)) })
+    }
+    if (after !== 'playing') attempt.ended(after)
+  }
+  return (
+    <section aria-labelledby="prompt" className="grid gap-6">
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <div className="grid justify-items-center gap-4">
+        <SetClock
+          value={time}
+          onChange={setTime}
+          step={clock.step as number} // a set clock round always says where its minute hand stops (mechanics.check)
+          face={clock.face === 'railway' ? 'railway' : 'teaching'}
+          numbers={clock.face === 'teaching' ? clock.numbers : undefined}
+          minuteNumbers={clock.minute_numbers}
+          isDisabled={done}
+          className="w-64"
+        />
+        {(clock.digits || done) && <DigitalClock face="plain" hours={time.hours} minutes={time.minutes} className="w-32" />}
+        {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
+      </div>
+      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
+    </section>
+  )
+}
+
+/**
+ * The big picture, word or row above the answer, centred and a step larger than the tiles' pictures. A quick look
+ * (`exposure_ms`) is a strata-react `Glimpse`: 3, 2, 1, then the pictures for the round's time with a bar emptying under
+ * them, then gone with their room kept so the tiles do not jump; back again (counted down and timed) whenever `again`
+ * changes, after a wrong tap, and `peeks` times on its Look again button, which goes once used.
+ */
+function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; again?: number; peeks?: number; onLook?: () => void; run?: RunReading }) {
+  const voice = useVoice()
+  const count = useContext(LookCount)
+  // What part is shaded (0.35.0): the shape to read, named only "A shape", as its fraction in words is the answer.
+  if (round.fraction) return <FractionView fraction={round.fraction} label="A shape" className="w-48 justify-self-center" />
+  if (round.clock) {
+    // What time (0.33.0): the clock to read, named only "A clock", as its time in words is the answer. How long (0.34.0)
+    // shows the clock it ends at beside it ("A clock" and "A later clock"), an arrow between.
+    if (round.until) {
+      return (
+        <div className="flex items-center justify-center gap-4">
+          <ClockView clock={round.clock} label="A clock" className="w-44" />
+          <ArrowRight aria-hidden className="size-8 shrink-0 text-muted-foreground" />
+          <ClockView clock={round.until} label="A later clock" className="w-44" />
+        </div>
+      )
+    }
+    return <ClockView clock={round.clock} label="A clock" className={isDigitalStyle(round.clock.face) ? 'w-64 justify-self-center' : 'w-56 justify-self-center'} />
+  }
+  if (round.mechanic === 'audio_respond') {
+    // A round that is heard (a sound on its own, a word): a child taps the big speaker or picture to hear it again,
+    // not the small button by the title (the owner, 2026-11-28), so the picture is strata-react's SayPicture. A Sounds
+    // round says just its sound (`hear`), as often as it is tapped; the others say their prompt again.
+    const text = round.hear || round.say
+    const picture = <div className="type-picture picture-lead break-words text-center" aria-hidden>{round.show}</div>
+    return <SayPicture text={voice.words(text)} parts={voice.parts(text)} lang={LANG} verb="Hear" className="justify-self-center px-6">{picture}</SayPicture>
+  }
+  if (round.run.length) {
+    // A run with a gap, read a part at a time (`useReading`): strata-react's ReadAlong lights the part being said and
+    // then leaves the gap lit and pulsing until the round is answered; a tap on it hears the run again. A run of words
+    // (Missing day's "?, Monday, Tuesday") at the picture step would fill the screen three lines deep, so it is a title.
+    return (
+      <ReadAlong
+        parts={round.run.map((text, i) => ({ key: `${RUN_KEY}${i}`, text }))}
+        reading={run?.reading}
+        target={run?.target}
+        onPress={run?.again}
+        label={runSaid(round.run)}
+        className={`${isWordRun(round.show) ? 'type-title' : 'type-picture picture-lead'} justify-self-center`}
+      />
+    )
+  }
+  if (round.mode === 'take_away' && round.show) return <TakeAwayView show={round.show} />
+  if (round.mode === 'more_or_same') return <RowsView show={round.show} />
+  if (round.mode === 'count_groups') return <GroupsView show={round.show} />
+  const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{round.show}</div>
+  if (round.exposure_ms === null) return picture
+  return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
+}
+
+const placeMarks = { held: 'Picked up', right: 'Right', wrong: 'Not yet' }
+
+function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+  const [placement, setPlacement] = useState<Placement>({})
+  const attempt = useAttempt(onAnswered)
+  const rated = useRated(onRated)
+  const [checks, setChecks] = useState(0)
+  // The arrangement at the last check: a place keeps its mark until what is in it changes.
+  const [checked, setChecked] = useState<Placement | null>(null)
+  const right = checked !== null && arrangedRight(round, checked)
+  const state = placeOutcome(round, checks, right)
+  const done = state !== 'playing'
+  const shown = state === 'missed' ? solution(round) : placement
+
+  const sameSince = (place: string) => {
+    if (checked === null) return false
+    const keys = new Set([...Object.keys(placement), ...Object.keys(checked)])
+    return [...keys].every(k => (placement[k] === place) === (checked[k] === place))
+  }
+  const placeState = (p: Round['places'][number]): PlaceState =>
+    state === 'missed' || !sameSince(p.id) ? 'open' : placeRight(p, placement) ? 'right' : 'wrong'
+
+  const reading = useReading(round, round.pieces, prompted)
+  const move = (piece: string, place: string | null) => {
+    reading.stop()
+    setPlacement(m => ({ ...m, [piece]: place ?? undefined }))
+  }
+
+  const voice = useVoice()
+  const talk = useTalk()
+  const check = () => {
+    const n = checks + 1
+    setChecks(n)
+    setChecked(placement)
+    voice.say(placeFeedback(round, placement, n, talk))
+    attempt.answered({ placement: Object.fromEntries(Object.entries(placement).filter((e): e is [string, string] => e[1] !== undefined)) }, arrangedRight(round, placement))
+    const after = placeOutcome(round, n, arrangedRight(round, placement))
+    if (after !== 'playing') attempt.ended(after)
+  }
+
+  // A round where every piece has a place (match each, put in order, sort them all) has a set number of answers, so
+  // its Check is greyed out until the pile is empty; where some pieces stay out (give a number, pick out the ones
+  // that belong) how many to place is the challenge, so it is ready from the start (the owner, 2026-11-28).
+  const everyPiece = round.places.reduce((n, p) => n + p.holds, 0) === round.pieces.length
+  return (
+    <section aria-labelledby="prompt" className="grid gap-6">
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      {round.show && <Show round={round} />}
+      <PlaceBoard
+        label="Pictures and places"
+        pieces={round.pieces}
+        pieceKey={p => p.id}
+        pieceLabel={p => p.word}
+        renderPiece={p => p.picture}
+        places={round.places}
+        placeKey={p => p.id}
+        placeLabel={p => p.word}
+        renderPlace={round.places.some(p => p.picture) ? p => p.picture : undefined}
+        placement={shown}
+        onMove={move}
+        pileLabel="Pictures to place"
+        placeState={placeState}
+        marks={placeMarks}
+        locked={done}
+        stretch
+        beckon
+        limit={p => (round.mechanic === 'sequence' || round.mechanic === 'match_pairs' ? p.holds : Infinity)}
+        check={{ label: 'Check', onCheck: check, untilPlaced: everyPiece }}
+        renderCaption={round.pieces.some(p => p.caption) ? p => p.caption : undefined}
+        onHover={reading.hover && (p => reading.hover?.(p.word))}
+        // a place drawn as a word ("second") is said; one drawn as a letter is not, since a letter's name is not its sound
+        onHoverPlace={reading.hover && !round.places.some(p => p.picture) ? p => reading.hover?.(p.word) : undefined}
+        reading={reading.reading}
+      />
+      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
+    </section>
+  )
+}
+
+/** Mirrors a round: the heading, the big picture and four tiles. */
+export function RoundSkeleton() {
+  return (
+    <div className="grid gap-6" aria-hidden>
+      <Skeleton className="h-8 w-64" />
+      <Skeleton className="h-20 w-40" />
+      <ChoiceGridSkeleton count={4} stretch />
+    </div>
+  )
+}

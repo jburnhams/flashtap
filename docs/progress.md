@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-11-30: The shared play UI (0.40.0)
+
+- The play UI is `web/play/`, inside `web/`, not a root npm workspace beside it: the server's deploy rebuilds `web/` only when it changes, with `npm ci` there, and a workspace would have needed that changed on the server for no gain. The player's page will be a second Vite build in `web/` over the same folder.
+- `web/play/` imports nothing from `web/src/` except the generated API types, so the player can build it without Flashtap's client, its query keys or its screens. What each app owns is passed in: the rounds through a `RoundSource` (next, answer, rate), the clips through `ProvideVoice`, the talk pools through `ProvideTalk`. The round loop's cache key is the caller's (`visit`), so the board no longer clears Flashtap's query cache itself.
+- The round source has no `pick`. A choice of two kinds is a decision of Flashtap's engine session, logged with its candidates; a journey is fixed ahead of time, so the player has nothing to offer a choice between. Picks stay in `PlayScreen.tsx`.
+- The move changed no pixel: 310 of 310 visual baselines match, and the web tests ran unchanged but for their imports.
+
 ## 2026-11-30: Journeys for the Flashtap player (0.39.0)
 
 - A journey is the engine's scoring run once, not a second planner: `decide` with a fresh session gives every kind's candidate with its step and its set aside, so the journey opens exactly what the engine would and starts each kind where the engine would play it. The cost is that a new learner's journey holds only the four first steps; the next plan opens more.

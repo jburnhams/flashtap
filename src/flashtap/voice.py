@@ -7,10 +7,10 @@ clips (strata-react's `speak(parts)`) and the browser says only what has no clip
 
 - **Lines** are sentences and sounds. `say` text is split by `segments`: a sound on its own is written `/IPA/`
   (`kinds.choose.sound_token`), everything else is cut into sentences, and a list of numbers ("0, 1, 8 and 10.") into
-  its numbers, since every list would be a line of its own. The web app splits the same way (`web/src/voice.ts`;
+  its numbers, since every list would be a line of its own. The web app splits the same way (`web/play/voice.ts`;
   both are tested against `web/tests/fixtures/voice-segments.json`), so a clip is found by the sentence's own text.
 - **Which lines** (`lines()`): what every template says and answers over a sweep of seeds, choices and steps of difficulty, the sentences the
-  web app builds around them (`web/src/play.ts`, `PlayScreen.tsx`; kept in step by hand, see `APP_LINES`), and each
+  web app builds around them (`web/play/turns.ts`, `web/play/Board.tsx`; kept in step by hand, see `APP_LINES`), and each
   sound of the phonics inventory. tests/unit/test_voice.py checks that rounds from seeds outside the sweep say nothing
   new, so a line is never silently left to the browser.
 - **Sounds**: every phonics sound is made by `speak`'s `sound` (strata-models #112, 2026-11-24). A vowel is said from
@@ -114,10 +114,10 @@ def describe(phoneme: str) -> str:
     return f"the sound in {gpcs[0].example}" if gpcs else "a sound"
 
 
-RUN_GAP_SAID = "missing"  # how a run's gap ("?") is said as Play reads the run (web/src/play.ts `RUN_GAP_SAID`)
+RUN_GAP_SAID = "missing"  # how a run's gap ("?") is said as Play reads the run (web/play/turns.ts `RUN_GAP_SAID`)
 
 
-# Sentences the web app says that no round carries, or builds from a round's own (web/src/play.ts feedback and
+# Sentences the web app says that no round carries, or builds from a round's own (web/play/turns.ts feedback and
 # placeFeedback, PlayScreen's pick, break and faces). Kept in step by hand: a sentence missing here is said by the
 # browser, which still works, and tests/unit/test_voice.py pins these against play.ts's wording.
 APP_LINES = (

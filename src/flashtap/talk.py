@@ -17,7 +17,7 @@ kind of round started with no word that it had changed. So each of those moments
   word that judges the learner or names a gender, and fits its moment (a question only where the moment asks one).
   The owner can strike any line (`flashtap talk strike`); a struck line is never kept again.
 - **Saying** (`pools`, `GET /api/v1/learners/{id}/talk`): each moment's fixed line first, then the written ones with the
-  nickname filled in. The web app (`web/src/talk.ts`) goes round each pool so a line comes back only after the rest.
+  nickname filled in. The web app (`web/play/talk.ts`) goes round each pool so a line comes back only after the rest.
   Every line is voiced by the voice build (`voice.py` `wanted`), for each learner's nickname, so the clips are made
   before play needs them; a line with no clip yet is said by the browser, as before.
 

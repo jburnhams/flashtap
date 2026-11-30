@@ -10,8 +10,11 @@ import { createOutbox, createTypedApi, fetchJson, withBase, type Delivery } from
 // what the schema cannot say: the kinds of round as a list in their order, and the reporting states as
 // a list ranked lowest first.
 import type { paths as ApiPaths, Schema } from './api.generated'
+// A round's own shapes are the shared play UI's (../play/round.ts), which both players draw from.
+import type { Face, FirstAnswer, Mechanic, Mode, Option, Piece, Place, Round } from '../play/round'
+export { PLACE_MECHANICS } from '../play/round'
+export type { Face, FirstAnswer, Mechanic, Mode, Option, Piece, Place, Round }
 
-export type Mode = Schema<'Mode'>
 /** The kinds of round, as the server lists them (src/flashtap/mechanics.py `Mode`), Mixed last. */
 // The kinds a grown-up picks from: the transfer kinds are left out, being held out of practice (0.13.0).
 export const MODES = ['same_picture', 'same_colour', 'same_shape', 'same_letter', 'same_number', 'matching', 'colours', 'shapes', 'letters', 'counting', 'missing', 'quick_look', 'listen', 'give', 'order', 'capitals', 'sort_sounds', 'sounds', 'days', 'missing_day', 'tomorrow', 'months', 'missing_month', 'clock_hours', 'clock_quarters', 'clock_fives', 'set_hours', 'set_quarters', 'set_fives', 'clock_digits', 'clock_minutes', 'later', 'how_long', 'time_facts', 'day_parts', 'day_order', 'twenty_four', 'roman_clock', 'halves', 'quarters', 'half_of', 'quarter_of', 'fair_share', 'more_fewer', 'bonds_5', 'bonds_10', 'doubles', 'odd_even', 'add', 'take_away', 'count_on', 'count_steps', 'number_words', 'mixed'] as const satisfies readonly Mode[]
@@ -19,19 +22,8 @@ export const isMode = (v: string | null): v is Mode => (MODES as readonly (strin
 
 /** `GET /api/settings`: the kind of round, and how many choices and tries, as numbers. */
 export type Settings = Schema<'FlashtapSettings'>
-/** How a round is answered. The first four by one tap (options), the rest by an arrangement (pieces into places). */
-export type Mechanic = Schema<'Mechanic'>
-export const PLACE_MECHANICS: readonly Mechanic[] = ['give_n', 'sequence', 'match_pairs', 'sort']
+/** `GET /api/modes`: a kind of round and how it is answered. */
 export type ModeInfo = Schema<'ModeInfo'>
-/** One tile. `word` names it for a screen reader and is never printed: the tile would give the answer away. */
-export type Option = Schema<'Option'>
-export type Piece = Schema<'Piece'>
-/** A place's answer: it must hold exactly `holds` pieces, all from `takes`. */
-export type Place = Schema<'Place'>
-/** `GET /api/round`: a checked round, rebuilt exactly from (mode, version, choices, seed). A one-tap round has
- * `options` with exactly one right; a placing round has `pieces` and `places`. `mode` is the kind actually played,
- * never Mixed (the server's type is the whole enum). */
-export type Round = Omit<Schema<'Round'>, 'mode'> & { mode: Exclude<Mode, 'mixed'> }
 
 /** An edge into or out of a skill, named by the other skill's title. */
 export type EdgeRow = Schema<'EdgeRow'>
@@ -63,7 +55,7 @@ export type MisconceptionStatus = Schema<'MisconceptionStatus'>
 /** `GET /api/learners/{id}/skills/{skill}/evidence`: one attempt as it bears on one skill, newest first. */
 export type EvidenceRow = Schema<'EvidenceRow'>
 /** `POST /api/attempts`: one round answered. The server rebuilds the round and judges `first_answer` itself. */
-export type AttemptIn = Omit<Schema<'AttemptIn'>, 'first_answer'> & { first_answer: { option: string } | { placement: Record<string, string> } }
+export type AttemptIn = Omit<Schema<'AttemptIn'>, 'first_answer'> & { first_answer: FirstAnswer }
 
 /** What Play is asked for: a kind of round, or `next`, the adaptive engine choosing each one for the learner. */
 export type PlayChoice = Mode | 'next'
@@ -76,7 +68,6 @@ export type OfferOut = Omit<Schema<'OfferOut'>, 'round'> & { round: Round }
  * (src/flashtap/engine/policy.py). A choice's `round` is the picked offer's once it is picked. */
 export type Next = Omit<Schema<'Next'>, 'round' | 'offers'> & { round: Round | null; offers: OfferOut[] | null }
 /** The three faces after a round: liked it, all right, did not. */
-export type Face = 1 | 0 | -1
 /** A grown-up's observation of one skill, labelled with who said it (src/flashtap/learners/evidence.py `Told`). */
 export type Told = Schema<'Told'>
 export type OverrideIn = Schema<'OverrideIn'>
@@ -118,7 +109,7 @@ export const keys = {
   settings: ['settings'],
   modes: ['modes'],
   content: ['content'],
-  round: (mode: Mode, visit: string, n: number) => ['round', mode, visit, n],
+  round: (mode: Mode, visit: string) => ['round', mode, visit], // and the round's number in the visit (play/Rounds.tsx)
   session: (learner: string, visit: string) => ['session', learner, visit],
   next: (session: string, seq: number) => ['next', session, seq],
   learners: ['learners'],

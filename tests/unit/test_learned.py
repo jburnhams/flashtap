@@ -289,15 +289,16 @@ def test_rows_from_the_learner_records_and_a_session_with_a_fit_replays_exactly(
     same, diffs = replay.replay(log, decisions, sittings, G)
     assert diffs == []
     assert same == len(decisions)
-    # a row of the fitted session gives back its logged chances when the fit itself is put back in (Codex on #76)
-    # (one with a choice: a row with one kind open gives it every chance under any weights, which a session's draws,
-    # seeded by its random ids, sometimes leave last once the areas are balanced)
-    fitted = next(
-        r for r in reversed(learned.rows_from(db_session, G, horizon=2)) if len(r.chances) > 1 and r.at and r.at > at
-    )
-    assert learned.chances(fitted, fit.weights) == pytest.approx(list(fitted.chances), abs=1e-4)
-    # and the hand-set weights would not have picked as it did
-    assert learned.chances(fitted, HAND_W) != pytest.approx(list(fitted.chances), abs=1e-4)
+    # every row of the fitted session gives back its logged chances when the fit itself is put back in (Codex on #76)
+    # (rows with a choice: a row with one kind open gives it every chance under any weights)
+    fitted = [r for r in learned.rows_from(db_session, G, horizon=2) if len(r.chances) > 1 and r.at and r.at > at]
+    assert fitted
+    for r in fitted:
+        assert learned.chances(r, fit.weights) == pytest.approx(list(r.chances), abs=1e-4)
+    # and the hand-set weights would not have weighed them all as it did. Not every row: in one where a kind's floor
+    # and the explore share carry nearly all of it (0.93 to one kind, 0.017 to the rest), the two sets of weights can
+    # agree to 1e-4, and which row came last depended on the session's random ids (a failure on #86's CI).
+    assert any(learned.chances(r, HAND_W) != pytest.approx(list(r.chances), abs=1e-4) for r in fitted)
 
 
 def test_rows_leave_out_what_cannot_be_read_back(db_session: Session):

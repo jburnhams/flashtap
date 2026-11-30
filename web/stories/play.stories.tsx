@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
-import { LookCount } from '../src/screens/PlayScreen'
+import { LookCount } from '../play'
 import { AppAt } from './app-at'
 
 /** Earlier stories in the same browser keep rounds (src/reserve.ts): a story of the server away starts with none. */
