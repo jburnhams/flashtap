@@ -4,7 +4,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
-**The Flashtap player's sync (0.42.0, branch `claude/project-thread-fwzct5`)**
+**The Flashtap player's sync (0.43.0, branch `claude/project-thread-fwzct5`)**
 Asked for: merge the player and carry on; this is milestone 5's sync (docs/player.md). Tried end to end against the Worker under `wrangler dev`: a full sync pushed a learner, a clip and a journey, two rounds were played on the Worker, and the next pull logged both answers and both moves and left the Worker empty.
 
 - `src/flashtap/player/sync.py` (**new**): the Worker's admin routes through strata-python's `Http` (a bearer token, writes never replayed); `pull` (activity a page at a time into the log, the ids taken posted back, a refused record left on the Worker and named), `push` (learners, the clips the Worker lacks, then each journey whose every line has a generated clip; the rest keep yesterday's), `sync`, `clear_password`, `describe`; address and token from `FLASHTAP_PLAYER_URL` and `FLASHTAP_PLAYER_TOKEN` only.
@@ -13,7 +13,7 @@ Asked for: merge the player and carry on; this is milestone 5's sync (docs/playe
 - `src/flashtap/server/app.py`: `run_jobs` starts an hourly ticker that queues the sync, only when the player is configured.
 - `tests/unit/test_player_sync.py` (**new**, 10 tests) against a scripted Worker (`http_server`).
 - `.gitignore`: `player/.dev.vars`, where `wrangler dev` reads local secrets.
-- `pyproject.toml`: 0.42.0. `uv.lock`.
+- `pyproject.toml`: 0.43.0. `uv.lock`.
 - `docs/player.md` ("Sync" written as built, milestone 5), `docs/deploying.md` (step 8, the player's address and token), README, AGENTS.md, `docs/implementation-plan.md` item 24, `docs/progress.md`, `tests/unit/README.md`.
 
 **The player's review fixes (0.41.0, branch `claude/project-thread-fwzct5`, PR #87)**

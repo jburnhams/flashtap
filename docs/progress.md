@@ -1,6 +1,6 @@
 # Progress log
 
-## 2026-11-30: The Flashtap player's sync (0.42.0)
+## 2026-11-30: The Flashtap player's sync (0.43.0)
 
 - The server runs the sync itself, as a job on the queue it already has (an hourly ticker queues it), rather than a systemd timer beside it: one place to see each run (`GET /api/jobs`), retries for free, and nothing more to set up on the owner's server than two environment variables.
 - A full sync is due once a night by a stamp file, not at the nightly restart: a restart is a deploy, not a clock, and a server off all night still syncs in full within 36 hours.
