@@ -4,6 +4,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
+**Tests check the voice sweep on a small sample; the full sweep runs on one CI leg (branch `claude/project-thread-buqv4i`)**
+Asked for: "Surely it can test the mechanism not all 2m cases which surely will only grow?" After #93 the Windows unit job still spent about three minutes on one full sweep.
+
+- `src/flashtap/voice.py`: `swept_lines(seeds, step_seeds)`, so a sweep can be small; a Set the clock kind sweeps at most as many seeds as its steps (1,500 of the real sweep's 6,000, as before), so a small sweep is small for every kind.
+- `tests/conftest.py`: `SMALL_SWEEP` (30 seeds a kind, choice count and step: about a second) behind `swept` / `voice_lines`, and `full_sweep` for the reach tests, each made once a run and shared by the xdist workers (`_shared`).
+- `tests/unit/test_voice.py`: `FULL_SWEEP`, a skip with its reason and switch (`RUN_FULL_SWEEP=1`) on the two tests of the full sweep's reach (seeds beyond it and every step say nothing new); the lines test checks the app's sentences and every line of a few rounds rather than lines only a full sweep reaches.
+- `.github/workflows/unit.yml`: the reach tests run once, on the Linux 3.13 leg, with `RUN_FULL_SWEEP=1`. `tests/README.md`: how the sweep is tested.
+- Locally: the unit suite with coverage 2 min 9 s (was 3 min 6 s; 2 skipped by design, coverage 99.31%), the integration suite 28 s (was 74 s), the two reach tests 66 s with `RUN_FULL_SWEEP=1`.
+
 **Faster unit tests: one voice sweep a run, in parallel on CI (branch `claude/project-thread-buqv4i`)**
 Asked for: "tests still slow tho - ie 10 mins for windows unit tests". The unit job ran serially, and four tests each swept every template for the voice's lines in their own process (about four minutes of one core a sweep).
 
