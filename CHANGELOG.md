@@ -4,6 +4,20 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
+**Journeys for the Flashtap player (0.39.0, branch `claude/project-thread-fwzct5`)**
+Asked for: "Continue" with the player plan (docs/player.md), after milestone 1 merged; this is milestone 2, the journeys Flashtap makes for the player and the step rule it walks them with. Milestone 3, the shared play UI, follows in its own PR.
+
+- `src/flashtap/player/journey.py` (**new**): `Journey` (`flashtap-journey@1`: topics and reviews with rounds made at every step, the rule's numbers, the talk with the nickname, the clips), `plan` (the engine's candidates for a fresh session, split into topics and reviews, areas alternating, at most two new skills), `rule_for` (up after 1 right for a new learner, 2 after 40 counted answers, more while struggling, at most 3), `said` and `clips` (every line, its generated clip or why none), `make` and `build`.
+- `src/flashtap/player/rule.py` (**new**): the step rule's Python twin (`Rule`, `Walk`: steps up and down by runs, topic done, skip at the lowest step, reviews, restarts a step higher, repeats) and its portable shuffle (mulberry32, Fisher-Yates).
+- `src/flashtap/player/rehearse.py` (**new**): simulated learners play a few sessions on Flashtap, then their journey through the twin; a report by ability band.
+- `src/flashtap/engine/simulate.py`: `answers` and `learns` split out of `play`, unchanged, so the rehearsal answers as the engine's simulations do.
+- `src/flashtap/voice.py`: `round_lines` (was `_round_lines`) and `swept_seeds`, the seeds the sweep voices, which a journey's rounds are drawn from.
+- `src/flashtap/cli.py`: `flashtap player journey <learner> [--out] [--per-step]` (exit 1 while a clip is missing, 2 for no such learner) and `flashtap player rehearse`.
+- `tests/fixtures/step-rule.json` (**new**): the twin's walks through fixed answers and its shuffle, for the Worker's tests to read too.
+- `tests/unit/test_journey.py`, `tests/unit/test_step_rule.py` (**new**); `tests/integration/test_cli_end_to_end.py`: a journey made as a process, its first round answered with its key and imported, judged right.
+- `pyproject.toml`: 0.39.0; `S311` allowed in the two player modules that draw from seeds. `uv.lock`.
+- `docs/player.md` (journeys and the step rule as built; `flashtap journey build` is `flashtap player journey`), `docs/implementation-plan.md` item 24, `docs/progress.md`, `tests/unit/README.md` (the `player/` row, missing since 0.38.0), README and AGENTS.
+
 **One log for two players: the Flashtap player's answers and moves (0.38.0, branch `claude/project-thread-fwzct5`)**
 Asked for: split Flashtap into a light "Flashtap player" on Cloudflare "with own storage and db - it has learning journeys by user, enough content for them to use and records all activity", with "a nightly sync process from existing flashtap which reads activity and updates learning journey and generates more content", so people outside the owner's network can use it; and "keep flashtap working alongside it as a player - ie both players should feed into same log so a learner on both still works", with "little duplicated code". The owner chose one repo in three parts (server, shared play UI, player) and answered the plan's questions (first-claim sign-in, generated clips only, nightly sync plus an hourly pull, step rule numbers set per learner from the engine's confidence with new learners ramping fast). This is the plan's milestones 0 (a timing spike) and 1 (one log).
 

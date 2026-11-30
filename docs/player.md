@@ -1,6 +1,6 @@
 # The Flashtap player
 
-A thin player for people outside the owner's network: a Cloudflare Worker (with D1 for records and R2 for clips) that plays **journeys** Flashtap makes for each learner, varies them with a fixed step rule, and records everything. Flashtap stays the brain (rounds, judging, estimates, the engine, the voice) and stays a player too. Both write the same attempt log, so a learner can use either. Status: proposal adopted by the owner on 2026-11-30; milestone 1 is in (0.38.0), the rest is to build.
+A thin player for people outside the owner's network: a Cloudflare Worker (with D1 for records and R2 for clips) that plays **journeys** Flashtap makes for each learner, varies them with a fixed step rule, and records everything. Flashtap stays the brain (rounds, judging, estimates, the engine, the voice) and stays a player too. Both write the same attempt log, so a learner can use either. Status: proposal adopted by the owner on 2026-11-30; milestones 1 (0.38.0) and 2 (0.39.0) are in, the rest is to build.
 
 ## One repo, three parts
 
@@ -21,21 +21,31 @@ The owner chose one repository (2026-11-30): the server (`src/`), the shared pla
 - Every record carries the player's own id: a file imported twice lands once, a changed record under a used id is refused, and one bad record, a malformed one included, is refused alone and named. The report lists the ids taken (the player drops them) and the refused (it keeps them for a person). The command exits 1 when anything was refused or judged otherwise.
 - The learned scheduler's fit (`engine/learned.py`) reads only the engine's own decisions, so rounds the player's rule chose count as evidence for the estimates but not as decisions to learn from.
 
-## Journeys (to build)
+## Journeys (done, 0.39.0)
 
-Made per learner by `flashtap journey build`, replaced whole by each sync, a typed pydantic model whose JSON schema gives the player its TypeScript types (`strata-api-types`). It holds ordered topics (a skill and its kind, a starting step, rounds already made and checked at every step the rule could reach, restarts one step higher included), a few review topics, the learner's talk lines with their nickname filled in, the rule's settings, and a clip manifest.
+`flashtap player journey <learner> [--out journey.json]` (`src/flashtap/player/journey.py`) makes a learner's next journey, a `flashtap-journey@1` pydantic model (its JSON schema gives the Worker its TypeScript types in milestone 4). The sync replaces the journey whole each night.
 
-## The step rule (to build)
+- **Planned by the engine.** `plan` runs the engine's own scoring (`policy.decide`) once over the learner's whole log, both players' answers and the grown-ups' overrides included, for a session starting now. Every kind the engine has open is a candidate, set asides and all, so a journey never opens a kind the engine would not.
+- **Topics** are the kinds the engine would place, introduce, practise or check in a new form, best first: up to 8, no two of one area running where another area has one, and at most 2 new skills. Each starts at the step the engine would play it at, and carries rounds made ahead at every step it has (6 a step by default), since the rule may step anywhere and a restart goes a step higher.
+- **Reviews** are up to 3 known skills the engine would bring back or keep going, each at its own step. With nothing left to teach, those are the topics.
+- **The rule's numbers** (`rule_for`) follow the engine's confidence. A new learner steps up after 1 right; after 40 counted answers, after 2; plus one for each degree the learner is struggling over every kind (`Knowledge.struggling`), up to 3. A miss steps down at once, as on Flashtap.
+- **Rounds** carry their answers, which the Worker judges with and never sends to the browser. They are made only with seeds the voice build has already voiced (`voice.swept_seeds`), so every line they say has a clip.
+- **Talk** is the learner's lines with the nickname filled in, for the moments the player has and the kinds in the journey.
+- **Clips** list every line the journey may say with its generated clip (`<hash>.wav`, the voice store's name). A line with no clip, or only a grown-up's recording, is missing: the command then exits 1, and the sync keeps yesterday's journey live.
 
-Fixed code in the Worker, every number from the journey, so tuning happens overnight with no deploy; a Python twin in `engine/simulate.py` predicts what it will do.
+A new learner's journey holds only the four first steps (Same animal, colour, shape and number), because the engine opens every other kind only once the learner has shown the skills it stands on. A journey played through starts again a step higher, and the next plan opens what the answers earned.
+
+## The step rule (Python twin done, 0.39.0; the Worker's to build)
+
+Fixed code in the Worker, every number from the journey (`Rule`), so tuning happens overnight with no deploy. `src/flashtap/player/rule.py` is its Python twin, step for step. `tests/fixtures/step-rule.json` walks the twin through fixed answers (and its shuffle through fixed seeds), and the Worker's tests will read the same file. `flashtap player rehearse` plays journeys with the engine's simulated learners through the twin and reports how the rule moved, by ability band.
 
 1. Start each topic at its starting step.
-2. Right `up_after` times running: step up. Wrong `down_after` times running: step down. The nightly job sets both per learner from the engine's confidence (the overall failure rate, as `engine/model.py` already eases the ramp): a brand-new learner steps up on every right answer to find their level, easing toward two right as evidence builds, and sooner if they fail often (the owner, 2026-11-30).
-3. A topic is done after `topic_rounds` rounds, or `top_right` right at its top step.
-4. Still failing at the lowest step (`skip_wrong` of the last `skip_window`): skip it, and move on.
-5. Every `review_every` rounds, one review round.
-6. Journey exhausted: start again (in order or shuffled), each topic one step higher than it last finished.
-7. No fresh round at a step: show one again and log a `repeat`, since a second sight is weaker evidence.
+2. Right `up_after` times running: step up. Wrong `down_after` times running: step down. Either move starts both runs again. The nightly job sets both per learner from the engine's confidence (above): a brand-new learner steps up on every right answer to find their level, easing toward two right as evidence builds, and more slowly while they fail often (the owner, 2026-11-30).
+3. A topic is done after `topic_rounds` rounds (10), or `top_right` right at its top step (3).
+4. Still failing at the lowest step (`skip_wrong` of the last `skip_window` answers there, 3 of 4): skip it, and move on.
+5. Every `review_every` rounds (6), one review round, from the review topics in turn. It moves nothing.
+6. Journey exhausted: start again, in order or shuffled (mulberry32 and Fisher-Yates, which the Worker copies exactly), each topic one step higher than it last finished, a skipped one where it was.
+7. No fresh round at a step: show its rounds again from the first and log a `repeat`, since a second sight is weaker evidence.
 
 ## Clips
 
@@ -62,7 +72,7 @@ The admin endpoints need a bearer token, held in the Worker's secrets and in the
 
 0. Spike: done, above.
 1. One log for two players: done (0.38.0).
-2. Journeys: the model, `flashtap journey build`, the clip manifest and its check, the step rule's Python twin and simulated learners playing it.
+2. Journeys: done (0.39.0). The model, `flashtap player journey`, the clip manifest and its check, the step rule's Python twin with its fixture, and `flashtap player rehearse`.
 3. Shared play UI: `web/src/screens/PlayScreen.tsx` and its helpers move behind the round source into `play/`; Flashtap's web app uses it with no visible change (visual baselines unchanged).
 4. Player: the Worker, its D1 schema and the web shell over `play/`, its rule tested against the same fixtures as the Python twin.
 5. Sync and trial: `flashtap player sync` and its job, then the trial.

@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-11-30: Journeys for the Flashtap player (0.39.0)
+
+- A journey is the engine's scoring run once, not a second planner: `decide` with a fresh session gives every kind's candidate with its step and its set aside, so the journey opens exactly what the engine would and starts each kind where the engine would play it. The cost is that a new learner's journey holds only the four first steps; the next plan opens more.
+- The voice build voices only the seeds its sweep goes through, so a journey's rounds are drawn from those seeds (`voice.swept_seeds`); otherwise a round with a seed past the sweep could say a line nobody voiced. The clip check is then a check on the manifest, not on the seeds.
+- The rule's shuffle uses mulberry32, not Python's `random`, so the Worker can copy it exactly in TypeScript; checked against the reference JavaScript under Node 26.
+- `flashtap player rehearse` (30 simulated learners, 2 sessions on Flashtap first, then 60 rounds of their journey, seed 1, each with their own numbers): 70% of first answers right in the lowest ability band, 76% in the middle and 83% in the highest; the lowest band skipped about 3 topics in 60 rounds, the highest about 1. A journey with 6 rounds a step showed rounds again about 7 times in 60 rounds for the lowest band, which climbs and falls through the same steps most.
+
 ## 2026-11-30: The Flashtap player, one log for two players (0.38.0)
 
 - The engine decides every round from the learner's whole log, so it cannot run in a player that syncs nightly; the player gets a fixed step rule whose numbers the nightly job sets per learner, and the engine stays where the log is (docs/player.md).

@@ -124,3 +124,39 @@ def test_a_player_activity_file_imported_as_a_process_reaches_the_api(cli_subpro
     export = client.get(f"/api/learners/{fox}/export").json()
     assert [(e["event_id"], e["asked"], e["first_correct"]) for e in export["events"]] == [("a" * 32, "player", True)]
     assert [(p["kind"], p["attempt_id"]) for p in export["path"]] == [("step_up", "a" * 32)]
+
+
+def test_a_journey_made_as_a_process_plays_back_into_the_log(cli_subprocess, client, tmp_path):
+    """`flashtap player journey` as a real process makes a learner's journey (exit 1: no clips are voiced here); its
+    first round, answered with the key the journey carries, comes back through `player import` judged right."""
+    fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
+    file = tmp_path / "journey.json"
+    done = cli_subprocess("player", "journey", fox, "--out", str(file), "--per-step", "2", check=False)
+    assert done.code == 1
+    assert "missing clip (none): " in done.stdout
+    j = json.loads(file.read_text(encoding="utf-8"))
+    first = j["topics"][0]
+    r = next(s for s in first["steps"] if s["level"] == first["start"])["rounds"][0]
+    attempt = {
+        "event_id": "d" * 32,
+        "learner_id": fox,
+        "session_id": "6" * 32,
+        "mode": r["mode"],
+        "version": r["version"],
+        "choices": r["choices"],
+        "seed": r["seed"],
+        "level": r["level"],
+        "content": r["content"],
+        "asked": "player",
+        "presented_at": "2026-11-30T09:00:00Z",
+        "answered_at": "2026-11-30T09:00:04Z",
+        "first_answer": {"option": r["answer"]},
+        "tries": 1,
+        "outcome": "right",
+        "player_correct": True,
+    }
+    activity = tmp_path / "activity.json"
+    activity.write_text(json.dumps({"attempts": [attempt]}), encoding="utf-8")
+    assert cli_subprocess("player", "import", str(activity)).code == 0
+    export = client.get(f"/api/learners/{fox}/export").json()
+    assert [(e["mode"], e["level"], e["first_correct"]) for e in export["events"]] == [(r["mode"], r["level"], True)]

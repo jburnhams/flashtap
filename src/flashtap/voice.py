@@ -158,7 +158,7 @@ def _cut(text: str) -> tuple[str, ...]:
     return tuple(segments(text))
 
 
-def _round_lines(r: rounds.Round) -> Iterable[str]:
+def round_lines(r: rounds.Round) -> Iterable[str]:
     yield from _cut(r.say)
     for o in r.options:
         yield from _cut(o.feedback)
@@ -206,17 +206,17 @@ def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[
     widest = t.skills[0][0] in timekeeping.SKILLS  # every number of choices says the same lines (above)
     if rounds.TEMPLATES[mode].mechanic is Mechanic.SET_CLOCK:
         for seed in range(SET_SEEDS):
-            seen.update(_round_lines(rounds.generate(mode, rounds.MIN_CHOICES, seed)))
+            seen.update(round_lines(rounds.generate(mode, rounds.MIN_CHOICES, seed)))
         tops: dict[int | None, int] = {}  # a step's cue changes what is drawn, never said: one step per `top`
         for level, step in enumerate(rounds.TEMPLATES[mode].levels):
             tops.setdefault(step.top, level)
         for level in tops.values():
             for seed in range(SET_SEEDS):
-                seen.update(_round_lines(rounds.at_level(mode, level, seed)))
+                seen.update(round_lines(rounds.at_level(mode, level, seed)))
         return seen
     for choices in [rounds.MAX_CHOICES] if widest else range(rounds.MIN_CHOICES, rounds.MAX_CHOICES + 1):
         for seed in every[:DATE_SEEDS] if dated else every:
-            seen.update(_round_lines(rounds.generate(mode, choices, seed)))
+            seen.update(round_lines(rounds.generate(mode, choices, seed)))
     # A step's rounds are a function of its seed, its number of choices and its `top`: the rest of a step (its cue,
     # how long a quick look shows) changes what is drawn or when, never what is said, so steps that share those two
     # are swept once (the day and month kinds' cue steps had made the sweep run past CI's timeout on Windows).
@@ -226,8 +226,16 @@ def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[
             continue
         swept.add((step.choices, step.top))
         for seed in stepped[:DATE_SEEDS] if dated else stepped:
-            seen.update(_round_lines(rounds.at_level(mode, level, seed)))
+            seen.update(round_lines(rounds.at_level(mode, level, seed)))
     return seen
+
+
+def swept_seeds(mode: rounds.Mode) -> int:
+    """How many seeds of each step of `mode` the sweep voices (`_sweep_kind`): a round made at a step with a seed below
+    this says only lines the voice build has made, which is how a journey's rounds are chosen (player/journey.py)."""
+    if rounds.TEMPLATES[mode].mechanic is Mechanic.SET_CLOCK:
+        return SET_SEEDS
+    return min(STEP_SEEDS, DATE_SEEDS) if rounds.TEMPLATES[mode].cue is dates.cue else STEP_SEEDS
 
 
 @cache
