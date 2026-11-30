@@ -16,6 +16,7 @@ Asked for: carry on through the player plan (docs/player.md) after milestone 2 m
 - `web/src/screens/PlayScreen.tsx`: choices, the learner, the planned session, picks, breaks and kept rounds; the board and loop come from `web/play/`. `web/src/api.ts`: re-exports the round types; `keys.round` takes the visit. `web/src/screens/BreakScreen.tsx`, `web/stories/play.stories.tsx`, `web/tests/unit/{logic,talk,voice}.test.ts`, `web/tests/utils/setup.ts`: imports.
 - `web/tsconfig.json`, `web/vitest.config.ts`: `play/` typechecked and in the coverage gate.
 - `src/flashtap/mechanics.py`, `talk.py`, `voice.py`: comments name the moved files. `tests/unit/test_voice.py`: reads the app's sentences from `web/play/` and `PlayScreen.tsx`.
+- `tests/unit/test_learned.py`: CI on #86 failed once (1 run in 30 locally) where the last fitted row was one the hand-set weights weigh within 1e-4 of the fit (a kind's floor and the explore share carry nearly all of it); every fitted row is now checked against the fit, and at least one must differ under the hand-set weights.
 - `pyproject.toml`: 0.40.0. `uv.lock`.
 - `docs/player.md` (three parts and milestone 3 as built), `docs/implementation-plan.md` item 24 and the talk item's path, `docs/progress.md`, AGENTS.md, `web/tests/README.md` (the `play/` row, the turns path).
 
