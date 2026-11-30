@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-11-30: Counting on to 100, in 2s, 5s and 10s, and number words (0.37.0)
+
+- Counting across a decade had a strong edge only from saying the number names, which no kind plays, so `needs` would have opened Count on for a brand-new learner; it now waits on one more and one less (Missing number) too. Number words wait on Letters as well: a word to read is no use before letters' sounds are.
+- Teen reversal (21 for 12) finally has a kind that offers it, Count on across 10 and 20, but it is not a probe: a probe must offer its trap at every step from its own, and Count on's last step always leaves a ten missing.
+- A group of ten drawn as one row read as ten things to count in ones; drawn as two rows of five in a box (a ten frame), it reads as a ten (`GroupsView`).
+- Number words are not read aloud on their tiles: hearing "eighteen" on hover would make the round matching sounds, not reading.
+
 ## 2026-11-30: More and fewer, bonds, doubles, adding and taking away (0.36.0)
 
 - Bonds to 5 opened for a brand-new learner and took over the first runs: seeing a number as two parts had no strong prerequisite, so its bonds were ready from the start. It now waits on giving a number (`maths.cardinality.give_n`), which is how a part is counted out.

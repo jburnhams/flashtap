@@ -4,6 +4,19 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-11-30
 
+**Counting on to 100, in 2s, 5s and 10s, and number words (0.37.0, policy `utility@20`, branch `claude/project-thread-buqv4i`)**
+Asked for: "check the curriculum generally to ensure we have everything up to and including year 1 - for the later stuff then ensure we have enough easy lead ins but need to let learners go at own pace on full expanse of material", one PR per strand of the audit (`docs/curriculum-year1.md`); this is the third strand.
+
+- `src/flashtap/kinds/counting.py` (**new**): Count on (a run across a ten, to 30, to 100, back, the ten missing), Count in steps (10s, 2s, 5s, then any, forwards or back), Number words (the word for a numeral, the -ty word beside each -teen at the last step), and their transfer kinds What comes next, Count the groups and Word to number.
+- `src/flashtap/mechanics.py`: six modes. `src/flashtap/rounds.py`: their templates, steps and icons.
+- `src/flashtap/distractors.py`: `wrong_ten`, `wrong_way`, `in_ones`, `groups_counted`, `teen_ty`, `look_alike`. `src/flashtap/mistakes.py`: `teen_ty` (sixty for sixteen) named and probed at Number words' last step; teen reversal is offered by Count on but still probed by none, as the comment there says.
+- `src/flashtap/packs/maths-number.toml` version 5: `maths.verbal_count.steps` and `maths.numerals.words` (**new** skills); counting across a decade waits on one more and one less; `maths.misconception.teen_ty`. `packs/core.toml` version 2: the `steps` dimension, `words` as a representation. `packs/curriculum-uk-ks1.toml` version 6: four Year 1 objectives (count to and across 100, count in multiples of 2, 5 and 10, one more and one less, numbers to 20 in words).
+- `src/flashtap/engine/policy.py`: version 20 weighs the counting kinds (`COUNTING_KINDS`, `OFFERS`, `SKILLS_SINCE[20]`); 19 and before are remade on the graph without their skills.
+- `web/src/screens/PlayScreen.tsx`: Count the groups draws each group in a box of its own, ten as two rows of five (`GroupsView`). `web/src/api.ts`: the three practice kinds in `MODES`. `web/src/mocks/fixtures.ts`, `handlers.ts` (`countGroups`, `wordToNumber`): the six rounds, pack versions. `web/stories/play.stories.tsx`: seven stories; their baselines are new, no other baseline moved. `web/openapi.json`, `web/src/api.generated.ts` regenerated.
+- Tests: `tests/unit/test_counting.py` (**new**); `test_engine.py` (versions), `test_rounds.py`, `test_cli.py` (39 objectives; the unplayed skill the list shows is now Match a numeral to a quantity), `test_server.py` (modes, `utility@20`); `web/tests/integration/counting.test.tsx` (**new**), `PlayScreen.test.tsx` (the kinds list).
+- Docs: `docs/content.md`, `docs/curriculum-year1.md` (rows now played), `docs/implementation-plan.md` item 23, `docs/progress.md`; README and AGENTS: fifty-three practice kinds, fifty-two transfer kinds.
+- `pyproject.toml`, `uv.lock`: 0.37.0.
+
 **More and fewer, bonds, doubles, odd and even, adding and taking away (0.36.0, policy `utility@19`, branch `claude/project-thread-buqv4i`)**
 Asked for: "check the curriculum generally to ensure we have everything up to and including year 1 - for the later stuff then ensure we have enough easy lead ins but need to let learners go at own pace on full expanse of material", one PR per strand of the audit (`docs/curriculum-year1.md`); this is the second strand.
 

@@ -178,6 +178,12 @@ export const modeLabels: Record<Mode, string> = {
   find_even: 'Find the even number',
   add_missing: 'Missing number: add',
   take_missing: 'Missing number: take away',
+  count_on: 'Count on',
+  count_steps: 'Count in steps',
+  number_words: 'Number words',
+  next_number: 'What comes next',
+  count_groups: 'Count the groups',
+  word_to_number: 'Word to number',
   mixed: 'Mixed',
 }
 
@@ -835,6 +841,29 @@ function RowsView({ show }: { show: string }) {
   )
 }
 
+/** Columns for a group in Count the groups: a pair side by side, five in a row, ten as two rows of five (a ten frame). */
+const GROUP_COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 5: 'grid-cols-5', 10: 'grid-cols-5' }
+
+/**
+ * Count the groups (0.37.0): each group of 2, 5 or 10 in a box of its own, ten as two rows of five, so the learner sees
+ * the groups to count in steps and not one long row of things to count in ones. Groups are `SHARE_GAP` apart, as a
+ * Share fairly tile's plates are (`GROUP_GAP` in the server's `kinds/counting.py`).
+ */
+function GroupsView({ show }: { show: string }) {
+  return (
+    <div aria-hidden className="flex flex-wrap justify-center justify-self-center gap-3 type-title">
+      {show.split(SHARE_GAP).map((group, i) => {
+        const things = group.split(' ')
+        return (
+          <div key={i} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length])}>
+            {things.map((thing, j) => <span key={j}>{thing}</span>)}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 type RoundFraction = NonNullable<Round['fraction']>
 
 /** A shape cut into parts with some shaded (Find the half, 0.35.0), drawn by strata-react's `FractionShape`. */
@@ -986,6 +1015,7 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   }
   if (round.mode === 'take_away' && round.show) return <TakeAwayView show={round.show} />
   if (round.mode === 'more_or_same') return <RowsView show={round.show} />
+  if (round.mode === 'count_groups') return <GroupsView show={round.show} />
   const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{round.show}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>

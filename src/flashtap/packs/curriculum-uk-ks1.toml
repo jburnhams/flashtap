@@ -1,4 +1,4 @@
-# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0, comparing, bonds, adding and taking away and doubling in 0.36.0): the statements on time so far, each mapped to
+# The national curriculum for England, key stage 1 mathematics (0.32.0; the clock statements mapped in 0.33.0, every time statement in 0.34.0, Year 1's fractions in 0.35.0, comparing, bonds, adding and taking away and doubling in 0.36.0, counting to 100, in steps and number words in 0.37.0): the statements on time so far, each mapped to
 # skills or set aside with the reason. More key stage 1 statements join as their skills do.
 #
 # Stages are labels, as for the EYFS goals (curriculum-uk-eyfs.toml): which programme names a skill, never what a
@@ -6,8 +6,8 @@
 # be found in the source, and nothing in Flashtap reads it. Wording is the programme's, from the edition named.
 
 pack = "curriculum.uk_ks1"
-version = 5
-title = "Curriculum: national curriculum key stage 1 (mathematics: time, fractions, comparing, adding and taking away)"
+version = 6
+title = "Curriculum: national curriculum key stage 1 (mathematics: time, fractions, counting, comparing, adding and taking away)"
 status = "draft"
 
 [[sources]]
@@ -136,3 +136,35 @@ area = "Mathematics"
 goal = "Multiplication and division"
 text = "Solve one-step problems involving multiplication and division, by calculating the answer using concrete objects, pictorial representations and arrays with the support of the teacher."
 skills = ["maths.composition.doubles", "maths.patterns.equal_sharing"]
+
+[[objectives]]
+id = "uk_ks1.y1.number.count_to_100"
+stage = "ks1"
+area = "Mathematics"
+goal = "Number and place value"
+text = "Count to and across 100, forwards and backwards, beginning with 0 or 1, or from any given number."
+skills = ["maths.verbal_count.forwards", "maths.verbal_count.decades"]
+
+[[objectives]]
+id = "uk_ks1.y1.number.count_in_steps"
+stage = "ks1"
+area = "Mathematics"
+goal = "Number and place value"
+text = "Count in multiples of twos, fives and tens."
+skills = ["maths.verbal_count.steps"]
+
+[[objectives]]
+id = "uk_ks1.y1.number.one_more_less"
+stage = "ks1"
+area = "Mathematics"
+goal = "Number and place value"
+text = "Given a number, identify one more and one less."
+skills = ["maths.verbal_count.one_more", "maths.verbal_count.decades"]
+
+[[objectives]]
+id = "uk_ks1.y1.number.words"
+stage = "ks1"
+area = "Mathematics"
+goal = "Number and place value"
+text = "Read and write numbers from 1 to 20 in numerals and words."
+skills = ["maths.numerals.words", "maths.numerals.recognise"]

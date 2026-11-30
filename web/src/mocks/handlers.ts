@@ -307,6 +307,10 @@ export const halfCount = http.get(at(paths.round), () => HttpResponse.json(round
 export const moreOrSame = http.get(at(paths.round), () => HttpResponse.json(roundFor('more_or_same')))
 /** Missing number: add (0.36.0): a number sentence with a gap, a transfer kind. */
 export const addMissing = http.get(at(paths.round), () => HttpResponse.json(roundFor('add_missing')))
+/** Count the groups (0.37.0): groups of 2, 5 or 10 drawn apart, a transfer kind. */
+export const countGroups = http.get(at(paths.round), () => HttpResponse.json(roundFor('count_groups')))
+/** Word to number (0.37.0): a number word to read, a transfer kind. */
+export const wordToNumber = http.get(at(paths.round), () => HttpResponse.json(roundFor('word_to_number')))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)
 export const learnersNone = http.get(at(paths.learners), () => HttpResponse.json([]))
