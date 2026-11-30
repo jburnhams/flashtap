@@ -21,10 +21,14 @@ The queue's table is in the learner records' schema (`learners.models.JOBS`); th
 (`server/app.py` `run_jobs`), each job in a process of its own at idle priority, so play never waits on it.
 """
 
+import json
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy.engine import Engine
+from strata_python import files
 from strata_python.tasks.progress import report_progress
 from strata_python.tasks.queue import Job, Queue, Worker
 from strata_python.tasks.retry import RetryLater
@@ -35,6 +39,7 @@ from flashtap.learners import store
 from flashtap.learners.models import JOBS
 
 ENGINE_FIT = "engine_fit"
+PLAYER_SYNC = "player_sync"
 VOICE_BUILD = "voice_build"
 TALK_WRITE = "talk_write"
 RETRY_S = 15 * 60.0  # strata-models restarts, or finishes a long batch, in minutes; no need to ask every few seconds
@@ -98,9 +103,6 @@ def talk_write(job: Job) -> dict[str, Any]:
 
 def engine_fit(job: Job) -> dict[str, Any]:
     """`flashtap engine fit --write`, as a job: the fit's id, whether it is served, and why, as the job's result."""
-    from datetime import UTC, datetime
-    from pathlib import Path
-
     from sqlalchemy.orm import Session
 
     from flashtap import settings
@@ -115,10 +117,72 @@ def engine_fit(job: Job) -> dict[str, Any]:
     return {"fit": f.id, "rows": f.rows, "served": f.passed, "reason": f.reason}
 
 
+SYNC_STAMP = "player-sync.json"  # beside the settings: when the last full sync sent every journey
+NIGHT = range(1, 6)  # local hours a full sync is due in (the owner, 2026-11-30: the full sync nightly, a pull hourly)
+FULL_EVERY = timedelta(hours=20)  # at most one full sync a night, however often the server restarts
+FULL_AT_LATEST = timedelta(hours=36)  # a server off all night syncs in full when it is back
+
+
+def player_sync(job: Job) -> dict[str, Any]:
+    """`flashtap player sync` as a job (player/sync.py): the pull, and with `full` the push. The player away, or a
+    journey kept back for a clip the voice build has not made yet, is tried again later (`RETRY_S`); a record refused
+    is left on the player and named in the result."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.player import sync
+
+    full = bool(job.options.get("full"))
+    engine = learner_db.open_engine()
+    try:
+        with Session(engine) as s:
+            done = sync.sync(sync.configured(), s, datetime.now(UTC), full=full)
+    except sync.HttpError as e:
+        raise RetryLater(f"the player did not answer: {e}", after_s=RETRY_S) from e
+    finally:
+        engine.dispose()
+    if done.pushed is not None:
+        if done.pushed.kept:
+            name, why = next(iter(done.pushed.kept.items()))
+            raise RetryLater(f"{len(done.pushed.kept)} journey(s) kept back; {name}: {why}", after_s=RETRY_S)
+        stamp = _stamp_path()
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        files.write_text_atomic(stamp, json.dumps({"full_at": datetime.now(UTC).isoformat()}))
+    return done.model_dump(mode="json")
+
+
+def _stamp_path() -> Path:
+    from flashtap import settings
+
+    return Path(settings.SETTINGS.home()) / SYNC_STAMP
+
+
+def full_sync_due(now: datetime, last: datetime | None) -> bool:
+    """Whether the hour's sync should be a full one: none for `FULL_EVERY`, and it is night, or none for long."""
+    if last is None:
+        return True
+    gone = now - last
+    return gone >= FULL_AT_LATEST or (gone >= FULL_EVERY and now.astimezone().hour in NIGHT)
+
+
+def last_full_sync() -> datetime | None:
+    try:
+        return datetime.fromisoformat(json.loads(_stamp_path().read_text(encoding="utf-8"))["full_at"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None  # never, or a stamp nobody can read: a full sync is the safe answer
+
+
+def queue_player_sync(q: Queue, now: datetime | None = None) -> None:
+    """Each hour (`server/app.py` `run_jobs`): a pull, or a full sync when one is due. `dedupe` keeps one of each kind
+    waiting however long the player is away, and the `player` resource keeps two from running at once."""
+    full = full_sync_due(now or datetime.now(UTC), last_full_sync())
+    q.enqueue(PLAYER_SYNC, {"full": full}, dedupe=True, resources=["player"])
+
+
 HANDLERS: dict[str, Callable[[Job], Any]] = {
     VOICE_BUILD: voice_build,
     TALK_WRITE: talk_write,
     ENGINE_FIT: engine_fit,
+    PLAYER_SYNC: player_sync,
 }
 
 
