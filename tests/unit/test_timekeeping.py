@@ -160,6 +160,23 @@ def test_the_parts_of_the_day_and_its_events_have_one_answer():
     assert r.mechanic is Mechanic.SEQUENCE
 
 
+def test_when_do_you_asks_only_about_what_happens_at_one_time_of_day():
+    """The owner, 2026-12-01: '"when do you have a bath" Q is bad. you can have a bath anytime'. So nothing whose time
+    varies by home is asked about (a bath, dinner, a bedtime story), and the evening is never the answer."""
+    asked = {
+        (r.say, r.answer)
+        for m in (Mode.DAY_PARTS, Mode.DAY_DOING)
+        for n in (2, 3, 4)
+        for s in range(200)
+        for r in [rounds.generate(m, n, s)]
+    }
+    said = " ".join(say for say, _ in asked)
+    for loose in ("bath", "dinner", "bedtime", "evening"):
+        assert loose not in said
+    assert all(answer != "p_evening" for _, answer in asked)
+    assert "have a bath" not in {e.doing for e in tk.EVENTS}
+
+
 def test_the_24_hour_clock_traps_keeping_the_12_hour_time():
     traps = [
         o for s in range(200) for o in rounds.generate(Mode.TWENTY_FOUR, 4, s).options if o.distractor == dx.KEPT_TWELVE
