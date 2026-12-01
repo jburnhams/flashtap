@@ -1885,10 +1885,13 @@ export interface components {
             band: number;
             /** Learner Id */
             learner_id: string;
+            /** Looks */
+            looks: number;
             /** Marks */
             marks: components["schemas"]["Mark"][];
             /** Nickname */
             nickname: string;
+            standing: components["schemas"]["Standing"];
             /** Steps */
             steps: {
                 [key: string]: number;

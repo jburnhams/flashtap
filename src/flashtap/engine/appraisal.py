@@ -109,6 +109,8 @@ class Placed(ApiModel):
     band: int
     marks: list[Mark]  # only skills with evidence; a skill absent is unobserved
     steps: dict[str, int]  # the step each played kind is at now
+    standing: Standing  # the same summary the learner's own page opens with, for the Learners list
+    looks: int  # lines under "to look at" in their appraisal: a suspected mix-up, a skill they keep missing
 
 
 class Overlay(ApiModel):
@@ -132,6 +134,24 @@ def _skills(db: Session, learner_id: str, skills: list[SkillInfo], log: list[Eve
     return skill_reports(log, skills, store.told(db, learner_id))
 
 
+def standing_of(k: Knowledge, log: Sequence[Event], now: datetime) -> Standing:
+    """Where they are and how it is going: the engine's band and confidence, and the last rounds' result."""
+    band = band_of(k)
+    taught = sorted(policy.TAUGHT)
+    played = [e for e in log if e.struck is None]
+    last20 = played[-20:]
+    return Standing(
+        band=band,
+        band_title=pathway.BANDS[band][0],
+        shown=sum(shown(k, s) for s in taught),
+        taught=len(taught),
+        steady=("steady", "slowing", "struggling")[k.struggling()],
+        week=sum(e.presented_at >= now - timedelta(days=7) for e in played),
+        recent_right=sum(e.first_correct for e in last20),
+        recent_of=len(last20),
+    )
+
+
 def overlay(db: Session, ids: Sequence[str], g: Graph, skills: list[SkillInfo]) -> Overlay:
     now = store.now()
     out: list[Placed] = []
@@ -139,11 +159,14 @@ def overlay(db: Session, ids: Sequence[str], g: Graph, skills: list[SkillInfo]) 
         row = store.learner_row(db, lid)
         log = store.events(db, lid)
         k = _fold(db, lid, g, log, now)
+        reports = _skills(db, lid, skills, log)
         marks = [
             Mark(skill=r.skill, state=r.state, shown=shown(k, r.skill))
-            for r in _skills(db, lid, skills, log)
+            for r in reports
             if r.state is not State.UNOBSERVED
         ]
+        mixups = store.profile(db, lid, skills, log=log).misconceptions
+        found = items(k, reports, mixups, {s.id: s.title for s in skills})
         out.append(
             Placed(
                 learner_id=lid,
@@ -151,6 +174,8 @@ def overlay(db: Session, ids: Sequence[str], g: Graph, skills: list[SkillInfo]) 
                 band=band_of(k),
                 marks=marks,
                 steps={m.value: s.level for m, s in k.stairs.items()},
+                standing=standing_of(k, log, now),
+                looks=sum(i.tone in (Tone.GAP, Tone.WATCH) for i in found),
             )
         )
     return Overlay(learners=out)
@@ -249,7 +274,7 @@ def items(
                     tone=Tone.WATCH,
                     skill=r.skill,
                     title=r.title,
-                    mode=r.transfer.mode.value,
+                    mode=_first_mode(r.skill),
                     text=f"Right in practice but not yet in its second form ({r.transfer.name}: {r.transfer.right} of {r.transfer.tried}): may be the game, not the skill.",
                 )
             )
@@ -281,30 +306,17 @@ def appraise(db: Session, learner_id: str, g: Graph, skills: list[SkillInfo]) ->
     reports = _skills(db, learner_id, skills, log)
     titles = {s.id: s.title for s in skills}
     mixups = store.profile(db, learner_id, skills, log=log).misconceptions
-    band = band_of(k)
-    taught = sorted(policy.TAUGHT)
     played = [e for e in log if e.struck is None]
-    last20 = played[-20:]
     days: Counter[str] = Counter()
     rights: Counter[str] = Counter()
     for e in played:
         if e.presented_at >= now - timedelta(days=DAYS):
             days[e.presented_at.date().isoformat()] += 1
             rights[e.presented_at.date().isoformat()] += e.first_correct
-    steady = ("steady", "slowing", "struggling")[k.struggling()]
     return Appraisal(
         learner_id=learner_id,
         nickname=row.nickname,
-        standing=Standing(
-            band=band,
-            band_title=pathway.BANDS[band][0],
-            shown=sum(shown(k, s) for s in taught),
-            taught=len(taught),
-            steady=steady,
-            week=sum(e.presented_at >= now - timedelta(days=7) for e in played),
-            recent_right=sum(e.first_correct for e in last20),
-            recent_of=len(last20),
-        ),
+        standing=standing_of(k, log, now),
         items=items(k, reports, mixups, titles),
         recent=[
             Seen(

@@ -90,7 +90,10 @@ def test_a_learner_with_no_rounds_is_at_the_start(client):
     assert a["days"] == []
     assert {i["tone"] for i in a["items"]} == {"next"}  # only the first steps are open
     placed = client.get("/api/v1/pathway/learners", params={"ids": [lid]}).json()["learners"]
-    assert placed == [{"learner_id": lid, "nickname": "Fox", "band": 0, "marks": [], "steps": {}}]
+    assert placed[0]["marks"] == []
+    assert placed[0]["steps"] == {}
+    assert placed[0]["standing"] == a["standing"]  # the Learners list and the learner's page never count differently
+    assert placed[0]["looks"] == 0
     assert client.get("/api/v1/pathway/learners").json() == {"learners": []}
 
 
@@ -123,6 +126,10 @@ def test_the_appraisal_names_what_is_strong_and_what_is_not(client):
     assert counting["state"] == "independent"
     assert counting["shown"] is True
     assert both[0]["steps"]["counting"] >= 0
+    assert both[0]["standing"]["band_title"] == "First steps"
+    assert both[0]["looks"] == 0
+    assert both[1]["standing"]["steady"] == "struggling"
+    assert both[1]["looks"] == sum(i["tone"] in ("gap", "watch") for i in b["items"]) >= 1
 
 
 def test_what_is_open_to_a_learner_is_listed_next(client):
@@ -203,3 +210,5 @@ def test_each_kind_of_line_is_worded_for_the_evidence_that_makes_it():
     watch = " ".join(i.text for i in by_tone[appraisal.Tone.WATCH])
     assert "Getting slower" in watch
     assert "not yet in its second form (Which group: 1 of 3)" in watch
+    # The link goes to a kind the Pathway page can open, never to the transfer kind (held out of practice).
+    assert all(i.mode is None or i.mode in {m.value for _, ms in pathway.BANDS for m in ms} for i in found)

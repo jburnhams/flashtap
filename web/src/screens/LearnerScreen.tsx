@@ -36,6 +36,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { AlertDialog, AsyncButton, Button, ButtonLink, ChoiceGroup, DataTable, DataView, Dialog, EmptyState, Field, format, Input, Metric, MetricStrip, PageHeader, RowAction, Skeleton, Status, TableSkeleton, Tabs, TextLink, UndoBar, useAsyncAction, useExpanded, useLoad, useUndoable, type Column, type Tone, type Undoable } from 'strata-react'
 import { api, exportUrl, keys, SKILL_STATES, type Engagement, type EvidenceRow, type Fluency, type KindRow, type MisconceptionReport, type MisconceptionStatus, type OverrideIn, type Profile, type SkillReport, type SkillState, type Told } from '../api'
+import { AppraisalView, RecentView } from './AppraisalViews'
 import { modeLabels } from './PlayScreen'
 import { transferNote } from '../transfer'
 
@@ -49,6 +50,8 @@ export const stateWords: Record<SkillState, { word: string; tone: Tone }> = {
 }
 
 const tabs = [
+  { value: 'appraisal', label: 'Appraisal' },
+  { value: 'recent', label: 'Recent' },
   { value: 'seen', label: 'Seen' },
   { value: 'all', label: 'All skills' },
   { value: 'mixups', label: 'Mix-ups' },
@@ -135,7 +138,11 @@ function Learner({ p }: { p: Profile }) {
       </MetricStrip>
       <Tabs param="show" items={tabs} label="Skills">
         {tab =>
-          tab === 'engagement' ? (
+          tab === 'appraisal' ? (
+            <AppraisalView id={p.learner.id} name={name} />
+          ) : tab === 'recent' ? (
+            <RecentView id={p.learner.id} name={name} />
+          ) : tab === 'engagement' ? (
             <EngagementView e={p.engagement} name={name} />
           ) : tab === 'mixups' ? (
             <Mixups rows={p.misconceptions} name={name} />
