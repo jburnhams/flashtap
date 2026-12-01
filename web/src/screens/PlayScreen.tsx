@@ -41,7 +41,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
 import { Board, NextAfter, pickMarks, PLAY_AREA, RoundSkeleton, Rounds, Say, type Answered, type Played, type RoundSource } from '../../play'
-import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, MODES, newId, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { activeMode, api, DISABLED_MODES, isMode, isPlayChoice, keepAttempt, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
@@ -209,7 +209,8 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
   // With a learner playing and the saved kind left at Mixed, the engine chooses (0.15.0): Mixed draws from every kind,
   // letters and sounds too, so a new learner met "What starts with the letter H?" in their first rounds. Mixed is
   // still there to pick, and a kind the grown-up saved is still the default.
-  const fallback: PlayChoice = learner && settings.mode === 'mixed' ? 'next' : settings.mode
+  const saved = activeMode(settings.mode)
+  const fallback: PlayChoice = learner && saved === 'mixed' ? 'next' : saved
   const [mode] = useSearchParam<PlayChoice>('mode', { default: fallback, parse: isPlayChoice })
   const known = learners.status === 'ready' ? learners.data : []
   const playing = known.find(x => x.id === learner) ?? null
@@ -221,7 +222,8 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
         <Field label="Kind of round" className="w-full max-w-xs">
           <NativeSelect param="mode" paramDefault={fallback}>
             <option value="next">Chosen for them</option>
-            {MODES.map(m => <option key={m} value={m}>{modeLabels[m]}</option>)}
+            {mode !== 'next' && DISABLED_MODES.has(mode) && <option value={mode}>{modeLabels[mode]}</option>}
+            {PLAYABLE_MODES.map(m => <option key={m} value={m}>{modeLabels[m]}</option>)}
           </NativeSelect>
         </Field>
         <WhoPlays learners={known} recording={playing !== null} failed={learners.status === 'error'} />

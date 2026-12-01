@@ -3940,7 +3940,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@23",
+      "default": "utility@24",
       "title": "Policy",
       "type": "string"
      },
@@ -4552,7 +4552,8 @@
      "later_on_path",
      "learning_enough",
      "familiar_due",
-     "sounds_unvoiced"
+     "sounds_unvoiced",
+     "disabled"
     ],
     "title": "SetAside",
     "type": "string"

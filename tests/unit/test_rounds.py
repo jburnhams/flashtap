@@ -236,8 +236,9 @@ def test_sort_by_sound_puts_each_picture_with_one_letter_of_its_first_sound(choi
 
 def test_mixed_plays_every_practice_kind_and_never_a_transfer_kind():
     played = {rounds.generate(Mode.MIXED, 4, s).mode for s in range(600)}
-    assert played == set(rounds.PRACTICE)
+    assert played == set(rounds.ENABLED_PRACTICE)
     assert not played & set(rounds.HELD_OUT)
+    assert not played & rounds.DISABLED
 
 
 def test_an_unseeded_round_reports_the_seed_that_rebuilds_it():
@@ -745,23 +746,22 @@ def test_letter_matching_never_puts_look_alikes_together(mode):
         assert all(b not in dx.confusable_graphemes(a) for a in shown for b in shown)
 
 
-def test_same_letter_says_the_letters_name_and_sound_when_asked_and_answered():
-    # The owner (0.22.0): "it should say the letter (both name and sound) in question and answer/confirmation"
-    sounds = {g.grapheme: g.phoneme for g in lexicon.words().letters}
+def test_same_letter_says_the_letters_name_when_asked_and_answered():
+    # Version 3 (0.47.1): says the letter name only while isolated-phoneme recordings are prepared.
     for seed in range(200):
         r = rounds.generate(Mode.SAME_LETTER, 3, seed)
         g = r.show
-        assert r.version == 2
+        assert r.version == 3
         assert r.prompt == "Find the same letter."  # what is printed does not change
-        assert r.say == f"Find the same letter: {g}, /{sounds[g]}/."
+        assert r.say == f"Find the same letter: {g}."
         right = next(o for o in r.options if o.correct)
-        assert right.feedback == f"Yes! That's {g}, /{sounds[g]}/."
-        assert right.reveal == f"The right one was {g}, /{sounds[g]}/."
+        assert right.feedback == f"Yes! That's {g}."
+        assert right.reveal == f"The right one was {g}."
         for o in r.options:
             if not o.correct:
-                assert o.feedback == f"No, that's {o.picture}, /{sounds[o.picture]}/."
+                assert o.feedback == f"No, that's {o.picture}."
                 assert o.reveal == ""
-        assert voice.segments(r.say) == [f"Find the same letter: {g},", f"/{sounds[g]}/"]
+        assert voice.segments(r.say) == [f"Find the same letter: {g}."]
 
 
 def test_same_number_starts_with_one_to_three():
@@ -1021,3 +1021,11 @@ def test_first_sound_pictures_lose_their_printed_word_first_and_their_speech_las
     by_hand = rounds.generate(mode, 4, 1)
     assert by_hand.read_aloud
     assert all(t.caption == t.word for t in [*by_hand.options, *by_hand.pieces])
+
+
+def test_mixed_never_picks_disabled_modes_while_direct_generation_still_rebuilds_them():
+    picked = {rounds.generate(Mode.MIXED, 4, seed).mode for seed in range(500)}
+    assert not (picked & rounds.DISABLED)
+    for m in rounds.DISABLED:
+        r = rounds.generate(m, 2, 1)
+        assert r.mode is m

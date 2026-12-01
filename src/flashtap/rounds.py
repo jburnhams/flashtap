@@ -64,6 +64,7 @@ from flashtap.mechanics import (
 )
 
 __all__ = [
+    "DISABLED",
     "HELD_OUT",
     "MAX_CHOICES",
     "MIN_CHOICES",
@@ -246,7 +247,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.geometry.same_shape", P),), _plain(starter.same_shape), _picks(2, 3, 4),
         ),
         Template(
-            Mode.SAME_LETTER, 2, Mechanic.SELECT_ONE, "Same letter", "See a letter and tap the same letter",
+            Mode.SAME_LETTER, 3, Mechanic.SELECT_ONE, "Same letter", "See a letter and tap the same letter",
             (("literacy.letters.same", P),), _plain(starter.same_letter), _picks(2, 3, 4),
         ),
         Template(
@@ -1015,8 +1016,17 @@ TEMPLATES: dict[Mode, Template] = {
     )
 }  # fmt: skip
 
+# Kinds that rely on spoken isolated phonemes (`/IPA/` clips: Sounds, Sound talk, Robot talk, Same first sound, and
+# Count the sounds / Sounds to picture whose feedback speaks them) are disabled while better recordings are prepared.
+# Starts-with-letter kinds (Letters, Listen, Sort by sound) stay enabled.
+# Templates remain in `TEMPLATES` and `MODE_NAMES` so historical attempts still rebuild and display cleanly.
+DISABLED: frozenset[Mode] = frozenset(
+    {Mode.SOUNDS, Mode.SOUND_TALK, Mode.ROBOT_TALK, Mode.SAME_SOUND, Mode.COUNT_SOUNDS, Mode.SOUNDS_PICTURE}
+)
+
 PLAYABLE = tuple(TEMPLATES)
-PRACTICE = tuple(m for m, t in TEMPLATES.items() if not t.held_out)  # the kinds Mixed and Play's list offer
+PRACTICE = tuple(m for m, t in TEMPLATES.items() if not t.held_out)  # every non-transfer kind
+ENABLED_PRACTICE = tuple(m for m in PRACTICE if m not in DISABLED)  # what Mixed picks from
 # Each transfer kind's skill, and each skill's transfer kind: one each (tests/unit/test_rounds.py checks every skill a
 # practice kind assesses has one).
 HELD_OUT: dict[Mode, str] = {
@@ -1216,7 +1226,7 @@ def generate(
         # rebuilds it without going through Mixed. (0.2 drew the round from the same generator after picking the kind,
         # so a Mixed round's reported kind and seed rebuilt a different round.)
         pick = random.Random(seed)
-        played = pick.choice(PRACTICE)  # never a transfer kind: those are held out (0.13.0; was every kind)
+        played = pick.choice(ENABLED_PRACTICE)  # never a transfer kind or a disabled kind
         seed = pick.randrange(SEED_LIMIT)
     rng = random.Random(seed)
     t = TEMPLATES[played]

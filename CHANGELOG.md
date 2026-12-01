@@ -4,6 +4,16 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-01
 
+**Disable spoken-phoneme phonics rounds while better recordings are prepared (0.47.1)**
+Asked for: anything relying on spoken syllables (e.g. sound talk, phonics) doesn't work yet, while starts-with-letter kinds are fine; disable them while better recordings are prepared and deploy immediately.
+
+- `src/flashtap/rounds.py`, `src/flashtap/kinds/starter.py`: `DISABLED` (`Mode.SOUNDS`, `Mode.SOUND_TALK`, `Mode.ROBOT_TALK`, `Mode.SAME_SOUND`, `Mode.COUNT_SOUNDS`, `Mode.SOUNDS_PICTURE`) and `ENABLED_PRACTICE`; `Mode.MIXED` picks from `ENABLED_PRACTICE` while templates remain in `TEMPLATES` and `MODE_NAMES` so historical attempts still rebuild and display. `Mode.SAME_LETTER` (version 3) says the letter name only while isolated-phoneme recordings are prepared.
+- `src/flashtap/engine/policy.py`, `src/flashtap/engine/simulate.py`: `utility@24`, `SetAside.DISABLED`, `DISABLED_FROM = 24`. Disabled kinds are always set aside (never opened even by the never-stuck fallback) in both adaptive sessions and player journeys; `utility@23` and earlier replay unchanged; the simulation's Mixed baseline also draws from `rounds.ENABLED_PRACTICE`. Starts-with-letter kinds (`LETTERS`, `LISTEN`, `SORT_SOUNDS`) stay enabled.
+- `src/flashtap/server/app.py`: `GET /api/modes` omits `rounds.DISABLED`.
+- `web/src/api.ts`, `web/src/screens/PlayScreen.tsx`, `web/src/screens/SettingsScreen.tsx`: `DISABLED_MODES`, `PLAYABLE_MODES`, and `activeMode` hide disabled kinds from the mode pickers and normalize a previously saved disabled default to `mixed`, while direct URLs (`?mode=...`) still work for testing recordings.
+- `web/openapi.json`, `web/src/api.generated.ts`, `tests/fixtures/player-journey.json` regenerated; `pyproject.toml`, `uv.lock` at 0.47.1.
+- Tests: `tests/unit/test_rounds.py`, `tests/unit/test_engine.py`, `tests/unit/test_server.py`, `tests/unit/test_mistakes.py`, `web/tests/integration/PlayScreen.test.tsx`.
+
 **The Learners page is an overview, and a learner's page opens on their appraisal (0.47.0, branch `claude/project-thread-52kraw`)**
 Asked for (the third part, then the owner's follow-up: "we already have a learners page, so extend / update that (currently is a bit confusing as mostly a log?)"): a per learner page with recent activity and an appraisal of their skills, built into the existing Learners and Learner screens.
 

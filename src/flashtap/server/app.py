@@ -90,6 +90,7 @@ def create_app() -> FastAPI:
         return [
             ModeInfo(mode=m, name=n, description=d, mechanic=t.mechanic if (t := rounds.TEMPLATES.get(m)) else None)
             for m, (n, d) in rounds.MODE_NAMES.items()
+            if m not in rounds.DISABLED
         ]
 
     @app.get("/api/round", response_model=Round)

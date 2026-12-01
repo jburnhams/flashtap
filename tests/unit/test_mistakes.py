@@ -505,9 +505,11 @@ def test_sessions_that_probe_replay_exactly_and_utility_4_ignores_the_tally(
     made = itertools.count(1)
     monkeypatch.setattr(uuid, "uuid4", lambda: uuid.UUID(int=next(made)))
     fox = store.add_learner(db_session, "Fox", at=T0).id
-    # A grown-up's "can do it" on the first words and the letters, so the letter and sound kinds are open (utility@8)
+    # A grown-up's "can do it" on the first words, letters and first sounds, so Listen is open (utility@8, @24)
     known = set(content.load().skills)
-    for skill in sorted(policy.FIRST_WORDS | policy.LETTERS_KNOWN | {"literacy.letters.same"}):
+    for skill in sorted(
+        policy.FIRST_WORDS | policy.LETTERS_KNOWN | {"literacy.letters.same", "literacy.phonemic.initial_sound"}
+    ):
         store.tell(
             db_session,
             fox,
