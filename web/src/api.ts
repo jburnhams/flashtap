@@ -83,6 +83,11 @@ export type VoiceOut = Schema<'VoiceOut'>
 /** A phonics sound: its letters, how the browser describes it, and its clip (made from IPA for a vowel, recorded for a consonant). */
 export type SoundRow = Schema<'SoundRow'>
 
+/** `GET /api/v1/pathway`: the bands in order, each kind of round on them with what it waits on and its steps (src/flashtap/engine/outline.py). */
+export type Outline = Schema<'Outline'>
+export type Band = Schema<'Band'>
+export type Stop = Schema<'Stop'>
+
 /** A random 32-hex-digit id for an event or a session. Not `crypto.randomUUID`: that needs a secure context, and the
  * app is often served over plain http on a home network; `getRandomValues` works anywhere. */
 export function newId(): string {
@@ -102,6 +107,7 @@ export const paths = {
   sessions: '/api/v1/sessions',
   overrides: '/api/v1/learners',
   voice: '/api/v1/voice',
+  pathway: '/api/v1/pathway',
 } as const
 
 /** The query keys the screens share, so a write can invalidate every read it changes. */
@@ -119,6 +125,9 @@ export const keys = {
   score: (id: string, visit: string) => ['score', id, visit],
   evidence: (id: string, skill: string) => ['learners', id, 'evidence', skill],
   voice: ['voice'],
+  pathway: ['pathway'],
+  // A teacher's example: a kind at a step, by seed (screens/PathwayScreen.tsx).
+  example: (mode: Mode, level: number, seed: number) => ['example', mode, level, seed],
   talk: (id: string) => ['learners', id, 'talk'],
 } as const
 
@@ -137,6 +146,9 @@ export const api = {
   /** Fresh rounds for the device to keep for when it cannot reach the server (src/reserve.ts). */
   rounds: (mode: Mode, count: number) => http.get('/api/rounds', { query: { mode, count } }) as Promise<Round[]>,
   content: () => http.get('/api/content'),
+  pathway: () => http.get('/api/v1/pathway'),
+  /** A round of a kind at a step of its difficulty, for a grown-up to see (the same round the engine would make). */
+  example: (mode: Mode, level: number, seed: number, signal?: AbortSignal) => http.get('/api/round', { query: { mode, level, seed }, signal }) as Promise<Round>,
   voice: () => http.get('/api/v1/voice'),
   talk: (id: string) => http.get('/api/v1/learners/{learner_id}/talk', { path: { learner_id: id } }),
   // A recording is a WAV body, not JSON, which the typed client only sends: fetchJson with the same base and errors.
