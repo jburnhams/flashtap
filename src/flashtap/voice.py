@@ -9,9 +9,12 @@ clips (strata-react's `speak(parts)`) and the browser says only what has no clip
   (`kinds.choose.sound_token`), everything else is cut into sentences, and a list of numbers ("0, 1, 8 and 10.") into
   its numbers, since every list would be a line of its own. The web app splits the same way (`web/play/voice.ts`;
   both are tested against `web/tests/fixtures/voice-segments.json`), so a clip is found by the sentence's own text.
+  A sentence that ends in a noun is made as two clips, its head and the noun phrase (`split`, 0.45.0), and a
+  player joins them (`parts`; see "slots" below).
 - **Which lines** (`lines()`): what every template says and answers over a sweep of seeds, choices and steps of difficulty, the sentences the
   web app builds around them (`web/play/turns.ts`, `web/play/Board.tsx`; kept in step by hand, see `APP_LINES`), and each
-  sound of the phonics inventory, kept in `lines.json` beside the clips under a hash of the code and packs (0.44.0), so
+  sound of the phonics inventory, with each kind's own sentences (`lines_for`: the server's voice build makes only the
+  kinds learners can reach, `policy.within_reach`, 0.45.0), kept in `lines.json` beside the clips under a hash of the code and packs (0.44.0), so
   the minutes-long sweep runs again only when either changes. tests/unit/test_voice.py checks that rounds from seeds outside the sweep say nothing
   new, so a line is never silently left to the browser.
 - **Sounds**: every phonics sound is made by `speak`'s `sound` (strata-models #112, 2026-11-24). A vowel is said from
@@ -34,7 +37,7 @@ import hashlib
 import multiprocessing
 import os
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Container, Iterable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -115,6 +118,90 @@ def describe(phoneme: str) -> str:
     return f"the sound in {gpcs[0].example}" if gpcs else "a sound"
 
 
+# ---- slots: a sentence made of two clips --------------------------------------------------------------------------
+#
+# The owner, 2026-12-01: "perhaps some can be templated? Sure "that's N ducks" is an example of one where fine to swap
+# in the number", and "by only allowing nouns to be substituted then it avoids the choppiness, especially if we tweak
+# the generation to optimise gap length". So a sentence that ends in a noun phrase (a picture's word, with its number
+# or article; a number or an amount; a time; a kind's name) is made as two clips: its head ("No, that’s") and the noun
+# phrase with the sentence's end ("twenty to nine."). Never more than one cut, never inside the noun phrase, and the
+# noun phrase keeps its own article, so "the" is said with its noun. Both clips are made with `PART_EDGE` of silence
+# at their ends, not the service's 0.05 s, so the join is a word gap. On the full sweep this made 16,879 round
+# sentences into 11,197 clips, and the 16,512 choices of two ("Counting or Listen?") into a head and a tail per kind.
+#
+# Only the build knows the nouns (`split`). A player finds the join from the clips it has (`parts`, and its twin
+# `partsOf` in web/play/voice.ts, both walked through web/tests/fixtures/voice-segments.json): a line's own clip first,
+# else the last space where both sides have one. So a sentence voiced whole before 0.45.0 keeps its clip.
+
+PART_EDGE = 0.02  # seconds of silence the speak role keeps at each end of a part (its default is 0.05 s)
+
+_WORD_NUMBER = (
+    r"(?:(?:twenty|thirty|forty|fifty)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?|one|two|three|four|five|"
+    r"six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)"
+)
+_TIME = (
+    rf"(?:(?:{_WORD_NUMBER} minutes? |quarter |half |{_WORD_NUMBER} )(?:past|to) {_WORD_NUMBER}|{_WORD_NUMBER} o’clock)"
+    r"(?: in the (?:morning|afternoon|evening)| at night)?"
+)
+_AMOUNT = r"(?:£?\d+(?::\d+)?(?:p| am| pm)?)"
+
+
+@cache
+def _slot() -> re.Pattern[str]:
+    """A noun phrase that ends a sentence, after a space: what `split` cuts off."""
+    words = lexicon.words().everything
+    nouns = {w for t in words for w in (t.word, t.many)} | {t.name for t in rounds.TEMPLATES.values()}
+    noun = "|".join(re.escape(n) for n in sorted(nouns, key=len, reverse=True))
+    phrase = rf"(?:(?:the |a |an )?(?:{_AMOUNT} )?(?:{noun})|{_TIME}|{_AMOUNT})"
+    return re.compile(rf"(?:^|(?<= ))(?:{phrase})[.?!]?$")
+
+
+def split(line: str) -> tuple[str, ...]:
+    """The clips the build makes for `line`: its head and its closing noun phrase, or the line alone. The phrase is
+    the longest one that ends the line, so a time is never cut inside ("eleven minutes past" + "two"), and a line
+    that is all one phrase stays whole. A head with a number in it stays with its tail: "No, 3 and 4 make" is said
+    for one sum only, so cutting it saves nothing and puts a join between a sum and its answer; nor is a list cut
+    before its last item ("as in ship, shop and" + "fish.")."""
+    m = _slot().search(line)
+    if m is None or m.start() == 0 or phoneme_of(line) is not None:
+        return (line,)
+    head = line[: m.start()].rstrip()
+    if re.search(r"\d", head) or head.endswith((",", " and")):  # a list's last item stays with the list
+        return (line,)
+    return (head, m.group())
+
+
+def clip_edges(lines: Iterable[str]) -> dict[str, float | None]:
+    """The clips `lines` are made as (each `split`, in order, once) and the silence each is made with at its ends:
+    `PART_EDGE` for a part of a line, None (the speak role's own) for a line made whole."""
+    out: dict[str, float | None] = {}
+    for line in lines:
+        cut = split(line)
+        for part in cut:
+            if len(cut) > 1:
+                out[part] = PART_EDGE  # also a line said whole somewhere ("Listen?"): its ends join it here
+            else:
+                out.setdefault(part, None)
+    return out
+
+
+def made(lines: Iterable[str]) -> list[str]:
+    """The clips `lines` are made as, in order (`clip_edges`)."""
+    return list(clip_edges(lines))
+
+
+def parts(line: str, have: Container[str]) -> list[str] | None:
+    """The clips a player says `line` with: its own, else a head and a tail it has both of (the last such space),
+    else None (the browser says it). The twin of `partsOf`'s lookup in web/play/voice.ts."""
+    if line in have:
+        return [line]
+    at = len(line)
+    while (at := line.rfind(" ", 0, at)) > 0:
+        if line[:at] in have and line[at + 1 :] in have:
+            return [line[:at], line[at + 1 :]]
+    return None
+
+
 RUN_GAP_SAID = "missing"  # how a run's gap ("?") is said as Play reads the run (web/play/turns.ts `RUN_GAP_SAID`)
 
 
@@ -181,6 +268,11 @@ def round_lines(r: rounds.Round) -> Iterable[str]:
 
 
 def sweep(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> set[str]:
+    """Every line the rounds of these seeds say (`sweep_kinds`, joined)."""
+    return set[str]().union(*sweep_kinds(seeds, step_seeds).values())
+
+
+def sweep_kinds(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> dict[rounds.Mode, set[str]]:
     """Every line the rounds of these seeds say, over every template and number of choices, and every step of
     difficulty (the engine's steps reach numbers the rounds by hand never ask about: "Put 8 ducks in the basket.").
 
@@ -192,11 +284,11 @@ def sweep(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> set[
     kinds = list(rounds.PLAYABLE)
     workers = min(len(kinds), os.cpu_count() or 1)
     if workers < 2:
-        return set[str]().union(*(_sweep_kind(mode, every, stepped) for mode in kinds))
+        return {mode: _sweep_kind(mode, every, stepped) for mode in kinds}
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
         # Slowest first (the kinds with the most steps), so no process is left with a long kind at the end.
         kinds.sort(key=lambda m: -len(rounds.TEMPLATES[m].levels))
-        return set[str]().union(*pool.map(_sweep_kind, kinds, repeat(every), repeat(stepped)))
+        return dict(zip(kinds, pool.map(_sweep_kind, kinds, repeat(every), repeat(stepped)), strict=True))
 
 
 def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[str]:
@@ -248,10 +340,12 @@ LINES_FILE = "lines.json"
 
 
 class Swept(BaseModel):
-    """`LINES_FILE`: the lines and the `fingerprint` of the code and packs they were swept from."""
+    """`LINES_FILE`: every line (`lines()`), the sentences each kind of round says (`kinds`, by mode), and the
+    `fingerprint` of the code and packs they were swept from."""
 
     key: str
     lines: list[str]
+    kinds: dict[str, list[str]] = {}
 
 
 @cache
@@ -265,43 +359,68 @@ def fingerprint() -> str:
     return h.hexdigest()
 
 
-def swept_lines(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> list[str]:
-    """`lines()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds.
-    Fewer seeds make a small sweep with the same shape, which is how the tests check everything but its reach."""
-    said = sweep(range(seeds), range(step_seeds)) | set(APP_LINES)
-    titles = [rounds.TEMPLATES[m].name for m in rounds.PLAYABLE]
-    said.update(f"{a} or {b}?" for a in titles for b in titles if a != b)  # a choice of two (PlayScreen PickOne)
+def choices_of_two(modes: Iterable[rounds.Mode]) -> set[str]:
+    """What Play asks when it offers a choice of two of these kinds ("Counting or Listen?", PlayScreen PickOne)."""
+    titles = [rounds.TEMPLATES[m].name for m in modes]
+    return {f"{a} or {b}?" for a in titles for b in titles if a != b}
+
+
+def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
+    """`kept()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds,
+    with each kind's own sentences. Fewer seeds make a small sweep with the same shape, which is how the tests check
+    everything but its reach."""
+    kinds = sweep_kinds(range(seeds), range(step_seeds))
+    said = set[str]().union(*kinds.values()) | set(APP_LINES) | choices_of_two(rounds.PLAYABLE)
     sounds: list[str] = []
     for g in lexicon.words().gpcs:
         token = f"/{g.phoneme}/"
         if token not in sounds:
             sounds.append(token)
-    return sorted(s for s in said if phoneme_of(s) is None) + sounds
+    return Swept(
+        key=fingerprint(),
+        lines=sorted(s for s in said if phoneme_of(s) is None) + sounds,
+        kinds={m.value: sorted(x for x in lines if phoneme_of(x) is None) for m, lines in kinds.items()},
+    )
 
 
 @cache
+def kept() -> Swept:
+    """The lines, read from `LINES_FILE` when it was written by this code over these packs, else swept and kept there."""
+    return kept_or_made(home() / LINES_FILE, fingerprint(), swept)
+
+
 def lines() -> list[str]:
-    """Every line Flashtap says, sentences first (sorted), then the phonics sounds in the inventory's order: read from
-    `LINES_FILE` when it was written by this code over these packs, else swept and written there."""
-    return kept_or_made(home() / LINES_FILE, fingerprint(), swept_lines)
+    """Every line Flashtap says, sentences first (sorted), then the phonics sounds in the inventory's order."""
+    return kept().lines
 
 
-def kept_or_made(path: Path, key: str, make: Callable[[], list[str]]) -> list[str]:
+def lines_for(modes: Iterable[rounds.Mode]) -> list[str]:
+    """The lines these kinds of round need (their sentences, a choice of two of them, the app's own sentences and
+    every sound), in `lines()`'s order: what a build for the kinds learners can reach makes (the owner, 2026-12-01:
+    clips "made on an as needed basis - ie within a suitable distance of current learners only")."""
+    chosen = list(modes)
+    k = kept()
+    need = set(APP_LINES) | choices_of_two(chosen) | set[str]().union(*(k.kinds.get(m.value, []) for m in chosen))
+    return [line for line in k.lines if line in need or phoneme_of(line) is not None]
+
+
+def kept_or_made(path: Path, key: str, make: Callable[[], Swept]) -> Swept:
     """The lines kept at `path` when they were kept under `key`, else `make()`'s, kept there under `key`."""
     if path.exists():
         kept = Swept.model_validate_json(path.read_text(encoding="utf-8"))
         if kept.key == key:
-            return kept.lines
-    said = make()
+            return kept
+    said = make().model_copy(update={"key": key})
     path.parent.mkdir(parents=True, exist_ok=True)
-    files.write_text_atomic(path, Swept(key=key, lines=said).model_dump_json())
+    files.write_text_atomic(path, said.model_dump_json())
     return said
 
 
-def wanted(nicknames: Iterable[str | None] = ()) -> list[str]:
-    """What the voice build makes: `lines()`, then every line of talk (`talk.py`) for no learner and for each of
-    `nicknames`, cut into lines the same way, so "Brilliant, Fox! There are 5 ducks." finds both of its clips."""
-    out = dict.fromkeys(lines())
+def wanted(nicknames: Iterable[str | None] = (), modes: Iterable[rounds.Mode] | None = None) -> list[str]:
+    """What the voice build makes: `lines()` (or `lines_for(modes)`), then every line of talk (`talk.py`) for no
+    learner and for each of `nicknames`, cut into lines the same way, so "Brilliant, Fox! There are 5 ducks." finds
+    both of its clips."""
+    out = dict.fromkeys(lines() if modes is None else lines_for(modes))
     for said in talk.said(talk.Store(home()).read(), nicknames):
         out.update(dict.fromkeys(segments(said)))
     return list(out)
@@ -316,6 +435,7 @@ class Clip(BaseModel):
     voice: str  # a Kokoro voice name, or "recording"
     model: str = ""  # the strata-models model that made it; empty for a recording
     settings_hash: str = ""  # the model's settings when it ran (strata-models #103): a change remakes the clip
+    edge: float | None = None  # seconds of silence asked for at each end (`PART_EDGE` for a part); None: the service's
     seconds: float
     made: str  # ISO date and time
 
@@ -360,7 +480,15 @@ class Store:
             files.write_text_atomic(self.manifest_path, m.model_dump_json(indent=1))
 
     def put(
-        self, line: str, wav: bytes, *, source: Source, voice: str, model: str = "", settings_hash: str = ""
+        self,
+        line: str,
+        wav: bytes,
+        *,
+        source: Source,
+        voice: str,
+        model: str = "",
+        settings_hash: str = "",
+        edge: float | None = None,
     ) -> Clip:
         """Keep `wav` as the clip of `line` (any earlier clip of it is replaced; its file stays if another line uses it)
         and return the clip the line now has. A made clip never replaces a recording: that is checked under the lock,
@@ -377,6 +505,7 @@ class Store:
             voice=voice,
             model=model,
             settings_hash=settings_hash,
+            edge=edge,
             seconds=round(info.seconds, 3),
             made=datetime.now(UTC).isoformat(timespec="seconds"),
         )
@@ -463,10 +592,13 @@ def build(
     `force`; a recording never is. Without `now` (the service out of reach, or older) only the voice is compared.
     A sound is made pure by `speak`'s `sound` (a consonant with no vowel after it). `stop` is asked before each line;
     once it says yes the rest are
-    `left`, so a job stops between clips, never inside one."""
+    `left`, so a job stops between clips, never inside one. `wanted` are lines as said: each is made as `split` cuts
+    it (`made`), and `made`, `kept`, `failed` and `left` name the clips; a part is made with `PART_EDGE` of silence
+    at its ends, so its join is a word gap, and a clip made with other ends is made again."""
     out = Built()
     have = store.read().clips
-    todo = list(wanted)
+    edges = clip_edges(wanted)
+    todo = list(edges)
     for i, line in enumerate(todo):
         if stop():
             out.left = todo[i:]
@@ -476,10 +608,13 @@ def build(
             out.kept.append(line)
             continue
         ph = phoneme_of(line)
-        if old is not None and old.voice == voice and not force and not _stale(old, now):
+        edge = edges[line]
+        if old is not None and old.voice == voice and not force and not _stale(old, now) and old.edge == edge:
             out.kept.append(line)
             continue
         params: dict[str, Any] = {"voice": voice, "language": LANGUAGE, "seed": 0}
+        if edge is not None:
+            params["edge"] = edge
         if ph is not None:  # the sound alone: a vowel as written, a consonant cut from a carrier (strata-models #112)
             params["sound"] = ph
         if model:
@@ -494,6 +629,7 @@ def build(
                 voice=str(result.get("voice") or voice),
                 model=str(getattr(prov, "model", "") or ""),
                 settings_hash=str(getattr(prov, "settings_hash", "") or ""),
+                edge=edge,
             )
             if got.source == "recorded":  # recorded while this line was being made: the recording stands
                 out.kept.append(line)

@@ -67,7 +67,7 @@ def test_a_build_with_lines_left_unmade_runs_again_later(fake_models, tmp_path, 
     assert later.run_after is not None
     assert later.run_after - time.time() > jobs.RETRY_S - 60
     assert later.error is not None
-    assert "1 of 2 lines" in later.error
+    assert "1 of 2 clips" in later.error
     assert "CUDA out of memory" in later.error
     database(app).close()
 
@@ -86,7 +86,7 @@ def test_a_build_asked_to_stop_leaves_the_rest_and_runs_again_at_once(fake_model
     assert after is not None
     assert after.state == "queued"
     assert after.error is not None
-    assert "stopped with 4 of 4 lines still to do" in after.error
+    assert "stopped with 4 of 4 clips still to do" in after.error
     assert fake_models.jobs == []  # stopped between clips: none was asked for
     database(app).close()
 
@@ -155,3 +155,12 @@ def test_talk_with_pools_left_short_is_written_again_later(fake_models, tmp_path
     assert after.error is not None
     assert "moments not full yet; right" in after.error
     database(app).close()
+
+
+def test_a_build_makes_the_lines_of_the_kinds_learners_can_reach_and_every_line_when_asked(voice_lines):
+    from flashtap.engine import model, policy
+
+    create_app()  # the learner records, empty: a new learner's reach
+    reach = jobs.reachable()
+    assert reach == set(policy.within_reach(model.fold([], model.graph())))
+    assert voice.lines_for(reach) != voice.lines()

@@ -14,7 +14,7 @@ def _learner_records(db_env: str) -> str:
     return db_env
 
 
-# The seeds of the small sweep the tests use in place of the real one (`voice.swept_lines`): every kind, every number of
+# The seeds of the small sweep the tests use in place of the real one (`voice.swept`): every kind, every number of
 # choices and every step, a few rounds each. The real sweep's reach (that its thousands of seeds say every line) is
 # checked by the tests marked with `full_sweep`, run on one CI leg (RUN_FULL_SWEEP=1; tests/README.md).
 SMALL_SWEEP = (30, 30)
@@ -31,8 +31,7 @@ def _shared(tmp_path_factory: pytest.TempPathFactory, worker_id: str, name: str,
     with (shared / f"{name}.lock").open("a+") as lock, oslib.file_lock(lock):
         key = voice.fingerprint()
         if not out.exists() or voice.Swept.model_validate_json(out.read_text(encoding="utf-8")).key != key:
-            said = voice.swept_lines(seeds, step_seeds)
-            out.write_text(voice.Swept(key=key, lines=said).model_dump_json(), encoding="utf-8")
+            out.write_text(voice.swept(seeds, step_seeds).model_dump_json(), encoding="utf-8")
     return out.read_text(encoding="utf-8")
 
 

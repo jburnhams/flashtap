@@ -352,10 +352,11 @@ def cmd_voice_lines(args: argparse.Namespace) -> int:
     _utf8()
     have = voice.Store(voice.home()).read().clips
     for line in voice.lines():
-        c = have.get(line)
-        if args.missing and c is not None:
+        said = voice.parts(line, have)  # its own clip, or a head and a tail (voice.split)
+        if args.missing and said is not None:
             continue
-        print(f"{c.source if c else 'missing':9}  {line}")
+        how = "missing" if said is None else have[said[0]].source if len(said) == 1 else "joined"
+        print(f"{how:9}  {line}")
     return 0
 
 
@@ -369,7 +370,7 @@ def cmd_voice_status(args: argparse.Namespace) -> int:
     sentences = [x for x in wanted if voice.phoneme_of(x) is None]
     sounds = [x for x in wanted if voice.phoneme_of(x) is not None]
     print(f"voice clips in {store.root}")
-    print(f"  sentences: {sum(x in have for x in sentences)} of {len(sentences)} have a clip")
+    print(f"  sentences: {sum(voice.parts(x, have) is not None for x in sentences)} of {len(sentences)} are voiced")
     print(f"  sounds:    {sum(x in have for x in sounds)} of {len(sounds)} have a clip")
     missing = [x for x in sounds if x not in have]
     if missing:

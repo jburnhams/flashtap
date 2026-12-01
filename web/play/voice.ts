@@ -44,9 +44,20 @@ export function segments(text: string): string[] {
   return out
 }
 
+/** The clips a line is said with: its own, else a head and a tail both have (the last such space: a sentence that
+ * ends in a noun is made as two clips, src/flashtap/voice.py `split`), else the line alone, for the browser. The twin
+ * of `voice.parts` on the server, both walked through tests/fixtures/voice-segments.json. */
+export function joined(line: string, clips: Readonly<Record<string, string>> | undefined): string[] {
+  if (!clips || clips[line]) return [line]
+  for (let at = line.lastIndexOf(' '); at > 0; at = line.lastIndexOf(' ', at - 1)) {
+    if (clips[line.slice(0, at)] && clips[line.slice(at + 1)]) return [line.slice(0, at), line.slice(at + 1)]
+  }
+  return [line]
+}
+
 /** The parts strata-react's `speak` plays: each line with its clip (through the app's base), a sound with no clip described. */
 export function partsOf(text: string, voice: Clips | undefined): SpeechPart[] {
-  const lines = segments(text)
+  const lines = segments(text).flatMap(line => joined(line, voice?.clips))
   // A sound said again at once ("/b/ /b/ /b/") is played again from its clips, but when any line has no clip the
   // browser says the whole sentence, and there it is described only once: a description three times over is a
   // mouthful, not a repetition.

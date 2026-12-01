@@ -1571,6 +1571,19 @@ def test_a_band_opens_once_most_of_the_band_before_is_shown() -> None:
     assert pathway.reached(lambda s: s in second) == 2
 
 
+def test_the_voice_is_made_one_band_ahead_of_where_a_learner_is_on_the_pathway() -> None:
+    """The owner (2026-12-01): clips "made on an as needed basis - ie within a suitable distance of current learners"."""
+    new = policy.within_reach(fold([], G))
+    assert {Mode.SAME_PICTURE, Mode.COUNTING, Mode.MISSING} <= new  # the first band, and the next one ahead
+    assert rounds.TRANSFER[policy.SHAPE[Mode.COUNTING].primary] in new  # and the checks of their skills
+    assert Mode.LETTERS not in new
+    assert Mode.CLOCK_MINUTES not in new
+    further = policy.within_reach(fold([], G, told=started(*band_skills(0, 1, 2, 3))))
+    assert {Mode.FIND_COIN, Mode.TURNS} <= further  # band 4 open, band 5 ahead
+    assert Mode.CLOCK_MINUTES not in further  # band 6, two away
+    assert new < further
+
+
 def test_a_topic_further_along_the_pathway_waits_even_when_what_it_needs_is_shown() -> None:
     """The owner (2026-11-30): new topics came "irrespective of difficulty". Find the coin needs only a numeral matched,
     but it is in the fifth band, so it waits until the bands before it are mostly shown; utility@22 opened it at once."""

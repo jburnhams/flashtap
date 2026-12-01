@@ -33,6 +33,50 @@ def test_segments_agree_with_the_web_apps_fixture(text: str, want: list[str]):
     assert voice.segments(text) == want
 
 
+JOINS = json.loads((ROOT / "web/tests/fixtures/voice-segments.json").read_text(encoding="utf-8"))["joins"]
+
+
+@pytest.mark.parametrize(("line", "have", "want"), JOINS)
+def test_a_line_is_said_with_its_clip_or_a_head_and_tail_as_the_web_app_joins_them(
+    line: str, have: list[str], want: list[str] | None
+):
+    assert voice.parts(line, set(have)) == want
+
+
+@pytest.mark.parametrize(
+    ("line", "want"),
+    [
+        ("Find the cow.", ("Find", "the cow.")),  # the article goes with its noun
+        ("No, that’s twenty to nine in the evening.", ("No, that’s", "twenty to nine in the evening.")),
+        ("Are there more cows or more ducks, or the same?", ("Are there more cows or more ducks, or the same?",)),
+        ("There are 3 ducks.", ("There are", "3 ducks.")),
+        ("What number comes after 83?", ("What number comes after", "83?")),
+        ("Counting or Listen?", ("Counting or", "Listen?")),  # a choice of two: a head and a tail per kind
+        ("eleven minutes past two", ("eleven minutes past two",)),  # all one phrase: never cut inside a time
+        ("The right one was 3 and 7.", ("The right one was 3 and 7.",)),  # a head with a number is said once
+        ("No, 3 and 4 make 7.", ("No, 3 and 4 make 7.",)),
+        ("as in ship, shop and fish.", ("as in ship, shop and fish.",)),  # a list keeps its last item
+        ("Try again.", ("Try again.",)),
+        ("/ʃ/", ("/ʃ/",)),
+    ],
+)
+def test_a_sentence_that_ends_in_a_noun_is_made_as_its_head_and_the_noun(line: str, want: tuple[str, ...]):
+    assert voice.split(line) == want
+
+
+def test_parts_are_made_with_short_ends_once_each_and_whole_lines_with_the_services():
+    edges = voice.clip_edges(["Find the cow.", "Find the duck.", "Try again.", "Listen?", "Counting or Listen?"])
+    assert edges == {
+        "Find": voice.PART_EDGE,
+        "the cow.": voice.PART_EDGE,
+        "the duck.": voice.PART_EDGE,
+        "Try again.": None,
+        "Listen?": voice.PART_EDGE,  # said alone too, and joined here: one clip with the short ends
+        "Counting or": voice.PART_EDGE,
+    }
+    assert voice.made(["Find the cow.", "Find the duck."]) == ["Find", "the cow.", "the duck."]
+
+
 def test_a_sound_line_is_its_ipa_between_slashes():
     assert voice.phoneme_of("/ʃ/") == "ʃ"
     assert voice.phoneme_of("Listen.") is None
@@ -67,17 +111,18 @@ def test_lines_hold_every_sound_once_after_the_sentences(voice_lines):
 
 
 def test_lines_are_kept_under_a_hash_of_the_code_and_packs_and_read_back(voice_lines):
-    said = voice.lines()
+    kept = voice.kept()
+    said = kept.lines
     path = voice.home() / voice.LINES_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         path.write_text(voice.Swept(key=voice.fingerprint(), lines=["Kept."]).model_dump_json(), encoding="utf-8")
-        voice.lines.cache_clear()
+        voice.kept.cache_clear()
         assert voice.lines() == ["Kept."]  # read back, not swept again
         assert len(voice.fingerprint()) == 64
     finally:  # leave the process with the real lines, read back from the file rather than swept a second time
-        path.write_text(voice.Swept(key=voice.fingerprint(), lines=said).model_dump_json(), encoding="utf-8")
-        voice.lines.cache_clear()
+        path.write_text(kept.model_dump_json(), encoding="utf-8")
+        voice.kept.cache_clear()
         assert voice.lines() == said
 
 
@@ -85,14 +130,28 @@ def test_kept_lines_are_made_again_only_when_their_key_changes(tmp_path: Path):
     path = tmp_path / "voice" / voice.LINES_FILE
     made: list[str] = []
 
-    def make(said: str) -> Callable[[], list[str]]:
-        return lambda: made.append(said) or [said]
+    def make(said: str) -> Callable[[], voice.Swept]:
+        return lambda: made.append(said) or voice.Swept(key="", lines=[said])
 
-    assert voice.kept_or_made(path, "a", make("First.")) == ["First."]  # nothing kept: made and kept
-    assert voice.kept_or_made(path, "a", make("Second.")) == ["First."]  # kept under the same key: read back
-    assert voice.kept_or_made(path, "b", make("Third.")) == ["Third."]  # the code or packs changed: made again
+    assert voice.kept_or_made(path, "a", make("First.")).lines == ["First."]  # nothing kept: made and kept
+    assert voice.kept_or_made(path, "a", make("Second.")).lines == ["First."]  # kept under the same key: read back
+    assert voice.kept_or_made(path, "b", make("Third.")).lines == ["Third."]  # the code or packs changed: made again
     assert made == ["First.", "Third."]
     assert voice.Swept.model_validate_json(path.read_text(encoding="utf-8")).key == "b"
+
+
+def test_a_build_for_some_kinds_makes_only_their_lines_and_every_sound(voice_lines):
+    counting = voice.lines_for([Mode.COUNTING])
+    both = voice.lines_for([Mode.COUNTING, Mode.LISTEN])
+    every = voice.lines()
+    assert set(counting) < set(both) < set(every)
+    assert [x for x in every if x in set(both)] == both  # in the full list's order
+    assert set(voice.kept().kinds[Mode.COUNTING.value]) <= set(counting)
+    assert not set(voice.kept().kinds[Mode.CLOCK_MINUTES.value]) <= set(both)
+    assert "Counting or Listen?" in both
+    assert "Counting or Listen?" not in counting
+    assert {"Try again.", "/ʃ/"} <= set(counting)  # the app's own sentences and every sound, whatever the kinds
+    assert voice.wanted([], [Mode.COUNTING])[: len(counting)] == counting  # then the talk
 
 
 @FULL_SWEEP
@@ -223,6 +282,19 @@ def test_build_makes_sentences_and_every_sound_pure(store: voice.Store, tmp_path
     assert "phonemes" not in speak.calls[2]
     clip = store.read().clips["Listen."]
     assert (clip.source, clip.voice, clip.model, clip.settings_hash) == ("generated", "bf_emma", "kokoro-v1", "h1")
+
+
+def test_build_makes_a_sentence_that_ends_in_a_noun_as_two_clips_with_short_ends(store: voice.Store, tmp_path: Path):
+    speak = Speaker(tmp_path)
+    r = voice.build(store, ["Find the cow.", "Find the duck."], speak=speak)
+    assert r.made == ["Find", "the cow.", "the duck."]
+    assert [c["edge"] for c in speak.calls] == [voice.PART_EDGE] * 3
+    assert store.read().clips["Find"].edge == voice.PART_EDGE
+    assert voice.parts("Find the duck.", store.read().clips) == ["Find", "the duck."]
+    # a clip made whole before (0.45.0 and earlier) is made again with short ends once it is a part
+    store.put("Listen?", sine_wav(0.4, rate=24000), source="generated", voice="bf_emma")
+    r = voice.build(store, ["Counting or Listen?", "Find the cow."], speak=speak)
+    assert (r.made, r.kept) == (["Counting or", "Listen?"], ["Find", "the cow."])
 
 
 def test_build_keeps_what_it_has_remakes_another_voice_and_never_a_recording(store: voice.Store, tmp_path: Path):

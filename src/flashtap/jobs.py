@@ -37,6 +37,7 @@ from flashtap import talk, voice
 from flashtap.learners import db as learner_db
 from flashtap.learners import store
 from flashtap.learners.models import JOBS
+from flashtap.mechanics import Mode
 
 ENGINE_FIT = "engine_fit"
 PLAYER_SYNC = "player_sync"
@@ -49,24 +50,45 @@ RETRIES = 8  # about two hours of trying, then the next start
 def voice_build(job: Job) -> dict[str, Any]:
     """Make the clips that are missing or stale; the counts, and the sounds left to record, as the job's result.
     Options: `limit`, the first that many lines only (as `flashtap voice build --limit`), for a quick build."""
-    wanted = voice.wanted(nicknames()) if job.options.get("talk", True) else voice.lines()
+    # Only the kinds some learner can reach soon (the owner, 2026-12-01: "made on an as needed basis"), unless asked
+    # for every line (`all`, as `flashtap voice build` does): about 4,000 of 33,000 lines for a learner at the start.
+    modes = None if job.options.get("all") else reachable()
+    wanted = voice.wanted(nicknames(), modes) if job.options.get("talk", True) else voice.lines_for(modes or [])
     limit = job.options.get("limit")
     if isinstance(limit, int) and limit > 0:
         wanted = wanted[:limit]
     done = 0
+    clips = len(voice.made(wanted))  # a line ending in a noun is two clips (voice.split)
 
     def said(line: str) -> None:
         nonlocal done
         done += 1
-        report_progress(done, len(wanted), line)
+        report_progress(done, clips, line)
 
     r = voice.build(voice.Store(voice.home()), wanted, now=voice.speak_settings(), say=said, stop=lambda: job.stopping)
     if r.left:  # stopped between clips (the server shutting down): the rest next time, which may be at once
-        raise RetryLater(f"stopped with {len(r.left)} of {len(wanted)} lines still to do", after_s=0)
+        raise RetryLater(f"stopped with {len(r.left)} of {clips} clips still to do", after_s=0)
     if r.failed:
         line, why = next(iter(r.failed.items()))
-        raise RetryLater(f"{len(r.failed)} of {len(wanted)} lines not made yet; {line}: {why}", after_s=RETRY_S)
+        raise RetryLater(f"{len(r.failed)} of {clips} clips not made yet; {line}: {why}", after_s=RETRY_S)
     return {"made": len(r.made), "kept": len(r.kept)}
+
+
+def reachable() -> set[Mode]:
+    """Every kind of round some learner can meet soon (`policy.within_reach`), from their whole log as it stands; with
+    no learners yet, what a new learner can (the job runs in a process of its own, so it opens the records)."""
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import model, policy
+    from flashtap.engine.replay import as_of
+    from flashtap.learners.evidence import told_as_of
+
+    g = model.graph()
+    now = datetime.now(UTC)
+    with Session(learner_db.open_engine()) as s:
+        ids = [x.id for x in store.list_learners(s)]
+        known = [model.fold(as_of(store.events(s, i), now), g, told=told_as_of(store.told(s, i), now)) for i in ids]
+    return set[Mode]().union(*(policy.within_reach(k) for k in known or [model.fold([], g)]))
 
 
 def nicknames() -> list[str]:
@@ -140,6 +162,10 @@ def player_sync(job: Job) -> dict[str, Any]:
         raise RetryLater(f"the player did not answer: {e}", after_s=RETRY_S) from e
     finally:
         engine.dispose()
+    if done.pulled.attempts:
+        # Answers played on the player move a learner along the pathway with no session started here: one more voice
+        # build for their reach, so the next journeys' clips are made (a journey waits while any is missing).
+        queue_learner_build(queue(learner_db.open_engine()))
     if done.pushed is not None:
         if done.pushed.kept:
             name, why = next(iter(done.pushed.kept.items()))

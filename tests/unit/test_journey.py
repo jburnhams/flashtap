@@ -185,6 +185,14 @@ def test_every_line_needs_a_generated_clip() -> None:
     assert make(Knowledge(G), manifest=voice.Manifest(clips=dict.fromkeys(lines, made))).clips.ready
 
 
+def test_a_line_made_as_a_head_and_a_tail_is_sent_as_both_clips() -> None:
+    made = voice.Clip(file="clips/abc.wav", source="generated", voice="v", seconds=1, made="2026-12-01")
+    m = voice.Manifest(clips={"Find": made, "the cow.": made.model_copy(update={"file": "clips/cow.wav"})})
+    c = journey.clips(["Find the cow.", "Find the hen."], m)
+    assert c.files == {"Find": "abc.wav", "the cow.": "cow.wav"}  # under their own text, as the player looks them up
+    assert c.missing == {"Find the hen.": "none"}
+
+
 def test_every_line_of_a_journey_is_one_the_voice_build_makes() -> None:
     """The rounds are made with seeds the voice build's sweep goes through, so it says each of their lines: the sweep
     makes each step's rounds at the first step with the same choices and top (`voice._sweep_kind`), which say the

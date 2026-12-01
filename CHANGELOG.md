@@ -2,6 +2,28 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-01
+
+**A sentence that ends in a noun is made as two clips (0.45.0, branch `claude/project-thread-buqv4i`)**
+Asked for: "perhaps some can be templated? Sure "that's N ducks" is an example of one where fine to swap in the number", then "i'm hoping by only allowing nouns to be substituted then it avoids the choppiness, especially if we tweak the generation to optimise gap length". Same PR as the as-needed build (#95).
+
+- `src/flashtap/voice.py`: `split(line)` cuts a sentence that ends in a noun phrase (a picture's word with its article or number, a number or an amount, a time, a kind's name) into its head and that phrase: "No, that’s" + "twenty to nine.", "Counting or" + "Listen?". One cut, never inside the phrase; a head with a number in it, a lone phrase and a list's last item stay whole. `clip_edges`, `made`: what the build makes, and `PART_EDGE` (0.02 s, the speak role's `edge`; its default is 0.05 s) of silence at both ends of a part, so the join is a word gap. `parts(line, have)`: the clips a line is said with, its own first, else the last space where both sides have one, so a line voiced whole before keeps its clip. `Clip.edge` is kept, and a clip made with other ends is made again. `build` takes the lines as said and makes their clips.
+- On the real sweep this makes the 33,391 lines into 12,654 clips (16,879 round sentences and 16,512 choices of two, which are now a head and a tail per kind).
+- `web/play/voice.ts`: `joined(line, clips)`, the twin of `parts`; `partsOf` plays a head and a tail as two parts. `web/tests/fixtures/voice-segments.json`: `joins`, walked by both.
+- `src/flashtap/player/journey.py`: `clips` sends a joined line's two clips under their own text. `src/flashtap/jobs.py`: the build's progress and messages count clips. `src/flashtap/cli.py`: `voice lines` says `joined`, `voice status` counts sentences voiced either way.
+- strata-react #448 fetches the next clip while one plays, so the join is not held up by a fetch; Flashtap picks it up with its release.
+- Tests: `tests/unit/test_voice.py` (`split`, `clip_edges`, the joins fixture, a build of two clips and a remade part), `test_journey.py` (a line sent as two clips), `test_jobs.py`; `web/tests/unit/voice.test.ts`.
+
+**The voice is made for the kinds learners can reach (0.45.0, branch `claude/project-thread-buqv4i`)**
+Asked for: "i thought it was made on an as needed basis - ie within a suitable distance of current learners only". The server's voice build made every one of about 33,000 lines, which took hours after each release that added kinds and held back the nightly deploy while it ran.
+
+- `src/flashtap/engine/policy.py`: `within_reach(k)`, the practice kinds in the pathway's bands up to one past the learner's furthest open band (`AHEAD`), with the transfer kind of each one's skill.
+- `src/flashtap/jobs.py`: `reachable()`, every learner's reach from their log (a new learner's with none); the voice build makes `voice.lines_for` those kinds, or every line with the option `all`. `src/flashtap/server/app.py`: a session start queues one more build (deduped; it makes nothing when every reachable line has its clip). A player sync that pulls answers queues one too, since play on the player moves a learner along with no session started here (Codex review on #95).
+- `src/flashtap/voice.py`: the kept sweep (`Swept`) also holds each kind's sentences (`kinds`), `sweep_kinds`, `swept()` (was `swept_lines`), `kept()`, `lines_for(modes)` (their sentences, a choice of two among them, the app's own sentences and every sound), `choices_of_two`; `wanted(nicknames, modes)`. `flashtap voice build` by hand still makes every line.
+- On the real sweep a learner at the start needs about 2,400 lines (26 kinds), one with the first two bands shown about 10,600, against 33,400 for every kind; a choice of two between any two kinds is half of all the lines, so it is limited to the kinds in reach too.
+- Tests: `tests/unit/test_engine.py` (the voice one band ahead), `test_voice.py` (`lines_for`, `kept_or_made` on a `Swept`), `test_jobs.py` (a new learner's reach), `test_player_sync.py` (pulled answers queue a build), `tests/conftest.py` (`voice.swept`).
+- `pyproject.toml`, `uv.lock`: 0.45.0. AGENTS.md: the voice paragraph.
+
 ## 2026-11-30
 
 **Tests check the voice sweep on a small sample; the full sweep runs on one CI leg (branch `claude/project-thread-buqv4i`)**

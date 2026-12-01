@@ -1,14 +1,29 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { partsOf, segments } from '../../play/voice'
+import { joined, partsOf, segments } from '../../play/voice'
 
 // The server cuts a sentence into lines the same way (src/flashtap/voice.py `segments`, tests/unit/test_voice.py reads
 // this file too): a clip is found by its line's text, so the two must agree to the character.
-const fixture = JSON.parse(readFileSync(new URL('../fixtures/voice-segments.json', import.meta.url), 'utf8')) as { cases: [string, string[]][] }
+const fixture = JSON.parse(readFileSync(new URL('../fixtures/voice-segments.json', import.meta.url), 'utf8')) as {
+  cases: [string, string[]][]
+  joins: [string, string[], string[] | null][]
+}
 
 describe('voice segments', () => {
   it.each(fixture.cases)('cuts %j as the server does', (text, want) => {
     expect(segments(text)).toEqual(want)
+  })
+})
+
+describe('voice joins', () => {
+  // A sentence that ends in a noun is made as a head and a tail (voice.py `split`); the server's `parts` finds them the same way.
+  it.each(fixture.joins)('says %j with the clips it has (%j)', (line, have, want) => {
+    expect(joined(line, Object.fromEntries(have.map(h => [h, `${h}.wav`])))).toEqual(want ?? [line])
+  })
+
+  it('plays a head and a tail as two parts of one sentence', () => {
+    const clips = { clips: { 'Yes!': 'yes.wav', 'There are': 'are.wav', '3 ducks.': 'ducks.wav' }, sounds: [] }
+    expect(partsOf('Yes! There are 3 ducks.', clips).map(p => [p.text, p.clip])).toEqual([['Yes!', 'yes.wav'], ['There are', 'are.wav'], ['3 ducks.', 'ducks.wav']])
   })
 })
 
