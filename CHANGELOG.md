@@ -12,6 +12,12 @@ Asked for: '"when do you have a bath" Q is bad. you can have a bath anytime, whe
 - `web/src/mocks/fixtures.ts`: the Parts of the day, The day in order and What might you be doing rounds remade at version 2; baselines `screens-play--parts-of-the-day` and `screens-play--the-day-in-order` (light and dark) show them ("When do you see the stars?", a bedtime story in place of the bath), each looked at.
 - `tests/unit/test_timekeeping.py`: no question about a bath, dinner, a bedtime story or the evening. `pyproject.toml`, `uv.lock`: 0.45.2.
 
+**Learners laid over the pathway (0.46.0, branch `claude/project-thread-52kraw`)**
+Asked for: "a multi select for learners to see where they are on pathways" (the second of three parts; the first is #96).
+
+- `web/src/screens/PathwayScreen.tsx`: a checkbox per learner (`?learners=` holds the chosen ids, so a view can be linked); each chosen learner gets a column in every band with how the kind's skill stands for them, in the Learner screen's own words (`stateWords`), and the step they play it at once they have played it; a band's heading says who has reached it (the engine's `pathway.reached`). Nobody chosen asks the server for nothing. The learner list has its own loading, failed (Try again) and empty states, and a failed overlay read has Try again (Codex on #99). `web/src/api.ts` (`overlay`, `Overlay`, `Placed`).
+- `web/src/mocks/pathway.ts` (`placed`, `overlayOf`), `handlers.ts` (the overlay route, `overlayLoading`, `overlayError`), `web/stories/pathway.stories.tsx`, `web/strata-visual.config.ts`; baselines for the new stories and route state (new, looked at). `web/tests/integration/PathwayScreen.test.tsx`: seven more tests.
+
 **The teacher's Pathway page: every kind of round in the engine's order, with a real example of each (0.45.0, branch `claude/project-thread-52kraw`)**
 Asked for: "a teacher / admin backend page ... show the overall curriculum - how it all fits together with viewable example questions at every stage, then a multi select for learners to see where they are on pathways. Then a per learner page showing their recent activity and appraisal of their skills / deficiences". Three parts, one pull request each; this is the first (the pathway), with the data endpoints for the other two.
 
