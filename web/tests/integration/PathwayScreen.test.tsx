@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overlayError, pathwayEmpty, pathwayError } from '../../src/mocks/handlers'
+import { learnersError, learnersLoading, overlayError, pathwayEmpty, pathwayError } from '../../src/mocks/handlers'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 import { FOX, OWL } from '../../src/mocks/learners'
@@ -131,5 +131,24 @@ describe('Pathway', () => {
     mock.learners = []
     openApp('/pathway')
     expect(await screen.findByText('Add a learner to see where they are on the pathway.')).toBeInTheDocument()
+  })
+
+  it('says the learners are loading rather than that there are none, and offers a retry when they cannot be read', async () => {
+    server.use(learnersLoading)
+    const first = openApp('/pathway')
+    await screen.findByRole('heading', { level: 1, name: 'Pathway' })
+    expect(screen.queryByText('Add a learner to see where they are on the pathway.')).not.toBeInTheDocument()
+    first.unmount()
+    server.use(learnersError)
+    openApp('/pathway')
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByText('Add a learner to see where they are on the pathway.')).not.toBeInTheDocument()
+  })
+
+  it('retries where they are when that read fails', async () => {
+    server.use(overlayError)
+    const { user } = openApp(`/pathway?learners=${FOX}`)
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 })

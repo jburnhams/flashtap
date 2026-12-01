@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { overlayError, overlayLoading, pathwayEmpty, pathwayError, pathwayLoading } from '../src/mocks/handlers'
+import { learnersError, overlayError, overlayLoading, pathwayEmpty, pathwayError, pathwayLoading } from '../src/mocks/handlers'
 import { AppAt } from './app-at'
 
 const meta = {
@@ -21,3 +21,4 @@ export const Loading: Story = { beforeEach: ({ msw }) => msw.use(pathwayLoading)
 export const NothingToShow: Story = { beforeEach: ({ msw }) => msw.use(pathwayEmpty) }
 export const ServerError: Story = { beforeEach: ({ msw }) => msw.use(pathwayError) }
 export const Phone: Story = { tags: ['visual-phone'] }
+export const LearnersUnreadable: Story = { beforeEach: ({ msw }) => msw.use(learnersError) }

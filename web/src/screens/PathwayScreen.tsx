@@ -15,7 +15,7 @@
 // play it at, and a band's heading says who has reached it. "Reached" is the engine's own test (`pathway.reached`: the
 // furthest band whose band before is two thirds shown), so it says what the engine would offer them next.
 import { useMemo, useState } from 'react'
-import { Button, Checkbox, DataTable, DataView, EmptyState, format, NativeSelect, PageHeader, Skeleton, Status, TableSkeleton, useExpanded, useLoad, useSearchParam, type Column } from 'strata-react'
+import { Button, Checkbox, DataTable, DataView, EmptyState, format, NativeSelect, PageHeader, Skeleton, Status, TableSkeleton, useExpanded, useLoad, useSearchParam, type Column, type Load } from 'strata-react'
 import { Board, RoundSkeleton } from '../../play'
 import { api, keys, type Band, type LearnerRow, type Mode, type Outline, type Placed, type Stop } from '../api'
 import { stateWords } from './LearnerScreen'
@@ -59,9 +59,14 @@ function Pathway({ o }: { o: Outline }) {
   return (
     <>
       <PageHeader title="Pathway" scope="Every kind of round in the order the engine opens them, with a real example of each" finding={{ text: finding(o) }} />
-      <Picker learners={learners.status === 'ready' ? learners.data : []} ids={ids} toggle={toggle} />
+      <Picker learners={learners} ids={ids} toggle={toggle} />
       {placed.status === 'loading' && ids.length > 0 && <Skeleton className="h-6 w-64" />}
-      {placed.status === 'error' && <p role="alert" className="type-body-sm text-danger">{`Where they are could not be read: ${placed.message}`}</p>}
+      {placed.status === 'error' && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 type-body-sm text-danger">
+          {`Where they are could not be read: ${placed.message}`}
+          <Button variant="outline" onClick={placed.retry}>Try again</Button>
+        </div>
+      )}
       {o.bands.map(b => (
         <BandView key={b.index} band={b} open={open} who={who} />
       ))}
@@ -69,18 +74,22 @@ function Pathway({ o }: { o: Outline }) {
   )
 }
 
-/** Who to lay over the pathway: one checkbox each, nothing chosen by default. */
-function Picker({ learners, ids, toggle }: { learners: LearnerRow[]; ids: string[]; toggle: (id: string, on: boolean) => void }) {
-  if (learners.length === 0) return <p className="type-body-sm text-muted-foreground">Add a learner to see where they are on the pathway.</p>
+/** Who to lay over the pathway: one checkbox each, nothing chosen by default. Its own read, so it says when it is loading,
+ * when it failed (with Try again) and when there is genuinely nobody yet. */
+function Picker({ learners, ids, toggle }: { learners: Load<LearnerRow[]>; ids: string[]; toggle: (id: string, on: boolean) => void }) {
   return (
-    <fieldset className="grid gap-2">
-      <legend className="type-label">Show where learners are</legend>
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
-        {learners.map(l => (
-          <Checkbox key={l.id} label={l.nickname} checked={ids.includes(l.id)} onCheckedChange={on => toggle(l.id, on)} />
-        ))}
-      </div>
-    </fieldset>
+    <DataView state={learners} isEmpty={rows => rows.length === 0} skeleton={<Skeleton className="h-10 w-64" />} empty={<p className="type-body-sm text-muted-foreground">Add a learner to see where they are on the pathway.</p>}>
+      {rows => (
+        <fieldset className="grid gap-2">
+          <legend className="type-label">Show where learners are</legend>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {rows.map(l => (
+              <Checkbox key={l.id} label={l.nickname} checked={ids.includes(l.id)} onCheckedChange={on => toggle(l.id, on)} />
+            ))}
+          </div>
+        </fieldset>
+      )}
+    </DataView>
   )
 }
 
