@@ -10,6 +10,7 @@ import { Bare, Layout } from './screens/Layout'
 import { LearnerScreen } from './screens/LearnerScreen'
 import { LearnersScreen } from './screens/LearnersScreen'
 import { NotFoundScreen } from './screens/NotFoundScreen'
+import { PathwayScreen } from './screens/PathwayScreen'
 import { PlayScreen } from './screens/PlayScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SoundsScreen } from './screens/SoundsScreen'
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <PlayScreen /> },
       { path: 'learners', element: <LearnersScreen /> },
       { path: 'learners/:id', element: <LearnerScreen /> },
+      { path: 'pathway', element: <PathwayScreen /> },
       { path: 'content', element: <ContentScreen /> },
       { path: 'sounds', element: <SoundsScreen /> },
       { path: 'settings', element: <SettingsScreen /> },

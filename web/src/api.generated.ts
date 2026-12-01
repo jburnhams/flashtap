@@ -363,6 +363,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learners/{learner_id}/appraisal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Appraisal */
+        get: operations["get_appraisal_api_v1_learners__learner_id__appraisal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learners/{learner_id}/journey": {
         parameters: {
             query?: never;
@@ -423,6 +440,40 @@ export interface paths {
         };
         /** Get Talk */
         get: operations["get_talk_api_v1_learners__learner_id__talk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pathway": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pathway */
+        get: operations["get_pathway_api_v1_pathway_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pathway/learners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overlay */
+        get: operations["get_overlay_api_v1_pathway_learners_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -585,6 +636,20 @@ export interface components {
              */
             format: "flashtap-player-activity@1";
         };
+        /** Appraisal */
+        Appraisal: {
+            /** Days */
+            days: components["schemas"]["Day"][];
+            /** Items */
+            items: components["schemas"]["Item"][];
+            /** Learner Id */
+            learner_id: string;
+            /** Nickname */
+            nickname: string;
+            /** Recent */
+            recent: components["schemas"]["Seen"][];
+            standing: components["schemas"]["Standing"];
+        };
         /**
          * AttemptIn
          * @description `POST /api/attempts`: one round answered, sent once the round is over (or left).
@@ -651,6 +716,17 @@ export interface components {
             left: string;
             /** Right */
             right: string;
+        };
+        /** Band */
+        Band: {
+            /** Index */
+            index: number;
+            /** Opens */
+            opens: string;
+            /** Stops */
+            stops: components["schemas"]["Stop"][];
+            /** Title */
+            title: string;
         };
         /** Candidate */
         Candidate: {
@@ -822,6 +898,15 @@ export interface components {
             phonics: components["schemas"]["PhonicsRow"][];
             /** Skills */
             skills: components["schemas"]["SkillRow"][];
+        };
+        /** Day */
+        Day: {
+            /** Date */
+            date: string;
+            /** Right */
+            right: number;
+            /** Rounds */
+            rounds: number;
         };
         /** EdgeRow */
         EdgeRow: {
@@ -1147,6 +1232,21 @@ export interface components {
             /** Taken */
             taken: string[];
         };
+        /**
+         * Item
+         * @description One line of the appraisal: what, in words, and the skill and kind it concerns.
+         */
+        Item: {
+            /** Mode */
+            mode: string | null;
+            /** Skill */
+            skill: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            tone: components["schemas"]["Tone"];
+        };
         /** Journey */
         Journey: {
             /** App Version */
@@ -1333,6 +1433,14 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /** Mark */
+        Mark: {
+            /** Shown */
+            shown: boolean;
+            /** Skill */
+            skill: string;
+            state: components["schemas"]["State"];
+        };
         /**
          * Mechanic
          * @enum {string}
@@ -1422,6 +1530,19 @@ export interface components {
          * @enum {string}
          */
         Move: "step_up" | "step_down" | "skip" | "topic_done" | "restart" | "repeat" | "clip_missing";
+        /**
+         * Need
+         * @description A kind the engine waits on: its skill, and the kind that practises it.
+         */
+        Need: {
+            mode: components["schemas"]["Mode"];
+            /** Name */
+            name: string;
+            /** Skill */
+            skill: string;
+            /** Title */
+            title: string;
+        };
         /**
          * Next
          * @description `POST /api/v1/sessions/{id}/next`: a round to play (`round`, checked, with its tries), an offered break, or the
@@ -1572,6 +1693,16 @@ export interface components {
             reveal: string;
             /** Word */
             word: string;
+        };
+        /** Outline */
+        Outline: {
+            /** Bands */
+            bands: components["schemas"]["Band"][];
+        };
+        /** Overlay */
+        Overlay: {
+            /** Learners */
+            learners: components["schemas"]["Placed"][];
         };
         /**
          * OverrideIn
@@ -1744,6 +1875,24 @@ export interface components {
             takes: string[];
             /** Word */
             word: string;
+        };
+        /**
+         * Placed
+         * @description One learner laid over the pathway.
+         */
+        Placed: {
+            /** Band */
+            band: number;
+            /** Learner Id */
+            learner_id: string;
+            /** Marks */
+            marks: components["schemas"]["Mark"][];
+            /** Nickname */
+            nickname: string;
+            /** Steps */
+            steps: {
+                [key: string]: number;
+            };
         };
         /**
          * PlayerAttempt
@@ -2082,6 +2231,33 @@ export interface components {
             /** Model */
             model: string;
         };
+        /**
+         * Seen
+         * @description One attempt, for the recent list.
+         */
+        Seen: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Event Id */
+            event_id: string;
+            /** Level */
+            level: number | null;
+            /** Mode */
+            mode: string;
+            /** Name */
+            name: string;
+            /** Right */
+            right: boolean;
+            /** Seconds */
+            seconds: number;
+            /** Struck */
+            struck: boolean;
+            /** Tries */
+            tries: number;
+        };
         /** SessionIn */
         SessionIn: {
             /** Learner Id */
@@ -2270,18 +2446,54 @@ export interface components {
             vowel: boolean;
         };
         /**
+         * Standing
+         * @description Where they are on the pathway and how it is going overall.
+         */
+        Standing: {
+            /** Band */
+            band: number;
+            /** Band Title */
+            band_title: string;
+            /** Recent Of */
+            recent_of: number;
+            /** Recent Right */
+            recent_right: number;
+            /** Shown */
+            shown: number;
+            /** Steady */
+            steady: string;
+            /** Taught */
+            taught: number;
+            /** Week */
+            week: number;
+        };
+        /**
          * State
          * @enum {string}
          */
         State: "unobserved" | "introduced" | "emerging" | "independent" | "generalised" | "retained";
-        /** Step */
-        Step: {
-            /** Level */
-            level: number;
-            /** Rounds */
-            rounds: components["schemas"]["Round"][];
-            /** Says */
-            says: string;
+        /**
+         * Stop
+         * @description One practice kind on the pathway.
+         */
+        Stop: {
+            check: components["schemas"]["Mode"] | null;
+            /** Check Name */
+            check_name: string | null;
+            /** Description */
+            description: string;
+            mechanic: components["schemas"]["Mechanic"];
+            mode: components["schemas"]["Mode"];
+            /** Name */
+            name: string;
+            /** Needs */
+            needs: components["schemas"]["Need"][];
+            /** Skill */
+            skill: string;
+            /** Steps */
+            steps: components["schemas"]["flashtap__engine__outline__Step"][];
+            /** Title */
+            title: string;
         };
         /** StrikeIn */
         StrikeIn: {
@@ -2366,6 +2578,11 @@ export interface components {
             /** Withdrawn At */
             withdrawn_at?: string | null;
         };
+        /**
+         * Tone
+         * @enum {string}
+         */
+        Tone: "strength" | "working" | "gap" | "watch" | "next";
         /** Topic */
         Topic: {
             mode: components["schemas"]["Mode"];
@@ -2376,7 +2593,7 @@ export interface components {
             /** Start */
             start: number;
             /** Steps */
-            steps: components["schemas"]["Step"][];
+            steps: components["schemas"]["flashtap__player__journey__Step"][];
             /** Title */
             title: string;
             /** Utility */
@@ -2452,6 +2669,25 @@ export interface components {
          * @enum {string}
          */
         Why: "placement_probe" | "introduce" | "practise" | "spaced_review" | "consolidate" | "diagnostic_contrast" | "easier_after_misses" | "exploration" | "break_due" | "frustration_break" | "session_cap_rounds" | "session_cap_minutes" | "offered_choice" | "liked" | "step_up" | "step_down" | "misconception_probe" | "transfer_probe" | "longer_run" | "eased_after_slow" | "breather" | "warm_up";
+        /**
+         * Step
+         * @description One step of a kind's difficulty, in a grown-up's words.
+         */
+        flashtap__engine__outline__Step: {
+            /** Level */
+            level: number;
+            /** Says */
+            says: string;
+        };
+        /** Step */
+        flashtap__player__journey__Step: {
+            /** Level */
+            level: number;
+            /** Rounds */
+            rounds: components["schemas"]["Round"][];
+            /** Says */
+            says: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3172,6 +3408,37 @@ export interface operations {
             };
         };
     };
+    get_appraisal_api_v1_learners__learner_id__appraisal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appraisal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_journey_api_v1_learners__learner_id__journey_get: {
         parameters: {
             query?: never;
@@ -3286,6 +3553,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TalkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pathway_api_v1_pathway_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Outline"];
+                };
+            };
+        };
+    };
+    get_overlay_api_v1_pathway_learners_get: {
+        parameters: {
+            query?: {
+                ids?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overlay"];
                 };
             };
             /** @description Validation Error */

@@ -4,6 +4,16 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-01
 
+**The teacher's Pathway page: every kind of round in the engine's order, with a real example of each (0.45.0, branch `claude/project-thread-52kraw`)**
+Asked for: "a teacher / admin backend page ... show the overall curriculum - how it all fits together with viewable example questions at every stage, then a multi select for learners to see where they are on pathways. Then a per learner page showing their recent activity and appraisal of their skills / deficiences". Three parts, one pull request each; this is the first (the pathway), with the data endpoints for the other two.
+
+- `src/flashtap/engine/outline.py` (**new**): `GET /api/v1/pathway`, the bands of `engine/pathway.py` in order, each kind with the skill it assesses, what the engine waits on before offering it (`policy.needs`, so the page cannot disagree with the engine), its steps of difficulty in words and the held-out kind that checks the skill carries over.
+- `src/flashtap/engine/appraisal.py` (**new**): `GET /api/v1/pathway/learners?ids=` (each learner's band reached, step per kind and each skill's state, for the picker in the next PR) and `GET /api/v1/learners/{id}/appraisal` (standing, recent rounds, days played, strengths, what they are working on, gaps, things to watch and what is open to them next, all worded from the numbers the Learner screen and the engine already hold; for the third PR). No new estimate: a wrong answer held back while a skill it needs is unseen is said as such, not as "not mastered".
+- `src/flashtap/server/app.py`: `add_teacher_routes`; the module docstring lists the three routes. `web/openapi.json`, `web/src/api.generated.ts` regenerated.
+- `web/src/screens/PathwayScreen.tsx` (**new**), route `/pathway` and a Pathway item in the nav (`routes.tsx`, `Layout.tsx`): a table per band; a row opens in place (`?open=`) to a real round of that kind at the chosen step, drawn by the shared play UI, with "Another one" for a fresh seed. Nothing played there is recorded. The step looked at is in the URL (`?step.counting=2`, one per kind), as Codex asked on #96. `web/src/api.ts` (`pathway`, `example`).
+- `web/src/mocks/pathway.ts` (**new**), `handlers.ts` (pathway, `pathwayLoading`, `pathwayError`, `pathwayEmpty`; the round handler records the step and seed asked for), `web/stories/pathway.stories.tsx` (**new**), `web/strata-visual.config.ts`; baselines for the pathway stories and routes (new, looked at).
+- Tests: `tests/unit/test_teacher.py` (**new**: the outline is the pathway, the three routes over a real database with invented learners), `web/tests/integration/PathwayScreen.test.tsx` (**new**).
+- Docs: `AGENTS.md`, `docs/implementation-plan.md`.
 **The next clip is fetched while one plays (0.45.1, branch `claude/project-thread-buqv4i`)**
 strata-react 2.1.18 (#448) makes each part's audio element while the part before plays, so a sentence made as two clips (0.45.0) joins without a fetch in the middle.
 
