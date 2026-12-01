@@ -3,6 +3,7 @@
 `fake_models` service over HTTP)."""
 
 import json
+import os
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -19,6 +20,11 @@ from flashtap.kinds import choose
 from flashtap.mechanics import Mode
 
 ROOT = Path(__file__).resolve().parents[2]
+# The real sweep's reach: minutes of CPU over two million rounds, so run on one CI leg, not on every test run; the
+# rest of these tests check how the lines are made, kept and voiced on a small sweep (tests/conftest.py `SMALL_SWEEP`).
+FULL_SWEEP = pytest.mark.skipif(
+    not os.environ.get("RUN_FULL_SWEEP"), reason="sweeps two million rounds; set RUN_FULL_SWEEP=1 (unit.yml, one leg)"
+)
 CASES = json.loads((ROOT / "web/tests/fixtures/voice-segments.json").read_text(encoding="utf-8"))["cases"]
 
 
@@ -51,9 +57,9 @@ def test_lines_hold_every_sound_once_after_the_sentences(voice_lines):
     sounds = [x for x in said if voice.phoneme_of(x)]
     assert said[-len(sounds) :] == sounds
     assert len(sounds) == len(set(sounds)) == 45
-    assert {"Find the sound", "as in moon, zoo and food.", "Tap the sound", "Try again.", "Counting or Listen?"} <= set(
-        said
-    )
+    assert {"Try again.", "Counting or Listen?"} <= set(said)  # the app's own sentences and a choice of two
+    for mode in (Mode.SOUNDS, Mode.LISTEN, Mode.COUNTING):  # and every line of a round the sweep made
+        assert set(voice.round_lines(rounds.generate(mode, 4, 0))) <= set(said)
     assert "/ʃ/" in said
     assert "0" in said
     assert "10" in said
@@ -89,9 +95,10 @@ def test_kept_lines_are_made_again_only_when_their_key_changes(tmp_path: Path):
     assert voice.Swept.model_validate_json(path.read_text(encoding="utf-8")).key == "b"
 
 
-def test_rounds_beyond_the_sweep_say_nothing_new(voice_lines):
+@FULL_SWEEP
+def test_rounds_beyond_the_sweep_say_nothing_new(full_sweep: set[str]):
     """The sweep is exhaustive in practice: seeds it never saw add no line, so no line is left to the browser."""
-    assert voice.sweep(range(10**6, 10**6 + 150)) <= set(voice.lines())
+    assert voice.sweep(range(10**6, 10**6 + 150)) <= full_sweep
 
 
 def test_the_sweep_says_the_same_in_one_process_as_shared_out(monkeypatch):
@@ -104,10 +111,11 @@ def test_the_sweep_says_the_same_in_one_process_as_shared_out(monkeypatch):
     assert voice.sweep(range(3), range(2)) == shared
 
 
-def test_every_step_of_difficulty_is_in_the_lines(voice_lines):
+@FULL_SWEEP
+def test_every_step_of_difficulty_is_in_the_lines(full_sweep: set[str]):
     """The engine's steps ask about numbers rounds by hand never do (up to 10 for Give, to 20 for Missing and Order),
     so the sweep walks every step too; rounds at a step from seeds outside the sweep add nothing either."""
-    said = set(voice.lines())
+    said = full_sweep
     assert any(re.fullmatch(r"Put 10 \w+ in the basket\.", line) for line in said)
     assert {"19", "20"} <= said  # a number in a list of numbers is a line of its own
     for mode in rounds.PLAYABLE:

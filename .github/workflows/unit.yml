@@ -40,6 +40,11 @@ jobs:
         run: uv run --locked strata-public-check .
       - name: Unit tests with coverage (unit suite only)
         run: uv run pytest tests/unit -n auto --durations=15 --cov --cov-report=term --cov-report=xml
+      - name: The voice sweep's reach (two million rounds; once, on the newest Python)
+        if: matrix.python-version == '3.13' && matrix.os == 'ubuntu-latest'
+        env:
+          RUN_FULL_SWEEP: "1"
+        run: uv run pytest tests/unit/test_voice.py -n auto -k "beyond_the_sweep or every_step_of_difficulty"
       - name: Upload coverage
         if: matrix.python-version == '3.13' && matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v7

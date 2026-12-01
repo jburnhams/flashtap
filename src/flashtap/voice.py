@@ -206,13 +206,14 @@ def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[
     dated = t.cue is dates.cue
     widest = t.skills[0][0] in timekeeping.SKILLS  # every number of choices says the same lines (above)
     if rounds.TEMPLATES[mode].mechanic is Mechanic.SET_CLOCK:
-        for seed in range(SET_SEEDS):
+        sets = stepped[:SET_SEEDS]  # all 1,500 in the real sweep, which steps through 6,000; fewer in a small one
+        for seed in sets:
             seen.update(round_lines(rounds.generate(mode, rounds.MIN_CHOICES, seed)))
         tops: dict[int | None, int] = {}  # a step's cue changes what is drawn, never said: one step per `top`
         for level, step in enumerate(rounds.TEMPLATES[mode].levels):
             tops.setdefault(step.top, level)
         for level in tops.values():
-            for seed in range(SET_SEEDS):
+            for seed in sets:
                 seen.update(round_lines(rounds.at_level(mode, level, seed)))
         return seen
     for choices in [rounds.MAX_CHOICES] if widest else range(rounds.MIN_CHOICES, rounds.MAX_CHOICES + 1):
@@ -264,9 +265,10 @@ def fingerprint() -> str:
     return h.hexdigest()
 
 
-def swept_lines() -> list[str]:
-    """`lines()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds."""
-    said = sweep(range(SWEEP_SEEDS), range(STEP_SEEDS)) | set(APP_LINES)
+def swept_lines(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> list[str]:
+    """`lines()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds.
+    Fewer seeds make a small sweep with the same shape, which is how the tests check everything but its reach."""
+    said = sweep(range(seeds), range(step_seeds)) | set(APP_LINES)
     titles = [rounds.TEMPLATES[m].name for m in rounds.PLAYABLE]
     said.update(f"{a} or {b}?" for a in titles for b in titles if a != b)  # a choice of two (PlayScreen PickOne)
     sounds: list[str] = []
