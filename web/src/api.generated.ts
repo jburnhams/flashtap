@@ -2064,7 +2064,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@23
+             * @default utility@24
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -2306,7 +2306,7 @@ export interface components {
          * SetAside
          * @enum {string}
          */
-        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately" | "later_on_path" | "learning_enough" | "familiar_due" | "sounds_unvoiced";
+        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately" | "later_on_path" | "learning_enough" | "familiar_due" | "sounds_unvoiced" | "disabled";
         /** SimReport */
         SimReport: {
             /** Attempts */

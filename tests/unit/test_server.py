@@ -38,12 +38,12 @@ def test_modes_lists_every_mode(client):
     assert [m["mode"] for m in modes] == [
         "same_picture", "same_colour", "same_shape", "same_letter", "same_number",
         "matching", "colours", "shapes", "letters", "counting",
-        "missing", "quick_look", "listen", "give", "order", "capitals", "sort_sounds", "sounds",
+        "missing", "quick_look", "listen", "give", "order", "capitals", "sort_sounds",
         "days", "missing_day", "tomorrow", "months", "missing_month", "clock_hours", "clock_quarters", "clock_fives",
         "set_hours", "set_quarters", "set_fives", "clock_digits", "clock_minutes", "later", "how_long", "time_facts",
         "day_parts", "day_order", "twenty_four", "roman_clock",
         "hear_find", "colour_box", "shape_box", "which_group", "quick_dots", "one_more", "biggest", "number_card",
-        "small_letters", "letter_box", "same_sound", "first_sounds",
+        "small_letters", "letter_box", "first_sounds",
         "picture_twins", "colour_twins", "shape_twins", "letter_twins", "number_twins",
         "first_day", "day_after", "today", "first_month", "month_after", "read_hours", "read_quarters", "read_fives",
         "station_hours", "station_quarters", "station_fives", "digits_for_clock", "read_minutes", "earlier",
@@ -53,8 +53,8 @@ def test_modes_lists_every_mode(client):
         "more_fewer", "bonds_5", "bonds_10", "doubles", "odd_even", "add", "take_away",
         "more_or_same", "pairs_5", "pairs_10", "double_what", "find_even", "add_missing", "take_missing",
         "count_on", "count_steps", "number_words", "next_number", "count_groups", "word_to_number",
-        "sound_talk", "rhyme", "count_sounds", "read_word", "tricky_words",
-        "robot_talk", "odd_rhyme", "sounds_picture", "word_for_picture", "missing_word",
+        "rhyme", "count_sounds", "read_word", "tricky_words",
+        "odd_rhyme", "sounds_picture", "word_for_picture", "missing_word",
         "longer", "heavier", "fuller", "find_coin", "worth_more", "shapes_3d", "turns",
         "how_many_cubes", "which_balance", "how_full", "name_coin", "more_pence", "name_shape_3d", "name_turn",
         "mixed",
@@ -291,7 +291,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@23"
+    assert s["policy"] == "utility@24"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     assert s["config"] == {
         "choices": 3,

@@ -301,7 +301,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
     for m in rounds.PRACTICE:
         assert (cands[m].set_aside is None) == (m in policy.STARTER), m
         if m not in policy.STARTER:
-            assert cands[m].set_aside is SetAside.NOT_YET
+            assert cands[m].set_aside is (SetAside.DISABLED if m in rounds.DISABLED else SetAside.NOT_YET)
             assert cands[m].probability == 0
     # decision after decision, nothing but the first steps while none of them is shown
     assert {decide(k, past(), CONFIG, f"s:{i}", T0).mode for i in range(100)} <= policy.STARTER
@@ -392,7 +392,9 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
         opened |= {x.mode: n for x in c.candidates if x.set_aside is None and x.mode not in opened}
         k.observe(event(c.mode, at=now, level=c.level))
         answers.append((c.mode, True))
-    assert set(rounds.PRACTICE) <= set(opened)
+    # Disabled spoken-phoneme kinds stay closed, along with the two kinds whose prerequisite is Sound talk.
+    assert set(rounds.PRACTICE) - rounds.DISABLED - {Mode.COUNT_SOUNDS, Mode.READ_WORD} <= set(opened)
+    assert not (rounds.DISABLED & set(opened))
     assert {m for m, n in opened.items() if n == 0} == policy.STARTER - set(rounds.HELD_OUT)
     assert opened[Mode.MISSING] > opened[Mode.COUNTING] > 0
     assert opened[Mode.LETTERS] > opened[Mode.SORT_SOUNDS] > opened[Mode.CAPITALS] > opened[Mode.SAME_LETTER]
@@ -755,7 +757,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1173,6 +1175,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
         "utility@20",
         "utility@21",
         "utility@22",
+        "utility@23",
         POLICY.id,
     }
 
@@ -1658,12 +1661,28 @@ def test_a_strong_simulated_learner_meets_the_topics_in_the_pathways_order() -> 
 
 def test_sound_talk_waits_until_every_sound_has_a_clip() -> None:
     """The owner (2026-11-30): Sound talk said "the first sound in bus" for a sound with no clip, and the answer was
-    bus. A kind that says sounds in a row is set aside while any phonics sound has no clip (`Config.unvoiced`)."""
+    bus. A kind that says sounds in a row is set aside while any phonics sound has no clip (`Config.unvoiced`,
+    utility@23; from utility@24 those kinds are disabled while recordings are prepared)."""
     known = band_skills(0, 1, 2)
     k = fold([], G, told=started(*known))
-    voiced = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
+    p23 = policy.kept("utility@23")
+    voiced = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0, policy=p23).candidates}
     assert voiced[Mode.SOUND_TALK].set_aside is None
     silent = CONFIG.model_copy(update={"unvoiced": ["/b/"]})
-    c = {x.mode: x for x in decide(k, past(), silent, "s:0", T0).candidates}
+    c = {x.mode: x for x in decide(k, past(), silent, "s:0", T0, policy=p23).candidates}
     assert c[Mode.SOUND_TALK].set_aside is SetAside.UNVOICED
     assert c[Mode.SOUNDS].set_aside is None  # one sound said three times, described if it must be, still plays
+
+
+def test_disabled_spoken_phonics_kinds_are_set_aside_and_never_opened() -> None:
+    """utility@24: spoken-phoneme kinds (`rounds.DISABLED`) are always set aside and never picked, even when all
+    prerequisites are met and all clips exist; starts-with-letter kinds stay open."""
+    known = band_skills(0, 1, 2)
+    k = fold([], G, told=started(*known))
+    c = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
+    for m in rounds.DISABLED:
+        assert c[m].set_aside is SetAside.DISABLED
+        assert c[m].probability == 0.0
+    for m in (Mode.LETTERS, Mode.LISTEN, Mode.SORT_SOUNDS):
+        assert c[m].set_aside is None
+        assert c[m].probability > 0.0

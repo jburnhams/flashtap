@@ -9,7 +9,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { AsyncButton, ColorSchemeChoice, DataView, EmptyState, Field, NativeSelect, NumberField, PageHeader, Skeleton, Tabs, useAsyncAction, useLoad } from 'strata-react'
-import { api, keys, limits, MODES, type Mode, type ModeInfo, type Settings } from '../api'
+import { api, keys, limits, PLAYABLE_MODES, type Mode, type ModeInfo, type Settings } from '../api'
 
 const tabs = [
   { value: 'play', label: 'Play' },
@@ -84,7 +84,7 @@ export function SettingsForm({ current, modes }: { current: Settings; modes: Mod
     <form onSubmit={onSubmit} noValidate className="grid max-w-xl gap-6">
       <Field label="Kind of round" hint={described ?? 'Which kind of round Play starts with.'}>
         <NativeSelect value={mode} onChange={e => setMode(e.target.value as Mode)}>
-          {MODES.map(m => <option key={m} value={m}>{modes.find(i => i.mode === m)?.name ?? m}</option>)}
+          {PLAYABLE_MODES.map(m => <option key={m} value={m}>{modes.find(i => i.mode === m)?.name ?? m}</option>)}
         </NativeSelect>
       </Field>
       <Field label="Choices" hint={`Pictures or numbers in a round, ${limits.minChoices} to ${limits.maxChoices}. Fewer is easier.`} error={save.fieldErrors.choices}>

@@ -242,6 +242,7 @@ class SetAside(StrEnum):
     LEARNING_ENOUGH = "learning_enough"  # enough skills are being learnt already to bring in another (utility@23 on)
     FAMILIAR_DUE = "familiar_due"  # the run is due a round on a skill they know (utility@23 on)
     UNVOICED = "sounds_unvoiced"  # it says sounds in a row and one has no clip yet (utility@23 on)
+    DISABLED = "disabled"  # temporarily disabled while spoken-phoneme recordings are prepared (utility@24 on)
 
 
 # The set-asides that only space things out: the second of a choice may come from them (utility@17, @23).
@@ -490,7 +491,9 @@ class Policy:
     # 22 (0.44.0): longer and taller, heavier, full and empty, coins and their worth, 3-D shapes and turns
     # (kinds/measures.py), the fifth Year 1 strand; 21 and before weigh none of them and are remade without their skills.
     # 23 (0.44.0): the pathway and old topics mixed in (`pathway.py`, `_pathway`); 22 and before decide without them.
-    version: int = 23
+    # 24 (0.47.1): spoken-phoneme kinds (`rounds.DISABLED`) set aside while recordings are prepared; 23 and before
+    # replay unchanged.
+    version: int = 24
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -688,6 +691,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@21": _TO_21,
     "utility@22": _ALL,
     "utility@23": _ALL,
+    "utility@24": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -709,6 +713,7 @@ FRACTIONS_FROM = 18  # the first version with halves and quarters
 # picture to find.
 SAYS_SOUNDS = frozenset({Mode.SOUND_TALK, Mode.ROBOT_TALK, Mode.SAME_SOUND})
 PATH_FROM = 23  # the first version that follows the pathway and mixes known topics in (`pathway.py`, `_pathway`)
+DISABLED_FROM = 24  # the first version that sets `rounds.DISABLED` aside (never opened by the fallback)
 
 # The areas a run is balanced over (utility@17): a skill's area is the first of these its id starts with.
 AREAS: tuple[tuple[str, str], ...] = (
@@ -918,8 +923,8 @@ def decide(
     open_ = [c for c in cands if c.set_aside is None]
     if (
         not open_
-    ):  # never stuck: drop the softer filters first, the prerequisite gap, then not yet, a held-out kind never
-        playable = [c for c in cands if c.set_aside is not SetAside.HELD_OUT]
+    ):  # never stuck: drop the softer filters first, the prerequisite gap, then not yet; held-out and disabled never
+        playable = [c for c in cands if c.set_aside not in (SetAside.HELD_OUT, SetAside.DISABLED)]
         opened = [c for c in playable if c.set_aside not in (SetAside.NOT_YET, SetAside.LATER, SetAside.UNVOICED)]
         open_ = [c for c in opened if c.set_aside is not SetAside.PREREQUISITE] or opened or playable
     best = max(c.utility for c in open_)
@@ -1115,7 +1120,9 @@ def _candidate(
     probe, misconception = _probe(k, shape.mode, level) if policy.version >= PROBES_FROM else (None, 0.0)
 
     set_aside: SetAside | None = None
-    if held and not due:
+    if policy.version >= DISABLED_FROM and shape.mode in rounds.DISABLED:
+        set_aside = SetAside.DISABLED
+    elif held and not due:
         set_aside = SetAside.HELD_OUT
     elif any((k.state(q).own >= 2 or k.state(q).told) and k.p(q) < 0.3 for q in before):
         set_aside = SetAside.PREREQUISITE  # a known gap says more than not yet shown, so it is named first

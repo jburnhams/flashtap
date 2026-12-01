@@ -41,7 +41,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
 import { Board, NextAfter, pickMarks, PLAY_AREA, RoundSkeleton, Rounds, Say, type Answered, type Played, type RoundSource } from '../../play'
-import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, MODES, newId, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { api, isMode, isPlayChoice, keepAttempt, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
@@ -221,7 +221,7 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
         <Field label="Kind of round" className="w-full max-w-xs">
           <NativeSelect param="mode" paramDefault={fallback}>
             <option value="next">Chosen for them</option>
-            {MODES.map(m => <option key={m} value={m}>{modeLabels[m]}</option>)}
+            {PLAYABLE_MODES.map(m => <option key={m} value={m}>{modeLabels[m]}</option>)}
           </NativeSelect>
         </Field>
         <WhoPlays learners={known} recording={playing !== null} failed={learners.status === 'error'} />

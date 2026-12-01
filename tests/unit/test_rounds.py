@@ -236,8 +236,9 @@ def test_sort_by_sound_puts_each_picture_with_one_letter_of_its_first_sound(choi
 
 def test_mixed_plays_every_practice_kind_and_never_a_transfer_kind():
     played = {rounds.generate(Mode.MIXED, 4, s).mode for s in range(600)}
-    assert played == set(rounds.PRACTICE)
+    assert played == set(rounds.ENABLED_PRACTICE)
     assert not played & set(rounds.HELD_OUT)
+    assert not played & rounds.DISABLED
 
 
 def test_an_unseeded_round_reports_the_seed_that_rebuilds_it():
@@ -1021,3 +1022,11 @@ def test_first_sound_pictures_lose_their_printed_word_first_and_their_speech_las
     by_hand = rounds.generate(mode, 4, 1)
     assert by_hand.read_aloud
     assert all(t.caption == t.word for t in [*by_hand.options, *by_hand.pieces])
+
+
+def test_mixed_never_picks_disabled_modes_while_direct_generation_still_rebuilds_them():
+    picked = {rounds.generate(Mode.MIXED, 4, seed).mode for seed in range(500)}
+    assert not (picked & rounds.DISABLED)
+    for m in rounds.DISABLED:
+        r = rounds.generate(m, 2, 1)
+        assert r.mode is m
