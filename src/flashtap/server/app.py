@@ -247,6 +247,9 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
             fit=learned.serving(Path(settings.SETTINGS.home())),
             unvoiced=voice.unvoiced(voice.Store(voice.home()).read()),
         )
+        # The voice is made for the kinds learners can reach (jobs.voice_build), and a session is where a learner moves
+        # on: one more build after it, which makes nothing when every reachable line already has its clip.
+        jobs.queue_learner_build(job_queue(app))
         return sessions.start(s, body.learner_id, config)
 
     @app.get("/api/v1/learners/{learner_id}/journey", response_model=journey.Journey)

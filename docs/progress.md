@@ -1,5 +1,11 @@
 # Progress log
 
+## 2026-12-01: The voice made as needed, and in two clips where a sentence ends in a noun (0.45.0)
+
+- A voice build makes only the kinds some learner can reach, one band of the pathway ahead (`policy.within_reach`, `jobs.reachable`); a session start and a player sync with answers queue one. A learner at the start needs about 2,400 lines, against 33,400 for every kind.
+- Half of those 33,400 were "X or Y?" for every pair of kinds, and most of the rest end in a picture's word, a number or a time. The owner asked for templating with only nouns swapped in, to avoid choppiness, and the gaps tuned: a sentence is cut once, before the noun phrase that ends it, and both clips are made with 0.02 s of silence at their ends. All lines are now 12,654 clips. Whether the joins sound right is the owner's ear to judge once the server has made them; whole-sentence clips made before stay in use where they exist.
+- Left: the talk lines with a learner's nickname could be cut the same way ("Brilliant," + "Fox!"); a head said before a noun may fall in pitch as if the sentence ended.
+
 ## 2026-11-30: A pathway, known topics mixed in, questions in stages (0.44.0, `utility@23`)
 
 - Each kind already waited on the skills it builds on (`policy.needs`), but those chains are one or two steps deep, so a learner quick at the first steps had nearly every later kind open at once: a simulated strong learner on `utility@22` met coins at its 40th round and no letters in 120. The pathway (`engine/pathway.py`) puts every kind in one of seven bands in the programmes' order; a band opens once two thirds of the band before is shown, judged from that band alone, so a skill forgotten far back closes nothing later.
