@@ -161,6 +161,10 @@ def player_sync(job: Job) -> dict[str, Any]:
         raise RetryLater(f"the player did not answer: {e}", after_s=RETRY_S) from e
     finally:
         engine.dispose()
+    if done.pulled.attempts:
+        # Answers played on the player move a learner along the pathway with no session started here: one more voice
+        # build for their reach, so the next journeys' clips are made (a journey waits while any is missing).
+        queue_learner_build(queue(learner_db.open_engine()))
     if done.pushed is not None:
         if done.pushed.kept:
             name, why = next(iter(done.pushed.kept.items()))

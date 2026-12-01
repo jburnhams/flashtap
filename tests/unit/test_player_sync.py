@@ -230,6 +230,32 @@ def test_the_hourly_job_pulls_and_a_full_one_retries_until_every_journey_is_voic
     assert jobs.last_full_sync() == last
 
 
+def test_answers_pulled_from_the_player_queue_a_voice_build_for_where_they_moved_the_learner(
+    player: ScriptedServer,
+) -> None:
+    from flashtap.server.app import create_app, job_queue
+
+    q = job_queue(create_app())
+    engine = learner_db.open_engine()
+    with Session(engine) as s:
+        fox = store.add_learner(s, "Fox", at=T0).id
+    engine.dispose()
+
+    def builds() -> list[dict[str, Any]]:
+        return [job.options for t in q.page(kind=jobs.VOICE_BUILD, state="queued").items if (job := q.get(t.id))]
+
+    before = builds()  # the server's start-up build
+    player.route("GET", "/admin/activity", page(Activity()), once=True)
+    q.enqueue(jobs.PLAYER_SYNC, {"full": False})
+    assert ran(q).state == "done"
+    assert builds() == before  # nothing played: nobody moved, nothing more to voice
+    player.route("GET", "/admin/activity", page(Activity(attempts=[answer(fox)])))
+    player.route("POST", "/admin/activity/taken", {"dropped": 1})
+    q.enqueue(jobs.PLAYER_SYNC, {"full": False})
+    assert ran(q).state == "done"
+    assert {"after": "learners"} in builds()
+
+
 def test_a_player_that_cannot_be_reached_stops_the_sync(db_session: Session) -> None:
     http = Http("flashtap-test", min_interval=0, attempts=2, sleep=lambda _s: None)
     away = sync.Player("http://127.0.0.1:9", TOKEN, http=http)  # nothing listens there
