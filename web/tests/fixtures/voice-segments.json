@@ -1,5 +1,5 @@
 {
-  "why": "How a spoken sentence is cut into lines, each found by its own text in the voice clips. src/flashtap/voice.py segments() and web/src/voice.ts segments() must agree, and both are tested against this file.",
+  "why": "How a spoken sentence is cut into lines, each found by its own text in the voice clips. src/flashtap/voice.py segments() and web/src/voice.ts segments() must agree, and both are tested against this file. `joins` is how a player finds the clips a line is said with: [line, the clips it has, the lines it plays] (voice.py parts(), web/play/voice.ts joined(); a line no clip covers is said whole by the browser).",
   "cases": [
     ["Find the cow.", ["Find the cow."]],
     ["Yes! You found the cow.", ["Yes!", "You found the cow."]],
@@ -14,5 +14,14 @@
     ["You put 3 in the basket. That’s too many. Here is the answer.", ["You put 3 in the basket.", "That’s too many.", "Here is the answer."]],
     ["Put 1/2 in", ["Put 1/2 in"]],
     ["", []]
+  ],
+  "joins": [
+    ["Find the cow.", ["Find the cow.", "Find", "the cow."], ["Find the cow."]],
+    ["Find the cow.", ["Find", "the cow."], ["Find", "the cow."]],
+    ["No, that’s twenty to nine.", ["No, that’s", "twenty to nine.", "nine."], ["No, that’s", "twenty to nine."]],
+    ["Counting or Listen?", ["Counting or", "Listen?", "Counting"], ["Counting or", "Listen?"]],
+    ["Find the cow.", ["Find"], null],
+    ["Find the cow.", ["the cow."], null],
+    ["Find the cow.", [], null]
   ]
 }

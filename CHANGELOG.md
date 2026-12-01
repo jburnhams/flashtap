@@ -4,6 +4,16 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-01
 
+**A sentence that ends in a noun is made as two clips (0.45.0, branch `claude/project-thread-buqv4i`)**
+Asked for: "perhaps some can be templated? Sure "that's N ducks" is an example of one where fine to swap in the number", then "i'm hoping by only allowing nouns to be substituted then it avoids the choppiness, especially if we tweak the generation to optimise gap length". Same PR as the as-needed build (#95).
+
+- `src/flashtap/voice.py`: `split(line)` cuts a sentence that ends in a noun phrase (a picture's word with its article or number, a number or an amount, a time, a kind's name) into its head and that phrase: "No, that’s" + "twenty to nine.", "Counting or" + "Listen?". One cut, never inside the phrase; a head with a number in it, a lone phrase and a list's last item stay whole. `clip_edges`, `made`: what the build makes, and `PART_EDGE` (0.02 s, the speak role's `edge`; its default is 0.05 s) of silence at both ends of a part, so the join is a word gap. `parts(line, have)`: the clips a line is said with, its own first, else the last space where both sides have one, so a line voiced whole before keeps its clip. `Clip.edge` is kept, and a clip made with other ends is made again. `build` takes the lines as said and makes their clips.
+- On the real sweep this makes the 33,391 lines into 12,654 clips (16,879 round sentences and 16,512 choices of two, which are now a head and a tail per kind).
+- `web/play/voice.ts`: `joined(line, clips)`, the twin of `parts`; `partsOf` plays a head and a tail as two parts. `web/tests/fixtures/voice-segments.json`: `joins`, walked by both.
+- `src/flashtap/player/journey.py`: `clips` sends a joined line's two clips under their own text. `src/flashtap/jobs.py`: the build's progress and messages count clips. `src/flashtap/cli.py`: `voice lines` says `joined`, `voice status` counts sentences voiced either way.
+- strata-react #448 fetches the next clip while one plays, so the join is not held up by a fetch; Flashtap picks it up with its release.
+- Tests: `tests/unit/test_voice.py` (`split`, `clip_edges`, the joins fixture, a build of two clips and a remade part), `test_journey.py` (a line sent as two clips), `test_jobs.py`; `web/tests/unit/voice.test.ts`.
+
 **The voice is made for the kinds learners can reach (0.45.0, branch `claude/project-thread-buqv4i`)**
 Asked for: "i thought it was made on an as needed basis - ie within a suitable distance of current learners only". The server's voice build made every one of about 33,000 lines, which took hours after each release that added kinds and held back the nightly deploy while it ran.
 

@@ -208,17 +208,19 @@ def said(j: "Journey | Iterable[Topic]", talk_lines: Mapping[str, Sequence[str]]
 
 
 def clips(lines: Iterable[str], m: voice.Manifest) -> Clips:
-    """Each line's generated clip in the voice store's manifest `m`, or why it has none."""
+    """Each line's generated clips in the voice store's manifest `m` (its own, or a head and a tail it is said with,
+    `voice.parts`, each under its own text as the player looks them up), or why it has none."""
     files: dict[str, str] = {}
     missing: dict[str, Literal["none", "recorded only"]] = {}
+    made = {line: c for line, c in m.clips.items() if c.source == "generated"}
     for line in lines:
-        c = m.clips.get(line)
-        if c is None:
-            missing[line] = "none"
-        elif c.source != "generated":
+        said = voice.parts(line, made)
+        if said is not None:
+            files.update((p, Path(made[p].file).name) for p in said)
+        elif line in m.clips:
             missing[line] = "recorded only"
         else:
-            files[line] = Path(c.file).name
+            missing[line] = "none"
     return Clips(files=files, missing=missing)
 
 

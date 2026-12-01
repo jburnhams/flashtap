@@ -58,18 +58,19 @@ def voice_build(job: Job) -> dict[str, Any]:
     if isinstance(limit, int) and limit > 0:
         wanted = wanted[:limit]
     done = 0
+    clips = len(voice.made(wanted))  # a line ending in a noun is two clips (voice.split)
 
     def said(line: str) -> None:
         nonlocal done
         done += 1
-        report_progress(done, len(wanted), line)
+        report_progress(done, clips, line)
 
     r = voice.build(voice.Store(voice.home()), wanted, now=voice.speak_settings(), say=said, stop=lambda: job.stopping)
     if r.left:  # stopped between clips (the server shutting down): the rest next time, which may be at once
-        raise RetryLater(f"stopped with {len(r.left)} of {len(wanted)} lines still to do", after_s=0)
+        raise RetryLater(f"stopped with {len(r.left)} of {clips} clips still to do", after_s=0)
     if r.failed:
         line, why = next(iter(r.failed.items()))
-        raise RetryLater(f"{len(r.failed)} of {len(wanted)} lines not made yet; {line}: {why}", after_s=RETRY_S)
+        raise RetryLater(f"{len(r.failed)} of {clips} clips not made yet; {line}: {why}", after_s=RETRY_S)
     return {"made": len(r.made), "kept": len(r.kept)}
 
 
