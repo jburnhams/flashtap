@@ -87,6 +87,9 @@ export type SoundRow = Schema<'SoundRow'>
 export type Outline = Schema<'Outline'>
 export type Band = Schema<'Band'>
 export type Stop = Schema<'Stop'>
+/** `GET /api/v1/pathway/learners?ids=`: each chosen learner's band, step per kind and skill states, to lay over the pathway (src/flashtap/engine/appraisal.py). */
+export type Overlay = Schema<'Overlay'>
+export type Placed = Schema<'Placed'>
 
 /** A random 32-hex-digit id for an event or a session. Not `crypto.randomUUID`: that needs a secure context, and the
  * app is often served over plain http on a home network; `getRandomValues` works anywhere. */
@@ -128,6 +131,7 @@ export const keys = {
   pathway: ['pathway'],
   // A teacher's example: a kind at a step, by seed (screens/PathwayScreen.tsx).
   example: (mode: Mode, level: number, seed: number) => ['example', mode, level, seed],
+  overlay: (ids: string[]) => ['pathway', 'learners', ids],
   talk: (id: string) => ['learners', id, 'talk'],
 } as const
 
@@ -147,6 +151,7 @@ export const api = {
   rounds: (mode: Mode, count: number) => http.get('/api/rounds', { query: { mode, count } }) as Promise<Round[]>,
   content: () => http.get('/api/content'),
   pathway: () => http.get('/api/v1/pathway'),
+  overlay: (ids: string[]) => http.get('/api/v1/pathway/learners', { query: { ids } }),
   /** A round of a kind at a step of its difficulty, for a grown-up to see (the same round the engine would make). */
   example: (mode: Mode, level: number, seed: number, signal?: AbortSignal) => http.get('/api/round', { query: { mode, level, seed }, signal }) as Promise<Round>,
   voice: () => http.get('/api/v1/voice'),

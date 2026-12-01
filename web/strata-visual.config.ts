@@ -12,7 +12,7 @@
 // baselines. Look at a diff in tests/visual/output/ before accepting it.
 import { defineVisualConfig } from 'strata-react/visual'
 import { handlers, nextRated } from './src/mocks/handlers'
-import { FOX } from './src/mocks/learners'
+import { FOX, OWL } from './src/mocks/learners'
 
 export default defineVisualConfig({
   storybook: 'storybook-static',
@@ -111,7 +111,7 @@ export default defineVisualConfig({
           },
         },
       },
-      { name: 'pathway', path: '/pathway', states: { bands: [], example: { path: '/pathway?open=counting' } } },
+      { name: 'pathway', path: '/pathway', states: { bands: [], example: { path: '/pathway?open=counting' }, learners: { path: `/pathway?learners=${FOX},${OWL}` } } },
       { name: 'content', path: '/content', states: { skills: [], curriculum: { path: '/content?tab=curriculum' } } },
       {
         // A sound's Record dialog before a take (recording itself needs a microphone: the jsdom tests use a fake one).

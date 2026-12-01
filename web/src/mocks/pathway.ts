@@ -1,7 +1,8 @@
 // What `GET /api/v1/pathway` answers, cut down from the real outline to two bands and a few kinds the mock server has
 // rounds for, so the Pathway screen's stories and screenshots stay short. The jsdom tests and the server's own tests
 // (tests/unit/test_teacher.py) read the same fields.
-import type { Outline } from '../api'
+import type { Outline, Overlay, Placed } from '../api'
+import { FOX, OWL } from './learners'
 
 const steps = (...says: string[]) => says.map((s, level) => ({ level, says: s }))
 
@@ -26,3 +27,21 @@ export const outline: Outline = {
     },
   ],
 }
+
+/** Where each mock learner stands, as `GET /api/v1/pathway/learners` answers: Fox has the first words shown and is
+ * working at counting; Owl has not started. */
+export const placed: Record<string, Placed> = {
+  [FOX]: {
+    learner_id: FOX,
+    nickname: 'Fox',
+    band: 1,
+    marks: [
+      { skill: 'language.vocabulary.receptive', state: 'independent', shown: true },
+      { skill: 'maths.counting.objects', state: 'emerging', shown: false },
+    ],
+    steps: { matching: 1, counting: 0 },
+  },
+  [OWL]: { learner_id: OWL, nickname: 'Owl', band: 0, marks: [], steps: {} },
+}
+
+export const overlayOf = (ids: string[]): Overlay => ({ learners: ids.flatMap(id => (id in placed ? [placed[id]] : [])) })

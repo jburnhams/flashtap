@@ -9,7 +9,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { isMode, paths, type AttemptIn, type TalkOut, type LearnerRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type Told } from '../api'
 import { content } from './content'
-import { outline } from './pathway'
+import { outline, overlayOf } from './pathway'
 import { defaultSettings, modes, rounds } from './fixtures'
 import { countingEvidence, foxProfile, FOX, learners, owlProfile } from './learners'
 import { voice } from './voice'
@@ -54,6 +54,8 @@ export const mock = {
   scores: { ...scores } as Record<string, Score>,
   /** The examples a grown-up asked for on the Pathway screen (a kind at a step, by seed), in order. */
   examples: [] as { mode: string; level: number; seed: number }[],
+  /** The learners laid over the pathway, as asked for (their ids), in order. */
+  overlays: [] as string[][],
   /** Attempts the app sent, in order: a test reads what Play reported. */
   attempts: [] as AttemptIn[],
   /** Event ids struck out, with the reason. */
@@ -84,6 +86,7 @@ export function resetMock() {
   mock.roundRequests = 0
   mock.keptRequests = []
   mock.examples = []
+  mock.overlays = []
   mock.learners = [...learners]
   mock.scores = { ...scores }
   mock.attempts = []
@@ -192,6 +195,11 @@ export const handlers = [
   }),
   http.get(at(paths.content), () => HttpResponse.json(content)),
   http.get(at(paths.pathway), () => HttpResponse.json(outline)),
+  http.get(at(`${paths.pathway}/learners`), ({ request }) => {
+    const ids = new URL(request.url).searchParams.getAll('ids')
+    mock.overlays.push(ids)
+    return HttpResponse.json(overlayOf(ids))
+  }),
   http.get(at(paths.learners), () => HttpResponse.json(mock.learners)),
   http.post(at(paths.learners), async ({ request }) => {
     const { nickname } = (await request.json()) as { nickname: string }
@@ -294,6 +302,8 @@ export const contentError = http.get(at(paths.content), down)
 export const pathwayLoading = http.get(at(paths.pathway), async () => { await delay('infinite'); return HttpResponse.json(null) })
 /** A server with no kinds to lay out. */
 export const pathwayEmpty = http.get(at(paths.pathway), () => HttpResponse.json({ bands: [] }))
+export const overlayLoading = http.get(at(`${paths.pathway}/learners`), async () => { await delay('infinite'); return HttpResponse.json(null) })
+export const overlayError = http.get(at(`${paths.pathway}/learners`), down)
 export const pathwayError = http.get(at(paths.pathway), down)
 /** A server with no packs to show (a fresh install whose packs failed to ship). */
 export const contentEmpty = http.get(at(paths.content), () => HttpResponse.json({ ...content, skills: [], objectives: [], phonics: [] }))
