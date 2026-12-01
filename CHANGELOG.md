@@ -4,6 +4,11 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-01
 
+**The next clip is fetched while one plays (0.45.1, branch `claude/project-thread-buqv4i`)**
+strata-react 2.1.18 (#448) makes each part's audio element while the part before plays, so a sentence made as two clips (0.45.0) joins without a fetch in the middle.
+
+- `web/package.json`, `web/package-lock.json`: strata-react ^2.1.18. `pyproject.toml`, `uv.lock`: 0.45.1.
+
 **A sentence that ends in a noun is made as two clips (0.45.0, branch `claude/project-thread-buqv4i`)**
 Asked for: "perhaps some can be templated? Sure "that's N ducks" is an example of one where fine to swap in the number", then "i'm hoping by only allowing nouns to be substituted then it avoids the choppiness, especially if we tweak the generation to optimise gap length". Same PR as the as-needed build (#95).
 
