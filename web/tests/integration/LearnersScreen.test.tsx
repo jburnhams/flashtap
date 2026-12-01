@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { expectOneFilledButton } from 'strata-react/testing'
-import { learnersError, learnersNone, learnersUnplayed } from '../../src/mocks/handlers'
+import { learnersError, learnersNone, learnersUnplayed, overlayError } from '../../src/mocks/handlers'
 import { openApp, screen, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 
@@ -16,6 +16,28 @@ describe('Learners', () => {
     expect(within(table).getByRole('link', { name: 'Play as Fox' })).toHaveAttribute('href', `/?learner=${FOX}`)
     expect(within(table).getByText('Never')).toBeInTheDocument()
     expectOneFilledButton()
+  })
+
+  it('shows where each learner is on the pathway and how they are getting on, not only a log', async () => {
+    openApp('/learners')
+    const table = await screen.findByRole('grid', { name: 'Learners' })
+    const fox = (await within(table).findByText('First words and counting')).closest('[role=row]') as HTMLElement
+    expect(within(fox).getByText('3 of 64')).toBeInTheDocument()
+    expect(within(fox).getByText('slowing')).toBeInTheDocument()
+    expect(within(fox).getByText(/18\srounds/)).toBeInTheDocument()
+    const owl = within(table).getByRole('link', { name: 'Owl' }).closest('[role=row]') as HTMLElement
+    expect(within(owl).getByText('First steps')).toBeInTheDocument()
+    expect(within(owl).getByText('steady')).toBeInTheDocument()
+    expect(mock.overlays).toEqual([[FOX, 'b'.repeat(32), 'd'.repeat(32)]])
+  })
+
+  it('lists the learners with an en dash where the pathway summaries cannot be read', async () => {
+    server.use(overlayError)
+    openApp('/learners')
+    const table = await screen.findByRole('grid', { name: 'Learners' })
+    expect(within(table).getByRole('link', { name: 'Fox' })).toBeInTheDocument()
+    expect(within(table).getAllByText('–').length).toBeGreaterThanOrEqual(3)
+    expect(within(table).queryByText('First steps')).not.toBeInTheDocument()
   })
 
   it('adds a learner, refuses an empty or taken nickname, and says nothing else is kept', async () => {

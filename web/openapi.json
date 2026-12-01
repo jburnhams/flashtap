@@ -3512,6 +3512,10 @@
       "title": "Learner Id",
       "type": "string"
      },
+     "looks": {
+      "title": "Looks",
+      "type": "integer"
+     },
      "marks": {
       "items": {
        "$ref": "#/components/schemas/Mark"
@@ -3522,6 +3526,9 @@
      "nickname": {
       "title": "Nickname",
       "type": "string"
+     },
+     "standing": {
+      "$ref": "#/components/schemas/Standing"
      },
      "steps": {
       "additionalProperties": {
@@ -3536,7 +3543,9 @@
      "nickname",
      "band",
      "marks",
-     "steps"
+     "steps",
+     "standing",
+     "looks"
     ],
     "title": "Placed",
     "type": "object"

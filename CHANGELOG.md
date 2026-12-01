@@ -4,6 +4,15 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-01
 
+**The Learners page is an overview, and a learner's page opens on their appraisal (0.47.0, branch `claude/project-thread-52kraw`)**
+Asked for (the third part, then the owner's follow-up: "we already have a learners page, so extend / update that (currently is a bit confusing as mostly a log?)"): a per learner page with recent activity and an appraisal of their skills, built into the existing Learners and Learner screens.
+
+- `src/flashtap/engine/appraisal.py`: `standing_of` (the summary the learner's page opens with, now one function); `Placed` carries `standing` and `looks` (the "to look at" and "to watch" lines in their appraisal), so the Learners list and the learner's page never count differently. `web/openapi.json`, `web/src/api.generated.ts` regenerated.
+- `web/src/screens/LearnersScreen.tsx`: each row now says where the learner is on the pathway, skills shown, how steady they are lately, rounds this week and lines to look at, then last played and Play as. The rounds-recorded count (a log figure) is gone. The summaries load after the names and wait as en dashes, so the list is never held up.
+- `web/src/screens/AppraisalViews.tsx` (**new**), `LearnerScreen.tsx`: two new tabs, **Appraisal** (now the opening tab: where they stand, then strengths, working on, to look at, to watch, open next, each with a link to an example round on the Pathway page) and **Recent** (days played and the latest rounds with the step each was played at). The old tabs follow, their address now `?show=seen`.
+- `web/src/api.ts`, `mocks/pathway.ts`, `mocks/handlers.ts`, `stories/learner.stories.tsx`, `web/strata-visual.config.ts`; tests in `tests/unit/test_teacher.py` and the two screens' integration tests. Baselines of the Learners and Learner screens changed on purpose.
+- Docs: `AGENTS.md`, `docs/implementation-plan.md`.
+
 **Learners laid over the pathway (0.46.0, branch `claude/project-thread-52kraw`)**
 Asked for: "a multi select for learners to see where they are on pathways" (the second of three parts; the first is #96).
 

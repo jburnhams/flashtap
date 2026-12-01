@@ -9,7 +9,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { isMode, paths, type AttemptIn, type TalkOut, type LearnerRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type Told } from '../api'
 import { content } from './content'
-import { outline, overlayOf } from './pathway'
+import { appraisals, outline, overlayOf } from './pathway'
 import { defaultSettings, modes, rounds } from './fixtures'
 import { countingEvidence, foxProfile, FOX, learners, owlProfile } from './learners'
 import { voice } from './voice'
@@ -200,6 +200,10 @@ export const handlers = [
     mock.overlays.push(ids)
     return HttpResponse.json(overlayOf(ids))
   }),
+  http.get(at(`${paths.overrides}/:id/appraisal`), ({ params }) => {
+    const found = appraisals[String(params.id)]
+    return found ? HttpResponse.json(found) : HttpResponse.json({ detail: `No learner ${String(params.id)}: removed, or never added.` }, { status: 404 })
+  }),
   http.get(at(paths.learners), () => HttpResponse.json(mock.learners)),
   http.post(at(paths.learners), async ({ request }) => {
     const { nickname } = (await request.json()) as { nickname: string }
@@ -303,6 +307,8 @@ export const pathwayLoading = http.get(at(paths.pathway), async () => { await de
 /** A server with no kinds to lay out. */
 export const pathwayEmpty = http.get(at(paths.pathway), () => HttpResponse.json({ bands: [] }))
 export const overlayLoading = http.get(at(`${paths.pathway}/learners`), async () => { await delay('infinite'); return HttpResponse.json(null) })
+export const appraisalLoading = http.get(at(`${paths.overrides}/:id/appraisal`), async () => { await delay('infinite'); return HttpResponse.json(null) })
+export const appraisalError = http.get(at(`${paths.overrides}/:id/appraisal`), down)
 export const overlayError = http.get(at(`${paths.pathway}/learners`), down)
 export const pathwayError = http.get(at(paths.pathway), down)
 /** A server with no packs to show (a fresh install whose packs failed to ship). */

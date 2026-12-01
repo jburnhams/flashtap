@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { expectOneFilledButton } from 'strata-react/testing'
-import { deleteFails, profileError, profileQuiet, profileUnchecked, strikeFails, tellFails, withdrawFails } from '../../src/mocks/handlers'
+import { appraisalError, deleteFails, profileError, profileQuiet, profileUnchecked, strikeFails, tellFails, withdrawFails } from '../../src/mocks/handlers'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 
@@ -8,8 +8,60 @@ const FOX = 'a'.repeat(32)
 const OWL = 'b'.repeat(32)
 
 describe('A learner', () => {
-  it('leads with how many skills stand where, with both estimators per skill', async () => {
+  it('opens on an appraisal: where they are, and what is strong, being worked on, to look at and next', async () => {
+    const { router } = openApp(`/learners/${FOX}`)
+    expect(await screen.findByRole('tab', { name: 'Appraisal', selected: true })).toBeInTheDocument()
+    const strip = await screen.findByLabelText('Fox on the pathway')
+    expect(within(strip).getByText('First words and counting')).toBeInTheDocument()
+    expect(within(strip).getByText('3 of 64')).toBeInTheDocument()
+    expect(within(strip).getByText('slowing')).toBeInTheDocument()
+    expect(within(strip).getByText('14 of the last 20 right first time')).toBeInTheDocument()
+    for (const heading of ['Strengths', 'Working on', 'To look at', 'To watch', 'Open to them next'])
+      expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument()
+    expect(screen.getByText(/A hypothesis to check/)).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'See an example of counting' })[0]).toHaveAttribute('href', '/pathway?open=counting')
+    expect(router.state.location.search).toBe('')
+  })
+
+  it('says when there is nothing to appraise yet, and what is open', async () => {
+    openApp(`/learners/${OWL}`)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Open to them next' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Strengths' })).not.toBeInTheDocument()
+    expect(screen.getByText('no rounds yet')).toBeInTheDocument()
+  })
+
+  it('lists the days played and the latest rounds, newest first, a struck round marked as such', async () => {
+    const { user } = openApp(`/learners/${FOX}`)
+    await user.click(await screen.findByRole('tab', { name: 'Recent' }))
+    const days = await screen.findByRole('grid', { name: 'Days played' })
+    expect(within(days).getByText('9 of 12')).toBeInTheDocument()
+    const rounds = screen.getByRole('grid', { name: 'Latest rounds' })
+    expect(within(rounds).getByText('Missed')).toBeInTheDocument()
+    expect(within(rounds).getByText('Struck out')).toBeInTheDocument()
+    expect(within(rounds).getByText('7.5 s')).toBeInTheDocument()
+  })
+
+  it('says so when nothing was played in the last two weeks, and leaves the step blank for a kind without steps', async () => {
+    openApp(`/learners/${'d'.repeat(32)}?show=recent`)
+    expect(await screen.findByText('Nothing in the last two weeks.')).toBeInTheDocument()
+    const rounds = screen.getByRole('grid', { name: 'Latest rounds' })
+    expect(within(rounds).getByText('Right')).toBeInTheDocument()
+    expect(within(rounds).getByText('–')).toBeInTheDocument()
+  })
+
+  it('invites the first round when nothing has been played', async () => {
+    openApp(`/learners/${OWL}?show=recent`)
+    expect(await screen.findByText('No rounds yet')).toBeInTheDocument()
+  })
+
+  it('says when the appraisal cannot be read', async () => {
+    server.use(appraisalError)
     openApp(`/learners/${FOX}`)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+
+  it('leads with how many skills stand where, with both estimators per skill', async () => {
+    openApp(`/learners/${FOX}?show=seen`)
     expect(await screen.findByRole('heading', { level: 1, name: 'Fox' })).toBeInTheDocument()
     expect(screen.getByText(/1\sskill independent or beyond, 9 on the way, 3 not seen yet\./)).toBeInTheDocument()
     const table = screen.getByRole('grid', { name: 'Skills' })
@@ -27,14 +79,14 @@ describe('A learner', () => {
   })
 
   it('keeps unobserved apart from not mastered, on the All skills tab', async () => {
-    const { user, router } = openApp(`/learners/${FOX}`)
+    const { user, router } = openApp(`/learners/${FOX}?show=seen`)
     await user.click(await screen.findByRole('tab', { name: 'All skills' }))
     expect(router.state.location.search).toBe('?show=all')
     expect(screen.getAllByText('Not seen yet')).toHaveLength(3)
   })
 
   it('opens a skill to the rounds behind it, and why each did or did not count', async () => {
-    const { user, router } = openApp(`/learners/${FOX}`)
+    const { user, router } = openApp(`/learners/${FOX}?show=seen`)
     await user.click(await screen.findByRole('button', { name: 'Evidence for Count a set of things' }))
     expect(router.state.location.search).toContain('open=maths.counting.objects')
     const rounds = await screen.findByRole('grid', { name: /Rounds that touched/ })
@@ -44,7 +96,7 @@ describe('A learner', () => {
   })
 
   it('strikes a round out with Undo, then sends it', async () => {
-    const { user } = openApp(`/learners/${FOX}?open=maths.counting.objects`)
+    const { user } = openApp(`/learners/${FOX}?show=seen&open=maths.counting.objects`)
     const rounds = await screen.findByRole('grid', { name: /Rounds that touched/ })
     const first = within(rounds).getAllByRole('button', { name: /^Strike out the Counting round/ })[0]
     await user.click(first)
@@ -62,7 +114,7 @@ describe('A learner', () => {
     server.use(strikeFails)
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
-      const { user } = openApp(`/learners/${FOX}?open=maths.counting.objects`, { user: { advanceTimers: vi.advanceTimersByTime } })
+      const { user } = openApp(`/learners/${FOX}?show=seen&open=maths.counting.objects`, { user: { advanceTimers: vi.advanceTimersByTime } })
       const rounds = await screen.findByRole('grid', { name: /Rounds that touched/ })
       await user.click(within(rounds).getAllByRole('button', { name: /^Strike out the Counting round/ })[0])
       await act(async () => { await vi.advanceTimersByTimeAsync(9000) })
@@ -73,7 +125,7 @@ describe('A learner', () => {
   })
 
   it('deletes a learner only after a confirm, then goes back to the list', async () => {
-    const { user, router } = openApp(`/learners/${OWL}`)
+    const { user, router } = openApp(`/learners/${OWL}?show=seen`)
     expect(await screen.findByText(/No rounds recorded yet: choose Owl on Play/)).toBeInTheDocument()
     expect(screen.getByText('No skills seen yet')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Delete' }))
@@ -88,7 +140,7 @@ describe('A learner', () => {
 
   it('keeps the dialog open with the reason when the delete fails', async () => {
     server.use(deleteFails)
-    const { user } = openApp(`/learners/${OWL}`)
+    const { user } = openApp(`/learners/${OWL}?show=seen`)
     await user.click(await screen.findByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Delete Owl' }))
@@ -104,7 +156,7 @@ describe('A learner', () => {
   })
 
   it('records what a grown-up has seen, labelled with who they are', async () => {
-    const { user } = openApp(`/learners/${FOX}`)
+    const { user } = openApp(`/learners/${FOX}?show=seen`)
     await user.click(await screen.findByRole('button', { name: 'Say what Fox can do: Count a set of things' }))
     const dialog = await screen.findByRole('dialog', { name: 'What have you seen Fox do?' })
     await user.click(within(dialog).getByRole('radio', { name: /Not yet/ }))
@@ -118,7 +170,7 @@ describe('A learner', () => {
 
   it('keeps the dialog open with the reason when saving fails, and Cancel closes it', async () => {
     server.use(tellFails)
-    const { user } = openApp(`/learners/${FOX}`)
+    const { user } = openApp(`/learners/${FOX}?show=seen`)
     await user.click(await screen.findByRole('button', { name: 'Say what Fox can do: Count a set of things' }))
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Save what you saw' }))
@@ -133,7 +185,7 @@ describe('A learner', () => {
   })
 
   it('starts the dialog from what was said before, and shows a word left without a note', async () => {
-    const { user } = openApp(`/learners/${FOX}`)
+    const { user } = openApp(`/learners/${FOX}?show=seen`)
     const row = await screen.findByRole('row', { name: /Touch or tag each thing once/ })
     expect(within(row).getByText('Not yet, says a teacher')).toBeInTheDocument()
     expect(within(row).getByText(/^\d+ Nov 2026$/)).toBeInTheDocument()
@@ -146,7 +198,7 @@ describe('A learner', () => {
   it('withdraws what was said with Undo, then sends it once the bar goes', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
-      const { user } = openApp(`/learners/${FOX}`, { user: { advanceTimers: vi.advanceTimersByTime } })
+      const { user } = openApp(`/learners/${FOX}?show=seen`, { user: { advanceTimers: vi.advanceTimersByTime } })
       await user.click(await screen.findByRole('button', { name: 'Withdraw what was said about Hear which words rhyme' }))
       expect(await screen.findByText(/Withdrew “Can do it” for Hear which words rhyme\./)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Withdraw what was said about Hear which words rhyme' })).not.toBeInTheDocument()
@@ -164,7 +216,7 @@ describe('A learner', () => {
     server.use(withdrawFails)
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
-      const { user } = openApp(`/learners/${FOX}`, { user: { advanceTimers: vi.advanceTimersByTime } })
+      const { user } = openApp(`/learners/${FOX}?show=seen`, { user: { advanceTimers: vi.advanceTimersByTime } })
       await user.click(await screen.findByRole('button', { name: 'Withdraw what was said about Hear which words rhyme' }))
       await act(async () => { await vi.advanceTimersByTimeAsync(9000) })
       expect((await screen.findAllByText(/withdrawing it did not go through/)).length).toBeGreaterThan(0)
@@ -174,7 +226,7 @@ describe('A learner', () => {
   })
 
   it('shows how they engage as numbers and hypotheses, on its own tab', async () => {
-    const { user, router } = openApp(`/learners/${FOX}`)
+    const { user, router } = openApp(`/learners/${FOX}?show=seen`)
     await user.click(await screen.findByRole('tab', { name: 'Engagement' }))
     expect(router.state.location.search).toBe('?show=engagement')
     const kinds = screen.getByRole('grid', { name: 'Kinds of round' })
@@ -188,7 +240,7 @@ describe('A learner', () => {
   })
 
   it('shows how quick each skill is, and a skill held back by a suspected mix-up, without moving either estimate', async () => {
-    openApp(`/learners/${FOX}`)
+    openApp(`/learners/${FOX}?show=seen`)
     const table = await screen.findByRole('grid', { name: 'Skills' })
     const counting = within(table).getByRole('row', { name: /Count a set of things/ })
     expect(within(counting).getByText(/^3\.4\ss$/)).toBeInTheDocument()
@@ -202,14 +254,14 @@ describe('A learner', () => {
   })
 
   it('says what each wrong answer was and how long each took', async () => {
-    openApp(`/learners/${FOX}?open=maths.counting.objects`)
+    openApp(`/learners/${FOX}?show=seen&open=maths.counting.objects`)
     const rounds = await screen.findByRole('grid', { name: /Rounds that touched/ })
     expect(within(rounds).getByText('a number close to it')).toBeInTheDocument()
     expect(within(rounds).getByText(/^7\.4\ss$/)).toBeInTheDocument()
   })
 
   it('lists the mix-ups as hypotheses, each with what it rests on and how to check it', async () => {
-    const { user, router } = openApp(`/learners/${FOX}`)
+    const { user, router } = openApp(`/learners/${FOX}?show=seen`)
     await user.click(await screen.findByRole('tab', { name: 'Mix-ups' }))
     expect(router.state.location.search).toBe('?show=mixups')
     const list = screen.getByRole('list', { name: 'Mix-ups' })

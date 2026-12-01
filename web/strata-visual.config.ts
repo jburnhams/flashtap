@@ -93,10 +93,12 @@ export default defineVisualConfig({
       { name: 'learners', path: '/learners' },
       {
         name: 'learner',
-        path: `/learners/${FOX}`,
+        path: `/learners/${FOX}?show=seen`,
         states: {
           seen: [],
-          evidence: { path: `/learners/${FOX}?open=maths.counting.objects` },
+          appraisal: { path: `/learners/${FOX}` },
+          recent: { path: `/learners/${FOX}?show=recent` },
+          evidence: { path: `/learners/${FOX}?show=seen&open=maths.counting.objects` },
           delete: {
             setup: async page => {
               await page.getByRole('button', { name: 'Delete' }).click()
