@@ -561,6 +561,8 @@ class Event(NamedTuple):
     order: int  # where it comes in a day
 
 
+# A day's events, in order. A bath was one (0.34.0) until the owner, 2026-12-01: "you can have a bath anytime"; an
+# event here is one every child does at one point in the day, so its order is not a household's habit.
 EVENTS: tuple[Event, ...] = (
     Event("⏰", "wake up", "morning", 0),
     Event("\U0001f963", "eat breakfast", "morning", 1),
@@ -568,14 +570,17 @@ EVENTS: tuple[Event, ...] = (
     Event("\U0001f96a", "eat lunch", "afternoon", 3),
     Event("\U0001f3e1", "go home from school", "afternoon", 4),
     Event("\U0001f35d", "eat dinner", "evening", 5),
-    Event("\U0001f6c1", "have a bath", "evening", 6),
     Event("\U0001f4d6", "hear a bedtime story", "evening", 7),
     Event("\U0001f634", "sleep", "night", 8),
 )
-# The events a Parts of the day round asks about: lunch is left out, as it falls at the turn of morning and afternoon.
+# What "When do you ...?" asks about: only what happens in one part of the day for everyone, so one answer is right.
+# Lunch falls at the turn of morning and afternoon; dinner is lunch in many homes and schools; a bedtime story may be
+# in the evening or at night; even the sun goes down in a winter afternoon. So nothing is asked about the evening,
+# which stays a choice, and the owl and the stars belong to the night by nature.
 _PART_EVENTS = (
-    *(e for e in EVENTS if e.doing != "eat lunch"),
+    *(e for e in EVENTS if e.doing in {"wake up", "eat breakfast", "go to school", "go home from school", "sleep"}),
     Event("\U0001f989", "hear an owl hoot", "night", 9),
+    Event("\U0001f30c", "see the stars", "night", 10),
 )
 # The parts a round with this many tiles offers, clearest first: morning and night, then evening, then afternoon.
 _PARTS_BY_TILES = {2: ("morning", "night"), 3: ("morning", "evening", "night"), 4: PARTS}
@@ -616,14 +621,14 @@ def day_parts(rng: random.Random, choices: int) -> Body:
 
 def day_doing(rng: random.Random, choices: int) -> Body:
     """The other way: told the part of the day, an event that happens then picked."""
-    part = rng.choice(("morning", "evening", "night"))
+    part = rng.choice(("morning", "night"))  # what the evening holds varies by home (`_PART_EVENTS`)
     right = [e for e in _PART_EVENTS if e.part == part]
     event = rng.choice(right)
     others = [e for e in _PART_EVENTS if e.part != part]
     shown = [
         (event, ""),
-        *dx.fill(rng, max(1, min(choices, 7) - 1), [], others, set(right)),
-    ]  # 7: the fewest an evening leaves
+        *dx.fill(rng, max(1, min(choices, 5) - 1), [], others, set(right)),
+    ]  # 5: the fewest a morning or a night leaves
     rng.shuffle(shown)
     when = _when(part)
     return Body(

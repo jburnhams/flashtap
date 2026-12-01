@@ -448,13 +448,13 @@ TEMPLATES: dict[Mode, Template] = {
                    (4, "and half and quarter hours", 2), (4, "and weeks and days in a year", 3)),
         ),
         Template(
-            Mode.DAY_PARTS, 1, Mechanic.SELECT_ONE, "Parts of the day", "See something we do and find the part of the day it happens in",
+            Mode.DAY_PARTS, 2, Mechanic.SELECT_ONE, "Parts of the day", "See something we do and find the part of the day it happens in",
             (("maths.time.day_parts", P),), _plain(timekeeping.day_parts),
             _steps((2, "morning or night", None), (3, "morning, evening or night", None), (4, "any part of the day", None)),
             most=4, read_aloud=True,
         ),
         Template(
-            Mode.DAY_ORDER, 1, Mechanic.SEQUENCE, "The day in order", "Put a day’s events in the order they happen",
+            Mode.DAY_ORDER, 2, Mechanic.SEQUENCE, "The day in order", "Put a day’s events in the order they happen",
             (("maths.time.sequence_events", P), ("maths.time.day_parts", S)), _plain(timekeeping.day_order),
             _picks(3, 4, 5), read_aloud=True,
         ),
@@ -644,12 +644,12 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True,
         ),
         Template(
-            Mode.DAY_DOING, 1, Mechanic.SELECT_ONE, "What might you be doing", "Told the part of the day, find something we do then",
-            (("maths.time.day_parts", P),), _plain(timekeeping.day_doing), _picks(2, 3, 4), held_out=True, most=7,
+            Mode.DAY_DOING, 2, Mechanic.SELECT_ONE, "What might you be doing", "Told the part of the day, find something we do then",
+            (("maths.time.day_parts", P),), _plain(timekeeping.day_doing), _picks(2, 3, 4), held_out=True, most=5,
             read_aloud=True,
         ),
         Template(
-            Mode.DAY_FIRST, 1, Mechanic.SELECT_ONE, "First in the day", "Find which of a day’s events happens first",
+            Mode.DAY_FIRST, 2, Mechanic.SELECT_ONE, "First in the day", "Find which of a day’s events happens first",
             (("maths.time.sequence_events", P),), _plain(timekeeping.day_first), _picks(2, 3, 4), held_out=True, most=4,
             read_aloud=True,
         ),

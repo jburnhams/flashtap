@@ -4,6 +4,14 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-01
 
+**Parts of the day asks only about what happens at one time for everyone (0.45.2, branch `claude/project-thread-buqv4i`)**
+Asked for: '"when do you have a bath" Q is bad. you can have a bath anytime, where did this come from?' It came from Parts of the day (0.34.0), which took every event of a day as belonging to one part of it.
+
+- `src/flashtap/kinds/timekeeping.py`: the bath is gone from a day's events. "When do you ...?" (`_PART_EVENTS`) asks only about waking, breakfast, going to school, going home from school, sleeping, an owl hooting and the stars; dinner (lunch in many homes and schools), a bedtime story and the evening as an answer are left out, as each varies by home. What might you be doing asks about the morning or the night, with at most 5 tiles.
+- `src/flashtap/rounds.py`: Parts of the day, The day in order, What might you be doing and First in the day at version 2.
+- `web/src/mocks/fixtures.ts`: the Parts of the day, The day in order and What might you be doing rounds remade at version 2; baselines `screens-play--parts-of-the-day` and `screens-play--the-day-in-order` (light and dark) show them ("When do you see the stars?", a bedtime story in place of the bath), each looked at.
+- `tests/unit/test_timekeeping.py`: no question about a bath, dinner, a bedtime story or the evening. `pyproject.toml`, `uv.lock`: 0.45.2.
+
 **The next clip is fetched while one plays (0.45.1, branch `claude/project-thread-buqv4i`)**
 strata-react 2.1.18 (#448) makes each part's audio element while the part before plays, so a sentence made as two clips (0.45.0) joins without a fetch in the middle.
 
