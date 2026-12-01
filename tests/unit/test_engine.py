@@ -392,8 +392,8 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
         opened |= {x.mode: n for x in c.candidates if x.set_aside is None and x.mode not in opened}
         k.observe(event(c.mode, at=now, level=c.level))
         answers.append((c.mode, True))
-    # Disabled spoken-phoneme kinds stay closed, along with the two kinds whose prerequisite is Sound talk.
-    assert set(rounds.PRACTICE) - rounds.DISABLED - {Mode.COUNT_SOUNDS, Mode.READ_WORD} <= set(opened)
+    # Disabled spoken-phoneme kinds stay closed, along with Read the word whose prerequisite is Sound talk.
+    assert set(rounds.PRACTICE) - rounds.DISABLED - {Mode.READ_WORD} <= set(opened)
     assert not (rounds.DISABLED & set(opened))
     assert {m for m, n in opened.items() if n == 0} == policy.STARTER - set(rounds.HELD_OUT)
     assert opened[Mode.MISSING] > opened[Mode.COUNTING] > 0

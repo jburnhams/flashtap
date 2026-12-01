@@ -7,10 +7,10 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 **Disable spoken-phoneme phonics rounds while better recordings are prepared (0.47.1)**
 Asked for: anything relying on spoken syllables (e.g. sound talk, phonics) doesn't work yet, while starts-with-letter kinds are fine; disable them while better recordings are prepared and deploy immediately.
 
-- `src/flashtap/rounds.py`: `DISABLED` (`Mode.SOUNDS`, `Mode.SOUND_TALK`, `Mode.ROBOT_TALK`, `Mode.SAME_SOUND`) and `ENABLED_PRACTICE`; `Mode.MIXED` picks from `ENABLED_PRACTICE` while templates remain in `TEMPLATES` and `MODE_NAMES` so historical attempts still rebuild and display.
+- `src/flashtap/rounds.py`: `DISABLED` (`Mode.SOUNDS`, `Mode.SOUND_TALK`, `Mode.ROBOT_TALK`, `Mode.SAME_SOUND`, `Mode.COUNT_SOUNDS`, `Mode.SOUNDS_PICTURE`) and `ENABLED_PRACTICE`; `Mode.MIXED` picks from `ENABLED_PRACTICE` while templates remain in `TEMPLATES` and `MODE_NAMES` so historical attempts still rebuild and display.
 - `src/flashtap/engine/policy.py`: `utility@24`, `SetAside.DISABLED`, `DISABLED_FROM = 24`. Disabled kinds are always set aside (never opened even by the never-stuck fallback) in both adaptive sessions and player journeys; `utility@23` and earlier replay unchanged. Starts-with-letter kinds (`LETTERS`, `LISTEN`, `SORT_SOUNDS`) stay enabled.
 - `src/flashtap/server/app.py`: `GET /api/modes` omits `rounds.DISABLED`.
-- `web/src/api.ts`, `web/src/screens/PlayScreen.tsx`, `web/src/screens/SettingsScreen.tsx`: `DISABLED_MODES` and `PLAYABLE_MODES` hide `Sounds` and `Sound talk` from the mode pickers while direct URLs (`?mode=...`) still work for testing recordings.
+- `web/src/api.ts`, `web/src/screens/PlayScreen.tsx`, `web/src/screens/SettingsScreen.tsx`: `DISABLED_MODES`, `PLAYABLE_MODES`, and `activeMode` hide disabled kinds from the mode pickers and normalize a previously saved disabled default to `mixed`, while direct URLs (`?mode=...`) still work for testing recordings.
 - `web/openapi.json`, `web/src/api.generated.ts`, `tests/fixtures/player-journey.json` regenerated; `pyproject.toml`, `uv.lock` at 0.47.1.
 - Tests: `tests/unit/test_rounds.py`, `tests/unit/test_engine.py`, `tests/unit/test_server.py`, `tests/unit/test_mistakes.py`, `web/tests/integration/PlayScreen.test.tsx`.
 

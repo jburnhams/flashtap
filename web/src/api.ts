@@ -20,8 +20,11 @@ export type { Face, FirstAnswer, Mechanic, Mode, Option, Piece, Place, Round }
 export const MODES = ['same_picture', 'same_colour', 'same_shape', 'same_letter', 'same_number', 'matching', 'colours', 'shapes', 'letters', 'counting', 'missing', 'quick_look', 'listen', 'give', 'order', 'capitals', 'sort_sounds', 'sounds', 'days', 'missing_day', 'tomorrow', 'months', 'missing_month', 'clock_hours', 'clock_quarters', 'clock_fives', 'set_hours', 'set_quarters', 'set_fives', 'clock_digits', 'clock_minutes', 'later', 'how_long', 'time_facts', 'day_parts', 'day_order', 'twenty_four', 'roman_clock', 'halves', 'quarters', 'half_of', 'quarter_of', 'fair_share', 'more_fewer', 'bonds_5', 'bonds_10', 'doubles', 'odd_even', 'add', 'take_away', 'count_on', 'count_steps', 'number_words', 'sound_talk', 'rhyme', 'count_sounds', 'read_word', 'tricky_words', 'longer', 'heavier', 'fuller', 'find_coin', 'worth_more', 'shapes_3d', 'turns', 'mixed'] as const satisfies readonly Mode[]
 // Spoken-phoneme kinds disabled while better recordings are prepared (mirrors `rounds.DISABLED` on the server);
 // hidden from the mode pickers while direct URLs (`?mode=...`) still work for testing recordings.
-export const DISABLED_MODES: ReadonlySet<Mode> = new Set(['sounds', 'sound_talk', 'robot_talk', 'same_sound'])
+export const DISABLED_MODES: ReadonlySet<Mode> = new Set([
+  'sounds', 'sound_talk', 'robot_talk', 'same_sound', 'count_sounds', 'sounds_picture',
+])
 export const PLAYABLE_MODES: readonly Mode[] = MODES.filter(m => !DISABLED_MODES.has(m))
+export const activeMode = (m: Mode): Mode => (DISABLED_MODES.has(m) ? 'mixed' : m)
 export const isMode = (v: string | null): v is Mode => (MODES as readonly (string | null)[]).includes(v)
 
 /** `GET /api/settings`: the kind of round, and how many choices and tries, as numbers. */
