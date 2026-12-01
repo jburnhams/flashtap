@@ -274,7 +274,7 @@ def items(
                     tone=Tone.WATCH,
                     skill=r.skill,
                     title=r.title,
-                    mode=r.transfer.mode.value,
+                    mode=_first_mode(r.skill),
                     text=f"Right in practice but not yet in its second form ({r.transfer.name}: {r.transfer.right} of {r.transfer.tried}): may be the game, not the skill.",
                 )
             )

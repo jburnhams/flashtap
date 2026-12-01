@@ -210,3 +210,5 @@ def test_each_kind_of_line_is_worded_for_the_evidence_that_makes_it():
     watch = " ".join(i.text for i in by_tone[appraisal.Tone.WATCH])
     assert "Getting slower" in watch
     assert "not yet in its second form (Which group: 1 of 3)" in watch
+    # The link goes to a kind the Pathway page can open, never to the transfer kind (held out of practice).
+    assert all(i.mode is None or i.mode in {m.value for _, ms in pathway.BANDS for m in ms} for i in found)

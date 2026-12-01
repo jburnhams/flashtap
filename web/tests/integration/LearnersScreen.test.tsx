@@ -20,8 +20,9 @@ describe('Learners', () => {
 
   it('shows where each learner is on the pathway and how they are getting on, not only a log', async () => {
     openApp('/learners')
-    const table = await screen.findByRole('grid', { name: 'Learners' })
-    const fox = (await within(table).findByText('First words and counting')).closest('[role=row]') as HTMLElement
+    await screen.findByText('First words and counting')
+    const table = screen.getByRole('grid', { name: 'Learners' })
+    const fox = within(table).getByText('First words and counting').closest('[role=row]') as HTMLElement
     expect(within(fox).getByText('3 of 64')).toBeInTheDocument()
     expect(within(fox).getByText('slowing')).toBeInTheDocument()
     expect(within(fox).getByText(/18\srounds/)).toBeInTheDocument()
@@ -31,13 +32,15 @@ describe('Learners', () => {
     expect(mock.overlays).toEqual([[FOX, 'b'.repeat(32), 'd'.repeat(32)]])
   })
 
-  it('lists the learners with an en dash where the pathway summaries cannot be read', async () => {
+  it('keeps the names and says so, with Try again, when the pathway summaries cannot be read', async () => {
     server.use(overlayError)
     openApp('/learners')
     const table = await screen.findByRole('grid', { name: 'Learners' })
     expect(within(table).getByRole('link', { name: 'Fox' })).toBeInTheDocument()
     expect(within(table).getAllByText('–').length).toBeGreaterThanOrEqual(3)
     expect(within(table).queryByText('First steps')).not.toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
   it('adds a learner, refuses an empty or taken nickname, and says nothing else is kept', async () => {

@@ -12,7 +12,7 @@
 // learner's own screen behind a confirm, not as a quick row action here.
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { AsyncButton, DataTable, DataView, EmptyState, Field, format, Input, PageHeader, Skeleton, TableSkeleton, TextLink, useAsyncAction, useLoad, type Column } from 'strata-react'
+import { AsyncButton, DataTable, DataView, EmptyState, Field, LoadError, format, Input, PageHeader, Skeleton, TableSkeleton, TextLink, useAsyncAction, useLoad, type Column } from 'strata-react'
 import { api, keys, type LearnerRow, type Placed } from '../api'
 import { steadyWords } from './AppraisalViews'
 
@@ -56,11 +56,32 @@ function finding(rows: LearnerRow[]) {
   return played.length ? `${who}; ${played[0].nickname} played last, ${format.dateTime(played[0].last_played)}.` : `${who}; no rounds recorded yet.`
 }
 
+/** The names come first and stay while the summaries are read: waiting they show en dashes, and a failed read says so
+ * above the names, with Try again, rather than leaving dashes that look like nothing to report. */
 function LearnersTable({ rows }: { rows: LearnerRow[] }) {
   const ids = rows.map(x => x.id)
   // A learner with nothing played has nothing to summarise but the start, which the server still answers.
   const placed = useLoad({ queryKey: keys.overlay(ids), queryFn: () => api.overlay(ids) })
-  const by = new Map<string, Placed>(placed.status === 'ready' ? placed.data.learners.map(p => [p.learner_id, p]) : [])
+  const names = <SummaryTable rows={rows} by={new Map()} />
+  return (
+    <DataView
+      state={placed}
+      isEmpty={() => false}
+      skeleton={names}
+      empty={null}
+      error={failure => (
+        <div className="grid gap-4">
+          <LoadError {...failure} />
+          {names}
+        </div>
+      )}
+    >
+      {read => <SummaryTable rows={rows} by={new Map(read.learners.map(p => [p.learner_id, p]))} />}
+    </DataView>
+  )
+}
+
+function SummaryTable({ rows, by }: { rows: LearnerRow[]; by: Map<string, Placed> }) {
   // DataTable prints an en dash for a column whose `value` is null and calls `cell` only for a learner that has one,
   // so a summary still on its way (or not readable) never reaches `show`.
   const from = (x: LearnerRow, show: (p: Placed) => string) => show(by.get(x.id)!)
