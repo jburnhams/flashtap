@@ -61,6 +61,52 @@
     "title": "Activity",
     "type": "object"
    },
+   "Appraisal": {
+    "properties": {
+     "days": {
+      "items": {
+       "$ref": "#/components/schemas/Day"
+      },
+      "title": "Days",
+      "type": "array"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/Item"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "learner_id": {
+      "title": "Learner Id",
+      "type": "string"
+     },
+     "nickname": {
+      "title": "Nickname",
+      "type": "string"
+     },
+     "recent": {
+      "items": {
+       "$ref": "#/components/schemas/Seen"
+      },
+      "title": "Recent",
+      "type": "array"
+     },
+     "standing": {
+      "$ref": "#/components/schemas/Standing"
+     }
+    },
+    "required": [
+     "learner_id",
+     "nickname",
+     "standing",
+     "items",
+     "recent",
+     "days"
+    ],
+    "title": "Appraisal",
+    "type": "object"
+   },
    "AttemptIn": {
     "description": "`POST /api/attempts`: one round answered, sent once the round is over (or left).",
     "properties": {
@@ -233,6 +279,37 @@
      "down"
     ],
     "title": "BalanceDrawing",
+    "type": "object"
+   },
+   "Band": {
+    "properties": {
+     "index": {
+      "title": "Index",
+      "type": "integer"
+     },
+     "opens": {
+      "title": "Opens",
+      "type": "string"
+     },
+     "stops": {
+      "items": {
+       "$ref": "#/components/schemas/Stop"
+      },
+      "title": "Stops",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "index",
+     "title",
+     "opens",
+     "stops"
+    ],
+    "title": "Band",
     "type": "object"
    },
    "Candidate": {
@@ -588,6 +665,29 @@
      "phonics"
     ],
     "title": "ContentSummary",
+    "type": "object"
+   },
+   "Day": {
+    "properties": {
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "right": {
+      "title": "Right",
+      "type": "integer"
+     },
+     "rounds": {
+      "title": "Rounds",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "date",
+     "rounds",
+     "right"
+    ],
+    "title": "Day",
     "type": "object"
    },
    "EdgeRow": {
@@ -1556,6 +1656,46 @@
     "title": "Imported",
     "type": "object"
    },
+   "Item": {
+    "description": "One line of the appraisal: what, in words, and the skill and kind it concerns.",
+    "properties": {
+     "mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mode"
+     },
+     "skill": {
+      "title": "Skill",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "tone": {
+      "$ref": "#/components/schemas/Tone"
+     }
+    },
+    "required": [
+     "tone",
+     "skill",
+     "title",
+     "mode",
+     "text"
+    ],
+    "title": "Item",
+    "type": "object"
+   },
    "Journey": {
     "properties": {
      "app_version": {
@@ -2042,6 +2182,28 @@
     "title": "Logged",
     "type": "object"
    },
+   "Mark": {
+    "properties": {
+     "shown": {
+      "title": "Shown",
+      "type": "boolean"
+     },
+     "skill": {
+      "title": "Skill",
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/State"
+     }
+    },
+    "required": [
+     "skill",
+     "state",
+     "shown"
+    ],
+    "title": "Mark",
+    "type": "object"
+   },
    "Mechanic": {
     "enum": [
      "select_one",
@@ -2385,6 +2547,34 @@
     ],
     "title": "Move",
     "type": "string"
+   },
+   "Need": {
+    "description": "A kind the engine waits on: its skill, and the kind that practises it.",
+    "properties": {
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "skill": {
+      "title": "Skill",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mode",
+     "name",
+     "skill",
+     "title"
+    ],
+    "title": "Need",
+    "type": "object"
    },
    "Next": {
     "description": "`POST /api/v1/sessions/{id}/next`: a round to play (`round`, checked, with its tries), an offered break, or the\nend of the session, with the rationale codes, the same in words for a grown-up, and what else was weighed.",
@@ -2825,6 +3015,38 @@
      "feedback"
     ],
     "title": "Option",
+    "type": "object"
+   },
+   "Outline": {
+    "properties": {
+     "bands": {
+      "items": {
+       "$ref": "#/components/schemas/Band"
+      },
+      "title": "Bands",
+      "type": "array"
+     }
+    },
+    "required": [
+     "bands"
+    ],
+    "title": "Outline",
+    "type": "object"
+   },
+   "Overlay": {
+    "properties": {
+     "learners": {
+      "items": {
+       "$ref": "#/components/schemas/Placed"
+      },
+      "title": "Learners",
+      "type": "array"
+     }
+    },
+    "required": [
+     "learners"
+    ],
+    "title": "Overlay",
     "type": "object"
    },
    "OverrideIn": {
@@ -3277,6 +3499,46 @@
      "holds"
     ],
     "title": "Place",
+    "type": "object"
+   },
+   "Placed": {
+    "description": "One learner laid over the pathway.",
+    "properties": {
+     "band": {
+      "title": "Band",
+      "type": "integer"
+     },
+     "learner_id": {
+      "title": "Learner Id",
+      "type": "string"
+     },
+     "marks": {
+      "items": {
+       "$ref": "#/components/schemas/Mark"
+      },
+      "title": "Marks",
+      "type": "array"
+     },
+     "nickname": {
+      "title": "Nickname",
+      "type": "string"
+     },
+     "steps": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Steps",
+      "type": "object"
+     }
+    },
+    "required": [
+     "learner_id",
+     "nickname",
+     "band",
+     "marks",
+     "steps"
+    ],
+    "title": "Placed",
     "type": "object"
    },
    "PlayerAttempt": {
@@ -4113,6 +4375,68 @@
     "title": "Score",
     "type": "object"
    },
+   "Seen": {
+    "description": "One attempt, for the recent list.",
+    "properties": {
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "event_id": {
+      "title": "Event Id",
+      "type": "string"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "mode": {
+      "title": "Mode",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "right": {
+      "title": "Right",
+      "type": "boolean"
+     },
+     "seconds": {
+      "title": "Seconds",
+      "type": "number"
+     },
+     "struck": {
+      "title": "Struck",
+      "type": "boolean"
+     },
+     "tries": {
+      "title": "Tries",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "event_id",
+     "at",
+     "mode",
+     "name",
+     "level",
+     "right",
+     "tries",
+     "seconds",
+     "struck"
+    ],
+    "title": "Seen",
+    "type": "object"
+   },
    "SessionIn": {
     "properties": {
      "learner_id": {
@@ -4637,6 +4961,55 @@
     "title": "SoundRow",
     "type": "object"
    },
+   "Standing": {
+    "description": "Where they are on the pathway and how it is going overall.",
+    "properties": {
+     "band": {
+      "title": "Band",
+      "type": "integer"
+     },
+     "band_title": {
+      "title": "Band Title",
+      "type": "string"
+     },
+     "recent_of": {
+      "title": "Recent Of",
+      "type": "integer"
+     },
+     "recent_right": {
+      "title": "Recent Right",
+      "type": "integer"
+     },
+     "shown": {
+      "title": "Shown",
+      "type": "integer"
+     },
+     "steady": {
+      "title": "Steady",
+      "type": "string"
+     },
+     "taught": {
+      "title": "Taught",
+      "type": "integer"
+     },
+     "week": {
+      "title": "Week",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "band",
+     "band_title",
+     "shown",
+     "taught",
+     "steady",
+     "week",
+     "recent_right",
+     "recent_of"
+    ],
+    "title": "Standing",
+    "type": "object"
+   },
    "State": {
     "enum": [
      "unobserved",
@@ -4649,30 +5022,80 @@
     "title": "State",
     "type": "string"
    },
-   "Step": {
+   "Stop": {
+    "description": "One practice kind on the pathway.",
     "properties": {
-     "level": {
-      "title": "Level",
-      "type": "integer"
+     "check": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Mode"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
-     "rounds": {
+     "check_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Check Name"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "mechanic": {
+      "$ref": "#/components/schemas/Mechanic"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "needs": {
       "items": {
-       "$ref": "#/components/schemas/Round"
+       "$ref": "#/components/schemas/Need"
       },
-      "title": "Rounds",
+      "title": "Needs",
       "type": "array"
      },
-     "says": {
-      "title": "Says",
+     "skill": {
+      "title": "Skill",
+      "type": "string"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/flashtap__engine__outline__Step"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
       "type": "string"
      }
     },
     "required": [
-     "level",
-     "says",
-     "rounds"
+     "mode",
+     "name",
+     "description",
+     "mechanic",
+     "skill",
+     "title",
+     "needs",
+     "steps",
+     "check",
+     "check_name"
     ],
-    "title": "Step",
+    "title": "Stop",
     "type": "object"
    },
    "StrikeIn": {
@@ -4880,6 +5303,17 @@
     "title": "Told",
     "type": "object"
    },
+   "Tone": {
+    "enum": [
+     "strength",
+     "working",
+     "gap",
+     "watch",
+     "next"
+    ],
+    "title": "Tone",
+    "type": "string"
+   },
    "Topic": {
     "properties": {
      "mode": {
@@ -4899,7 +5333,7 @@
      },
      "steps": {
       "items": {
-       "$ref": "#/components/schemas/Step"
+       "$ref": "#/components/schemas/flashtap__player__journey__Step"
       },
       "title": "Steps",
       "type": "array"
@@ -5092,6 +5526,51 @@
     ],
     "title": "Why",
     "type": "string"
+   },
+   "flashtap__engine__outline__Step": {
+    "description": "One step of a kind's difficulty, in a grown-up's words.",
+    "properties": {
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "says": {
+      "title": "Says",
+      "type": "string"
+     }
+    },
+    "required": [
+     "level",
+     "says"
+    ],
+    "title": "Step",
+    "type": "object"
+   },
+   "flashtap__player__journey__Step": {
+    "properties": {
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "rounds": {
+      "items": {
+       "$ref": "#/components/schemas/Round"
+      },
+      "title": "Rounds",
+      "type": "array"
+     },
+     "says": {
+      "title": "Says",
+      "type": "string"
+     }
+    },
+    "required": [
+     "level",
+     "says",
+     "rounds"
+    ],
+    "title": "Step",
+    "type": "object"
    }
   }
  },
@@ -6177,6 +6656,45 @@
     "summary": "Post Replay"
    }
   },
+  "/api/v1/learners/{learner_id}/appraisal": {
+   "get": {
+    "operationId": "get_appraisal_api_v1_learners__learner_id__appraisal_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "learner_id",
+      "required": true,
+      "schema": {
+       "title": "Learner Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Appraisal"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Appraisal"
+   }
+  },
   "/api/v1/learners/{learner_id}/journey": {
    "get": {
     "operationId": "get_journey_api_v1_learners__learner_id__journey_get",
@@ -6343,6 +6861,67 @@
      }
     },
     "summary": "Get Talk"
+   }
+  },
+  "/api/v1/pathway": {
+   "get": {
+    "operationId": "get_pathway_api_v1_pathway_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Outline"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Pathway"
+   }
+  },
+  "/api/v1/pathway/learners": {
+   "get": {
+    "operationId": "get_overlay_api_v1_pathway_learners_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "ids",
+      "required": false,
+      "schema": {
+       "default": [],
+       "items": {
+        "type": "string"
+       },
+       "title": "Ids",
+       "type": "array"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Overlay"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Overlay"
    }
   },
   "/api/v1/player/activity": {

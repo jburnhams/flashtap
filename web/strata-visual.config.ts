@@ -111,6 +111,7 @@ export default defineVisualConfig({
           },
         },
       },
+      { name: 'pathway', path: '/pathway', states: { bands: [], example: { path: '/pathway?open=counting' } } },
       { name: 'content', path: '/content', states: { skills: [], curriculum: { path: '/content?tab=curriculum' } } },
       {
         // A sound's Record dialog before a take (recording itself needs a microphone: the jsdom tests use a fake one).

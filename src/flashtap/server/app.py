@@ -50,7 +50,7 @@ from strata_python.tasks.ticker import Ticker
 from strata_python.tasks.web import add_jobs
 
 from flashtap import __version__, content, jobs, rounds, settings, talk, voice
-from flashtap.engine import learned, model, sessions
+from flashtap.engine import appraisal, learned, model, outline, sessions
 from flashtap.engine.policy import Config
 from flashtap.learners import db as learner_db
 from flashtap.learners import store
@@ -138,6 +138,11 @@ def create_app() -> FastAPI:
         app, [SkillInfo(id=s.id, title=s.title, domain=s.domain, strand=s.strand) for s in summary.skills]
     )
     add_engine_routes(app, model.graph(registry), {s.id: s.title for s in summary.skills})
+    add_teacher_routes(
+        app,
+        model.graph(registry),
+        [SkillInfo(id=s.id, title=s.title, domain=s.domain, strand=s.strand) for s in summary.skills],
+    )
     add_voice_routes(app, voice.Store(voice.home()))
     add_jobs(app, lambda: job_queue(app))
 
@@ -276,6 +281,25 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
     @app.post("/api/v1/evaluations/replay", response_model=sessions.ReplayOut)
     def post_replay(body: sessions.ReplayIn, s: Db) -> sessions.ReplayOut:  # pyright: ignore[reportUnusedFunction]
         return sessions.evaluate(s, body, g)
+
+
+def add_teacher_routes(app: FastAPI, g: model.Graph, skills: list[SkillInfo]) -> None:
+    """The teacher's pages (src/flashtap/engine/outline.py, appraisal.py): the pathway, learners laid over it, and one
+    learner's recent activity and appraisal."""
+    titles = {s.id: s.title for s in skills}
+    pathway_outline = outline.outline(g, titles)  # the packs and templates ship with the app: made once
+
+    @app.get("/api/v1/pathway", response_model=outline.Outline)
+    def get_pathway() -> outline.Outline:  # pyright: ignore[reportUnusedFunction]
+        return pathway_outline
+
+    @app.get("/api/v1/pathway/learners", response_model=appraisal.Overlay)
+    def get_overlay(s: Db, ids: Annotated[list[str], Query()] = []) -> appraisal.Overlay:  # pyright: ignore[reportUnusedFunction]  # noqa: B006
+        return appraisal.overlay(s, ids, g, skills)
+
+    @app.get("/api/v1/learners/{learner_id}/appraisal", response_model=appraisal.Appraisal)
+    def get_appraisal(learner_id: str, s: Db) -> appraisal.Appraisal:  # pyright: ignore[reportUnusedFunction]
+        return appraisal.appraise(s, learner_id, g, skills)
 
 
 def add_voice_routes(app: FastAPI, store: voice.Store) -> None:
