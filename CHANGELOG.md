@@ -2,6 +2,18 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-01
+
+**The voice is made for the kinds learners can reach (0.45.0, branch `claude/project-thread-buqv4i`)**
+Asked for: "i thought it was made on an as needed basis - ie within a suitable distance of current learners only". The server's voice build made every one of about 33,000 lines, which took hours after each release that added kinds and held back the nightly deploy while it ran.
+
+- `src/flashtap/engine/policy.py`: `within_reach(k)`, the practice kinds in the pathway's bands up to one past the learner's furthest open band (`AHEAD`), with the transfer kind of each one's skill.
+- `src/flashtap/jobs.py`: `reachable()`, every learner's reach from their log (a new learner's with none); the voice build makes `voice.lines_for` those kinds, or every line with the option `all`. `src/flashtap/server/app.py`: a session start queues one more build (deduped; it makes nothing when every reachable line has its clip).
+- `src/flashtap/voice.py`: the kept sweep (`Swept`) also holds each kind's sentences (`kinds`), `sweep_kinds`, `swept()` (was `swept_lines`), `kept()`, `lines_for(modes)` (their sentences, a choice of two among them, the app's own sentences and every sound), `choices_of_two`; `wanted(nicknames, modes)`. `flashtap voice build` by hand still makes every line.
+- On the real sweep a learner at the start needs about 2,400 lines (26 kinds), one with the first two bands shown about 10,600, against 33,400 for every kind; a choice of two between any two kinds is half of all the lines, so it is limited to the kinds in reach too.
+- Tests: `tests/unit/test_engine.py` (the voice one band ahead), `test_voice.py` (`lines_for`, `kept_or_made` on a `Swept`), `test_jobs.py` (a new learner's reach), `tests/conftest.py` (`voice.swept`).
+- `pyproject.toml`, `uv.lock`: 0.45.0. AGENTS.md: the voice paragraph.
+
 ## 2026-11-30
 
 **Tests check the voice sweep on a small sample; the full sweep runs on one CI leg (branch `claude/project-thread-buqv4i`)**

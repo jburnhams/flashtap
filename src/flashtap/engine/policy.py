@@ -1226,6 +1226,21 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
     return frozenset(need & TAUGHT) - {shape.primary}
 
 
+# How far past a learner's furthest open band the voice is made ahead (`within_reach`): one band, so the next topics
+# are voiced before the learner opens them, and the topics beyond, which may be weeks away, wait until they are near.
+AHEAD = 1
+
+
+def within_reach(k: Knowledge, ahead: int = AHEAD) -> frozenset[Mode]:
+    """The kinds of round a learner can meet soon: every practice kind in the pathway's bands up to `ahead` past the
+    furthest open to them (`pathway.reached`), and the transfer kind that checks each one's skill. What the voice build
+    makes clips for (jobs.voice_build); a kind beyond it still plays, in the browser's voice."""
+    last = pathway.reached(lambda s: _shown(k, s)) + ahead
+    practice = {m for band, (_, modes) in enumerate(pathway.BANDS) if band <= last for m in modes}
+    checks = {rounds.TRANSFER[SHAPE[m].primary] for m in practice if SHAPE[m].primary in rounds.TRANSFER}
+    return frozenset(practice | checks)
+
+
 def _shown(k: Knowledge, skill: str) -> bool:
     """Shown by success: rated known on evidence of its own (answers or a grown-up), never on the graph's say-so."""
     return k.state(skill).seen and k.p(skill) >= MASTERED

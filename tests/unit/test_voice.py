@@ -67,17 +67,18 @@ def test_lines_hold_every_sound_once_after_the_sentences(voice_lines):
 
 
 def test_lines_are_kept_under_a_hash_of_the_code_and_packs_and_read_back(voice_lines):
-    said = voice.lines()
+    kept = voice.kept()
+    said = kept.lines
     path = voice.home() / voice.LINES_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         path.write_text(voice.Swept(key=voice.fingerprint(), lines=["Kept."]).model_dump_json(), encoding="utf-8")
-        voice.lines.cache_clear()
+        voice.kept.cache_clear()
         assert voice.lines() == ["Kept."]  # read back, not swept again
         assert len(voice.fingerprint()) == 64
     finally:  # leave the process with the real lines, read back from the file rather than swept a second time
-        path.write_text(voice.Swept(key=voice.fingerprint(), lines=said).model_dump_json(), encoding="utf-8")
-        voice.lines.cache_clear()
+        path.write_text(kept.model_dump_json(), encoding="utf-8")
+        voice.kept.cache_clear()
         assert voice.lines() == said
 
 
@@ -85,14 +86,28 @@ def test_kept_lines_are_made_again_only_when_their_key_changes(tmp_path: Path):
     path = tmp_path / "voice" / voice.LINES_FILE
     made: list[str] = []
 
-    def make(said: str) -> Callable[[], list[str]]:
-        return lambda: made.append(said) or [said]
+    def make(said: str) -> Callable[[], voice.Swept]:
+        return lambda: made.append(said) or voice.Swept(key="", lines=[said])
 
-    assert voice.kept_or_made(path, "a", make("First.")) == ["First."]  # nothing kept: made and kept
-    assert voice.kept_or_made(path, "a", make("Second.")) == ["First."]  # kept under the same key: read back
-    assert voice.kept_or_made(path, "b", make("Third.")) == ["Third."]  # the code or packs changed: made again
+    assert voice.kept_or_made(path, "a", make("First.")).lines == ["First."]  # nothing kept: made and kept
+    assert voice.kept_or_made(path, "a", make("Second.")).lines == ["First."]  # kept under the same key: read back
+    assert voice.kept_or_made(path, "b", make("Third.")).lines == ["Third."]  # the code or packs changed: made again
     assert made == ["First.", "Third."]
     assert voice.Swept.model_validate_json(path.read_text(encoding="utf-8")).key == "b"
+
+
+def test_a_build_for_some_kinds_makes_only_their_lines_and_every_sound(voice_lines):
+    counting = voice.lines_for([Mode.COUNTING])
+    both = voice.lines_for([Mode.COUNTING, Mode.LISTEN])
+    every = voice.lines()
+    assert set(counting) < set(both) < set(every)
+    assert [x for x in every if x in set(both)] == both  # in the full list's order
+    assert set(voice.kept().kinds[Mode.COUNTING.value]) <= set(counting)
+    assert not set(voice.kept().kinds[Mode.CLOCK_MINUTES.value]) <= set(both)
+    assert "Counting or Listen?" in both
+    assert "Counting or Listen?" not in counting
+    assert {"Try again.", "/ʃ/"} <= set(counting)  # the app's own sentences and every sound, whatever the kinds
+    assert voice.wanted([], [Mode.COUNTING])[: len(counting)] == counting  # then the talk
 
 
 @FULL_SWEEP

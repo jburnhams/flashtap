@@ -155,3 +155,12 @@ def test_talk_with_pools_left_short_is_written_again_later(fake_models, tmp_path
     assert after.error is not None
     assert "moments not full yet; right" in after.error
     database(app).close()
+
+
+def test_a_build_makes_the_lines_of_the_kinds_learners_can_reach_and_every_line_when_asked(voice_lines):
+    from flashtap.engine import model, policy
+
+    create_app()  # the learner records, empty: a new learner's reach
+    reach = jobs.reachable()
+    assert reach == set(policy.within_reach(model.fold([], model.graph())))
+    assert voice.lines_for(reach) != voice.lines()

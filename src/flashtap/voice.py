@@ -11,7 +11,8 @@ clips (strata-react's `speak(parts)`) and the browser says only what has no clip
   both are tested against `web/tests/fixtures/voice-segments.json`), so a clip is found by the sentence's own text.
 - **Which lines** (`lines()`): what every template says and answers over a sweep of seeds, choices and steps of difficulty, the sentences the
   web app builds around them (`web/play/turns.ts`, `web/play/Board.tsx`; kept in step by hand, see `APP_LINES`), and each
-  sound of the phonics inventory, kept in `lines.json` beside the clips under a hash of the code and packs (0.44.0), so
+  sound of the phonics inventory, with each kind's own sentences (`lines_for`: the server's voice build makes only the
+  kinds learners can reach, `policy.within_reach`, 0.45.0), kept in `lines.json` beside the clips under a hash of the code and packs (0.44.0), so
   the minutes-long sweep runs again only when either changes. tests/unit/test_voice.py checks that rounds from seeds outside the sweep say nothing
   new, so a line is never silently left to the browser.
 - **Sounds**: every phonics sound is made by `speak`'s `sound` (strata-models #112, 2026-11-24). A vowel is said from
@@ -181,6 +182,11 @@ def round_lines(r: rounds.Round) -> Iterable[str]:
 
 
 def sweep(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> set[str]:
+    """Every line the rounds of these seeds say (`sweep_kinds`, joined)."""
+    return set[str]().union(*sweep_kinds(seeds, step_seeds).values())
+
+
+def sweep_kinds(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> dict[rounds.Mode, set[str]]:
     """Every line the rounds of these seeds say, over every template and number of choices, and every step of
     difficulty (the engine's steps reach numbers the rounds by hand never ask about: "Put 8 ducks in the basket.").
 
@@ -192,11 +198,11 @@ def sweep(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> set[
     kinds = list(rounds.PLAYABLE)
     workers = min(len(kinds), os.cpu_count() or 1)
     if workers < 2:
-        return set[str]().union(*(_sweep_kind(mode, every, stepped) for mode in kinds))
+        return {mode: _sweep_kind(mode, every, stepped) for mode in kinds}
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
         # Slowest first (the kinds with the most steps), so no process is left with a long kind at the end.
         kinds.sort(key=lambda m: -len(rounds.TEMPLATES[m].levels))
-        return set[str]().union(*pool.map(_sweep_kind, kinds, repeat(every), repeat(stepped)))
+        return dict(zip(kinds, pool.map(_sweep_kind, kinds, repeat(every), repeat(stepped)), strict=True))
 
 
 def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[str]:
@@ -248,10 +254,12 @@ LINES_FILE = "lines.json"
 
 
 class Swept(BaseModel):
-    """`LINES_FILE`: the lines and the `fingerprint` of the code and packs they were swept from."""
+    """`LINES_FILE`: every line (`lines()`), the sentences each kind of round says (`kinds`, by mode), and the
+    `fingerprint` of the code and packs they were swept from."""
 
     key: str
     lines: list[str]
+    kinds: dict[str, list[str]] = {}
 
 
 @cache
@@ -265,43 +273,68 @@ def fingerprint() -> str:
     return h.hexdigest()
 
 
-def swept_lines(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> list[str]:
-    """`lines()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds.
-    Fewer seeds make a small sweep with the same shape, which is how the tests check everything but its reach."""
-    said = sweep(range(seeds), range(step_seeds)) | set(APP_LINES)
-    titles = [rounds.TEMPLATES[m].name for m in rounds.PLAYABLE]
-    said.update(f"{a} or {b}?" for a in titles for b in titles if a != b)  # a choice of two (PlayScreen PickOne)
+def choices_of_two(modes: Iterable[rounds.Mode]) -> set[str]:
+    """What Play asks when it offers a choice of two of these kinds ("Counting or Listen?", PlayScreen PickOne)."""
+    titles = [rounds.TEMPLATES[m].name for m in modes]
+    return {f"{a} or {b}?" for a in titles for b in titles if a != b}
+
+
+def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
+    """`kept()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds,
+    with each kind's own sentences. Fewer seeds make a small sweep with the same shape, which is how the tests check
+    everything but its reach."""
+    kinds = sweep_kinds(range(seeds), range(step_seeds))
+    said = set[str]().union(*kinds.values()) | set(APP_LINES) | choices_of_two(rounds.PLAYABLE)
     sounds: list[str] = []
     for g in lexicon.words().gpcs:
         token = f"/{g.phoneme}/"
         if token not in sounds:
             sounds.append(token)
-    return sorted(s for s in said if phoneme_of(s) is None) + sounds
+    return Swept(
+        key=fingerprint(),
+        lines=sorted(s for s in said if phoneme_of(s) is None) + sounds,
+        kinds={m.value: sorted(x for x in lines if phoneme_of(x) is None) for m, lines in kinds.items()},
+    )
 
 
 @cache
+def kept() -> Swept:
+    """The lines, read from `LINES_FILE` when it was written by this code over these packs, else swept and kept there."""
+    return kept_or_made(home() / LINES_FILE, fingerprint(), swept)
+
+
 def lines() -> list[str]:
-    """Every line Flashtap says, sentences first (sorted), then the phonics sounds in the inventory's order: read from
-    `LINES_FILE` when it was written by this code over these packs, else swept and written there."""
-    return kept_or_made(home() / LINES_FILE, fingerprint(), swept_lines)
+    """Every line Flashtap says, sentences first (sorted), then the phonics sounds in the inventory's order."""
+    return kept().lines
 
 
-def kept_or_made(path: Path, key: str, make: Callable[[], list[str]]) -> list[str]:
+def lines_for(modes: Iterable[rounds.Mode]) -> list[str]:
+    """The lines these kinds of round need (their sentences, a choice of two of them, the app's own sentences and
+    every sound), in `lines()`'s order: what a build for the kinds learners can reach makes (the owner, 2026-12-01:
+    clips "made on an as needed basis - ie within a suitable distance of current learners only")."""
+    chosen = list(modes)
+    k = kept()
+    need = set(APP_LINES) | choices_of_two(chosen) | set[str]().union(*(k.kinds.get(m.value, []) for m in chosen))
+    return [line for line in k.lines if line in need or phoneme_of(line) is not None]
+
+
+def kept_or_made(path: Path, key: str, make: Callable[[], Swept]) -> Swept:
     """The lines kept at `path` when they were kept under `key`, else `make()`'s, kept there under `key`."""
     if path.exists():
         kept = Swept.model_validate_json(path.read_text(encoding="utf-8"))
         if kept.key == key:
-            return kept.lines
-    said = make()
+            return kept
+    said = make().model_copy(update={"key": key})
     path.parent.mkdir(parents=True, exist_ok=True)
-    files.write_text_atomic(path, Swept(key=key, lines=said).model_dump_json())
+    files.write_text_atomic(path, said.model_dump_json())
     return said
 
 
-def wanted(nicknames: Iterable[str | None] = ()) -> list[str]:
-    """What the voice build makes: `lines()`, then every line of talk (`talk.py`) for no learner and for each of
-    `nicknames`, cut into lines the same way, so "Brilliant, Fox! There are 5 ducks." finds both of its clips."""
-    out = dict.fromkeys(lines())
+def wanted(nicknames: Iterable[str | None] = (), modes: Iterable[rounds.Mode] | None = None) -> list[str]:
+    """What the voice build makes: `lines()` (or `lines_for(modes)`), then every line of talk (`talk.py`) for no
+    learner and for each of `nicknames`, cut into lines the same way, so "Brilliant, Fox! There are 5 ducks." finds
+    both of its clips."""
+    out = dict.fromkeys(lines() if modes is None else lines_for(modes))
     for said in talk.said(talk.Store(home()).read(), nicknames):
         out.update(dict.fromkeys(segments(said)))
     return list(out)
