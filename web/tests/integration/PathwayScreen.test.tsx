@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { pathwayEmpty, pathwayError } from '../../src/mocks/handlers'
+import { overlayError, pathwayEmpty, pathwayError } from '../../src/mocks/handlers'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
+import { FOX, OWL } from '../../src/mocks/learners'
 
 describe('Pathway', () => {
   it('leads with the shape of the pathway, then each band with how it opens', async () => {
@@ -81,5 +82,54 @@ describe('Pathway', () => {
   it('is in the nav', async () => {
     openApp('/pathway')
     expect(await screen.findByRole('link', { name: 'Pathway' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('offers each learner to lay over the pathway, and asks for nobody until one is chosen', async () => {
+    openApp('/pathway')
+    const group = await screen.findByRole('group', { name: 'Show where learners are' })
+    expect(within(group).getByRole('checkbox', { name: 'Fox' })).not.toBeChecked()
+    expect(within(group).getByRole('checkbox', { name: 'Owl' })).not.toBeChecked()
+    expect(mock.overlays).toHaveLength(0) // no request for nobody
+  })
+
+  it('lays a learner over every band: how each skill stands, the step they play it at, and the band they have reached', async () => {
+    const { user, router } = openApp('/pathway')
+    await user.click(await screen.findByRole('checkbox', { name: 'Fox' }))
+    expect(router.state.location.search).toBe(`?learners=${FOX}`)
+    const table = await screen.findByRole('grid', { name: 'First words and counting' })
+    expect(await within(table).findByRole('columnheader', { name: 'Fox' })).toBeInTheDocument()
+    const counting = within(table).getAllByRole('row').find(r => r.textContent?.includes('Count a set of things'))!
+    expect(counting).toHaveTextContent('Emerging')
+    expect(counting).toHaveTextContent('step 1 of 3')
+    const give = within(table).getAllByRole('row').find(r => r.textContent?.includes('Give a number of things'))!
+    expect(give).toHaveTextContent('Not seen yet')
+    expect(give).not.toHaveTextContent('step')
+    expect(screen.getByText('Fox: this far on the pathway.')).toBeInTheDocument()
+    expect(mock.overlays.at(-1)).toEqual([FOX])
+  })
+
+  it('lays several learners side by side, and takes one away again', async () => {
+    const { user, router } = openApp(`/pathway?learners=${FOX},${OWL}`)
+    const first = await screen.findByRole('grid', { name: 'First steps' })
+    expect(await within(first).findByRole('columnheader', { name: 'Owl' })).toBeInTheDocument()
+    expect(within(first).getByRole('columnheader', { name: 'Fox' })).toBeInTheDocument()
+    expect(screen.getByText('Owl: this far on the pathway.')).toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: 'Owl' }))
+    expect(router.state.location.search).toBe(`?learners=${FOX}`)
+    await user.click(screen.getByRole('checkbox', { name: 'Fox' }))
+    expect(router.state.location.search).toBe('')
+    await waitFor(() => expect(within(first).queryByRole('columnheader', { name: 'Fox' })).not.toBeInTheDocument())
+  })
+
+  it('says so when it cannot say where they are, and when there is nobody to show', async () => {
+    server.use(overlayError)
+    openApp(`/pathway?learners=${FOX}`)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Where they are could not be read')
+  })
+
+  it('invites adding a learner when there are none', async () => {
+    mock.learners = []
+    openApp('/pathway')
+    expect(await screen.findByText('Add a learner to see where they are on the pathway.')).toBeInTheDocument()
   })
 })

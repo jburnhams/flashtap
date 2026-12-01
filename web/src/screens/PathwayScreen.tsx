@@ -9,10 +9,16 @@
 // the URL, `?open=`) to a real round of that kind, made by the server as it makes one for a learner: pick a step, play it
 // as a learner would (nothing is recorded: no learner, no answer sent), and "Another one" for a fresh seed. The
 // round is drawn by the shared play UI (../../play), so what the grown-up sees is what the learner sees.
-import { useState } from 'react'
-import { Button, DataTable, DataView, EmptyState, format, NativeSelect, PageHeader, Skeleton, TableSkeleton, useExpanded, useLoad, useSearchParam, type Column } from 'strata-react'
+//
+// Learners are laid over it: tick any number of them (`?learners=` holds their ids, so a view can be linked) and each
+// gets a column in every band, saying how its skill stands for them (the Learner screen's own words) and the step they
+// play it at, and a band's heading says who has reached it. "Reached" is the engine's own test (`pathway.reached`: the
+// furthest band whose band before is two thirds shown), so it says what the engine would offer them next.
+import { useMemo, useState } from 'react'
+import { Button, Checkbox, DataTable, DataView, EmptyState, format, NativeSelect, PageHeader, Skeleton, Status, TableSkeleton, useExpanded, useLoad, useSearchParam, type Column } from 'strata-react'
 import { Board, RoundSkeleton } from '../../play'
-import { api, keys, type Band, type Mode, type Outline, type Stop } from '../api'
+import { api, keys, type Band, type LearnerRow, type Mode, type Outline, type Placed, type Stop } from '../api'
+import { stateWords } from './LearnerScreen'
 
 export function PathwayScreen() {
   const outline = useLoad({ queryKey: keys.pathway, queryFn: api.pathway })
@@ -44,13 +50,37 @@ function finding(o: Outline) {
 
 function Pathway({ o }: { o: Outline }) {
   const open = useExpanded({ param: 'open' })
+  const [chosen, setChosen] = useSearchParam<string>('learners', { default: '' })
+  const ids = chosen ? chosen.split(',') : []
+  const learners = useLoad({ queryKey: keys.learners, queryFn: api.learners })
+  const placed = useLoad({ queryKey: keys.overlay(ids), queryFn: () => (ids.length ? api.overlay(ids) : Promise.resolve({ learners: [] })) }) // nobody chosen: nothing to ask
+  const who: Placed[] = placed.status === 'ready' ? placed.data.learners : []
+  const toggle = (id: string, on: boolean) => setChosen((on ? [...ids, id] : ids.filter(x => x !== id)).join(',') || null)
   return (
     <>
       <PageHeader title="Pathway" scope="Every kind of round in the order the engine opens them, with a real example of each" finding={{ text: finding(o) }} />
+      <Picker learners={learners.status === 'ready' ? learners.data : []} ids={ids} toggle={toggle} />
+      {placed.status === 'loading' && ids.length > 0 && <Skeleton className="h-6 w-64" />}
+      {placed.status === 'error' && <p role="alert" className="type-body-sm text-danger">{`Where they are could not be read: ${placed.message}`}</p>}
       {o.bands.map(b => (
-        <BandView key={b.index} band={b} open={open} />
+        <BandView key={b.index} band={b} open={open} who={who} />
       ))}
     </>
+  )
+}
+
+/** Who to lay over the pathway: one checkbox each, nothing chosen by default. */
+function Picker({ learners, ids, toggle }: { learners: LearnerRow[]; ids: string[]; toggle: (id: string, on: boolean) => void }) {
+  if (learners.length === 0) return <p className="type-body-sm text-muted-foreground">Add a learner to see where they are on the pathway.</p>
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="type-label">Show where learners are</legend>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        {learners.map(l => (
+          <Checkbox key={l.id} label={l.nickname} checked={ids.includes(l.id)} onCheckedChange={on => toggle(l.id, on)} />
+        ))}
+      </div>
+    </fieldset>
   )
 }
 
@@ -64,15 +94,37 @@ const columns: Column<Stop>[] = [
   { key: 'check', header: 'Checked by', value: s => s.check_name, missing: 'None yet', sort: false },
 ]
 
-/** One band: its title and how it opens, over the table of its kinds, each row opening to an example. */
-function BandView({ band, open }: { band: Band; open: ReturnType<typeof useExpanded> }) {
+/** One learner's column: how the kind's skill stands for them, and the step they play it at once they have played it. */
+function learnerColumn(p: Placed): Column<Stop> {
+  const standing = (s: Stop) => p.marks.find(m => m.skill === s.skill)?.state ?? 'unobserved'
+  return {
+    key: `learner-${p.learner_id}`,
+    header: p.nickname,
+    sort: false,
+    cell: s => {
+      const step = p.steps[s.mode]
+      return (
+        <>
+          <Status tone={stateWords[standing(s)].tone}>{stateWords[standing(s)].word}</Status>
+          {step !== undefined && <span className="block type-caption text-muted-foreground">{`step ${step + 1} of ${s.steps.length}`}</span>}
+        </>
+      )
+    },
+  }
+}
+
+/** One band: its title, how it opens and who has reached it, over the table of its kinds, each row opening to an example. */
+function BandView({ band, open, who }: { band: Band; open: ReturnType<typeof useExpanded>; who: Placed[] }) {
+  const here = who.filter(p => p.band === band.index).map(p => p.nickname)
+  const shown = useMemo(() => [...columns, ...who.map(learnerColumn)], [who])
   return (
     <section aria-labelledby={`band-${band.index}`} className="grid gap-3">
       <div>
         <h2 id={`band-${band.index}`} className="type-heading">{band.title}</h2>
         <p className="type-body-sm text-muted-foreground">{band.opens}</p>
+        {here.length > 0 && <p className="type-body-sm">{`${list(here)}: this far on the pathway.`}</p>}
       </div>
-      <DataTable caption={band.title} columns={columns} rows={band.stops} rowKey={s => s.mode} expansion={{ ...open, rowLabel: s => `Example of ${s.name}`, detail: s => <Example stop={s} /> }} />
+      <DataTable caption={band.title} columns={shown} rows={band.stops} rowKey={s => s.mode} expansion={{ ...open, rowLabel: s => `Example of ${s.name}`, detail: s => <Example stop={s} /> }} />
     </section>
   )
 }

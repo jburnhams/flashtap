@@ -4,6 +4,12 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-01
 
+**Learners laid over the pathway (0.46.0, branch `claude/project-thread-52kraw`)**
+Asked for: "a multi select for learners to see where they are on pathways" (the second of three parts; the first is #96).
+
+- `web/src/screens/PathwayScreen.tsx`: a checkbox per learner (`?learners=` holds the chosen ids, so a view can be linked); each chosen learner gets a column in every band with how the kind's skill stands for them, in the Learner screen's own words (`stateWords`), and the step they play it at once they have played it; a band's heading says who has reached it (the engine's `pathway.reached`). Nobody chosen asks the server for nothing. `web/src/api.ts` (`overlay`, `Overlay`, `Placed`).
+- `web/src/mocks/pathway.ts` (`placed`, `overlayOf`), `handlers.ts` (the overlay route, `overlayLoading`, `overlayError`), `web/stories/pathway.stories.tsx`, `web/strata-visual.config.ts`; baselines for the new stories and route state (new, looked at). `web/tests/integration/PathwayScreen.test.tsx`: seven more tests.
+
 **The teacher's Pathway page: every kind of round in the engine's order, with a real example of each (0.45.0, branch `claude/project-thread-52kraw`)**
 Asked for: "a teacher / admin backend page ... show the overall curriculum - how it all fits together with viewable example questions at every stage, then a multi select for learners to see where they are on pathways. Then a per learner page showing their recent activity and appraisal of their skills / deficiences". Three parts, one pull request each; this is the first (the pathway), with the data endpoints for the other two.
 
