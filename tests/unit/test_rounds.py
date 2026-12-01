@@ -746,23 +746,22 @@ def test_letter_matching_never_puts_look_alikes_together(mode):
         assert all(b not in dx.confusable_graphemes(a) for a in shown for b in shown)
 
 
-def test_same_letter_says_the_letters_name_and_sound_when_asked_and_answered():
-    # The owner (0.22.0): "it should say the letter (both name and sound) in question and answer/confirmation"
-    sounds = {g.grapheme: g.phoneme for g in lexicon.words().letters}
+def test_same_letter_says_the_letters_name_when_asked_and_answered():
+    # Version 3 (0.47.1): says the letter name only while isolated-phoneme recordings are prepared.
     for seed in range(200):
         r = rounds.generate(Mode.SAME_LETTER, 3, seed)
         g = r.show
-        assert r.version == 2
+        assert r.version == 3
         assert r.prompt == "Find the same letter."  # what is printed does not change
-        assert r.say == f"Find the same letter: {g}, /{sounds[g]}/."
+        assert r.say == f"Find the same letter: {g}."
         right = next(o for o in r.options if o.correct)
-        assert right.feedback == f"Yes! That's {g}, /{sounds[g]}/."
-        assert right.reveal == f"The right one was {g}, /{sounds[g]}/."
+        assert right.feedback == f"Yes! That's {g}."
+        assert right.reveal == f"The right one was {g}."
         for o in r.options:
             if not o.correct:
-                assert o.feedback == f"No, that's {o.picture}, /{sounds[o.picture]}/."
+                assert o.feedback == f"No, that's {o.picture}."
                 assert o.reveal == ""
-        assert voice.segments(r.say) == [f"Find the same letter: {g},", f"/{sounds[g]}/"]
+        assert voice.segments(r.say) == [f"Find the same letter: {g}."]
 
 
 def test_same_number_starts_with_one_to_three():
