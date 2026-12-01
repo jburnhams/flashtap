@@ -10,7 +10,7 @@
 // as a learner would (nothing is recorded: no learner, no answer sent), and "Another one" for a fresh seed. The
 // round is drawn by the shared play UI (../../play), so what the grown-up sees is what the learner sees.
 import { useState } from 'react'
-import { Button, DataTable, DataView, EmptyState, format, NativeSelect, PageHeader, Skeleton, TableSkeleton, useExpanded, useLoad, type Column } from 'strata-react'
+import { Button, DataTable, DataView, EmptyState, format, NativeSelect, PageHeader, Skeleton, TableSkeleton, useExpanded, useLoad, useSearchParam, type Column } from 'strata-react'
 import { Board, RoundSkeleton } from '../../play'
 import { api, keys, type Band, type Mode, type Outline, type Stop } from '../api'
 
@@ -77,10 +77,11 @@ function BandView({ band, open }: { band: Band; open: ReturnType<typeof useExpan
   )
 }
 
-/** A real round of the kind at the chosen step. Local state: which step and which seed are looked at, not something to
- * link to. Nothing is answered to a server: `Board` only judges taps by the round's own key, to show what a learner sees. */
+/** A real round of the kind at the chosen step. The step is in the URL (`?step.counting=2`, one per kind, so several open
+ * examples keep their own and a link shows the stage being looked at); the seed is local, it is only "another one". Nothing is answered to a server: `Board` only judges taps by the round's own key, to show what a learner sees. */
 function Example({ stop }: { stop: Stop }) {
-  const [level, setLevel] = useState(0)
+  const [chosen, setChosen] = useSearchParam<string>(`step.${stop.mode}`, { default: '1' })
+  const level = Math.min(Math.max(Math.trunc(Number(chosen)) || 1, 1), stop.steps.length) - 1 // a step in a link that is not one is the nearest
   const [seed, setSeed] = useState(1)
   const round = useLoad({ queryKey: keys.example(stop.mode as Mode, level, seed), queryFn: ({ signal }: { signal?: AbortSignal }) => api.example(stop.mode as Mode, level, seed, signal) })
   return (
@@ -88,7 +89,7 @@ function Example({ stop }: { stop: Stop }) {
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1 type-label">
           Step
-          <NativeSelect value={String(level)} onChange={e => { setLevel(Number(e.target.value)); setSeed(1) }}>
+          <NativeSelect value={String(level)} onChange={e => { setChosen(String(Number(e.target.value) + 1)); setSeed(1) }}>
             {stop.steps.map(s => <option key={s.level} value={s.level}>{`${s.level + 1} of ${stop.steps.length}: ${s.says}`}</option>)}
           </NativeSelect>
         </label>

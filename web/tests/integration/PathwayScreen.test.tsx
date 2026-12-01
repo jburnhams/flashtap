@@ -37,12 +37,26 @@ describe('Pathway', () => {
   })
 
   it('shows another step and another seed on request', async () => {
-    const { user } = openApp('/pathway?open=counting')
+    const { user, router } = openApp('/pathway?open=counting')
     await screen.findByText('Played here as a learner would play it. Nothing you tap is recorded.')
     await user.selectOptions(screen.getByLabelText('Step'), '2')
+    expect(router.state.location.search).toContain('step.counting=3')
     await waitFor(() => expect(mock.examples.at(-1)).toEqual({ mode: 'counting', level: 2, seed: 1 }))
     await user.click(screen.getByRole('button', { name: 'Another one' }))
     await waitFor(() => expect(mock.examples.at(-1)).toEqual({ mode: 'counting', level: 2, seed: 2 }))
+  })
+
+  it('opens at the step the link names, and at the nearest one when the link names none', async () => {
+    openApp('/pathway?open=counting&step.counting=2')
+    expect(await screen.findByLabelText('Step')).toHaveValue('1')
+    await waitFor(() => expect(mock.examples.at(-1)).toEqual({ mode: 'counting', level: 1, seed: 1 }))
+  })
+
+  it('takes a step that is not one for the nearest', async () => {
+    openApp('/pathway?open=counting&step.counting=99')
+    expect(await screen.findByLabelText('Step')).toHaveValue('2')
+    openApp('/pathway?open=give&step.give=abc')
+    await waitFor(() => expect(mock.examples.at(-1)).toEqual({ mode: 'give', level: 0, seed: 1 }))
   })
 
   it('goes on to a fresh round when the example is answered and Next is tapped', async () => {
