@@ -2,8 +2,8 @@
   "meta": {
     "schema_version": "1.2.0",
     "implementation": "flashtap",
-    "source_commit": "0994e438a211",
-    "content_hash": "0ebaf86bb2059875"
+    "source_commit": "574660b86eea",
+    "content_hash": "a6ac573f7fa138c2"
   },
   "bands": [
     {
@@ -399,7 +399,7 @@
     },
     {
       "id": "english.word_reading.initial_letter_match",
-      "title": "Match a spoken word to its initial grapheme",
+      "title": "Match a letter to a word that begins with its sound",
       "strand": "english.word_reading",
       "subject": "english",
       "level": "L0",
@@ -3829,7 +3829,7 @@
     },
     {
       "id": "scale.gpc_phase_sound_position.word_reading.initial_letter_match",
-      "title": "Match a spoken word to its initial grapheme: values in play",
+      "title": "Match a letter to a word that begins with its sound: values in play",
       "dimensions": [
         "gpc_phase",
         "sound_position"
