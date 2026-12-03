@@ -1,0 +1,235 @@
+"""The curriculum bundle: the committed copy is one Flashtap can read, `sync` refuses what it cannot, and `drift` finds
+where the packs and the bundle disagree.
+
+Drift tests run the real checker over the real packs and bundle, changing one pack in `tmp_path`, so a check that
+stopped firing would show here.
+"""
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from flashtap import cli, content
+from flashtap.content import bundle
+from flashtap.content.model import Relation
+
+
+def exported() -> dict[str, object]:
+    return json.loads(bundle.BUNDLE.read_text(encoding="utf-8"))
+
+
+def test_the_committed_bundle_is_readable_and_names_flashtaps_skills():
+    b = bundle.load()
+    assert b.meta.implementation == "flashtap"
+    assert b.meta.schema_version.startswith(f"{bundle.SCHEMA_MAJOR}.")
+    assert len(b.bands) == 8
+    ids = b.flashtap_ids()
+    assert ids["maths.number.cardinality.give_n"] == "maths.cardinality.give_n"
+    assert set(ids.values()) <= set(content.load().skills)
+
+
+def test_the_packs_and_the_bundle_agree_apart_from_the_notes():
+    d = bundle.drift(content.load(), bundle.load())
+    assert d.problems == []
+    assert d.notes  # edges the research states and the packs do not: for a person to look at
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"schema_version": "2.0.0"}, "this Flashtap reads 1.x"),
+        ({"implementation": "other"}, "not flashtap"),
+    ],
+)
+def test_sync_refuses_a_bundle_it_cannot_read(tmp_path: Path, change: dict[str, str], message: str):
+    data = exported()
+    data["meta"] = {**data["meta"], **change}  # type: ignore[dict-item]
+    src = tmp_path / "b.json"
+    src.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(bundle.BundleError, match=message):
+        bundle.sync(src, tmp_path / "out.json")
+    assert not (tmp_path / "out.json").exists()
+
+
+def test_sync_refuses_what_is_not_a_bundle(tmp_path: Path):
+    src = tmp_path / "b.json"
+    src.write_text('{"skills": 3}', encoding="utf-8")
+    with pytest.raises(bundle.BundleError, match="not a curriculum bundle"):
+        bundle.sync(src, tmp_path / "out.json")
+
+
+def test_sync_copies_the_bytes_so_the_hash_and_the_diff_stay_true(tmp_path: Path):
+    out = tmp_path / "deep" / "bundle.json"
+    b = bundle.sync(bundle.BUNDLE, out)
+    assert out.read_bytes() == bundle.BUNDLE.read_bytes()
+    assert b.meta.content_hash == bundle.load().meta.content_hash
+
+
+def test_the_cli_syncs_and_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    assert cli.main(["content", "sync", str(bundle.BUNDLE), "--to", str(tmp_path / "b.json")]) == 0
+    assert capsys.readouterr().out.startswith("synced curriculum bundle 1.")
+    bad = tmp_path / "bad.json"
+    bad.write_text("not json", encoding="utf-8")
+    assert cli.main(["content", "sync", str(bad), "--to", str(tmp_path / "c.json")]) == 1
+    assert "not a curriculum bundle" in capsys.readouterr().err
+    assert cli.main(["content", "sync", str(tmp_path / "missing.json")]) == 1
+
+
+def packs_with(tmp_path: Path, name: str, old: str, new: str) -> content.Registry:
+    folder = tmp_path / "packs"
+    shutil.copytree(content.PACKS, folder)
+    f = folder / name
+    text = f.read_text(encoding="utf-8")
+    assert old in text
+    f.write_text(text.replace(old, new, 1), encoding="utf-8")
+    r, problems = content.build(folder)
+    assert problems == []
+    return r
+
+
+def test_a_relation_that_differs_is_drift(tmp_path: Path):
+    r = packs_with(
+        tmp_path,
+        "fractions.toml",
+        'relation = "facilitates", from = "maths.fractions.half_shape"',
+        'relation = "prerequisite_strong", from = "maths.fractions.half_shape"',
+    )
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert found == [
+        "maths.fractions.half_shape -> maths.fractions.half_amount: the packs have `prerequisite_strong` and the bundle has `facilitates`"
+    ]
+
+
+def test_an_objective_the_bundle_maps_must_be_listed(tmp_path: Path):
+    r = packs_with(
+        tmp_path, "curriculum-uk-eyfs.toml", 'id = "uk_eyfs.elg.number.1"', 'id = "uk_eyfs.elg.number.renamed"'
+    )
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert found == [
+        "uk_eyfs.elg.number.renamed: a pack lists this objective and the bundle does not map it",
+        "uk_eyfs.elg.number.1: the bundle maps this objective code (uk_eyfs.maths.number.deep_10) and no pack lists it",
+    ]
+
+
+def test_a_deliberate_difference_is_allowed_and_cannot_go_stale(monkeypatch: pytest.MonkeyPatch):
+    pair = ("maths.fractions.half_shape", "maths.fractions.half_amount")
+    monkeypatch.setattr(bundle, "DELIBERATE", {pair: "kept on purpose"})
+    found = [str(p) for p in bundle.drift(content.load(), bundle.load()).problems]
+    assert found == [f"{pair[0]} -> {pair[1]}: listed as a deliberate difference but the two now agree: remove it"]
+
+
+def test_the_relation_words_cover_what_the_bundle_uses():
+    used = {e.relation for e in bundle.load().edges}
+    assert used <= set(bundle.RELATIONS)
+    assert bundle.RELATIONS["spirals-into"] is Relation.RELATED_TO
+
+
+def edited(tmp_path: Path, change) -> bundle.Bundle:  # type: ignore[no-untyped-def]
+    data = exported()
+    change(data)
+    return bundle.parse(json.dumps(data))
+
+
+def half_edge(data: dict[str, object]) -> dict[str, str]:
+    return next(
+        e
+        for e in data["edges"]  # type: ignore[attr-defined]
+        if e["from"] == "maths.number.fractions.half_shape" and e["to"] == "maths.number.fractions.half_amount"
+    )
+
+
+def test_an_unknown_relation_on_a_shared_pair_is_a_problem_not_a_dropped_edge(tmp_path: Path):
+    b = edited(tmp_path, lambda d: half_edge(d).update(relation="prerequisite_strong"))  # spelt with an underscore
+    found = [str(p) for p in bundle.drift(content.load(), b).problems]
+    assert found == [
+        "maths.fractions.half_shape -> maths.fractions.half_amount: the bundle's relation `prerequisite_strong` is not one this Flashtap knows"
+    ]
+
+
+@pytest.mark.parametrize("strong_first", [True, False])
+def test_two_relations_on_one_pair_are_compared_as_a_set_in_either_order(tmp_path: Path, strong_first: bool):
+    def add_second(d: dict[str, object]) -> None:
+        extra = {**half_edge(d), "relation": "prerequisite-strong"}
+        edges: list[object] = d["edges"]  # type: ignore[assignment]
+        edges.insert(0, extra) if strong_first else edges.append(extra)
+
+    b = edited(tmp_path, add_second)
+    found = [str(p) for p in bundle.drift(content.load(), b).problems]
+    assert found == [
+        "maths.fractions.half_shape -> maths.fractions.half_amount: the packs have `facilitates` and the bundle has `facilitates`, `prerequisite_strong`"
+    ]
+
+
+def test_invalid_utf8_is_a_bundle_error_and_leaves_the_committed_bundle_alone(tmp_path: Path):
+    src = tmp_path / "b.json"
+    src.write_bytes(b'{"meta": "\xff\xfe"}')
+    dest = tmp_path / "out.json"
+    dest.write_bytes(bundle.BUNDLE.read_bytes())
+    with pytest.raises(bundle.BundleError, match="not UTF-8"):
+        bundle.sync(src, dest)
+    assert dest.read_bytes() == bundle.BUNDLE.read_bytes()
+
+
+def test_a_failed_write_keeps_the_committed_bundle_and_leaves_no_temporary_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    dest = tmp_path / "out" / "bundle.json"
+    bundle.sync(bundle.BUNDLE, dest)
+    before = dest.read_bytes()
+
+    def fail(self: Path, target: object) -> Path:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "replace", fail)
+    with pytest.raises(OSError, match="disk full"):
+        bundle.sync(bundle.BUNDLE, dest)
+    assert dest.read_bytes() == before
+    assert [p.name for p in dest.parent.iterdir()] == ["bundle.json"]
+
+
+def test_an_objective_code_the_bundle_gives_that_no_pack_lists_is_a_problem(tmp_path: Path):
+    r = packs_with(
+        tmp_path, "curriculum-uk-eyfs.toml", 'id = "uk_eyfs.elg.number.1"', 'id = "uk_eyfs.elg.number.renamed"'
+    )
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert (
+        "uk_eyfs.elg.number.1: the bundle maps this objective code (uk_eyfs.maths.number.deep_10) and no pack lists it"
+        in found
+    )
+
+
+def test_an_objective_whose_skills_differ_from_the_bundles_is_a_problem(tmp_path: Path):
+    r = packs_with(
+        tmp_path,
+        "curriculum-uk-ks1.toml",
+        'skills = ["maths.verbal_count.one_more"]',
+        'skills = ["maths.verbal_count.one_more", "maths.verbal_count.decades"]',
+    )
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert any(
+        f.startswith(
+            "uk_ks1.y1.number.one_more_less: the packs list skills the bundle does not (maths.verbal_count.decades)"
+        )
+        for f in found
+    )
+
+
+def test_a_deliberate_difference_hides_a_real_mismatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    pair = ("maths.fractions.half_shape", "maths.fractions.half_amount")
+    monkeypatch.setattr(bundle, "DELIBERATE", {pair: "kept on purpose"})
+    r = packs_with(
+        tmp_path,
+        "fractions.toml",
+        'relation = "facilitates", from = "maths.fractions.half_shape"',
+        'relation = "prerequisite_strong", from = "maths.fractions.half_shape"',
+    )
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert not any(pair[0] in f for f in found)
+
+
+def test_sync_leaves_the_bundle_readable_by_others(tmp_path: Path):
+    dest = tmp_path / "bundle.json"
+    bundle.sync(bundle.BUNDLE, dest)
+    assert dest.stat().st_mode & 0o044 == 0o044

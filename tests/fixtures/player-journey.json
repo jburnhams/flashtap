@@ -30,7 +30,7 @@
      "skill": "maths.numerals.same",
      "skill_title": "maths.numerals.same",
      "why": "placement_probe",
-     "utility": 6.849509,
+     "utility": 6.61396,
      "start": 0,
      "steps": [
       {
@@ -42,7 +42,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 2,
@@ -108,7 +108,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 2,
@@ -180,7 +180,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 3,
@@ -259,7 +259,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 3,
@@ -344,7 +344,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 3,
@@ -423,7 +423,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 3,
@@ -508,7 +508,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 4,
@@ -600,7 +600,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 4,
@@ -697,7 +697,7 @@
      "skill": "maths.geometry.same_shape",
      "skill_title": "maths.geometry.same_shape",
      "why": "placement_probe",
-     "utility": 6.378411,
+     "utility": 5.907313,
      "start": 0,
      "steps": [
       {
@@ -709,7 +709,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 2,
@@ -775,7 +775,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 2,
@@ -847,7 +847,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 3,
@@ -926,7 +926,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 3,
@@ -1011,7 +1011,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 4,
@@ -1103,7 +1103,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 4,
@@ -1195,509 +1195,6 @@
      ]
     },
     {
-     "mode": "same_picture",
-     "title": "Same animal",
-     "skill": "language.matching.picture",
-     "skill_title": "language.matching.picture",
-     "why": "placement_probe",
-     "utility": 3.551824,
-     "start": 0,
-     "steps": [
-      {
-       "level": 0,
-       "says": "2 to pick from",
-       "rounds": [
-        {
-         "mode": "same_picture",
-         "version": 2,
-         "content": {
-          "phonics.letters_and_sounds": 2,
-          "starter": 2,
-          "words": 1
-         },
-         "choices": 2,
-         "seed": 2172,
-         "level": 0,
-         "mechanic": "select_one",
-         "skills": [
-          {
-           "skill": "language.matching.picture",
-           "role": "primary"
-          }
-         ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
-         "lead": [],
-         "hear": "",
-         "show": "🐅",
-         "clock": null,
-         "until": null,
-         "fraction": null,
-         "drawing": null,
-         "run": [],
-         "exposure_ms": null,
-         "peeks": 0,
-         "options": [
-          {
-           "id": "tiger",
-           "picture": "🐅",
-           "word": "tiger",
-           "correct": true,
-           "feedback": "Yes! That's the same.",
-           "distractor": "",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "dog",
-           "picture": "🐕",
-           "word": "dog",
-           "correct": false,
-           "feedback": "No, that's a dog.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          }
-         ],
-         "answer": "tiger",
-         "pieces": [],
-         "places": [],
-         "done_feedback": "",
-         "tries": 1,
-         "read_aloud": false,
-         "say_on_hover": false
-        },
-        {
-         "mode": "same_picture",
-         "version": 2,
-         "content": {
-          "phonics.letters_and_sounds": 2,
-          "starter": 2,
-          "words": 1
-         },
-         "choices": 2,
-         "seed": 4528,
-         "level": 0,
-         "mechanic": "select_one",
-         "skills": [
-          {
-           "skill": "language.matching.picture",
-           "role": "primary"
-          }
-         ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
-         "lead": [],
-         "hear": "",
-         "show": "🐝",
-         "clock": null,
-         "until": null,
-         "fraction": null,
-         "drawing": null,
-         "run": [],
-         "exposure_ms": null,
-         "peeks": 0,
-         "options": [
-          {
-           "id": "bee",
-           "picture": "🐝",
-           "word": "bee",
-           "correct": true,
-           "feedback": "Yes! That's the same.",
-           "distractor": "",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "horse",
-           "picture": "🐎",
-           "word": "horse",
-           "correct": false,
-           "feedback": "No, that's a horse.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          }
-         ],
-         "answer": "bee",
-         "pieces": [],
-         "places": [],
-         "done_feedback": "",
-         "tries": 1,
-         "read_aloud": false,
-         "say_on_hover": false
-        }
-       ]
-      },
-      {
-       "level": 1,
-       "says": "3 to pick from",
-       "rounds": [
-        {
-         "mode": "same_picture",
-         "version": 2,
-         "content": {
-          "phonics.letters_and_sounds": 2,
-          "starter": 2,
-          "words": 1
-         },
-         "choices": 3,
-         "seed": 5014,
-         "level": 1,
-         "mechanic": "select_one",
-         "skills": [
-          {
-           "skill": "language.matching.picture",
-           "role": "primary"
-          }
-         ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
-         "lead": [],
-         "hear": "",
-         "show": "🐕",
-         "clock": null,
-         "until": null,
-         "fraction": null,
-         "drawing": null,
-         "run": [],
-         "exposure_ms": null,
-         "peeks": 0,
-         "options": [
-          {
-           "id": "dog",
-           "picture": "🐕",
-           "word": "dog",
-           "correct": true,
-           "feedback": "Yes! That's the same.",
-           "distractor": "",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "fish",
-           "picture": "🐟",
-           "word": "fish",
-           "correct": false,
-           "feedback": "No, that's a fish.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "elephant",
-           "picture": "🐘",
-           "word": "elephant",
-           "correct": false,
-           "feedback": "No, that's an elephant.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          }
-         ],
-         "answer": "dog",
-         "pieces": [],
-         "places": [],
-         "done_feedback": "",
-         "tries": 2,
-         "read_aloud": false,
-         "say_on_hover": false
-        },
-        {
-         "mode": "same_picture",
-         "version": 2,
-         "content": {
-          "phonics.letters_and_sounds": 2,
-          "starter": 2,
-          "words": 1
-         },
-         "choices": 3,
-         "seed": 2937,
-         "level": 1,
-         "mechanic": "select_one",
-         "skills": [
-          {
-           "skill": "language.matching.picture",
-           "role": "primary"
-          }
-         ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
-         "lead": [],
-         "hear": "",
-         "show": "🐖",
-         "clock": null,
-         "until": null,
-         "fraction": null,
-         "drawing": null,
-         "run": [],
-         "exposure_ms": null,
-         "peeks": 0,
-         "options": [
-          {
-           "id": "lion",
-           "picture": "🦁",
-           "word": "lion",
-           "correct": false,
-           "feedback": "No, that's a lion.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "cow",
-           "picture": "🐄",
-           "word": "cow",
-           "correct": false,
-           "feedback": "No, that's a cow.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "pig",
-           "picture": "🐖",
-           "word": "pig",
-           "correct": true,
-           "feedback": "Yes! That's the same.",
-           "distractor": "",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          }
-         ],
-         "answer": "pig",
-         "pieces": [],
-         "places": [],
-         "done_feedback": "",
-         "tries": 2,
-         "read_aloud": false,
-         "say_on_hover": false
-        }
-       ]
-      },
-      {
-       "level": 2,
-       "says": "4 to pick from",
-       "rounds": [
-        {
-         "mode": "same_picture",
-         "version": 2,
-         "content": {
-          "phonics.letters_and_sounds": 2,
-          "starter": 2,
-          "words": 1
-         },
-         "choices": 4,
-         "seed": 3205,
-         "level": 2,
-         "mechanic": "select_one",
-         "skills": [
-          {
-           "skill": "language.matching.picture",
-           "role": "primary"
-          }
-         ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
-         "lead": [],
-         "hear": "",
-         "show": "🐒",
-         "clock": null,
-         "until": null,
-         "fraction": null,
-         "drawing": null,
-         "run": [],
-         "exposure_ms": null,
-         "peeks": 0,
-         "options": [
-          {
-           "id": "monkey",
-           "picture": "🐒",
-           "word": "monkey",
-           "correct": true,
-           "feedback": "Yes! That's the same.",
-           "distractor": "",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "rat",
-           "picture": "🐀",
-           "word": "rat",
-           "correct": false,
-           "feedback": "No, that's a rat.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "fish",
-           "picture": "🐟",
-           "word": "fish",
-           "correct": false,
-           "feedback": "No, that's a fish.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "cow",
-           "picture": "🐄",
-           "word": "cow",
-           "correct": false,
-           "feedback": "No, that's a cow.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          }
-         ],
-         "answer": "monkey",
-         "pieces": [],
-         "places": [],
-         "done_feedback": "",
-         "tries": 2,
-         "read_aloud": false,
-         "say_on_hover": false
-        },
-        {
-         "mode": "same_picture",
-         "version": 2,
-         "content": {
-          "phonics.letters_and_sounds": 2,
-          "starter": 2,
-          "words": 1
-         },
-         "choices": 4,
-         "seed": 1098,
-         "level": 2,
-         "mechanic": "select_one",
-         "skills": [
-          {
-           "skill": "language.matching.picture",
-           "role": "primary"
-          }
-         ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
-         "lead": [],
-         "hear": "",
-         "show": "🐕",
-         "clock": null,
-         "until": null,
-         "fraction": null,
-         "drawing": null,
-         "run": [],
-         "exposure_ms": null,
-         "peeks": 0,
-         "options": [
-          {
-           "id": "dog",
-           "picture": "🐕",
-           "word": "dog",
-           "correct": true,
-           "feedback": "Yes! That's the same.",
-           "distractor": "",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "fox",
-           "picture": "🦊",
-           "word": "fox",
-           "correct": false,
-           "feedback": "No, that's a fox.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "pig",
-           "picture": "🐖",
-           "word": "pig",
-           "correct": false,
-           "feedback": "No, that's a pig.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          },
-          {
-           "id": "tiger",
-           "picture": "🐅",
-           "word": "tiger",
-           "correct": false,
-           "feedback": "No, that's a tiger.",
-           "distractor": "random",
-           "reveal": "",
-           "caption": "",
-           "clock": null,
-           "fraction": null,
-           "drawing": null
-          }
-         ],
-         "answer": "dog",
-         "pieces": [],
-         "places": [],
-         "done_feedback": "",
-         "tries": 2,
-         "read_aloud": false,
-         "say_on_hover": false
-        }
-       ]
-      }
-     ]
-    },
-    {
      "mode": "same_colour",
      "title": "Same colour",
      "skill": "language.matching.colour",
@@ -1715,7 +1212,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 2,
@@ -1781,7 +1278,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 2,
@@ -1853,7 +1350,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 3,
@@ -1932,7 +1429,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 3,
@@ -2017,7 +1514,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 4,
@@ -2109,7 +1606,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 4,
@@ -2199,6 +1696,509 @@
        ]
       }
      ]
+    },
+    {
+     "mode": "same_picture",
+     "title": "Same animal",
+     "skill": "language.matching.picture",
+     "skill_title": "language.matching.picture",
+     "why": "placement_probe",
+     "utility": 3.080726,
+     "start": 0,
+     "steps": [
+      {
+       "level": 0,
+       "says": "2 to pick from",
+       "rounds": [
+        {
+         "mode": "same_picture",
+         "version": 2,
+         "content": {
+          "phonics.letters_and_sounds": 2,
+          "starter": 3,
+          "words": 1
+         },
+         "choices": 2,
+         "seed": 2172,
+         "level": 0,
+         "mechanic": "select_one",
+         "skills": [
+          {
+           "skill": "language.matching.picture",
+           "role": "primary"
+          }
+         ],
+         "prompt": "Find the same one.",
+         "say": "Find the same one.",
+         "lead": [],
+         "hear": "",
+         "show": "🐅",
+         "clock": null,
+         "until": null,
+         "fraction": null,
+         "drawing": null,
+         "run": [],
+         "exposure_ms": null,
+         "peeks": 0,
+         "options": [
+          {
+           "id": "tiger",
+           "picture": "🐅",
+           "word": "tiger",
+           "correct": true,
+           "feedback": "Yes! That's the same.",
+           "distractor": "",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "dog",
+           "picture": "🐕",
+           "word": "dog",
+           "correct": false,
+           "feedback": "No, that's a dog.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          }
+         ],
+         "answer": "tiger",
+         "pieces": [],
+         "places": [],
+         "done_feedback": "",
+         "tries": 1,
+         "read_aloud": false,
+         "say_on_hover": false
+        },
+        {
+         "mode": "same_picture",
+         "version": 2,
+         "content": {
+          "phonics.letters_and_sounds": 2,
+          "starter": 3,
+          "words": 1
+         },
+         "choices": 2,
+         "seed": 4528,
+         "level": 0,
+         "mechanic": "select_one",
+         "skills": [
+          {
+           "skill": "language.matching.picture",
+           "role": "primary"
+          }
+         ],
+         "prompt": "Find the same one.",
+         "say": "Find the same one.",
+         "lead": [],
+         "hear": "",
+         "show": "🐝",
+         "clock": null,
+         "until": null,
+         "fraction": null,
+         "drawing": null,
+         "run": [],
+         "exposure_ms": null,
+         "peeks": 0,
+         "options": [
+          {
+           "id": "bee",
+           "picture": "🐝",
+           "word": "bee",
+           "correct": true,
+           "feedback": "Yes! That's the same.",
+           "distractor": "",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "horse",
+           "picture": "🐎",
+           "word": "horse",
+           "correct": false,
+           "feedback": "No, that's a horse.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          }
+         ],
+         "answer": "bee",
+         "pieces": [],
+         "places": [],
+         "done_feedback": "",
+         "tries": 1,
+         "read_aloud": false,
+         "say_on_hover": false
+        }
+       ]
+      },
+      {
+       "level": 1,
+       "says": "3 to pick from",
+       "rounds": [
+        {
+         "mode": "same_picture",
+         "version": 2,
+         "content": {
+          "phonics.letters_and_sounds": 2,
+          "starter": 3,
+          "words": 1
+         },
+         "choices": 3,
+         "seed": 5014,
+         "level": 1,
+         "mechanic": "select_one",
+         "skills": [
+          {
+           "skill": "language.matching.picture",
+           "role": "primary"
+          }
+         ],
+         "prompt": "Find the same one.",
+         "say": "Find the same one.",
+         "lead": [],
+         "hear": "",
+         "show": "🐕",
+         "clock": null,
+         "until": null,
+         "fraction": null,
+         "drawing": null,
+         "run": [],
+         "exposure_ms": null,
+         "peeks": 0,
+         "options": [
+          {
+           "id": "dog",
+           "picture": "🐕",
+           "word": "dog",
+           "correct": true,
+           "feedback": "Yes! That's the same.",
+           "distractor": "",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "fish",
+           "picture": "🐟",
+           "word": "fish",
+           "correct": false,
+           "feedback": "No, that's a fish.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "elephant",
+           "picture": "🐘",
+           "word": "elephant",
+           "correct": false,
+           "feedback": "No, that's an elephant.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          }
+         ],
+         "answer": "dog",
+         "pieces": [],
+         "places": [],
+         "done_feedback": "",
+         "tries": 2,
+         "read_aloud": false,
+         "say_on_hover": false
+        },
+        {
+         "mode": "same_picture",
+         "version": 2,
+         "content": {
+          "phonics.letters_and_sounds": 2,
+          "starter": 3,
+          "words": 1
+         },
+         "choices": 3,
+         "seed": 2937,
+         "level": 1,
+         "mechanic": "select_one",
+         "skills": [
+          {
+           "skill": "language.matching.picture",
+           "role": "primary"
+          }
+         ],
+         "prompt": "Find the same one.",
+         "say": "Find the same one.",
+         "lead": [],
+         "hear": "",
+         "show": "🐖",
+         "clock": null,
+         "until": null,
+         "fraction": null,
+         "drawing": null,
+         "run": [],
+         "exposure_ms": null,
+         "peeks": 0,
+         "options": [
+          {
+           "id": "lion",
+           "picture": "🦁",
+           "word": "lion",
+           "correct": false,
+           "feedback": "No, that's a lion.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "cow",
+           "picture": "🐄",
+           "word": "cow",
+           "correct": false,
+           "feedback": "No, that's a cow.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "pig",
+           "picture": "🐖",
+           "word": "pig",
+           "correct": true,
+           "feedback": "Yes! That's the same.",
+           "distractor": "",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          }
+         ],
+         "answer": "pig",
+         "pieces": [],
+         "places": [],
+         "done_feedback": "",
+         "tries": 2,
+         "read_aloud": false,
+         "say_on_hover": false
+        }
+       ]
+      },
+      {
+       "level": 2,
+       "says": "4 to pick from",
+       "rounds": [
+        {
+         "mode": "same_picture",
+         "version": 2,
+         "content": {
+          "phonics.letters_and_sounds": 2,
+          "starter": 3,
+          "words": 1
+         },
+         "choices": 4,
+         "seed": 3205,
+         "level": 2,
+         "mechanic": "select_one",
+         "skills": [
+          {
+           "skill": "language.matching.picture",
+           "role": "primary"
+          }
+         ],
+         "prompt": "Find the same one.",
+         "say": "Find the same one.",
+         "lead": [],
+         "hear": "",
+         "show": "🐒",
+         "clock": null,
+         "until": null,
+         "fraction": null,
+         "drawing": null,
+         "run": [],
+         "exposure_ms": null,
+         "peeks": 0,
+         "options": [
+          {
+           "id": "monkey",
+           "picture": "🐒",
+           "word": "monkey",
+           "correct": true,
+           "feedback": "Yes! That's the same.",
+           "distractor": "",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "rat",
+           "picture": "🐀",
+           "word": "rat",
+           "correct": false,
+           "feedback": "No, that's a rat.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "fish",
+           "picture": "🐟",
+           "word": "fish",
+           "correct": false,
+           "feedback": "No, that's a fish.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "cow",
+           "picture": "🐄",
+           "word": "cow",
+           "correct": false,
+           "feedback": "No, that's a cow.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          }
+         ],
+         "answer": "monkey",
+         "pieces": [],
+         "places": [],
+         "done_feedback": "",
+         "tries": 2,
+         "read_aloud": false,
+         "say_on_hover": false
+        },
+        {
+         "mode": "same_picture",
+         "version": 2,
+         "content": {
+          "phonics.letters_and_sounds": 2,
+          "starter": 3,
+          "words": 1
+         },
+         "choices": 4,
+         "seed": 1098,
+         "level": 2,
+         "mechanic": "select_one",
+         "skills": [
+          {
+           "skill": "language.matching.picture",
+           "role": "primary"
+          }
+         ],
+         "prompt": "Find the same one.",
+         "say": "Find the same one.",
+         "lead": [],
+         "hear": "",
+         "show": "🐕",
+         "clock": null,
+         "until": null,
+         "fraction": null,
+         "drawing": null,
+         "run": [],
+         "exposure_ms": null,
+         "peeks": 0,
+         "options": [
+          {
+           "id": "dog",
+           "picture": "🐕",
+           "word": "dog",
+           "correct": true,
+           "feedback": "Yes! That's the same.",
+           "distractor": "",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "fox",
+           "picture": "🦊",
+           "word": "fox",
+           "correct": false,
+           "feedback": "No, that's a fox.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "pig",
+           "picture": "🐖",
+           "word": "pig",
+           "correct": false,
+           "feedback": "No, that's a pig.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          },
+          {
+           "id": "tiger",
+           "picture": "🐅",
+           "word": "tiger",
+           "correct": false,
+           "feedback": "No, that's a tiger.",
+           "distractor": "random",
+           "reveal": "",
+           "caption": "",
+           "clock": null,
+           "fraction": null,
+           "drawing": null
+          }
+         ],
+         "answer": "dog",
+         "pieces": [],
+         "places": [],
+         "done_feedback": "",
+         "tries": 2,
+         "read_aloud": false,
+         "say_on_hover": false
+        }
+       ]
+      }
+     ]
     }
    ],
    "reviews": [],
@@ -2250,6 +2250,16 @@
      "No, that's a green circle.": "none",
      "No, that's a red circle.": "none",
      "The right one was the black square.": "none",
+     "Find the same colour.": "none",
+     "That's the same colour.": "none",
+     "The right one was the red circle.": "none",
+     "No, that's an orange square.": "none",
+     "The right one was the red square.": "none",
+     "No, that's a black square.": "none",
+     "The right one was the green circle.": "none",
+     "No, that's a white square.": "none",
+     "No, that's a green square.": "none",
+     "No, that's a red square.": "none",
      "Find the same one.": "none",
      "That's the same.": "none",
      "No, that's a dog.": "none",
@@ -2267,16 +2277,6 @@
      "No, that's a fox.": "none",
      "No, that's a pig.": "none",
      "No, that's a tiger.": "none",
-     "Find the same colour.": "none",
-     "That's the same colour.": "none",
-     "The right one was the red circle.": "none",
-     "No, that's an orange square.": "none",
-     "The right one was the red square.": "none",
-     "No, that's a black square.": "none",
-     "The right one was the green circle.": "none",
-     "No, that's a white square.": "none",
-     "No, that's a green square.": "none",
-     "No, that's a red square.": "none",
      "Try again.": "none",
      "Good try.": "none",
      "Let's play.": "none",
@@ -2331,7 +2331,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 2,
@@ -2402,7 +2402,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 2,
@@ -2479,7 +2479,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 3,
@@ -2565,7 +2565,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 2,
+          "starter": 3,
           "words": 1
          },
          "choices": 3,
@@ -2874,8 +2874,8 @@
          "mode": "quarter_of",
          "version": 1,
          "content": {
-          "maths.fractions": 1,
-          "maths.number": 5,
+          "maths.fractions": 2,
+          "maths.number": 6,
           "phonics.letters_and_sounds": 2,
           "words": 1
          },
@@ -2988,8 +2988,8 @@
          "mode": "quarter_of",
          "version": 1,
          "content": {
-          "maths.fractions": 1,
-          "maths.number": 5,
+          "maths.fractions": 2,
+          "maths.number": 6,
           "phonics.letters_and_sounds": 2,
           "words": 1
          },
@@ -3119,7 +3119,7 @@
          "mode": "set_fives",
          "version": 1,
          "content": {
-          "maths.time": 4,
+          "maths.time": 5,
           "phonics.letters_and_sounds": 2,
           "words": 1
          },
@@ -5045,7 +5045,7 @@
          "mode": "set_fives",
          "version": 1,
          "content": {
-          "maths.time": 4,
+          "maths.time": 5,
           "phonics.letters_and_sounds": 2,
           "words": 1
          },
@@ -7286,7 +7286,7 @@
     "mode": "quick_look",
     "version": 2,
     "content": {
-     "maths.number": 5,
+     "maths.number": 6,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -7391,7 +7391,7 @@
     "mode": "missing",
     "version": 1,
     "content": {
-     "maths.number": 5,
+     "maths.number": 6,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -7506,7 +7506,7 @@
     "mode": "give",
     "version": 1,
     "content": {
-     "maths.number": 5,
+     "maths.number": 6,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -7812,7 +7812,7 @@
     "mode": "order",
     "version": 2,
     "content": {
-     "maths.number": 5,
+     "maths.number": 6,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -7930,7 +7930,7 @@
     "mode": "set_hours",
     "version": 1,
     "content": {
-     "maths.time": 4,
+     "maths.time": 5,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },

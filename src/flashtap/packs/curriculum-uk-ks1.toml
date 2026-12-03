@@ -6,7 +6,7 @@
 # be found in the source, and nothing in Flashtap reads it. Wording is the programme's, from the edition named.
 
 pack = "curriculum.uk_ks1"
-version = 8
+version = 9
 title = "Curriculum: national curriculum key stage 1 (mathematics: time, fractions, counting, comparing, adding and taking away, measures, money, shape and turns; English: word reading)"
 status = "draft"
 
@@ -118,7 +118,7 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Addition and subtraction"
 text = "Represent and use number bonds and related subtraction facts within 20."
-skills = ["maths.composition.bonds_to_5", "maths.composition.bonds_to_10", "maths.calculation.subtract"]
+skills = ["maths.composition.bonds_to_10", "maths.calculation.subtract"]
 
 [[objectives]]
 id = "uk_ks1.y1.addition.to_20"
@@ -150,7 +150,7 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Number and place value"
 text = "Count to and across 100, forwards and backwards, beginning with 0 or 1, or from any given number."
-skills = ["maths.verbal_count.forwards", "maths.verbal_count.decades"]
+skills = ["maths.verbal_count.forwards", "maths.verbal_count.decades", "maths.numerals.zero"]
 
 [[objectives]]
 id = "uk_ks1.y1.number.count_in_steps"
@@ -166,7 +166,7 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Number and place value"
 text = "Given a number, identify one more and one less."
-skills = ["maths.verbal_count.one_more", "maths.verbal_count.decades"]
+skills = ["maths.verbal_count.one_more"]
 
 [[objectives]]
 id = "uk_ks1.y1.number.words"
@@ -193,8 +193,7 @@ stage = "ks1"
 area = "Mathematics"
 goal = "Measurement"
 text = "Measure and begin to record lengths and heights, mass/weight, capacity and volume."
-skills = ["maths.measures.compare_length"]
-note = "Lengths measured in cubes (How many cubes, a transfer kind); mass and capacity in units wait on a scale and a jug drawn with numbers."
+out_of_scope = "Measuring lengths in cubes (How many cubes, a transfer kind) is practice for comparing lengths, which the curriculum bundle maps to the compare objective; mass and capacity in units wait on a scale and a jug drawn with numbers."
 
 [[objectives]]
 id = "uk_ks1.y1.measurement.money"

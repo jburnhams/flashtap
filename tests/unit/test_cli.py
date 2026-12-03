@@ -71,7 +71,16 @@ def test_content_check_passes_on_the_shipped_packs(capsys):
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
     assert out.startswith("ok: 13 packs, ")
-    assert "49 objectives (45 mapped, 4 out of scope)" in out
+    assert "49 objectives (44 mapped, 5 out of scope)" in out
+
+
+def test_content_check_reports_an_unreadable_bundle(tmp_path, capsys, monkeypatch):
+    bad = tmp_path / "bundle.json"
+    bad.write_text("not json")
+    real = cli.bundle.load.__wrapped__
+    monkeypatch.setattr(cli.bundle, "load", lambda: real(bad))
+    assert cli.main(["content", "check"]) == 1
+    assert "error: not a curriculum bundle" in capsys.readouterr().err
 
 
 def test_content_check_names_each_problem(tmp_path, capsys):

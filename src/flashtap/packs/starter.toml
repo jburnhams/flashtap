@@ -10,7 +10,7 @@
 # comes before finding the thing for a heard word. They are for a teacher to check with the rest (docs/content.md).
 
 pack = "starter"
-version = 2
+version = 3
 title = "First steps: matching by look"
 status = "draft"
 
@@ -25,7 +25,7 @@ title = "Find the same animal"
 strand = "language.matching"
 description = "See an animal and tap the one that is the same, with no word to know."
 edges = [
-  { relation = "prerequisite_strong", to = "language.vocabulary.receptive", confidence = "medium", source = "src.flashtap_judgement", note = "Finding a named picture asks for the matching as well as the word." },
+  { relation = "facilitates", to = "language.vocabulary.receptive", confidence = "medium", source = "src.flashtap_judgement", note = "Finding a named picture asks for the matching as well as the word; it helps, and the word does not wait for it (the owner, 2026-12-03)." },
 ]
 
 [[skills]]

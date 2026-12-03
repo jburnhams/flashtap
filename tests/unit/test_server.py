@@ -182,7 +182,7 @@ def test_content_lists_skills_objectives_and_phonics(client):
     skills = {k["id"]: k for k in s["skills"]}
     assert skills["literacy.gpc.initial_letter"]["modes"] == ["letter_box", "letters"]
     assert skills["maths.subitising.perceptual"]["stages"] == ["eyfs"]
-    assert sum(1 for o in s["objectives"] if o["out_of_scope"]) == 4
+    assert sum(1 for o in s["objectives"] if o["out_of_scope"]) == 5
     assert s["phonics"][0]["sets"][0]["gpcs"][1] == {"grapheme": "a", "phoneme": "æ", "example": "ant"}
 
 

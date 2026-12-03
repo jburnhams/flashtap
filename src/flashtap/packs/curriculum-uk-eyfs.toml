@@ -6,7 +6,7 @@
 # these skills and to new ones. Wording is the framework's, from the edition named in the source.
 
 pack = "curriculum.uk_eyfs"
-version = 1
+version = 2
 title = "Curriculum: EYFS Early Learning Goals (mathematics, literacy)"
 status = "draft"
 
@@ -68,7 +68,7 @@ stage = "eyfs"
 area = "Mathematics"
 goal = "Numerical Patterns"
 text = "Compare quantities up to 10 in different contexts, recognising when one quantity is greater than, less than or the same as the other quantity."
-skills = ["maths.comparison.more_fewer", "maths.comparison.order"]
+skills = ["maths.comparison.more_fewer"]
 
 [[objectives]]
 id = "uk_eyfs.elg.numerical_patterns.3"
