@@ -84,7 +84,11 @@ def cmd_content_check(args: argparse.Namespace) -> int:
         return 1
     drifted = bundle.Drift([], [])
     if not args.packs:
-        b = bundle.load()
+        try:
+            b = bundle.load()
+        except (bundle.BundleError, OSError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
         drifted = bundle.drift(r, b)
         for p in drifted.problems:
             print(p)

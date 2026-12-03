@@ -132,7 +132,7 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
 
 18. **Halves and quarters** (from `utility@18`, kinds/fractions.py, packs/fractions.toml): of a shape, of an amount, and
    sharing fairly. Each waits on the skills its pack names: a half of a shape on naming shapes, a quarter on a half, an
-   amount on its shape and on giving a number. From the same version the clock's quarter past and to wait on a quarter
+   amount on giving a number (the shape only helps it: the research graph's `facilitates`, the owner, 2026-12-03). From the same version the clock's quarter past and to wait on a quarter
    of a shape (an edge in packs/time.toml; the owner, 2026-11-29: halves and quarters "first"), so the quarter clock
    kinds open after it. `utility@17` and before weigh none of them and are remade on the graph without their skills,
    which takes the new edge away with them.

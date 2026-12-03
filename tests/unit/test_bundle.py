@@ -198,3 +198,38 @@ def test_an_objective_code_the_bundle_gives_that_no_pack_lists_is_a_problem(tmp_
         "uk_eyfs.elg.number.1: the bundle maps this objective code (uk_eyfs.maths.number.deep_10) and no pack lists it"
         in found
     )
+
+
+def test_an_objective_whose_skills_differ_from_the_bundles_is_a_problem(tmp_path: Path):
+    r = packs_with(
+        tmp_path,
+        "curriculum-uk-ks1.toml",
+        'skills = ["maths.verbal_count.one_more"]',
+        'skills = ["maths.verbal_count.one_more", "maths.verbal_count.decades"]',
+    )
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert any(
+        f.startswith(
+            "uk_ks1.y1.number.one_more_less: the packs list skills the bundle does not (maths.verbal_count.decades)"
+        )
+        for f in found
+    )
+
+
+def test_a_deliberate_difference_hides_a_real_mismatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    pair = ("maths.fractions.half_shape", "maths.fractions.half_amount")
+    monkeypatch.setattr(bundle, "DELIBERATE", {pair: "kept on purpose"})
+    r = packs_with(
+        tmp_path,
+        "fractions.toml",
+        'relation = "facilitates", from = "maths.fractions.half_shape"',
+        'relation = "prerequisite_strong", from = "maths.fractions.half_shape"',
+    )
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert not any(pair[0] in f for f in found)
+
+
+def test_sync_leaves_the_bundle_readable_by_others(tmp_path: Path):
+    dest = tmp_path / "bundle.json"
+    bundle.sync(bundle.BUNDLE, dest)
+    assert dest.stat().st_mode & 0o044 == 0o044

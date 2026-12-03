@@ -139,6 +139,7 @@ def sync(source: Path, dest: Path = BUNDLE) -> Bundle:
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(raw)
+        Path(tmp).chmod(0o644)  # mkstemp makes it 0600; the committed file is read by whoever runs from the checkout
         Path(tmp).replace(dest)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
@@ -220,6 +221,26 @@ def drift(registry: Registry, bundle: Bundle) -> Drift:
         # An objective whose skills the bundle does not carry (no round plays them yet) is not expected in it.
         if known.intersection(o.skills) and oid not in mapped:
             problems.append(Problem(oid, "a pack lists this objective and the bundle does not map it"))
+    # And the skills agree. The bundle's objectives name skills in the research ids, so each is turned into Flashtap's
+    # through its alias; only skills both sides know are compared (the packs list some the bundle does not carry).
+    by_code: dict[str, BundleObjective] = {}
+    for o in bundle.objectives:
+        by_code[o.id] = o
+        by_code.update(dict.fromkeys(o.aliases, o))
+    for oid, mine in sorted(registry.objectives.items()):
+        o = by_code.get(oid)
+        if o is None:
+            continue
+        theirs = {to_flashtap[s] for s in o.skills if s in to_flashtap} & known
+        ours = set(mine.skills) & known
+        if ours != theirs:
+            extra, missing = sorted(ours - theirs), sorted(theirs - ours)
+            problems.append(
+                Problem(
+                    oid,
+                    f"the packs list skills the bundle does not ({', '.join(extra) or 'none'}) and lack ones it does ({', '.join(missing) or 'none'})",
+                )
+            )
     # And the other way: a code the bundle gives as an alias is one of Flashtap's (aliases come from its packs), so a pack
     # that drops that objective leaves the bundle mapping something Flashtap no longer teaches.
     for o in bundle.objectives:

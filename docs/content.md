@@ -92,12 +92,14 @@ repo, and `flashtap content sync <file>` copies a fresh export over it after che
 and that it is for Flashtap; the copy is byte for byte, so its `meta.content_hash` and the diff stay true.
 
 While the packs still hold the skills the engine reads (parameters, steps, policy), two descriptions of the graph exist,
-so `flashtap content check` compares them (`content/bundle.py`, `drift`) and fails when they disagree:
+so `flashtap content check` (by default, on the packaged packs; `--packs <dir>` checks a folder's validity only and does not compare) compares them (`content/bundle.py`, `drift`) and fails when they disagree:
 
 - a skill the bundle names that no pack has;
-- an edge both sides state with different relations (`spirals-into` and `cross-link` read as `related_to`; only
+- an edge both sides state with different relations, compared among `prerequisite_strong`, `facilitates` and
+  `confounded_by` (the packs' `part_of` and `related_to` are not compared; `spirals-into` and `cross-link` read as `related_to`; only
   `prerequisite_strong` gates, `engine/model.py`);
-- an objective a pack lists, with skills the bundle carries, that the bundle does not map (under its code or an alias).
+- an objective a pack lists, with skills the bundle carries, that the bundle does not map (under its code or an alias), and the same objective listing different skills than the
+  bundle's, and a bundle alias that no pack lists.
 
 An edge only one side states is a `note:` under the check's output, for a person to look at: the bundle collapses
 chains through skills it does not carry, and the packs hold edges the research has not met. Skills the bundle does not
