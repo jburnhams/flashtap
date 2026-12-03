@@ -9,7 +9,7 @@
 # check with the rest (docs/content.md).
 
 pack = "maths.fractions"
-version = 1
+version = 2
 title = "Fractions: halves and quarters of shapes and amounts"
 status = "draft"
 
@@ -43,7 +43,7 @@ strand = "maths.fractions"
 description = "Put half of a group of pictures on a plate, and say how many half of a group is: halves of even numbers to 12."
 dimensions = { number_range = [2, 12] }
 edges = [
-  { relation = "prerequisite_strong", from = "maths.fractions.half_shape", confidence = "low", source = "src.flashtap_judgement", note = "Equal parts are seen in a shape before they are counted in a group." },
+  { relation = "facilitates", from = "maths.fractions.half_shape", confidence = "low", source = "src.flashtap_judgement", note = "Equal parts are seen in a shape before they are counted in a group; it helps, and half of an amount does not wait for it (the owner, 2026-12-03)." },
   { relation = "prerequisite_strong", from = "maths.cardinality.give_n", confidence = "medium", source = "src.flashtap_judgement", note = "Putting half on the plate is giving a number of things." },
   { relation = "facilitates", from = "maths.patterns.equal_sharing", confidence = "medium", source = "src.flashtap_judgement", note = "Half of a group is a fair share between two." },
 ]

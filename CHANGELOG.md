@@ -4,6 +4,18 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-03
 
+**The curriculum bundle comes in, and the packs are checked against it (0.49.0, branch `claude/project-thread-cq1vce`)**
+Asked for: Flashtap should import and use the bundle `learning-research` exports instead of keeping a skill and edge map of its own. This is the first step: a committed copy, a command to refresh it, and a check that fails when the packs and the bundle disagree, so neither can move alone. Taking the skills and edges from the bundle, and the engine's bands, are the next ones.
+
+- `src/flashtap/curriculum/bundle.json` **new**: the exported bundle (schema 1.2.0, 91 skills, 111 edges, 74 objectives, 8 bands).
+- `src/flashtap/content/bundle.py` **new**: reads and checks a bundle (`parse`, `load`, refusing another schema major version or another implementation), `sync` copies one over the committed copy byte for byte, and `drift` compares it with the packs (missing skills, relations that differ, objectives not listed; one-sided edges as notes; `DELIBERATE` for a difference kept on purpose).
+- `src/flashtap/cli.py`: `flashtap content sync <file>` **new**; `content check` runs the drift check on the packaged packs and prints the notes after its `ok:` line.
+- Four differences the owner settled in favour of the research graph, so the packs change: `fractions.toml` (version 2) half of an amount is only helped by half of a shape; `starter.toml` (version 3) Matching by word is only helped by matching a picture, so a new learner can be offered it from the first session once the pathway opens its band; `time.toml` (version 5) the minute and five minutes are `related_to`; `maths-number.toml` (version 6) numeral to quantity no longer waits on recognising numerals (it still waits on the last number counted). Rounds and decisions made from the earlier versions are not rebuilt.
+- `tests/unit/test_engine.py`: three tests that pinned the old gates now say what holds Matching back at the start (its place on the pathway) and that half of an amount needs only giving a number; the replay test uses the colour words' edge, which is still strong. `tests/fixtures/player-journey.json` regenerated with `UPDATE_FIXTURES=1` (journeys move with the graph).
+- `tests/unit/test_bundle.py` **new**: the committed bundle is readable; packs and bundle agree; `sync` refuses an unreadable, wrong-schema or wrong-implementation bundle and copies the bytes; a changed relation and an unlisted objective are each found; a stale `DELIBERATE` entry is an error.
+- `docs/content.md`: "The curriculum bundle". `pyproject.toml`, `uv.lock`: 0.49.0.
+- Simulated learners (`flashtap engine simulate --learners 60 --sessions 6 --seed 1`), packs of main against these: skills known after six sessions under the engine's policy 17.88 against 19.20; the held-out log loss 0.5430 against 0.5314. One seed of simulated learners, so a direction and not a measurement.
+
 **The board waits for the prompt, and the last move waits for what is being said (0.48.0, branch `claude/project-thread-dxv5t5`)**
 Asked for: the game board should not be clickable until the instructions have been read; once a finishing move is made (a piece tapped as the answer, or Check) nothing on the board should speak on mouse-over any more, and any speech in progress should finish before the finishing move's own speech, not be cut off.
 

@@ -82,6 +82,34 @@ From `utility@8` (0.15.0) the owner's list sets the start: the very first rounds
 
 What a kind waits on is one or two steps deep, so on its own it let a quick learner open nearly every later kind at once (coins before letters). The pathway (`src/flashtap/engine/pathway.py`) places every practice kind in one of seven ordered bands, following the order the EYFS and key stage 1 programmes set things out in: first steps; first words and counting; letters, sounds and number to 10; early reading and number patterns; number to 20, measures, shapes and time; quarters, money, turns and the clock; telling the time in full. A kind is a candidate only once its band is open, and a band opens once two thirds of the skills of the band before it are shown. The bands are titled by what is in them, never by an age or school year, and like the first words this is the scheduler's order, not a graph edge. Within what is open, no new kind comes in while three topics are being learnt, and when two of the last three rounds were on topics not yet shown, the next is on one that is, so known topics stay mixed in. **For review**: whether each kind sits in the right band.
 
+## The curriculum bundle
+
+`src/flashtap/curriculum/bundle.json` is the neutral skill graph that `learning-research` exports for Flashtap
+(`curriculum/tools/export_bundle.py --implementation flashtap --out <file>`): bands, skills with the `flashtap` alias that
+names each one's id here, prerequisite edges with a confidence, misconceptions, parameter scales and the objectives
+of every curriculum mapped to them. It is committed, so Flashtap builds and deploys without reaching the research
+repo, and `flashtap content sync <file>` copies a fresh export over it after checking its schema major version (1.x)
+and that it is for Flashtap; the copy is byte for byte, so its `meta.content_hash` and the diff stay true.
+
+While the packs still hold the skills the engine reads (parameters, steps, policy), two descriptions of the graph exist,
+so `flashtap content check` compares them (`content/bundle.py`, `drift`) and fails when they disagree:
+
+- a skill the bundle names that no pack has;
+- an edge both sides state with different relations (`spirals-into` and `cross-link` read as `related_to`; only
+  `prerequisite_strong` gates, `engine/model.py`);
+- an objective a pack lists, with skills the bundle carries, that the bundle does not map (under its code or an alias).
+
+An edge only one side states is a `note:` under the check's output, for a person to look at: the bundle collapses
+chains through skills it does not carry, and the packs hold edges the research has not met. Skills the bundle does not
+carry (no round practises them yet: the comprehension goals, converting units) are not drift. A difference decided on
+purpose goes in `DELIBERATE` with its reason; an entry whose two sides now agree is an error.
+
+On 2026-12-03 the owner settled four differences in favour of the research graph, and the packs follow it
+(`maths.fractions` 2, `starter` 3, `maths.time` 5, `maths.number` 6): half of an amount no longer waits on half of a
+shape (the shape `facilitates` it); Matching by word no longer waits on matching a picture, so it can be offered from
+the first session (the pathway still holds it back until its band opens); the minute is `related_to` five minutes, not
+after it; and reading numerals no longer gates matching a numeral to a quantity.
+
 ## Days and months
 
 `time.toml` (0.32.0) holds five skills in strand `maths.time`: the days of the week in order, the day before and after, yesterday and tomorrow, the months in order and the month before and after. Each is a strong prerequisite of the next (days in order, then a day's neighbour, then yesterday and tomorrow; days in order, then months in order, then a month's neighbour), all `src.flashtap_judgement`. Rounds are in `src/flashtap/kinds/dates.py`:

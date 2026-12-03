@@ -6,7 +6,7 @@
 # (kinds/counting.py), and the -teen and -ty mix-up.
 
 pack = "maths.number"
-version = 5
+version = 6
 title = "Number: counting, cardinality, subitising, numerals, comparison, composition"
 status = "draft"
 
@@ -203,7 +203,6 @@ strand = "maths.numerals"
 description = "Link a numeral with a set of that many, either way round."
 dimensions = { number_range = [0, 10], representation = ["objects", "dots", "fingers", "numerals"] }
 edges = [
-  { relation = "prerequisite_strong", from = "maths.numerals.recognise", confidence = "high", source = "src.eef_early_maths" },
   { relation = "prerequisite_strong", from = "maths.cardinality.last_number", confidence = "high", source = "src.eef_early_maths" },
 ]
 

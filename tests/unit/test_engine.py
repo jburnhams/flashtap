@@ -301,7 +301,10 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
     for m in rounds.PRACTICE:
         assert (cands[m].set_aside is None) == (m in policy.STARTER), m
         if m not in policy.STARTER:
-            assert cands[m].set_aside is (SetAside.DISABLED if m in rounds.DISABLED else SetAside.NOT_YET)
+            # Matching by word no longer waits on a first step (picture matching only helps it, the owner 2026-12-03,
+            # following the research graph), so what holds it back at the start is its place on the pathway.
+            held = SetAside.LATER if m is Mode.MATCHING else SetAside.NOT_YET
+            assert cands[m].set_aside is (SetAside.DISABLED if m in rounds.DISABLED else held)
             assert cands[m].probability == 0
     # decision after decision, nothing but the first steps while none of them is shown
     assert {decide(k, past(), CONFIG, f"s:{i}", T0).mode for i in range(100)} <= policy.STARTER
@@ -322,7 +325,7 @@ def test_rounds_open_one_shown_skill_at_a_time_and_only_by_success() -> None:
     after = open_(k)
     assert {Mode.COUNTING, Mode.QUICK_LOOK} <= after - start  # they needed only the numerals matched
     assert Mode.MISSING not in after  # Missing number waits on counting too
-    assert Mode.MATCHING not in after  # and nothing on the other side opens
+    assert Mode.MATCHING in start  # Matching by word waits on no first step now: picture matching only helps it
     # Misses never open anything: a skill is shown by its own answers rated known, not by the graph
     missed = fold([event(Mode.SAME_NUMBER, right=False, at=T0 - timedelta(minutes=i)) for i in range(6)], G)
     assert open_(missed) == start
@@ -800,8 +803,9 @@ def test_a_decision_from_before_the_first_steps_is_remade_on_the_graph_it_was_ma
     """utility@6 decided on a graph with no first-steps skills; their edges change Matching's readiness and reach, so
     a replay on today's graph alone would differ (Codex on #59)."""
     old = G.without(policy.later_skills(6))
-    assert old.before["language.vocabulary.receptive"] == frozenset()
-    assert "language.matching.picture" in G.before["language.vocabulary.receptive"]
+    # (Picture matching no longer gates Matching by word; colour matching still gates the colour words.)
+    assert old.before["language.vocabulary.colours"] == frozenset()
+    assert "language.matching.colour" in G.before["language.vocabulary.colours"]
     assert not set(old.skills) & policy.STARTER_SKILLS
     at = T0 + timedelta(minutes=1)
     config = CONFIG.model_copy(update={"max_rounds": 20})
@@ -1514,7 +1518,10 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
     and quarters first). A decision of utility@17 is remade without their skills, and so without that edge."""
     assert "maths.geometry.name_2d" in policy.needs(model.SHAPE[Mode.HALVES], G)
     assert "maths.fractions.half_shape" in policy.needs(model.SHAPE[Mode.QUARTERS], G)
-    assert {"maths.fractions.half_shape", "maths.cardinality.give_n"} <= policy.needs(model.SHAPE[Mode.HALF_OF], G)
+    # Half of an amount only waits on giving a number: the shape helps it (a `facilitates` edge, the owner 2026-12-03,
+    # following the research graph) and so is no longer needed to open it.
+    assert "maths.cardinality.give_n" in policy.needs(model.SHAPE[Mode.HALF_OF], G)
+    assert "maths.fractions.half_shape" not in policy.needs(model.SHAPE[Mode.HALF_OF], G)
     assert "maths.fractions.half_amount" in policy.needs(model.SHAPE[Mode.QUARTER_OF], G)
     assert "maths.cardinality.give_n" in policy.needs(model.SHAPE[Mode.FAIR_SHARE], G)
     for m in (Mode.CLOCK_QUARTERS, Mode.SET_QUARTERS):

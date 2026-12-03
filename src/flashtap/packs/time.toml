@@ -12,7 +12,7 @@
 # scheduler's order, not an edge here. For a teacher to check with the rest (docs/content.md).
 
 pack = "maths.time"
-version = 4
+version = 5
 title = "Time: days, months, yesterday and tomorrow, and the clock"
 status = "draft"
 
@@ -163,7 +163,7 @@ title = "Tell the time to the minute"
 strand = "maths.time"
 description = "Read a time that is not on a five, counting the minute marks from the nearest five: seven minutes past three."
 edges = [
-  { relation = "prerequisite_strong", from = "maths.time.five_minutes", confidence = "medium", source = "src.flashtap_judgement", note = "The minute is counted on from a five." },
+  { relation = "related_to", from = "maths.time.five_minutes", confidence = "medium", source = "src.flashtap_judgement", note = "The minute is counted on from a five; the two are met again and again, in no fixed order (the research graph calls this spirals-into; the owner, 2026-12-03)." },
 ]
 
 [[skills]]

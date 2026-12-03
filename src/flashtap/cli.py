@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, cast
 from strata_python import cli as shared
 
 from flashtap import __version__, content, rounds, settings
+from flashtap.content import bundle
 from flashtap.learners.report import SkillInfo
 from flashtap.server.app import PORT
 
@@ -81,11 +82,39 @@ def cmd_content_check(args: argparse.Namespace) -> int:
     if problems:
         print(f"{len(problems)} problem(s) in {len(r.packs)} pack(s)")
         return 1
+    drifted = bundle.Drift([], [])
+    if not args.packs:
+        b = bundle.load()
+        drifted = bundle.drift(r, b)
+        for p in drifted.problems:
+            print(p)
+        if drifted.problems:
+            print(
+                f"{len(drifted.problems)} difference(s) between the packs and the curriculum bundle ({b.meta.content_hash})"
+            )
+            return 1
     mapped = sum(1 for o in r.objectives.values() if o.skills)
     print(
         f"ok: {len(r.packs)} packs, {len(r.skills)} skills, {len(r.edges)} edges, {len(r.misconceptions)} misconceptions, "
         f"{len(r.gpcs())} GPCs, {len(r.words)} words; {len(r.objectives)} objectives "
         f"({mapped} mapped, {len(r.objectives) - mapped} out of scope)"
+    )
+    for p in drifted.notes:
+        print(f"note: {p}")
+    return 0
+
+
+def cmd_content_sync(args: argparse.Namespace) -> int:
+    """Copy a bundle exported by learning-research over the committed one, after checking it is one Flashtap can read."""
+    _utf8()
+    try:
+        b = bundle.sync(Path(args.source), Path(args.to) if args.to else bundle.BUNDLE)
+    except (bundle.BundleError, OSError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    print(
+        f"synced curriculum bundle {b.meta.schema_version} ({b.meta.content_hash}, from {b.meta.source_commit or 'unknown'}): "
+        f"{len(b.bands)} bands, {len(b.skills)} skills, {len(b.edges)} edges, {len(b.objectives)} objectives"
     )
     return 0
 
@@ -467,6 +496,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     ls = csub.add_parser("list", help="print the skills by domain and strand")
     ls.add_argument("--json", action="store_true", help="the API's shape (GET /api/content)")
     ls.set_defaults(fn=cmd_content_list)
+    sy = csub.add_parser("sync", help="copy a curriculum bundle from learning-research over the committed one")
+    sy.add_argument("source", help="the file `export_bundle.py --implementation flashtap --out` wrote")
+    sy.add_argument("--to", help="write here instead of the packaged bundle (for tests)")
+    sy.set_defaults(fn=cmd_content_sync)
     lr = sub.add_parser("learners", help="read the learner records")
     lsub = lr.add_subparsers(dest="learners_cmd", required=True)
     ll = lsub.add_parser("list", help="each learner with the rounds recorded")

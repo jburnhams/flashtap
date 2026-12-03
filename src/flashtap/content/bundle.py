@@ -1,0 +1,186 @@
+"""The curriculum bundle: the neutral skill graph the research repo exports for Flashtap, and how Flashtap checks its own
+packs against it.
+
+Why a committed copy: the bundle is what `learning-research` (a private repo) exports with
+`curriculum/tools/export_bundle.py --implementation flashtap`, and Flashtap must build, test and deploy without reaching
+it. `flashtap content sync` copies a fresh export in, refusing one whose schema major version this code does not know,
+and the copy is committed with its hash in `meta`, so a change to the curriculum is a visible diff here.
+
+Why drift is checked and not yet merged: the packs still hold the skills the engine reads (parameters, steps, policy),
+so two descriptions of the same graph exist until the packs lose their copy (docs/implementation-plan.md). `drift`
+lists where they disagree (a skill the bundle names that no pack has, an edge whose relation differs, an objective the
+bundle maps that no pack lists) and `content check` fails on it, so neither can move alone. Skills the bundle does not
+carry (no round practises them yet) are not drift: the bundle is the part of the curriculum Flashtap plays.
+
+The bundle names its skills in the research repo's ids and gives Flashtap's id as the `flashtap` alias; every pair is
+compared through that alias.
+"""
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from flashtap.content.model import Relation
+from flashtap.content.registry import Problem, Registry
+
+BUNDLE = Path(__file__).resolve().parent.parent / "curriculum" / "bundle.json"
+SCHEMA_MAJOR = 1  # a bundle whose schema major version differs is refused: its shape may have changed
+
+# The research graph's relation words, in Flashtap's. `spirals-into` and the other soft ones have no ordering, so they
+# are Flashtap's `related_to`: the engine only gates on `prerequisite_strong` (engine/model.py).
+RELATIONS: Mapping[str, Relation] = {
+    "prerequisite-strong": Relation.PREREQUISITE_STRONG,
+    "facilitates": Relation.FACILITATES,
+    "part-of": Relation.PART_OF,
+    "confounded-by": Relation.CONFOUNDED_BY,
+    "cross-link": Relation.RELATED_TO,
+    "spirals-into": Relation.RELATED_TO,
+}
+
+
+class _Lenient(BaseModel):
+    """Keys this code does not read are kept out, not refused: the bundle may grow within a major version."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+
+class Meta(_Lenient):
+    schema_version: str
+    implementation: str
+    source_commit: str = ""
+    content_hash: str
+
+
+class BundleSkill(_Lenient):
+    id: str
+    title: str
+    band: str
+    aliases: dict[str, str] = Field(default_factory=dict[str, str])
+
+
+class BundleEdge(_Lenient):
+    from_: str = Field(alias="from")
+    to: str
+    relation: str
+    confidence: str = ""
+
+
+class BundleObjective(_Lenient):
+    id: str
+    framework: str
+    skills: tuple[str, ...] = ()
+    aliases: tuple[str, ...] = ()
+
+
+class Band(_Lenient):
+    id: str
+    order: int
+    title: str
+
+
+class Bundle(_Lenient):
+    meta: Meta
+    bands: tuple[Band, ...]
+    skills: tuple[BundleSkill, ...]
+    edges: tuple[BundleEdge, ...]
+    objectives: tuple[BundleObjective, ...] = ()
+
+    def flashtap_ids(self) -> dict[str, str]:
+        """Flashtap's skill id for each bundle skill that has one."""
+        return {s.id: s.aliases["flashtap"] for s in self.skills if "flashtap" in s.aliases}
+
+
+class BundleError(ValueError):
+    """The file is not a bundle this Flashtap can read."""
+
+
+def parse(text: str) -> Bundle:
+    try:
+        b = Bundle.model_validate(json.loads(text))
+    except (json.JSONDecodeError, ValueError) as e:
+        raise BundleError(f"not a curriculum bundle: {e}") from e
+    major = b.meta.schema_version.split(".")[0]
+    if major != str(SCHEMA_MAJOR):
+        raise BundleError(f"bundle schema {b.meta.schema_version}: this Flashtap reads {SCHEMA_MAJOR}.x")
+    if b.meta.implementation != "flashtap":
+        raise BundleError(f"bundle is for {b.meta.implementation!r}, not flashtap")
+    return b
+
+
+@cache
+def load(path: Path = BUNDLE) -> Bundle:
+    return parse(path.read_text(encoding="utf-8"))
+
+
+def sync(source: Path, dest: Path = BUNDLE) -> Bundle:
+    """Check an exported bundle and copy it over the committed one, byte for byte (so its hash and diff stay true)."""
+    b = parse(source.read_text(encoding="utf-8"))
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(source.read_bytes())
+    load.cache_clear()
+    return b
+
+
+# Differences that are decided and kept, with the reason: the packs hold an edge the bundle shows as softer. A pair here
+# is not drift; an entry whose two sides now agree is an error, so this list cannot go stale.
+DELIBERATE: Mapping[tuple[str, str], str] = {}
+
+
+@dataclass(frozen=True)
+class Drift:
+    problems: list[Problem]  # the two disagree: `content check` fails on these
+    notes: list[Problem]  # one side states an edge the other does not: worth a look, not a failure
+
+
+def drift(registry: Registry, bundle: Bundle) -> Drift:
+    """Where the packs and the bundle disagree about the graph."""
+    problems: list[Problem] = []
+    notes: list[Problem] = []
+    to_flashtap = bundle.flashtap_ids()
+    for bid, fid in sorted(to_flashtap.items()):
+        if fid not in registry.skills:
+            problems.append(Problem(fid, f"the bundle's {bid} names this skill and no pack has it"))
+    known = {fid for fid in to_flashtap.values() if fid in registry.skills}
+
+    # Edges between two skills both sides know. The bundle has only the three relations that order or explain learning
+    # (it has no `part_of` or `related_to`), so the packs' others are not compared. A relation stated on both sides and
+    # different is drift. An edge on one side only is a note: the bundle collapses chains through skills it does not
+    # carry, and the packs hold edges of their own that the research has not met.
+    bundle_relations = {RELATIONS[r] for r in ("prerequisite-strong", "facilitates", "confounded-by")}
+    pack_edges = {(e.source, e.target): e.relation for e in registry.edges if e.source in known and e.target in known}
+    bundle_edges: dict[tuple[str, str], Relation] = {}
+    for e in bundle.edges:
+        a, b = to_flashtap.get(e.from_), to_flashtap.get(e.to)
+        rel = RELATIONS.get(e.relation)
+        if a in known and b in known and rel is not None:
+            bundle_edges[(a, b)] = rel
+    for pair in sorted(pack_edges.keys() | bundle_edges.keys()):
+        mine, theirs = pack_edges.get(pair), bundle_edges.get(pair)
+        what = f"{pair[0]} -> {pair[1]}"
+        if pair in DELIBERATE:
+            if mine is None or mine is theirs:
+                problems.append(Problem(what, "listed as a deliberate difference but the two now agree: remove it"))
+            continue
+        if mine is theirs:
+            continue
+        if mine is not None and theirs is not None:
+            problems.append(Problem(what, f"the packs have `{mine}` and the bundle has `{theirs}`"))
+        elif theirs is not None:
+            notes.append(Problem(what, f"the bundle has `{theirs}` and the packs have no edge"))
+        elif mine in bundle_relations:
+            notes.append(Problem(what, f"the packs have `{mine}` and the bundle has no edge"))
+
+    # Objectives: every Flashtap objective that points at skills is in the bundle, under its own code or as an alias.
+    mapped: set[str] = set()
+    for o in bundle.objectives:
+        mapped.add(o.id)
+        mapped.update(o.aliases)
+    for oid, o in sorted(registry.objectives.items()):
+        # An objective whose skills the bundle does not carry (no round plays them yet) is not expected in it.
+        if known.intersection(o.skills) and oid not in mapped:
+            problems.append(Problem(oid, "a pack lists this objective and the bundle does not map it"))
+    return Drift(problems, notes)
