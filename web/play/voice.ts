@@ -10,7 +10,7 @@
 // browser speaks, which is what the app did before there were clips. `ready` lets a screen wait for it before saying a
 // round's prompt on its own, so the first prompt is not in a different voice from the rest.
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react'
-import { speak, textOf, withBase, type SpeechPart } from 'strata-react'
+import { isSpeaking, speak, textOf, withBase, type SpeechPart } from 'strata-react'
 
 /** The clips a player has: each line's clip (a path under the app's base), and how to describe each sound with none.
  * Flashtap's `GET /api/voice`; the player's journey carries the same for its own lines. */
@@ -77,14 +77,52 @@ export type Voice = {
   parts: (text: string) => SpeechPart[]
   /** Says it now, from the clips when every line has one, else with the browser's voice; `onEnd` once it has been said or was cut off. */
   say: (text: string, onEnd?: () => void) => boolean
+  /** Says it once whatever is being said now has ended, never cutting it off or talking over it (a round's result, after a
+   * word a hovering mouse started). Returns a cancel; a later `say` or `sayAfter` also drops it, as it would be stale. */
+  sayAfter: (text: string, onEnd?: () => void) => () => void
   /** The words a sentence is said as, for a button's name: a sound is its description, not /ʃ/. */
   words: (text: string) => string
+}
+
+/** How often a queued line looks for the speech before it to have ended: strata-react's `speak` has no hook for that,
+ * only `isSpeaking`, and a gap of this long before a cheer is not heard. */
+const QUEUE_POLL_MS = 40
+/** The queued line that is waiting, so a newer line (the next round's prompt) drops it rather than saying it late. */
+let waiting: { cancel: () => void } | undefined
+
+function queued(say: () => void): () => void {
+  waiting?.cancel()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const me = {
+    cancel: () => {
+      clearTimeout(timer)
+      if (waiting === me) waiting = undefined
+    },
+  }
+  waiting = me
+  const look = () => {
+    if (isSpeaking()) {
+      timer = setTimeout(look, QUEUE_POLL_MS)
+      return
+    }
+    waiting = undefined
+    say()
+  }
+  look()
+  return me.cancel
+}
+
+/** A line said now, which drops any queued line first. */
+function now(say: () => boolean): boolean {
+  waiting?.cancel()
+  return say()
 }
 
 const fallback: Voice = {
   ready: true,
   parts: text => partsOf(text, undefined),
-  say: (text, onEnd) => speak(partsOf(text, undefined), { lang: LANG, onEnd }),
+  say: (text, onEnd) => now(() => speak(partsOf(text, undefined), { lang: LANG, onEnd })),
+  sayAfter: (text, onEnd) => queued(() => { if (!speak(partsOf(text, undefined), { lang: LANG, onEnd })) onEnd?.() }),
   words: text => textOf(partsOf(text, undefined)),
 }
 
@@ -95,7 +133,8 @@ export function ProvideVoice({ clips, ready, children }: { clips: Clips | undefi
   const voice = useMemo<Voice>(() => ({
     ready,
     parts: text => partsOf(text, clips),
-    say: (text, onEnd) => speak(partsOf(text, clips), { lang: LANG, onEnd }),
+    say: (text, onEnd) => now(() => speak(partsOf(text, clips), { lang: LANG, onEnd })),
+    sayAfter: (text, onEnd) => queued(() => { if (!speak(partsOf(text, clips), { lang: LANG, onEnd })) onEnd?.() }),
     words: text => textOf(partsOf(text, clips)),
   }), [clips, ready])
   return createElement(VoiceContext.Provider, { value: voice }, children)
