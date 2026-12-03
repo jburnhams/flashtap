@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { installFakeSpeech, renderWithStrata } from 'strata-react/testing'
 import { screen, waitFor } from '@testing-library/react'
+import { dropQueued } from '../../play/voice'
 import { useVoice } from '../../src/voice'
 
 // Outside the app's VoiceProvider (a story of one part, a screen rendered alone) the voice is the browser's: no clips
@@ -45,6 +46,9 @@ describe('useVoice outside the app', () => {
     const cancel = voice.sayAfter('Cancelled.')
     cancel()
     cancel()
+    voice.sayAfter('Left behind.')
+    dropQueued() // the screen has gone
+    dropQueued()
     speech.finish()
     await new Promise(resolve => setTimeout(resolve, 120))
     expect(speech.said.map(s => s.text)).toEqual(['First.', 'Second.', 'Third.', 'Fourth.'])

@@ -112,6 +112,11 @@ function queued(say: () => void): () => void {
   return me.cancel
 }
 
+/** Drops the line still waiting, if any: the screen it belonged to has gone. */
+export function dropQueued(): void {
+  waiting?.cancel()
+}
+
 /** A line said now, which drops any queued line first. */
 function now(say: () => boolean): boolean {
   waiting?.cancel()

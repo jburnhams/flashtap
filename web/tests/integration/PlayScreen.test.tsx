@@ -5,6 +5,7 @@ import { rounds } from '../../src/mocks/fixtures'
 import { attemptRefused, attemptUnreachable, decisionFor, handlers, learnersError, nextChoice, nextError, nextUnreachable, pickFails, quickLookGoes, ratingRefused, roundError, roundUnreachable, scoreError, scoreLoading, SESSION, sessionError, talkError, talkWritten, voiceLoading } from '../../src/mocks/handlers'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
+import { PROMPT_AT_MOST } from '../../play/Board'
 import { expectOneFilledButton, installFakeSpeech } from 'strata-react/testing'
 
 /** The list of answers the server refused (the nav is a list too). */
@@ -123,6 +124,20 @@ describe('Play', () => {
       expect(grid).toHaveAttribute('inert')
       speech.finish() // the prompt ends
       await waitFor(() => expect(grid).not.toHaveAttribute('inert'))
+    })
+
+    it('takes taps after a while even if the prompt never ends', async () => {
+      speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+      // the clock is the one true external here: only the 20 s wait is shortened, every other timer runs as it does
+      const real = globalThis.setTimeout
+      const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number, ...args: unknown[]) => real(fn, ms === PROMPT_AT_MOST ? 10 : ms, ...args)) as typeof setTimeout)
+      try {
+        openApp('/')
+        await screen.findByRole('grid', { name: 'Choices' })
+        await waitFor(() => expect(screen.getByRole('grid', { name: 'Choices' }).closest('[inert]')).toBeNull())
+      } finally {
+        spy.mockRestore()
+      }
     })
 
     it('says the answer to the last move only once what was being said has ended', async () => {

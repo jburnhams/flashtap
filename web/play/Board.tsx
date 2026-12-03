@@ -43,7 +43,7 @@ import { Balance, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalCloc
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
-import { LANG, useVoice } from './voice'
+import { dropQueued, LANG, useVoice } from './voice'
 
 /** Play's own column: the whole width the shell gives it up to a large screen's, centred, with room at the sides
  * (the owner, 2026-11-27: "grow with viewport to fill (tho with extra padding). Centre content"). Break uses it too. */
@@ -148,10 +148,16 @@ export function Board({ round, onNext, onAnswered, onRated }: { round: Round; on
     // the saying ends: at once where nothing can be said (no speech, no clip and no browser voice: `say` is false and
     // never calls back), and after `PROMPT_AT_MOST` where a voice starts but never finishes (a browser with no voices).
     const line = opening ? `${opening} ${round.say}` : round.say
-    const timer = setTimeout(unlock, PROMPT_AT_MOST)
     if (!voice.say(line, unlock)) unlock()
-    return () => clearTimeout(timer)
   }, [round, round.say, round.mode, voice])
+  // The escape runs from the round's start, not from the voice being ready: a clips request that hangs must not leave
+  // the board locked for good (Greptile on #103).
+  useEffect(() => {
+    const timer = setTimeout(() => setPrompted(round), PROMPT_AT_MOST)
+    return () => clearTimeout(timer)
+  }, [round])
+  // A result still queued behind other speech is not said once the learner has left (Greptile on #103).
+  useEffect(() => dropQueued, [])
   const said = prompted === round
   if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} /> : <Choose round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
