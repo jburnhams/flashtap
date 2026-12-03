@@ -17,6 +17,8 @@ compared through that alias.
 """
 
 import json
+import os
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
@@ -113,14 +115,34 @@ def parse(text: str) -> Bundle:
 
 @cache
 def load(path: Path = BUNDLE) -> Bundle:
-    return parse(path.read_text(encoding="utf-8"))
+    return parse(decode(path.read_bytes()))
+
+
+def decode(raw: bytes) -> str:
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise BundleError(f"not a curriculum bundle: not UTF-8 ({e})") from e
 
 
 def sync(source: Path, dest: Path = BUNDLE) -> Bundle:
-    """Check an exported bundle and copy it over the committed one, byte for byte (so its hash and diff stay true)."""
-    b = parse(source.read_text(encoding="utf-8"))
+    """Check an exported bundle and copy it over the committed one, byte for byte (so its hash and diff stay true).
+
+    The bytes are read once and the same buffer is checked and written, so a file replaced meanwhile cannot slip past
+    the check; they go to a temporary file beside the destination and replace it only once written, so a full disk
+    leaves the committed bundle as it was.
+    """
+    raw = source.read_bytes()
+    b = parse(decode(raw))
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_bytes(source.read_bytes())
+    fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(raw)
+        Path(tmp).replace(dest)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
     load.cache_clear()
     return b
 
@@ -151,28 +173,43 @@ def drift(registry: Registry, bundle: Bundle) -> Drift:
     # different is drift. An edge on one side only is a note: the bundle collapses chains through skills it does not
     # carry, and the packs hold edges of their own that the research has not met.
     bundle_relations = {RELATIONS[r] for r in ("prerequisite-strong", "facilitates", "confounded-by")}
-    pack_edges = {(e.source, e.target): e.relation for e in registry.edges if e.source in known and e.target in known}
-    bundle_edges: dict[tuple[str, str], Relation] = {}
+    pack_edges: dict[tuple[str, str], set[Relation]] = {}
+    for e in registry.edges:
+        if e.source in known and e.target in known and e.relation in bundle_relations:
+            pack_edges.setdefault((e.source, e.target), set()).add(e.relation)
+    # Every relation the bundle states on a pair is kept (a pair may carry more than one), and one this code has no word
+    # for is a problem rather than a dropped edge: a misspelt relation must not read as "the bundle has no edge".
+    bundle_edges: dict[tuple[str, str], set[Relation]] = {}
     for e in bundle.edges:
         a, b = to_flashtap.get(e.from_), to_flashtap.get(e.to)
+        if a not in known or b not in known:
+            continue
         rel = RELATIONS.get(e.relation)
-        if a in known and b in known and rel is not None:
-            bundle_edges[(a, b)] = rel
+        if rel is None:
+            problems.append(
+                Problem(f"{a} -> {b}", f"the bundle's relation `{e.relation}` is not one this Flashtap knows")
+            )
+        else:
+            bundle_edges.setdefault((a, b), set()).add(rel)
+
+    def words(rels: set[Relation]) -> str:
+        return ", ".join(f"`{r}`" for r in sorted(rels))
+
     for pair in sorted(pack_edges.keys() | bundle_edges.keys()):
-        mine, theirs = pack_edges.get(pair), bundle_edges.get(pair)
+        mine, theirs = pack_edges.get(pair, set()), bundle_edges.get(pair, set())
         what = f"{pair[0]} -> {pair[1]}"
         if pair in DELIBERATE:
-            if mine is None or mine is theirs:
+            if mine == theirs:
                 problems.append(Problem(what, "listed as a deliberate difference but the two now agree: remove it"))
             continue
-        if mine is theirs:
+        if mine == theirs:
             continue
-        if mine is not None and theirs is not None:
-            problems.append(Problem(what, f"the packs have `{mine}` and the bundle has `{theirs}`"))
-        elif theirs is not None:
-            notes.append(Problem(what, f"the bundle has `{theirs}` and the packs have no edge"))
-        elif mine in bundle_relations:
-            notes.append(Problem(what, f"the packs have `{mine}` and the bundle has no edge"))
+        if mine and theirs:
+            problems.append(Problem(what, f"the packs have {words(mine)} and the bundle has {words(theirs)}"))
+        elif theirs:
+            notes.append(Problem(what, f"the bundle has {words(theirs)} and the packs have no edge"))
+        else:
+            notes.append(Problem(what, f"the packs have {words(mine)} and the bundle has no edge"))
 
     # Objectives: every Flashtap objective that points at skills is in the bundle, under its own code or as an alias.
     mapped: set[str] = set()
@@ -183,4 +220,10 @@ def drift(registry: Registry, bundle: Bundle) -> Drift:
         # An objective whose skills the bundle does not carry (no round plays them yet) is not expected in it.
         if known.intersection(o.skills) and oid not in mapped:
             problems.append(Problem(oid, "a pack lists this objective and the bundle does not map it"))
+    # And the other way: a code the bundle gives as an alias is one of Flashtap's (aliases come from its packs), so a pack
+    # that drops that objective leaves the bundle mapping something Flashtap no longer teaches.
+    for o in bundle.objectives:
+        for alias in o.aliases:
+            if alias not in registry.objectives:
+                problems.append(Problem(alias, f"the bundle maps this objective code ({o.id}) and no pack lists it"))
     return Drift(problems, notes)

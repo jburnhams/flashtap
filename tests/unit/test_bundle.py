@@ -107,7 +107,10 @@ def test_an_objective_the_bundle_maps_must_be_listed(tmp_path: Path):
         tmp_path, "curriculum-uk-eyfs.toml", 'id = "uk_eyfs.elg.number.1"', 'id = "uk_eyfs.elg.number.renamed"'
     )
     found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
-    assert found == ["uk_eyfs.elg.number.renamed: a pack lists this objective and the bundle does not map it"]
+    assert found == [
+        "uk_eyfs.elg.number.renamed: a pack lists this objective and the bundle does not map it",
+        "uk_eyfs.elg.number.1: the bundle maps this objective code (uk_eyfs.maths.number.deep_10) and no pack lists it",
+    ]
 
 
 def test_a_deliberate_difference_is_allowed_and_cannot_go_stale(monkeypatch: pytest.MonkeyPatch):
@@ -121,3 +124,77 @@ def test_the_relation_words_cover_what_the_bundle_uses():
     used = {e.relation for e in bundle.load().edges}
     assert used <= set(bundle.RELATIONS)
     assert bundle.RELATIONS["spirals-into"] is Relation.RELATED_TO
+
+
+def edited(tmp_path: Path, change) -> bundle.Bundle:  # type: ignore[no-untyped-def]
+    data = exported()
+    change(data)
+    return bundle.parse(json.dumps(data))
+
+
+def half_edge(data: dict[str, object]) -> dict[str, str]:
+    return next(
+        e
+        for e in data["edges"]  # type: ignore[attr-defined]
+        if e["from"] == "maths.number.fractions.half_shape" and e["to"] == "maths.number.fractions.half_amount"
+    )
+
+
+def test_an_unknown_relation_on_a_shared_pair_is_a_problem_not_a_dropped_edge(tmp_path: Path):
+    b = edited(tmp_path, lambda d: half_edge(d).update(relation="prerequisite_strong"))  # spelt with an underscore
+    found = [str(p) for p in bundle.drift(content.load(), b).problems]
+    assert found == [
+        "maths.fractions.half_shape -> maths.fractions.half_amount: the bundle's relation `prerequisite_strong` is not one this Flashtap knows"
+    ]
+
+
+@pytest.mark.parametrize("strong_first", [True, False])
+def test_two_relations_on_one_pair_are_compared_as_a_set_in_either_order(tmp_path: Path, strong_first: bool):
+    def add_second(d: dict[str, object]) -> None:
+        extra = {**half_edge(d), "relation": "prerequisite-strong"}
+        edges: list[object] = d["edges"]  # type: ignore[assignment]
+        edges.insert(0, extra) if strong_first else edges.append(extra)
+
+    b = edited(tmp_path, add_second)
+    found = [str(p) for p in bundle.drift(content.load(), b).problems]
+    assert found == [
+        "maths.fractions.half_shape -> maths.fractions.half_amount: the packs have `facilitates` and the bundle has `facilitates`, `prerequisite_strong`"
+    ]
+
+
+def test_invalid_utf8_is_a_bundle_error_and_leaves_the_committed_bundle_alone(tmp_path: Path):
+    src = tmp_path / "b.json"
+    src.write_bytes(b'{"meta": "\xff\xfe"}')
+    dest = tmp_path / "out.json"
+    dest.write_bytes(bundle.BUNDLE.read_bytes())
+    with pytest.raises(bundle.BundleError, match="not UTF-8"):
+        bundle.sync(src, dest)
+    assert dest.read_bytes() == bundle.BUNDLE.read_bytes()
+
+
+def test_a_failed_write_keeps_the_committed_bundle_and_leaves_no_temporary_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    dest = tmp_path / "out" / "bundle.json"
+    bundle.sync(bundle.BUNDLE, dest)
+    before = dest.read_bytes()
+
+    def fail(self: Path, target: object) -> Path:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "replace", fail)
+    with pytest.raises(OSError, match="disk full"):
+        bundle.sync(bundle.BUNDLE, dest)
+    assert dest.read_bytes() == before
+    assert [p.name for p in dest.parent.iterdir()] == ["bundle.json"]
+
+
+def test_an_objective_code_the_bundle_gives_that_no_pack_lists_is_a_problem(tmp_path: Path):
+    r = packs_with(
+        tmp_path, "curriculum-uk-eyfs.toml", 'id = "uk_eyfs.elg.number.1"', 'id = "uk_eyfs.elg.number.renamed"'
+    )
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert (
+        "uk_eyfs.elg.number.1: the bundle maps this objective code (uk_eyfs.maths.number.deep_10) and no pack lists it"
+        in found
+    )
