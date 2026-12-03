@@ -5,6 +5,7 @@ import { rounds } from '../../src/mocks/fixtures'
 import { attemptRefused, attemptUnreachable, decisionFor, handlers, learnersError, nextChoice, nextError, nextUnreachable, pickFails, quickLookGoes, ratingRefused, roundError, roundUnreachable, scoreError, scoreLoading, SESSION, sessionError, talkError, talkWritten, voiceLoading } from '../../src/mocks/handlers'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
+import { PROMPT_AT_MOST } from '../../play/Board'
 import { expectOneFilledButton, installFakeSpeech } from 'strata-react/testing'
 
 /** The list of answers the server refused (the nav is a list too). */
@@ -110,9 +111,45 @@ describe('Play', () => {
       const { user } = openApp('/')
       await user.click(await screen.findByRole('row', { name: tile('pig') }))
       await user.click(screen.getByRole('button', { name: 'Say again: Find the cow.' }))
+      speech.finish() // the round's last move waits for what is being said, rather than cutting it off
       await user.click(screen.getByRole('row', { name: tile('cow') }))
       expect(speech.said.map(s => s.text)).toEqual(['Find the cow.', 'No, that\u2019s a pig. Try again.', 'Find the cow.', 'Yes! You found the cow.'])
       expect(speech.said[0]).toMatchObject({ lang: 'en-GB', voice: 'Daniel', rate: 0.9 })
+    })
+
+    it('keeps the board out of reach until the prompt has been said', async () => {
+      speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+      openApp('/')
+      const grid = (await screen.findByRole('grid', { name: 'Choices' })).closest('[data-waiting]')
+      expect(grid).toHaveAttribute('inert')
+      speech.finish() // the prompt ends
+      await waitFor(() => expect(grid).not.toHaveAttribute('inert'))
+    })
+
+    it('takes taps after a while even if the prompt never ends', async () => {
+      speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+      // the clock is the one true external here: only the 20 s wait is shortened, every other timer runs as it does
+      const real = globalThis.setTimeout
+      const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number, ...args: unknown[]) => real(fn, ms === PROMPT_AT_MOST ? 10 : ms, ...args)) as typeof setTimeout)
+      try {
+        openApp('/')
+        await screen.findByRole('grid', { name: 'Choices' })
+        await waitFor(() => expect(screen.getByRole('grid', { name: 'Choices' }).closest('[inert]')).toBeNull())
+      } finally {
+        spy.mockRestore()
+      }
+    })
+
+    it('says the answer to the last move only once what was being said has ended', async () => {
+      speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+      const { user } = openApp('/')
+      await user.click(await screen.findByRole('button', { name: 'Say again: Find the cow.' }))
+      await user.click(screen.getByRole('row', { name: tile('cow') }))
+      // the prompt is still being said: the cheer is queued, not cutting it off or talking over it
+      expect(speech.said.map(s => [s.text, s.cancelled])).toEqual([['Find the cow.', true], ['Find the cow.', false]])
+      speech.finish()
+      await waitFor(() => expect(speech.said.at(-1)?.text).toBe('Yes! You found the cow.'))
+      expect(speech.said.filter(s => s.cancelled)).toHaveLength(1)
     })
 
     it('falls back to British English without a matching voice', async () => {
@@ -235,6 +272,7 @@ describe('Play, the new kinds of round', () => {
       }
       await user.click(screen.getByRole('button', { name: 'Check' }))
       expect(speech.said.at(-1)?.text).toBe('You put 4 in the basket. That’s too many. Try again.')
+      speech.finish()
       // The mark is in the place's name too, not only drawn inside it.
       expect(place('the basket, not yet')).toHaveTextContent('Not yet')
       // Taking one out clears the mark; three is right.
@@ -565,6 +603,7 @@ describe('Play, chosen for them', () => {
       await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })
       await waitFor(() => expect(speech.said).toHaveLength(1))
       await user.click(screen.getByRole('row', { name: tile('2') }))
+      speech.finish()
       await user.click(screen.getByRole('row', { name: tile('3') }))
       await user.click(screen.getByRole('button', { name: 'Next' }))
       await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })
@@ -583,6 +622,7 @@ describe('Play, chosen for them', () => {
       const { user } = openApp(`/?mode=next&learner=${FOX}`)
       await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })
       await user.click(screen.getByRole('row', { name: tile('2') }))
+      speech.finish()
       await user.click(screen.getByRole('row', { name: tile('3') }))
       expect(speech.said.map(s => s.text).slice(-2)).toEqual(['No, that\u2019s 2. Try again.', 'Yes! There are 3 apples.'])
     })
@@ -951,6 +991,7 @@ describe('Play, a sound on its own', () => {
     speech.finish()
     await user.click(speaker)
     expect(speech.clips().slice(7)).toEqual([sh, sh])
+    speech.finish()
     await user.click(screen.getByRole('row', { name: tile('sh') }))
     expect(speech.said.at(-1)).toMatchObject({ text: 'Yes! sh makes that sound.', clip: null })
   })
