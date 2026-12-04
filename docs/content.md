@@ -84,12 +84,19 @@ What a kind waits on is one or two steps deep, so on its own it let a quick lear
 
 ## The curriculum bundle
 
-`src/flashtap/curriculum/bundle.json` is the neutral skill graph that `learning-research` exports for Flashtap
-(`curriculum/tools/export_bundle.py --implementation flashtap --out <file>`): bands, skills with the `flashtap` alias that
-names each one's id here, prerequisite edges with a confidence, misconceptions, parameter scales and the objectives
-of every curriculum mapped to them. It is committed, so Flashtap builds and deploys without reaching the research
-repo, and `flashtap content sync <file>` copies a fresh export over it after checking its schema major version (1.x)
-and that it is for Flashtap; the copy is byte for byte, so its `meta.content_hash` and the diff stay true.
+`learning-research` exports the whole skill graph, the same for every app and with no app's ids in it
+(`curriculum/tools/export_bundle.py --out <file>`, schema 2.x): bands, skills, prerequisite edges with a confidence,
+misconceptions, parameter scales and the objectives of the curricula mapped to them. Flashtap keeps the part it plays:
+`flashtap content sync <file>` reads an export, keeps the skills listed in `src/flashtap/curriculum/ids.toml` (research
+skill id -> the skill's id in the packs, and the older codes Flashtap used for some objectives), joins prerequisite
+chains across the skills it drops (a chain takes its weakest link's confidence), drops the misconceptions, objectives
+and scales that touch none of them, and writes `src/flashtap/curriculum/bundle.json` with the `flashtap` alias on each
+skill. The result is committed, so Flashtap builds and deploys without reaching the research repo, and syncing it again
+changes nothing (a test checks that). Flashtap is a subset of the research: a pack skill with no entry in `ids.toml`
+fails `flashtap content check`, and an entry the export lacks fails the sync, so no skill or exercise Flashtap has can
+be missing from the shared graph. `src/flashtap/curriculum/templates.json` is the research's old record of which round
+teaches which skill, with its exercise variants and scale links, moved here when the research stopped holding anything
+about Flashtap; no code reads it yet.
 
 The skills' edges come from the bundle (`registry.edges` is the packs' own edges and the bundle's, `imported_edges`; a pair in
 `DELIBERATE` keeps the pack's edge instead). The packs still hold the skills the engine reads (parameters, steps, policy), so two

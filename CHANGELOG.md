@@ -4,12 +4,19 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-04
 
+**Flashtap keeps what it plays of a neutral research export (0.52.0, branch `claude/project-thread-cq1vce`)**
+Asked for: the research should not know what Flashtap supports; it exports everything and Flashtap filters on import, and every Flashtap skill must exist in the research so no exercise is lost (all 84 do). Done with learning-research #51 (schema 2.0.0: whole graph, no ids of any app).
+- `src/flashtap/content/bundle.py`: `filtered` and `sync` keep the skills in `ids.toml`, join prerequisite chains across dropped skills (weakest link's confidence), keep the misconceptions, objectives and scales that touch them and add the `flashtap` alias; schema major 2; an `ids.toml` skill the export lacks fails; `drift` fails a pack skill with no `ids.toml` entry. `SCHEMA_MAJOR = 2`.
+- **New** `src/flashtap/curriculum/ids.toml` (the 84 skill ids and the 17 objective codes that used to sit in the research as aliases), **new** `src/flashtap/curriculum/templates.json` (the research's item-template record, unread by code), `bundle.json` re-synced (84 skills, 118 edges, 71 objectives).
+- The nine skills no round plays are in the bundle now, so 11 pack edges on them that the bundle states were removed (`language` v2, `literacy-early` v4, `maths-number` v8); `curriculum-uk-eyfs` v3 maps two objectives (`uk_eyfs.elg.comprehension.1`, `uk_eyfs.elg.writing.1`) to the skills the bundle gives them instead of setting them aside.
+- `src/flashtap/cli.py`, `docs/content.md`, `tests/unit/test_bundle.py` (a research-shaped export, chain joining, idempotent sync), `test_content.py`, `test_server.py`, `test_cli.py`, `tests/fixtures/player-journey.json`; `pyproject.toml`/`uv.lock` 0.52.0.
+
 **The pathway's bands come from the curriculum bundle (0.51.0, `utility@25`, branch `claude/project-thread-cq1vce`)**
 Asked for: use the bundle instead of a band table of Flashtap's own (step 3 of 3). The owner chose to follow the bundle where it differs, then asked why shapes sat in the fifth band; the research had banded some skills by the later programme alone, and learning-research #49 (earliest band wins, early forms split off) fixed that before this re-export. Fourteen kinds change band; no kind opens earlier than its skills allow.
 - `src/flashtap/engine/pathway.py`: `BANDS` derived from the bundle (a kind is in the band of its primary skill; `TITLES` names the eight), `LEGACY_BANDS` is the old hand table for `utility@23` and `@24`, `bands_for`, `band_of`, `skills_of`, `reached(shown, version)`.
 - `src/flashtap/engine/policy.py`: **new** `utility@25` (all kinds, the bundle's bands); older versions replay by their own bands; a scheduler wait (first words, letters, clock) is dropped when its skill is in a later band than the kind, so no kind waits on a later one.
 - Moved earlier: Same coin (find_coin), heavier, fuller, longer, halves and 3-D shapes (L1.1 to L0.4), Months (to L0.3, the research's new months-in-order skill); Missing month (to L1.1 from L1.2). Moved later: clock digits, clock minutes, Roman clock and 24-hour (to the last band); The day in order and Missing day (to L1.1; their primary skills are L1.1, the days-of-the-week skill itself has no kind of its own yet).
-- `src/flashtap/curriculum/bundle.json` re-synced (research `c8da77f`, #50: months in order and half of a shape split off at their early bands); `docs/content.md`; `web/openapi.json`, `web/src/api.generated.ts` (default policy); `tests/fixtures/player-journey.json` regenerated; tests updated. Simulator, seed 1, 60 learners x 6 sessions: 19.48 skills known before and after.
+- `src/flashtap/curriculum/bundle.json` re-synced (research `d585858`, #50 and #51: months in order and half of a shape split off at their early bands); `docs/content.md`; `web/openapi.json`, `web/src/api.generated.ts` (default policy); `tests/fixtures/player-journey.json` regenerated; tests updated. Simulator, seed 1, 60 learners x 6 sessions: 19.48 skills known before and after.
 
 ## 2026-12-03
 

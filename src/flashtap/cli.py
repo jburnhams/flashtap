@@ -114,7 +114,7 @@ def cmd_content_check(args: argparse.Namespace) -> int:
 
 
 def cmd_content_sync(args: argparse.Namespace) -> int:
-    """Copy a bundle exported by learning-research over the committed one, after checking it is one Flashtap can read."""
+    """Keep the part Flashtap plays of a learning-research export and write it over the committed bundle."""
     _utf8()
     try:
         b = bundle.sync(Path(args.source), Path(args.to) if args.to else bundle.BUNDLE)
@@ -505,8 +505,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     ls = csub.add_parser("list", help="print the skills by domain and strand")
     ls.add_argument("--json", action="store_true", help="the API's shape (GET /api/content)")
     ls.set_defaults(fn=cmd_content_list)
-    sy = csub.add_parser("sync", help="copy a curriculum bundle from learning-research over the committed one")
-    sy.add_argument("source", help="the file `export_bundle.py --implementation flashtap --out` wrote")
+    sy = csub.add_parser(
+        "sync", help="keep what Flashtap plays of a learning-research export and write it over the committed bundle"
+    )
+    sy.add_argument("source", help="the file `export_bundle.py --out` wrote")
     sy.add_argument("--to", help="write here instead of the packaged bundle (for tests)")
     sy.set_defaults(fn=cmd_content_sync)
     lr = sub.add_parser("learners", help="read the learner records")

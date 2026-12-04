@@ -50,11 +50,7 @@ def test_every_eyfs_maths_and_literacy_goal_is_mapped_or_set_aside():
     }
     assert len(eyfs) == 15  # three statements under each goal
     assert all(bool(o.skills) != bool(o.out_of_scope) for o in eyfs)
-    assert {o.id for o in eyfs if o.out_of_scope} == {
-        "uk_eyfs.elg.comprehension.1",
-        "uk_eyfs.elg.writing.1",
-        "uk_eyfs.elg.writing.3",
-    }
+    assert {o.id for o in eyfs if o.out_of_scope} == {"uk_eyfs.elg.writing.3"}
 
 
 def test_the_first_slice_of_skills_is_there():
@@ -338,9 +334,9 @@ def test_the_summary_flattens_the_registry():
         e.relation == "confounded_by" and e.skill == "Find the numeral for a spoken number" for e in count.leads_to
     )
     assert by_id["maths.cardinality.last_number"].misconceptions == ["Counts again when asked how many"]
-    out = next(o for o in s.objectives if o.id == "uk_eyfs.elg.writing.1")
+    out = next(o for o in s.objectives if o.id == "uk_eyfs.elg.writing.3")
     assert out.skills == []
-    assert out.out_of_scope.startswith("Letter formation")
+    assert out.out_of_scope.startswith("Composing and writing")
     first = s.phonics[0].sets[0]
     assert (first.title, [g.grapheme for g in first.gpcs]) == ("Phase 2, set 1", ["s", "a", "t", "p"])
     assert first.words == []  # s, a, t, p alone make no word in the pack
