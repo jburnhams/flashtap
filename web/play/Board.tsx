@@ -39,7 +39,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Balance, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Picture, Balance, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -310,8 +310,19 @@ function tilePicture(o: Option, over = false) {
   if (o.fraction) return <span aria-hidden className="block w-full"><FractionView fraction={o.fraction} /></span>
   if (o.drawing) return <span aria-hidden className="block w-full"><DrawingView drawing={o.drawing} /></span>
   if (o.picture.includes(SHARE_GAP)) return <ShareView picture={o.picture} />
-  if (!o.clock) return o.picture
+  if (!o.clock) return pictureNode(o.picture)
   return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
+}
+
+/**
+ * A picture name (`noto:cat`, from the server's picture catalogue) drawn by strata-react's Picture; any other text (an
+ * emoji not yet switched, a numeral, a word) is drawn as it is. The tile is already named by its word, so the drawing
+ * is hidden from a screen reader.
+ */
+const PICTURE_NAME = /^(noto|lucide):[a-z0-9-]+$/
+function pictureNode(picture: string) {
+  if (!PICTURE_NAME.test(picture)) return picture
+  return <Picture name={picture} label="" className="mx-auto h-full w-full object-contain" />
 }
 
 /** Between two plates' shares in a Share fairly tile's picture (`GAP` in the server's `kinds/fractions.py`). */

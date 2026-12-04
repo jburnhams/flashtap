@@ -7,8 +7,8 @@
     "node": ">=26.0.0"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "node node_modules/typescript7/bin/tsc --noEmit && vite build",
+    "dev": "node scripts/copy-pictures.mjs && vite",
+    "build": "node scripts/copy-pictures.mjs && node node_modules/typescript7/bin/tsc --noEmit && vite build",
     "typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
     "api-types": "strata-api-types openapi.json -o src/api.generated.ts",
     "test": "vitest",
@@ -23,7 +23,8 @@
     "test:visual": "npm run build:visual && npm run build-storybook && strata-visual",
     "test:visual:update": "npm run build:visual && npm run build-storybook && strata-visual --update",
     "build:player": "node node_modules/typescript7/bin/tsc --noEmit && vite build --config vite.player.config.ts",
-    "dev:player": "vite --config vite.player.config.ts"
+    "dev:player": "vite --config vite.player.config.ts",
+    "copy-pictures": "node scripts/copy-pictures.mjs"
   },
   "dependencies": {
     "@fontsource/andika": "^5.3.0",
@@ -32,7 +33,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.3",
-    "strata-react": "^2.3.2",
+    "strata-react": "2.3.4",
     "twemoji-colr-font": "^15.0.3"
   },
   "devDependencies": {
