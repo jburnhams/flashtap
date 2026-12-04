@@ -2,7 +2,7 @@
 # Kept small: only what a round or an edge needs today (spec §5, "Listening/oral language").
 
 pack = "language"
-version = 1
+version = 2
 title = "Communication and language: vocabulary and listening"
 status = "draft"
 
@@ -37,5 +37,4 @@ title = "Listen to a short story or text"
 strand = "language.listening"
 description = "Follow a story or a short non-fiction text read aloud, with pictures."
 edges = [
-  { relation = "facilitates", from = "language.vocabulary.receptive", confidence = "high", source = "src.eef_preparing_for_literacy" },
 ]

@@ -3,7 +3,7 @@
 # parameter, so the same skill runs from Phase 2 to Phase 5 without new entries.
 
 pack = "literacy.early"
-version = 3  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
+version = 4  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
 title = "Literacy: phonological awareness, letters, GPCs, decoding, spelling, comprehension"
 status = "draft"
 
@@ -151,8 +151,6 @@ strand = "literacy.decoding"
 description = "Read a short sentence of decodable and exception words, shown by picking the picture it describes."
 dimensions = { gpc_phase = ["phase2", "phase3", "phase4", "phase5"] }
 edges = [
-  { relation = "prerequisite_strong", from = "literacy.decoding.blend_words", confidence = "high", source = "src.letters_and_sounds" },
-  { relation = "prerequisite_strong", from = "literacy.word_recognition.exception_words", confidence = "medium", source = "src.letters_and_sounds" },
 ]
 
 # Spelling
@@ -164,8 +162,6 @@ strand = "literacy.spelling"
 description = "Hear a word, split it into sounds and choose a grapheme for each, in order (selecting, not handwriting)."
 dimensions = { gpc_phase = ["phase2", "phase3", "phase4", "phase5"], word_shape = ["vc", "cvc", "ccvc", "cvcc"] }
 edges = [
-  { relation = "prerequisite_strong", from = "literacy.phonemic.segment_oral", confidence = "high", source = "src.letters_and_sounds" },
-  { relation = "prerequisite_strong", from = "literacy.gpc.grapheme_from_sound", confidence = "high", source = "src.letters_and_sounds" },
 ]
 
 # Comprehension (listening to texts read aloud)
@@ -176,7 +172,6 @@ title = "Answer a question about a story heard"
 strand = "literacy.comprehension"
 description = "After a short story read aloud, pick the picture that answers who, what or where."
 edges = [
-  { relation = "prerequisite_strong", from = "language.listening.story", confidence = "medium", source = "src.eef_preparing_for_literacy" },
 ]
 
 [[skills]]
@@ -185,7 +180,6 @@ title = "Put a story's events in order"
 strand = "literacy.comprehension"
 description = "Order three or four pictures of a story just heard."
 edges = [
-  { relation = "facilitates", from = "literacy.comprehension.literal", confidence = "medium", source = "src.eef_preparing_for_literacy" },
 ]
 
 [[skills]]
@@ -194,7 +188,6 @@ title = "Say what happens next in a story"
 strand = "literacy.comprehension"
 description = "Pick the picture of what is likely to happen next, partway through a familiar or new story."
 edges = [
-  { relation = "facilitates", from = "literacy.comprehension.sequence", confidence = "medium", source = "src.eef_preparing_for_literacy" },
 ]
 
 [[skills]]
@@ -214,7 +207,6 @@ title = "Form letters correctly"
 strand = "literacy.handwriting"
 description = "Write each letter starting and moving in the right place."
 edges = [
-  { relation = "facilitates", from = "literacy.letters.identify", confidence = "medium", source = "src.flashtap_judgement" },
 ]
 
 [[misconceptions]]

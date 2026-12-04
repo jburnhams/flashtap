@@ -6,7 +6,7 @@
 # (kinds/counting.py), and the -teen and -ty mix-up.
 
 pack = "maths.number"
-version = 7
+version = 8
 title = "Number: counting, cardinality, subitising, numerals, comparison, composition"
 status = "draft"
 
@@ -129,7 +129,6 @@ strand = "maths.cardinality"
 description = "A set moved, spread out or bunched up still has the same number."
 dimensions = { number_range = [1, 10], arrangement = ["line", "scattered"] }
 edges = [
-  { relation = "prerequisite_strong", from = "maths.cardinality.last_number", confidence = "medium", source = "src.ncetm_cardinality" },
 ]
 
 # Subitising
@@ -203,7 +202,6 @@ strand = "maths.composition"
 description = "Split a set into two parts and know the whole is unchanged."
 dimensions = { number_range = [2, 10] }
 edges = [
-  { relation = "facilitates", from = "maths.cardinality.conservation", confidence = "medium", source = "src.ncetm_mastering_number" },
 ]
 
 [[skills]]
