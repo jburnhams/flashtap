@@ -30,7 +30,7 @@ FULL_TIME = policy.FULL_TIME_KINDS
 NUMBERS = policy.NUMBER_KINDS
 COUNTS = policy.COUNTING_KINDS
 PHONICS = policy.PHONICS_KINDS
-MEASURES = policy.MEASURE_KINDS
+MEASURES = policy.MEASURE_KINDS | policy.STRUCTURED_KINDS | policy.POSITION_KINDS  # every kind after utility@21
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
 LAST = "maths.cardinality.last_number"
@@ -470,6 +470,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[20]
         | policy.SKILLS_SINCE[21]
         | policy.SKILLS_SINCE[22]
+        | policy.SKILLS_SINCE[27]
     )
     assert (
         policy.later_skills(17)
@@ -478,6 +479,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[20]
         | policy.SKILLS_SINCE[21]
         | policy.SKILLS_SINCE[22]
+        | policy.SKILLS_SINCE[27]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -1559,6 +1561,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[20]
         | policy.SKILLS_SINCE[21]
         | policy.SKILLS_SINCE[22]
+        | policy.SKILLS_SINCE[27]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS

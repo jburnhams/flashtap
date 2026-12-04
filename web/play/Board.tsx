@@ -469,7 +469,7 @@ const ROW_KINDS = new Set(['next_to', 'left_right', 'hop', 'name_place', 'true_s
  */
 function PictureRow({ show }: { show: string }) {
   return (
-    <div aria-hidden className="flex flex-nowrap justify-center gap-3 justify-self-center type-title">
+    <div className="flex flex-nowrap justify-center gap-3 justify-self-center type-title">
       {show.split('  ').map((picture, i) => <span key={i}>{picture}</span>)}
     </div>
   )

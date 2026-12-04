@@ -245,9 +245,8 @@ def true_sentence(rng: random.Random, choices: int) -> Body:
     for _ in range(60):
         b, a, c = rng.sample(range(5), 3)
         key = (b, frozenset({a, c}))  # "between a and c" is "between c and a": one sentence, however it is written
-        if key in seen or key[1] == frozenset(
-            {b - 1, b + 1}
-        ):  # a pair that really flanks b is a true sentence, not a wrong one
+        # any pair with b between them (not only its neighbours) makes a true sentence, so it is never a wrong one
+        if key in seen or min(a, c) < b < max(a, c):
             continue
         seen.add(key)
         wrong.append(f"{row[b][1].capitalize()} is between {row[a][1]} and {row[c][1]}.")

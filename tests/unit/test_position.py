@@ -98,13 +98,13 @@ def test_exactly_one_sentence_about_the_row_is_true(seed: int) -> None:
     words = dict(position.THINGS)
 
     def true(sentence: str) -> bool:
-        """`X is between A and B` is true when A and B are the pictures either side of X."""
+        """`X is between A and B` is true when X stands anywhere between A and B in the row."""
         body = sentence.removesuffix(".")
         x, rest = body.split(" is between ")
         a, c = rest.split(" and ")
         at = next(i for i, p in enumerate(row) if words[p] == x.lower())
         flank = {next(i for i, p in enumerate(row) if words[p] == n) for n in (a, c)}
-        return flank == {at - 1, at + 1}
+        return min(flank) < at < max(flank)
 
     assert [true(o.word) for o in b.options].count(True) == 1
     assert true(next(o.word for o in b.options if o.correct))
@@ -127,3 +127,11 @@ def test_each_position_skill_has_a_held_out_form() -> None:
     assert rounds.TRANSFER["maths.geometry.left_right"] is Mode.NAME_PLACE
     assert rounds.TRANSFER["maths.geometry.position_words"] is Mode.TRUE_SENTENCE
     assert rounds.TRANSFER["maths.geometry.directed_moves"] is Mode.HOP_BACK
+
+
+def test_a_decision_before_utility_27_is_remade_without_the_position_skills() -> None:
+    """Replay takes later skills (and the edges through them, which gate Turns) out of the graph, so utility@26 and
+    before decide on the graph they saw."""
+    skills = {"maths.geometry.position_words", "maths.geometry.left_right", "maths.geometry.directed_moves"}
+    assert skills <= policy.later_skills(26)
+    assert not skills & policy.later_skills(27)
