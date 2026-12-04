@@ -12,7 +12,10 @@ def test_catalogue_loads_with_every_field_and_a_known_category() -> None:
     assert set(categories()) == {"animals-nature", "food-drink", "objects", "travel-places"}
     for p in cat:
         assert isinstance(p, Picture)
-        assert p.id.startswith("noto:") and p.name and p.plural and p.emoji
+        assert p.id.startswith("noto:")
+        assert p.name
+        assert p.plural
+        assert p.emoji
 
 
 def test_every_picture_id_is_unique() -> None:
@@ -26,7 +29,8 @@ def test_pick_draws_from_the_category_and_respects_avoid() -> None:
     assert first.category == "animals-nature"
     for _ in range(50):
         again = pick(rng, "animals-nature", avoid=frozenset({first.id}))
-        assert again.id != first.id and again.category == "animals-nature"
+        assert again.id != first.id
+        assert again.category == "animals-nature"
 
 
 def test_pick_with_reviewed_plurals_only_has_none_until_someone_reads_them() -> None:

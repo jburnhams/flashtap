@@ -61,9 +61,7 @@ def pick(rng: random.Random, category: str, *, avoid: frozenset[str] = frozenset
     `checked=True` keeps only pictures whose plural a person has read; a round that asks about two of a thing uses it.
     """
     pool = [
-        p
-        for p in catalogue()
-        if p.category == category and p.id not in avoid and (p.plural_checked or not checked)
+        p for p in catalogue() if p.category == category and p.id not in avoid and (p.plural_checked or not checked)
     ]
     if not pool:
         raise ValueError(f"no picture in {category!r} avoids {sorted(avoid)} (checked={checked})")

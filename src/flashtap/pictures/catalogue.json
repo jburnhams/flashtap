@@ -226,24 +226,6 @@
    ]
   },
   {
-   "id": "noto:bouquet",
-   "emoji": "💐",
-   "name": "bouquet",
-   "plural": "bouquets",
-   "plural_rule": "regular",
-   "plural_checked": false,
-   "category": "animals-nature",
-   "tags": [
-    "anniversary",
-    "birthday",
-    "date",
-    "flower",
-    "love",
-    "plant",
-    "romance"
-   ]
-  },
-  {
    "id": "noto:bug",
    "emoji": "🐛",
    "name": "bug",
