@@ -281,8 +281,9 @@ def sync(source: Path, dest: Path = BUNDLE, ids_path: Path = IDS) -> Bundle:
         raise BundleError(f"not a curriculum bundle: {e}") from e
     if not isinstance(export, dict):
         raise BundleError("not a curriculum bundle: not an object")
+    ids = load_ids(ids_path)  # outside the try: a bad ids.toml is not a bad export
     try:
-        kept = filtered(cast(Row, export), load_ids(ids_path))
+        kept = filtered(cast(Row, export), ids)
     except (KeyError, TypeError, AttributeError) as e:  # a skill or edge missing a field the filter reads
         raise BundleError(f"not a curriculum export: {type(e).__name__} {e}") from e
     text = json.dumps(kept, indent=2, ensure_ascii=False) + "\n"
