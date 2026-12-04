@@ -303,7 +303,8 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
         if m not in policy.STARTER:
             # Matching by word no longer waits on a first step (picture matching only helps it, the owner 2026-12-03,
             # following the research graph), so what holds it back at the start is its place on the pathway.
-            held = SetAside.LATER if m is Mode.MATCHING else SetAside.NOT_YET
+            # The ten frame sits in the first band by its skill (counting objects), as Matching does, so the pathway holds it.
+            held = SetAside.LATER if m in (Mode.MATCHING, Mode.TEN_FRAME) else SetAside.NOT_YET
             assert cands[m].set_aside is (SetAside.DISABLED if m in rounds.DISABLED else held)
             assert cands[m].probability == 0
     # decision after decision, nothing but the first steps while none of them is shown
@@ -760,7 +761,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1168,21 +1169,26 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     assert {s.mode for s in policy.kept("utility@19").shapes} == set(rounds.TEMPLATES) - COUNTS - PHONICS - MEASURES
     assert {s.mode for s in policy.kept("utility@20").shapes} == set(rounds.TEMPLATES) - PHONICS - MEASURES
     assert {s.mode for s in policy.kept("utility@21").shapes} == set(rounds.TEMPLATES) - MEASURES
-    assert set(policy.REPLAYS) == {f"utility@{n}" for n in range(1, 12)} | {
-        "utility@13",
-        "utility@14",
-        "utility@15",
-        "utility@16",
-        "utility@17",
-        "utility@18",
-        "utility@19",
-        "utility@20",
-        "utility@21",
-        "utility@22",
-        "utility@23",
-        "utility@24",
-        POLICY.id,
-    }
+    assert (
+        set(policy.REPLAYS)
+        == {f"utility@{n}" for n in range(1, 12)}
+        | {
+            "utility@13",
+            "utility@14",
+            "utility@15",
+            "utility@16",
+            "utility@17",
+            "utility@18",
+            "utility@19",
+            "utility@20",
+            "utility@21",
+            "utility@22",
+            "utility@23",
+            "utility@24",
+            "utility@25",  # 0.46.0: no longer the current version, so it replays (the ten frame, rekenrek and bond came at 26)
+            POLICY.id,
+        }
+    )
 
 
 def test_deleting_a_learner_deletes_their_ratings_and_overrides(db_session: Session, fox: str) -> None:

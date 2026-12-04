@@ -498,8 +498,9 @@ class Policy:
     # 23 (0.44.0): the pathway and old topics mixed in (`pathway.py`, `_pathway`); 22 and before decide without them.
     # 24 (0.47.1): spoken-phoneme kinds (`rounds.DISABLED`) set aside while recordings are prepared; 23 and before
     # replay unchanged. 25 (0.51.0): the pathway's bands are the curriculum bundle's (`pathway.BANDS`); 23 and 24 keep
-    # the bands as they were placed by hand (`pathway.LEGACY_BANDS`).
-    version: int = 25
+    # the bands as they were placed by hand (`pathway.LEGACY_BANDS`). 26 (0.46.0): the ten frame, the rekenrek and the
+    # number bond (`kinds/structured.py`); 25 and before weigh none of them and replay unchanged.
+    version: int = 26
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -645,6 +646,9 @@ PHONICS_KINDS = frozenset(  # sound talk, rhyme, counting sounds, reading words 
         Mode.MISSING_WORD,
     }
 )
+STRUCTURED_KINDS = frozenset(  # a ten frame, a rekenrek and a number bond (0.46.0, kinds/structured.py)
+    {Mode.TEN_FRAME, Mode.REKENREK, Mode.NUMBER_BOND}
+)
 MEASURE_KINDS = frozenset(  # measures, money, 3-D shapes and turns (0.44.0)
     {
         Mode.LONGER,
@@ -663,6 +667,7 @@ MEASURE_KINDS = frozenset(  # measures, money, 3-D shapes and turns (0.44.0)
         Mode.NAME_TURN,
     }
 )
+_TO_25 = _ALL - STRUCTURED_KINDS  # every kind utility@25 weighed: the ten frame, rekenrek and bond kinds came at 26
 _TO_21 = _ALL - MEASURE_KINDS  # every kind utility@21 weighed
 _TO_20 = _TO_21 - PHONICS_KINDS  # every kind utility@20 weighed
 _TO_19 = _TO_20 - COUNTING_KINDS  # every kind utility@19 weighed
@@ -695,10 +700,11 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@19": _TO_19,
     "utility@20": _TO_20,
     "utility@21": _TO_21,
-    "utility@22": _ALL,
-    "utility@23": _ALL,
-    "utility@24": _ALL,
-    "utility@25": _ALL,
+    "utility@22": _TO_25,
+    "utility@23": _TO_25,
+    "utility@24": _TO_25,
+    "utility@25": _TO_25,
+    "utility@26": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -852,6 +858,11 @@ _SOUND_STRANDS = ("literacy.gpc.", "literacy.phonemic.")
 # puts these before the days of the week, so, like `FIRST_WORDS`, this is the scheduler's order and not an edge.
 TIME_WAITS = FIRST_WORDS | {"maths.verbal_count.one_more"}
 _TIME_STRAND = "maths.time."
+# What a ten frame, a rekenrek or a number bond waits on from utility@26: the numerals to five (Same number), so the
+# first rounds stay the first steps and a structure comes once a learner knows the numerals it shows (the scheduler's
+# order, not a graph edge, as the first words are).
+STRUCTURED_FROM = 26
+STRUCTURED_WAITS = frozenset({"maths.numerals.recognise"})
 
 POLICY = Policy()
 POLICY_VERSION = POLICY.version
@@ -1243,6 +1254,8 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
             extra |= LETTERS_KNOWN
     if version >= TIME_FROM and any(s.startswith(_TIME_STRAND) for s in shape.skills):
         extra |= TIME_WAITS
+    if version >= STRUCTURED_FROM and shape.mode in STRUCTURED_KINDS:
+        extra |= STRUCTURED_WAITS
     if version >= pathway.BUNDLE_FROM and shape.mode in pathway.band_of(version):
         mine, where = pathway.band_of(version)[shape.mode], pathway.band_of_skill(version)
         extra = {s for s in extra if where.get(s, 0) <= mine}

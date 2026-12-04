@@ -728,6 +728,21 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * BondDrawing
+         * @description A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find.
+         */
+        BondDrawing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "bond";
+            /** Parts */
+            parts: (number | null)[];
+            /** Whole */
+            whole: number;
+        };
         /** Candidate */
         Candidate: {
             action: components["schemas"]["Why"];
@@ -1124,7 +1139,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "mixed";
+            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "ten_frame" | "rekenrek" | "number_bond" | "mixed";
             /** Next After */
             next_after: number;
             /** Rate Every */
@@ -1486,7 +1501,7 @@ export interface components {
          *     saved settings still name them).
          * @enum {string}
          */
-        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "mixed";
+        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "ten_frame" | "rekenrek" | "number_bond" | "mixed";
         /** ModeInfo */
         ModeInfo: {
             /** Description */
@@ -1678,7 +1693,7 @@ export interface components {
              */
             distractor: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"]) | null;
             /** Feedback */
             feedback: string;
             fraction?: components["schemas"]["Fraction"] | null;
@@ -2055,6 +2070,19 @@ export interface components {
             reason: string;
         };
         /**
+         * RekenrekDrawing
+         * @description Beads slid along a rekenrek (`Rekenrek`): `count` of the 20 beads, in the order the rods take them.
+         */
+        RekenrekDrawing: {
+            /** Count */
+            count: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "rekenrek";
+        };
+        /**
          * ReplayIn
          * @description `POST /api/v1/evaluations/replay`: the policy to replay with (only the current one is kept) and the data, one of
          *     a learner's records or a simulation.
@@ -2064,7 +2092,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@25
+             * @default utility@26
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -2105,7 +2133,7 @@ export interface components {
              */
             done_feedback: string;
             /** Drawing */
-            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"]) | null;
+            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"]) | null;
             /** Exposure Ms */
             exposure_ms: number | null;
             fraction: components["schemas"]["Fraction"] | null;
@@ -2548,6 +2576,19 @@ export interface components {
              * @enum {string}
              */
             state: "queued" | "running" | "done" | "failed" | "cancelled";
+        };
+        /**
+         * TenFrameDrawing
+         * @description Counters on one or two ten frames (`TenFrame`): `count` up to 20, a second frame from 11.
+         */
+        TenFrameDrawing: {
+            /** Count */
+            count: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ten_frame";
         };
         /**
          * Told

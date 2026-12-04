@@ -189,6 +189,10 @@ class Mode(StrEnum):
     MORE_PENCE = "more_pence"
     NAME_SHAPE_3D = "name_shape_3d"
     NAME_TURN = "name_turn"
+    # Pictures from strata-react's counting set (0.46.0, kinds/structured.py): a ten frame, a rekenrek, a number bond.
+    TEN_FRAME = "ten_frame"
+    REKENREK = "rekenrek"
+    NUMBER_BOND = "number_bond"
     MIXED = "mixed"
 
 
@@ -315,6 +319,28 @@ class LengthDrawing(BaseModel):
     upright: bool = False
 
 
+class TenFrameDrawing(BaseModel):
+    """Counters on one or two ten frames (`TenFrame`): `count` up to 20, a second frame from 11."""
+
+    kind: Literal["ten_frame"] = "ten_frame"
+    count: int = Field(ge=0, le=20)
+
+
+class RekenrekDrawing(BaseModel):
+    """Beads slid along a rekenrek (`Rekenrek`): `count` of the 20 beads, in the order the rods take them."""
+
+    kind: Literal["rekenrek"] = "rekenrek"
+    count: int = Field(ge=0, le=20)
+
+
+class BondDrawing(BaseModel):
+    """A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find."""
+
+    kind: Literal["bond"] = "bond"
+    whole: int = Field(ge=0, le=100)
+    parts: list[int | None] = Field(min_length=2, max_length=2)
+
+
 class TurnDrawing(BaseModel):
     """An arrow pointing one way (`TurnArrow`), with a turn of `quarters` drawn round it (0: none)."""
 
@@ -325,7 +351,15 @@ class TurnDrawing(BaseModel):
 
 
 Drawing = Annotated[
-    MoneyDrawing | SolidDrawing | FillDrawing | BalanceDrawing | LengthDrawing | TurnDrawing,
+    MoneyDrawing
+    | SolidDrawing
+    | FillDrawing
+    | BalanceDrawing
+    | LengthDrawing
+    | TurnDrawing
+    | TenFrameDrawing
+    | RekenrekDrawing
+    | BondDrawing,
     Field(discriminator="kind"),
 ]
 

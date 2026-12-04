@@ -4,6 +4,25 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-04
 
+**Ten frame, rekenrek and number bond rounds (0.52.0, `utility@26`, branch `claude/project-thread-9bqduy`)**
+Asked for: add the new exercises to Flashtap with the strata-react pictures that meet the exported curriculum's requirements (first slice, chosen by the owner: number bonds, ten frames and rekenrek). Each new round shows its picture as the big picture, with numerals to pick from, as the other number kinds. A ten frame shows counters up to 20 (a second frame from 11), a rekenrek up to 20 beads, a number bond a whole and one part with the other left as an empty box. The owner also asked for each number in a missing-number run to sit in its own box (strata-react `ReadAlong`, released with this change).
+- `src/flashtap/kinds/structured.py`: **new** `ten_frame_count`, `rekenrek_count`, `number_bond`; numerals as the tiles' words and pictures, one right answer, near numbers as the wrong ones.
+- `src/flashtap/mechanics.py`: modes `ten_frame`, `rekenrek`, `number_bond`; drawings `TenFrameDrawing`, `RekenrekDrawing`, `BondDrawing` (a `None` part is the gap).
+- `src/flashtap/rounds.py`: three templates (practice, not held out) on existing skills: ten frame on `maths.counting.objects`, rekenrek on `maths.composition.bonds_to_10` (ten as five and five), number bond on `maths.composition.bonds_to_10`; icons.
+- `src/flashtap/engine/policy.py`: **new** `utility@26` weighs the three kinds (`STRUCTURED_KINDS`); `utility@22` to `@25` weigh every kind but these, so they replay unchanged. The structured kinds wait on the numerals to five (`STRUCTURED_WAITS`, from `STRUCTURED_FROM = 26`), so the first rounds stay the first steps.
+- `src/flashtap/engine/pathway.py`: the three kinds added to `ORDER`, so they sit in the band of their skill in the bundle.
+- `web/play/Board.tsx`: draws the three drawings with strata-react's `TenFrame`, `Rekenrek` and `NumberBond`; screen-reader names say what the picture is, never the answer.
+- `web/openapi.json`, `web/src/api.generated.ts`: the three drawing shapes.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.3.2` (the release with `TenFrame`, `Rekenrek`, `NumberBond` and the boxed `ReadAlong`).
+- `web/src/screens/PlayScreen.tsx`: the three mode labels; `web/src/mocks/fixtures.ts`, `web/src/mocks/handlers.ts`: the rounds and their handlers.
+- `web/tests/integration/structured.test.tsx` (**new**): each picture named by what it is, and the right numeral taken.
+- `web/tests/visual/baselines/screens-play--{missing,missing-day,count-on,count-in-steps}--{light,dark}.png`: moved by the boxed `ReadAlong` gap (the owner's request, 2026-12-04), regenerated with the local Chromium 158.0.8127.88 (the pinned build is not installed here; CI checks them with the pinned one).
+- `README.md`, `AGENTS.md`: the count of practice kinds, 65 to 68, and the new kinds in the README's list.
+- `tests/unit/test_structured.py` (**new**): each picture shows its answer; a bond has one gap; tiles are numerals with one right answer; the drawing models refuse out-of-range input; the kinds are utility@26.
+- `tests/unit/test_engine.py`, `test_server.py`, `test_content.py`, `test_cli.py`: the expectations for the new kinds, the `utility@25` replay and the skill-to-kind lists.
+- `tests/fixtures/player-journey.json`: regenerated with `UPDATE_FIXTURES=1` (a journey changed).
+- `pyproject.toml`: 0.51.0 to 0.52.0.
+
 **The pathway's bands come from the curriculum bundle (0.51.0, `utility@25`, branch `claude/project-thread-cq1vce`)**
 Asked for: use the bundle instead of a band table of Flashtap's own (step 3 of 3). The owner chose to follow the bundle where it differs, then asked why shapes sat in the fifth band; the research had banded some skills by the later programme alone, and learning-research #49 (earliest band wins, early forms split off) fixed that before this re-export. Fourteen kinds change band; no kind opens earlier than its skills allow.
 - `src/flashtap/engine/pathway.py`: `BANDS` derived from the bundle (a kind is in the band of its primary skill; `TITLES` names the eight), `LEGACY_BANDS` is the old hand table for `utility@23` and `@24`, `bands_for`, `band_of`, `skills_of`, `reached(shown, version)`.

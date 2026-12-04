@@ -331,7 +331,11 @@ def test_the_summary_flattens_the_registry():
     count = by_id["maths.counting.objects"]
     assert count.domain == "Mathematics"
     assert count.strand == "Counting objects"
-    assert count.modes == ["counting", "which_group"]  # its practice kind, then its transfer kind
+    assert count.modes == [
+        "counting",
+        "ten_frame",
+        "which_group",
+    ]  # every kind that plays it, by name (0.46.0 adds ten frame)
     assert count.stages == ["eyfs"]
     assert {n.skill for n in count.needs} == {"Say the number names in order", "Touch or tag each thing once"}
     assert any(
