@@ -42,7 +42,7 @@ def test_round_prints_what_is_said_and_where_pieces_go(capsys):
     assert cli.main(["round", "--mode", "give", "--seed", "2", "--version", "1"]) == 0
     out = capsys.readouterr().out
     assert "  pieces: " in out
-    assert "🧺: " in out
+    assert "noto:basket: " in out  # the basket is a picture name now (the catalogue)
     assert " of " in out
     assert cli.main(["round", "--mode", "order", "--seed", "2"]) == 0
     assert "first: " in capsys.readouterr().out

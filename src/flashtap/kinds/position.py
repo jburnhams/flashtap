@@ -24,18 +24,18 @@ MOST = 4  # tiles at most: the pictures in the row, one tile for each
 
 # Things a row is made of: unlike each other in shape and colour, so a tile is never taken for another's twin.
 THINGS = (
-    ("🐱", "the cat"),
-    ("🐶", "the dog"),
-    ("🐰", "the rabbit"),
-    ("🐟", "the fish"),
-    ("🍎", "the apple"),
-    ("🚗", "the car"),
-    ("⭐", "the star"),
-    ("🌳", "the tree"),
-    ("🎈", "the balloon"),
-    ("🏠", "the house"),
+    ("noto:cat-face", "the cat"),
+    ("noto:dog-face", "the dog"),
+    ("noto:rabbit-face", "the rabbit"),
+    ("noto:fish", "the fish"),
+    ("noto:red-apple", "the apple"),
+    ("noto:automobile", "the car"),
+    ("noto:star", "the star"),
+    ("noto:deciduous-tree", "the tree"),
+    ("noto:balloon", "the balloon"),
+    ("noto:house", "the house"),
 )
-FROG = "🐸"
+FROG = "noto:frog"
 
 # Steps' `top`: how the question is put (the template's levels set it).
 ENDS_OF_THREE, ENDS_OF_FOUR, BESIDE_NAMED = 0, 1, 2

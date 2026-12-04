@@ -168,7 +168,7 @@ def _give(rng: random.Random, top: int | None, parts: int) -> Body:
     return Body(
         prompt=f"Put {part} of the {whole} {thing.many} on the plate.",
         pieces=pieces,
-        places=[Place(id="plate", picture="🍽️", word="the plate", takes=[p.id for p in pieces], holds=n)],
+        places=[Place(id="plate", picture="noto:fork-and-knife-with-plate", word="the plate", takes=[p.id for p in pieces], holds=n)],
         done_feedback=f"Yes! {part.capitalize()} of {whole} is {n}.",
     )
 

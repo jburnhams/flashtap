@@ -551,7 +551,7 @@ def facts_back(rng: random.Random, choices: int) -> Body:
 
 
 PARTS = ("morning", "afternoon", "evening", "night")
-PART_PICTURES = {"morning": "\U0001f305", "afternoon": "☀️", "evening": "\U0001f307", "night": "\U0001f319"}
+PART_PICTURES = {"morning": "noto:sunrise", "afternoon": "noto:sun", "evening": "noto:sunset", "night": "noto:crescent-moon"}
 
 
 class Event(NamedTuple):
