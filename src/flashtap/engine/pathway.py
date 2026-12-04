@@ -17,12 +17,109 @@ the packs (docs/content.md).
 """
 
 from collections.abc import Callable
+from functools import cache
 
+from flashtap.content import bundle
 from flashtap.engine.model import SHAPE
 from flashtap.mechanics import Mode
 
-# Each band's title and its practice kinds, easiest band first.
-BANDS: tuple[tuple[str, tuple[Mode, ...]], ...] = (
+# Each band's title in Flashtap's words, by the curriculum bundle's band id (the bundle's own titles for the later bands
+# are generic across subjects). The bands, their order and which skill sits in which are the bundle's; Flashtap names
+# them and says which kind practises which skill.
+TITLES: dict[str, str] = {
+    "L0.1": "First steps",
+    "L0.2": "First words and counting",
+    "L0.3": "Letters, sounds and number to 10",
+    "L0.4": "Early reading and number patterns",
+    "L1.1": "Number to 20, measures, shapes and time",
+    "L1.2": "Quarters, money, turns and the clock",
+    "L1.3": "Telling the time to five minutes",
+    "L2.1": "Telling the time in full",
+}
+
+# Every practice kind in the order a band lists them: the order within a band is Flashtap's (easiest first), as it was
+# when the kinds were placed by hand; which band a kind is in is its skill's band in the bundle.
+ORDER: tuple[Mode, ...] = (
+    Mode.SAME_PICTURE,
+    Mode.SAME_COLOUR,
+    Mode.SAME_SHAPE,
+    Mode.SAME_NUMBER,
+    Mode.MATCHING,
+    Mode.COLOURS,
+    Mode.SHAPES,
+    Mode.COUNTING,
+    Mode.QUICK_LOOK,
+    Mode.SAME_LETTER,
+    Mode.MISSING,
+    Mode.GIVE,
+    Mode.ORDER,
+    Mode.CAPITALS,
+    Mode.SORT_SOUNDS,
+    Mode.LETTERS,
+    Mode.SOUNDS,
+    Mode.LISTEN,
+    Mode.RHYME,
+    Mode.MORE_FEWER,
+    Mode.DOUBLES,
+    Mode.BONDS_5,
+    Mode.DAY_PARTS,
+    Mode.DAYS,
+    Mode.SOUND_TALK,
+    Mode.COUNT_SOUNDS,
+    Mode.READ_WORD,
+    Mode.TRICKY_WORDS,
+    Mode.ODD_EVEN,
+    Mode.FAIR_SHARE,
+    Mode.BONDS_10,
+    Mode.COUNT_ON,
+    Mode.DAY_ORDER,
+    Mode.MISSING_DAY,
+    Mode.ADD,
+    Mode.TAKE_AWAY,
+    Mode.COUNT_STEPS,
+    Mode.NUMBER_WORDS,
+    Mode.HALVES,
+    Mode.LONGER,
+    Mode.HEAVIER,
+    Mode.FULLER,
+    Mode.FIND_COIN,
+    Mode.SHAPES_3D,
+    Mode.TOMORROW,
+    Mode.MONTHS,
+    Mode.CLOCK_HOURS,
+    Mode.SET_HOURS,
+    Mode.QUARTERS,
+    Mode.HALF_OF,
+    Mode.QUARTER_OF,
+    Mode.WORTH_MORE,
+    Mode.TURNS,
+    Mode.MISSING_MONTH,
+    Mode.CLOCK_QUARTERS,
+    Mode.SET_QUARTERS,
+    Mode.CLOCK_DIGITS,
+    Mode.TIME_FACTS,
+    Mode.CLOCK_FIVES,
+    Mode.SET_FIVES,
+    Mode.CLOCK_MINUTES,
+    Mode.LATER,
+    Mode.HOW_LONG,
+    Mode.TWENTY_FOUR,
+    Mode.ROMAN_CLOCK,
+)
+
+
+def _bands() -> tuple[tuple[str, tuple[Mode, ...]], ...]:
+    """The bands from the bundle: a kind is in the band its primary skill is in."""
+    b = bundle.load()
+    band_of = {s.aliases["flashtap"]: s.band for s in b.skills if "flashtap" in s.aliases}
+    bands = sorted(b.bands, key=lambda x: x.order)
+    return tuple((TITLES[x.id], tuple(m for m in ORDER if band_of[SHAPE[m].primary] == x.id)) for x in bands)
+
+
+BANDS: tuple[tuple[str, tuple[Mode, ...]], ...] = _bands()
+
+# The bands as they were placed by hand, which utility@23 and @24 decided by (and still replay by).
+LEGACY_BANDS: tuple[tuple[str, tuple[Mode, ...]], ...] = (
     ("First steps", (Mode.SAME_PICTURE, Mode.SAME_COLOUR, Mode.SAME_SHAPE, Mode.SAME_NUMBER)),
     (
         "First words and counting",
@@ -121,14 +218,44 @@ BANDS: tuple[tuple[str, tuple[Mode, ...]], ...] = (
 # will not come yet holds nothing back, and a learner stronger in one area than another still moves on.
 SHARE = 2 / 3
 
-BAND_OF: dict[Mode, int] = {m: i for i, (_, modes) in enumerate(BANDS) for m in modes}
-SKILLS: tuple[frozenset[str], ...] = tuple(frozenset(SHAPE[m].primary for m in modes) for _, modes in BANDS)
+Bands = tuple[tuple[str, tuple[Mode, ...]], ...]
+BUNDLE_FROM = 25  # the first policy version whose bands are the bundle's (`BANDS`); 23 and 24 used `LEGACY_BANDS`
 
 
-def reached(shown: Callable[[str], bool]) -> int:
+def bands_for(version: int) -> Bands:
+    """The bands a policy version decides by."""
+    return BANDS if version >= BUNDLE_FROM else LEGACY_BANDS
+
+
+@cache
+def band_of(version: int = BUNDLE_FROM) -> dict[Mode, int]:
+    return {m: i for i, (_, modes) in enumerate(bands_for(version)) for m in modes}
+
+
+@cache
+def skills_of(version: int = BUNDLE_FROM) -> tuple[frozenset[str], ...]:
+    return tuple(frozenset(SHAPE[m].primary for m in modes) for _, modes in bands_for(version))
+
+
+@cache
+def band_of_skill(version: int = BUNDLE_FROM) -> dict[str, int]:
+    """The first band a taught skill is practised in."""
+    out: dict[str, int] = {}
+    for i, skills in enumerate(skills_of(version)):
+        for sk in skills:
+            out.setdefault(sk, i)
+    return out
+
+
+BAND_OF: dict[Mode, int] = band_of()
+SKILLS: tuple[frozenset[str], ...] = skills_of()
+
+
+def reached(shown: Callable[[str], bool], version: int = BUNDLE_FROM) -> int:
     """The furthest band open to a learner: the last band whose band before has `SHARE` of its skills `shown`, or the
     first. Each band is judged from the one before it only, so a skill forgotten far back closes no later band."""
-    for band in range(len(BANDS) - 1, 0, -1):
-        if sum(shown(s) for s in SKILLS[band - 1]) >= SHARE * len(SKILLS[band - 1]):
+    skills = skills_of(version)
+    for band in range(len(skills) - 1, 0, -1):
+        if sum(shown(s) for s in skills[band - 1]) >= SHARE * len(skills[band - 1]):
             return band
     return 0
