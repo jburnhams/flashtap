@@ -131,6 +131,15 @@ def test_sync_turns_a_skill_missing_a_field_into_a_bundle_error(tmp_path: Path):
     assert not (tmp_path / "bundle.json").exists()
 
 
+def test_sync_refuses_a_framework_with_no_title(tmp_path: Path):
+    src, _ = neutral(tmp_path)
+    ids = bundle.load_ids()
+    untitled = bundle.Ids(ids.skills, {k: v for k, v in ids.frameworks.items() if k != "england-nc-2013-ks1"})
+    with pytest.raises(bundle.BundleError, match=r"england-nc-2013-ks1.*ids\.toml"):
+        bundle.sync(src, tmp_path / "bundle.json", ids_path=write_ids(tmp_path, untitled))
+    assert not (tmp_path / "bundle.json").exists()
+
+
 def test_sync_fails_when_ids_name_a_skill_the_export_lacks(tmp_path: Path):
     src, data = neutral(tmp_path)
     data["skills"] = [s for s in data["skills"] if s["id"] != "maths.number.cardinality.give_n"]  # type: ignore[union-attr]

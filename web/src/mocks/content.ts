@@ -12,12 +12,6 @@ export const content: ContentSummary = {
       "status": "draft"
     },
     {
-      "id": "curriculum.uk_eyfs",
-      "version": 1,
-      "title": "Curriculum: EYFS Early Learning Goals (mathematics, literacy)",
-      "status": "draft"
-    },
-    {
       "id": "maths.number",
       "version": 1,
       "title": "Number: counting, cardinality, subitising, numerals, comparison, composition",
@@ -147,7 +141,7 @@ export const content: ContentSummary = {
       "domain": "Mathematics",
       "strand": "Counting objects",
       "stages": [
-        "eyfs"
+        "EYFS"
       ],
       "modes": [
         "counting"
@@ -195,7 +189,7 @@ export const content: ContentSummary = {
       "domain": "Mathematics",
       "strand": "Cardinality",
       "stages": [
-        "eyfs"
+        "EYFS"
       ],
       "modes": [
         "counting"
@@ -271,7 +265,7 @@ export const content: ContentSummary = {
       "domain": "Mathematics",
       "strand": "Subitising",
       "stages": [
-        "eyfs"
+        "EYFS"
       ],
       "modes": [],
       "needs": [],

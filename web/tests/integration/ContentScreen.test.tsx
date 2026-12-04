@@ -14,8 +14,8 @@ describe('Content', () => {
   it('leads with the drafts still to check, then the figures', async () => {
     openApp('/content')
     expect(await screen.findByRole('heading', { level: 1, name: 'Content' })).toBeInTheDocument()
-    expect(screen.getByText('4 of 4 packs are drafts: written from the sources, not yet checked by a teacher.')).toBeInTheDocument()
-    expect(screen.getByText('mapped to skills')).toBeInTheDocument()
+    expect(screen.getByText('3 of 3 packs are drafts: written from the sources, not yet checked by a teacher.')).toBeInTheDocument()
+    expect(screen.getByText('in the curriculum bundle that name a skill')).toBeInTheDocument()
     expect(screen.getByText('3 played in a round today')).toBeInTheDocument()
   })
 

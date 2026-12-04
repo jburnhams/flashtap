@@ -242,6 +242,10 @@ def filtered(export: Mapping[str, Any], ids: Ids) -> Row:
     for o in _rows(export.get("objectives")):
         mine = sorted({str(x) for x in o.get("skills", [])} & kept)
         if mine:
+            if str(o["framework"]) not in ids.frameworks:
+                raise BundleError(
+                    f"objective {o['id']} is from the framework {o['framework']!r}: give it a title in ids.toml [frameworks]"
+                )
             objectives.append({**o, "skills": mine})
     scales: list[Row] = []
     for sc in _rows(export.get("scales")):

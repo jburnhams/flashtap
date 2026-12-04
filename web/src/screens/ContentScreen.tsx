@@ -45,7 +45,7 @@ function Content({ c }: { c: ContentSummary }) {
       />
       <MetricStrip label="Content at a glance">
         <Metric label="Skills" value={format.integer(c.skills.length)} note={`${played} played in a round today`} />
-        <Metric label="Curriculum goals" value={format.integer(c.objectives.length)} note="mapped to skills" />
+        <Metric label="Curriculum goals" value={format.integer(c.objectives.length)} note="in the curriculum bundle that name a skill" />
         <Metric label="Phonics sets" value={format.integer(c.phonics.reduce((n, p) => n + p.sets.length, 0))} note="taught in order" />
       </MetricStrip>
       <Tabs param="tab" items={tabs} label="Content">
@@ -60,7 +60,7 @@ const list = (xs: string[]) => (xs.length ? xs.join(', ') : format.missing)
 const skillColumns: Column<SkillRow>[] = [
   { key: 'title', header: 'Skill', value: s => s.title },
   { key: 'strand', header: 'Strand', value: s => `${s.domain}: ${s.strand}`, cell: s => <><span>{s.strand}</span><span className="block type-caption text-muted-foreground">{s.domain}</span></> },
-  { key: 'stages', header: 'Curriculum', value: s => list(s.stages.map(x => x.toUpperCase())) },
+  { key: 'stages', header: 'Curriculum', value: s => list(s.stages) },
   { key: 'modes', header: 'Played in', value: s => list(s.modes) },
 ]
 
