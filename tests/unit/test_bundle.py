@@ -63,7 +63,8 @@ def test_syncing_what_is_committed_changes_nothing(tmp_path: Path):
     """The filter is idempotent: a committed bundle is itself a valid export of what Flashtap plays, byte for byte."""
     out = tmp_path / "deep" / "bundle.json"
     b = bundle.sync(bundle.BUNDLE, out)
-    assert out.read_bytes() == bundle.BUNDLE.read_bytes()
+    # Compared as text: a Windows checkout may turn the committed file's newlines into CRLF.
+    assert out.read_text(encoding="utf-8").splitlines() == bundle.BUNDLE.read_text(encoding="utf-8").splitlines()
     assert b.meta.content_hash == bundle.load().meta.content_hash
 
 
