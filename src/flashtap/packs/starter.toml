@@ -6,11 +6,11 @@
 # shown (engine/policy.py, `FIRST_WORDS`), which is the engine's rule, not an edge here. Nothing has to be named, counted or heard on its own, so a learner who has none of the words
 # yet can still answer, and a right answer is evidence the next rounds can stand on. Each is a strong prerequisite of
 # a skill a practice round assesses, so the engine opens those rounds only once a learner has shown these (engine/
-# policy.py, "Opening rounds by success"). These edges are Flashtap's judgement, not a source's: matching what is seen
-# comes before finding the thing for a heard word. They are for a teacher to check with the rest (docs/content.md).
+# policy.py, "Opening rounds by success"). Since version 4 (0.50.0) the edges are the curriculum bundle's, not written
+# here (docs/content.md, "The curriculum bundle"): matching what is seen comes before finding the thing for a heard word.
 
 pack = "starter"
-version = 3
+version = 4
 title = "First steps: matching by look"
 status = "draft"
 
@@ -24,18 +24,12 @@ id = "language.matching.picture"
 title = "Find the same animal"
 strand = "language.matching"
 description = "See an animal and tap the one that is the same, with no word to know."
-edges = [
-  { relation = "facilitates", to = "language.vocabulary.receptive", confidence = "medium", source = "src.flashtap_judgement", note = "Finding a named picture asks for the matching as well as the word; it helps, and the word does not wait for it (the owner, 2026-12-03)." },
-]
 
 [[skills]]
 id = "language.matching.colour"
 title = "Find the same colour"
 strand = "language.matching"
 description = "See a colour and tap the thing of the same colour, with no colour word to know."
-edges = [
-  { relation = "prerequisite_strong", to = "language.vocabulary.colours", confidence = "medium", source = "src.flashtap_judgement", note = "Telling colours apart by eye comes before their names." },
-]
 
 [[skills]]
 id = "literacy.letters.same"
@@ -43,9 +37,6 @@ title = "Find the same letter"
 strand = "literacy.letters"
 description = "See a letter and tap the same letter among letters that look different, with no name or sound to know."
 dimensions = { letter_case = ["lower"] }
-edges = [
-  { relation = "prerequisite_strong", to = "literacy.letters.identify", confidence = "medium", source = "src.flashtap_judgement", note = "Seeing that two letters are the same comes before telling them apart by name." },
-]
 
 [[skills]]
 id = "maths.numerals.same"
@@ -53,15 +44,9 @@ title = "Find the same number"
 strand = "maths.numerals"
 description = "See a numeral and tap the same numeral, with no number name to know."
 dimensions = { number_range = [1, 5], representation = ["numerals"] }
-edges = [
-  { relation = "prerequisite_strong", to = "maths.numerals.recognise", confidence = "medium", source = "src.flashtap_judgement", note = "Seeing that two numerals are the same comes before reading them." },
-]
 
 [[skills]]
 id = "maths.geometry.same_shape"
 title = "Find the same shape"
 strand = "maths.geometry"
 description = "See a shape and tap the same shape, whatever its colour, with no shape name to know."
-edges = [
-  { relation = "prerequisite_strong", to = "maths.geometry.name_2d", confidence = "medium", source = "src.flashtap_judgement", note = "Seeing that two shapes are the same comes before naming them." },
-]

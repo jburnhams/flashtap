@@ -3,7 +3,7 @@
 # Version 2 (0.37.0): number words as a representation, and the steps a count goes up in.
 
 pack = "core"
-version = 2
+version = 3
 title = "Sources, domains and dimensions"
 status = "draft"
 
@@ -62,6 +62,11 @@ url = "https://www.learningtrajectories.org/"
 id = "src.flashtap_judgement"
 title = "Flashtap's own judgement, to be reviewed"
 url = "https://github.com/jburnhams/flashtap/blob/main/docs/content.md"
+
+[[sources]]
+id = "src.curriculum_bundle"
+title = "The curriculum bundle exported by the research repository (src/flashtap/curriculum/bundle.json)"
+url = "https://github.com/jburnhams/flashtap/blob/main/docs/content.md#the-curriculum-bundle"
 
 [[domains]]
 id = "maths"

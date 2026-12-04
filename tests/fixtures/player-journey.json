@@ -42,7 +42,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 2,
@@ -108,7 +108,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 2,
@@ -180,7 +180,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -259,7 +259,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -344,7 +344,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -423,7 +423,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -508,7 +508,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 4,
@@ -600,7 +600,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 4,
@@ -709,7 +709,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 2,
@@ -775,7 +775,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 2,
@@ -847,7 +847,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -926,7 +926,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -1011,7 +1011,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 4,
@@ -1103,7 +1103,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 4,
@@ -1212,7 +1212,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 2,
@@ -1278,7 +1278,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 2,
@@ -1350,7 +1350,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -1429,7 +1429,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -1514,7 +1514,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 4,
@@ -1606,7 +1606,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 4,
@@ -1715,7 +1715,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 2,
@@ -1781,7 +1781,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 2,
@@ -1853,7 +1853,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -1932,7 +1932,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -2017,7 +2017,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 4,
@@ -2109,7 +2109,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 4,
@@ -2331,7 +2331,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 2,
@@ -2402,7 +2402,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 2,
@@ -2479,7 +2479,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -2565,7 +2565,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 2,
-          "starter": 3,
+          "starter": 4,
           "words": 1
          },
          "choices": 3,
@@ -2670,7 +2670,7 @@
          "version": 3,
          "content": {
           "language": 1,
-          "literacy.early": 2,
+          "literacy.early": 3,
           "phonics.letters_and_sounds": 2,
           "words": 1
          },
@@ -2764,7 +2764,7 @@
          "version": 3,
          "content": {
           "language": 1,
-          "literacy.early": 2,
+          "literacy.early": 3,
           "phonics.letters_and_sounds": 2,
           "words": 1
          },
@@ -2874,8 +2874,8 @@
          "mode": "quarter_of",
          "version": 1,
          "content": {
-          "maths.fractions": 2,
-          "maths.number": 6,
+          "maths.fractions": 3,
+          "maths.number": 7,
           "phonics.letters_and_sounds": 2,
           "words": 1
          },
@@ -2988,8 +2988,8 @@
          "mode": "quarter_of",
          "version": 1,
          "content": {
-          "maths.fractions": 2,
-          "maths.number": 6,
+          "maths.fractions": 3,
+          "maths.number": 7,
           "phonics.letters_and_sounds": 2,
           "words": 1
          },
@@ -3119,7 +3119,7 @@
          "mode": "set_fives",
          "version": 1,
          "content": {
-          "maths.time": 5,
+          "maths.time": 6,
           "phonics.letters_and_sounds": 2,
           "words": 1
          },
@@ -5045,7 +5045,7 @@
          "mode": "set_fives",
          "version": 1,
          "content": {
-          "maths.time": 5,
+          "maths.time": 6,
           "phonics.letters_and_sounds": 2,
           "words": 1
          },
@@ -7194,7 +7194,7 @@
     "mode": "listen",
     "version": 1,
     "content": {
-     "literacy.early": 2,
+     "literacy.early": 3,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -7286,7 +7286,7 @@
     "mode": "quick_look",
     "version": 2,
     "content": {
-     "maths.number": 6,
+     "maths.number": 7,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -7391,7 +7391,7 @@
     "mode": "missing",
     "version": 1,
     "content": {
-     "maths.number": 6,
+     "maths.number": 7,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -7506,7 +7506,7 @@
     "mode": "give",
     "version": 1,
     "content": {
-     "maths.number": 6,
+     "maths.number": 7,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -7622,7 +7622,7 @@
     "mode": "capitals",
     "version": 2,
     "content": {
-     "literacy.early": 2,
+     "literacy.early": 3,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -7812,7 +7812,7 @@
     "mode": "order",
     "version": 2,
     "content": {
-     "maths.number": 6,
+     "maths.number": 7,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -7930,7 +7930,7 @@
     "mode": "set_hours",
     "version": 1,
     "content": {
-     "maths.time": 5,
+     "maths.time": 6,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },
@@ -8319,7 +8319,7 @@
     "version": 3,
     "content": {
      "language": 1,
-     "literacy.early": 2,
+     "literacy.early": 3,
      "phonics.letters_and_sounds": 2,
      "words": 1
     },

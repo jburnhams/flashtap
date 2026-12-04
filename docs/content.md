@@ -13,7 +13,7 @@ uv run flashtap content list --json              # the shape GET /api/content re
 
 - **Skills, not ages.** A skill is a capability plus the parameter ranges it is defined over (`number_range = [1, 10]`, `gpc_phase = ["phase2", "phase3"]`), never one skill per combination (spec §3). Nothing in a pack holds an age or a year group. A Key Stage 1 or later skill is one more `[[skills]]` entry with edges back to these; `tests/unit/test_content.py` adds one to prove no schema change is needed.
 - **Stages are labels.** A curriculum pack names its stages (`eyfs`, later `ks1`...) and maps each objective to skills. The Content screen shows which stages name a skill; nothing gates on them. What a learner meets next will come from the prerequisite graph and their evidence (plan PRs 4 and 5).
-- **Every edge has provenance.** Relation, confidence (`low`, `medium`, `high`: a judgement in words, not a fake probability) and a source id. `src.flashtap_judgement` marks an edge drafted here rather than read from a source: those are the first to review.
+- **Every edge has provenance.** Relation, confidence (`low`, `medium`, `high`: a judgement in words, not a fake probability) and a source id. `src.flashtap_judgement` marks an edge drafted here rather than read from a source: those are the first to review. Edges between skills the curriculum bundle carries are not written in the packs at all (0.50.0): the registry takes them from the bundle (`content/bundle.py`, `imported_edges`; source `src.curriculum_bundle`, the bundle's own confidence), so there is one place to change one. A pack keeps only the edges the bundle has no word for (`part_of`, `related_to`) or no pair for.
 - **Every objective is mapped or set aside.** An objective lists `skills`, or gives `out_of_scope` with the reason (usually: tap rounds cannot observe it, such as handwriting or retelling a story).
 - **Phonics order is the programme's.** A sequence is a list of sets of GPCs in IPA (UK English). Another programme is another `[[phonics]]` entry; a learner follows one; its order is never shuffled (spec §5).
 - **Drafts say so.** Every pack has `status = "draft"` until someone who teaches it has checked it. The Content screen leads with the count of drafts.
@@ -91,17 +91,18 @@ of every curriculum mapped to them. It is committed, so Flashtap builds and depl
 repo, and `flashtap content sync <file>` copies a fresh export over it after checking its schema major version (1.x)
 and that it is for Flashtap; the copy is byte for byte, so its `meta.content_hash` and the diff stay true.
 
-While the packs still hold the skills the engine reads (parameters, steps, policy), two descriptions of the graph exist,
-so `flashtap content check` (by default, on the packaged packs; `--packs <dir>` checks a folder's validity only and does not compare) compares them (`content/bundle.py`, `drift`) and fails when they disagree:
+The skills' edges come from the bundle (`registry.edges` is the packs' own edges and the bundle's, `imported_edges`; a pair in
+`DELIBERATE` keeps the pack's edge instead). The packs still hold the skills the engine reads (parameters, steps, policy), so two
+descriptions of the skills and objectives exist, and `flashtap content check` (by default, on the packaged packs; `--packs <dir>` checks a folder's validity only and does not compare) compares them (`content/bundle.py`, `drift`) and fails when they disagree:
 
 - a skill the bundle names that no pack has;
-- an edge both sides state with different relations, compared among `prerequisite_strong`, `facilitates` and
-  `confounded_by` (the packs' `part_of` and `related_to` are not compared; `spirals-into` and `cross-link` read as `related_to`; only
+- an edge a pack states on a pair the bundle also has, among `prerequisite_strong`, `facilitates` and
+  `confounded_by`: the same relation is a duplicate, a different one a conflict (the packs' `part_of` and `related_to` are not compared; `spirals-into` and `cross-link` read as `related_to`; only
   `prerequisite_strong` gates, `engine/model.py`);
 - an objective a pack lists, with skills the bundle carries, that the bundle does not map (under its code or an alias), and the same objective listing different skills than the
   bundle's, and a bundle alias that no pack lists.
 
-An edge only one side states is a `note:` under the check's output, for a person to look at: the bundle collapses
+A pack edge on a pair the bundle has no edge for is a `note:` under the check's output, for a person to look at: the bundle collapses
 chains through skills it does not carry, and the packs hold edges the research has not met. Skills the bundle does not
 carry (no round practises them yet: the comprehension goals, converting units) are not drift. A difference decided on
 purpose goes in `DELIBERATE` with its reason; an entry whose two sides now agree is an error.

@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from flashtap import content, lexicon, rounds
+from flashtap.content import bundle
 from flashtap.content.model import Relation
 
 
@@ -22,7 +23,7 @@ def packs(tmp_path: Path) -> Path:
 
 def problems_with(folder: Path, toml: str) -> list[str]:
     (folder / "zz-test.toml").write_text(toml, encoding="utf-8")
-    _, found = content.build(folder)
+    _, found = bundle.build(folder)
     return [str(p) for p in found]
 
 

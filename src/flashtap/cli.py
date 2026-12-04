@@ -76,19 +76,24 @@ def _utf8() -> None:
 def cmd_content_check(args: argparse.Namespace) -> int:
     """Exit 1 and name every problem when the packs break a rule (CI runs this; the server refuses to start too)."""
     _utf8()
-    r, problems = content.build(Path(args.packs) if args.packs else content.PACKS)
-    for p in problems:
-        print(p)
-    if problems:
-        print(f"{len(problems)} problem(s) in {len(r.packs)} pack(s)")
-        return 1
-    drifted = bundle.Drift([], [])
+    b = None
     if not args.packs:
         try:
             b = bundle.load()
         except (bundle.BundleError, OSError) as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
+    r, problems = content.build(
+        Path(args.packs) if args.packs else content.PACKS,
+        (lambda reg: bundle.imported_edges(reg, b)) if b else None,
+    )
+    for p in problems:
+        print(p)
+    if problems:
+        print(f"{len(problems)} problem(s) in {len(r.packs)} pack(s)")
+        return 1
+    drifted = bundle.Drift([], [])
+    if b:
         drifted = bundle.drift(r, b)
         for p in drifted.problems:
             print(p)

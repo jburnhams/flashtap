@@ -3,7 +3,7 @@
 # parameter, so the same skill runs from Phase 2 to Phase 5 without new entries.
 
 pack = "literacy.early"
-version = 2  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
+version = 3  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
 title = "Literacy: phonological awareness, letters, GPCs, decoding, spelling, comprehension"
 status = "draft"
 
@@ -59,18 +59,12 @@ id = "literacy.phonological.rhyme"
 title = "Hear which words rhyme"
 strand = "literacy.phonological"
 description = "Pick the word that rhymes with a spoken word."
-edges = [
-  { relation = "prerequisite_strong", from = "language.vocabulary.receptive", confidence = "medium", source = "src.flashtap_judgement", note = "A rhyme is heard in the pictures' words, so the words must be known first (0.42.0)." },
-]
 
 [[skills]]
 id = "literacy.phonological.alliteration"
 title = "Hear words that start the same"
 strand = "literacy.phonological"
 description = "Pick the words that begin with the same sound, by ear."
-edges = [
-  { relation = "facilitates", to = "literacy.phonemic.initial_sound", confidence = "high", source = "src.letters_and_sounds" },
-]
 
 [[skills]]
 id = "literacy.phonemic.initial_sound"
@@ -78,9 +72,6 @@ title = "Hear the first sound in a word"
 strand = "literacy.phonemic"
 description = "Find the picture whose word starts with a given sound."
 dimensions = { sound_position = ["initial"] }
-edges = [
-  { relation = "confounded_by", to = "language.vocabulary.receptive", confidence = "high", source = "src.flashtap_judgement", note = "A learner who does not know the picture's word cannot hear its first sound." },
-]
 
 [[skills]]
 id = "literacy.phonemic.blend_oral"
@@ -88,9 +79,6 @@ title = "Blend spoken sounds into a word"
 strand = "literacy.phonemic"
 description = "Hear /k/ /æ/ /t/ and find the cat."
 dimensions = { word_shape = ["vc", "cvc", "ccvc", "cvcc"] }
-edges = [
-  { relation = "prerequisite_strong", from = "literacy.phonemic.initial_sound", confidence = "medium", source = "src.letters_and_sounds", note = "Was facilitates; strong from 0.42.0, so sound talk opens once a word's first sound is heard." },
-]
 
 [[skills]]
 id = "literacy.phonemic.segment_oral"
@@ -98,10 +86,6 @@ title = "Split a spoken word into its sounds"
 strand = "literacy.phonemic"
 description = "Hear 'dog' and give /d/ /ɒ/ /ɡ/, in order."
 dimensions = { word_shape = ["vc", "cvc", "ccvc", "cvcc"], sound_position = ["initial", "final", "medial"] }
-edges = [
-  { relation = "facilitates", from = "literacy.phonemic.initial_sound", confidence = "medium", source = "src.letters_and_sounds" },
-  { relation = "prerequisite_strong", from = "literacy.phonemic.blend_oral", confidence = "medium", source = "src.letters_and_sounds", note = "Was related_to; Letters and Sounds teaches blending a little before segmenting, so counting sounds waits on sound talk (0.42.0)." },
-]
 
 # Letter forms
 
@@ -118,9 +102,6 @@ title = "Match capital and small letters"
 strand = "literacy.letters"
 description = "Pair each capital with its lower-case letter."
 dimensions = { letter_case = ["lower", "upper"] }
-edges = [
-  { relation = "prerequisite_strong", from = "literacy.letters.identify", confidence = "medium", source = "src.flashtap_judgement" },
-]
 
 # GPCs
 
@@ -130,10 +111,6 @@ title = "Find the letters for a sound"
 strand = "literacy.gpc"
 description = "Hear a phoneme and tap its grapheme, from single letters to digraphs and trigraphs."
 dimensions = { gpc_phase = ["phase2", "phase3", "phase4", "phase5"] }
-edges = [
-  { relation = "prerequisite_strong", from = "literacy.letters.identify", confidence = "medium", source = "src.flashtap_judgement" },
-  { relation = "facilitates", from = "literacy.phonemic.initial_sound", confidence = "high", source = "src.letters_and_sounds" },
-]
 
 [[skills]]
 id = "literacy.gpc.sound_from_grapheme"
@@ -143,7 +120,6 @@ description = "See a grapheme and give its phoneme: a sound for each letter, the
 dimensions = { gpc_phase = ["phase2", "phase3", "phase4", "phase5"] }
 edges = [
   { relation = "related_to", to = "literacy.gpc.grapheme_from_sound", confidence = "high", source = "src.letters_and_sounds" },
-  { relation = "prerequisite_strong", from = "literacy.letters.identify", confidence = "medium", source = "src.flashtap_judgement" },
 ]
 
 [[skills]]
@@ -152,10 +128,6 @@ title = "Find a word that starts with a letter's sound"
 strand = "literacy.gpc"
 description = "See a letter and find the picture whose word starts with that letter's sound (the Letters round)."
 dimensions = { gpc_phase = ["phase2", "phase3"], sound_position = ["initial"] }
-edges = [
-  { relation = "prerequisite_strong", from = "literacy.gpc.sound_from_grapheme", confidence = "medium", source = "src.flashtap_judgement" },
-  { relation = "prerequisite_strong", from = "literacy.phonemic.initial_sound", confidence = "high", source = "src.letters_and_sounds" },
-]
 
 # Decoding and word recognition
 
@@ -165,20 +137,12 @@ title = "Read a word by blending its sounds"
 strand = "literacy.decoding"
 description = "Read a written word made of taught GPCs by saying and blending its sounds; shown by finding its picture."
 dimensions = { gpc_phase = ["phase2", "phase3", "phase4", "phase5"], word_shape = ["vc", "cvc", "ccvc", "cvcc", "polysyllabic"] }
-edges = [
-  { relation = "prerequisite_strong", from = "literacy.gpc.sound_from_grapheme", confidence = "high", source = "src.eef_phonics" },
-  { relation = "prerequisite_strong", from = "literacy.phonemic.blend_oral", confidence = "high", source = "src.letters_and_sounds" },
-  { relation = "prerequisite_strong", from = "literacy.gpc.grapheme_from_sound", confidence = "medium", source = "src.flashtap_judgement", note = "No round shows a sound said for letters yet (that needs speech), so the letters found for a sound (Sounds) stand in for it, and Read the word waits on them (0.42.0)." },
-]
 
 [[skills]]
 id = "literacy.word_recognition.exception_words"
 title = "Read common exception words"
 strand = "literacy.word_recognition"
 description = "Read the frequent words whose spelling is not yet decodable (the, to, I, no, go)."
-edges = [
-  { relation = "prerequisite_strong", from = "literacy.gpc.grapheme_from_sound", confidence = "medium", source = "src.letters_and_sounds", note = "Phase 2 brings in its tricky words once the first sets of letters and their sounds are known; Sounds is the evidence for them (0.42.0)." },
-]
 
 [[skills]]
 id = "literacy.decoding.sentences"

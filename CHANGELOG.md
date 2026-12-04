@@ -4,6 +4,17 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-03
 
+**The skill graph's edges now come from the curriculum bundle (0.50.0, branch `claude/project-thread-cq1vce`)**
+Asked for: use the bundle instead of keeping a skill, edge and link map of Flashtap's own (step 2 of 3; the engine's bands are next). The registry now takes every edge the bundle states between two skills the packs have, so an edge is written in one place; the packs keep only the skills the engine reads and the edges the bundle has no word for.
+
+- `src/flashtap/content/bundle.py`: `imported_edges` (the bundle's `prerequisite-strong`, `facilitates` and `confounded-by` edges as Flashtap's, source `src.curriculum_bundle`, the bundle's confidence), `build` (the packs with those edges); `drift` now fails a pack edge on a pair the bundle states (a duplicate, or a conflict unless the pair is in `DELIBERATE`, which keeps the pack's edge) and the edge notes are only the packs' own edges.
+- `src/flashtap/content/registry.py`: `Registry.imported`, `pack_edges`, and `edges` as both; `build` takes the importer and `load` passes the bundle's for the packaged packs.
+- `src/flashtap/cli.py`: `content check` builds with the bundle's edges; a bad bundle is read before the packs.
+- `src/flashtap/packs/`: the 102 edges the bundle also states are deleted from `fractions.toml`, `literacy-early.toml`, `maths-number.toml`, `measures.toml`, `starter.toml` and `time.toml` (each version raised), and `core.toml` (version 3) gains the source `src.curriculum_bundle`. The notes and confidences that were on them live in the research graph now.
+- Four edges the bundle states and the packs did not now exist: Bonds to 10 is a strong prerequisite of Add and of Take away, equal sharing of half of a shape, and the time facts help durations. On the simulator (`engine simulate --learners 60 --sessions 6 --seed 1`) skills known under the engine's policy went from 19.20 to 19.48 after the sessions (random policy 20.98 to 20.08).
+- `tests/unit/test_bundle.py`, `tests/unit/test_content.py`: the edge tests use the bundle's build; new tests for importing, duplicates, conflicts and `DELIBERATE`.
+- `docs/content.md`, `pyproject.toml` and `uv.lock` (0.50.0).
+
 **The curriculum bundle comes in, and the packs are checked against it (0.49.0, branch `claude/project-thread-cq1vce`)**
 Asked for: Flashtap should import and use the bundle `learning-research` exports instead of keeping a skill and edge map of its own. This is the first step: a committed copy, a command to refresh it, and a check that fails when the packs and the bundle disagree, so neither can move alone. Taking the skills and edges from the bundle, and the engine's bands, are the next ones.
 
