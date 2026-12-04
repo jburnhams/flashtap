@@ -2,8 +2,8 @@
   "meta": {
     "schema_version": "1.2.0",
     "implementation": "flashtap",
-    "source_commit": "17b723615f47",
-    "content_hash": "ff24768a3f3fbcee"
+    "source_commit": "c8da77fe542f",
+    "content_hash": "9130aae23624d63a"
   },
   "bands": [
     {
@@ -516,6 +516,20 @@
       }
     },
     {
+      "id": "maths.measurement.time.months_order",
+      "title": "Say and order the months of the year",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "statutory-core",
+      "parent_skill": "maths.measurement.time.days_and_months",
+      "description": "Recite and sequence the twelve months of the year in order.",
+      "aliases": {
+        "flashtap": "maths.time.months_order"
+      }
+    },
+    {
       "id": "maths.number.comparison.compare_quantities",
       "title": "Compare quantities and numbers using language and <, >, = signs",
       "strand": "maths.number",
@@ -770,6 +784,24 @@
       }
     },
     {
+      "id": "maths.number.fractions.half_shape",
+      "title": "Recognise and find a half of an object or shape",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "parent_skill": "maths.number.fractions.unit_and_non_unit",
+      "description": "Recognise, find and name a half as one of two equal parts of a shape or continuous object.",
+      "dimensions": {
+        "fraction": "1/2",
+        "domain": "shape"
+      },
+      "aliases": {
+        "flashtap": "maths.fractions.half_shape"
+      }
+    },
+    {
       "id": "maths.number.multiplication.equal_groups_sharing",
       "title": "Solve grouping, sharing and array problems",
       "strand": "maths.number",
@@ -847,14 +879,14 @@
     },
     {
       "id": "maths.measurement.time.hour_half",
-      "title": "Tell the time to the hour and half past",
+      "title": "Tell the time to half past the hour",
       "strand": "maths.measurement",
       "subject": "maths",
       "level": "L1",
       "band": "L1.1",
       "inclusion_role": "statutory-core",
       "parent_skill": "maths.measurement.time.read_set_clocks",
-      "description": "Read o'clock and half past times on an analogue clock face.",
+      "description": "Read half past times on an analogue clock face, after reading o'clock.",
       "dimensions": {
         "precision_minutes": 30
       },
@@ -874,20 +906,6 @@
       "description": "Name the month immediately before or after any given month, including wrapping December/January.",
       "aliases": {
         "flashtap": "maths.time.month_before_after"
-      }
-    },
-    {
-      "id": "maths.measurement.time.months_order",
-      "title": "Say and order the months of the year",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "parent_skill": "maths.measurement.time.days_and_months",
-      "description": "Recite and sequence the twelve months of the year in order.",
-      "aliases": {
-        "flashtap": "maths.time.months_order"
       }
     },
     {
@@ -1011,24 +1029,6 @@
           10,
           100
         ]
-      }
-    },
-    {
-      "id": "maths.number.fractions.half_shape",
-      "title": "Recognise and find a half of an object or shape",
-      "strand": "maths.number",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "parent_skill": "maths.number.fractions.unit_and_non_unit",
-      "description": "Recognise, find and name a half as one of two equal parts of a shape or continuous object.",
-      "dimensions": {
-        "fraction": "1/2",
-        "domain": "shape"
-      },
-      "aliases": {
-        "flashtap": "maths.fractions.half_shape"
       }
     },
     {
