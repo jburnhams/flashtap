@@ -151,8 +151,8 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
 
 25. **The bundle's bands** (from `utility@25`, `pathway.py`): each kind sits in the band its primary skill has in the
    curriculum bundle (eight bands, where the hand placement had seven), so the pathway has one description; `utility@23`
-   and `@24` keep the hand placement and replay. Ten kinds move: Shapes, Days, Day parts, Day order, Missing day, Missing
-   month and the four late clock kinds (the owner chose to follow the bundle, 2026-12-04).
+   and `@24` keep the hand placement and replay. Twelve kinds move: Same coin, heavier, fuller, longer and 3-D shapes move earlier,
+   Day order, Missing day and Missing month sit in L1.1, and the four late clock kinds move to the final band (the owner chose to follow the bundle, 2026-12-04).
 
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
