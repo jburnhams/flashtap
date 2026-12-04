@@ -525,6 +525,19 @@
       }
     },
     {
+      "id": "maths.geometry.position.position_words",
+      "title": "Describe where something is: in, on, under, above, below, in front, behind, next to, between",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Say or choose where an object is in relation to another or to themselves in a familiar space, using position words, and place an object when told.",
+      "aliases": {
+        "flashtap": "maths.geometry.position_words"
+      }
+    },
+    {
       "id": "maths.measurement.time.day_parts",
       "title": "Identify parts of the day (morning, afternoon, evening, night)",
       "strand": "maths.measurement",
@@ -796,6 +809,19 @@
       }
     },
     {
+      "id": "maths.geometry.position.left_right_self",
+      "title": "Tell left from right on your own body and in front of you",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Identify left and right hands, feet and sides of their own body, and say which side of themselves an object is on, when facing the same way as the picture or scene.",
+      "aliases": {
+        "flashtap": "maths.geometry.left_right"
+      }
+    },
+    {
       "id": "maths.geometry.shapes.name_3d",
       "title": "Recognise and name common 3D shapes",
       "strand": "maths.geometry",
@@ -948,6 +974,19 @@
       "description": "Carry the counting sequence smoothly across decade transitions (19->20, 29->30, ..., 99->100) forwards and backwards.",
       "aliases": {
         "flashtap": "maths.verbal_count.decades"
+      }
+    },
+    {
+      "id": "maths.geometry.position.directed_movement",
+      "title": "Follow and give moves along a path: forwards, backwards, up, down, left, right",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Follow and give straight-line moves with direction words along a path, a grid or a route, including up, down, forwards, backwards, left and right, counting the steps.",
+      "aliases": {
+        "flashtap": "maths.geometry.directed_moves"
       }
     },
     {
@@ -1571,6 +1610,24 @@
     {
       "from": "english.word_reading.sound_from_grapheme",
       "to": "english.word_reading.initial_letter_match",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.geometry.position.directed_movement",
+      "to": "maths.geometry.position.turns_and_direction",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.geometry.position.left_right_self",
+      "to": "maths.geometry.position.directed_movement",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.geometry.position.position_words",
+      "to": "maths.geometry.position.left_right_self",
       "relation": "prerequisite-strong",
       "confidence": "medium"
     },
@@ -2715,6 +2772,7 @@
       "area": "Mathematics — Geometry (position and direction)",
       "text": "Describe position, direction and movement, including whole, half, quarter and three-quarter turns.",
       "skills": [
+        "maths.geometry.position.directed_movement",
         "maths.geometry.position.turns_and_direction"
       ]
     },
@@ -2993,6 +3051,7 @@
       "area": "Mathematics — Geometry (position and direction)",
       "text": "Order and arrange combinations of mathematical objects in patterns and sequences; describe position, direction and movement, distinguishing rotation as a turn in terms of right angles for quarter, half and three-quarter turns (clockwise and anti-clockwise).",
       "skills": [
+        "maths.geometry.position.directed_movement",
         "maths.geometry.position.turns_and_direction"
       ]
     },
@@ -3192,6 +3251,16 @@
       "skills": [
         "english.word_reading.alliteration",
         "english.word_reading.letters_case_match"
+      ]
+    },
+    {
+      "id": "AC9MFSP02",
+      "framework": "australia-v9-maths",
+      "stage": "Foundation",
+      "area": "Space",
+      "text": "Describe the position and location of themselves and objects in relation to other people and objects within a familiar space (e.g. inside, underneath, behind).",
+      "skills": [
+        "maths.geometry.position.position_words"
       ]
     }
   ],

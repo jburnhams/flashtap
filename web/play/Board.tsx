@@ -460,6 +460,21 @@ function RowsView({ show }: { show: string }) {
   )
 }
 
+/** The kinds that set their pictures in one row (0.55.0, the server's `kinds/position.py`): left and right is the row's own. */
+const ROW_KINDS = new Set(['next_to', 'left_right', 'hop', 'name_place', 'true_sentence', 'hop_back'])
+
+/**
+ * Position and direction (0.55.0): the pictures in one row, never wrapped, since a row that wraps has no left and
+ * right to tell. Each picture is two spaces from the next; the row is seen from the front.
+ */
+function PictureRow({ show }: { show: string }) {
+  return (
+    <div className="flex flex-nowrap justify-center gap-3 justify-self-center type-title">
+      {show.split('  ').map((picture, i) => <span key={i}>{picture}</span>)}
+    </div>
+  )
+}
+
 /** Columns for a group in Count the groups: a pair side by side, five in a row, ten as two rows of five (a ten frame). */
 const GROUP_COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 5: 'grid-cols-5', 10: 'grid-cols-5' }
 
@@ -687,6 +702,7 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   }
   if (round.mode === 'take_away' && round.show) return <TakeAwayView show={round.show} />
   if (round.mode === 'more_or_same') return <RowsView show={round.show} />
+  if (ROW_KINDS.has(round.mode)) return <PictureRow show={round.show} />
   if (round.mode === 'count_groups') return <GroupsView show={round.show} />
   // A sentence to read (Missing word, 0.42.0) at the size of a title: at a picture's size six words fill a phone
   if (round.mode === 'missing_word') return <div className="type-title justify-self-center text-center py-6" aria-hidden>{round.show}</div>

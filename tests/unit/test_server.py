@@ -58,6 +58,7 @@ def test_modes_lists_every_mode(client):
         "longer", "heavier", "fuller", "find_coin", "worth_more", "shapes_3d", "turns",
         "how_many_cubes", "which_balance", "how_full", "name_coin", "more_pence", "name_shape_3d", "name_turn",
         "ten_frame", "rekenrek", "number_bond",
+        "next_to", "left_right", "hop", "name_place", "true_sentence", "hop_back",
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {
@@ -183,7 +184,7 @@ def test_content_lists_skills_objectives_and_phonics(client):
     skills = {k["id"]: k for k in s["skills"]}
     assert skills["literacy.gpc.initial_letter"]["modes"] == ["letter_box", "letters"]
     assert skills["maths.subitising.perceptual"]["stages"] == ["EYFS"]
-    assert len(s["objectives"]) == 71
+    assert len(s["objectives"]) == 72
     assert all(o["skills"] for o in s["objectives"])
     assert not {"goal", "out_of_scope", "note"} & set(s["objectives"][0])
     assert s["phonics"][0]["sets"][0]["gpcs"][1] == {"grapheme": "a", "phoneme": "æ", "example": "ant"}
@@ -294,7 +295,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@26"
+    assert s["policy"] == "utility@27"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     assert s["config"] == {
         "choices": 3,

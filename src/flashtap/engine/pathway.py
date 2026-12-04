@@ -108,6 +108,9 @@ ORDER: tuple[Mode, ...] = (
     Mode.TEN_FRAME,
     Mode.REKENREK,
     Mode.NUMBER_BOND,
+    Mode.NEXT_TO,
+    Mode.LEFT_RIGHT,
+    Mode.HOP,
 )
 
 

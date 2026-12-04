@@ -71,7 +71,7 @@ def test_content_check_passes_on_the_shipped_packs(capsys):
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
     assert out.startswith("ok: 10 packs, ")
-    assert "71 objectives from the bundle" in out
+    assert "72 objectives from the bundle" in out
 
 
 def test_content_check_reports_an_unreadable_bundle(tmp_path, capsys, monkeypatch):
@@ -121,7 +121,7 @@ def test_content_list_json_is_the_api_shape(capsys):
     assert cli.main(["content", "list", "--json"]) == 0
     s = json.loads(capsys.readouterr().out)
     assert set(s) == {"packs", "skills", "objectives", "phonics"}
-    assert len(s["objectives"]) == 71
+    assert len(s["objectives"]) == 72
 
 
 def test_learners_list_and_rebuild(capsys, tmp_path):

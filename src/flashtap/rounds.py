@@ -44,6 +44,7 @@ from flashtap.kinds import (
     measures,
     phonics,
     place,
+    position,
     starter,
     structured,
     timekeeping,
@@ -1038,6 +1039,46 @@ TEMPLATES: dict[Mode, Template] = {
                    (4, "to 20", structured.BOND_TO_20)),
             most=structured.MOST,
         ),
+        # Position and direction on a row of pictures (0.55.0, kinds/position.py): where a thing is, left and right, and
+        # a frog's hops. The row is the big picture; the tiles are its pictures.
+        Template(
+            Mode.NEXT_TO, 1, Mechanic.SELECT_ONE, "Next to", "See a row of pictures and find the one between or next to another",
+            (("maths.geometry.position_words", P),), position.next_to,
+            _steps((2, "between two", position.BETWEEN), (3, "between two", position.BETWEEN),
+                   (3, "next to one of four", position.NEXT_TO), (4, "just left or right of one", position.NEXT_ON_SIDE)),
+            most=position.MOST,
+        ),
+        Template(
+            Mode.LEFT_RIGHT, 1, Mechanic.SELECT_ONE, "Left and right", "See a row of pictures and find the one on the left or the right",
+            (("maths.geometry.left_right", P), ("maths.geometry.position_words", S)), position.left_right,
+            _steps((2, "the ends of three", position.ENDS_OF_THREE), (3, "the ends of three", position.ENDS_OF_THREE),
+                   (4, "the ends of four", position.ENDS_OF_FOUR), (4, "left or right of a named one", position.BESIDE_NAMED)),
+            most=position.MOST,
+        ),
+        Template(
+            Mode.HOP, 1, Mechanic.SELECT_ONE, "Hops along a row", "See a frog hop along a row and find where it lands",
+            (("maths.geometry.directed_moves", P), ("maths.geometry.left_right", S)), position.hop,
+            _steps((2, "one hop right", position.HOP_ONE), (3, "one or two hops right", position.HOP_TWO),
+                   (3, "up to three hops right", position.HOP_THREE), (4, "left or right", position.HOP_EITHER)),
+            most=position.MOST,
+        ),
+        # The same three skills the other way (0.55.0): a picture's side said in words, which sentence about the row is
+        # true, and where a frog started before it hopped.
+        Template(
+            Mode.NAME_PLACE, 1, Mechanic.SELECT_ONE, "Say where it is", "See a row and find in words where a picture is",
+            (("maths.geometry.left_right", P),), _plain(position.name_place), _picks(2, 3), held_out=True,
+            most=3, read_aloud=True,
+        ),
+        Template(
+            Mode.TRUE_SENTENCE, 1, Mechanic.SELECT_ONE, "Which is true", "See a row and find the true sentence about who is between",
+            (("maths.geometry.position_words", P),), _plain(position.true_sentence), _picks(2, 3, 4), held_out=True,
+            most=position.MOST, read_aloud=True,
+        ),
+        Template(
+            Mode.HOP_BACK, 1, Mechanic.SELECT_ONE, "Where did it start", "See where a frog landed and find where it started",
+            (("maths.geometry.directed_moves", P),), _plain(position.hop_back), _picks(2, 3, 4), held_out=True,
+            most=position.MOST,
+        ),
     )
 }  # fmt: skip
 
@@ -1193,6 +1234,12 @@ PICTURES: dict[Mode, str] = {
     Mode.TEN_FRAME: "\U0001f7e6",  # blue square
     Mode.REKENREK: "\U0001f4ff",  # prayer beads
     Mode.NUMBER_BOND: "\U0001f517",  # link
+    Mode.NEXT_TO: "\U0001f522",  # input numbers
+    Mode.LEFT_RIGHT: "\u2194\ufe0f",  # left-right arrow
+    Mode.HOP: "\U0001f438",  # frog
+    Mode.NAME_PLACE: "\U0001f4cd",  # round pushpin
+    Mode.TRUE_SENTENCE: "\u2705",  # tick
+    Mode.HOP_BACK: "\u21a9\ufe0f",  # arrow back
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

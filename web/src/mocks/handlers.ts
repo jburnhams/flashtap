@@ -368,6 +368,9 @@ export const tenFrameCount = http.get(at(paths.round), () => HttpResponse.json(r
 export const rekenrekCount = http.get(at(paths.round), () => HttpResponse.json(roundFor('rekenrek')))
 /** Number bond (0.53.0): a whole and one part, the empty part to find among numerals. */
 export const numberBond = http.get(at(paths.round), () => HttpResponse.json(roundFor('number_bond')))
+/** Position and direction on a row of pictures (0.55.0): left and right, next to, a frog's hops. */
+export const leftRight = http.get(at(paths.round), () => HttpResponse.json(roundFor('left_right')))
+export const hopAlongRow = http.get(at(paths.round), () => HttpResponse.json(roundFor('hop')))
 /** Same first sound (0.44.0): a question set out in two steps before its pictures show, a transfer kind. */
 export const sameSound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_sound')))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })

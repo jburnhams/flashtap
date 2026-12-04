@@ -249,6 +249,18 @@ Each waits on what it builds on (strong edges, `literacy-early.toml` version 2):
 
 Each waits on what it builds on (strong edges, `measures.toml`): Longer and taller on More or fewer (`maths.comparison.more_fewer`), Heavier and Full and empty on Longer and taller (Full and empty is also helped by a half of a shape), Find the coin on numerals, Worth more on Find the coin, 3-D shapes on Shapes (`maths.geometry.name_2d`), Turns on a quarter of a shape. The wrong answers: the other end (`other_end`), one not the most (`not_the_most`), a level balance (`level`), the bigger thing (`bigger_looks`, `maths.misconception.bigger_is_heavier`, probed from Heavier's third step), another level of water (`other_level`), a coin alike (`looks_alike`), pence for pounds (`pence_pounds`), the bigger coin (`bigger_coin`, `maths.misconception.bigger_coin_more`, from Worth more's third step), a face's flat shape (`flat_face`), the other way round (`other_way_round`, `maths.misconception.turn_wrong_way`, from Turns' third step), no turn (`no_turn`) and another turn (`other_turn`). How full, Name the coin, More pence, Name the shape and Name the turn read their tiles aloud, as their tiles are words. `curriculum-uk-ks1.toml` version 8 maps five Year 1 statements (comparing and measuring lengths, mass and capacity; coins and notes; 3-D shapes; turns).
 
+## Position and direction on a row
+
+0.55.0 (`utility@27`, `src/flashtap/kinds/position.py`, skills in `measures.toml`): three practice kinds and three transfer kinds, taken from the research's position strand. The pictures sit in one row, shown from the front on one line (`PictureRow` in `web/play/Board.tsx`), and the tiles are the same pictures. In, on and under need scenes and are not asked yet; left and right from another person's side (`left_right_other`) and up, down and grids are later skills.
+
+| Skill | Practice kind | Asks | Transfer kind |
+| --- | --- | --- | --- |
+| Say where something is (`position_words`, L0.3) | Next to | "Which one is between the cat and the dog?", then next to one of five, then just left or right of one (the other side's neighbour is the slip) | Which is true (four sentences about who is between whom, exactly one true) |
+| Tell left from right (`left_right`, L0.4) | Left and right | the left or right end of three, then four, then the picture on a named one's left or right | Say where it is (a picture's side in words: left, middle, right) |
+| Follow moves along a line (`directed_moves`, L1.1) | Hops along a row | a frog hops one place right, then up to three, then either way: "What does it land on?" | Where did it start (the frog has landed; the picture it left) |
+
+Position words come first, then left and right, then moves, then turns (the bundle's strong edges). A row never offers a picture that is also right (the other neighbour of a named picture), so each round has one answer.
+
 ## Transfer kinds
 
 A skill a learner gets right in the one kind of round that practises it may be that game learnt, not the skill (spec §11, "strong skill in one mechanic only"). So every skill a practice kind assesses has one **transfer kind** (`rounds.TRANSFER`, 0.13.0): the same skill asked another way, held out of practice (Mixed and Play's list never offer it; the engine plays it only to check a skill it rates known; `src/flashtap/learners/transfer.py`). A skill is Generalised only once its latest two answers there are right.

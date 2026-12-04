@@ -1401,6 +1401,12 @@
        "ten_frame",
        "rekenrek",
        "number_bond",
+       "left_right",
+       "next_to",
+       "hop",
+       "name_place",
+       "true_sentence",
+       "hop_back",
        "mixed"
       ],
       "title": "Mode",
@@ -2485,6 +2491,12 @@
      "ten_frame",
      "rekenrek",
      "number_bond",
+     "left_right",
+     "next_to",
+     "hop",
+     "name_place",
+     "true_sentence",
+     "hop_back",
      "mixed"
     ],
     "title": "Mode",
@@ -4004,7 +4016,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@26",
+      "default": "utility@27",
       "title": "Policy",
       "type": "string"
      },

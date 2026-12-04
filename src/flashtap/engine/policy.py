@@ -499,8 +499,9 @@ class Policy:
     # 24 (0.47.1): spoken-phoneme kinds (`rounds.DISABLED`) set aside while recordings are prepared; 23 and before
     # replay unchanged. 25 (0.51.0): the pathway's bands are the curriculum bundle's (`pathway.BANDS`); 23 and 24 keep
     # the bands as they were placed by hand (`pathway.LEGACY_BANDS`). 26 (0.53.0): the ten frame, the rekenrek and the
-    # number bond (`kinds/structured.py`); 25 and before weigh none of them and replay unchanged.
-    version: int = 26
+    # number bond (`kinds/structured.py`); 25 and before weigh none of them and replay unchanged. 27 (0.55.0): next to,
+    # left and right and hops along a row (`kinds/position.py`); 26 and before weigh none of them.
+    version: int = 27
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -667,8 +668,12 @@ MEASURE_KINDS = frozenset(  # measures, money, 3-D shapes and turns (0.44.0)
         Mode.NAME_TURN,
     }
 )
-_TO_25 = _ALL - STRUCTURED_KINDS  # every kind utility@25 weighed: the ten frame, rekenrek and bond kinds came at 26
-_TO_21 = _ALL - MEASURE_KINDS  # every kind utility@21 weighed
+POSITION_KINDS = frozenset(
+    {Mode.NEXT_TO, Mode.LEFT_RIGHT, Mode.HOP, Mode.NAME_PLACE, Mode.TRUE_SENTENCE, Mode.HOP_BACK}
+)  # position and direction on a row (0.55.0)
+_TO_26 = _ALL - POSITION_KINDS  # every kind utility@26 weighed
+_TO_25 = _TO_26 - STRUCTURED_KINDS  # every kind utility@25 weighed: the ten frame, rekenrek and bond kinds came at 26
+_TO_21 = _TO_26 - MEASURE_KINDS  # every kind utility@21 weighed
 _TO_20 = _TO_21 - PHONICS_KINDS  # every kind utility@20 weighed
 _TO_19 = _TO_20 - COUNTING_KINDS  # every kind utility@19 weighed
 _TO_18 = _TO_19 - NUMBER_KINDS  # every kind utility@18 weighed
@@ -704,7 +709,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@23": _TO_25,
     "utility@24": _TO_25,
     "utility@25": _TO_25,
-    "utility@26": _ALL,
+    "utility@26": _TO_26,
+    "utility@27": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -821,6 +827,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (20, COUNTING_KINDS),
         (21, PHONICS_KINDS),
         (22, MEASURE_KINDS),
+        (27, POSITION_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
