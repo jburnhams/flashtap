@@ -57,6 +57,7 @@ def test_modes_lists_every_mode(client):
         "odd_rhyme", "word_for_picture", "missing_word",
         "longer", "heavier", "fuller", "find_coin", "worth_more", "shapes_3d", "turns",
         "how_many_cubes", "which_balance", "how_full", "name_coin", "more_pence", "name_shape_3d", "name_turn",
+        "ten_frame", "rekenrek", "number_bond",
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {
@@ -293,7 +294,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@25"
+    assert s["policy"] == "utility@26"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     assert s["config"] == {
         "choices": 3,

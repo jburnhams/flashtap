@@ -4,7 +4,7 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-04
 
-**Curriculum objectives come from the bundle, not the packs (0.53.0, branch `claude/project-thread-cq1vce`)**
+**Curriculum objectives come from the bundle, not the packs (0.54.0, branch `claude/project-thread-cq1vce`)**
 Asked for: "clean up objectives". The packs held 49 curriculum statements of their own beside the 71 the bundle maps to the same skills; now there is one copy, the research's.
 - `src/flashtap/content/bundle.py`: **new** `imported_objectives` reads the bundle's objectives (wording, framework, stage label, skills turned into the packs' ids) and each framework's title; `BundleObjective` carries `stage`, `area`, `text`; the objective aliases and the objective half of `drift` are gone, `Ids` holds `frameworks` in place of the old objective codes.
 - `src/flashtap/content/model.py`, `registry.py`: `Objective` is the imported record (`framework`, `stage`, `area`, `text`, `skills`; no `goal`, `out_of_scope` or `note`); `Pack` no longer takes `curriculum` or `objectives` (an unknown key, refused); `Registry.curricula` and `objective_curriculum` become `Registry.frameworks`; `build` takes an `objectives` hook beside `edges`; `check` names a framework with no title.
@@ -14,6 +14,25 @@ Asked for: "clean up objectives". The packs held 49 curriculum statements of the
 - **What is lost, on purpose:** the packs' reasons for setting a statement aside (handwriting, retelling a story) and the idea that every statement is mapped or set aside; the research maps what it maps, and a statement that touches no skill Flashtap has is not shown. The 17 older objective codes (`uk_eyfs.elg.number.1`...) are gone; the research's codes replace them.
 - Review fixes: `sync` refuses an objective whose framework has no title in `ids.toml` (not only `check`); the Skills tab shows stage labels as given (no upper-casing); the Curriculum goals metric says what it counts (goals in the bundle that name a skill) instead of claiming coverage; the web mock drops the removed `curriculum.uk_eyfs` pack; `docs/implementation-plan.md` notes the move.
 - Docs: `docs/content.md`, `docs/overview.md`, `README.md`, `tests/unit/README.md`, comments in `kinds/` and `measures.toml`; tests in `test_bundle.py`, `test_content.py`, `test_cli.py`, `test_server.py`, web tests and visual baselines.
+
+**Ten frame, rekenrek and number bond rounds (0.53.0, `utility@26`, branch `claude/project-thread-9bqduy`)**
+Asked for: add the new exercises to Flashtap with the strata-react pictures that meet the exported curriculum's requirements (first slice, chosen by the owner: number bonds, ten frames and rekenrek). Each new round shows its picture as the big picture, with numerals to pick from, as the other number kinds. A ten frame shows counters up to 20 (a second frame from 11), a rekenrek up to 20 beads, a number bond a whole and one part with the other left as an empty box. The owner also asked for each number in a missing-number run to sit in its own box (strata-react `ReadAlong`, released with this change).
+- `src/flashtap/kinds/structured.py`: **new** `ten_frame_count`, `rekenrek_count`, `number_bond`; numerals as the tiles' words and pictures, one right answer, near numbers as the wrong ones.
+- `src/flashtap/mechanics.py`: modes `ten_frame`, `rekenrek`, `number_bond`; drawings `TenFrameDrawing`, `RekenrekDrawing`, `BondDrawing` (a `None` part is the gap).
+- `src/flashtap/rounds.py`: three templates (practice, not held out) on existing skills: ten frame on `maths.counting.objects`, rekenrek on `maths.composition.bonds_to_10` (ten as five and five), number bond on `maths.composition.bonds_to_10`; icons.
+- `src/flashtap/engine/policy.py`: **new** `utility@26` weighs the three kinds (`STRUCTURED_KINDS`); `utility@22` to `@25` weigh every kind but these, so they replay unchanged. The structured kinds wait on the numerals to five (`STRUCTURED_WAITS`, from `STRUCTURED_FROM = 26`), so the first rounds stay the first steps.
+- `src/flashtap/engine/pathway.py`: the three kinds added to `ORDER`, so they sit in the band of their skill in the bundle.
+- `web/play/Board.tsx`: draws the three drawings with strata-react's `TenFrame`, `Rekenrek` and `NumberBond`; screen-reader names say what the picture is, never the answer.
+- `web/openapi.json`, `web/src/api.generated.ts`: the three drawing shapes.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.3.2` (the release with `TenFrame`, `Rekenrek`, `NumberBond` and the boxed `ReadAlong`).
+- `web/src/screens/PlayScreen.tsx`: the three mode labels; `web/src/mocks/fixtures.ts`, `web/src/mocks/handlers.ts`: the rounds and their handlers.
+- `web/tests/integration/structured.test.tsx` (**new**): each picture named by what it is, and the right numeral taken.
+- `web/tests/visual/baselines/screens-play--{missing,missing-day,count-on,count-in-steps}--{light,dark}.png`: moved by the boxed `ReadAlong` gap (the owner's request, 2026-12-04), regenerated with the local Chromium 158.0.8127.88 (the pinned build is not installed here; CI checks them with the pinned one).
+- `README.md`, `AGENTS.md`: the count of practice kinds, 65 to 68, and the new kinds in the README's list.
+- `tests/unit/test_structured.py` (**new**): each picture shows its answer; a bond has one gap; tiles are numerals with one right answer; the drawing models refuse out-of-range input; the kinds are utility@26.
+- `tests/unit/test_engine.py`, `test_server.py`, `test_content.py`, `test_cli.py`: the expectations for the new kinds, the `utility@25` replay and the skill-to-kind lists.
+- `tests/fixtures/player-journey.json`: regenerated with `UPDATE_FIXTURES=1` (a journey changed).
+- `pyproject.toml`: 0.52.0 to 0.53.0.
 
 **Flashtap keeps what it plays of a neutral research export (0.52.0, branch `claude/project-thread-cq1vce`)**
 Asked for: the research should not know what Flashtap supports; it exports everything and Flashtap filters on import, and every Flashtap skill must exist in the research so no exercise is lost (all 84 do). Done with learning-research #51 (schema 2.0.0: whole graph, no ids of any app).

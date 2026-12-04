@@ -39,7 +39,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Balance, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, Solid, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Balance, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -494,9 +494,14 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
   balance: 'A balance',
   length: 'Some cubes',
   turn: 'An arrow and a turn',
+  ten_frame: 'Counters on a ten frame',
+  rekenrek: 'Beads on a rekenrek',
+  bond: 'A number bond with a part missing',
 }
 
-const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = { money: 'w-48', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96' }
+const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
+  money: 'w-48', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
+}
 
 /**
  * A measure, a coin or note, a 3-D shape or a turn (0.44.0, the server's `kinds/measures.py`), each drawn by its
@@ -518,6 +523,13 @@ function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; lab
       const turn = drawing.quarters ? { quarters: drawing.quarters as 1 | 2 | 3 | 4, clockwise: drawing.clockwise } : undefined
       return <TurnArrow facing={drawing.facing} turn={turn} label={label} className={className} />
     }
+    case 'ten_frame':
+      return <TenFrame count={drawing.count} label={label} className={className} />
+    case 'rekenrek':
+      return <Rekenrek count={drawing.count} label={label} className={className} />
+    case 'bond':
+      // A missing part is a `null` (the server's `BondDrawing.parts`), the empty box the learner fills in.
+      return <NumberBond whole={drawing.whole} parts={[drawing.parts[0], drawing.parts[1]]} label={label} className={className} />
   }
 }
 

@@ -96,7 +96,7 @@ be missing from the shared graph. `src/flashtap/curriculum/templates.json` is th
 teaches which skill, with its exercise variants and scale links, moved here when the research stopped holding anything
 about Flashtap; no code reads it yet.
 
-Objectives (`Registry.objectives`, the Content screen's Curriculum tab, `flashtap content check`'s count) come from the same bundle and are written nowhere else: the packs lost their `curriculum-uk-eyfs`, `-ks1` and `-lks2` files in 0.53.0, so there is one place to change a statement and the skills it maps to, and the other curricula the research maps (Scotland, Australia, Montessori) show with no pack of ours.
+Objectives (`Registry.objectives`, the Content screen's Curriculum tab, `flashtap content check`'s count) come from the same bundle and are written nowhere else: the packs lost their `curriculum-uk-eyfs`, `-ks1` and `-lks2` files in 0.54.0, so there is one place to change a statement and the skills it maps to, and the other curricula the research maps (Scotland, Australia, Montessori) show with no pack of ours.
 
 The skills' edges come from the bundle (`registry.edges` is the packs' own edges and the bundle's, `imported_edges`; a pair in
 `DELIBERATE` keeps the pack's edge instead). The packs still hold the skills the engine reads (parameters, steps, policy), so two
@@ -138,7 +138,7 @@ The first-sound picture kinds (Sort by sound, Same first sound) have word cues b
 
 From policy `utility@15` every time kind also waits on the first words and on Missing number (`policy.TIME_WAITS`): a day is a word heard and seen, and the day after is the number after on the week. Like the first words before letters this is the scheduler's order, not an edge. An all-right learner opens them after Missing number, the week before the year (`tests/unit/test_engine.py`).
 
-The key stage 1 statements on time are objectives in the curriculum bundle (since 0.53.0; before that `curriculum-uk-ks1.toml` held them). The programme sets them out by year, and the research's objective ids keep it (`uk_ks1.y1...`). Telling the time to the hour, half past and five minutes maps to the clock skills below (0.33.0).
+The key stage 1 statements on time are objectives in the curriculum bundle (since 0.54.0; before that `curriculum-uk-ks1.toml` held them). The programme sets them out by year, and the research's objective ids keep it (`uk_ks1.y1...`). Telling the time to the hour, half past and five minutes maps to the clock skills below (0.33.0).
 
 ## Telling the time
 

@@ -312,6 +312,45 @@
     "title": "Band",
     "type": "object"
    },
+   "BondDrawing": {
+    "description": "A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find.",
+    "properties": {
+     "kind": {
+      "const": "bond",
+      "default": "bond",
+      "title": "Kind",
+      "type": "string"
+     },
+     "parts": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Parts",
+      "type": "array"
+     },
+     "whole": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Whole",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "whole",
+     "parts"
+    ],
+    "title": "BondDrawing",
+    "type": "object"
+   },
    "Candidate": {
     "properties": {
      "action": {
@@ -1359,6 +1398,9 @@
        "more_pence",
        "name_shape_3d",
        "name_turn",
+       "ten_frame",
+       "rekenrek",
+       "number_bond",
        "mixed"
       ],
       "title": "Mode",
@@ -2440,6 +2482,9 @@
      "more_pence",
      "name_shape_3d",
      "name_turn",
+     "ten_frame",
+     "rekenrek",
+     "number_bond",
      "mixed"
     ],
     "title": "Mode",
@@ -2925,10 +2970,13 @@
         "discriminator": {
          "mapping": {
           "balance": "#/components/schemas/BalanceDrawing",
+          "bond": "#/components/schemas/BondDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
+          "rekenrek": "#/components/schemas/RekenrekDrawing",
           "solid": "#/components/schemas/SolidDrawing",
+          "ten_frame": "#/components/schemas/TenFrameDrawing",
           "turn": "#/components/schemas/TurnDrawing"
          },
          "propertyName": "kind"
@@ -2951,6 +2999,15 @@
          },
          {
           "$ref": "#/components/schemas/TurnDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TenFrameDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/RekenrekDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BondDrawing"
          }
         ]
        },
@@ -3910,6 +3967,28 @@
     "title": "Refused",
     "type": "object"
    },
+   "RekenrekDrawing": {
+    "description": "Beads slid along a rekenrek (`Rekenrek`): `count` of the 20 beads, in the order the rods take them.",
+    "properties": {
+     "count": {
+      "maximum": 20.0,
+      "minimum": 0.0,
+      "title": "Count",
+      "type": "integer"
+     },
+     "kind": {
+      "const": "rekenrek",
+      "default": "rekenrek",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "count"
+    ],
+    "title": "RekenrekDrawing",
+    "type": "object"
+   },
    "ReplayIn": {
     "description": "`POST /api/v1/evaluations/replay`: the policy to replay with (only the current one is kept) and the data, one of\na learner's records or a simulation.",
     "properties": {
@@ -3925,7 +4004,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@25",
+      "default": "utility@26",
       "title": "Policy",
       "type": "string"
      },
@@ -4037,10 +4116,13 @@
         "discriminator": {
          "mapping": {
           "balance": "#/components/schemas/BalanceDrawing",
+          "bond": "#/components/schemas/BondDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
+          "rekenrek": "#/components/schemas/RekenrekDrawing",
           "solid": "#/components/schemas/SolidDrawing",
+          "ten_frame": "#/components/schemas/TenFrameDrawing",
           "turn": "#/components/schemas/TurnDrawing"
          },
          "propertyName": "kind"
@@ -4063,6 +4145,15 @@
          },
          {
           "$ref": "#/components/schemas/TurnDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TenFrameDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/RekenrekDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BondDrawing"
          }
         ]
        },
@@ -5236,6 +5327,28 @@
      "domain"
     ],
     "title": "Task",
+    "type": "object"
+   },
+   "TenFrameDrawing": {
+    "description": "Counters on one or two ten frames (`TenFrame`): `count` up to 20, a second frame from 11.",
+    "properties": {
+     "count": {
+      "maximum": 20.0,
+      "minimum": 0.0,
+      "title": "Count",
+      "type": "integer"
+     },
+     "kind": {
+      "const": "ten_frame",
+      "default": "ten_frame",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "count"
+    ],
+    "title": "TenFrameDrawing",
     "type": "object"
    },
    "Told": {

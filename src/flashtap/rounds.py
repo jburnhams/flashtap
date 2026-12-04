@@ -45,6 +45,7 @@ from flashtap.kinds import (
     phonics,
     place,
     starter,
+    structured,
     timekeeping,
 )
 from flashtap.mechanics import (
@@ -1013,6 +1014,30 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.geometry.turns", P),), _plain(measures.name_turn), _picks(2, 3, 4), held_out=True,
             most=measures.MOST, read_aloud=True,
         ),
+        # Counting pictures with structure (0.53.0, kinds/structured.py): a ten frame and a rekenrek show a number as
+        # fives and ones, a number bond shows the part left to find. Numerals to pick from, as the other number kinds.
+        Template(
+            Mode.TEN_FRAME, 1, Mechanic.SELECT_ONE, "Ten frame: how many", "See counters on a ten frame and find how many",
+            (("maths.counting.objects", P),), structured.ten_frame_count,
+            _steps((2, "to 10", structured.TEN_FRAME_TO_10), (3, "to 10", structured.TEN_FRAME_TO_10),
+                   (3, "to 20", structured.TEN_FRAME_TO_20), (4, "to 20", structured.TEN_FRAME_TO_20)),
+            most=structured.MOST,
+        ),
+        Template(
+            Mode.REKENREK, 1, Mechanic.SELECT_ONE, "Rekenrek: how many", "See beads slid along a rekenrek and find how many",
+            (("maths.composition.bonds_to_10", P),), structured.rekenrek_count,  # ten as five and five: the rekenrek's point
+            _steps((2, "to 10", structured.REKENREK_TO_10), (3, "to 10", structured.REKENREK_TO_10),
+                   (3, "to 20", structured.REKENREK_TO_20), (4, "to 20", structured.REKENREK_TO_20)),
+            most=structured.MOST,
+        ),
+        Template(
+            Mode.NUMBER_BOND, 1, Mechanic.SELECT_ONE, "Number bond: the missing part",
+            "See a whole and one part in a bond and find the empty part",
+            (("maths.composition.bonds_to_10", P),), structured.number_bond,
+            _steps((2, "to 5", structured.BOND_TO_5), (3, "to 10", structured.BOND_TO_10),
+                   (4, "to 20", structured.BOND_TO_20)),
+            most=structured.MOST,
+        ),
     )
 }  # fmt: skip
 
@@ -1165,6 +1190,9 @@ PICTURES: dict[Mode, str] = {
     Mode.MORE_PENCE: "\U0001f6cd\ufe0f",  # shopping bags
     Mode.NAME_SHAPE_3D: "\U0001f3b2",  # die
     Mode.NAME_TURN: "\U0001f9ed",  # compass
+    Mode.TEN_FRAME: "\U0001f7e6",  # blue square
+    Mode.REKENREK: "\U0001f4ff",  # prayer beads
+    Mode.NUMBER_BOND: "\U0001f517",  # link
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {
