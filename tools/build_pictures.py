@@ -12,8 +12,8 @@ Inputs (not in the repo; fetched once by hand):
 
 Shaped that way because: the sets give a name, not a category or a plural, so both come from emojibase; a skin tone
 or gender form is left out, because a round would otherwise show two pictures that look like one; plurals are the
-regular "+s" except for the irregulars named in IRREGULAR, and `plural_checked` is false for the rest, so a teacher
-can see which plurals were not read by a person.
+regular "+s" (or "+es") except for the irregulars named in IRREGULAR. Every `plural_checked` starts false: no one
+has read a plural yet, so the flag is a review record, not a rule.
 
 Usage: python3 tools/build_pictures.py <emojibase en/data.json> <noto chars.json> <noto icons.json>
 """
@@ -26,6 +26,11 @@ from pathlib import Path
 
 # The emojibase groups we take: animals, food, travel and objects. Smileys, people, symbols and flags come later.
 GROUPS = {3: "animals-nature", 4: "food-drink", 5: "travel-places", 7: "objects"}
+
+# Labels the repository's privacy patterns (pyproject `[tool.strata-public-check]`) refuse: "birthday" is the one the
+# emoji labels carry, and a picture of a cake is no identifying detail, but the rule is kept whole rather than
+# argued case by case, so these are left out.
+EXCLUDE_WORDS = ("birthday",)
 
 # Plurals that the "+s" rule gets wrong. A word missing here is marked `plural_checked: false`.
 IRREGULAR = {
@@ -43,15 +48,16 @@ IRREGULAR = {
 }
 
 
-def plural(singular: str) -> tuple[str, bool]:
+def plural(singular: str) -> tuple[str, str]:
+    """The plural and how it was made: "irregular" from the list, "regular" for +s/+es. Neither is a person's check."""
     if singular in IRREGULAR:
-        return IRREGULAR[singular], True
+        return IRREGULAR[singular], "irregular"
     last = singular.split()[-1]
     if last in IRREGULAR:
-        return " ".join([*singular.split()[:-1], IRREGULAR[last]]), True
+        return " ".join([*singular.split()[:-1], IRREGULAR[last]]), "irregular"
     if singular.endswith(("s", "x", "ch", "sh")):
-        return singular + "es", False
-    return singular + "s", False
+        return singular + "es", "regular"
+    return singular + "s", "regular"
 
 
 def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None:
@@ -66,14 +72,17 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
         if icon is None or icon not in icons:
             continue  # no Noto icon for it: the picture would be a broken image
         name = e["label"]
-        pl, checked = plural(name)
+        if any(word in name.split() for word in EXCLUDE_WORDS):
+            continue
+        pl, rule = plural(name)
         entries.append(
             {
                 "id": f"noto:{icon}",
                 "emoji": e["emoji"],
                 "name": name,
                 "plural": pl,
-                "plural_checked": checked,
+                "plural_rule": rule,
+                "plural_checked": False,  # set true only when a person has read this plural
                 "category": GROUPS[e["group"]],
                 "tags": sorted(e.get("tags", [])),
             }
