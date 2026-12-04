@@ -1,9 +1,9 @@
 {
   "meta": {
-    "schema_version": "1.2.0",
-    "implementation": "flashtap",
-    "source_commit": "c8da77fe542f",
-    "content_hash": "9130aae23624d63a"
+    "schema_version": "2.0.0",
+    "source_commit": "d5858584a5e3",
+    "content_hash": "8a3e98435c2f2ef8",
+    "implementation": "flashtap"
   },
   "bands": [
     {
@@ -69,9 +69,19 @@
   ],
   "strands": [
     {
+      "id": "english.comprehension",
+      "subject": "english",
+      "title": "Reading comprehension"
+    },
+    {
       "id": "english.oral_language",
       "subject": "english",
       "title": "Oral language, listening and vocabulary"
+    },
+    {
+      "id": "english.transcription",
+      "subject": "english",
+      "title": "Transcription (spelling and handwriting)"
     },
     {
       "id": "english.word_reading",
@@ -148,6 +158,19 @@
       }
     },
     {
+      "id": "english.oral.listening_story",
+      "title": "Listen attentively to a short story or non-fiction text",
+      "strand": "english.oral_language",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.2",
+      "inclusion_role": "statutory-core",
+      "description": "Listen attentively to spoken stories, poems and non-fiction beyond independent reading level and respond with relevant comments or questions.",
+      "aliases": {
+        "flashtap": "language.listening.story"
+      }
+    },
+    {
       "id": "english.oral.vocabulary_colours",
       "title": "Recognise and name spoken colour words",
       "strand": "english.oral_language",
@@ -197,6 +220,19 @@
       "description": "Recognise and name common 2D shapes including rectangles (including squares), circles, triangles and polygons in varied orientations.",
       "aliases": {
         "flashtap": "maths.geometry.name_2d"
+      }
+    },
+    {
+      "id": "maths.number.cardinality.conservation",
+      "title": "Recognise invariance of quantity under rearrangement",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.2",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Know that spreading out, bunching up or rearranging a set does not change how many objects are in it.",
+      "aliases": {
+        "flashtap": "maths.cardinality.conservation"
       }
     },
     {
@@ -602,6 +638,84 @@
       }
     },
     {
+      "id": "english.comprehension.literal",
+      "title": "Answer literal questions about a story heard or read",
+      "strand": "english.comprehension",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Retrieve stated facts and answer direct who/what/where questions about a text heard or read.",
+      "aliases": {
+        "flashtap": "literacy.comprehension.literal"
+      }
+    },
+    {
+      "id": "english.comprehension.predict",
+      "title": "Predict what might happen next in a story",
+      "strand": "english.comprehension",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Anticipate key events and predict what might happen next on the basis of what has been read so far.",
+      "aliases": {
+        "flashtap": "literacy.comprehension.predict"
+      }
+    },
+    {
+      "id": "english.comprehension.sequence",
+      "title": "Sequence events from a story or text in order",
+      "strand": "english.comprehension",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Retell and order key events in a story or non-fiction sequence and explain how items of information relate.",
+      "aliases": {
+        "flashtap": "literacy.comprehension.sequence"
+      }
+    },
+    {
+      "id": "english.comprehension.vocabulary_in_context",
+      "title": "Understand and discuss new vocabulary in stories and texts",
+      "strand": "english.comprehension",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Clarify meanings of unfamiliar words heard or read in stories, linking new meanings to known vocabulary.",
+      "aliases": {
+        "flashtap": "literacy.comprehension.vocabulary"
+      }
+    },
+    {
+      "id": "english.transcription.letter_formation",
+      "title": "Form lowercase, uppercase letters and digits correctly",
+      "strand": "english.transcription",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Form recognisable letters starting and finishing in the right place, with consistent relative size and spacing between words.",
+      "aliases": {
+        "flashtap": "literacy.handwriting.letter_formation"
+      }
+    },
+    {
+      "id": "english.transcription.spell_from_phonemes",
+      "title": "Spell words by segmenting spoken sounds into taught graphemes",
+      "strand": "english.transcription",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Segment a spoken word into phonemes and select or write the matching graphemes in order, including Year 1–2 common exception words and simple suffixes.",
+      "aliases": {
+        "flashtap": "literacy.spelling.build_words"
+      }
+    },
+    {
       "id": "english.word_reading.blend_oral",
       "title": "Orally blend spoken phonemes into a word",
       "strand": "english.word_reading",
@@ -656,14 +770,17 @@
       }
     },
     {
-      "id": "english.word_reading.phoneme_manipulation",
-      "title": "Add, delete and substitute phonemes in spoken single-syllable words",
+      "id": "english.word_reading.read_sentences_fluently",
+      "title": "Read simple sentences and decodable books aloud fluently",
       "strand": "english.word_reading",
       "subject": "english",
       "level": "L0",
       "band": "L0.4",
-      "inclusion_role": "breadth-enrichment",
-      "description": "Manipulate spoken phonemes by adding, deleting or substituting individual sounds in single-syllable words (e.g. changing /r/ to /f/ in 'run' to make 'fun', progressing from 3-phoneme to 4-phoneme words)."
+      "inclusion_role": "statutory-core",
+      "description": "Read connected decodable sentences and books aloud accurately, progressing to automatic fluent reading without overt sounding out.",
+      "aliases": {
+        "flashtap": "literacy.decoding.sentences"
+      }
     },
     {
       "id": "english.word_reading.segment_oral",
@@ -741,26 +858,6 @@
       "description": "Recognise and name different denominations of coins and notes.",
       "aliases": {
         "flashtap": "maths.money.coins"
-      }
-    },
-    {
-      "id": "maths.number.composition.bonds_20",
-      "title": "Recall and use number bonds and related subtraction facts",
-      "strand": "maths.number",
-      "subject": "maths",
-      "level": "L0",
-      "band": "L0.4",
-      "inclusion_role": "statutory-core",
-      "description": "Recall additive pairs and related subtraction facts to 5, 10 and 20 automatically, and derive related tens facts to 100.",
-      "dimensions": {
-        "total_range": {
-          "type": "range",
-          "min": 2,
-          "max": 100
-        },
-        "crosses_ten": {
-          "type": "boolean"
-        }
       }
     },
     {
@@ -868,16 +965,6 @@
       }
     },
     {
-      "id": "maths.measurement.time.days_and_months",
-      "title": "Recall and order days of the week and months of the year",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Recite days of the week and months of the year in order and find the day or month before and after any given one."
-    },
-    {
       "id": "maths.measurement.time.hour_half",
       "title": "Tell the time to half past the hour",
       "strand": "maths.measurement",
@@ -907,16 +994,6 @@
       "aliases": {
         "flashtap": "maths.time.month_before_after"
       }
-    },
-    {
-      "id": "maths.measurement.time.read_set_clocks",
-      "title": "Read and set analogue and digital clocks",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Tell and show time across progressively finer resolutions: o'clock and half past, quarter past/to, five minutes, to the minute, digital, 24-hour and Roman numerals."
     },
     {
       "id": "maths.measurement.time.sequence_events",
@@ -984,16 +1061,6 @@
       }
     },
     {
-      "id": "maths.number.add_sub.calculate",
-      "title": "Add and subtract numbers mentally and with written methods",
-      "strand": "maths.number",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Interpret +, - and = statements and calculate sums and differences across expanding number ranges, mentally and with formal written algorithms."
-    },
-    {
       "id": "maths.number.add_sub.subtract_within_20",
       "title": "Subtract one-digit and two-digit numbers within 20 (including zero)",
       "strand": "maths.number",
@@ -1013,33 +1080,6 @@
       "aliases": {
         "flashtap": "maths.calculation.subtract"
       }
-    },
-    {
-      "id": "maths.number.composition.bonds_to_20_and_100",
-      "title": "Recall bonds to 20 and derive related tens facts to 100",
-      "strand": "maths.number",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "parent_skill": "maths.number.composition.bonds_20",
-      "description": "Recall additive facts within 20 fluently and use bonds to 10 (e.g. 3 + 7 = 10) to derive related facts up to 100 (30 + 70 = 100).",
-      "dimensions": {
-        "total_range": [
-          10,
-          100
-        ]
-      }
-    },
-    {
-      "id": "maths.number.fractions.unit_and_non_unit",
-      "title": "Recognise, find, name and write fractions of shapes, lengths and quantities",
-      "strand": "maths.number",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Identify equal parts of shapes, lengths and discrete sets; name, find and compare unit and non-unit fractions and simple equivalences."
     },
     {
       "id": "maths.number.numerals.words",
@@ -1094,26 +1134,6 @@
       }
     },
     {
-      "id": "maths.measurement.measures.begin_measure_record",
-      "title": "Measure and begin to record lengths, mass, capacity and time",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.2",
-      "inclusion_role": "statutory-core",
-      "description": "Measure and begin to record lengths and heights, mass/weight, capacity and volume, and time (hours, minutes, seconds) using simple manageable units and tools."
-    },
-    {
-      "id": "maths.measurement.measures.standard_units",
-      "title": "Estimate, measure and compare using standard units (m/cm, kg/g, l/ml, °C)",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.2",
-      "inclusion_role": "statutory-core",
-      "description": "Choose and use appropriate standard units and tools (rulers, scales, thermometers, measuring vessels) and compare measures using <, > and =."
-    },
-    {
       "id": "maths.measurement.money.compare_values",
       "title": "Compare coin and money values",
       "strand": "maths.measurement",
@@ -1125,37 +1145,6 @@
       "aliases": {
         "flashtap": "maths.money.coin_value"
       }
-    },
-    {
-      "id": "maths.measurement.time.am_pm",
-      "title": "Use a.m. and p.m. notation for morning and afternoon times",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.2",
-      "inclusion_role": "breadth-enrichment",
-      "parent_skill": "maths.measurement.time.read_set_clocks",
-      "description": "Distinguish morning (a.m.) and afternoon/evening (p.m.) times using a.m. and p.m. notation (Singapore Primary 1; England Year 3)."
-    },
-    {
-      "id": "maths.measurement.time.compare_intervals",
-      "title": "Compare and sequence intervals of time",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.2",
-      "inclusion_role": "statutory-core",
-      "description": "Compare and order intervals of time (e.g. 20 minutes, half an hour, 1 hour) from shortest to longest."
-    },
-    {
-      "id": "maths.measurement.time.compare_qualitative",
-      "title": "Compare and describe time qualitatively (quicker, slower, earlier, later)",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.2",
-      "inclusion_role": "statutory-core",
-      "description": "Compare, describe and solve practical problems for time using qualitative language such as quicker, slower, earlier and later."
     },
     {
       "id": "maths.measurement.time.facts",
@@ -1170,16 +1159,6 @@
       "aliases": {
         "flashtap": "maths.time.facts"
       }
-    },
-    {
-      "id": "maths.measurement.time.intervals_and_facts",
-      "title": "Compare time intervals, calculate durations and recall time unit facts",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.2",
-      "inclusion_role": "statutory-core",
-      "description": "Know minutes in an hour and hours in a day, compare and sequence intervals of time, and find earlier/later times and durations."
     },
     {
       "id": "maths.measurement.time.quarter",
@@ -1215,26 +1194,6 @@
       "aliases": {
         "flashtap": "maths.time.set_quarter"
       }
-    },
-    {
-      "id": "maths.number.add_sub.properties_inverse",
-      "title": "Use commutativity and inverse relationships in addition and subtraction",
-      "strand": "maths.number",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.2",
-      "inclusion_role": "statutory-core",
-      "description": "Show that addition is commutative while subtraction is not, and use the inverse relationship between addition and subtraction to check answers and solve missing-number problems."
-    },
-    {
-      "id": "maths.number.composition.bar_model_missing_part",
-      "title": "Represent missing-part additive problems with a bar model and relational equals",
-      "strand": "maths.number",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.2",
-      "inclusion_role": "depth-enrichment",
-      "description": "Use proportional part-whole diagrams and the relational equals sign to solve missing-part and missing-number problems (e.g. 7 = __ - 9)."
     },
     {
       "id": "maths.number.fractions.half_amount",
@@ -1354,25 +1313,6 @@
       }
     },
     {
-      "id": "maths.number.fractions.thirds_and_three_quarters",
-      "title": "Recognise, find, name and write 1/3, 2/4 and 3/4 and equivalence 2/4 = 1/2",
-      "strand": "maths.number",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.3",
-      "inclusion_role": "statutory-core",
-      "parent_skill": "maths.number.fractions.unit_and_non_unit",
-      "description": "Recognise, find, name and write 1/3, 1/4, 2/4 and 3/4 of a length, shape, set or quantity and recognise the equivalence of 2/4 and 1/2.",
-      "dimensions": {
-        "fractions": [
-          "1/3",
-          "1/4",
-          "2/4",
-          "3/4"
-        ]
-      }
-    },
-    {
       "id": "maths.measurement.time.digital",
       "title": "Match and convert between analogue and 12-hour digital clocks",
       "strand": "maths.measurement",
@@ -1434,6 +1374,30 @@
   ],
   "edges": [
     {
+      "from": "english.comprehension.literal",
+      "to": "english.comprehension.sequence",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.comprehension.sequence",
+      "to": "english.comprehension.predict",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.comprehension.vocabulary_in_context",
+      "to": "english.oral.vocabulary_receptive",
+      "relation": "part-of",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.oral.listening_story",
+      "to": "english.comprehension.literal",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
       "from": "english.oral.matching_colour",
       "to": "english.oral.vocabulary_colours",
       "relation": "prerequisite-strong",
@@ -1442,6 +1406,18 @@
     {
       "from": "english.oral.matching_picture",
       "to": "english.oral.vocabulary_receptive",
+      "relation": "facilitates",
+      "confidence": "high"
+    },
+    {
+      "from": "english.oral.vocabulary_colours",
+      "to": "english.oral.vocabulary_receptive",
+      "relation": "part-of",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.oral.vocabulary_receptive",
+      "to": "english.oral.listening_story",
       "relation": "facilitates",
       "confidence": "high"
     },
@@ -1471,6 +1447,24 @@
       "relation": "prerequisite-strong",
       "confidence": "medium",
       "rationale": "Was related_to; Letters and Sounds teaches blending a little before segmenting, so counting sounds waits on sound talk (0.42.0)."
+    },
+    {
+      "from": "english.word_reading.decode_cvc",
+      "to": "english.word_reading.read_sentences_fluently",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.exception_words",
+      "to": "english.word_reading.read_sentences_fluently",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.transcription.spell_from_phonemes",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
     },
     {
       "from": "english.word_reading.gpc_phase2",
@@ -1527,6 +1521,12 @@
     },
     {
       "from": "english.word_reading.letters_identify",
+      "to": "english.transcription.letter_formation",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.letters_identify",
       "to": "english.word_reading.gpc_phase2",
       "relation": "prerequisite-strong",
       "confidence": "high"
@@ -1551,15 +1551,21 @@
     },
     {
       "from": "english.word_reading.segment_oral",
-      "to": "english.word_reading.phoneme_manipulation",
+      "to": "english.transcription.spell_from_phonemes",
       "relation": "prerequisite-strong",
       "confidence": "high",
-      "rationale": "Adding, deleting or substituting phonemes in a spoken word requires isolating and segmenting its constituent phonemes first."
+      "rationale": "Oral phoneme segmentation is required before selecting graphemes to spell a spoken word."
     },
     {
       "from": "english.word_reading.sound_from_grapheme",
       "to": "english.word_reading.decode_cvc",
       "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.sound_from_grapheme",
+      "to": "english.word_reading.gpc_phase2",
+      "relation": "cross-link",
       "confidence": "high"
     },
     {
@@ -1608,13 +1614,6 @@
       "relation": "prerequisite-strong",
       "confidence": "low",
       "rationale": "Longer and shorter is the comparison that can be seen; heavier needs a balance to show it."
-    },
-    {
-      "from": "maths.measurement.measures.compare_length",
-      "to": "maths.measurement.measures.standard_units",
-      "relation": "prerequisite-strong",
-      "confidence": "high",
-      "rationale": "Direct qualitative comparison establishes the attribute being measured before introducing standard units."
     },
     {
       "from": "maths.measurement.money.recognise_coins",
@@ -1693,6 +1692,12 @@
       "from": "maths.measurement.time.five_minutes",
       "to": "maths.measurement.time.digital",
       "relation": "facilitates",
+      "confidence": "high"
+    },
+    {
+      "from": "maths.measurement.time.five_minutes",
+      "to": "maths.measurement.time.minutes",
+      "relation": "spirals-into",
       "confidence": "high"
     },
     {
@@ -1797,6 +1802,12 @@
       "rationale": "Taking away undoes adding; Year 1 teaches them side by side, adding first."
     },
     {
+      "from": "maths.number.cardinality.conservation",
+      "to": "maths.number.composition.part_whole",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
       "from": "maths.number.cardinality.count_objects",
       "to": "maths.number.cardinality.last_number",
       "relation": "prerequisite-strong",
@@ -1840,6 +1851,13 @@
     },
     {
       "from": "maths.number.cardinality.give_n",
+      "to": "maths.number.cardinality.conservation",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "Secure cardinality supports recognising that rearrangement leaves quantity unchanged."
+    },
+    {
+      "from": "maths.number.cardinality.give_n",
       "to": "maths.number.composition.part_whole",
       "relation": "prerequisite-strong",
       "confidence": "high",
@@ -1858,6 +1876,12 @@
       "relation": "prerequisite-strong",
       "confidence": "medium",
       "rationale": "A share is counted out as a number is given (version 3, 0.35.0: Share fairly is the first kind to play it)."
+    },
+    {
+      "from": "maths.number.cardinality.last_number",
+      "to": "maths.number.cardinality.conservation",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
     },
     {
       "from": "maths.number.cardinality.last_number",
@@ -1918,20 +1942,6 @@
       "confidence": "medium"
     },
     {
-      "from": "maths.number.composition.bar_model_missing_part",
-      "to": "english.word_reading.decode_cvc",
-      "relation": "confounded-by",
-      "confidence": "high",
-      "rationale": "Written additive word problems can fail because of decoding load rather than mathematical understanding; present orally or with audio."
-    },
-    {
-      "from": "maths.number.composition.bonds_20",
-      "to": "maths.number.composition.bar_model_missing_part",
-      "relation": "facilitates",
-      "confidence": "medium",
-      "rationale": "Fluency with additive pairs reduces arithmetic load when mapping word problems onto bar diagrams."
-    },
-    {
       "from": "maths.number.composition.bonds_to_10",
       "to": "maths.number.add_sub.add_within_20",
       "relation": "prerequisite-strong",
@@ -1944,13 +1954,6 @@
       "relation": "prerequisite-strong",
       "confidence": "high",
       "rationale": "Related subtraction facts within 10 enable subtracting within and across 10."
-    },
-    {
-      "from": "maths.number.composition.bonds_to_10",
-      "to": "maths.number.composition.bonds_to_20_and_100",
-      "relation": "prerequisite-strong",
-      "confidence": "high",
-      "rationale": "Bonds to 10 underpin bridging ten within 20 and deriving tens facts to 100."
     },
     {
       "from": "maths.number.composition.bonds_to_5",
@@ -2061,6 +2064,12 @@
       "relation": "prerequisite-strong",
       "confidence": "high",
       "rationale": "Recognising strictly equal parts underpins identifying halves and quarters."
+    },
+    {
+      "from": "maths.number.multiplication.equal_groups_sharing",
+      "to": "maths.number.multiplication.odd_even",
+      "relation": "cross-link",
+      "confidence": "medium"
     },
     {
       "from": "maths.number.numerals.read_write",
@@ -2288,19 +2297,10 @@
       "response": "Bridge through the hour on a 60-minute number line."
     },
     {
-      "id": "misc.maths.equals_means_answer",
-      "title": "Operational view of the equals sign",
-      "skills": [
-        "maths.number.composition.bar_model_missing_part"
-      ],
-      "description": "Learner interprets '=' as 'the answer comes next' and rejects statements such as 7 = 3 + 4 or 3 + 4 = 5 + 2.",
-      "probe": "Present '8 = __ + 5' and '3 + 4 = __ + 2' alongside standard '3 + 5 = __'.",
-      "response": "Use balance scales and part-whole diagrams to show both sides represent the same total."
-    },
-    {
       "id": "misc.maths.longer_is_more",
       "title": "Judging quantity by spatial length rather than count",
       "skills": [
+        "maths.number.cardinality.conservation",
         "maths.number.comparison.compare_quantities"
       ],
       "description": "Learner judges a spread-out row of 4 objects to have more than a closely spaced row of 5 objects.",
@@ -2408,7 +2408,28 @@
       "area": "Communication and Language — Listening, Attention and Understanding ELG",
       "text": "Listen attentively and respond to what they hear with relevant questions, comments and actions when being read to and during whole class discussions and small group interactions.",
       "skills": [
+        "english.oral.listening_story",
         "english.oral.vocabulary_receptive"
+      ]
+    },
+    {
+      "id": "uk_eyfs.elg.comprehension.2",
+      "framework": "england-eyfs-2026",
+      "stage": "EYFS",
+      "area": "Literacy — Comprehension",
+      "text": "Anticipate (where appropriate) key events in stories.",
+      "skills": [
+        "english.comprehension.predict"
+      ]
+    },
+    {
+      "id": "uk_eyfs.elg.comprehension.3",
+      "framework": "england-eyfs-2026",
+      "stage": "EYFS",
+      "area": "Literacy — Comprehension",
+      "text": "Use and understand recently introduced vocabulary during discussions about stories, non-fiction, rhymes and poems and during role-play.",
+      "skills": [
+        "english.comprehension.vocabulary_in_context"
       ]
     },
     {
@@ -2439,7 +2460,18 @@
       "area": "Literacy — Word Reading",
       "text": "Read aloud simple sentences and books that are consistent with their phonic knowledge, including some common exception words.",
       "skills": [
-        "english.word_reading.exception_words"
+        "english.word_reading.exception_words",
+        "english.word_reading.read_sentences_fluently"
+      ]
+    },
+    {
+      "id": "uk_eyfs.elg.writing.1",
+      "framework": "england-eyfs-2026",
+      "stage": "EYFS",
+      "area": "Literacy — Writing",
+      "text": "Write recognisable letters, most of which are correctly formed.",
+      "skills": [
+        "english.transcription.letter_formation"
       ]
     },
     {
@@ -2449,7 +2481,24 @@
       "area": "Literacy — Writing",
       "text": "Spell words by identifying sounds in them and representing the sounds with a letter or letters.",
       "skills": [
+        "english.transcription.spell_from_phonemes",
         "english.word_reading.segment_oral"
+      ]
+    },
+    {
+      "id": "uk_eyfs.lit.comprehension",
+      "framework": "england-eyfs-2026",
+      "stage": "EYFS",
+      "area": "Literacy — Comprehension ELG",
+      "text": "Demonstrate understanding of what has been read to them by retelling stories and narratives using their own words and recently introduced vocabulary; anticipate key events in stories.",
+      "skills": [
+        "english.comprehension.literal",
+        "english.comprehension.predict",
+        "english.comprehension.sequence",
+        "english.comprehension.vocabulary_in_context"
+      ],
+      "aliases": [
+        "uk_eyfs.elg.comprehension.1"
       ]
     },
     {
@@ -2462,7 +2511,19 @@
         "english.word_reading.decode_cvc",
         "english.word_reading.exception_words",
         "english.word_reading.gpc_phase2",
+        "english.word_reading.read_sentences_fluently",
         "english.word_reading.sound_from_grapheme"
+      ]
+    },
+    {
+      "id": "uk_eyfs.lit.writing",
+      "framework": "england-eyfs-2026",
+      "stage": "EYFS",
+      "area": "Literacy — Writing ELG",
+      "text": "Write recognisable letters, most of which are correctly formed; spell words by identifying sounds in them and representing the sounds with a letter or letters; write simple phrases and sentences that can be read by others.",
+      "skills": [
+        "english.transcription.letter_formation",
+        "english.transcription.spell_from_phonemes"
       ]
     },
     {
@@ -2487,6 +2548,7 @@
       "area": "Mathematics — Number ELG",
       "text": "Have a deep understanding of number to 10, including the composition of each number.",
       "skills": [
+        "maths.number.cardinality.conservation",
         "maths.number.cardinality.count_objects",
         "maths.number.cardinality.give_n",
         "maths.number.cardinality.last_number",
@@ -2561,8 +2623,7 @@
       "text": "Represent and use number bonds and related subtraction facts within 20.",
       "skills": [
         "maths.number.add_sub.subtract_within_20",
-        "maths.number.composition.bonds_to_10",
-        "maths.number.composition.bonds_to_20_and_100"
+        "maths.number.composition.bonds_to_10"
       ]
     },
     {
@@ -2573,8 +2634,7 @@
       "text": "Solve one-step problems that involve addition and subtraction, using concrete objects and pictorial representations, and missing number problems such as 7 = □ – 9.",
       "skills": [
         "maths.number.add_sub.add_within_20",
-        "maths.number.add_sub.subtract_within_20",
-        "maths.number.composition.bar_model_missing_part"
+        "maths.number.add_sub.subtract_within_20"
       ],
       "aliases": [
         "uk_ks1.y1.addition.missing"
@@ -2606,6 +2666,31 @@
       ]
     },
     {
+      "id": "uk_ks1.y1.english.comprehension",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "English — Comprehension",
+      "text": "Listen to and discuss a wide range of poems, stories and non-fiction; discuss word meanings; check text makes sense; make inferences on the basis of what is said and done; predict what might happen next.",
+      "skills": [
+        "english.comprehension.literal",
+        "english.comprehension.predict",
+        "english.comprehension.sequence",
+        "english.comprehension.vocabulary_in_context",
+        "english.oral.listening_story"
+      ]
+    },
+    {
+      "id": "uk_ks1.y1.english.spelling_morphology",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "English — Writing: Transcription & Appendix 1/2 (Year 1)",
+      "text": "Spell words containing taught 40+ phonemes and common exception words; form lowercase/uppercase letters and digits; add regular plural suffixes -s/-es and prefix un-.",
+      "skills": [
+        "english.transcription.letter_formation",
+        "english.transcription.spell_from_phonemes"
+      ]
+    },
+    {
       "id": "uk_ks1.y1.english.word_reading.blend",
       "framework": "england-nc-2013-ks1",
       "stage": "KS1",
@@ -2624,7 +2709,8 @@
       "area": "English — Word reading",
       "text": "Read common exception words; read words with -s, -es, -ing, -ed, -er and -est endings, words of more than one syllable, and contractions; read aloud accurately books consistent with developing phonic knowledge.",
       "skills": [
-        "english.word_reading.exception_words"
+        "english.word_reading.exception_words",
+        "english.word_reading.read_sentences_fluently"
       ]
     },
     {
@@ -2711,8 +2797,7 @@
       "skills": [
         "maths.measurement.measures.compare_capacity",
         "maths.measurement.measures.compare_length",
-        "maths.measurement.measures.compare_mass",
-        "maths.measurement.time.compare_qualitative"
+        "maths.measurement.measures.compare_mass"
       ]
     },
     {
@@ -2736,19 +2821,6 @@
       "skills": [
         "maths.measurement.time.hour_half",
         "maths.measurement.time.set_hour_half"
-      ]
-    },
-    {
-      "id": "uk_ks1.y1.measurement.measure_record",
-      "framework": "england-nc-2013-ks1",
-      "stage": "KS1",
-      "area": "Mathematics — Measurement",
-      "text": "Measure and begin to record: lengths and heights; mass/weight; capacity and volume; time (hours, minutes, seconds).",
-      "skills": [
-        "maths.measurement.measures.begin_measure_record"
-      ],
-      "aliases": [
-        "uk_ks1.y1.measurement.measure"
       ]
     },
     {
@@ -2917,43 +2989,27 @@
       ]
     },
     {
-      "id": "uk_ks1.y2.addition.commutativity",
+      "id": "uk_ks1.y2.english.comprehension",
       "framework": "england-nc-2013-ks1",
       "stage": "KS1",
-      "area": "Mathematics — Addition and subtraction",
-      "text": "Show that addition of two numbers can be done in any order (commutative) and subtraction of one number from another cannot.",
+      "area": "English — Comprehension",
+      "text": "Discuss the sequence of events in books; clarify word meanings; answer and ask questions; make inferences on the basis of what is said and done; predict what might happen next.",
       "skills": [
-        "maths.number.add_sub.properties_inverse"
+        "english.comprehension.literal",
+        "english.comprehension.predict",
+        "english.comprehension.sequence",
+        "english.comprehension.vocabulary_in_context"
       ]
     },
     {
-      "id": "uk_ks1.y2.addition.fluency_20_100",
+      "id": "uk_ks1.y2.english.spelling_gps_composition",
       "framework": "england-nc-2013-ks1",
       "stage": "KS1",
-      "area": "Mathematics — Addition and subtraction",
-      "text": "Recall and use addition and subtraction facts to 20 fluently, and derive and use related facts up to 100.",
+      "area": "English — Writing: Spelling, Grammar, Punctuation & Composition (Year 2)",
+      "text": "Spell with suffixes (-ment, -ness, -ful, -less, -ly and root-word changes), contractions and singular possessive apostrophes, and common homophones; use nouns, verbs, adjectives, adverbs and expanded noun phrases; statements, questions, exclamations and commands; co-ordination and subordination; consistent present/past/progressive tense; commas in lists; plan, draft and proofread writing.",
       "skills": [
-        "maths.number.composition.bonds_to_20_and_100"
-      ]
-    },
-    {
-      "id": "uk_ks1.y2.addition.inverse",
-      "framework": "england-nc-2013-ks1",
-      "stage": "KS1",
-      "area": "Mathematics — Addition and subtraction",
-      "text": "Recognise and use the inverse relationship between addition and subtraction and use this to check calculations and solve missing number problems.",
-      "skills": [
-        "maths.number.add_sub.properties_inverse"
-      ]
-    },
-    {
-      "id": "uk_ks1.y2.addition.solve_problems",
-      "framework": "england-nc-2013-ks1",
-      "stage": "KS1",
-      "area": "Mathematics — Addition and subtraction",
-      "text": "Solve problems with addition and subtraction using concrete objects and pictorial representations, applying increasing knowledge of mental and written methods.",
-      "skills": [
-        "maths.number.composition.bar_model_missing_part"
+        "english.transcription.letter_formation",
+        "english.transcription.spell_from_phonemes"
       ]
     },
     {
@@ -2964,7 +3020,8 @@
       "text": "Continue to apply phonic knowledge until automatic decoding is embedded and reading is fluent; read words of two or more syllables, common suffixes and further common exception words; read aloud without undue hesitation.",
       "skills": [
         "english.word_reading.decode_cvc",
-        "english.word_reading.exception_words"
+        "english.word_reading.exception_words",
+        "english.word_reading.read_sentences_fluently"
       ]
     },
     {
@@ -2974,18 +3031,7 @@
       "area": "Mathematics — Fractions",
       "text": "Write simple fractions for example, 1/2 of 6 = 3 and recognise the equivalence of 2/4 and 1/2.",
       "skills": [
-        "maths.number.fractions.half_amount",
-        "maths.number.fractions.thirds_and_three_quarters"
-      ]
-    },
-    {
-      "id": "uk_ks1.y2.fractions.thirds_quarters",
-      "framework": "england-nc-2013-ks1",
-      "stage": "KS1",
-      "area": "Mathematics — Fractions",
-      "text": "Recognise, find, name and write fractions 1/3, 1/4, 2/4 and 3/4 of a length, shape, set of objects or quantity.",
-      "skills": [
-        "maths.number.fractions.thirds_and_three_quarters"
+        "maths.number.fractions.half_amount"
       ]
     },
     {
@@ -3005,19 +3051,8 @@
       "area": "Mathematics — Measurement",
       "text": "Compare and sequence intervals of time.",
       "skills": [
-        "maths.measurement.time.compare_intervals",
         "maths.measurement.time.durations",
         "maths.measurement.time.later_earlier"
-      ]
-    },
-    {
-      "id": "uk_ks1.y2.measurement.compare_order_units",
-      "framework": "england-nc-2013-ks1",
-      "stage": "KS1",
-      "area": "Mathematics — Measurement",
-      "text": "Compare and order lengths, mass, volume/capacity and record the results using >, < and =.",
-      "skills": [
-        "maths.measurement.measures.standard_units"
       ]
     },
     {
@@ -3041,16 +3076,6 @@
       "text": "Know the number of minutes in an hour and the number of hours in a day.",
       "skills": [
         "maths.measurement.time.facts"
-      ]
-    },
-    {
-      "id": "uk_ks1.y2.measurement.standard_units",
-      "framework": "england-nc-2013-ks1",
-      "stage": "KS1",
-      "area": "Mathematics — Measurement",
-      "text": "Choose and use appropriate standard units to estimate and measure length/height (m/cm); mass (kg/g); temperature (°C); capacity (litres/ml) to the nearest appropriate unit, using rulers, scales, thermometers and measuring vessels.",
-      "skills": [
-        "maths.measurement.measures.standard_units"
       ]
     },
     {
@@ -3106,16 +3131,6 @@
       ]
     },
     {
-      "id": "uk_ks1.y2.npv.solve_problems",
-      "framework": "england-nc-2013-ks1",
-      "stage": "KS1",
-      "area": "Mathematics — Number and place value",
-      "text": "Use place value and number facts to solve problems.",
-      "skills": [
-        "maths.number.composition.bonds_to_20_and_100"
-      ]
-    },
-    {
       "id": "uk_lks2.y3.measurement.analogue_roman_24",
       "framework": "england-nc-2013-lks2",
       "stage": "LKS2",
@@ -3168,7 +3183,6 @@
       "area": "Mathematics — Measurement",
       "text": "Tell and write the time from an analogue clock, including using Roman numerals from I to XII, and 12-hour and 24-hour clocks; estimate and read time with increasing accuracy to the nearest minute.",
       "skills": [
-        "maths.measurement.time.am_pm",
         "maths.measurement.time.digital",
         "maths.measurement.time.minutes",
         "maths.measurement.time.roman",
@@ -3208,16 +3222,6 @@
       ]
     },
     {
-      "id": "scot.first.number_to_1000",
-      "framework": "scotland-cfe-numeracy",
-      "stage": "First level",
-      "area": "Number and number processes (pp. 13–15)",
-      "text": "Reads, writes, orders and partitions whole numbers to 1000; counts in 2s, 5s, 10s and 100s; uses commutative law (6+3=3+6, 2x4=4x2); applies strategies for multiplication/division facts; 3-digit addition and subtraction; inverse operations.",
-      "skills": [
-        "maths.number.add_sub.calculate"
-      ]
-    },
-    {
       "id": "MONT.L.18_19_29_30",
       "framework": "montessori-foundation",
       "stage": "Primary (Ages 3–6)",
@@ -3228,26 +3232,6 @@
       ]
     },
     {
-      "id": "MONT.M.139.to_tenths",
-      "framework": "montessori-foundation",
-      "stage": "Primary to Lower Elementary (KG–Grade 2)",
-      "area": "Mathematics — Fraction Circles to Tenths (ID #139)",
-      "text": "Recognise fractions and their symbols from wholes through tenths using Fraction Circles.",
-      "skills": [
-        "maths.number.fractions.unit_and_non_unit"
-      ]
-    },
-    {
-      "id": "AC9E1LY09_11",
-      "framework": "australia-v9-english",
-      "stage": "Year 1",
-      "area": "Literacy — Phonic and Word Knowledge (Year 1)",
-      "text": "Segment words including consonant blends (AC9E1LY09); add, delete and substitute phonemes in one-syllable words up to 4 phonemes (AC9E1LY10); decode short vowels, common long vowels, blends and digraphs (AC9E1LY11).",
-      "skills": [
-        "english.word_reading.phoneme_manipulation"
-      ]
-    },
-    {
       "id": "AC9EFLY08_14",
       "framework": "australia-v9-english",
       "stage": "Foundation",
@@ -3255,8 +3239,7 @@
       "text": "Rhyme, alliteration, syllables and phonemes (AC9EFLY09); orally blend, segment and manipulate phonemes in single-syllable words (AC9EFLY10); recognise and name upper- and lower-case letters and their most common sounds (AC9EFLY11); blend and spell CVC words (AC9EFLY12); read/write high-frequency words (AC9EFLY14); form most lower- and upper-case letters (AC9EFLY08).",
       "skills": [
         "english.word_reading.alliteration",
-        "english.word_reading.letters_case_match",
-        "english.word_reading.phoneme_manipulation"
+        "english.word_reading.letters_case_match"
       ]
     }
   ],
@@ -3401,6 +3384,7 @@
         "maths.number.cardinality.count_objects",
         "maths.number.cardinality.last_number",
         "maths.number.cardinality.give_n",
+        "maths.number.cardinality.conservation",
         "maths.number.numerals.quantity_link"
       ],
       "status": "draft",
@@ -3589,7 +3573,6 @@
         "number_range"
       ],
       "applies_to": [
-        "maths.number.composition.bonds_20",
         "maths.number.composition.bonds_to_5",
         "maths.number.composition.bonds_to_10"
       ],
@@ -3621,7 +3604,6 @@
         "number_range"
       ],
       "applies_to": [
-        "maths.number.fractions.unit_and_non_unit",
         "maths.number.fractions.half_amount"
       ],
       "status": "draft",
@@ -3644,7 +3626,6 @@
         "number_range"
       ],
       "applies_to": [
-        "maths.number.fractions.unit_and_non_unit",
         "maths.number.fractions.quarter_amount"
       ],
       "status": "draft",
@@ -3936,7 +3917,6 @@
         "representation"
       ],
       "applies_to": [
-        "maths.number.add_sub.calculate",
         "maths.number.add_sub.add_within_20"
       ],
       "status": "draft",
@@ -3964,7 +3944,6 @@
         "representation"
       ],
       "applies_to": [
-        "maths.number.add_sub.calculate",
         "maths.number.add_sub.subtract_within_20"
       ],
       "status": "draft",

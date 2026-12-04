@@ -1,4 +1,4 @@
-"""Counting pictures with structure (0.46.0): a ten frame, a rekenrek and a number bond, each drawn by strata-react
+"""Counting pictures with structure (0.53.0): a ten frame, a rekenrek and a number bond, each drawn by strata-react
 (`TenFrame`, `Rekenrek`, `NumberBond`) as the big picture, with numerals to pick from.
 
 The structure is the point: a ten frame and a rekenrek show a number as a whole and in its parts (five and the rest),

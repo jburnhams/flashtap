@@ -38,8 +38,8 @@ def test_the_packs_and_the_bundle_agree():
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        ({"schema_version": "2.0.0"}, "this Flashtap reads 1.x"),
-        ({"implementation": "other"}, "not flashtap"),
+        ({"schema_version": "1.2.0"}, "this Flashtap reads 2.x"),
+        ({"schema_version": "3.0.0"}, "this Flashtap reads 2.x"),
     ],
 )
 def test_sync_refuses_a_bundle_it_cannot_read(tmp_path: Path, change: dict[str, str], message: str):
@@ -59,16 +59,110 @@ def test_sync_refuses_what_is_not_a_bundle(tmp_path: Path):
         bundle.sync(src, tmp_path / "out.json")
 
 
-def test_sync_copies_the_bytes_so_the_hash_and_the_diff_stay_true(tmp_path: Path):
+def test_syncing_what_is_committed_changes_nothing(tmp_path: Path):
+    """The filter is idempotent: a committed bundle is itself a valid export of what Flashtap plays, byte for byte."""
     out = tmp_path / "deep" / "bundle.json"
     b = bundle.sync(bundle.BUNDLE, out)
-    assert out.read_bytes() == bundle.BUNDLE.read_bytes()
+    # Compared as text: a Windows checkout may turn the committed file's newlines into CRLF.
+    assert out.read_text(encoding="utf-8").splitlines() == bundle.BUNDLE.read_text(encoding="utf-8").splitlines()
     assert b.meta.content_hash == bundle.load().meta.content_hash
+
+
+def neutral(tmp_path: Path) -> tuple[Path, dict[str, object]]:
+    """A research export: the committed bundle with no Flashtap ids, plus a skill Flashtap does not play on a chain.
+
+    DROPPED sits between two skills Flashtap plays (A before it, B after), with a weaker link after it, so the filter
+    has a prerequisite chain to join and a skill to drop."""
+    data = exported()
+    data["meta"] = {k: v for k, v in data["meta"].items() if k != "implementation"}  # type: ignore[union-attr]
+    skills = [{k: v for k, v in s.items() if k != "aliases"} for s in data["skills"]]  # type: ignore[union-attr]
+    a, b = "maths.number.cardinality.count_objects", "maths.number.cardinality.give_n"
+    dropped = {**skills[0], "id": "x.dropped", "title": "A skill Flashtap does not play"}
+    data["skills"] = [*skills, dropped]
+    data["edges"] = [
+        e
+        for e in data["edges"]
+        if (e["from"], e["to"]) != (a, b)  # type: ignore[union-attr]
+    ] + [
+        {"from": a, "to": "x.dropped", "relation": "prerequisite-strong", "confidence": "high"},
+        {"from": "x.dropped", "to": b, "relation": "prerequisite-strong", "confidence": "low"},
+        {"from": a, "to": "x.dropped", "relation": "facilitates"},
+    ]
+    src = tmp_path / "export.json"
+    src.write_text(json.dumps(data), encoding="utf-8")
+    return src, data
+
+
+def test_sync_keeps_what_flashtap_plays_and_joins_chains_across_the_rest(tmp_path: Path):
+    src, _ = neutral(tmp_path)
+    out = tmp_path / "bundle.json"
+    b = bundle.sync(src, out)
+    assert "x.dropped" not in {s.id for s in b.skills}
+    assert set(b.flashtap_ids()) == set(bundle.load_ids().skills)
+    joined = [
+        e
+        for e in b.edges
+        if (e.from_, e.to) == ("maths.number.cardinality.count_objects", "maths.number.cardinality.give_n")
+    ]
+    assert [(e.relation, e.confidence) for e in joined] == [("prerequisite-strong", "low")]  # the weakest link
+    assert all("x.dropped" not in (e.from_, e.to) for e in b.edges)
+
+
+def test_sync_keeps_a_soft_relation_beside_a_strong_one_and_refuses_an_unknown_word(tmp_path: Path):
+    src, data = neutral(tmp_path)
+    a, b = "maths.number.cardinality.count_objects", "maths.number.cardinality.give_n"
+    data["edges"] = [*data["edges"], {"from": a, "to": b, "relation": "facilitates"}]  # type: ignore[list-item]
+    src.write_text(json.dumps(data), encoding="utf-8")
+    kept = bundle.sync(src, tmp_path / "bundle.json")
+    assert {e.relation for e in kept.edges if (e.from_, e.to) == (a, b)} == {"prerequisite-strong", "facilitates"}
+    data["edges"] = [*data["edges"], {"from": a, "to": b, "relation": "prerequisite-weak"}]  # type: ignore[list-item]
+    src.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(bundle.BundleError, match="unknown relation 'prerequisite-weak'"):
+        bundle.sync(src, tmp_path / "again.json")
+
+
+def test_sync_turns_a_skill_missing_a_field_into_a_bundle_error(tmp_path: Path):
+    src, data = neutral(tmp_path)
+    for s in data["skills"]:  # type: ignore[union-attr]
+        s.pop("band", None)
+    src.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(bundle.BundleError, match="not a curriculum export: KeyError"):
+        bundle.sync(src, tmp_path / "bundle.json")
+    assert not (tmp_path / "bundle.json").exists()
+
+
+def test_sync_fails_when_ids_name_a_skill_the_export_lacks(tmp_path: Path):
+    src, data = neutral(tmp_path)
+    data["skills"] = [s for s in data["skills"] if s["id"] != "maths.number.cardinality.give_n"]  # type: ignore[union-attr]
+    src.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(bundle.BundleError, match=r"maths\.number\.cardinality\.give_n"):
+        bundle.sync(src, tmp_path / "bundle.json")
+    assert not (tmp_path / "bundle.json").exists()
+
+
+def test_a_pack_skill_with_no_research_node_is_a_problem(tmp_path: Path):
+    ids = bundle.load_ids()
+    fewer = bundle.Ids({k: v for k, v in ids.skills.items() if v != "maths.cardinality.give_n"}, ids.objectives)
+    src, _ = neutral(tmp_path)
+    out = tmp_path / "bundle.json"
+    b = bundle.sync(src, out, ids_path=write_ids(tmp_path, fewer))
+    problems = bundle.drift(content.load(), b).problems
+    assert any(
+        p.where == "maths.cardinality.give_n" and "ids.toml maps no research skill" in p.message for p in problems
+    )
+
+
+def write_ids(tmp_path: Path, ids: bundle.Ids) -> Path:
+    lines = ["[skills]"] + [f'"{k}" = "{v}"' for k, v in ids.skills.items()] + ["", "[objectives]"]
+    lines += [f'"{k}" = {json.dumps(list(v))}' for k, v in ids.objectives.items()]
+    path = tmp_path / "ids.toml"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
 
 
 def test_the_cli_syncs_and_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     assert cli.main(["content", "sync", str(bundle.BUNDLE), "--to", str(tmp_path / "b.json")]) == 0
-    assert capsys.readouterr().out.startswith("synced curriculum bundle 1.")
+    assert capsys.readouterr().out.startswith("synced curriculum bundle 2.")
     bad = tmp_path / "bad.json"
     bad.write_text("not json", encoding="utf-8")
     assert cli.main(["content", "sync", str(bad), "--to", str(tmp_path / "c.json")]) == 1

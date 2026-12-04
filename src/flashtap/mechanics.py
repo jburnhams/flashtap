@@ -189,7 +189,7 @@ class Mode(StrEnum):
     MORE_PENCE = "more_pence"
     NAME_SHAPE_3D = "name_shape_3d"
     NAME_TURN = "name_turn"
-    # Pictures from strata-react's counting set (0.46.0, kinds/structured.py): a ten frame, a rekenrek, a number bond.
+    # Pictures from strata-react's counting set (0.53.0, kinds/structured.py): a ten frame, a rekenrek, a number bond.
     TEN_FRAME = "ten_frame"
     REKENREK = "rekenrek"
     NUMBER_BOND = "number_bond"

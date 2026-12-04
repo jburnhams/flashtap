@@ -71,7 +71,7 @@ def test_content_check_passes_on_the_shipped_packs(capsys):
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
     assert out.startswith("ok: 13 packs, ")
-    assert "49 objectives (44 mapped, 5 out of scope)" in out
+    assert "49 objectives (46 mapped, 3 out of scope)" in out
 
 
 def test_content_check_reports_an_unreadable_bundle(tmp_path, capsys, monkeypatch):

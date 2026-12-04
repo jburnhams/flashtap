@@ -1014,7 +1014,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.geometry.turns", P),), _plain(measures.name_turn), _picks(2, 3, 4), held_out=True,
             most=measures.MOST, read_aloud=True,
         ),
-        # Counting pictures with structure (0.46.0, kinds/structured.py): a ten frame and a rekenrek show a number as
+        # Counting pictures with structure (0.53.0, kinds/structured.py): a ten frame and a rekenrek show a number as
         # fives and ones, a number bond shows the part left to find. Numerals to pick from, as the other number kinds.
         Template(
             Mode.TEN_FRAME, 1, Mechanic.SELECT_ONE, "Ten frame: how many", "See counters on a ten frame and find how many",

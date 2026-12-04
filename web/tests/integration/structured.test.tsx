@@ -3,7 +3,7 @@ import { numberBond, rekenrekCount, tenFrameCount } from '../../src/mocks/handle
 import { server } from '../utils/server'
 import { openApp, screen, within } from '../utils/render'
 
-// Counting pictures with structure (0.52.0): a ten frame, a rekenrek and a number bond, each drawn by strata-react as
+// Counting pictures with structure (0.53.0): a ten frame, a rekenrek and a number bond, each drawn by strata-react as
 // the big picture and named for a screen reader by what it is (never by how many it shows), with numerals to tap.
 
 const tiles = () => within(screen.getByRole('grid', { name: 'Choices' })).getAllByRole('row')

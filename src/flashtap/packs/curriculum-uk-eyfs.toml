@@ -6,7 +6,7 @@
 # these skills and to new ones. Wording is the framework's, from the edition named in the source.
 
 pack = "curriculum.uk_eyfs"
-version = 2
+version = 3
 title = "Curriculum: EYFS Early Learning Goals (mathematics, literacy)"
 status = "draft"
 
@@ -86,7 +86,8 @@ stage = "eyfs"
 area = "Literacy"
 goal = "Comprehension"
 text = "Demonstrate understanding of what has been read to them by retelling stories and narratives using their own words and recently introduced vocabulary."
-out_of_scope = "Retelling in their own words is spoken and open-ended; tap rounds cannot observe it. Ordering a story's pictures (literacy.comprehension.sequence) is related evidence, not this goal."
+skills = ["literacy.comprehension.literal", "literacy.comprehension.predict", "literacy.comprehension.sequence", "literacy.comprehension.vocabulary"]
+note = "Retelling in their own words is spoken and open-ended; tap rounds cannot observe it, so these skills are the nearest evidence, none of them the goal itself."
 
 [[objectives]]
 id = "uk_eyfs.elg.comprehension.2"
@@ -141,7 +142,8 @@ stage = "eyfs"
 area = "Literacy"
 goal = "Writing"
 text = "Write recognisable letters, most of which are correctly formed."
-out_of_scope = "Letter formation is handwriting with a pencil; tap rounds cannot observe it. The skill is named (literacy.handwriting.letter_formation) so a tracing mechanic can map to it later."
+skills = ["literacy.handwriting.letter_formation"]
+note = "Letter formation is handwriting with a pencil; no tap round observes it yet, so the skill is named for a tracing mechanic to map to later."
 
 [[objectives]]
 id = "uk_eyfs.elg.writing.2"

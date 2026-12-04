@@ -1,4 +1,4 @@
-"""The counting pictures with structure (0.46.0, kinds/structured.py): the picture shows the answer, and the numerals
+"""The counting pictures with structure (0.53.0, kinds/structured.py): the picture shows the answer, and the numerals
 to pick from hold it once."""
 
 import random

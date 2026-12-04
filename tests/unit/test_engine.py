@@ -1185,7 +1185,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@22",
             "utility@23",
             "utility@24",
-            "utility@25",  # 0.46.0: no longer the current version, so it replays (the ten frame, rekenrek and bond came at 26)
+            "utility@25",  # 0.53.0: no longer the current version, so it replays (the ten frame, rekenrek and bond came at 26)
             POLICY.id,
         }
     )

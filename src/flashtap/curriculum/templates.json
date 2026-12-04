@@ -1,0 +1,2649 @@
+{
+  "schema_version": "0.1.0",
+  "templates": [
+    {
+      "id": "flashtap.template.same_picture",
+      "mode": "same_picture",
+      "version": 2,
+      "name": "Same animal",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.oral.matching_picture",
+          "flashtap_skill": "language.matching.picture",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.early_visual_and_vocab_match",
+      "variant": "match_pictures_and_colours"
+    },
+    {
+      "id": "flashtap.template.same_colour",
+      "mode": "same_colour",
+      "version": 1,
+      "name": "Same colour",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.oral.matching_colour",
+          "flashtap_skill": "language.matching.colour",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.early_visual_and_vocab_match",
+      "variant": "match_pictures_and_colours"
+    },
+    {
+      "id": "flashtap.template.same_shape",
+      "mode": "same_shape",
+      "version": 1,
+      "name": "Same shape",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.geometry.shapes.same_shape",
+          "flashtap_skill": "maths.geometry.same_shape",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.shape_explorer_2d_3d",
+      "variant": "match_and_name_2d_3d"
+    },
+    {
+      "id": "flashtap.template.same_letter",
+      "mode": "same_letter",
+      "version": 3,
+      "name": "Same letter",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.letters_same",
+          "flashtap_skill": "literacy.letters.same",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.letter_identity_and_case_match",
+      "variant": "same_and_identify_letters"
+    },
+    {
+      "id": "flashtap.template.same_number",
+      "mode": "same_number",
+      "version": 1,
+      "name": "Same number",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.numerals.same",
+          "flashtap_skill": "maths.numerals.same",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.numeral_recognition_and_order",
+      "variant": "same_numeral_and_zero"
+    },
+    {
+      "id": "flashtap.template.matching",
+      "mode": "matching",
+      "version": 1,
+      "name": "Matching",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.early_visual_and_vocab_match",
+      "variant": "receptive_colour_and_object_vocab"
+    },
+    {
+      "id": "flashtap.template.colours",
+      "mode": "colours",
+      "version": 1,
+      "name": "Colours",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.oral.vocabulary_colours",
+          "flashtap_skill": "language.vocabulary.colours",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.early_visual_and_vocab_match",
+      "variant": "receptive_colour_and_object_vocab"
+    },
+    {
+      "id": "flashtap.template.shapes",
+      "mode": "shapes",
+      "version": 1,
+      "name": "Shapes",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.geometry.shapes.name_2d",
+          "flashtap_skill": "maths.geometry.name_2d",
+          "role": "primary"
+        },
+        {
+          "skill": "english.oral.vocabulary_colours",
+          "flashtap_skill": "language.vocabulary.colours",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.shape_explorer_2d_3d",
+      "variant": "match_and_name_2d_3d"
+    },
+    {
+      "id": "flashtap.template.letters",
+      "mode": "letters",
+      "version": 1,
+      "name": "Letters",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.initial_letter_match",
+          "flashtap_skill": "literacy.gpc.initial_letter",
+          "role": "primary"
+        },
+        {
+          "skill": "english.word_reading.initial_sound",
+          "flashtap_skill": "literacy.phonemic.initial_sound",
+          "role": "secondary"
+        },
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.letter_identity_and_case_match",
+      "variant": "case_and_initial_letter_match"
+    },
+    {
+      "id": "flashtap.template.counting",
+      "mode": "counting",
+      "version": 1,
+      "name": "Counting",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.cardinality.count_objects",
+          "flashtap_skill": "maths.counting.objects",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.cardinality.last_number",
+          "flashtap_skill": "maths.cardinality.last_number",
+          "role": "secondary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.give_n_collection",
+      "variant": "count_scattered_to_20",
+      "scale_links": [
+        {
+          "scale": "scale.number_range.count_things",
+          "reaches": 1
+        }
+      ]
+    },
+    {
+      "id": "flashtap.template.missing",
+      "mode": "missing",
+      "version": 1,
+      "name": "Missing number",
+      "mechanic": "fill_missing",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.verbal.one_more_less",
+          "flashtap_skill": "maths.verbal_count.one_more",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.verbal.forwards_backwards",
+          "flashtap_skill": "maths.verbal_count.forwards",
+          "role": "secondary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.verbal_counting_and_steps",
+      "variant": "decades_and_one_more_less",
+      "scale_links": [
+        {
+          "scale": "scale.number_range.say_count",
+          "reaches": 1
+        }
+      ]
+    },
+    {
+      "id": "flashtap.template.quick_look",
+      "mode": "quick_look",
+      "version": 2,
+      "name": "Quick look",
+      "mechanic": "brief_exposure",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.subitising.perceptual",
+          "flashtap_skill": "maths.subitising.perceptual",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.give_n_collection",
+      "variant": "subitise_dots_to_5",
+      "scale_links": [
+        {
+          "scale": "scale.number_range.subitise",
+          "reaches": 1
+        }
+      ]
+    },
+    {
+      "id": "flashtap.template.listen",
+      "mode": "listen",
+      "version": 1,
+      "name": "Listen",
+      "mechanic": "audio_respond",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.gpc_phase2",
+          "flashtap_skill": "literacy.gpc.grapheme_from_sound",
+          "role": "primary"
+        },
+        {
+          "skill": "english.word_reading.initial_sound",
+          "flashtap_skill": "literacy.phonemic.initial_sound",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.decode_word_phonics",
+      "variant": "gpc_phase2_tap"
+    },
+    {
+      "id": "flashtap.template.give",
+      "mode": "give",
+      "version": 1,
+      "name": "Give a number",
+      "mechanic": "give_n",
+      "interaction_mechanic": "construct-manipulate",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.cardinality.give_n",
+          "flashtap_skill": "maths.cardinality.give_n",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.cardinality.one_to_one",
+          "flashtap_skill": "maths.counting.one_to_one",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.give_n_collection",
+      "variant": "give_n_to_5",
+      "scale_links": [
+        {
+          "scale": "scale.number_range.count_things",
+          "reaches": 1
+        }
+      ]
+    },
+    {
+      "id": "flashtap.template.order",
+      "mode": "order",
+      "version": 2,
+      "name": "Order",
+      "mechanic": "sequence",
+      "interaction_mechanic": "sequence-order",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.comparison.order_numbers",
+          "flashtap_skill": "maths.comparison.order",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.numeral_recognition_and_order",
+      "variant": "compare_and_order_numbers",
+      "scale_links": [
+        {
+          "scale": "scale.number_range.numerals_order",
+          "reaches": 2
+        }
+      ]
+    },
+    {
+      "id": "flashtap.template.capitals",
+      "mode": "capitals",
+      "version": 2,
+      "name": "Capitals",
+      "mechanic": "match_pairs",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.letters_case_match",
+          "flashtap_skill": "literacy.letters.case_match",
+          "role": "primary"
+        },
+        {
+          "skill": "english.word_reading.letters_identify",
+          "flashtap_skill": "literacy.letters.identify",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.letter_identity_and_case_match",
+      "variant": "case_and_initial_letter_match"
+    },
+    {
+      "id": "flashtap.template.sort_sounds",
+      "mode": "sort_sounds",
+      "version": 3,
+      "name": "Sort by sound",
+      "mechanic": "sort",
+      "interaction_mechanic": "sort-classify",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.initial_sound",
+          "flashtap_skill": "literacy.phonemic.initial_sound",
+          "role": "primary"
+        },
+        {
+          "skill": "english.word_reading.sound_from_grapheme",
+          "flashtap_skill": "literacy.gpc.sound_from_grapheme",
+          "role": "secondary"
+        },
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.phonological_play_and_rhyme",
+      "variant": "initial_sound_sort"
+    },
+    {
+      "id": "flashtap.template.sounds",
+      "mode": "sounds",
+      "version": 2,
+      "name": "Sounds",
+      "mechanic": "audio_respond",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.gpc_phase2",
+          "flashtap_skill": "literacy.gpc.grapheme_from_sound",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.decode_word_phonics",
+      "variant": "gpc_phase2_tap"
+    },
+    {
+      "id": "flashtap.template.days",
+      "mode": "days",
+      "version": 1,
+      "name": "Days in order",
+      "mechanic": "sequence",
+      "interaction_mechanic": "sequence-order",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.days_order",
+          "flashtap_skill": "maths.time.days_order",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "days_and_months_cycles"
+    },
+    {
+      "id": "flashtap.template.missing_day",
+      "mode": "missing_day",
+      "version": 1,
+      "name": "Missing day",
+      "mechanic": "fill_missing",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.day_before_after",
+          "flashtap_skill": "maths.time.day_before_after",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.days_order",
+          "flashtap_skill": "maths.time.days_order",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "days_and_months_cycles"
+    },
+    {
+      "id": "flashtap.template.tomorrow",
+      "mode": "tomorrow",
+      "version": 2,
+      "name": "Tomorrow",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.yesterday_tomorrow",
+          "flashtap_skill": "maths.time.yesterday_tomorrow",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.day_before_after",
+          "flashtap_skill": "maths.time.day_before_after",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "yesterday_today_tomorrow"
+    },
+    {
+      "id": "flashtap.template.months",
+      "mode": "months",
+      "version": 1,
+      "name": "Months in order",
+      "mechanic": "sequence",
+      "interaction_mechanic": "sequence-order",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.months_order",
+          "flashtap_skill": "maths.time.months_order",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "days_and_months_cycles"
+    },
+    {
+      "id": "flashtap.template.missing_month",
+      "mode": "missing_month",
+      "version": 1,
+      "name": "Missing month",
+      "mechanic": "fill_missing",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.month_before_after",
+          "flashtap_skill": "maths.time.month_before_after",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.months_order",
+          "flashtap_skill": "maths.time.months_order",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "days_and_months_cycles"
+    },
+    {
+      "id": "flashtap.template.clock_hours",
+      "mode": "clock_hours",
+      "version": 1,
+      "name": "O’clock and half past",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.hour_half",
+          "flashtap_skill": "maths.time.hour_half",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_hour_half"
+    },
+    {
+      "id": "flashtap.template.clock_quarters",
+      "mode": "clock_quarters",
+      "version": 1,
+      "name": "Quarter past and to",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.quarter",
+          "flashtap_skill": "maths.time.quarter",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.hour_half",
+          "flashtap_skill": "maths.time.hour_half",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_quarter_five_min"
+    },
+    {
+      "id": "flashtap.template.clock_fives",
+      "mode": "clock_fives",
+      "version": 1,
+      "name": "Five minutes",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.five_minutes",
+          "flashtap_skill": "maths.time.five_minutes",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.quarter",
+          "flashtap_skill": "maths.time.quarter",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_quarter_five_min"
+    },
+    {
+      "id": "flashtap.template.set_hours",
+      "mode": "set_hours",
+      "version": 1,
+      "name": "Set the clock: hours",
+      "mechanic": "set_clock",
+      "interaction_mechanic": "adjust-instrument",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.set_hour_half",
+          "flashtap_skill": "maths.time.set_hour_half",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.hour_half",
+          "flashtap_skill": "maths.time.hour_half",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_hour_half"
+    },
+    {
+      "id": "flashtap.template.set_quarters",
+      "mode": "set_quarters",
+      "version": 1,
+      "name": "Set the clock: quarters",
+      "mechanic": "set_clock",
+      "interaction_mechanic": "adjust-instrument",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.set_quarter",
+          "flashtap_skill": "maths.time.set_quarter",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.quarter",
+          "flashtap_skill": "maths.time.quarter",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_quarter_five_min"
+    },
+    {
+      "id": "flashtap.template.set_fives",
+      "mode": "set_fives",
+      "version": 1,
+      "name": "Set the clock: five minutes",
+      "mechanic": "set_clock",
+      "interaction_mechanic": "adjust-instrument",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.set_five_minutes",
+          "flashtap_skill": "maths.time.set_five_minutes",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.five_minutes",
+          "flashtap_skill": "maths.time.five_minutes",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_quarter_five_min"
+    },
+    {
+      "id": "flashtap.template.clock_digits",
+      "mode": "clock_digits",
+      "version": 1,
+      "name": "Digital clock",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.digital",
+          "flashtap_skill": "maths.time.digital",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.hour_half",
+          "flashtap_skill": "maths.time.hour_half",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.read_set_clock",
+      "variant": "digital_24h_roman_clocks"
+    },
+    {
+      "id": "flashtap.template.clock_minutes",
+      "mode": "clock_minutes",
+      "version": 1,
+      "name": "To the minute",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.minutes",
+          "flashtap_skill": "maths.time.minutes",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.five_minutes",
+          "flashtap_skill": "maths.time.five_minutes",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.read_set_clock",
+      "variant": "quarter_and_five_minutes"
+    },
+    {
+      "id": "flashtap.template.later",
+      "mode": "later",
+      "version": 1,
+      "name": "Later",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.later_earlier",
+          "flashtap_skill": "maths.time.later_earlier",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.quarter",
+          "flashtap_skill": "maths.time.quarter",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "durations_later_earlier_facts"
+    },
+    {
+      "id": "flashtap.template.how_long",
+      "mode": "how_long",
+      "version": 1,
+      "name": "How long",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.durations",
+          "flashtap_skill": "maths.time.durations",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.later_earlier",
+          "flashtap_skill": "maths.time.later_earlier",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "durations_later_earlier_facts"
+    },
+    {
+      "id": "flashtap.template.time_facts",
+      "mode": "time_facts",
+      "version": 1,
+      "name": "Time facts",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.facts",
+          "flashtap_skill": "maths.time.facts",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "durations_later_earlier_facts"
+    },
+    {
+      "id": "flashtap.template.day_parts",
+      "mode": "day_parts",
+      "version": 2,
+      "name": "Parts of the day",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.day_parts",
+          "flashtap_skill": "maths.time.day_parts",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "day_parts_and_event_sequence"
+    },
+    {
+      "id": "flashtap.template.day_order",
+      "mode": "day_order",
+      "version": 2,
+      "name": "The day in order",
+      "mechanic": "sequence",
+      "interaction_mechanic": "sequence-order",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.sequence_events",
+          "flashtap_skill": "maths.time.sequence_events",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.day_parts",
+          "flashtap_skill": "maths.time.day_parts",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "day_parts_and_event_sequence"
+    },
+    {
+      "id": "flashtap.template.twenty_four",
+      "mode": "twenty_four",
+      "version": 1,
+      "name": "24-hour clock",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.twenty_four",
+          "flashtap_skill": "maths.time.twenty_four",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.digital",
+          "flashtap_skill": "maths.time.digital",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.read_set_clock",
+      "variant": "digital_24h_roman_clocks"
+    },
+    {
+      "id": "flashtap.template.roman_clock",
+      "mode": "roman_clock",
+      "version": 1,
+      "name": "Roman numerals",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.roman",
+          "flashtap_skill": "maths.time.roman",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.time.five_minutes",
+          "flashtap_skill": "maths.time.five_minutes",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.read_set_clock",
+      "variant": "digital_24h_roman_clocks"
+    },
+    {
+      "id": "flashtap.template.hear_find",
+      "mode": "hear_find",
+      "version": 1,
+      "name": "Hear and find",
+      "mechanic": "audio_respond",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.early_visual_and_vocab_match",
+      "variant": "receptive_colour_and_object_vocab"
+    },
+    {
+      "id": "flashtap.template.colour_box",
+      "mode": "colour_box",
+      "version": 1,
+      "name": "Colour box",
+      "mechanic": "sort",
+      "interaction_mechanic": "sort-classify",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.oral.vocabulary_colours",
+          "flashtap_skill": "language.vocabulary.colours",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.early_visual_and_vocab_match",
+      "variant": "receptive_colour_and_object_vocab"
+    },
+    {
+      "id": "flashtap.template.shape_box",
+      "mode": "shape_box",
+      "version": 1,
+      "name": "Shape box",
+      "mechanic": "sort",
+      "interaction_mechanic": "sort-classify",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.geometry.shapes.name_2d",
+          "flashtap_skill": "maths.geometry.name_2d",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.shape_explorer_2d_3d",
+      "variant": "match_and_name_2d_3d"
+    },
+    {
+      "id": "flashtap.template.which_group",
+      "mode": "which_group",
+      "version": 1,
+      "name": "Which group",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.cardinality.count_objects",
+          "flashtap_skill": "maths.counting.objects",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.cardinality.last_number",
+          "flashtap_skill": "maths.cardinality.last_number",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.give_n_collection",
+      "variant": "count_scattered_to_20"
+    },
+    {
+      "id": "flashtap.template.quick_dots",
+      "mode": "quick_dots",
+      "version": 2,
+      "name": "Quick dots",
+      "mechanic": "brief_exposure",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.subitising.perceptual",
+          "flashtap_skill": "maths.subitising.perceptual",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.give_n_collection",
+      "variant": "subitise_dots_to_5"
+    },
+    {
+      "id": "flashtap.template.one_more",
+      "mode": "one_more",
+      "version": 1,
+      "name": "One more, one less",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.verbal.one_more_less",
+          "flashtap_skill": "maths.verbal_count.one_more",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.verbal_counting_and_steps",
+      "variant": "decades_and_one_more_less"
+    },
+    {
+      "id": "flashtap.template.biggest",
+      "mode": "biggest",
+      "version": 1,
+      "name": "Biggest number",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.comparison.order_numbers",
+          "flashtap_skill": "maths.comparison.order",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.numeral_recognition_and_order",
+      "variant": "compare_and_order_numbers"
+    },
+    {
+      "id": "flashtap.template.number_card",
+      "mode": "number_card",
+      "version": 1,
+      "name": "Number card",
+      "mechanic": "give_n",
+      "interaction_mechanic": "construct-manipulate",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.cardinality.give_n",
+          "flashtap_skill": "maths.cardinality.give_n",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        },
+        {
+          "skill": "maths.number.cardinality.one_to_one",
+          "flashtap_skill": "maths.counting.one_to_one",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.give_n_collection",
+      "variant": "give_n_to_5"
+    },
+    {
+      "id": "flashtap.template.small_letters",
+      "mode": "small_letters",
+      "version": 1,
+      "name": "Small letters",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.word_reading.letters_case_match",
+          "flashtap_skill": "literacy.letters.case_match",
+          "role": "primary"
+        },
+        {
+          "skill": "english.word_reading.letters_identify",
+          "flashtap_skill": "literacy.letters.identify",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.letter_identity_and_case_match",
+      "variant": "case_and_initial_letter_match"
+    },
+    {
+      "id": "flashtap.template.letter_box",
+      "mode": "letter_box",
+      "version": 1,
+      "name": "Letter box",
+      "mechanic": "sort",
+      "interaction_mechanic": "sort-classify",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.word_reading.initial_letter_match",
+          "flashtap_skill": "literacy.gpc.initial_letter",
+          "role": "primary"
+        },
+        {
+          "skill": "english.word_reading.initial_sound",
+          "flashtap_skill": "literacy.phonemic.initial_sound",
+          "role": "secondary"
+        },
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.letter_identity_and_case_match",
+      "variant": "case_and_initial_letter_match"
+    },
+    {
+      "id": "flashtap.template.same_sound",
+      "mode": "same_sound",
+      "version": 3,
+      "name": "Same first sound",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.word_reading.initial_sound",
+          "flashtap_skill": "literacy.phonemic.initial_sound",
+          "role": "primary"
+        },
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.phonological_play_and_rhyme",
+      "variant": "initial_sound_sort"
+    },
+    {
+      "id": "flashtap.template.first_sounds",
+      "mode": "first_sounds",
+      "version": 2,
+      "name": "First sounds",
+      "mechanic": "match_pairs",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.word_reading.gpc_phase2",
+          "flashtap_skill": "literacy.gpc.grapheme_from_sound",
+          "role": "primary"
+        },
+        {
+          "skill": "english.word_reading.initial_sound",
+          "flashtap_skill": "literacy.phonemic.initial_sound",
+          "role": "secondary"
+        },
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.decode_word_phonics",
+      "variant": "gpc_phase2_tap"
+    },
+    {
+      "id": "flashtap.template.picture_twins",
+      "mode": "picture_twins",
+      "version": 3,
+      "name": "Animal twins",
+      "mechanic": "match_pairs",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.oral.matching_picture",
+          "flashtap_skill": "language.matching.picture",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.early_visual_and_vocab_match",
+      "variant": "match_pictures_and_colours"
+    },
+    {
+      "id": "flashtap.template.colour_twins",
+      "mode": "colour_twins",
+      "version": 2,
+      "name": "Colour twins",
+      "mechanic": "match_pairs",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.oral.matching_colour",
+          "flashtap_skill": "language.matching.colour",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.early_visual_and_vocab_match",
+      "variant": "match_pictures_and_colours"
+    },
+    {
+      "id": "flashtap.template.shape_twins",
+      "mode": "shape_twins",
+      "version": 2,
+      "name": "Shape twins",
+      "mechanic": "match_pairs",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.geometry.shapes.same_shape",
+          "flashtap_skill": "maths.geometry.same_shape",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.shape_explorer_2d_3d",
+      "variant": "match_and_name_2d_3d"
+    },
+    {
+      "id": "flashtap.template.letter_twins",
+      "mode": "letter_twins",
+      "version": 2,
+      "name": "Letter twins",
+      "mechanic": "match_pairs",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.word_reading.letters_same",
+          "flashtap_skill": "literacy.letters.same",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.letter_identity_and_case_match",
+      "variant": "same_and_identify_letters"
+    },
+    {
+      "id": "flashtap.template.number_twins",
+      "mode": "number_twins",
+      "version": 2,
+      "name": "Number twins",
+      "mechanic": "match_pairs",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.numerals.same",
+          "flashtap_skill": "maths.numerals.same",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.numeral_recognition_and_order",
+      "variant": "same_numeral_and_zero"
+    },
+    {
+      "id": "flashtap.template.first_day",
+      "mode": "first_day",
+      "version": 1,
+      "name": "First day",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.days_order",
+          "flashtap_skill": "maths.time.days_order",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "days_and_months_cycles"
+    },
+    {
+      "id": "flashtap.template.day_after",
+      "mode": "day_after",
+      "version": 1,
+      "name": "Day after",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.day_before_after",
+          "flashtap_skill": "maths.time.day_before_after",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "days_and_months_cycles"
+    },
+    {
+      "id": "flashtap.template.today",
+      "mode": "today",
+      "version": 2,
+      "name": "Today",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.yesterday_tomorrow",
+          "flashtap_skill": "maths.time.yesterday_tomorrow",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "yesterday_today_tomorrow"
+    },
+    {
+      "id": "flashtap.template.first_month",
+      "mode": "first_month",
+      "version": 1,
+      "name": "First month",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.months_order",
+          "flashtap_skill": "maths.time.months_order",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "days_and_months_cycles"
+    },
+    {
+      "id": "flashtap.template.month_after",
+      "mode": "month_after",
+      "version": 1,
+      "name": "Month after",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.month_before_after",
+          "flashtap_skill": "maths.time.month_before_after",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "days_and_months_cycles"
+    },
+    {
+      "id": "flashtap.template.read_hours",
+      "mode": "read_hours",
+      "version": 1,
+      "name": "What time: hours",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.hour_half",
+          "flashtap_skill": "maths.time.hour_half",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_hour_half"
+    },
+    {
+      "id": "flashtap.template.read_quarters",
+      "mode": "read_quarters",
+      "version": 1,
+      "name": "What time: quarters",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.quarter",
+          "flashtap_skill": "maths.time.quarter",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_quarter_five_min"
+    },
+    {
+      "id": "flashtap.template.read_fives",
+      "mode": "read_fives",
+      "version": 1,
+      "name": "What time: five minutes",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.five_minutes",
+          "flashtap_skill": "maths.time.five_minutes",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_quarter_five_min"
+    },
+    {
+      "id": "flashtap.template.station_hours",
+      "mode": "station_hours",
+      "version": 1,
+      "name": "Station clock: hours",
+      "mechanic": "set_clock",
+      "interaction_mechanic": "adjust-instrument",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.set_hour_half",
+          "flashtap_skill": "maths.time.set_hour_half",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_hour_half"
+    },
+    {
+      "id": "flashtap.template.station_quarters",
+      "mode": "station_quarters",
+      "version": 1,
+      "name": "Station clock: quarters",
+      "mechanic": "set_clock",
+      "interaction_mechanic": "adjust-instrument",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.set_quarter",
+          "flashtap_skill": "maths.time.set_quarter",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_quarter_five_min"
+    },
+    {
+      "id": "flashtap.template.station_fives",
+      "mode": "station_fives",
+      "version": 1,
+      "name": "Station clock: five minutes",
+      "mechanic": "set_clock",
+      "interaction_mechanic": "adjust-instrument",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.set_five_minutes",
+          "flashtap_skill": "maths.time.set_five_minutes",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "read_and_set_quarter_five_min"
+    },
+    {
+      "id": "flashtap.template.digits_for_clock",
+      "mode": "digits_for_clock",
+      "version": 1,
+      "name": "Clock to digits",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.digital",
+          "flashtap_skill": "maths.time.digital",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.read_set_clock",
+      "variant": "digital_24h_roman_clocks"
+    },
+    {
+      "id": "flashtap.template.read_minutes",
+      "mode": "read_minutes",
+      "version": 1,
+      "name": "What time: to the minute",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.minutes",
+          "flashtap_skill": "maths.time.minutes",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.read_set_clock",
+      "variant": "quarter_and_five_minutes"
+    },
+    {
+      "id": "flashtap.template.earlier",
+      "mode": "earlier",
+      "version": 1,
+      "name": "Earlier",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.later_earlier",
+          "flashtap_skill": "maths.time.later_earlier",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "durations_later_earlier_facts"
+    },
+    {
+      "id": "flashtap.template.how_long_digits",
+      "mode": "how_long_digits",
+      "version": 1,
+      "name": "How long: digital",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.durations",
+          "flashtap_skill": "maths.time.durations",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "durations_later_earlier_facts"
+    },
+    {
+      "id": "flashtap.template.facts_back",
+      "mode": "facts_back",
+      "version": 1,
+      "name": "Time facts the other way",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.facts",
+          "flashtap_skill": "maths.time.facts",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.clock_mastery_and_durations",
+      "variant": "durations_later_earlier_facts"
+    },
+    {
+      "id": "flashtap.template.day_doing",
+      "mode": "day_doing",
+      "version": 2,
+      "name": "What might you be doing",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.day_parts",
+          "flashtap_skill": "maths.time.day_parts",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "day_parts_and_event_sequence"
+    },
+    {
+      "id": "flashtap.template.day_first",
+      "mode": "day_first",
+      "version": 2,
+      "name": "First in the day",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.sequence_events",
+          "flashtap_skill": "maths.time.sequence_events",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.calendar_and_day_sequencer",
+      "variant": "day_parts_and_event_sequence"
+    },
+    {
+      "id": "flashtap.template.twenty_four_words",
+      "mode": "twenty_four_words",
+      "version": 1,
+      "name": "24-hour clock in words",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.twenty_four",
+          "flashtap_skill": "maths.time.twenty_four",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.read_set_clock",
+      "variant": "digital_24h_roman_clocks"
+    },
+    {
+      "id": "flashtap.template.roman_number",
+      "mode": "roman_number",
+      "version": 1,
+      "name": "Roman numbers",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.time.roman",
+          "flashtap_skill": "maths.time.roman",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.read_set_clock",
+      "variant": "digital_24h_roman_clocks"
+    },
+    {
+      "id": "flashtap.template.halves",
+      "mode": "halves",
+      "version": 1,
+      "name": "Find the half",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.fractions.half_shape",
+          "flashtap_skill": "maths.fractions.half_shape",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.shade_identify_fraction",
+      "variant": "halves_and_quarters_shapes"
+    },
+    {
+      "id": "flashtap.template.quarters",
+      "mode": "quarters",
+      "version": 1,
+      "name": "Find the quarter",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.fractions.quarter_shape",
+          "flashtap_skill": "maths.fractions.quarter_shape",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.fractions.half_shape",
+          "flashtap_skill": "maths.fractions.half_shape",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.shade_identify_fraction",
+      "variant": "halves_and_quarters_shapes"
+    },
+    {
+      "id": "flashtap.template.half_of",
+      "mode": "half_of",
+      "version": 1,
+      "name": "Half of",
+      "mechanic": "give_n",
+      "interaction_mechanic": "construct-manipulate",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.fractions.half_amount",
+          "flashtap_skill": "maths.fractions.half_amount",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.cardinality.one_to_one",
+          "flashtap_skill": "maths.counting.one_to_one",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.shade_identify_fraction",
+      "variant": "fraction_of_discrete_set"
+    },
+    {
+      "id": "flashtap.template.quarter_of",
+      "mode": "quarter_of",
+      "version": 1,
+      "name": "A quarter of",
+      "mechanic": "give_n",
+      "interaction_mechanic": "construct-manipulate",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.fractions.quarter_amount",
+          "flashtap_skill": "maths.fractions.quarter_amount",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.fractions.half_amount",
+          "flashtap_skill": "maths.fractions.half_amount",
+          "role": "secondary"
+        },
+        {
+          "skill": "maths.number.cardinality.one_to_one",
+          "flashtap_skill": "maths.counting.one_to_one",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.shade_identify_fraction",
+      "variant": "fraction_of_discrete_set"
+    },
+    {
+      "id": "flashtap.template.fair_share",
+      "mode": "fair_share",
+      "version": 1,
+      "name": "Share fairly",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.multiplication.equal_groups_sharing",
+          "flashtap_skill": "maths.patterns.equal_sharing",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.equal_groups_arrays_builder",
+      "variant": "equal_groups_and_sharing"
+    },
+    {
+      "id": "flashtap.template.name_half",
+      "mode": "name_half",
+      "version": 1,
+      "name": "What part: halves",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.fractions.half_shape",
+          "flashtap_skill": "maths.fractions.half_shape",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.shade_identify_fraction",
+      "variant": "halves_and_quarters_shapes"
+    },
+    {
+      "id": "flashtap.template.name_quarter",
+      "mode": "name_quarter",
+      "version": 1,
+      "name": "What part: quarters",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.fractions.quarter_shape",
+          "flashtap_skill": "maths.fractions.quarter_shape",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.shade_identify_fraction",
+      "variant": "halves_and_quarters_shapes"
+    },
+    {
+      "id": "flashtap.template.half_count",
+      "mode": "half_count",
+      "version": 1,
+      "name": "Half of: how many",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.fractions.half_amount",
+          "flashtap_skill": "maths.fractions.half_amount",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.shade_identify_fraction",
+      "variant": "fraction_of_discrete_set"
+    },
+    {
+      "id": "flashtap.template.quarter_count",
+      "mode": "quarter_count",
+      "version": 1,
+      "name": "A quarter of: how many",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.fractions.quarter_amount",
+          "flashtap_skill": "maths.fractions.quarter_amount",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.shade_identify_fraction",
+      "variant": "fraction_of_discrete_set"
+    },
+    {
+      "id": "flashtap.template.share_count",
+      "mode": "share_count",
+      "version": 1,
+      "name": "Fair share: how many",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.multiplication.equal_groups_sharing",
+          "flashtap_skill": "maths.patterns.equal_sharing",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.equal_groups_arrays_builder",
+      "variant": "equal_groups_and_sharing"
+    },
+    {
+      "id": "flashtap.template.more_fewer",
+      "mode": "more_fewer",
+      "version": 1,
+      "name": "More or fewer",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.comparison.compare_quantities",
+          "flashtap_skill": "maths.comparison.more_fewer",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.numeral_recognition_and_order",
+      "variant": "compare_and_order_numbers"
+    },
+    {
+      "id": "flashtap.template.bonds_5",
+      "mode": "bonds_5",
+      "version": 1,
+      "name": "Bonds to 5",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.composition.bonds_to_5",
+          "flashtap_skill": "maths.composition.bonds_to_5",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.number_bonds_recall",
+      "variant": "bonds_to_5_visual",
+      "scale_links": [
+        {
+          "scale": "scale.number_range.bonds",
+          "reaches": 1
+        }
+      ]
+    },
+    {
+      "id": "flashtap.template.bonds_10",
+      "mode": "bonds_10",
+      "version": 1,
+      "name": "Bonds to 10",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.composition.bonds_to_10",
+          "flashtap_skill": "maths.composition.bonds_to_10",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.number_bonds_recall",
+      "variant": "bonds_to_10_visual",
+      "scale_links": [
+        {
+          "scale": "scale.number_range.bonds",
+          "reaches": 2
+        }
+      ]
+    },
+    {
+      "id": "flashtap.template.doubles",
+      "mode": "doubles",
+      "version": 1,
+      "name": "Doubles",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.composition.doubles",
+          "flashtap_skill": "maths.composition.doubles",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.place_value_magnitude_line",
+      "variant": "doubles_and_inverse_families"
+    },
+    {
+      "id": "flashtap.template.odd_even",
+      "mode": "odd_even",
+      "version": 1,
+      "name": "Odd or even",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.multiplication.odd_even",
+          "flashtap_skill": "maths.patterns.odd_even",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.equal_groups_arrays_builder",
+      "variant": "odd_even_pairing"
+    },
+    {
+      "id": "flashtap.template.add",
+      "mode": "add",
+      "version": 1,
+      "name": "Add",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.add_sub.add_within_20",
+          "flashtap_skill": "maths.calculation.add",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.place_value_magnitude_line",
+      "variant": "add_sub_within_20_strategies"
+    },
+    {
+      "id": "flashtap.template.take_away",
+      "mode": "take_away",
+      "version": 1,
+      "name": "Take away",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.add_sub.subtract_within_20",
+          "flashtap_skill": "maths.calculation.subtract",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.place_value_magnitude_line",
+      "variant": "add_sub_within_20_strategies"
+    },
+    {
+      "id": "flashtap.template.more_or_same",
+      "mode": "more_or_same",
+      "version": 1,
+      "name": "More, fewer or the same",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.comparison.compare_quantities",
+          "flashtap_skill": "maths.comparison.more_fewer",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.numeral_recognition_and_order",
+      "variant": "compare_and_order_numbers"
+    },
+    {
+      "id": "flashtap.template.pairs_5",
+      "mode": "pairs_5",
+      "version": 1,
+      "name": "Pairs to 5",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.composition.bonds_to_5",
+          "flashtap_skill": "maths.composition.bonds_to_5",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.number_bonds_recall",
+      "variant": "bonds_to_5_visual"
+    },
+    {
+      "id": "flashtap.template.pairs_10",
+      "mode": "pairs_10",
+      "version": 1,
+      "name": "Pairs to 10",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.composition.bonds_to_10",
+          "flashtap_skill": "maths.composition.bonds_to_10",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.number_bonds_recall",
+      "variant": "bonds_to_10_visual"
+    },
+    {
+      "id": "flashtap.template.double_what",
+      "mode": "double_what",
+      "version": 1,
+      "name": "Double what?",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.composition.doubles",
+          "flashtap_skill": "maths.composition.doubles",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.place_value_magnitude_line",
+      "variant": "doubles_and_inverse_families"
+    },
+    {
+      "id": "flashtap.template.find_even",
+      "mode": "find_even",
+      "version": 1,
+      "name": "Find the even number",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.multiplication.odd_even",
+          "flashtap_skill": "maths.patterns.odd_even",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.equal_groups_arrays_builder",
+      "variant": "odd_even_pairing"
+    },
+    {
+      "id": "flashtap.template.add_missing",
+      "mode": "add_missing",
+      "version": 1,
+      "name": "Missing number: add",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.add_sub.add_within_20",
+          "flashtap_skill": "maths.calculation.add",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.place_value_magnitude_line",
+      "variant": "add_sub_within_20_strategies"
+    },
+    {
+      "id": "flashtap.template.take_missing",
+      "mode": "take_missing",
+      "version": 1,
+      "name": "Missing number: take away",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.add_sub.subtract_within_20",
+          "flashtap_skill": "maths.calculation.subtract",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.place_value_magnitude_line",
+      "variant": "add_sub_within_20_strategies"
+    },
+    {
+      "id": "flashtap.template.count_on",
+      "mode": "count_on",
+      "version": 1,
+      "name": "Count on",
+      "mechanic": "fill_missing",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.verbal.decades",
+          "flashtap_skill": "maths.verbal_count.decades",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.verbal.forwards_backwards",
+          "flashtap_skill": "maths.verbal_count.forwards",
+          "role": "secondary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.verbal_counting_and_steps",
+      "variant": "decades_and_one_more_less"
+    },
+    {
+      "id": "flashtap.template.count_steps",
+      "mode": "count_steps",
+      "version": 1,
+      "name": "Count in steps",
+      "mechanic": "fill_missing",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.verbal.steps",
+          "flashtap_skill": "maths.verbal_count.steps",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.verbal_counting_and_steps",
+      "variant": "skip_count_2_5_10"
+    },
+    {
+      "id": "flashtap.template.number_words",
+      "mode": "number_words",
+      "version": 1,
+      "name": "Number words",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.number.numerals.words",
+          "flashtap_skill": "maths.numerals.words",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.numeral_recognition_and_order",
+      "variant": "numeral_words_and_conceptual_subitise"
+    },
+    {
+      "id": "flashtap.template.next_number",
+      "mode": "next_number",
+      "version": 1,
+      "name": "What comes next",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.verbal.decades",
+          "flashtap_skill": "maths.verbal_count.decades",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.verbal_counting_and_steps",
+      "variant": "decades_and_one_more_less"
+    },
+    {
+      "id": "flashtap.template.count_groups",
+      "mode": "count_groups",
+      "version": 1,
+      "name": "Count the groups",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.verbal.steps",
+          "flashtap_skill": "maths.verbal_count.steps",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.verbal_counting_and_steps",
+      "variant": "skip_count_2_5_10"
+    },
+    {
+      "id": "flashtap.template.word_to_number",
+      "mode": "word_to_number",
+      "version": 1,
+      "name": "Word to number",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.number.numerals.words",
+          "flashtap_skill": "maths.numerals.words",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.numeral_recognition_and_order",
+      "variant": "numeral_words_and_conceptual_subitise"
+    },
+    {
+      "id": "flashtap.template.sound_talk",
+      "mode": "sound_talk",
+      "version": 1,
+      "name": "Sound talk",
+      "mechanic": "audio_respond",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.blend_oral",
+          "flashtap_skill": "literacy.phonemic.blend_oral",
+          "role": "primary"
+        },
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.decode_word_phonics",
+      "variant": "cvc_blend_read"
+    },
+    {
+      "id": "flashtap.template.rhyme",
+      "mode": "rhyme",
+      "version": 1,
+      "name": "Rhyme",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.rhyme",
+          "flashtap_skill": "literacy.phonological.rhyme",
+          "role": "primary"
+        },
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.phonological_play_and_rhyme",
+      "variant": "rhyme_and_alliteration_ear"
+    },
+    {
+      "id": "flashtap.template.count_sounds",
+      "mode": "count_sounds",
+      "version": 1,
+      "name": "Count the sounds",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.segment_oral",
+          "flashtap_skill": "literacy.phonemic.segment_oral",
+          "role": "primary"
+        },
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.phonological_play_and_rhyme",
+      "variant": "oral_segment_and_manipulate"
+    },
+    {
+      "id": "flashtap.template.read_word",
+      "mode": "read_word",
+      "version": 1,
+      "name": "Read the word",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.decode_cvc",
+          "flashtap_skill": "literacy.decoding.blend_words",
+          "role": "primary"
+        },
+        {
+          "skill": "english.word_reading.sound_from_grapheme",
+          "flashtap_skill": "literacy.gpc.sound_from_grapheme",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.decode_word_phonics",
+      "variant": "cvc_blend_read"
+    },
+    {
+      "id": "flashtap.template.tricky_words",
+      "mode": "tricky_words",
+      "version": 1,
+      "name": "Tricky words",
+      "mechanic": "audio_respond",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "english.word_reading.exception_words",
+          "flashtap_skill": "literacy.word_recognition.exception_words",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.ai_reading_aloud_coach",
+      "variant": "tricky_exception_words"
+    },
+    {
+      "id": "flashtap.template.robot_talk",
+      "mode": "robot_talk",
+      "version": 1,
+      "name": "Robot talk",
+      "mechanic": "audio_respond",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.word_reading.blend_oral",
+          "flashtap_skill": "literacy.phonemic.blend_oral",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.decode_word_phonics",
+      "variant": "cvc_blend_read"
+    },
+    {
+      "id": "flashtap.template.odd_rhyme",
+      "mode": "odd_rhyme",
+      "version": 1,
+      "name": "Odd one out",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.word_reading.rhyme",
+          "flashtap_skill": "literacy.phonological.rhyme",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.phonological_play_and_rhyme",
+      "variant": "rhyme_and_alliteration_ear"
+    },
+    {
+      "id": "flashtap.template.sounds_picture",
+      "mode": "sounds_picture",
+      "version": 1,
+      "name": "Sounds to picture",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.word_reading.segment_oral",
+          "flashtap_skill": "literacy.phonemic.segment_oral",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.phonological_play_and_rhyme",
+      "variant": "oral_segment_and_manipulate"
+    },
+    {
+      "id": "flashtap.template.word_for_picture",
+      "mode": "word_for_picture",
+      "version": 1,
+      "name": "Word for the picture",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.word_reading.decode_cvc",
+          "flashtap_skill": "literacy.decoding.blend_words",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.decode_word_phonics",
+      "variant": "cvc_blend_read"
+    },
+    {
+      "id": "flashtap.template.missing_word",
+      "mode": "missing_word",
+      "version": 1,
+      "name": "Missing word",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "english.word_reading.exception_words",
+          "flashtap_skill": "literacy.word_recognition.exception_words",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.ai_reading_aloud_coach",
+      "variant": "tricky_exception_words"
+    },
+    {
+      "id": "flashtap.template.longer",
+      "mode": "longer",
+      "version": 1,
+      "name": "Longer and taller",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.measures.compare_length",
+          "flashtap_skill": "maths.measures.compare_length",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.compare_and_measure_lab",
+      "variant": "compare_length_mass_capacity"
+    },
+    {
+      "id": "flashtap.template.heavier",
+      "mode": "heavier",
+      "version": 1,
+      "name": "Heavier",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.measures.compare_mass",
+          "flashtap_skill": "maths.measures.compare_mass",
+          "role": "primary"
+        },
+        {
+          "skill": "english.oral.vocabulary_receptive",
+          "flashtap_skill": "language.vocabulary.receptive",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.compare_and_measure_lab",
+      "variant": "compare_length_mass_capacity"
+    },
+    {
+      "id": "flashtap.template.fuller",
+      "mode": "fuller",
+      "version": 1,
+      "name": "Full and empty",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.measures.compare_capacity",
+          "flashtap_skill": "maths.measures.compare_capacity",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.compare_and_measure_lab",
+      "variant": "compare_length_mass_capacity"
+    },
+    {
+      "id": "flashtap.template.find_coin",
+      "mode": "find_coin",
+      "version": 1,
+      "name": "Find the coin",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.money.recognise_coins",
+          "flashtap_skill": "maths.money.coins",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.number.numerals.read_write",
+          "flashtap_skill": "maths.numerals.recognise",
+          "role": "confound"
+        }
+      ],
+      "exercise": "exercise.coin_shop_and_change",
+      "variant": "recognise_and_compare_coins"
+    },
+    {
+      "id": "flashtap.template.worth_more",
+      "mode": "worth_more",
+      "version": 1,
+      "name": "Worth more",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.measurement.money.compare_values",
+          "flashtap_skill": "maths.money.coin_value",
+          "role": "primary"
+        },
+        {
+          "skill": "maths.measurement.money.recognise_coins",
+          "flashtap_skill": "maths.money.coins",
+          "role": "secondary"
+        }
+      ],
+      "exercise": "exercise.coin_shop_and_change",
+      "variant": "recognise_and_compare_coins"
+    },
+    {
+      "id": "flashtap.template.shapes_3d",
+      "mode": "shapes_3d",
+      "version": 1,
+      "name": "3-D shapes",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.geometry.shapes.name_3d",
+          "flashtap_skill": "maths.geometry.name_3d",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.shape_explorer_2d_3d",
+      "variant": "match_and_name_2d_3d"
+    },
+    {
+      "id": "flashtap.template.turns",
+      "mode": "turns",
+      "version": 1,
+      "name": "Turns",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": false,
+      "skills": [
+        {
+          "skill": "maths.geometry.position.turns_and_direction",
+          "flashtap_skill": "maths.geometry.turns",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.patterns_and_turns_navigator",
+      "variant": "quarter_half_turns_clockwise"
+    },
+    {
+      "id": "flashtap.template.how_many_cubes",
+      "mode": "how_many_cubes",
+      "version": 1,
+      "name": "How many cubes",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.measures.compare_length",
+          "flashtap_skill": "maths.measures.compare_length",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.compare_and_measure_lab",
+      "variant": "compare_length_mass_capacity"
+    },
+    {
+      "id": "flashtap.template.which_balance",
+      "mode": "which_balance",
+      "version": 1,
+      "name": "Which balance",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.measures.compare_mass",
+          "flashtap_skill": "maths.measures.compare_mass",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.compare_and_measure_lab",
+      "variant": "compare_length_mass_capacity"
+    },
+    {
+      "id": "flashtap.template.how_full",
+      "mode": "how_full",
+      "version": 1,
+      "name": "How full",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.measures.compare_capacity",
+          "flashtap_skill": "maths.measures.compare_capacity",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.compare_and_measure_lab",
+      "variant": "compare_length_mass_capacity"
+    },
+    {
+      "id": "flashtap.template.name_coin",
+      "mode": "name_coin",
+      "version": 1,
+      "name": "Name the coin",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.money.recognise_coins",
+          "flashtap_skill": "maths.money.coins",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.coin_shop_and_change",
+      "variant": "recognise_and_compare_coins"
+    },
+    {
+      "id": "flashtap.template.more_pence",
+      "mode": "more_pence",
+      "version": 1,
+      "name": "More pence",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.measurement.money.compare_values",
+          "flashtap_skill": "maths.money.coin_value",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.coin_shop_and_change",
+      "variant": "recognise_and_compare_coins"
+    },
+    {
+      "id": "flashtap.template.name_shape_3d",
+      "mode": "name_shape_3d",
+      "version": 1,
+      "name": "Name the shape",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.geometry.shapes.name_3d",
+          "flashtap_skill": "maths.geometry.name_3d",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.shape_explorer_2d_3d",
+      "variant": "match_and_name_2d_3d"
+    },
+    {
+      "id": "flashtap.template.name_turn",
+      "mode": "name_turn",
+      "version": 1,
+      "name": "Name the turn",
+      "mechanic": "select_one",
+      "interaction_mechanic": "select-match",
+      "held_out": true,
+      "skills": [
+        {
+          "skill": "maths.geometry.position.turns_and_direction",
+          "flashtap_skill": "maths.geometry.turns",
+          "role": "primary"
+        }
+      ],
+      "exercise": "exercise.patterns_and_turns_navigator",
+      "variant": "quarter_half_turns_clockwise"
+    }
+  ]
+}

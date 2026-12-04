@@ -498,7 +498,7 @@ class Policy:
     # 23 (0.44.0): the pathway and old topics mixed in (`pathway.py`, `_pathway`); 22 and before decide without them.
     # 24 (0.47.1): spoken-phoneme kinds (`rounds.DISABLED`) set aside while recordings are prepared; 23 and before
     # replay unchanged. 25 (0.51.0): the pathway's bands are the curriculum bundle's (`pathway.BANDS`); 23 and 24 keep
-    # the bands as they were placed by hand (`pathway.LEGACY_BANDS`). 26 (0.46.0): the ten frame, the rekenrek and the
+    # the bands as they were placed by hand (`pathway.LEGACY_BANDS`). 26 (0.53.0): the ten frame, the rekenrek and the
     # number bond (`kinds/structured.py`); 25 and before weigh none of them and replay unchanged.
     version: int = 26
     weights: Weights = field(default_factory=Weights)
@@ -646,7 +646,7 @@ PHONICS_KINDS = frozenset(  # sound talk, rhyme, counting sounds, reading words 
         Mode.MISSING_WORD,
     }
 )
-STRUCTURED_KINDS = frozenset(  # a ten frame, a rekenrek and a number bond (0.46.0, kinds/structured.py)
+STRUCTURED_KINDS = frozenset(  # a ten frame, a rekenrek and a number bond (0.53.0, kinds/structured.py)
     {Mode.TEN_FRAME, Mode.REKENREK, Mode.NUMBER_BOND}
 )
 MEASURE_KINDS = frozenset(  # measures, money, 3-D shapes and turns (0.44.0)
