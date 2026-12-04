@@ -2,8 +2,8 @@
   "meta": {
     "schema_version": "1.2.0",
     "implementation": "flashtap",
-    "source_commit": "574660b86eea",
-    "content_hash": "a6ac573f7fa138c2"
+    "source_commit": "17b723615f47",
+    "content_hash": "ff24768a3f3fbcee"
   },
   "bands": [
     {
@@ -184,6 +184,19 @@
       "description": "Visually match identical printed letter shapes before letter-sound mapping.",
       "aliases": {
         "flashtap": "literacy.letters.same"
+      }
+    },
+    {
+      "id": "maths.geometry.shapes.name_2d",
+      "title": "Recognise and name common 2D shapes",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.2",
+      "inclusion_role": "statutory-core",
+      "description": "Recognise and name common 2D shapes including rectangles (including squares), circles, triangles and polygons in varied orientations.",
+      "aliases": {
+        "flashtap": "maths.geometry.name_2d"
       }
     },
     {
@@ -476,6 +489,33 @@
       }
     },
     {
+      "id": "maths.measurement.time.day_parts",
+      "title": "Identify parts of the day (morning, afternoon, evening, night)",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "statutory-core",
+      "description": "Recognise and match activities to morning, afternoon, evening and night.",
+      "aliases": {
+        "flashtap": "maths.time.day_parts"
+      }
+    },
+    {
+      "id": "maths.measurement.time.days_order",
+      "title": "Say and order the days of the week",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "statutory-core",
+      "parent_skill": "maths.measurement.time.days_and_months",
+      "description": "Recite and sequence the seven days of the week in order.",
+      "aliases": {
+        "flashtap": "maths.time.days_order"
+      }
+    },
+    {
       "id": "maths.number.comparison.compare_quantities",
       "title": "Compare quantities and numbers using language and <, >, = signs",
       "strand": "maths.number",
@@ -625,6 +665,71 @@
       }
     },
     {
+      "id": "maths.geometry.shapes.name_3d",
+      "title": "Recognise and name common 3D shapes",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Recognise and name common 3D shapes including cuboids (including cubes), pyramids, spheres, cones and cylinders.",
+      "aliases": {
+        "flashtap": "maths.geometry.name_3d"
+      }
+    },
+    {
+      "id": "maths.measurement.measures.compare_capacity",
+      "title": "Compare and describe capacity and volume",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Compare, describe and solve practical problems for capacity and volume (full/empty, more than, less than, half, half full, quarter).",
+      "aliases": {
+        "flashtap": "maths.measures.compare_capacity"
+      }
+    },
+    {
+      "id": "maths.measurement.measures.compare_length",
+      "title": "Compare and describe lengths and heights",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Compare, describe and solve practical problems for lengths and heights (long/short, longer/shorter, tall/short, double/half).",
+      "aliases": {
+        "flashtap": "maths.measures.compare_length"
+      }
+    },
+    {
+      "id": "maths.measurement.measures.compare_mass",
+      "title": "Compare and describe mass and weight",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Compare, describe and solve practical problems for mass/weight (heavy/light, heavier than, lighter than).",
+      "aliases": {
+        "flashtap": "maths.measures.compare_mass"
+      }
+    },
+    {
+      "id": "maths.measurement.money.recognise_coins",
+      "title": "Recognise coins and notes and know their denominations",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Recognise and name different denominations of coins and notes.",
+      "aliases": {
+        "flashtap": "maths.money.coins"
+      }
+    },
+    {
       "id": "maths.number.composition.bonds_20",
       "title": "Recall and use number bonds and related subtraction facts",
       "strand": "maths.number",
@@ -717,84 +822,6 @@
       }
     },
     {
-      "id": "maths.geometry.shapes.name_2d",
-      "title": "Recognise and name common 2D shapes",
-      "strand": "maths.geometry",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Recognise and name common 2D shapes including rectangles (including squares), circles, triangles and polygons in varied orientations.",
-      "aliases": {
-        "flashtap": "maths.geometry.name_2d"
-      }
-    },
-    {
-      "id": "maths.geometry.shapes.name_3d",
-      "title": "Recognise and name common 3D shapes",
-      "strand": "maths.geometry",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Recognise and name common 3D shapes including cuboids (including cubes), pyramids, spheres, cones and cylinders.",
-      "aliases": {
-        "flashtap": "maths.geometry.name_3d"
-      }
-    },
-    {
-      "id": "maths.measurement.measures.compare_capacity",
-      "title": "Compare and describe capacity and volume",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Compare, describe and solve practical problems for capacity and volume (full/empty, more than, less than, half, half full, quarter).",
-      "aliases": {
-        "flashtap": "maths.measures.compare_capacity"
-      }
-    },
-    {
-      "id": "maths.measurement.measures.compare_length",
-      "title": "Compare and describe lengths and heights",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Compare, describe and solve practical problems for lengths and heights (long/short, longer/shorter, tall/short, double/half).",
-      "aliases": {
-        "flashtap": "maths.measures.compare_length"
-      }
-    },
-    {
-      "id": "maths.measurement.measures.compare_mass",
-      "title": "Compare and describe mass and weight",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Compare, describe and solve practical problems for mass/weight (heavy/light, heavier than, lighter than).",
-      "aliases": {
-        "flashtap": "maths.measures.compare_mass"
-      }
-    },
-    {
-      "id": "maths.measurement.money.recognise_coins",
-      "title": "Recognise coins and notes and know their denominations",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Recognise and name different denominations of coins and notes.",
-      "aliases": {
-        "flashtap": "maths.money.coins"
-      }
-    },
-    {
       "id": "maths.measurement.time.day_before_after",
       "title": "Identify the day before and after a given day",
       "strand": "maths.measurement",
@@ -809,19 +836,6 @@
       }
     },
     {
-      "id": "maths.measurement.time.day_parts",
-      "title": "Identify parts of the day (morning, afternoon, evening, night)",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "description": "Recognise and match activities to morning, afternoon, evening and night.",
-      "aliases": {
-        "flashtap": "maths.time.day_parts"
-      }
-    },
-    {
       "id": "maths.measurement.time.days_and_months",
       "title": "Recall and order days of the week and months of the year",
       "strand": "maths.measurement",
@@ -830,20 +844,6 @@
       "band": "L1.1",
       "inclusion_role": "statutory-core",
       "description": "Recite days of the week and months of the year in order and find the day or month before and after any given one."
-    },
-    {
-      "id": "maths.measurement.time.days_order",
-      "title": "Say and order the days of the week",
-      "strand": "maths.measurement",
-      "subject": "maths",
-      "level": "L1",
-      "band": "L1.1",
-      "inclusion_role": "statutory-core",
-      "parent_skill": "maths.measurement.time.days_and_months",
-      "description": "Recite and sequence the seven days of the week in order.",
-      "aliases": {
-        "flashtap": "maths.time.days_order"
-      }
     },
     {
       "id": "maths.measurement.time.hour_half",

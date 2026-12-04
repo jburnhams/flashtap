@@ -3940,7 +3940,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@24",
+      "default": "utility@25",
       "title": "Policy",
       "type": "string"
      },

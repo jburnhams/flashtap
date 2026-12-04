@@ -149,6 +149,11 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    The last two go first when nothing else is open, and a later band opens only when nothing at all can be played,
    so a learner is never stuck. `utility@22` and before decide without any of them, so they replay.
 
+25. **The bundle's bands** (from `utility@25`, `pathway.py`): each kind sits in the band its primary skill has in the
+   curriculum bundle (eight bands, where the hand placement had seven), so the pathway has one description; `utility@23`
+   and `@24` keep the hand placement and replay. Ten kinds move: Shapes, Days, Day parts, Day order, Missing day, Missing
+   month and the four late clock kinds (the owner chose to follow the bundle, 2026-12-04).
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -492,8 +497,9 @@ class Policy:
     # (kinds/measures.py), the fifth Year 1 strand; 21 and before weigh none of them and are remade without their skills.
     # 23 (0.44.0): the pathway and old topics mixed in (`pathway.py`, `_pathway`); 22 and before decide without them.
     # 24 (0.47.1): spoken-phoneme kinds (`rounds.DISABLED`) set aside while recordings are prepared; 23 and before
-    # replay unchanged.
-    version: int = 24
+    # replay unchanged. 25 (0.51.0): the pathway's bands are the curriculum bundle's (`pathway.BANDS`); 23 and 24 keep
+    # the bands as they were placed by hand (`pathway.LEGACY_BANDS`).
+    version: int = 25
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -692,6 +698,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@22": _ALL,
     "utility@23": _ALL,
     "utility@24": _ALL,
+    "utility@25": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -909,7 +916,9 @@ def decide(
     liked = likes or {}
     breather = policy.version >= MIX_FROM and past.breather()
     fit = config.fit if policy.version >= LEARNED_FROM else None
-    band = pathway.reached(lambda s: _shown(k, s)) if policy.version >= PATH_FROM else len(pathway.BANDS)
+    band = (
+        pathway.reached(lambda s: _shown(k, s), policy.version) if policy.version >= PATH_FROM else len(pathway.BANDS)
+    )
     cands = [
         _candidate(
             k, s, past, config, now, policy, misses, failed, liked.get(s.mode.value, 0.0), breather, fit, seen, band
@@ -1128,7 +1137,7 @@ def _candidate(
         set_aside = SetAside.PREREQUISITE  # a known gap says more than not yet shown, so it is named first
     elif policy.version >= OPENS_FROM and not all(_shown(k, q) for q in needs(shape, g, policy.version)):
         set_aside = SetAside.NOT_YET
-    elif policy.version >= PATH_FROM and pathway.BAND_OF.get(shape.mode, 0) > band:
+    elif policy.version >= PATH_FROM and pathway.band_of(policy.version).get(shape.mode, 0) > band:
         set_aside = SetAside.LATER
     elif policy.version >= PATH_FROM and config.unvoiced and shape.mode in SAYS_SOUNDS:
         set_aside = SetAside.UNVOICED
@@ -1223,13 +1232,21 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
         if s != shape.primary:
             need.add(s)
         need |= g.before.get(s, frozenset())
+    # The scheduler's own waits (not graph edges): from utility@25 a kind never waits on a skill the pathway places in a
+    # band after its own, which would have it wait on what the pathway keeps closed (the bundle puts naming shapes in a
+    # later band than the letters, which waited on them as one of the first words).
+    extra: set[str] = set()
     if version >= WORDS_FROM:
         if any(s.startswith("literacy.") for s in shape.skills):
-            need |= FIRST_WORDS
+            extra |= FIRST_WORDS
         if any(s.startswith(_SOUND_STRANDS) for s in shape.skills):
-            need |= LETTERS_KNOWN
+            extra |= LETTERS_KNOWN
     if version >= TIME_FROM and any(s.startswith(_TIME_STRAND) for s in shape.skills):
-        need |= TIME_WAITS
+        extra |= TIME_WAITS
+    if version >= pathway.BUNDLE_FROM and shape.mode in pathway.band_of(version):
+        mine, where = pathway.band_of(version)[shape.mode], pathway.band_of_skill(version)
+        extra = {s for s in extra if where.get(s, 0) <= mine}
+    need |= extra
     return frozenset(need & TAUGHT) - {shape.primary}
 
 
