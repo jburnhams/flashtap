@@ -30,10 +30,9 @@ def test_the_committed_bundle_is_readable_and_names_flashtaps_skills():
     assert set(ids.values()) <= set(content.load().skills)
 
 
-def test_the_packs_and_the_bundle_agree_apart_from_the_notes():
+def test_the_packs_and_the_bundle_agree():
     d = bundle.drift(content.load(), bundle.load())
     assert d.problems == []
-    assert d.notes  # edges the research states and the packs do not: for a person to look at
 
 
 @pytest.mark.parametrize(
@@ -77,29 +76,57 @@ def test_the_cli_syncs_and_refuses(tmp_path: Path, capsys: pytest.CaptureFixture
     assert cli.main(["content", "sync", str(tmp_path / "missing.json")]) == 1
 
 
-def packs_with(tmp_path: Path, name: str, old: str, new: str) -> content.Registry:
+def packs_folder(tmp_path: Path, name: str, old: str, new: str) -> Path:
     folder = tmp_path / "packs"
     shutil.copytree(content.PACKS, folder)
     f = folder / name
     text = f.read_text(encoding="utf-8")
     assert old in text
     f.write_text(text.replace(old, new, 1), encoding="utf-8")
-    r, problems = content.build(folder)
+    return folder
+
+
+def packs_with(tmp_path: Path, name: str, old: str, new: str) -> content.Registry:
+    r, problems = bundle.build(packs_folder(tmp_path, name, old, new))
     assert problems == []
     return r
 
 
-def test_a_relation_that_differs_is_drift(tmp_path: Path):
-    r = packs_with(
-        tmp_path,
-        "fractions.toml",
-        'relation = "facilitates", from = "maths.fractions.half_shape"',
-        'relation = "prerequisite_strong", from = "maths.fractions.half_shape"',
-    )
+HALF = ("maths.fractions.half_shape", "maths.fractions.half_amount")  # the bundle states `facilitates` here
+
+
+def half_edge_args(relation: str) -> tuple[str, str, str, str]:
+    old = 'dimensions = { number_range = [2, 12] }\n\n[[skills]]\nid = "maths.fractions.quarter_amount"'
+    edge = f'edges = [{{ relation = "{relation}", from = "{HALF[0]}", confidence = "low", source = "src.flashtap_judgement" }}]'
+    return "fractions.toml", old, old.replace("\n\n", f"\n{edge}\n\n", 1)
+
+
+def with_half_edge(tmp_path: Path, relation: str) -> content.Registry:
+    """The packaged packs with an edge of their own on the `HALF` pair."""
+    return packs_with(tmp_path, *half_edge_args(relation))
+
+
+def test_the_bundles_edges_are_the_registrys(tmp_path: Path):
+    edges = {(e.source, e.target, e.relation) for e in content.load().edges}
+    assert (*HALF, Relation.FACILITATES) in edges
+    assert ("maths.composition.bonds_to_10", "maths.calculation.add", Relation.PREREQUISITE_STRONG) in edges
+    assert all(e.provenance == bundle.SOURCE for e in content.load().imported)
+
+
+def test_a_pack_edge_that_differs_from_the_bundles_is_drift(tmp_path: Path):
+    r = with_half_edge(tmp_path, "prerequisite_strong")
     found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
     assert found == [
-        "maths.fractions.half_shape -> maths.fractions.half_amount: the packs have `prerequisite_strong` and the bundle has `facilitates`"
+        f"{HALF[0]} -> {HALF[1]}: the packs have `prerequisite_strong` and the bundle has `facilitates`: remove the pack's, or list the pair in DELIBERATE"
     ]
+
+
+def test_a_pack_edge_the_bundle_also_states_is_a_duplicate(tmp_path: Path):
+    name, old, new = half_edge_args("facilitates")[0:3]
+    r, problems = bundle.build(packs_folder(tmp_path, name, old, new))
+    assert any("facilitates from maths.fractions.half_shape written twice" in str(p) for p in problems)
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert found == [f"{HALF[0]} -> {HALF[1]}: the bundle states `facilitates` here: remove it from the pack"]
 
 
 def test_an_objective_the_bundle_maps_must_be_listed(tmp_path: Path):
@@ -113,11 +140,15 @@ def test_an_objective_the_bundle_maps_must_be_listed(tmp_path: Path):
     ]
 
 
-def test_a_deliberate_difference_is_allowed_and_cannot_go_stale(monkeypatch: pytest.MonkeyPatch):
-    pair = ("maths.fractions.half_shape", "maths.fractions.half_amount")
-    monkeypatch.setattr(bundle, "DELIBERATE", {pair: "kept on purpose"})
-    found = [str(p) for p in bundle.drift(content.load(), bundle.load()).problems]
-    assert found == [f"{pair[0]} -> {pair[1]}: listed as a deliberate difference but the two now agree: remove it"]
+def test_a_deliberate_entry_with_no_pack_edge_drops_the_bundles_edge_and_is_a_problem(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(bundle, "DELIBERATE", {HALF: "kept on purpose"})
+    r, problems = bundle.build()
+    assert problems == []
+    assert (*HALF, Relation.FACILITATES) not in {(e.source, e.target, e.relation) for e in r.edges}
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert found == [
+        f"{HALF[0]} -> {HALF[1]}: listed as a deliberate difference but no pack states an edge here, so the bundle's is dropped for nothing: remove it"
+    ]
 
 
 def test_the_relation_words_cover_what_the_bundle_uses():
@@ -149,17 +180,15 @@ def test_an_unknown_relation_on_a_shared_pair_is_a_problem_not_a_dropped_edge(tm
 
 
 @pytest.mark.parametrize("strong_first", [True, False])
-def test_two_relations_on_one_pair_are_compared_as_a_set_in_either_order(tmp_path: Path, strong_first: bool):
+def test_every_relation_the_bundle_states_on_a_pair_is_imported(tmp_path: Path, strong_first: bool):
     def add_second(d: dict[str, object]) -> None:
         extra = {**half_edge(d), "relation": "prerequisite-strong"}
         edges: list[object] = d["edges"]  # type: ignore[assignment]
         edges.insert(0, extra) if strong_first else edges.append(extra)
 
     b = edited(tmp_path, add_second)
-    found = [str(p) for p in bundle.drift(content.load(), b).problems]
-    assert found == [
-        "maths.fractions.half_shape -> maths.fractions.half_amount: the packs have `facilitates` and the bundle has `facilitates`, `prerequisite_strong`"
-    ]
+    got = {e.relation for e in bundle.imported_edges(content.load(), b) if (e.source, e.target) == HALF}
+    assert got == {Relation.FACILITATES, Relation.PREREQUISITE_STRONG}
 
 
 def test_invalid_utf8_is_a_bundle_error_and_leaves_the_committed_bundle_alone(tmp_path: Path):
@@ -217,16 +246,17 @@ def test_an_objective_whose_skills_differ_from_the_bundles_is_a_problem(tmp_path
 
 
 def test_a_deliberate_difference_hides_a_real_mismatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    pair = ("maths.fractions.half_shape", "maths.fractions.half_amount")
-    monkeypatch.setattr(bundle, "DELIBERATE", {pair: "kept on purpose"})
-    r = packs_with(
-        tmp_path,
-        "fractions.toml",
-        'relation = "facilitates", from = "maths.fractions.half_shape"',
-        'relation = "prerequisite_strong", from = "maths.fractions.half_shape"',
-    )
+    monkeypatch.setattr(bundle, "DELIBERATE", {HALF: "kept on purpose"})
+    r = with_half_edge(tmp_path, "prerequisite_strong")
+    assert not [p for p in bundle.drift(r, bundle.load()).problems if HALF[0] in str(p)]
+    assert (*HALF, Relation.PREREQUISITE_STRONG) in {(e.source, e.target, e.relation) for e in r.edges}
+
+
+def test_a_deliberate_entry_whose_two_sides_agree_is_stale(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(bundle, "DELIBERATE", {HALF: "kept on purpose"})
+    r = with_half_edge(tmp_path, "facilitates")
     found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
-    assert not any(pair[0] in f for f in found)
+    assert found == [f"{HALF[0]} -> {HALF[1]}: listed as a deliberate difference but the two now agree: remove it"]
 
 
 def test_sync_leaves_the_bundle_readable_by_others(tmp_path: Path):

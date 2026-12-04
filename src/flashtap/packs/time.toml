@@ -12,7 +12,7 @@
 # scheduler's order, not an edge here. For a teacher to check with the rest (docs/content.md).
 
 pack = "maths.time"
-version = 5
+version = 6
 title = "Time: days, months, yesterday and tomorrow, and the clock"
 status = "draft"
 
@@ -26,47 +26,30 @@ id = "maths.time.days_order"
 title = "Say the days of the week in order"
 strand = "maths.time"
 description = "Put the days of the week in order, from Monday and then from any day, round past Sunday."
-edges = [
-  { relation = "facilitates", from = "maths.verbal_count.forwards", confidence = "low", source = "src.flashtap_judgement", note = "Saying a fixed run of words in order, as the count is said." },
-]
 
 [[skills]]
 id = "maths.time.day_before_after"
 title = "Know the day before and after a day"
 strand = "maths.time"
 description = "Find the day missing from a run, and the day before or after a named day."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.days_order", confidence = "medium", source = "src.flashtap_judgement", note = "The next day is found by saying the week from a day." },
-  { relation = "facilitates", from = "maths.verbal_count.one_more", confidence = "low", source = "src.flashtap_judgement", note = "The same idea as one more and one less, on the week." },
-]
 
 [[skills]]
 id = "maths.time.yesterday_tomorrow"
 title = "Know yesterday, today and tomorrow"
 strand = "maths.time"
 description = "Told what day it is today, find yesterday or tomorrow; told yesterday or tomorrow, find today."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.day_before_after", confidence = "medium", source = "src.flashtap_judgement", note = "Tomorrow is the day after today, yesterday the day before." },
-]
 
 [[skills]]
 id = "maths.time.months_order"
 title = "Say the months of the year in order"
 strand = "maths.time"
 description = "Put the months in order, from January and then from any month, round past December."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.days_order", confidence = "low", source = "src.flashtap_judgement", note = "The week is the shorter cycle and is learnt first." },
-]
 
 [[skills]]
 id = "maths.time.month_before_after"
 title = "Know the month before and after a month"
 strand = "maths.time"
 description = "Find the month missing from a run, and the month before or after a named month."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.months_order", confidence = "medium", source = "src.flashtap_judgement", note = "The next month is found by saying the year from a month." },
-  { relation = "facilitates", from = "maths.time.day_before_after", confidence = "low", source = "src.flashtap_judgement", note = "The same question on the week." },
-]
 
 [[misconceptions]]
 id = "maths.time.misconception.yesterday_tomorrow"
@@ -81,30 +64,18 @@ id = "maths.time.hour_half"
 title = "Tell the time to the hour and half past"
 strand = "maths.time"
 description = "Read o’clock and half past on an analogue clock: the short hand for the hour, the long hand on 12 or 6."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.numerals.recognise", confidence = "medium", source = "src.flashtap_judgement", note = "The hour is read from the numeral the short hand points at." },
-  { relation = "facilitates", from = "maths.time.days_order", confidence = "low", source = "src.flashtap_judgement", note = "Time words and their order come first; the clock is the shorter cycle again." },
-  { relation = "facilitates", from = "maths.fractions.half_shape", confidence = "low", source = "src.flashtap_judgement", note = "Half past is half way round the clock (0.35.0)." },
-]
 
 [[skills]]
 id = "maths.time.quarter"
 title = "Tell the time to quarter past and quarter to"
 strand = "maths.time"
 description = "Read quarter past and quarter to, with the hour hand between two numbers: past the one it has passed, to the one it is coming to."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.hour_half", confidence = "medium", source = "src.flashtap_judgement", note = "The same two hands, with the long one on 3 or 9 and the short one between hours." },
-  { relation = "prerequisite_strong", from = "maths.fractions.quarter_shape", confidence = "medium", source = "src.flashtap_judgement", note = "Quarter past is a quarter of the way round: a quarter is met in a shape first (the owner, 2026-11-29; 0.35.0)." },
-]
 
 [[skills]]
 id = "maths.time.five_minutes"
 title = "Tell the time to five minutes"
 strand = "maths.time"
 description = "Read the minutes past or to the hour in fives, from where the long hand points."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.quarter", confidence = "medium", source = "src.flashtap_judgement", note = "Past and to, now at every five minutes rather than every quarter." },
-]
 
 [[misconceptions]]
 id = "maths.time.misconception.clock_hands"
@@ -123,39 +94,24 @@ id = "maths.time.set_hour_half"
 title = "Show o’clock and half past on a clock"
 strand = "maths.time"
 description = "Move a clock’s hands to an o’clock or half past time: the long hand to 12 or 6, the short hand to the hour or half way past it."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.hour_half", confidence = "medium", source = "src.flashtap_judgement", note = "A time is read before it is shown." },
-]
 
 [[skills]]
 id = "maths.time.set_quarter"
 title = "Show quarter past and quarter to on a clock"
 strand = "maths.time"
 description = "Move a clock’s hands to quarter past or quarter to, the short hand a quarter of the way past the hour or three quarters of the way to the next."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.set_hour_half", confidence = "medium", source = "src.flashtap_judgement", note = "The same hands, at the quarters." },
-  { relation = "prerequisite_strong", from = "maths.time.quarter", confidence = "medium", source = "src.flashtap_judgement", note = "A time is read before it is shown." },
-]
 
 [[skills]]
 id = "maths.time.set_five_minutes"
 title = "Show a time to five minutes on a clock"
 strand = "maths.time"
 description = "Move a clock’s hands to any five minutes past or to the hour."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.set_quarter", confidence = "medium", source = "src.flashtap_judgement", note = "The same hands, at every five minutes." },
-  { relation = "prerequisite_strong", from = "maths.time.five_minutes", confidence = "medium", source = "src.flashtap_judgement", note = "A time is read before it is shown." },
-]
 
 [[skills]]
 id = "maths.time.digital"
 title = "Match a digital time to a clock"
 strand = "maths.time"
 description = "Find the analogue clock that shows the time on a 12-hour digital clock (3:45), and the digital clock for an analogue one."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.hour_half", confidence = "medium", source = "src.flashtap_judgement", note = "Both clocks have to be read." },
-  { relation = "facilitates", from = "maths.time.five_minutes", confidence = "low", source = "src.flashtap_judgement", note = "The digits count the minutes in fives the way the minute hand does." },
-]
 
 [[skills]]
 id = "maths.time.minutes"
@@ -171,65 +127,42 @@ id = "maths.time.later_earlier"
 title = "Find a time later or earlier"
 strand = "maths.time"
 description = "From a clock, find the time an hour, half an hour, a quarter of an hour or some minutes later, or earlier."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.quarter", confidence = "medium", source = "src.flashtap_judgement", note = "Halves and quarters of an hour are added on the clock." },
-]
 
 [[skills]]
 id = "maths.time.durations"
 title = "Find how long it is between two times"
 strand = "maths.time"
 description = "From two clocks, find how long it is from one to the other: hours, halves and quarters, then minutes."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.later_earlier", confidence = "medium", source = "src.flashtap_judgement", note = "How long is what was added to the first time to make the second." },
-]
 
 [[skills]]
 id = "maths.time.facts"
 title = "Know the facts of time"
 strand = "maths.time"
 description = "Minutes in an hour, hours in a day, days in a week, months in a year, then seconds in a minute, minutes in half and a quarter of an hour, weeks and days in a year."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.hour_half", confidence = "low", source = "src.flashtap_judgement", note = "The hour on the clock comes before how many minutes make it." },
-  { relation = "facilitates", from = "maths.time.months_order", confidence = "low", source = "src.flashtap_judgement", note = "The months said in order are counted to twelve." },
-]
 
 [[skills]]
 id = "maths.time.day_parts"
 title = "Know the parts of the day"
 strand = "maths.time"
 description = "Say whether something we do happens in the morning, afternoon, evening or at night."
-edges = [
-  { relation = "facilitates", from = "maths.time.days_order", confidence = "low", source = "src.flashtap_judgement", note = "Words for when, before the clock." },
-]
 
 [[skills]]
 id = "maths.time.sequence_events"
 title = "Put the day’s events in order"
 strand = "maths.time"
 description = "Put things we do in a day in the order they happen, and say which comes first."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.day_parts", confidence = "low", source = "src.flashtap_judgement", note = "Morning, afternoon, evening and night give the order." },
-]
 
 [[skills]]
 id = "maths.time.twenty_four"
 title = "Read 24-hour times"
 strand = "maths.time"
 description = "Find the 24-hour time for a 12-hour time with am or pm (3:45 pm is 15:45), and read a 24-hour time with its part of the day."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.digital", confidence = "medium", source = "src.flashtap_judgement", note = "A 24-hour time is a digital time." },
-  { relation = "facilitates", from = "maths.time.day_parts", confidence = "low", source = "src.flashtap_judgement", note = "Am and pm are the morning and the rest of the day." },
-]
 
 [[skills]]
 id = "maths.time.roman"
 title = "Read a clock with Roman numerals"
 strand = "maths.time"
 description = "Tell the time on a clock numbered I to XII (IIII for four, as clock dials write it), and read those numerals as numbers."
-edges = [
-  { relation = "prerequisite_strong", from = "maths.time.hour_half", confidence = "medium", source = "src.flashtap_judgement", note = "The same clock with other numerals." },
-]
 
 [[misconceptions]]
 id = "maths.time.misconception.decimal_time"

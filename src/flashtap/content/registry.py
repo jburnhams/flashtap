@@ -12,7 +12,7 @@ and pydantic checks every table.
 
 import tomllib
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -90,6 +90,9 @@ class Registry:
     objectives: dict[str, Objective] = field(default_factory=dict[str, Objective])
     objective_curriculum: dict[str, str] = field(default_factory=dict[str, str])
     duplicates: list[Problem] = field(default_factory=list[Problem])
+    # Edges the curriculum bundle states (content/bundle.py `imported_edges`), added after the packs are read: the packs
+    # keep the edges the bundle does not carry, so an edge is written in one place only.
+    imported: list[Edge] = field(default_factory=list[Edge])
 
     def __post_init__(self) -> None:
         seen: dict[str, str] = {}  # one id space across every kind, so an id names one thing wherever it is quoted
@@ -128,7 +131,12 @@ class Registry:
 
     @property
     def edges(self) -> list[Edge]:
-        """Every skill edge, turned so `source` -relation-> `target` whichever end it was written on."""
+        """Every skill edge: the packs' and the bundle's."""
+        return self.pack_edges + self.imported
+
+    @property
+    def pack_edges(self) -> list[Edge]:
+        """The edges written on the packs' skills, turned so `source` -relation-> `target` whichever end it was on."""
         out: list[Edge] = []
         for sk in self.skills.values():
             for e in sk.edges:
@@ -317,16 +325,23 @@ def _cycle(edges: list[tuple[str, str]]) -> list[str]:
     return []
 
 
-def build(folder: Path = PACKS) -> tuple[Registry, list[Problem]]:
+def build(
+    folder: Path = PACKS, edges: Callable[[Registry], list[Edge]] | None = None
+) -> tuple[Registry, list[Problem]]:
+    """Read and check `folder`'s packs; `edges` (the bundle's, once the skills are known) adds the edges they do not hold."""
     packs, problems = read(folder)
     r = Registry(packs)
+    if edges is not None:
+        r.imported = edges(r)
     return r, problems + check(r)
 
 
 @cache
 def load(folder: Path = PACKS) -> Registry:
     """The packs in `folder` (the packaged ones by default), checked. Raises ContentError on any problem; read once."""
-    r, problems = build(folder)
+    from flashtap.content import bundle  # here, not at the top: bundle.py imports this module
+
+    r, problems = build(folder, lambda r: bundle.imported_edges(r, bundle.load()) if folder == PACKS else [])
     if problems:
         raise ContentError(problems)
     return r

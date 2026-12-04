@@ -26,8 +26,10 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from flashtap.content.model import Relation
+from flashtap.content.model import Confidence, Edge, Relation
+from flashtap.content.registry import PACKS as PACKS_DIR
 from flashtap.content.registry import Problem, Registry
+from flashtap.content.registry import build as content_build
 
 BUNDLE = Path(__file__).resolve().parent.parent / "curriculum" / "bundle.json"
 SCHEMA_MAJOR = 1  # a bundle whose schema major version differs is refused: its shape may have changed
@@ -153,6 +155,47 @@ def sync(source: Path, dest: Path = BUNDLE) -> Bundle:
 DELIBERATE: Mapping[tuple[str, str], str] = {}
 
 
+_COMPARED = frozenset({Relation.PREREQUISITE_STRONG, Relation.FACILITATES, Relation.CONFOUNDED_BY})
+SOURCE = "src.curriculum_bundle"  # the pack source every imported edge cites (core.toml)
+
+
+def imported_edges(registry: Registry, bundle: Bundle) -> list[Edge]:
+    """The bundle's edges between skills the packs have, in Flashtap's ids and words.
+
+    These are the edges that order and explain learning (`_COMPARED`); the others stay in the packs. A pair listed in
+    `DELIBERATE` is left to the pack, which holds the edge kept on purpose. An edge whose relation this code has no word
+    for is skipped here and named by `drift`.
+    """
+    ids = bundle.flashtap_ids()
+    out: list[Edge] = []
+    for e in bundle.edges:
+        a, b = ids.get(e.from_), ids.get(e.to)
+        rel = RELATIONS.get(e.relation)
+        if a not in registry.skills or b not in registry.skills or (a, b) in DELIBERATE:
+            continue
+        if rel is None or rel not in _COMPARED:
+            continue
+        out.append(
+            Edge(
+                source=a,
+                target=b,
+                relation=rel,
+                confidence=_CONFIDENCE.get(e.confidence, Confidence.MEDIUM),
+                provenance=SOURCE,
+            )
+        )
+    return out
+
+
+def build(folder: Path = PACKS_DIR, b: Bundle | None = None) -> tuple[Registry, list[Problem]]:
+    """`content.build` with the bundle's edges added, as `load` does for the packaged packs."""
+    b = b or load()
+    return content_build(folder, lambda r: imported_edges(r, b))
+
+
+_CONFIDENCE: Mapping[str, Confidence] = {c.value: c for c in Confidence}
+
+
 @dataclass(frozen=True)
 class Drift:
     problems: list[Problem]  # the two disagree: `content check` fails on these
@@ -169,14 +212,15 @@ def drift(registry: Registry, bundle: Bundle) -> Drift:
             problems.append(Problem(fid, f"the bundle's {bid} names this skill and no pack has it"))
     known = {fid for fid in to_flashtap.values() if fid in registry.skills}
 
-    # Edges between two skills both sides know. The bundle has only the three relations that order or explain learning
-    # (it has no `part_of` or `related_to`), so the packs' others are not compared. A relation stated on both sides and
-    # different is drift. An edge on one side only is a note: the bundle collapses chains through skills it does not
-    # carry, and the packs hold edges of their own that the research has not met.
-    bundle_relations = {RELATIONS[r] for r in ("prerequisite-strong", "facilitates", "confounded-by")}
+    # Edges between two skills both sides know. The bundle's edges are the registry's (`imported_edges`), so a pack must
+    # not state one of its pairs again: the same relation is a duplicate and a different one a conflict, unless the
+    # pair is in `DELIBERATE`, which keeps the pack's edge. The bundle has only the three relations that order or
+    # explain learning (it has no `part_of` or `related_to`), so the packs' others are not compared. A pack edge on a
+    # pair the bundle has no edge for is a note: the bundle collapses chains through skills it does not carry, and the
+    # packs hold edges of their own that the research has not met.
     pack_edges: dict[tuple[str, str], set[Relation]] = {}
-    for e in registry.edges:
-        if e.source in known and e.target in known and e.relation in bundle_relations:
+    for e in registry.pack_edges:
+        if e.source in known and e.target in known and e.relation in _COMPARED:
             pack_edges.setdefault((e.source, e.target), set()).add(e.relation)
     # Every relation the bundle states on a pair is kept (a pair may carry more than one), and one this code has no word
     # for is a problem rather than a dropped edge: a misspelt relation must not read as "the bundle has no edge".
@@ -202,14 +246,25 @@ def drift(registry: Registry, bundle: Bundle) -> Drift:
         if pair in DELIBERATE:
             if mine == theirs:
                 problems.append(Problem(what, "listed as a deliberate difference but the two now agree: remove it"))
-            continue
-        if mine == theirs:
+            elif not mine:
+                problems.append(
+                    Problem(
+                        what,
+                        "listed as a deliberate difference but no pack states an edge here, so the bundle's is dropped for nothing: remove it",
+                    )
+                )
             continue
         if mine and theirs:
-            problems.append(Problem(what, f"the packs have {words(mine)} and the bundle has {words(theirs)}"))
-        elif theirs:
-            notes.append(Problem(what, f"the bundle has {words(theirs)} and the packs have no edge"))
-        else:
+            if mine == theirs:
+                problems.append(Problem(what, f"the bundle states {words(theirs)} here: remove it from the pack"))
+            else:
+                problems.append(
+                    Problem(
+                        what,
+                        f"the packs have {words(mine)} and the bundle has {words(theirs)}: remove the pack's, or list the pair in DELIBERATE",
+                    )
+                )
+        elif mine:
             notes.append(Problem(what, f"the packs have {words(mine)} and the bundle has no edge"))
 
     # Objectives: every Flashtap objective that points at skills is in the bundle, under its own code or as an alias.
