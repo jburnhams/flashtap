@@ -1619,14 +1619,8 @@ export interface components {
             area: string;
             /** Curriculum */
             curriculum: string;
-            /** Goal */
-            goal: string;
             /** Id */
             id: string;
-            /** Note */
-            note: string;
-            /** Out Of Scope */
-            out_of_scope: string;
             /** Skills */
             skills: string[];
             /** Stage */

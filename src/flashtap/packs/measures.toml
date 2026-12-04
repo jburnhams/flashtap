@@ -1,6 +1,6 @@
 # Measures, money, 3-D shapes and turns (0.44.0): the fifth Year 1 strand of docs/curriculum-year1.md (kinds/measures.py).
 # Year 1 compares lengths and heights, mass, and capacity; recognises coins and notes; names 3-D shapes; and describes
-# whole, half, quarter and three-quarter turns (national curriculum, mathematics, Year 1; packs/curriculum-uk-ks1.toml).
+# whole, half, quarter and three-quarter turns (national curriculum, mathematics, Year 1; the curriculum bundle).
 #
 # Every picture is drawn by strata-react (`LengthBar`, `Balance`, `FillLevel`, `Money`, `Solid`, `TurnArrow`), never a
 # photo. The order is Flashtap's judgement: comparing lengths first, as it is seen at a glance and follows comparing

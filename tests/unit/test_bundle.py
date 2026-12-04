@@ -131,6 +131,15 @@ def test_sync_turns_a_skill_missing_a_field_into_a_bundle_error(tmp_path: Path):
     assert not (tmp_path / "bundle.json").exists()
 
 
+def test_sync_refuses_a_framework_with_no_title(tmp_path: Path):
+    src, _ = neutral(tmp_path)
+    ids = bundle.load_ids()
+    untitled = bundle.Ids(ids.skills, {k: v for k, v in ids.frameworks.items() if k != "england-nc-2013-ks1"})
+    with pytest.raises(bundle.BundleError, match=r"england-nc-2013-ks1.*ids\.toml"):
+        bundle.sync(src, tmp_path / "bundle.json", ids_path=write_ids(tmp_path, untitled))
+    assert not (tmp_path / "bundle.json").exists()
+
+
 def test_sync_fails_when_ids_name_a_skill_the_export_lacks(tmp_path: Path):
     src, data = neutral(tmp_path)
     data["skills"] = [s for s in data["skills"] if s["id"] != "maths.number.cardinality.give_n"]  # type: ignore[union-attr]
@@ -142,7 +151,7 @@ def test_sync_fails_when_ids_name_a_skill_the_export_lacks(tmp_path: Path):
 
 def test_a_pack_skill_with_no_research_node_is_a_problem(tmp_path: Path):
     ids = bundle.load_ids()
-    fewer = bundle.Ids({k: v for k, v in ids.skills.items() if v != "maths.cardinality.give_n"}, ids.objectives)
+    fewer = bundle.Ids({k: v for k, v in ids.skills.items() if v != "maths.cardinality.give_n"}, ids.frameworks)
     src, _ = neutral(tmp_path)
     out = tmp_path / "bundle.json"
     b = bundle.sync(src, out, ids_path=write_ids(tmp_path, fewer))
@@ -153,8 +162,8 @@ def test_a_pack_skill_with_no_research_node_is_a_problem(tmp_path: Path):
 
 
 def write_ids(tmp_path: Path, ids: bundle.Ids) -> Path:
-    lines = ["[skills]"] + [f'"{k}" = "{v}"' for k, v in ids.skills.items()] + ["", "[objectives]"]
-    lines += [f'"{k}" = {json.dumps(list(v))}' for k, v in ids.objectives.items()]
+    lines = ["[skills]"] + [f'"{k}" = "{v}"' for k, v in ids.skills.items()] + ["", "[frameworks]"]
+    lines += [f'"{k}" = "{v}"' for k, v in ids.frameworks.items()]
     path = tmp_path / "ids.toml"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
@@ -221,17 +230,6 @@ def test_a_pack_edge_the_bundle_also_states_is_a_duplicate(tmp_path: Path):
     assert any("facilitates from maths.fractions.half_shape written twice" in str(p) for p in problems)
     found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
     assert found == [f"{HALF[0]} -> {HALF[1]}: the bundle states `facilitates` here: remove it from the pack"]
-
-
-def test_an_objective_the_bundle_maps_must_be_listed(tmp_path: Path):
-    r = packs_with(
-        tmp_path, "curriculum-uk-eyfs.toml", 'id = "uk_eyfs.elg.number.1"', 'id = "uk_eyfs.elg.number.renamed"'
-    )
-    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
-    assert found == [
-        "uk_eyfs.elg.number.renamed: a pack lists this objective and the bundle does not map it",
-        "uk_eyfs.elg.number.1: the bundle maps this objective code (uk_eyfs.maths.number.deep_10) and no pack lists it",
-    ]
 
 
 def test_a_deliberate_entry_with_no_pack_edge_drops_the_bundles_edge_and_is_a_problem(monkeypatch: pytest.MonkeyPatch):
@@ -312,33 +310,6 @@ def test_a_failed_write_keeps_the_committed_bundle_and_leaves_no_temporary_file(
     assert [p.name for p in dest.parent.iterdir()] == ["bundle.json"]
 
 
-def test_an_objective_code_the_bundle_gives_that_no_pack_lists_is_a_problem(tmp_path: Path):
-    r = packs_with(
-        tmp_path, "curriculum-uk-eyfs.toml", 'id = "uk_eyfs.elg.number.1"', 'id = "uk_eyfs.elg.number.renamed"'
-    )
-    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
-    assert (
-        "uk_eyfs.elg.number.1: the bundle maps this objective code (uk_eyfs.maths.number.deep_10) and no pack lists it"
-        in found
-    )
-
-
-def test_an_objective_whose_skills_differ_from_the_bundles_is_a_problem(tmp_path: Path):
-    r = packs_with(
-        tmp_path,
-        "curriculum-uk-ks1.toml",
-        'skills = ["maths.verbal_count.one_more"]',
-        'skills = ["maths.verbal_count.one_more", "maths.verbal_count.decades"]',
-    )
-    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
-    assert any(
-        f.startswith(
-            "uk_ks1.y1.number.one_more_less: the packs list skills the bundle does not (maths.verbal_count.decades)"
-        )
-        for f in found
-    )
-
-
 def test_a_deliberate_difference_hides_a_real_mismatch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(bundle, "DELIBERATE", {HALF: "kept on purpose"})
     r = with_half_edge(tmp_path, "prerequisite_strong")
@@ -357,3 +328,23 @@ def test_sync_leaves_the_bundle_readable_by_others(tmp_path: Path):
     dest = tmp_path / "bundle.json"
     bundle.sync(bundle.BUNDLE, dest)
     assert dest.stat().st_mode & 0o044 == 0o044
+
+
+def test_the_objectives_are_the_bundles_in_the_packs_skill_ids():
+    r = content.load()
+    wanted = bundle.load().objectives
+    assert set(r.objectives) == {o.id for o in wanted if any(s in bundle.load().flashtap_ids() for s in o.skills)}
+    deep = r.objectives["uk_eyfs.maths.number.deep_10"]
+    assert deep.framework == "england-eyfs-2026"
+    assert deep.stage == "EYFS"
+    assert "maths.cardinality.give_n" in deep.skills  # a pack id, not the research's
+    assert r.frameworks["england-eyfs-2026"] == "EYFS statutory framework (England)"
+    assert r.stages_of("maths.subitising.perceptual") == ["EYFS"]
+
+
+def test_a_framework_with_no_title_is_a_problem(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    ids = bundle.load_ids()
+    untitled = bundle.Ids(ids.skills, {k: v for k, v in ids.frameworks.items() if k != "england-nc-2013-ks1"})
+    monkeypatch.setattr(bundle, "load_ids", lambda *a, **k: untitled)
+    _, problems = bundle.build()
+    assert any("framework 'england-nc-2013-ks1' has no title" in str(p) for p in problems)

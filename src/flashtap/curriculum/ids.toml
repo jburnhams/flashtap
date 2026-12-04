@@ -1,8 +1,9 @@
-# Flashtap's own ids for the research graph's skills and objectives (the research repo knows none of them).
+# Flashtap's own ids for the research graph's skills and a title for each curriculum framework (the research repo knows none of them).
 # [skills]: the research skill id -> the skill's id in the packs. Every skill in the packs needs an entry, whether or not
 # a round plays it; `flashtap content sync` keeps the listed skills and drops the rest of the graph, and `content check`
 # fails on a pack skill with no entry.
-# [objectives]: the research objective code -> Flashtap's older direct codes for the same objective.
+# [frameworks]: the curriculum framework id the research uses -> the title Flashtap shows. The objectives themselves
+# (wording, stage, the skills they map to) are the research's and are read from the bundle, not written here.
 
 [skills]
 "english.comprehension.literal" = "literacy.comprehension.literal"
@@ -90,21 +91,11 @@
 "maths.number.verbal.one_more_less" = "maths.verbal_count.one_more"
 "maths.number.verbal.steps" = "maths.verbal_count.steps"
 
-[objectives]
-"uk_eyfs.lit.comprehension" = ["uk_eyfs.elg.comprehension.1"]
-"uk_eyfs.maths.number.bonds_doubles" = ["uk_eyfs.elg.number.3"]
-"uk_eyfs.maths.number.deep_10" = ["uk_eyfs.elg.number.1"]
-"uk_eyfs.maths.number.subitise_5" = ["uk_eyfs.elg.number.2"]
-"uk_eyfs.maths.patterns.compare_10" = ["uk_eyfs.elg.numerical_patterns.2"]
-"uk_eyfs.maths.patterns.count_beyond_20" = ["uk_eyfs.elg.numerical_patterns.1"]
-"uk_eyfs.maths.patterns.evens_odds_sharing" = ["uk_eyfs.elg.numerical_patterns.3"]
-"uk_ks1.y1.addition.one_step_missing" = ["uk_ks1.y1.addition.missing"]
-"uk_ks1.y1.addition.within_20" = ["uk_ks1.y1.addition.to_20"]
-"uk_ks1.y1.geometry.position_turns" = ["uk_ks1.y1.geometry.turns"]
-"uk_ks1.y1.geometry.shapes_2d_3d" = ["uk_ks1.y1.geometry.shapes_3d"]
-"uk_ks1.y1.measurement.coins_notes" = ["uk_ks1.y1.measurement.money"]
-"uk_ks1.y1.measurement.measure_record" = ["uk_ks1.y1.measurement.measure"]
-"uk_ks1.y1.multiplication.one_step" = ["uk_ks1.y1.multiplication.doubling"]
-"uk_ks1.y1.npv.count_100" = ["uk_ks1.y1.number.count_to_100"]
-"uk_ks1.y1.npv.one_more_less" = ["uk_ks1.y1.number.one_more_less"]
-"uk_ks1.y1.npv.words_20" = ["uk_ks1.y1.number.words"]
+[frameworks]
+"england-eyfs-2026" = "EYFS statutory framework (England)"
+"england-nc-2013-ks1" = "National curriculum, key stage 1 (England)"
+"england-nc-2013-lks2" = "National curriculum, lower key stage 2 (England)"
+"scotland-cfe-literacy" = "Curriculum for Excellence, literacy (Scotland)"
+"scotland-cfe-numeracy" = "Curriculum for Excellence, numeracy (Scotland)"
+"australia-v9-english" = "Australian Curriculum v9, English"
+"montessori-foundation" = "Montessori foundation"

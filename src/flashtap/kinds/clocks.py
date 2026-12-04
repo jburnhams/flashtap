@@ -1,5 +1,5 @@
 """Telling the time on an analogue clock (packs/time.toml, 0.33.0): to the hour and half past, quarter past and to,
-then five minutes, the order England's key stage 1 teaches them in (packs/curriculum-uk-ks1.toml).
+then five minutes, the order England's key stage 1 teaches them in (the curriculum bundle's key stage 1 objectives).
 
 A clock is drawn by the web app with strata-react's `ClockFace` from a `Clock` (hours 1 to 12, minutes): on a tile in
 place of its picture, or as the big picture. The hour hand moves between the numbers as the minutes pass, as on a real

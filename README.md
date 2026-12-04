@@ -13,7 +13,7 @@ uv sync                                   # creates .venv from uv.lock (install 
 cd web && npm ci && npm run build && cd ..   # builds the web app into src/flashtap/server/static/ (Node 26, .nvmrc)
 uv run flashtap serve                     # http://127.0.0.1:8361/
 uv run flashtap round --mode counting     # one round in the terminal; --seed N gives the same round again
-uv run flashtap content check            # the content packs: no dangling edges, no prerequisite cycles, every goal mapped or set aside
+uv run flashtap content check            # the content packs: no dangling edges, no prerequisite cycles, every skill in the research
 uv run flashtap learners list             # the learners; `learners rebuild export.json` checks an export's estimates and engine decisions against its events
 uv run flashtap player import activity.json  # log the Flashtap player's answers and moves (docs/player.md); a file twice lands once
 uv run flashtap player journey <learner-id> --out journey.json  # a learner's next journey for the player; exit 1 while a clip is missing

@@ -1,12 +1,12 @@
 // The grown-up's question: "What can Flashtap teach, and how much of the curriculum does that cover?"
-// The finding is the coverage (goals mapped, goals set aside with a reason) and, while any pack is a
-// draft, that a teacher has not yet checked it. Three tabs whose choice lives in the URL (?tab=):
+// The finding is how many curriculum goals the skills cover (every goal shown names skills: the research maps them)
+// and, while any pack is a draft, that a teacher has not yet checked it. Three tabs whose choice lives in the URL (?tab=):
 // Skills (each skill with its strand, the curriculum stages that name it and the rounds that play
 // it; a row opens in place to show its description, what it needs, what it leads to and its known misconceptions),
-// Curriculum (each goal statement and the skills it maps to, or why it is out of scope) and
+// Curriculum (each goal statement, its framework and the skills it maps to) and
 // Phonics (the sequence's sets in order, with the words each set makes readable). Stages are
 // labels from the curriculum, never gates: nothing here says who may play what.
-import { DataTable, DataView, EmptyState, format, Metric, MetricStrip, PageHeader, Status, TableSkeleton, Tabs, useExpanded, useLoad, type Column } from 'strata-react'
+import { DataTable, DataView, EmptyState, format, Metric, MetricStrip, PageHeader, TableSkeleton, Tabs, useExpanded, useLoad, type Column } from 'strata-react'
 import { api, keys, type ContentSummary, type EdgeRow, type ObjectiveRow, type PhonicsSetRow, type SkillRow } from '../api'
 
 const tabs = [
@@ -30,7 +30,6 @@ export function ContentScreen() {
 }
 
 function Content({ c }: { c: ContentSummary }) {
-  const mapped = c.objectives.filter(o => o.skills.length > 0).length
   const drafts = c.packs.filter(p => p.status === 'draft').length
   const played = c.skills.filter(s => s.modes.length > 0).length
   return (
@@ -41,12 +40,12 @@ function Content({ c }: { c: ContentSummary }) {
         finding={{
           text: drafts
             ? `${drafts} of ${c.packs.length} packs are drafts: written from the sources, not yet checked by a teacher.`
-            : `${mapped} of ${c.objectives.length} curriculum goals map to skills; the rest are set aside with a reason.`,
+            : `${format.count(c.objectives.length, 'curriculum goal')} from ${format.count(new Set(c.objectives.map(o => o.curriculum)).size, 'framework')} map to skills.`,
         }}
       />
       <MetricStrip label="Content at a glance">
         <Metric label="Skills" value={format.integer(c.skills.length)} note={`${played} played in a round today`} />
-        <Metric label="Curriculum goals" value={`${mapped} of ${c.objectives.length}`} note="mapped to skills" />
+        <Metric label="Curriculum goals" value={format.integer(c.objectives.length)} note="in the curriculum bundle that name a skill" />
         <Metric label="Phonics sets" value={format.integer(c.phonics.reduce((n, p) => n + p.sets.length, 0))} note="taught in order" />
       </MetricStrip>
       <Tabs param="tab" items={tabs} label="Content">
@@ -61,7 +60,7 @@ const list = (xs: string[]) => (xs.length ? xs.join(', ') : format.missing)
 const skillColumns: Column<SkillRow>[] = [
   { key: 'title', header: 'Skill', value: s => s.title },
   { key: 'strand', header: 'Strand', value: s => `${s.domain}: ${s.strand}`, cell: s => <><span>{s.strand}</span><span className="block type-caption text-muted-foreground">{s.domain}</span></> },
-  { key: 'stages', header: 'Curriculum', value: s => list(s.stages.map(x => x.toUpperCase())) },
+  { key: 'stages', header: 'Curriculum', value: s => list(s.stages) },
   { key: 'modes', header: 'Played in', value: s => list(s.modes) },
 ]
 
@@ -123,19 +122,9 @@ function SkillDetail({ s }: { s: SkillRow }) {
 }
 
 const objectiveColumns: Column<ObjectiveRow>[] = [
-  { key: 'goal', header: 'Goal', value: o => `${o.area}: ${o.goal}`, cell: o => <><span>{o.goal}</span><span className="block type-caption text-muted-foreground">{o.area}, {o.stage.toUpperCase()}</span></> },
+  { key: 'area', header: 'Goal', value: o => o.area, cell: o => <><span>{o.area}</span><span className="block type-caption text-muted-foreground">{o.curriculum}, {o.stage}</span></> },
   { key: 'text', header: 'Statement', value: o => o.text },
-  {
-    key: 'skills',
-    header: 'Mapped to',
-    sort: false,
-    cell: o =>
-      o.out_of_scope ? (
-        <><Status tone="neutral">Out of scope</Status><span className="block type-caption text-muted-foreground">{o.out_of_scope}</span></>
-      ) : (
-        <><span>{o.skills.join(', ')}</span>{o.note && <span className="block type-caption text-muted-foreground">{o.note}</span>}</>
-      ),
-  },
+  { key: 'skills', header: 'Mapped to', sort: false, cell: o => <span>{o.skills.join(', ')}</span> },
 ]
 
 function Curriculum({ rows }: { rows: ObjectiveRow[] }) {

@@ -1,5 +1,5 @@
 """Halves and quarters (packs/fractions.toml, 0.35.0): of a shape, of an amount, and sharing fairly. Year 1 names "a
-half as one of two equal parts of an object, shape or quantity", and a quarter as one of four (packs/curriculum-uk-ks1.toml);
+half as one of two equal parts of an object, shape or quantity", and a quarter as one of four (the curriculum bundle's key stage 1 objectives);
 the owner (2026-11-29) asked for halves and quarters of shapes before quarter past and quarter to, so the clock's
 quarters now wait on them (an edge in packs/time.toml, which engine/policy.py `needs` reads).
 

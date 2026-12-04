@@ -12,12 +12,6 @@ export const content: ContentSummary = {
       "status": "draft"
     },
     {
-      "id": "curriculum.uk_eyfs",
-      "version": 1,
-      "title": "Curriculum: EYFS Early Learning Goals (mathematics, literacy)",
-      "status": "draft"
-    },
-    {
       "id": "maths.number",
       "version": 1,
       "title": "Number: counting, cardinality, subitising, numerals, comparison, composition",
@@ -147,7 +141,7 @@ export const content: ContentSummary = {
       "domain": "Mathematics",
       "strand": "Counting objects",
       "stages": [
-        "eyfs"
+        "EYFS"
       ],
       "modes": [
         "counting"
@@ -195,7 +189,7 @@ export const content: ContentSummary = {
       "domain": "Mathematics",
       "strand": "Cardinality",
       "stages": [
-        "eyfs"
+        "EYFS"
       ],
       "modes": [
         "counting"
@@ -271,7 +265,7 @@ export const content: ContentSummary = {
       "domain": "Mathematics",
       "strand": "Subitising",
       "stages": [
-        "eyfs"
+        "EYFS"
       ],
       "modes": [],
       "needs": [],
@@ -303,11 +297,10 @@ export const content: ContentSummary = {
   ],
   "objectives": [
     {
-      "id": "uk_eyfs.elg.number.1",
+      "id": "uk_eyfs.maths.number.deep_10",
       "curriculum": "EYFS statutory framework (England)",
-      "stage": "eyfs",
-      "area": "Mathematics",
-      "goal": "Number",
+      "stage": "EYFS",
+      "area": "Mathematics — Number ELG",
       "text": "Have a deep understanding of number to 10, including the composition of each number.",
       "skills": [
         "Count a set of things",
@@ -317,47 +310,28 @@ export const content: ContentSummary = {
         "Match a numeral to a quantity",
         "Know zero as none",
         "See a number as made of two parts"
-      ],
-      "out_of_scope": "",
-      "note": ""
+      ]
     },
     {
-      "id": "uk_eyfs.elg.number.2",
+      "id": "uk_eyfs.maths.number.subitise_5",
       "curriculum": "EYFS statutory framework (England)",
-      "stage": "eyfs",
-      "area": "Mathematics",
-      "goal": "Number",
+      "stage": "EYFS",
+      "area": "Mathematics — Number ELG",
       "text": "Subitise (recognise quantities without counting) up to 5.",
       "skills": [
         "See how many without counting, up to 5"
-      ],
-      "out_of_scope": "",
-      "note": ""
+      ]
     },
     {
-      "id": "uk_eyfs.elg.word_reading.1",
+      "id": "uk_eyfs.lit.word_reading",
       "curriculum": "EYFS statutory framework (England)",
-      "stage": "eyfs",
-      "area": "Literacy",
-      "goal": "Word Reading",
+      "stage": "EYFS",
+      "area": "Literacy — Word Reading ELG",
       "text": "Say a sound for each letter in the alphabet and at least 10 digraphs.",
       "skills": [
         "Say the sound for the letters",
         "Find the letters for a sound"
-      ],
-      "out_of_scope": "",
-      "note": "Phases 2 and 3 of the phonics sequence hold every letter and 15 or more digraphs. Saying needs speech input; choosing (grapheme_from_sound) is the evidence until then."
-    },
-    {
-      "id": "uk_eyfs.elg.writing.1",
-      "curriculum": "EYFS statutory framework (England)",
-      "stage": "eyfs",
-      "area": "Literacy",
-      "goal": "Writing",
-      "text": "Write recognisable letters, most of which are correctly formed.",
-      "skills": [],
-      "out_of_scope": "Letter formation is handwriting with a pencil; tap rounds cannot observe it. The skill is named (literacy.handwriting.letter_formation) so a tracing mechanic can map to it later.",
-      "note": ""
+      ]
     }
   ],
   "phonics": [

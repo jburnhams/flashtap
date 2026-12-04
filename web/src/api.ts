@@ -36,7 +36,7 @@ export type ModeInfo = Schema<'ModeInfo'>
 export type EdgeRow = Schema<'EdgeRow'>
 /** A skill from the content packs. `stages` are curriculum labels only: nothing is gated on them. */
 export type SkillRow = Schema<'SkillRow'>
-/** A curriculum statement: mapped to skills (their titles), or out of scope with the reason. */
+/** A curriculum statement from the bundle, with the titles of the skills it maps to. */
 export type ObjectiveRow = Schema<'ObjectiveRow'>
 export type PhonicsSetRow = Schema<'PhonicsSetRow'>
 /** `GET /api/content`: the content packs flattened into rows (src/flashtap/content/summary.py). */

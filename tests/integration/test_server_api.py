@@ -29,7 +29,7 @@ def test_a_real_server_answers_health_modes_and_rounds(live_app):
 def test_a_real_server_lists_the_content(live_app):
     with live_app(create_app()) as base:
         s = _get(f"{base}/api/content")
-        assert {o["goal"] for o in s["objectives"]} >= {"Number", "Word Reading"}
+        assert {o["area"] for o in s["objectives"]} >= {"Mathematics — Number ELG", "Literacy — Word Reading ELG"}
         assert any(k["modes"] == ["counting", "which_group"] for k in s["skills"])  # practice kind, then transfer kind
 
 

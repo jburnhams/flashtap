@@ -3,17 +3,17 @@
 Why a committed copy: the export is what `learning-research` (a private repo) writes with
 `curriculum/tools/export_bundle.py`, the whole graph and the same for every app, and Flashtap must build, test and
 deploy without reaching it. `flashtap content sync <export>` keeps only what Flashtap plays (the skills in
-`curriculum/ids.toml`, which also holds Flashtap's own ids for them), joins prerequisite chains across the skills it
+`curriculum/ids.toml`, which also holds Flashtap's own ids for them and its titles for the curriculum frameworks), joins prerequisite chains across the skills it
 drops, and commits the result with the export's hash in `meta`, so a change to the curriculum is a visible diff here.
 The research holds no id of Flashtap's and Flashtap holds no skill the research lacks: a skill in the packs with no
 entry in `ids.toml`, or an entry the export lacks, is an error.
 
 Why drift is checked and not yet merged: the packs still hold the skills the engine reads (parameters, steps, policy),
 so two descriptions of the same graph exist until the packs lose their copy (docs/implementation-plan.md). `drift`
-lists where they disagree (a pack skill with no research node, an edge whose relation differs, an objective the
-bundle maps that no pack lists) and `content check` fails on it, so neither can move alone.
+lists where they disagree (a pack skill with no research node, an edge whose relation differs) and `content check` fails on it, so neither can move alone.
 
-The stored bundle names its skills in the research repo's ids and gives Flashtap's id as the `flashtap` alias (from
+Objectives are not in the packs at all: `imported_objectives` reads them from the bundle (their wording, framework, stage
+label and skills are the research's). The stored bundle names its skills in the research repo's ids and gives Flashtap's id as the `flashtap` alias (from
 `ids.toml`); every pair is compared through that alias.
 """
 
@@ -30,7 +30,7 @@ from typing import Any, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from flashtap.content.model import Confidence, Edge, Relation
+from flashtap.content.model import Confidence, Edge, Objective, Relation
 from flashtap.content.registry import PACKS as PACKS_DIR
 from flashtap.content.registry import Problem, Registry
 from flashtap.content.registry import build as content_build
@@ -81,8 +81,10 @@ class BundleEdge(_Lenient):
 class BundleObjective(_Lenient):
     id: str
     framework: str
+    stage: str
+    area: str
+    text: str
     skills: tuple[str, ...] = ()
-    aliases: tuple[str, ...] = ()
 
 
 class Band(_Lenient):
@@ -134,18 +136,18 @@ def decode(raw: bytes) -> str:
 
 @dataclass(frozen=True)
 class Ids:
-    """What Flashtap plays and what it calls it: research skill id -> pack skill id, and objective code -> older codes."""
+    """What Flashtap plays and what it calls it: research skill id -> pack skill id, and framework id -> its title."""
 
     skills: Mapping[str, str]
-    objectives: Mapping[str, tuple[str, ...]]
+    frameworks: Mapping[str, str]
 
 
 @cache
 def load_ids(path: Path = IDS) -> Ids:
     raw = tomllib.loads(path.read_text(encoding="utf-8"))
     skills = {str(k): str(v) for k, v in raw.get("skills", {}).items()}
-    objectives = {str(k): tuple(str(x) for x in v) for k, v in raw.get("objectives", {}).items()}
-    return Ids(skills, objectives)
+    frameworks = {str(k): str(v) for k, v in raw.get("frameworks", {}).items()}
+    return Ids(skills, frameworks)
 
 
 _WEAKEST = {"low": 0, "medium": 1, "high": 2}
@@ -240,10 +242,11 @@ def filtered(export: Mapping[str, Any], ids: Ids) -> Row:
     for o in _rows(export.get("objectives")):
         mine = sorted({str(x) for x in o.get("skills", [])} & kept)
         if mine:
-            o2: Row = {**o, "skills": mine}
-            if ids.objectives.get(str(o["id"])):
-                o2["aliases"] = list(ids.objectives[str(o["id"])])
-            objectives.append(o2)
+            if str(o["framework"]) not in ids.frameworks:
+                raise BundleError(
+                    f"objective {o['id']} is from the framework {o['framework']!r}: give it a title in ids.toml [frameworks]"
+                )
+            objectives.append({**o, "skills": mine})
     scales: list[Row] = []
     for sc in _rows(export.get("scales")):
         applies = [str(n) for n in sc.get("applies_to", []) if str(n) in kept]
@@ -339,10 +342,31 @@ def imported_edges(registry: Registry, bundle: Bundle) -> list[Edge]:
     return out
 
 
+def imported_objectives(registry: Registry, bundle: Bundle) -> tuple[dict[str, str], list[Objective]]:
+    """The bundle's objectives (those that touch a skill Flashtap has) in Flashtap's skill ids, and each framework's title.
+
+    The wording, framework, stage label and skills are the research's; the only thing Flashtap adds is the framework's
+    title (`ids.toml [frameworks]`) and its own skill ids. A framework with no title there is named by `check`."""
+    ids = load_ids()
+    to_flashtap = bundle.flashtap_ids()
+    found = [
+        Objective(
+            id=o.id,
+            framework=o.framework,
+            stage=o.stage,
+            area=o.area,
+            text=o.text,
+            skills=tuple(sorted(to_flashtap[s] for s in o.skills if s in to_flashtap)),
+        )
+        for o in bundle.objectives
+    ]
+    return dict(ids.frameworks), [o for o in found if o.skills]
+
+
 def build(folder: Path = PACKS_DIR, b: Bundle | None = None) -> tuple[Registry, list[Problem]]:
-    """`content.build` with the bundle's edges added, as `load` does for the packaged packs."""
+    """`content.build` with the bundle's edges and objectives added, as `load` does for the packaged packs."""
     b = b or load()
-    return content_build(folder, lambda r: imported_edges(r, b))
+    return content_build(folder, lambda r: imported_edges(r, b), lambda r: imported_objectives(r, b))
 
 
 _CONFIDENCE: Mapping[str, Confidence] = {c.value: c for c in Confidence}
@@ -423,39 +447,4 @@ def drift(registry: Registry, bundle: Bundle) -> Drift:
         elif mine:
             notes.append(Problem(what, f"the packs have {words(mine)} and the bundle has no edge"))
 
-    # Objectives: every Flashtap objective that points at skills is in the bundle, under its own code or as an alias.
-    mapped: set[str] = set()
-    for o in bundle.objectives:
-        mapped.add(o.id)
-        mapped.update(o.aliases)
-    for oid, o in sorted(registry.objectives.items()):
-        # An objective whose skills the bundle does not carry (no round plays them yet) is not expected in it.
-        if known.intersection(o.skills) and oid not in mapped:
-            problems.append(Problem(oid, "a pack lists this objective and the bundle does not map it"))
-    # And the skills agree. The bundle's objectives name skills in the research ids, so each is turned into Flashtap's
-    # through its alias; only skills both sides know are compared (the packs list some the bundle does not carry).
-    by_code: dict[str, BundleObjective] = {}
-    for o in bundle.objectives:
-        by_code[o.id] = o
-        by_code.update(dict.fromkeys(o.aliases, o))
-    for oid, mine in sorted(registry.objectives.items()):
-        o = by_code.get(oid)
-        if o is None:
-            continue
-        theirs = {to_flashtap[s] for s in o.skills if s in to_flashtap} & known
-        ours = set(mine.skills) & known
-        if ours != theirs:
-            extra, missing = sorted(ours - theirs), sorted(theirs - ours)
-            problems.append(
-                Problem(
-                    oid,
-                    f"the packs list skills the bundle does not ({', '.join(extra) or 'none'}) and lack ones it does ({', '.join(missing) or 'none'})",
-                )
-            )
-    # And the other way: a code the bundle gives as an alias is one of Flashtap's (aliases come from its packs), so a pack
-    # that drops that objective leaves the bundle mapping something Flashtap no longer teaches.
-    for o in bundle.objectives:
-        for alias in o.aliases:
-            if alias not in registry.objectives:
-                problems.append(Problem(alias, f"the bundle maps this objective code ({o.id}) and no pack lists it"))
     return Drift(problems, notes)
