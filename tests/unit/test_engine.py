@@ -30,7 +30,9 @@ FULL_TIME = policy.FULL_TIME_KINDS
 NUMBERS = policy.NUMBER_KINDS
 COUNTS = policy.COUNTING_KINDS
 PHONICS = policy.PHONICS_KINDS
-MEASURES = policy.MEASURE_KINDS | policy.STRUCTURED_KINDS | policy.POSITION_KINDS  # every kind after utility@21
+MEASURES = (
+    policy.MEASURE_KINDS | policy.POSITION_KINDS
+)  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
 LAST = "maths.cardinality.last_number"

@@ -673,7 +673,7 @@ POSITION_KINDS = frozenset(
 )  # position and direction on a row (0.55.0)
 _TO_26 = _ALL - POSITION_KINDS  # every kind utility@26 weighed
 _TO_25 = _TO_26 - STRUCTURED_KINDS  # every kind utility@25 weighed: the ten frame, rekenrek and bond kinds came at 26
-_TO_21 = _TO_25 - MEASURE_KINDS  # every kind utility@21 weighed
+_TO_21 = _TO_26 - MEASURE_KINDS  # every kind utility@21 weighed
 _TO_20 = _TO_21 - PHONICS_KINDS  # every kind utility@20 weighed
 _TO_19 = _TO_20 - COUNTING_KINDS  # every kind utility@19 weighed
 _TO_18 = _TO_19 - NUMBER_KINDS  # every kind utility@18 weighed
