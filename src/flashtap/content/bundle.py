@@ -246,6 +246,13 @@ def drift(registry: Registry, bundle: Bundle) -> Drift:
         if pair in DELIBERATE:
             if mine == theirs:
                 problems.append(Problem(what, "listed as a deliberate difference but the two now agree: remove it"))
+            elif not mine:
+                problems.append(
+                    Problem(
+                        what,
+                        "listed as a deliberate difference but no pack states an edge here, so the bundle's is dropped for nothing: remove it",
+                    )
+                )
             continue
         if mine and theirs:
             if mine == theirs:

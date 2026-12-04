@@ -140,11 +140,15 @@ def test_an_objective_the_bundle_maps_must_be_listed(tmp_path: Path):
     ]
 
 
-def test_a_deliberate_entry_with_no_pack_edge_is_not_stale_but_drops_the_bundles_edge(monkeypatch: pytest.MonkeyPatch):
+def test_a_deliberate_entry_with_no_pack_edge_drops_the_bundles_edge_and_is_a_problem(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(bundle, "DELIBERATE", {HALF: "kept on purpose"})
     r, problems = bundle.build()
     assert problems == []
     assert (*HALF, Relation.FACILITATES) not in {(e.source, e.target, e.relation) for e in r.edges}
+    found = [str(p) for p in bundle.drift(r, bundle.load()).problems]
+    assert found == [
+        f"{HALF[0]} -> {HALF[1]}: listed as a deliberate difference but no pack states an edge here, so the bundle's is dropped for nothing: remove it"
+    ]
 
 
 def test_the_relation_words_cover_what_the_bundle_uses():
