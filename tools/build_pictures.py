@@ -27,7 +27,7 @@ import tomllib
 from pathlib import Path
 
 # The emojibase groups we take: animals, food, travel and objects. Smileys, people, symbols and flags come later.
-GROUPS = {3: "animals-nature", 4: "food-drink", 5: "travel-places", 7: "objects"}
+GROUPS = {3: "animals-nature", 4: "food-drink", 5: "travel-places", 6: "activities", 7: "objects"}
 
 
 def refused_words() -> list[re.Pattern[str]]:
@@ -72,9 +72,14 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
     icons = json.loads(icons_path.read_text(encoding="utf8"))["icons"]
     refused = refused_words()
     entries = []
-    for e in data:
-        if e.get("type") != 1 or "skins" in e or "gender" in e or e.get("group") not in GROUPS:
-            continue  # a skin tone, a gender form or a non-picture is not a separate picture here
+    seen: set[str] = set()
+    # Fully qualified emoji first (type 1), then the minimally qualified ones (type 0) only where no fully qualified form
+    # of the same glyph exists: the same picture is listed once, however the platform spelled it.
+    for e in sorted(data, key=lambda x: x.get("type") != 1):
+        glyph = e["emoji"].replace("\ufe0f", "")
+        if glyph in seen or "skins" in e or "gender" in e or e.get("group") not in GROUPS:
+            continue  # a skin tone, a gender form, a duplicate or a non-picture is not a separate picture here
+        seen.add(glyph)
         icon = chars.get(e["hexcode"].lower())
         if icon is None or icon not in icons:
             continue  # no Noto icon for it: the picture would be a broken image

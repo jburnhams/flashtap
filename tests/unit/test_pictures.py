@@ -9,7 +9,7 @@ from flashtap.pictures import Picture, catalogue, categories, pick
 def test_catalogue_loads_with_every_field_and_a_known_category() -> None:
     cat = catalogue()
     assert len(cat) > 600
-    assert set(categories()) == {"animals-nature", "food-drink", "objects", "travel-places"}
+    assert set(categories()) == {"activities", "animals-nature", "food-drink", "objects", "travel-places"}
     for p in cat:
         assert isinstance(p, Picture)
         assert p.id.startswith("noto:")

@@ -2,6 +2,1305 @@
  "version": 1,
  "pictures": [
   {
+   "id": "noto:1st-place-medal",
+   "emoji": "🥇",
+   "name": "1st place medal",
+   "plural": "1st place medals",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "1st",
+    "first",
+    "gold",
+    "medal",
+    "place"
+   ]
+  },
+  {
+   "id": "noto:2nd-place-medal",
+   "emoji": "🥈",
+   "name": "2nd place medal",
+   "plural": "2nd place medals",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "2nd",
+    "medal",
+    "place",
+    "second",
+    "silver"
+   ]
+  },
+  {
+   "id": "noto:3rd-place-medal",
+   "emoji": "🥉",
+   "name": "3rd place medal",
+   "plural": "3rd place medals",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "3rd",
+    "bronze",
+    "medal",
+    "place",
+    "third"
+   ]
+  },
+  {
+   "id": "noto:christmas-tree",
+   "emoji": "🎄",
+   "name": "Christmas tree",
+   "plural": "Christmas trees",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "Christmas",
+    "celebration",
+    "tree"
+   ]
+  },
+  {
+   "id": "noto:japanese-dolls",
+   "emoji": "🎎",
+   "name": "Japanese dolls",
+   "plural": "Japanese dollses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "Japanese",
+    "celebration",
+    "doll",
+    "dolls",
+    "festival"
+   ]
+  },
+  {
+   "id": "noto:admission-tickets",
+   "emoji": "🎟️",
+   "name": "admission tickets",
+   "plural": "admission ticketses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "admission",
+    "ticket",
+    "tickets"
+   ]
+  },
+  {
+   "id": "noto:american-football",
+   "emoji": "🏈",
+   "name": "american football",
+   "plural": "american footballs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "american",
+    "ball",
+    "bowl",
+    "football",
+    "sport",
+    "super"
+   ]
+  },
+  {
+   "id": "noto:artist-palette",
+   "emoji": "🎨",
+   "name": "artist palette",
+   "plural": "artist palettes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "art",
+    "artist",
+    "artsy",
+    "arty",
+    "colorful",
+    "creative",
+    "entertainment",
+    "museum",
+    "painter",
+    "painting",
+    "palette"
+   ]
+  },
+  {
+   "id": "noto:badminton",
+   "emoji": "🏸",
+   "name": "badminton",
+   "plural": "badmintons",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "birdie",
+    "game",
+    "racquet",
+    "shuttlecock"
+   ]
+  },
+  {
+   "id": "noto:baseball",
+   "emoji": "⚾",
+   "name": "baseball",
+   "plural": "baseballs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "sport"
+   ]
+  },
+  {
+   "id": "noto:basketball",
+   "emoji": "🏀",
+   "name": "basketball",
+   "plural": "basketballs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "hoop",
+    "sport"
+   ]
+  },
+  {
+   "id": "noto:bowling",
+   "emoji": "🎳",
+   "name": "bowling",
+   "plural": "bowlings",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "game",
+    "sport",
+    "strike"
+   ]
+  },
+  {
+   "id": "noto:boxing-glove",
+   "emoji": "🥊",
+   "name": "boxing glove",
+   "plural": "boxing gloves",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "boxing",
+    "glove"
+   ]
+  },
+  {
+   "id": "noto:bullseye",
+   "emoji": "🎯",
+   "name": "bullseye",
+   "plural": "bullseyes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "bull",
+    "dart",
+    "direct",
+    "entertainment",
+    "game",
+    "hit",
+    "target"
+   ]
+  },
+  {
+   "id": "noto:carp-streamer",
+   "emoji": "🎏",
+   "name": "carp streamer",
+   "plural": "carp streamers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "carp",
+    "celebration",
+    "streamer"
+   ]
+  },
+  {
+   "id": "noto:chess-pawn",
+   "emoji": "♟️",
+   "name": "chess pawn",
+   "plural": "chess pawns",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "chess",
+    "dupe",
+    "expendable",
+    "pawn"
+   ]
+  },
+  {
+   "id": "noto:club-suit",
+   "emoji": "♣️",
+   "name": "club suit",
+   "plural": "club suits",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "card",
+    "club",
+    "clubs",
+    "game",
+    "suit"
+   ]
+  },
+  {
+   "id": "noto:confetti-ball",
+   "emoji": "🎊",
+   "name": "confetti ball",
+   "plural": "confetti balls",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "celebrate",
+    "celebration",
+    "confetti",
+    "party",
+    "woohoo"
+   ]
+  },
+  {
+   "id": "noto:cricket-game",
+   "emoji": "🏏",
+   "name": "cricket game",
+   "plural": "cricket games",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "bat",
+    "cricket",
+    "game"
+   ]
+  },
+  {
+   "id": "noto:crystal-ball",
+   "emoji": "🔮",
+   "name": "crystal ball",
+   "plural": "crystal balls",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "crystal",
+    "fairy",
+    "fairytale",
+    "fantasy",
+    "fortune",
+    "future",
+    "magic",
+    "tale",
+    "tool"
+   ]
+  },
+  {
+   "id": "noto:curling-stone",
+   "emoji": "🥌",
+   "name": "curling stone",
+   "plural": "curling stones",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "curling",
+    "game",
+    "rock",
+    "stone"
+   ]
+  },
+  {
+   "id": "noto:diamond-suit",
+   "emoji": "♦️",
+   "name": "diamond suit",
+   "plural": "diamond suits",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "card",
+    "diamond",
+    "game",
+    "suit"
+   ]
+  },
+  {
+   "id": "noto:diving-mask",
+   "emoji": "🤿",
+   "name": "diving mask",
+   "plural": "diving masks",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "diving",
+    "mask",
+    "scuba",
+    "snorkeling"
+   ]
+  },
+  {
+   "id": "noto:field-hockey",
+   "emoji": "🏑",
+   "name": "field hockey",
+   "plural": "field hockeys",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "field",
+    "game",
+    "hockey",
+    "stick"
+   ]
+  },
+  {
+   "id": "noto:firecracker",
+   "emoji": "🧨",
+   "name": "firecracker",
+   "plural": "firecrackers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "dynamite",
+    "explosive",
+    "fire",
+    "fireworks",
+    "light",
+    "pop",
+    "popping",
+    "spark"
+   ]
+  },
+  {
+   "id": "noto:fireworks",
+   "emoji": "🎆",
+   "name": "fireworks",
+   "plural": "fireworkses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "boom",
+    "celebration",
+    "entertainment",
+    "yolo"
+   ]
+  },
+  {
+   "id": "noto:fishing-pole",
+   "emoji": "🎣",
+   "name": "fishing pole",
+   "plural": "fishing poles",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "entertainment",
+    "fish",
+    "fishing",
+    "pole",
+    "sport"
+   ]
+  },
+  {
+   "id": "noto:flag-in-hole",
+   "emoji": "⛳",
+   "name": "flag in hole",
+   "plural": "flag in holes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "flag",
+    "golf",
+    "hole",
+    "sport"
+   ]
+  },
+  {
+   "id": "noto:flower-playing-cards",
+   "emoji": "🎴",
+   "name": "flower playing cards",
+   "plural": "flower playing cardses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "Japanese",
+    "card",
+    "cards",
+    "flower",
+    "game",
+    "playing"
+   ]
+  },
+  {
+   "id": "noto:flying-disc",
+   "emoji": "🥏",
+   "name": "flying disc",
+   "plural": "flying discs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "disc",
+    "flying",
+    "ultimate"
+   ]
+  },
+  {
+   "id": "noto:framed-picture",
+   "emoji": "🖼️",
+   "name": "framed picture",
+   "plural": "framed pictures",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "art",
+    "frame",
+    "framed",
+    "museum",
+    "painting",
+    "picture"
+   ]
+  },
+  {
+   "id": "noto:game-die",
+   "emoji": "🎲",
+   "name": "game die",
+   "plural": "game dies",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "dice",
+    "die",
+    "entertainment",
+    "game"
+   ]
+  },
+  {
+   "id": "noto:goal-net",
+   "emoji": "🥅",
+   "name": "goal net",
+   "plural": "goal nets",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "goal",
+    "net"
+   ]
+  },
+  {
+   "id": "noto:heart-suit",
+   "emoji": "♥️",
+   "name": "heart suit",
+   "plural": "heart suits",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "card",
+    "emotion",
+    "game",
+    "heart",
+    "hearts",
+    "suit"
+   ]
+  },
+  {
+   "id": "noto:ice-hockey",
+   "emoji": "🏒",
+   "name": "ice hockey",
+   "plural": "ice hockeys",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "game",
+    "hockey",
+    "ice",
+    "puck",
+    "stick"
+   ]
+  },
+  {
+   "id": "noto:ice-skate",
+   "emoji": "⛸️",
+   "name": "ice skate",
+   "plural": "ice skates",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ice",
+    "skate",
+    "skating"
+   ]
+  },
+  {
+   "id": "noto:jack-o-lantern",
+   "emoji": "🎃",
+   "name": "jack-o-lantern",
+   "plural": "jack-o-lanterns",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "celebration",
+    "halloween",
+    "jack",
+    "lantern",
+    "pumpkin"
+   ]
+  },
+  {
+   "id": "noto:joker",
+   "emoji": "🃏",
+   "name": "joker",
+   "plural": "jokers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "card",
+    "game",
+    "wildcard"
+   ]
+  },
+  {
+   "id": "noto:joystick",
+   "emoji": "🕹️",
+   "name": "joystick",
+   "plural": "joysticks",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "game",
+    "video",
+    "videogame"
+   ]
+  },
+  {
+   "id": "noto:kite",
+   "emoji": "🪁",
+   "name": "kite",
+   "plural": "kites",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "fly",
+    "soar"
+   ]
+  },
+  {
+   "id": "noto:knot",
+   "emoji": "🪢",
+   "name": "knot",
+   "plural": "knots",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "cord",
+    "rope",
+    "tangled",
+    "tie",
+    "twine",
+    "twist"
+   ]
+  },
+  {
+   "id": "noto:lacrosse",
+   "emoji": "🥍",
+   "name": "lacrosse",
+   "plural": "lacrosses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "goal",
+    "sports",
+    "stick"
+   ]
+  },
+  {
+   "id": "noto:magic-wand",
+   "emoji": "🪄",
+   "name": "magic wand",
+   "plural": "magic wands",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "magic",
+    "magician",
+    "wand",
+    "witch",
+    "wizard"
+   ]
+  },
+  {
+   "id": "noto:mahjong-red-dragon",
+   "emoji": "🀄",
+   "name": "mahjong red dragon",
+   "plural": "mahjong red dragons",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "dragon",
+    "game",
+    "mahjong",
+    "red"
+   ]
+  },
+  {
+   "id": "noto:martial-arts-uniform",
+   "emoji": "🥋",
+   "name": "martial arts uniform",
+   "plural": "martial arts uniforms",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "arts",
+    "judo",
+    "karate",
+    "martial",
+    "taekwondo",
+    "uniform"
+   ]
+  },
+  {
+   "id": "noto:military-medal",
+   "emoji": "🎖️",
+   "name": "military medal",
+   "plural": "military medals",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "award",
+    "celebration",
+    "medal",
+    "military"
+   ]
+  },
+  {
+   "id": "noto:mirror-ball",
+   "emoji": "🪩",
+   "name": "mirror ball",
+   "plural": "mirror balls",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "dance",
+    "disco",
+    "glitter",
+    "mirror",
+    "party"
+   ]
+  },
+  {
+   "id": "noto:moon-viewing-ceremony",
+   "emoji": "🎑",
+   "name": "moon viewing ceremony",
+   "plural": "moon viewing ceremonys",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "celebration",
+    "ceremony",
+    "moon",
+    "viewing"
+   ]
+  },
+  {
+   "id": "noto:nesting-dolls",
+   "emoji": "🪆",
+   "name": "nesting dolls",
+   "plural": "nesting dollses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "babooshka",
+    "baboushka",
+    "babushka",
+    "doll",
+    "dolls",
+    "matryoshka",
+    "nesting",
+    "russia"
+   ]
+  },
+  {
+   "id": "noto:performing-arts",
+   "emoji": "🎭",
+   "name": "performing arts",
+   "plural": "performing artses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "actor",
+    "actress",
+    "art",
+    "arts",
+    "entertainment",
+    "mask",
+    "performing",
+    "theater",
+    "theatre",
+    "thespian"
+   ]
+  },
+  {
+   "id": "noto:pine-decoration",
+   "emoji": "🎍",
+   "name": "pine decoration",
+   "plural": "pine decorations",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "Japanese",
+    "bamboo",
+    "celebration",
+    "decoration",
+    "pine",
+    "plant"
+   ]
+  },
+  {
+   "id": "noto:ping-pong",
+   "emoji": "🏓",
+   "name": "ping pong",
+   "plural": "ping pongs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "bat",
+    "game",
+    "paddle",
+    "ping",
+    "pingpong",
+    "pong",
+    "table",
+    "tennis"
+   ]
+  },
+  {
+   "id": "noto:pinata",
+   "emoji": "🪅",
+   "name": "piñata",
+   "plural": "piñatas",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "candy",
+    "celebrate",
+    "celebration",
+    "cinco",
+    "de",
+    "festive",
+    "mayo",
+    "party",
+    "pinada",
+    "pinata"
+   ]
+  },
+  {
+   "id": "noto:pool-8-ball",
+   "emoji": "🎱",
+   "name": "pool 8 ball",
+   "plural": "pool 8 balls",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "8",
+    "8ball",
+    "ball",
+    "billiard",
+    "eight",
+    "game",
+    "pool"
+   ]
+  },
+  {
+   "id": "noto:puzzle-piece",
+   "emoji": "🧩",
+   "name": "puzzle piece",
+   "plural": "puzzle pieces",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "clue",
+    "interlocking",
+    "jigsaw",
+    "piece",
+    "puzzle"
+   ]
+  },
+  {
+   "id": "noto:red-envelope",
+   "emoji": "🧧",
+   "name": "red envelope",
+   "plural": "red envelopes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "envelope",
+    "gift",
+    "good",
+    "hóngbāo",
+    "lai",
+    "luck",
+    "money",
+    "red",
+    "see"
+   ]
+  },
+  {
+   "id": "noto:reminder-ribbon",
+   "emoji": "🎗️",
+   "name": "reminder ribbon",
+   "plural": "reminder ribbons",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "celebration",
+    "reminder",
+    "ribbon"
+   ]
+  },
+  {
+   "id": "noto:ribbon",
+   "emoji": "🎀",
+   "name": "ribbon",
+   "plural": "ribbons",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "celebration"
+   ]
+  },
+  {
+   "id": "noto:rugby-football",
+   "emoji": "🏉",
+   "name": "rugby football",
+   "plural": "rugby footballs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "football",
+    "rugby",
+    "sport"
+   ]
+  },
+  {
+   "id": "noto:running-shirt",
+   "emoji": "🎽",
+   "name": "running shirt",
+   "plural": "running shirts",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "athletics",
+    "running",
+    "sash",
+    "shirt"
+   ]
+  },
+  {
+   "id": "noto:sewing-needle",
+   "emoji": "🪡",
+   "name": "sewing needle",
+   "plural": "sewing needles",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "embroidery",
+    "needle",
+    "sew",
+    "sewing",
+    "stitches",
+    "sutures",
+    "tailoring",
+    "thread"
+   ]
+  },
+  {
+   "id": "noto:skis",
+   "emoji": "🎿",
+   "name": "skis",
+   "plural": "skises",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ski",
+    "snow",
+    "sport"
+   ]
+  },
+  {
+   "id": "noto:sled",
+   "emoji": "🛷",
+   "name": "sled",
+   "plural": "sleds",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "luge",
+    "sledge",
+    "sleigh",
+    "snow",
+    "toboggan"
+   ]
+  },
+  {
+   "id": "noto:slot-machine",
+   "emoji": "🎰",
+   "name": "slot machine",
+   "plural": "slot machines",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "casino",
+    "gamble",
+    "gambling",
+    "game",
+    "machine",
+    "slot",
+    "slots"
+   ]
+  },
+  {
+   "id": "noto:soccer-ball",
+   "emoji": "⚽",
+   "name": "soccer ball",
+   "plural": "soccer balls",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "football",
+    "futbol",
+    "soccer",
+    "sport"
+   ]
+  },
+  {
+   "id": "noto:softball",
+   "emoji": "🥎",
+   "name": "softball",
+   "plural": "softballs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "glove",
+    "sports",
+    "underarm"
+   ]
+  },
+  {
+   "id": "noto:spade-suit",
+   "emoji": "♠️",
+   "name": "spade suit",
+   "plural": "spade suits",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "card",
+    "game",
+    "spade",
+    "suit"
+   ]
+  },
+  {
+   "id": "noto:sparkler",
+   "emoji": "🎇",
+   "name": "sparkler",
+   "plural": "sparklers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "boom",
+    "celebration",
+    "fireworks",
+    "sparkle"
+   ]
+  },
+  {
+   "id": "noto:sparkles",
+   "emoji": "✨",
+   "name": "sparkles",
+   "plural": "sparkleses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "*",
+    "magic",
+    "sparkle",
+    "star"
+   ]
+  },
+  {
+   "id": "noto:sports-medal",
+   "emoji": "🏅",
+   "name": "sports medal",
+   "plural": "sports medals",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "award",
+    "gold",
+    "medal",
+    "sports",
+    "winner"
+   ]
+  },
+  {
+   "id": "noto:tanabata-tree",
+   "emoji": "🎋",
+   "name": "tanabata tree",
+   "plural": "tanabata trees",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "Japanese",
+    "banner",
+    "celebration",
+    "tanabata",
+    "tree"
+   ]
+  },
+  {
+   "id": "noto:teddy-bear",
+   "emoji": "🧸",
+   "name": "teddy bear",
+   "plural": "teddy bears",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "bear",
+    "plaything",
+    "plush",
+    "stuffed",
+    "teddy",
+    "toy"
+   ]
+  },
+  {
+   "id": "noto:tennis",
+   "emoji": "🎾",
+   "name": "tennis",
+   "plural": "tennises",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "racquet",
+    "sport"
+   ]
+  },
+  {
+   "id": "noto:thread",
+   "emoji": "🧵",
+   "name": "thread",
+   "plural": "threads",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "needle",
+    "sewing",
+    "spool",
+    "string"
+   ]
+  },
+  {
+   "id": "noto:ticket",
+   "emoji": "🎫",
+   "name": "ticket",
+   "plural": "tickets",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "admission",
+    "stub"
+   ]
+  },
+  {
+   "id": "noto:trophy",
+   "emoji": "🏆",
+   "name": "trophy",
+   "plural": "trophys",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "champion",
+    "champs",
+    "prize",
+    "slay",
+    "sport",
+    "victory",
+    "win",
+    "winning"
+   ]
+  },
+  {
+   "id": "noto:video-game",
+   "emoji": "🎮",
+   "name": "video game",
+   "plural": "video games",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "controller",
+    "entertainment",
+    "game",
+    "video"
+   ]
+  },
+  {
+   "id": "noto:volleyball",
+   "emoji": "🏐",
+   "name": "volleyball",
+   "plural": "volleyballs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "game"
+   ]
+  },
+  {
+   "id": "noto:water-pistol",
+   "emoji": "🔫",
+   "name": "water pistol",
+   "plural": "water pistols",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "gun",
+    "handgun",
+    "pistol",
+    "revolver",
+    "tool",
+    "water",
+    "weapon"
+   ]
+  },
+  {
+   "id": "noto:wind-chime",
+   "emoji": "🎐",
+   "name": "wind chime",
+   "plural": "wind chimes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "bell",
+    "celebration",
+    "chime",
+    "wind"
+   ]
+  },
+  {
+   "id": "noto:yarn",
+   "emoji": "🧶",
+   "name": "yarn",
+   "plural": "yarns",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "ball",
+    "crochet",
+    "knit"
+   ]
+  },
+  {
+   "id": "noto:yo-yo",
+   "emoji": "🪀",
+   "name": "yo-yo",
+   "plural": "yo-yos",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "fluctuate",
+    "toy"
+   ]
+  },
+  {
    "id": "noto:t-rex",
    "emoji": "🦖",
    "name": "T-Rex",
@@ -348,6 +1647,19 @@
    ]
   },
   {
+   "id": "noto:chipmunk",
+   "emoji": "🐿️",
+   "name": "chipmunk",
+   "plural": "chipmunks",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": [
+    "animal",
+    "squirrel"
+   ]
+  },
+  {
    "id": "noto:cockroach",
    "emoji": "🪳",
    "name": "cockroach",
@@ -562,6 +1874,21 @@
     "mammal",
     "mule",
     "stubborn"
+   ]
+  },
+  {
+   "id": "noto:dove",
+   "emoji": "🕊️",
+   "name": "dove",
+   "plural": "doves",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": [
+    "bird",
+    "fly",
+    "ornithology",
+    "peace"
    ]
   },
   {
@@ -1893,6 +3220,18 @@
    ]
   },
   {
+   "id": "noto:rosette",
+   "emoji": "🏵️",
+   "name": "rosette",
+   "plural": "rosettes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": [
+    "plant"
+   ]
+  },
+  {
    "id": "noto:sauropod",
    "emoji": "🦕",
    "name": "sauropod",
@@ -1965,6 +3304,19 @@
     "assistance",
     "dog",
     "service"
+   ]
+  },
+  {
+   "id": "noto:shamrock",
+   "emoji": "☘️",
+   "name": "shamrock",
+   "plural": "shamrocks",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": [
+    "irish",
+    "plant"
    ]
   },
   {
@@ -2067,6 +3419,32 @@
     "bearer",
     "serpent",
     "zodiac"
+   ]
+  },
+  {
+   "id": "noto:spider",
+   "emoji": "🕷️",
+   "name": "spider",
+   "plural": "spiders",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": [
+    "animal",
+    "insect"
+   ]
+  },
+  {
+   "id": "noto:spider-web",
+   "emoji": "🕸️",
+   "name": "spider web",
+   "plural": "spider webs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": [
+    "spider",
+    "web"
    ]
   },
   {
@@ -3275,6 +4653,23 @@
    ]
   },
   {
+   "id": "noto:fork-and-knife-with-plate",
+   "emoji": "🍽️",
+   "name": "fork and knife with plate",
+   "plural": "fork and knife with plates",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": [
+    "cooking",
+    "dinner",
+    "eat",
+    "fork",
+    "knife",
+    "plate"
+   ]
+  },
+  {
    "id": "noto:fortune-cookie",
    "emoji": "🥠",
    "name": "fortune cookie",
@@ -3474,6 +4869,19 @@
     "hot",
     "hotdog",
     "sausage"
+   ]
+  },
+  {
+   "id": "noto:hot-pepper",
+   "emoji": "🌶️",
+   "name": "hot pepper",
+   "plural": "hot peppers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": [
+    "hot",
+    "pepper"
    ]
   },
   {
@@ -4508,6 +5916,19 @@
    ]
   },
   {
+   "id": "noto:alembic",
+   "emoji": "⚗️",
+   "name": "alembic",
+   "plural": "alembics",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "chemistry",
+    "tool"
+   ]
+  },
+  {
    "id": "noto:axe",
    "emoji": "🪓",
    "name": "axe",
@@ -4542,6 +5963,25 @@
    ]
   },
   {
+   "id": "noto:balance-scale",
+   "emoji": "⚖️",
+   "name": "balance scale",
+   "plural": "balance scales",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "Libra",
+    "balance",
+    "justice",
+    "scale",
+    "scales",
+    "tool",
+    "weight",
+    "zodiac"
+   ]
+  },
+  {
    "id": "noto:ballet-shoes",
    "emoji": "🩰",
    "name": "ballet shoes",
@@ -4553,6 +5993,19 @@
     "ballet",
     "dance",
     "shoes"
+   ]
+  },
+  {
+   "id": "noto:ballot-box-with-ballot",
+   "emoji": "🗳️",
+   "name": "ballot box with ballot",
+   "plural": "ballot box with ballots",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "ballot",
+    "box"
    ]
   },
   {
@@ -4622,6 +6075,19 @@
    ]
   },
   {
+   "id": "noto:bed",
+   "emoji": "🛏️",
+   "name": "bed",
+   "plural": "beds",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "hotel",
+    "sleep"
+   ]
+  },
+  {
    "id": "noto:bell",
    "emoji": "🔔",
    "name": "bell",
@@ -4688,6 +6154,20 @@
     "cap",
     "dad",
     "hat"
+   ]
+  },
+  {
+   "id": "noto:black-nib",
+   "emoji": "✒️",
+   "name": "black nib",
+   "plural": "black nibs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "black",
+    "nib",
+    "pen"
    ]
   },
   {
@@ -4921,6 +6401,32 @@
    ]
   },
   {
+   "id": "noto:candle",
+   "emoji": "🕯️",
+   "name": "candle",
+   "plural": "candles",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "light"
+   ]
+  },
+  {
+   "id": "noto:card-file-box",
+   "emoji": "🗃️",
+   "name": "card file box",
+   "plural": "card file boxes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "box",
+    "card",
+    "file"
+   ]
+  },
+  {
    "id": "noto:card-index",
    "emoji": "📇",
    "name": "card index",
@@ -4934,6 +6440,20 @@
     "old",
     "rolodex",
     "school"
+   ]
+  },
+  {
+   "id": "noto:card-index-dividers",
+   "emoji": "🗂️",
+   "name": "card index dividers",
+   "plural": "card index dividerses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "card",
+    "dividers",
+    "index"
    ]
   },
   {
@@ -4952,6 +6472,18 @@
     "saw",
     "tool",
     "trim"
+   ]
+  },
+  {
+   "id": "noto:chains",
+   "emoji": "⛓️",
+   "name": "chains",
+   "plural": "chainses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "chain"
    ]
   },
   {
@@ -5039,6 +6571,20 @@
    "category": "objects",
    "tags": [
     "smoking"
+   ]
+  },
+  {
+   "id": "noto:clamp",
+   "emoji": "🗜️",
+   "name": "clamp",
+   "plural": "clamps",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "compress",
+    "tool",
+    "vice"
    ]
   },
   {
@@ -5155,6 +6701,20 @@
    ]
   },
   {
+   "id": "noto:coffin",
+   "emoji": "⚰️",
+   "name": "coffin",
+   "plural": "coffins",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "dead",
+    "death",
+    "vampire"
+   ]
+  },
+  {
    "id": "noto:coin",
    "emoji": "🪙",
    "name": "coin",
@@ -5189,6 +6749,59 @@
    ]
   },
   {
+   "id": "noto:computer-mouse",
+   "emoji": "🖱️",
+   "name": "computer mouse",
+   "plural": "computer mice",
+   "plural_rule": "irregular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "computer",
+    "mouse"
+   ]
+  },
+  {
+   "id": "noto:control-knobs",
+   "emoji": "🎛️",
+   "name": "control knobs",
+   "plural": "control knobses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "control",
+    "knobs",
+    "music"
+   ]
+  },
+  {
+   "id": "noto:couch-and-lamp",
+   "emoji": "🛋️",
+   "name": "couch and lamp",
+   "plural": "couch and lamps",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "couch",
+    "hotel",
+    "lamp"
+   ]
+  },
+  {
+   "id": "noto:crayon",
+   "emoji": "🖍️",
+   "name": "crayon",
+   "plural": "crayons",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "crayon"
+   ]
+  },
+  {
    "id": "noto:credit-card",
    "emoji": "💳",
    "name": "credit card",
@@ -5204,6 +6817,20 @@
     "credit",
     "money",
     "pay"
+   ]
+  },
+  {
+   "id": "noto:crossed-swords",
+   "emoji": "⚔️",
+   "name": "crossed swords",
+   "plural": "crossed swordses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "crossed",
+    "swords",
+    "weapon"
    ]
   },
   {
@@ -5242,6 +6869,33 @@
     "injured",
     "mobility",
     "stick"
+   ]
+  },
+  {
+   "id": "noto:dagger",
+   "emoji": "🗡️",
+   "name": "dagger",
+   "plural": "daggers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "knife",
+    "weapon"
+   ]
+  },
+  {
+   "id": "noto:desktop-computer",
+   "emoji": "🖥️",
+   "name": "desktop computer",
+   "plural": "desktop computers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "computer",
+    "desktop",
+    "monitor"
    ]
   },
   {
@@ -5414,6 +7068,20 @@
    ]
   },
   {
+   "id": "noto:envelope",
+   "emoji": "✉️",
+   "name": "envelope",
+   "plural": "envelopes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "e-mail",
+    "email",
+    "letter"
+   ]
+  },
+  {
    "id": "noto:envelope-with-arrow",
    "emoji": "📩",
    "name": "envelope with arrow",
@@ -5491,6 +7159,21 @@
    ]
   },
   {
+   "id": "noto:file-cabinet",
+   "emoji": "🗄️",
+   "name": "file cabinet",
+   "plural": "file cabinets",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "cabinet",
+    "file",
+    "filing",
+    "paper"
+   ]
+  },
+  {
    "id": "noto:file-folder",
    "emoji": "📁",
    "name": "file folder",
@@ -5501,6 +7184,37 @@
    "tags": [
     "file",
     "folder"
+   ]
+  },
+  {
+   "id": "noto:film-frames",
+   "emoji": "🎞️",
+   "name": "film frames",
+   "plural": "film frameses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "cinema",
+    "film",
+    "frames",
+    "movie"
+   ]
+  },
+  {
+   "id": "noto:film-projector",
+   "emoji": "📽️",
+   "name": "film projector",
+   "plural": "film projectors",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "cinema",
+    "film",
+    "movie",
+    "projector",
+    "video"
    ]
   },
   {
@@ -5608,6 +7322,48 @@
     "hand",
     "hot",
     "shy"
+   ]
+  },
+  {
+   "id": "noto:fountain-pen",
+   "emoji": "🖋️",
+   "name": "fountain pen",
+   "plural": "fountain pens",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "fountain",
+    "pen"
+   ]
+  },
+  {
+   "id": "noto:funeral-urn",
+   "emoji": "⚱️",
+   "name": "funeral urn",
+   "plural": "funeral urns",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "ashes",
+    "death",
+    "funeral",
+    "urn"
+   ]
+  },
+  {
+   "id": "noto:gear",
+   "emoji": "⚙️",
+   "name": "gear",
+   "plural": "gears",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "cog",
+    "cogwheel",
+    "tool"
    ]
   },
   {
@@ -5751,6 +7507,35 @@
     "improvement",
     "repairs",
     "tool"
+   ]
+  },
+  {
+   "id": "noto:hammer-and-pick",
+   "emoji": "⚒️",
+   "name": "hammer and pick",
+   "plural": "hammer and picks",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "hammer",
+    "pick",
+    "tool"
+   ]
+  },
+  {
+   "id": "noto:hammer-and-wrench",
+   "emoji": "🛠️",
+   "name": "hammer and wrench",
+   "plural": "hammer and wrenches",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "hammer",
+    "spanner",
+    "tool",
+    "wrench"
    ]
   },
   {
@@ -5993,6 +7778,18 @@
    ]
   },
   {
+   "id": "noto:keyboard",
+   "emoji": "⌨️",
+   "name": "keyboard",
+   "plural": "keyboards",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "computer"
+   ]
+  },
+  {
    "id": "noto:kimono",
    "emoji": "👘",
    "name": "kimono",
@@ -6023,6 +7820,18 @@
     "lab",
     "scientist",
     "white"
+   ]
+  },
+  {
+   "id": "noto:label",
+   "emoji": "🏷️",
+   "name": "label",
+   "plural": "labels",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "tag"
    ]
   },
   {
@@ -6067,6 +7876,20 @@
    ]
   },
   {
+   "id": "noto:level-slider",
+   "emoji": "🎚️",
+   "name": "level slider",
+   "plural": "level sliders",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "level",
+    "music",
+    "slider"
+   ]
+  },
+  {
    "id": "noto:light-bulb",
    "emoji": "💡",
    "name": "light bulb",
@@ -6092,6 +7915,21 @@
    "category": "objects",
    "tags": [
     "links"
+   ]
+  },
+  {
+   "id": "noto:linked-paperclips",
+   "emoji": "🖇️",
+   "name": "linked paperclips",
+   "plural": "linked paperclipses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "link",
+    "linked",
+    "paperclip",
+    "paperclips"
    ]
   },
   {
@@ -6742,6 +8580,21 @@
    ]
   },
   {
+   "id": "noto:old-key",
+   "emoji": "🗝️",
+   "name": "old key",
+   "plural": "old keys",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "clue",
+    "key",
+    "lock",
+    "old"
+   ]
+  },
+  {
    "id": "noto:one-piece-swimsuit",
    "emoji": "🩱",
    "name": "one-piece swimsuit",
@@ -6935,6 +8788,18 @@
    ]
   },
   {
+   "id": "noto:paintbrush",
+   "emoji": "🖌️",
+   "name": "paintbrush",
+   "plural": "paintbrushes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "painting"
+   ]
+  },
+  {
    "id": "noto:paperclip",
    "emoji": "📎",
    "name": "paperclip",
@@ -6944,6 +8809,30 @@
    "category": "objects",
    "tags": [
     "paperclip"
+   ]
+  },
+  {
+   "id": "noto:pen",
+   "emoji": "🖊️",
+   "name": "pen",
+   "plural": "pens",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "ballpoint"
+   ]
+  },
+  {
+   "id": "noto:pencil",
+   "emoji": "✏️",
+   "name": "pencil",
+   "plural": "pencils",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "pencil"
    ]
   },
   {
@@ -6962,6 +8851,20 @@
     "dish",
     "lab",
     "petri"
+   ]
+  },
+  {
+   "id": "noto:pick",
+   "emoji": "⛏️",
+   "name": "pick",
+   "plural": "picks",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "hammer",
+    "mining",
+    "tool"
    ]
   },
   {
@@ -7082,6 +8985,18 @@
    ]
   },
   {
+   "id": "noto:printer",
+   "emoji": "🖨️",
+   "name": "printer",
+   "plural": "printers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "computer"
+   ]
+  },
+  {
    "id": "noto:purse",
    "emoji": "👛",
    "name": "purse",
@@ -7173,6 +9088,24 @@
    ]
   },
   {
+   "id": "noto:rescue-workers-helmet",
+   "emoji": "⛑️",
+   "name": "rescue worker’s helmet",
+   "plural": "rescue worker’s helmets",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "aid",
+    "cross",
+    "face",
+    "hat",
+    "helmet",
+    "rescue",
+    "worker’s"
+   ]
+  },
+  {
    "id": "noto:ring",
    "emoji": "💍",
    "name": "ring",
@@ -7204,6 +9137,22 @@
     "roll",
     "toilet",
     "towels"
+   ]
+  },
+  {
+   "id": "noto:rolled-up-newspaper",
+   "emoji": "🗞️",
+   "name": "rolled-up newspaper",
+   "plural": "rolled-up newspapers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "news",
+    "newspaper",
+    "paper",
+    "rolled",
+    "rolled-up"
    ]
   },
   {
@@ -7334,6 +9283,21 @@
    ]
   },
   {
+   "id": "noto:scissors",
+   "emoji": "✂️",
+   "name": "scissors",
+   "plural": "scissorses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "cut",
+    "cutting",
+    "paper",
+    "tool"
+   ]
+  },
+  {
    "id": "noto:screwdriver",
    "emoji": "🪛",
    "name": "screwdriver",
@@ -7358,6 +9322,33 @@
    "category": "objects",
    "tags": [
     "paper"
+   ]
+  },
+  {
+   "id": "noto:shield",
+   "emoji": "🛡️",
+   "name": "shield",
+   "plural": "shields",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "weapon"
+   ]
+  },
+  {
+   "id": "noto:shopping-bags",
+   "emoji": "🛍️",
+   "name": "shopping bags",
+   "plural": "shopping bagses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "bag",
+    "bags",
+    "hotel",
+    "shopping"
    ]
   },
   {
@@ -7499,6 +9490,35 @@
    ]
   },
   {
+   "id": "noto:spiral-calendar",
+   "emoji": "🗓️",
+   "name": "spiral calendar",
+   "plural": "spiral calendars",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "calendar",
+    "pad",
+    "spiral"
+   ]
+  },
+  {
+   "id": "noto:spiral-notepad",
+   "emoji": "🗒️",
+   "name": "spiral notepad",
+   "plural": "spiral notepads",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "note",
+    "notepad",
+    "pad",
+    "spiral"
+   ]
+  },
+  {
    "id": "noto:sponge",
    "emoji": "🧽",
    "name": "sponge",
@@ -7542,6 +9562,36 @@
     "ruler",
     "straight",
     "straightedge"
+   ]
+  },
+  {
+   "id": "noto:studio-microphone",
+   "emoji": "🎙️",
+   "name": "studio microphone",
+   "plural": "studio microphones",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "mic",
+    "microphone",
+    "music",
+    "studio"
+   ]
+  },
+  {
+   "id": "noto:sunglasses",
+   "emoji": "🕶️",
+   "name": "sunglasses",
+   "plural": "sunglasseses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "dark",
+    "eye",
+    "eyewear",
+    "glasses"
    ]
   },
   {
@@ -7595,6 +9645,18 @@
    "tags": [
     "calendar",
     "tear-off"
+   ]
+  },
+  {
+   "id": "noto:telephone",
+   "emoji": "☎️",
+   "name": "telephone",
+   "plural": "telephones",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "phone"
    ]
   },
   {
@@ -7745,6 +9807,18 @@
    ]
   },
   {
+   "id": "noto:trackball",
+   "emoji": "🖲️",
+   "name": "trackball",
+   "plural": "trackballs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "computer"
+   ]
+  },
+  {
    "id": "noto:treasure-chest",
    "emoji": "🪎",
    "name": "treasure chest",
@@ -7871,6 +9945,21 @@
    "tags": [
     "instrument",
     "music"
+   ]
+  },
+  {
+   "id": "noto:wastebasket",
+   "emoji": "🗑️",
+   "name": "wastebasket",
+   "plural": "wastebaskets",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": [
+    "can",
+    "garbage",
+    "trash",
+    "waste"
    ]
   },
   {
@@ -8112,6 +10201,23 @@
    ]
   },
   {
+   "id": "noto:airplane",
+   "emoji": "✈️",
+   "name": "airplane",
+   "plural": "airplanes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "aeroplane",
+    "fly",
+    "flying",
+    "jet",
+    "plane",
+    "travel"
+   ]
+  },
+  {
    "id": "noto:airplane-arrival",
    "emoji": "🛬",
    "name": "airplane arrival",
@@ -8267,6 +10373,33 @@
    ]
   },
   {
+   "id": "noto:beach-with-umbrella",
+   "emoji": "🏖️",
+   "name": "beach with umbrella",
+   "plural": "beach with umbrellas",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "beach",
+    "umbrella"
+   ]
+  },
+  {
+   "id": "noto:bellhop-bell",
+   "emoji": "🛎️",
+   "name": "bellhop bell",
+   "plural": "bellhop bells",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "bell",
+    "bellhop",
+    "hotel"
+   ]
+  },
+  {
    "id": "noto:bicycle",
    "emoji": "🚲",
    "name": "bicycle",
@@ -8316,6 +10449,20 @@
    ]
   },
   {
+   "id": "noto:building-construction",
+   "emoji": "🏗️",
+   "name": "building construction",
+   "plural": "building constructions",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "building",
+    "construction",
+    "crane"
+   ]
+  },
+  {
    "id": "noto:bullet-train",
    "emoji": "🚅",
    "name": "bullet train",
@@ -8359,6 +10506,18 @@
     "bus",
     "busstop",
     "stop"
+   ]
+  },
+  {
+   "id": "noto:camping",
+   "emoji": "🏕️",
+   "name": "camping",
+   "plural": "campings",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "camping"
    ]
   },
   {
@@ -8430,6 +10589,18 @@
    ]
   },
   {
+   "id": "noto:cityscape",
+   "emoji": "🏙️",
+   "name": "cityscape",
+   "plural": "cityscapes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "city"
+   ]
+  },
+  {
    "id": "noto:cityscape-at-dusk",
    "emoji": "🌆",
    "name": "cityscape at dusk",
@@ -8450,6 +10621,19 @@
    ]
   },
   {
+   "id": "noto:classical-building",
+   "emoji": "🏛️",
+   "name": "classical building",
+   "plural": "classical buildings",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "building",
+    "classical"
+   ]
+  },
+  {
    "id": "noto:closed-umbrella",
    "emoji": "🌂",
    "name": "closed umbrella",
@@ -8462,6 +10646,89 @@
     "clothing",
     "rain",
     "umbrella"
+   ]
+  },
+  {
+   "id": "noto:cloud",
+   "emoji": "☁️",
+   "name": "cloud",
+   "plural": "clouds",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "weather"
+   ]
+  },
+  {
+   "id": "noto:cloud-with-lightning",
+   "emoji": "🌩️",
+   "name": "cloud with lightning",
+   "plural": "cloud with lightnings",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "cloud",
+    "lightning",
+    "weather"
+   ]
+  },
+  {
+   "id": "noto:cloud-with-lightning-and-rain",
+   "emoji": "⛈️",
+   "name": "cloud with lightning and rain",
+   "plural": "cloud with lightning and rains",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "cloud",
+    "lightning",
+    "rain",
+    "thunder",
+    "thunderstorm"
+   ]
+  },
+  {
+   "id": "noto:cloud-with-rain",
+   "emoji": "🌧️",
+   "name": "cloud with rain",
+   "plural": "cloud with rains",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "cloud",
+    "rain",
+    "weather"
+   ]
+  },
+  {
+   "id": "noto:cloud-with-snow",
+   "emoji": "🌨️",
+   "name": "cloud with snow",
+   "plural": "cloud with snows",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "cloud",
+    "cold",
+    "snow",
+    "weather"
+   ]
+  },
+  {
+   "id": "noto:comet",
+   "emoji": "☄️",
+   "name": "comet",
+   "plural": "comets",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "space"
    ]
   },
   {
@@ -8566,6 +10833,45 @@
     "building",
     "department",
     "store"
+   ]
+  },
+  {
+   "id": "noto:derelict-house",
+   "emoji": "🏚️",
+   "name": "derelict house",
+   "plural": "derelict houses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "derelict",
+    "home",
+    "house"
+   ]
+  },
+  {
+   "id": "noto:desert",
+   "emoji": "🏜️",
+   "name": "desert",
+   "plural": "deserts",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "desert"
+   ]
+  },
+  {
+   "id": "noto:desert-island",
+   "emoji": "🏝️",
+   "name": "desert island",
+   "plural": "desert islands",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "desert",
+    "island"
    ]
   },
   {
@@ -8687,6 +10993,19 @@
    ]
   },
   {
+   "id": "noto:ferry",
+   "emoji": "⛴️",
+   "name": "ferry",
+   "plural": "ferrys",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "boat",
+    "passenger"
+   ]
+  },
+  {
    "id": "noto:fire",
    "emoji": "🔥",
    "name": "fire",
@@ -8799,6 +11118,19 @@
     "flying",
     "saucer",
     "terrestrial"
+   ]
+  },
+  {
+   "id": "noto:fog",
+   "emoji": "🌫️",
+   "name": "fog",
+   "plural": "fogs",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "cloud",
+    "weather"
    ]
   },
   {
@@ -9094,6 +11426,21 @@
    ]
   },
   {
+   "id": "noto:hot-springs",
+   "emoji": "♨️",
+   "name": "hot springs",
+   "plural": "hot springses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "hot",
+    "hotsprings",
+    "springs",
+    "steaming"
+   ]
+  },
+  {
    "id": "noto:hotel",
    "emoji": "🏨",
    "name": "hotel",
@@ -9183,6 +11530,18 @@
     "suburban",
     "suburbia",
     "where"
+   ]
+  },
+  {
+   "id": "noto:houses",
+   "emoji": "🏘️",
+   "name": "houses",
+   "plural": "houseses",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "house"
    ]
   },
   {
@@ -9364,6 +11723,20 @@
    ]
   },
   {
+   "id": "noto:mantelpiece-clock",
+   "emoji": "🕰️",
+   "name": "mantelpiece clock",
+   "plural": "mantelpiece clocks",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "clock",
+    "mantelpiece",
+    "time"
+   ]
+  },
+  {
    "id": "noto:manual-wheelchair",
    "emoji": "🦽",
    "name": "manual wheelchair",
@@ -9478,6 +11851,20 @@
    ]
   },
   {
+   "id": "noto:motor-boat",
+   "emoji": "🛥️",
+   "name": "motor boat",
+   "plural": "motor boats",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "boat",
+    "motor",
+    "motorboat"
+   ]
+  },
+  {
    "id": "noto:motor-scooter",
    "emoji": "🛵",
    "name": "motor scooter",
@@ -9488,6 +11875,18 @@
    "tags": [
     "motor",
     "scooter"
+   ]
+  },
+  {
+   "id": "noto:motorcycle",
+   "emoji": "🏍️",
+   "name": "motorcycle",
+   "plural": "motorcycles",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "racing"
    ]
   },
   {
@@ -9505,6 +11904,19 @@
    ]
   },
   {
+   "id": "noto:motorway",
+   "emoji": "🛣️",
+   "name": "motorway",
+   "plural": "motorways",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "highway",
+    "road"
+   ]
+  },
+  {
    "id": "noto:mount-fuji",
    "emoji": "🗻",
    "name": "mount fuji",
@@ -9517,6 +11929,18 @@
     "mount",
     "mountain",
     "nature"
+   ]
+  },
+  {
+   "id": "noto:mountain",
+   "emoji": "⛰️",
+   "name": "mountain",
+   "plural": "mountains",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "mountain"
    ]
   },
   {
@@ -9549,6 +11973,19 @@
     "mountain",
     "railway",
     "trip"
+   ]
+  },
+  {
+   "id": "noto:national-park",
+   "emoji": "🏞️",
+   "name": "national park",
+   "plural": "national parks",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "national",
+    "park"
    ]
   },
   {
@@ -9644,6 +12081,19 @@
     "cubical",
     "job",
     "office"
+   ]
+  },
+  {
+   "id": "noto:oil-drum",
+   "emoji": "🛢️",
+   "name": "oil drum",
+   "plural": "oil drums",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "drum",
+    "oil"
    ]
   },
   {
@@ -9760,6 +12210,19 @@
    ]
   },
   {
+   "id": "noto:passenger-ship",
+   "emoji": "🛳️",
+   "name": "passenger ship",
+   "plural": "passenger ships",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "passenger",
+    "ship"
+   ]
+  },
+  {
    "id": "noto:pickup-truck",
    "emoji": "🛻",
    "name": "pickup truck",
@@ -9848,6 +12311,20 @@
    ]
   },
   {
+   "id": "noto:racing-car",
+   "emoji": "🏎️",
+   "name": "racing car",
+   "plural": "racing cars",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "car",
+    "racing",
+    "zoom"
+   ]
+  },
+  {
    "id": "noto:railway-car",
    "emoji": "🚃",
    "name": "railway car",
@@ -9863,6 +12340,20 @@
     "tram",
     "travel",
     "trolleybus"
+   ]
+  },
+  {
+   "id": "noto:railway-track",
+   "emoji": "🛤️",
+   "name": "railway track",
+   "plural": "railway tracks",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "railway",
+    "track",
+    "train"
    ]
   },
   {
@@ -10008,6 +12499,18 @@
    ]
   },
   {
+   "id": "noto:satellite",
+   "emoji": "🛰️",
+   "name": "satellite",
+   "plural": "satellites",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "space"
+   ]
+  },
+  {
    "id": "noto:school",
    "emoji": "🏫",
    "name": "school",
@@ -10063,6 +12566,20 @@
     "clock",
     "seven",
     "thirty"
+   ]
+  },
+  {
+   "id": "noto:shinto-shrine",
+   "emoji": "⛩️",
+   "name": "shinto shrine",
+   "plural": "shinto shrines",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "religion",
+    "shinto",
+    "shrine"
    ]
   },
   {
@@ -10145,6 +12662,64 @@
    ]
   },
   {
+   "id": "noto:small-airplane",
+   "emoji": "🛩️",
+   "name": "small airplane",
+   "plural": "small airplanes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "aeroplane",
+    "airplane",
+    "plane",
+    "small"
+   ]
+  },
+  {
+   "id": "noto:snow-capped-mountain",
+   "emoji": "🏔️",
+   "name": "snow-capped mountain",
+   "plural": "snow-capped mountains",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "cold",
+    "mountain",
+    "snow",
+    "snow-capped"
+   ]
+  },
+  {
+   "id": "noto:snowflake",
+   "emoji": "❄️",
+   "name": "snowflake",
+   "plural": "snowflakes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "cold",
+    "snow",
+    "weather"
+   ]
+  },
+  {
+   "id": "noto:snowman",
+   "emoji": "☃️",
+   "name": "snowman",
+   "plural": "snowmans",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "cold",
+    "man",
+    "snow"
+   ]
+  },
+  {
    "id": "noto:snowman-without-snow",
    "emoji": "⛄",
    "name": "snowman without snow",
@@ -10196,6 +12771,18 @@
    ]
   },
   {
+   "id": "noto:stadium",
+   "emoji": "🏟️",
+   "name": "stadium",
+   "plural": "stadiums",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "stadium"
+   ]
+  },
+  {
    "id": "noto:star",
    "emoji": "⭐",
    "name": "star",
@@ -10238,6 +12825,35 @@
    ]
   },
   {
+   "id": "noto:stopwatch",
+   "emoji": "⏱️",
+   "name": "stopwatch",
+   "plural": "stopwatches",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "clock",
+    "time"
+   ]
+  },
+  {
+   "id": "noto:sun",
+   "emoji": "☀️",
+   "name": "sun",
+   "plural": "suns",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "bright",
+    "rays",
+    "space",
+    "sunny",
+    "weather"
+   ]
+  },
+  {
    "id": "noto:sun-behind-cloud",
    "emoji": "⛅",
    "name": "sun behind cloud",
@@ -10249,6 +12865,52 @@
     "behind",
     "cloud",
     "cloudy",
+    "sun",
+    "weather"
+   ]
+  },
+  {
+   "id": "noto:sun-behind-large-cloud",
+   "emoji": "🌥️",
+   "name": "sun behind large cloud",
+   "plural": "sun behind large clouds",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "behind",
+    "cloud",
+    "sun",
+    "weather"
+   ]
+  },
+  {
+   "id": "noto:sun-behind-rain-cloud",
+   "emoji": "🌦️",
+   "name": "sun behind rain cloud",
+   "plural": "sun behind rain clouds",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "behind",
+    "cloud",
+    "rain",
+    "sun",
+    "weather"
+   ]
+  },
+  {
+   "id": "noto:sun-behind-small-cloud",
+   "emoji": "🌤️",
+   "name": "sun behind small cloud",
+   "plural": "sun behind small clouds",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "behind",
+    "cloud",
     "sun",
     "weather"
    ]
@@ -10412,6 +13074,18 @@
    ]
   },
   {
+   "id": "noto:thermometer",
+   "emoji": "🌡️",
+   "name": "thermometer",
+   "plural": "thermometers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "weather"
+   ]
+  },
+  {
    "id": "noto:three-oclock",
    "emoji": "🕒",
    "name": "three o’clock",
@@ -10444,6 +13118,33 @@
     "thirty",
     "three",
     "time"
+   ]
+  },
+  {
+   "id": "noto:timer-clock",
+   "emoji": "⏲️",
+   "name": "timer clock",
+   "plural": "timer clocks",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "clock",
+    "timer"
+   ]
+  },
+  {
+   "id": "noto:tornado",
+   "emoji": "🌪️",
+   "name": "tornado",
+   "plural": "tornados",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "cloud",
+    "weather",
+    "whirlwind"
    ]
   },
   {
@@ -10582,6 +13283,34 @@
     "thirty",
     "time",
     "two"
+   ]
+  },
+  {
+   "id": "noto:umbrella",
+   "emoji": "☂️",
+   "name": "umbrella",
+   "plural": "umbrellas",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "clothing",
+    "rain"
+   ]
+  },
+  {
+   "id": "noto:umbrella-on-ground",
+   "emoji": "⛱️",
+   "name": "umbrella on ground",
+   "plural": "umbrella on grounds",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "ground",
+    "rain",
+    "sun",
+    "umbrella"
    ]
   },
   {
@@ -10758,6 +13487,21 @@
    ]
   },
   {
+   "id": "noto:wind-face",
+   "emoji": "🌬️",
+   "name": "wind face",
+   "plural": "wind faces",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "blow",
+    "cloud",
+    "face",
+    "wind"
+   ]
+  },
+  {
    "id": "noto:wood",
    "emoji": "🪵",
    "name": "wood",
@@ -10769,6 +13513,19 @@
     "log",
     "lumber",
     "timber"
+   ]
+  },
+  {
+   "id": "noto:world-map",
+   "emoji": "🗺️",
+   "name": "world map",
+   "plural": "world maps",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": [
+    "map",
+    "world"
    ]
   }
  ]
