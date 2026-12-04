@@ -2,6 +2,15 @@
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
+## 2026-12-04
+
+**The pathway's bands come from the curriculum bundle (0.51.0, `utility@25`, branch `claude/project-thread-cq1vce`)**
+Asked for: use the bundle instead of a band table of Flashtap's own (step 3 of 3). Jonathan chose to follow the bundle where it differs, then asked why shapes sat in the fifth band; the research had banded some skills by the later programme alone, and learning-research #49 (earliest band wins, early forms split off) fixed that before this re-export. Twelve kinds change band; no kind opens earlier than its skills allow.
+- `src/flashtap/engine/pathway.py`: `BANDS` derived from the bundle (a kind is in the band of its primary skill; `TITLES` names the eight), `LEGACY_BANDS` is the old hand table for `utility@23` and `@24`, `bands_for`, `band_of`, `skills_of`, `reached(shown, version)`.
+- `src/flashtap/engine/policy.py`: **new** `utility@25` (all kinds, the bundle's bands); older versions replay by their own bands; a scheduler wait (first words, letters, clock) is dropped when its skill is in a later band than the kind, so no kind waits on a later one.
+- Moved earlier: Same coin (find_coin), heavier, fuller, longer and 3-D shapes (L1.1 to L0.4); Missing month (to L1.1 from L1.2). Moved later: clock digits, clock minutes, Roman clock and 24-hour (to the last band); The day in order and Missing day (to L1.1; their primary skills are L1.1, the days-of-the-week skill itself has no kind of its own yet).
+- `src/flashtap/curriculum/bundle.json` re-synced (research `17b7236`); `docs/content.md`; `web/openapi.json`, `web/src/api.generated.ts` (default policy); `tests/fixtures/player-journey.json` regenerated; tests updated. Simulator, seed 1, 60 learners x 6 sessions: 19.48 skills known before and after.
+
 ## 2026-12-03
 
 **The skill graph's edges now come from the curriculum bundle (0.50.0, branch `claude/project-thread-cq1vce`)**
