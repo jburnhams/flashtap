@@ -185,6 +185,12 @@ export const modeLabels: Record<Mode, string> = {
   ten_frame: 'Ten frame: how many',
   rekenrek: 'Rekenrek: how many',
   number_bond: 'Number bond: the missing part',
+  next_to: 'Next to',
+  left_right: 'Left and right',
+  hop: 'Hops along a row',
+  name_place: 'Say where it is',
+  true_sentence: 'Which is true',
+  hop_back: 'Where did it start',
   mixed: 'Mixed',
 }
 

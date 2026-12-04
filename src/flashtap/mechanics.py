@@ -193,6 +193,13 @@ class Mode(StrEnum):
     TEN_FRAME = "ten_frame"
     REKENREK = "rekenrek"
     NUMBER_BOND = "number_bond"
+    # Position and direction on a row of pictures (0.55.0, kinds/position.py).
+    LEFT_RIGHT = "left_right"
+    NEXT_TO = "next_to"
+    HOP = "hop"
+    NAME_PLACE = "name_place"
+    TRUE_SENTENCE = "true_sentence"
+    HOP_BACK = "hop_back"
     MIXED = "mixed"
 
 

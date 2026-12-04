@@ -9,7 +9,7 @@
 # to check with the rest (docs/content.md).
 
 pack = "maths.measures"
-version = 2
+version = 3
 title = "Measures, money, 3-D shapes and turns"
 status = "draft"
 
@@ -69,6 +69,24 @@ id = "maths.geometry.turns"
 title = "Whole, half, quarter and three-quarter turns"
 strand = "maths.shape_space"
 description = "Say where an arrow points after a turn, a half and a whole turn first, then quarter turns clockwise and anticlockwise, then three quarters."
+
+[[skills]]
+id = "maths.geometry.position_words"
+title = "Say where something is: between and next to"
+strand = "maths.shape_space"
+description = "Say or find where one picture is among others in a row: between two, next to one, and on the left or right of it."
+
+[[skills]]
+id = "maths.geometry.left_right"
+title = "Tell left from right"
+strand = "maths.shape_space"
+description = "Tell the left and the right of a row, seen from the front, and the picture on a named side of another."
+
+[[skills]]
+id = "maths.geometry.directed_moves"
+title = "Follow moves along a line"
+strand = "maths.shape_space"
+description = "Follow a move of one, two or three places to the left or right along a row and say where it ends."
 
 [[misconceptions]]
 id = "maths.misconception.bigger_is_heavier"

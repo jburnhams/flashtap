@@ -961,7 +961,9 @@ FRACTION_TOPS = {Mode.HALVES, Mode.QUARTERS, Mode.FAIR_SHARE}  # `top` is what i
 NAME_FRACTIONS = {Mode.NAME_HALF, Mode.NAME_QUARTER}  # a fraction's words, read as the clock's are (0.35.0)
 # `top` is a kind's own step (kinds/calculation.py, kinds/counting.py, kinds/phonics.py), not the largest number
 # (0.36.0, 0.37.0, 0.42.0, 0.44.0)
-CALCULATION = policy.NUMBER_KINDS | policy.COUNTING_KINDS | policy.PHONICS_KINDS | policy.MEASURE_KINDS
+CALCULATION = (
+    policy.NUMBER_KINDS | policy.COUNTING_KINDS | policy.PHONICS_KINDS | policy.MEASURE_KINDS | policy.POSITION_KINDS
+)
 SAID_WORDS = {Mode.ODD_EVEN, Mode.MORE_OR_SAME}  # "odd", "even", "more apples", "the same": words, read aloud
 
 
@@ -983,6 +985,8 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
             Mode.MORE_PENCE,
             Mode.NAME_SHAPE_3D,
             Mode.NAME_TURN,
+            Mode.NAME_PLACE,  # 0.55.0: a picture's side said in words
+            Mode.TRUE_SENTENCE,
         }
         assert r.read_aloud == words, mode
         assert r.say_on_hover == r.read_aloud, mode
