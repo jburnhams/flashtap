@@ -21,21 +21,12 @@ Usage: python3 tools/build_pictures.py <emojibase en/data.json> <noto chars.json
 from __future__ import annotations
 
 import json
-import re
 import sys
-import tomllib
 from pathlib import Path
 
 # The emojibase groups we take: animals, food, travel and objects. Smileys, people, symbols and flags come later.
 GROUPS = {3: "animals-nature", 4: "food-drink", 5: "travel-places", 6: "activities", 7: "objects"}
 
-
-def refused_words() -> list[re.Pattern[str]]:
-    """The repository's own privacy patterns (pyproject `[tool.strata-public-check]`). A label or tag they match is
-    left out, so the catalogue cannot hold a word the public-repository check refuses (a picture of a cake is no
-    identifying detail; the rule is kept whole rather than argued case by case)."""
-    config = tomllib.loads((Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf8"))
-    return [re.compile(rule["pattern"], re.IGNORECASE) for rule in config["tool"]["strata-public-check"]["deny"]]
 
 
 # Plurals that the "+s" rule gets wrong. A word missing here is marked `plural_checked: false`.
@@ -70,7 +61,6 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
     data = json.loads(emojibase.read_text(encoding="utf8"))
     chars = json.loads(chars_path.read_text(encoding="utf8"))
     icons = json.loads(icons_path.read_text(encoding="utf8"))["icons"]
-    refused = refused_words()
     entries = []
     seen: set[str] = set()
     # Fully qualified emoji first (type 1), then the minimally qualified ones (type 0) only where no fully qualified form
@@ -84,9 +74,6 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
         if icon is None or icon not in icons:
             continue  # no Noto icon for it: the picture would be a broken image
         name = e["label"]
-        words = [name, *e.get("tags", [])]
-        if any(r.search(w) for r in refused for w in words):
-            continue
         pl, rule = plural(name)
         entries.append(
             {
@@ -97,7 +84,7 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
                 "plural_rule": rule,
                 "plural_checked": False,  # set true only when a person has read this plural
                 "category": GROUPS[e["group"]],
-                "tags": sorted(e.get("tags", [])),
+                "tags": sorted(e.get("tags", [])),  # Noto picture labels are exempt from the privacy patterns (owner, 2026-12-04)
             }
         )
     entries.sort(key=lambda x: (x["category"], x["name"]))

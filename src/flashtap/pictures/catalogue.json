@@ -148,6 +148,20 @@
    ]
   },
   {
+   "id": "noto:balloon",
+   "emoji": "🎈",
+   "name": "balloon",
+   "plural": "balloons",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "birthday",
+    "celebrate",
+    "celebration"
+   ]
+  },
+  {
    "id": "noto:baseball",
    "emoji": "⚾",
    "name": "baseball",
@@ -771,6 +785,27 @@
    ]
   },
   {
+   "id": "noto:party-popper",
+   "emoji": "🎉",
+   "name": "party popper",
+   "plural": "party poppers",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "awesome",
+    "birthday",
+    "celebrate",
+    "celebration",
+    "excited",
+    "hooray",
+    "party",
+    "popper",
+    "tada",
+    "woohoo"
+   ]
+  },
+  {
    "id": "noto:performing-arts",
    "emoji": "🎭",
    "name": "performing arts",
@@ -1274,6 +1309,26 @@
    ]
   },
   {
+   "id": "noto:wrapped-gift",
+   "emoji": "🎁",
+   "name": "wrapped gift",
+   "plural": "wrapped gifts",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": [
+    "birthday",
+    "bow",
+    "box",
+    "celebration",
+    "christmas",
+    "gift",
+    "present",
+    "surprise",
+    "wrapped"
+   ]
+  },
+  {
    "id": "noto:yarn",
    "emoji": "🧶",
    "name": "yarn",
@@ -1522,6 +1577,24 @@
    "tags": [
     "animal",
     "pig"
+   ]
+  },
+  {
+   "id": "noto:bouquet",
+   "emoji": "💐",
+   "name": "bouquet",
+   "plural": "bouquets",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": [
+    "anniversary",
+    "birthday",
+    "date",
+    "flower",
+    "love",
+    "plant",
+    "romance"
    ]
   },
   {
@@ -3956,6 +4029,25 @@
     "box",
     "juice",
     "straw",
+    "sweet"
+   ]
+  },
+  {
+   "id": "noto:birthday-cake",
+   "emoji": "🎂",
+   "name": "birthday cake",
+   "plural": "birthday cakes",
+   "plural_rule": "regular",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": [
+    "bday",
+    "birthday",
+    "cake",
+    "celebration",
+    "dessert",
+    "happy",
+    "pastry",
     "sweet"
    ]
   },
