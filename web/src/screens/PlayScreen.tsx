@@ -182,6 +182,9 @@ export const modeLabels: Record<Mode, string> = {
   more_pence: 'More pence',
   name_shape_3d: 'Name the shape',
   name_turn: 'Name the turn',
+  ten_frame: 'Ten frame: how many',
+  rekenrek: 'Rekenrek: how many',
+  number_bond: 'Number bond: the missing part',
   mixed: 'Mixed',
 }
 
