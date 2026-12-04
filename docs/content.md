@@ -93,7 +93,7 @@ chains across the skills it drops (a chain takes its weakest link's confidence),
 and scales that touch none of them, and writes `src/flashtap/curriculum/bundle.json` with the `flashtap` alias on each
 skill. The result is committed, so Flashtap builds and deploys without reaching the research repo, and syncing it again
 changes nothing (a test checks that). Flashtap is a subset of the research: a pack skill with no entry in `ids.toml`
-fails `flashtap content check`, and an entry the export lacks fails the sync, so no skill or exercise Flashtap has can
+fails `flashtap content check`, and an entry the export lacks fails the sync, so no pack skill can
 be missing from the shared graph. `src/flashtap/curriculum/templates.json` is the research's old record of which round
 teaches which skill, with its exercise variants and scale links, moved here when the research stopped holding anything
 about Flashtap; no code reads it yet.

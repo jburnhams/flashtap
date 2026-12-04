@@ -1,6 +1,7 @@
 # Flashtap's own ids for the research graph's skills and objectives (the research repo knows none of them).
-# [skills]: the research skill id -> the skill's id in the packs. A skill listed here is one Flashtap plays; `flashtap
-# content sync` keeps those and drops the rest of the graph, and `content check` fails on a pack skill with no entry.
+# [skills]: the research skill id -> the skill's id in the packs. Every skill in the packs needs an entry, whether or not
+# a round plays it; `flashtap content sync` keeps the listed skills and drops the rest of the graph, and `content check`
+# fails on a pack skill with no entry.
 # [objectives]: the research objective code -> Flashtap's older direct codes for the same objective.
 
 [skills]
