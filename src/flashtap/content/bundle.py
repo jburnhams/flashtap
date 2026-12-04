@@ -195,20 +195,13 @@ def _collapse(edges: list[Row], kept: set[str]) -> list[Row]:
                 for e in strong.get(nxt, []):
                     if str(e["to"]) not in seen:
                         queue.append((str(e["to"]), weaker(conf, e.get("confidence")), False))
-    for e in edges:
+    for (
+        e
+    ) in edges:  # every other relation describes the graph and orders nothing: kept as written when both ends are kept
         rel, a, b = str(e["relation"]), str(e["from"]), str(e["to"])
-        if (
-            rel in ("facilitates", "confounded-by")
-            and a in kept
-            and b in kept
-            and (a, b, "prerequisite-strong") not in out
-        ):
-            out[(a, b, rel)] = {
-                k: v for k, v in e.items() if k in ("from", "to", "relation", "confidence", "rationale")
-            }
-    for e in edges:  # the soft relations describe the graph and order nothing: kept as written when both ends are kept
-        rel, a, b = str(e["relation"]), str(e["from"]), str(e["to"])
-        if rel in ("part-of", "spirals-into", "cross-link") and a in kept and b in kept:
+        if rel not in RELATIONS:
+            raise BundleError(f"edge {a} -> {b} has the unknown relation {rel!r}")
+        if rel != "prerequisite-strong" and a in kept and b in kept:
             out[(a, b, rel)] = {
                 k: v for k, v in e.items() if k in ("from", "to", "relation", "confidence", "rationale")
             }

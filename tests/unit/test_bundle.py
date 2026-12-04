@@ -108,6 +108,19 @@ def test_sync_keeps_what_flashtap_plays_and_joins_chains_across_the_rest(tmp_pat
     assert all("x.dropped" not in (e.from_, e.to) for e in b.edges)
 
 
+def test_sync_keeps_a_soft_relation_beside_a_strong_one_and_refuses_an_unknown_word(tmp_path: Path):
+    src, data = neutral(tmp_path)
+    a, b = "maths.number.cardinality.count_objects", "maths.number.cardinality.give_n"
+    data["edges"] = [*data["edges"], {"from": a, "to": b, "relation": "facilitates"}]  # type: ignore[list-item]
+    src.write_text(json.dumps(data), encoding="utf-8")
+    kept = bundle.sync(src, tmp_path / "bundle.json")
+    assert {e.relation for e in kept.edges if (e.from_, e.to) == (a, b)} == {"prerequisite-strong", "facilitates"}
+    data["edges"] = [*data["edges"], {"from": a, "to": b, "relation": "prerequisite-weak"}]  # type: ignore[list-item]
+    src.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(bundle.BundleError, match="unknown relation 'prerequisite-weak'"):
+        bundle.sync(src, tmp_path / "again.json")
+
+
 def test_sync_fails_when_ids_name_a_skill_the_export_lacks(tmp_path: Path):
     src, data = neutral(tmp_path)
     data["skills"] = [s for s in data["skills"] if s["id"] != "maths.number.cardinality.give_n"]  # type: ignore[union-attr]
