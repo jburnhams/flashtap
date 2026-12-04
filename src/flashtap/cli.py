@@ -86,6 +86,7 @@ def cmd_content_check(args: argparse.Namespace) -> int:
     r, problems = content.build(
         Path(args.packs) if args.packs else content.PACKS,
         (lambda reg: bundle.imported_edges(reg, b)) if b else None,
+        (lambda reg: bundle.imported_objectives(reg, b)) if b else None,
     )
     for p in problems:
         print(p)
@@ -102,11 +103,9 @@ def cmd_content_check(args: argparse.Namespace) -> int:
                 f"{len(drifted.problems)} difference(s) between the packs and the curriculum bundle ({b.meta.content_hash})"
             )
             return 1
-    mapped = sum(1 for o in r.objectives.values() if o.skills)
     print(
         f"ok: {len(r.packs)} packs, {len(r.skills)} skills, {len(r.edges)} edges, {len(r.misconceptions)} misconceptions, "
-        f"{len(r.gpcs())} GPCs, {len(r.words)} words; {len(r.objectives)} objectives "
-        f"({mapped} mapped, {len(r.objectives) - mapped} out of scope)"
+        f"{len(r.gpcs())} GPCs, {len(r.words)} words; {len(r.objectives)} objectives from the bundle"
     )
     for p in drifted.notes:
         print(f"note: {p}")

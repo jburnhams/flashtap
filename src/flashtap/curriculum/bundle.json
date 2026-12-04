@@ -2496,9 +2496,6 @@
         "english.comprehension.predict",
         "english.comprehension.sequence",
         "english.comprehension.vocabulary_in_context"
-      ],
-      "aliases": [
-        "uk_eyfs.elg.comprehension.1"
       ]
     },
     {
@@ -2536,9 +2533,6 @@
         "maths.number.composition.bonds_to_10",
         "maths.number.composition.bonds_to_5",
         "maths.number.composition.doubles"
-      ],
-      "aliases": [
-        "uk_eyfs.elg.number.3"
       ]
     },
     {
@@ -2555,9 +2549,6 @@
         "maths.number.composition.part_whole",
         "maths.number.numerals.quantity_link",
         "maths.number.numerals.zero"
-      ],
-      "aliases": [
-        "uk_eyfs.elg.number.1"
       ]
     },
     {
@@ -2568,9 +2559,6 @@
       "text": "Subitise (recognise quantities without counting) up to 5.",
       "skills": [
         "maths.number.subitising.perceptual"
-      ],
-      "aliases": [
-        "uk_eyfs.elg.number.2"
       ]
     },
     {
@@ -2581,9 +2569,6 @@
       "text": "Compare quantities up to 10 in different contexts, recognising when one quantity is greater than, less than or the same as the other quantity.",
       "skills": [
         "maths.number.comparison.compare_quantities"
-      ],
-      "aliases": [
-        "uk_eyfs.elg.numerical_patterns.2"
       ]
     },
     {
@@ -2595,9 +2580,6 @@
       "skills": [
         "maths.number.verbal.decades",
         "maths.number.verbal.forwards_backwards"
-      ],
-      "aliases": [
-        "uk_eyfs.elg.numerical_patterns.1"
       ]
     },
     {
@@ -2610,9 +2592,6 @@
         "maths.number.composition.doubles",
         "maths.number.multiplication.equal_groups_sharing",
         "maths.number.multiplication.odd_even"
-      ],
-      "aliases": [
-        "uk_eyfs.elg.numerical_patterns.3"
       ]
     },
     {
@@ -2635,9 +2614,6 @@
       "skills": [
         "maths.number.add_sub.add_within_20",
         "maths.number.add_sub.subtract_within_20"
-      ],
-      "aliases": [
-        "uk_ks1.y1.addition.missing"
       ]
     },
     {
@@ -2660,9 +2636,6 @@
       "skills": [
         "maths.number.add_sub.add_within_20",
         "maths.number.add_sub.subtract_within_20"
-      ],
-      "aliases": [
-        "uk_ks1.y1.addition.to_20"
       ]
     },
     {
@@ -2743,9 +2716,6 @@
       "text": "Describe position, direction and movement, including whole, half, quarter and three-quarter turns.",
       "skills": [
         "maths.geometry.position.turns_and_direction"
-      ],
-      "aliases": [
-        "uk_ks1.y1.geometry.turns"
       ]
     },
     {
@@ -2757,9 +2727,6 @@
       "skills": [
         "maths.geometry.shapes.name_2d",
         "maths.geometry.shapes.name_3d"
-      ],
-      "aliases": [
-        "uk_ks1.y1.geometry.shapes_3d"
       ]
     },
     {
@@ -2771,9 +2738,6 @@
       "skills": [
         "maths.measurement.money.compare_values",
         "maths.measurement.money.recognise_coins"
-      ],
-      "aliases": [
-        "uk_ks1.y1.measurement.money"
       ]
     },
     {
@@ -2845,9 +2809,6 @@
       "skills": [
         "maths.number.composition.doubles",
         "maths.number.multiplication.equal_groups_sharing"
-      ],
-      "aliases": [
-        "uk_ks1.y1.multiplication.doubling"
       ]
     },
     {
@@ -2872,9 +2833,6 @@
         "maths.number.numerals.zero",
         "maths.number.verbal.decades",
         "maths.number.verbal.forwards_backwards"
-      ],
-      "aliases": [
-        "uk_ks1.y1.number.count_to_100"
       ]
     },
     {
@@ -2885,9 +2843,6 @@
       "text": "Given a number, identify one more and one less.",
       "skills": [
         "maths.number.verbal.one_more_less"
-      ],
-      "aliases": [
-        "uk_ks1.y1.number.one_more_less"
       ]
     },
     {
@@ -2910,9 +2865,6 @@
       "skills": [
         "maths.number.numerals.read_write",
         "maths.number.numerals.words"
-      ],
-      "aliases": [
-        "uk_ks1.y1.number.words"
       ]
     },
     {

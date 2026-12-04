@@ -70,8 +70,8 @@ def test_serve_starts_the_server_on_the_default_port(monkeypatch):
 def test_content_check_passes_on_the_shipped_packs(capsys):
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
-    assert out.startswith("ok: 13 packs, ")
-    assert "49 objectives (46 mapped, 3 out of scope)" in out
+    assert out.startswith("ok: 10 packs, ")
+    assert "71 objectives from the bundle" in out
 
 
 def test_content_check_reports_an_unreadable_bundle(tmp_path, capsys, monkeypatch):
@@ -100,14 +100,16 @@ def test_content_list_prints_skills_by_strand(capsys):
     assert cli.main(["content", "list"]) == 0
     out = capsys.readouterr().out
     assert "Mathematics / Counting objects\n" in out
-    assert "  maths.counting.objects  Count a set of things  (eyfs, played in counting, played in which_group)\n" in out
+    assert "  maths.counting.objects  Count a set of things  (EYFS, played in counting, played in which_group)\n" in out
     assert (
-        "  maths.counting.one_to_one  Touch or tag each thing once  (played in give, played in half_of, played in number_card,"
+        "  maths.counting.one_to_one  Touch or tag each thing once  (Early level, played in give, played in half_of, played in number_card,"
         " played in quarter_of)\n" in out
     )
-    assert "  maths.numerals.quantity  Match a numeral to a quantity  (eyfs)\n" in out  # no kind of round plays it yet
     assert (
-        "  maths.verbal_count.decades  Count across a decade  (eyfs, ks1, played in count_on, played in next_number)\n"
+        "  maths.numerals.quantity  Match a numeral to a quantity  (EYFS, KS1)\n" in out
+    )  # no kind of round plays it yet
+    assert (
+        "  maths.verbal_count.decades  Count across a decade  (EYFS, KS1, played in count_on, played in next_number)\n"
         in out
     )
 
@@ -116,7 +118,7 @@ def test_content_list_json_is_the_api_shape(capsys):
     assert cli.main(["content", "list", "--json"]) == 0
     s = json.loads(capsys.readouterr().out)
     assert set(s) == {"packs", "skills", "objectives", "phonics"}
-    assert len(s["objectives"]) == 49
+    assert len(s["objectives"]) == 71
 
 
 def test_learners_list_and_rebuild(capsys, tmp_path):

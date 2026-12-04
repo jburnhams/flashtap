@@ -181,8 +181,10 @@ def test_content_lists_skills_objectives_and_phonics(client):
     s = client.get("/api/content").json()
     skills = {k["id"]: k for k in s["skills"]}
     assert skills["literacy.gpc.initial_letter"]["modes"] == ["letter_box", "letters"]
-    assert skills["maths.subitising.perceptual"]["stages"] == ["eyfs"]
-    assert sum(1 for o in s["objectives"] if o["out_of_scope"]) == 3
+    assert skills["maths.subitising.perceptual"]["stages"] == ["EYFS"]
+    assert len(s["objectives"]) == 71
+    assert all(o["skills"] for o in s["objectives"])
+    assert not {"goal", "out_of_scope", "note"} & set(s["objectives"][0])
     assert s["phonics"][0]["sets"][0]["gpcs"][1] == {"grapheme": "a", "phoneme": "æ", "example": "ant"}
 
 

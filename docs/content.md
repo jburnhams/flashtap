@@ -12,9 +12,9 @@ uv run flashtap content list --json              # the shape GET /api/content re
 ## Principles
 
 - **Skills, not ages.** A skill is a capability plus the parameter ranges it is defined over (`number_range = [1, 10]`, `gpc_phase = ["phase2", "phase3"]`), never one skill per combination (spec §3). Nothing in a pack holds an age or a year group. A Key Stage 1 or later skill is one more `[[skills]]` entry with edges back to these; `tests/unit/test_content.py` adds one to prove no schema change is needed.
-- **Stages are labels.** A curriculum pack names its stages (`eyfs`, later `ks1`...) and maps each objective to skills. The Content screen shows which stages name a skill; nothing gates on them. What a learner meets next will come from the prerequisite graph and their evidence (plan PRs 4 and 5).
+- **Stages are labels.** Each curriculum objective carries its framework's own stage label (`EYFS`, `KS1`, `Early level`...) and the skills it maps to; both are the research's, read from the curriculum bundle, not written in a pack. The Content screen shows which stages name a skill; nothing gates on them. What a learner meets next will come from the prerequisite graph and their evidence (plan PRs 4 and 5).
 - **Every edge has provenance.** Relation, confidence (`low`, `medium`, `high`: a judgement in words, not a fake probability) and a source id. `src.flashtap_judgement` marks an edge drafted here rather than read from a source: those are the first to review. Edges between skills the curriculum bundle carries are not written in the packs at all (0.50.0): the registry takes them from the bundle (`content/bundle.py`, `imported_edges`; source `src.curriculum_bundle`, the bundle's own confidence), so there is one place to change one. A pack keeps only the edges the bundle has no word for (`part_of`, `related_to`) or no pair for.
-- **Every objective is mapped or set aside.** An objective lists `skills`, or gives `out_of_scope` with the reason (usually: tap rounds cannot observe it, such as handwriting or retelling a story).
+- **Objectives are the research's.** A pack holds no curriculum statement (a `[curriculum]` or `[[objectives]]` table is refused as an unknown key): `content/bundle.py` `imported_objectives` reads every objective that touches a skill Flashtap has from the bundle, in the packs' skill ids, with the framework's title from `ids.toml [frameworks]`. A statement the research maps to no skill Flashtap has is not shown, and Flashtap no longer says why it sets one aside.
 - **Phonics order is the programme's.** A sequence is a list of sets of GPCs in IPA (UK English). Another programme is another `[[phonics]]` entry; a learner follows one; its order is never shuffled (spec §5).
 - **Drafts say so.** Every pack has `status = "draft"` until someone who teaches it has checked it. The Content screen leads with the count of drafts.
 
@@ -30,9 +30,7 @@ uv run flashtap content list --json              # the shape GET /api/content re
 | `phonics-letters-and-sounds.toml` | The default sequence: Letters and Sounds Phases 2 and 3 (51 GPCs), each with three words it is heard in (`example`, `examples`; version 2, 0.23.0), which a Sounds round says: "Find the sound /b/ /b/ /b/, as in bus, bat and bed. Tap the sound /b/." |
 | `measures.toml` | Comparing lengths, mass and capacity, coins and notes and their worth, 3-D shapes and turns; three misconceptions ([Measures, money, 3-D shapes and turns](#measures-money-3-d-shapes-and-turns), 0.44.0) |
 | `words.toml` | Every word a round uses (was `lexicon.py`'s tables), with its picture, plural, article and its sounds |
-| `curriculum-uk-eyfs.toml` | The EYFS Early Learning Goals for mathematics and literacy (framework effective 1 September 2026), each mapped or set aside |
 | `time.toml` | The days of the week and the months of the year: their order, the one before and after, yesterday and tomorrow; the misconception of swapping yesterday and tomorrow ([Days and months](#days-and-months)) |
-| `curriculum-uk-ks1.toml` | The national curriculum's key stage 1 mathematics statements on time (programme of study, September 2013), with its source: the day and month ones mapped, the clock ones set aside until the clock rounds |
 
 ## Writing a pack
 
@@ -66,7 +64,7 @@ Words: `segments` splits the spelling into graphemes from the GPC inventory (`"o
 
 ## What the check refuses
 
-An id used twice (across every kind); an edge, strand, domain, source, skill or stage that does not exist; an edge to itself or written twice; a `prerequisite_strong` or `part_of` cycle; a skill parameter outside its dimension (a range outside its bounds or reversed, a value not in the set); a GPC taught twice in one sequence; a word segment that is not exactly one GPC, segments that do not spell the word, an onset that is not how the word starts, two words with one picture; an objective with both or neither of `skills` and `out_of_scope`; and anything malformed (bad id, unknown key, unknown relation, a source that is not `https`).
+An id used twice (across every kind); an edge, strand, domain, source or skill that does not exist; an edge to itself or written twice; a `prerequisite_strong` or `part_of` cycle; a skill parameter outside its dimension (a range outside its bounds or reversed, a value not in the set); a GPC taught twice in one sequence; a word segment that is not exactly one GPC, segments that do not spell the word, an onset that is not how the word starts, two words with one picture; an objective whose framework has no title in `ids.toml` or whose skill does not exist; and anything malformed (bad id, unknown key, unknown relation, a source that is not `https`).
 
 ## First steps
 
@@ -88,7 +86,7 @@ What a kind waits on is one or two steps deep, so on its own it let a quick lear
 (`curriculum/tools/export_bundle.py --out <file>`, schema 2.x): bands, skills, prerequisite edges with a confidence,
 misconceptions, parameter scales and the objectives of the curricula mapped to them. Flashtap keeps the part it plays:
 `flashtap content sync <file>` reads an export, keeps the skills listed in `src/flashtap/curriculum/ids.toml` (research
-skill id -> the skill's id in the packs, and the older codes Flashtap used for some objectives), joins prerequisite
+skill id -> the skill's id in the packs, plus a title for each curriculum framework), joins prerequisite
 chains across the skills it drops (a chain takes its weakest link's confidence), drops the misconceptions, objectives
 and scales that touch none of them, and writes `src/flashtap/curriculum/bundle.json` with the `flashtap` alias on each
 skill. The result is committed, so Flashtap builds and deploys without reaching the research repo, and syncing it again
@@ -97,6 +95,8 @@ fails `flashtap content check`, and an entry the export lacks fails the sync, so
 be missing from the shared graph. `src/flashtap/curriculum/templates.json` is the research's old record of which round
 teaches which skill, with its exercise variants and scale links, moved here when the research stopped holding anything
 about Flashtap; no code reads it yet.
+
+Objectives (`Registry.objectives`, the Content screen's Curriculum tab, `flashtap content check`'s count) come from the same bundle and are written nowhere else: the packs lost their `curriculum-uk-eyfs`, `-ks1` and `-lks2` files in 0.53.0, so there is one place to change a statement and the skills it maps to, and the other curricula the research maps (Scotland, Australia, Montessori) show with no pack of ours.
 
 The skills' edges come from the bundle (`registry.edges` is the packs' own edges and the bundle's, `imported_edges`; a pair in
 `DELIBERATE` keeps the pack's edge instead). The packs still hold the skills the engine reads (parameters, steps, policy), so two
@@ -138,7 +138,7 @@ The first-sound picture kinds (Sort by sound, Same first sound) have word cues b
 
 From policy `utility@15` every time kind also waits on the first words and on Missing number (`policy.TIME_WAITS`): a day is a word heard and seen, and the day after is the number after on the week. Like the first words before letters this is the scheduler's order, not an edge. An all-right learner opens them after Missing number, the week before the year (`tests/unit/test_engine.py`).
 
-`curriculum-uk-ks1.toml` maps the key stage 1 statements on time. The programme sets them out by year, and the objective ids keep it (`uk_ks1.y1...`) so a statement can be found in the source; nothing reads it, and the stage is `ks1`. Telling the time to the hour, half past and five minutes maps to the clock skills below (0.33.0); drawing the hands and writing the time are not asked yet, so each mapping says so in its note.
+The key stage 1 statements on time are objectives in the curriculum bundle (since 0.53.0; before that `curriculum-uk-ks1.toml` held them). The programme sets them out by year, and the research's objective ids keep it (`uk_ks1.y1...`). Telling the time to the hour, half past and five minutes maps to the clock skills below (0.33.0).
 
 ## Telling the time
 
@@ -173,7 +173,7 @@ A time is said in UK English on a 12-hour clock ("quarter to four", "twenty-five
 
 A set clock is judged as a tap: the server sends every time the minute hand can stop at as an option (`Mechanic.SET_CLOCK`, in the choose family), and Play checks the option whose `picture` is the time the hands show, so the traps (hands swapped, past for to, the hour next to it) and the misconceptions read as on a Find the clock round. Its steps take the cues away one by one: the digits under the clock as the hands move, then every number, then the quarters, then none. Three new misconceptions are named and probed: an hour of 100 minutes (`decimal_time`), a 24-hour time kept as the 12-hour one (`am_pm`) and IV read as VI (`roman_order`).
 
-`curriculum-uk-ks1.toml` version 3 maps every key stage 1 statement on time, and `curriculum-uk-lks2.toml` (**new**) the Year 3 and 4 ones (converting between units is out of scope).
+Every key stage 1 statement on time and the Year 3 and 4 ones map to them (0.33.0; now objectives in the curriculum bundle).
 
 From policy `utility@17` the engine also keeps a **balance of areas** (the owner, 2026-11-29: "it's now only showing or mostly only showing time/dates questions ... need to ensure a balance of Qs"): every kind belongs to an area (time, number, shapes, letters and sounds, words; `policy.AREAS`), an area that had two of the last six rounds waits while another has a kind open, a new skill waits while the one introduced in the last three rounds is still new, and the chance share is spread over the areas first. On simulated strong learners, time went from 51% of the rounds after it opened to 29%, and the longest run of one area from 32 rounds to 4; skills learnt over six sessions went from 16.9 to 16.0 (simulated learners do not tire of one area).
 

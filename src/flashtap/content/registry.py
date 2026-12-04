@@ -22,7 +22,6 @@ from pydantic import ValidationError
 
 from flashtap.content.model import (
     GPC,
-    Curriculum,
     Dimension,
     Domain,
     Edge,
@@ -86,9 +85,10 @@ class Registry:
     misconceptions: dict[str, Misconception] = field(default_factory=dict[str, Misconception])
     phonics: dict[str, Phonics] = field(default_factory=dict[str, Phonics])
     words: dict[str, Word] = field(default_factory=dict[str, Word])
-    curricula: dict[str, Curriculum] = field(default_factory=dict[str, Curriculum])
+    # The curriculum's objectives and the titles of their frameworks come from the bundle (content/bundle.py
+    # `imported_objectives`), added after the packs are read like `imported` edges: no pack states one.
     objectives: dict[str, Objective] = field(default_factory=dict[str, Objective])
-    objective_curriculum: dict[str, str] = field(default_factory=dict[str, str])
+    frameworks: dict[str, str] = field(default_factory=dict[str, str])
     duplicates: list[Problem] = field(default_factory=list[Problem])
     # Edges the curriculum bundle states (content/bundle.py `imported_edges`), added after the packs are read: the packs
     # keep the edges the bundle does not carry, so an edge is written in one place only.
@@ -123,11 +123,6 @@ class Registry:
                     add("phonics set", {}, gs.id, gs, p.pack)
             for w in p.words:
                 add("word", self.words, w.id, w, p.pack)
-            if p.curriculum:
-                add("curriculum", self.curricula, p.curriculum.id, p.curriculum, p.pack)
-                for o in p.objectives:
-                    add("objective", self.objectives, o.id, o, p.pack)
-                    self.objective_curriculum[o.id] = p.curriculum.id
 
     @property
     def edges(self) -> list[Edge]:
@@ -239,14 +234,9 @@ def check(r: Registry) -> list[Problem]:
         keys = [g.key for gs in ph.sets for g in gs.gpcs]
         problems.extend(Problem(ph.id, f"{k} taught twice") for k in sorted({k for k in keys if keys.count(k) > 1}))
     problems.extend(_words(r))
-    for c in r.curricula.values():
-        need(c.id, "source", c.source, r.sources)
     for o in r.objectives.values():
-        stages = {s.id for s in r.curricula[r.objective_curriculum[o.id]].stages}
-        if o.stage not in stages:
-            problems.append(
-                Problem(o.id, f"stage {o.stage!r} is not one of its curriculum's ({', '.join(sorted(stages))})")
-            )
+        if o.framework not in r.frameworks:
+            problems.append(Problem(o.id, f"framework {o.framework!r} has no title in ids.toml [frameworks]"))
         for s in o.skills:
             need(o.id, "skill", s, r.skills)
     return problems
@@ -326,13 +316,18 @@ def _cycle(edges: list[tuple[str, str]]) -> list[str]:
 
 
 def build(
-    folder: Path = PACKS, edges: Callable[[Registry], list[Edge]] | None = None
+    folder: Path = PACKS,
+    edges: Callable[[Registry], list[Edge]] | None = None,
+    objectives: Callable[[Registry], tuple[dict[str, str], list[Objective]]] | None = None,
 ) -> tuple[Registry, list[Problem]]:
-    """Read and check `folder`'s packs; `edges` (the bundle's, once the skills are known) adds the edges they do not hold."""
+    """Read and check `folder`'s packs; `edges` and `objectives` (the bundle's, once the skills are known) add what they do not hold."""
     packs, problems = read(folder)
     r = Registry(packs)
     if edges is not None:
         r.imported = edges(r)
+    if objectives is not None:
+        r.frameworks, found = objectives(r)
+        r.objectives = {o.id: o for o in found}
     return r, problems + check(r)
 
 
@@ -341,7 +336,12 @@ def load(folder: Path = PACKS) -> Registry:
     """The packs in `folder` (the packaged ones by default), checked. Raises ContentError on any problem; read once."""
     from flashtap.content import bundle  # here, not at the top: bundle.py imports this module
 
-    r, problems = build(folder, lambda r: bundle.imported_edges(r, bundle.load()) if folder == PACKS else [])
+    b = bundle.load() if folder == PACKS else None
+    r, problems = build(
+        folder,
+        (lambda r: bundle.imported_edges(r, b)) if b else None,
+        (lambda r: bundle.imported_objectives(r, b)) if b else None,
+    )
     if problems:
         raise ContentError(problems)
     return r

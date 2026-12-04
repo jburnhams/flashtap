@@ -2749,20 +2749,8 @@
       "title": "Curriculum",
       "type": "string"
      },
-     "goal": {
-      "title": "Goal",
-      "type": "string"
-     },
      "id": {
       "title": "Id",
-      "type": "string"
-     },
-     "note": {
-      "title": "Note",
-      "type": "string"
-     },
-     "out_of_scope": {
-      "title": "Out Of Scope",
       "type": "string"
      },
      "skills": {
@@ -2786,11 +2774,8 @@
      "curriculum",
      "stage",
      "area",
-     "goal",
      "text",
-     "skills",
-     "out_of_scope",
-     "note"
+     "skills"
     ],
     "title": "ObjectiveRow",
     "type": "object"

@@ -1,15 +1,15 @@
 """The shapes a content pack is written in (spec §3, "Ontology architecture"): what each TOML table may hold.
 
 These models check one entry on its own (types, required fields, id format). What needs the whole registry (an edge's
-other end exists, `prerequisite_strong` has no cycle, every objective is mapped or set aside) is `content.check`.
+other end exists, `prerequisite_strong` has no cycle, every skill is in the research) is `content.check`.
 
 Why these shapes:
 
 - **Skills, not ages or years.** A skill is a capability plus the parameter ranges it is defined over (spec §3: "core
   capability + parameters", never one skill per Cartesian combination). Nothing here holds an age, a year group or a
-  stage: curriculum stages are labels on objectives (`Curriculum.stages`), and an objective points at skills. A skill
-  from a later stage is one more `[[skills]]` entry and, if a new curriculum maps it, one more curriculum pack; no
-  schema change.
+  stage: curriculum stages are labels on objectives (`Objective.stage`), and an objective points at skills. Objectives
+  are not written here at all: they come from the curriculum bundle, so a skill from a later stage is one more
+  `[[skills]]` entry and, if the research maps it, it shows under its objectives with no schema change.
 - **Typed edges with provenance.** Every edge names its relation, its confidence and the source it rests on, because
   the spec warns that ordering is often probabilistic and never to be inferred from curriculum order alone (§2, §3).
   An edge is written on either end (`to` or `from`) so an author can keep a skill's prerequisites with the skill.
@@ -229,34 +229,16 @@ class Word(Strict):
 
 
 class Objective(Strict):
-    """One curriculum statement. It maps to skills, or says why Flashtap leaves it out: never neither (spec §18 P0)."""
+    """One curriculum statement, read from the curriculum bundle (content/bundle.py `imported_objectives`), never written in
+    a pack: the research holds the wording, the framework and the skills it maps to; Flashtap only turns the skill ids
+    into its own. `stage` is the framework's own label (EYFS, KS1, Early level): a label, nothing is gated on it."""
 
-    id: Id
-    stage: Id
+    id: str
+    framework: str
+    stage: str
     area: str
-    goal: str
     text: str
-    skills: tuple[Id, ...] = ()
-    out_of_scope: str = ""
-    note: str = ""
-
-    @model_validator(mode="after")
-    def _mapped_or_not(self) -> "Objective":
-        if bool(self.skills) == bool(self.out_of_scope):
-            raise ValueError(f"objective {self.id}: give skills or out_of_scope (exactly one)")
-        return self
-
-
-class Stage(Strict):
-    id: Id
-    title: str
-
-
-class Curriculum(Strict):
-    id: Id
-    title: str
-    source: Id
-    stages: tuple[Stage, ...] = Field(min_length=1)
+    skills: tuple[Id, ...]
 
 
 class Pack(Strict):
@@ -274,11 +256,3 @@ class Pack(Strict):
     misconceptions: tuple[Misconception, ...] = ()
     phonics: tuple[Phonics, ...] = ()
     words: tuple[Word, ...] = ()
-    curriculum: Curriculum | None = None
-    objectives: tuple[Objective, ...] = ()
-
-    @model_validator(mode="after")
-    def _objectives_need_a_curriculum(self) -> "Pack":
-        if self.objectives and self.curriculum is None:
-            raise ValueError(f"pack {self.pack}: objectives need a [curriculum] table in the same pack")
-        return self

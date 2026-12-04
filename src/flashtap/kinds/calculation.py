@@ -1,7 +1,7 @@
 """More and fewer, number bonds, doubles, odd and even, adding and taking away (0.36.0): the second Year 1 strand of
 docs/curriculum-year1.md. The skills are in packs/maths-number.toml (version 4: comparing, part-whole, bonds and doubles
-were there with no round to play them; adding and taking away are new), mapped to the key stage 1 statements in
-packs/curriculum-uk-ks1.toml. Each opens from the one before it (the packs' strong edges, which engine/policy.py
+were there with no round to play them; adding and taking away are new), mapped to the key stage 1 statements
+(the curriculum bundle's objectives). Each opens from the one before it (the packs' strong edges, which engine/policy.py
 `needs` reads): more and fewer after counting, bonds to 5 after counting a set, bonds to 10 after bonds to 5, adding
 after bonds to 5, taking away after adding, doubles after counting and odd and even after doubles.
 

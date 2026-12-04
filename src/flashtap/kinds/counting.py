@@ -1,7 +1,7 @@
 """Counting on to 100, counting in 2s, 5s and 10s, and number words (0.37.0): the third Year 1 strand of
 docs/curriculum-year1.md. The skills are in packs/maths-number.toml (version 5: counting across a decade was there with
-no round of its own; counting in steps and reading number words are new), mapped to the key stage 1 statements in
-packs/curriculum-uk-ks1.toml. Each opens from the one before it (strong edges, read by engine/policy.py `needs`):
+no round of its own; counting in steps and reading number words are new), mapped to the key stage 1 statements
+(the curriculum bundle's objectives). Each opens from the one before it (strong edges, read by engine/policy.py `needs`):
 counting on after Missing number (the run to 20), counting in steps after counting on, number words after Missing
 number and Letters (a word is read, not heard).
 

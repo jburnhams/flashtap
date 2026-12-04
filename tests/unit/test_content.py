@@ -37,20 +37,14 @@ def test_the_shipped_packs_pass_every_rule():
     assert content.load().skills.keys() == r.skills.keys()
 
 
-def test_every_eyfs_maths_and_literacy_goal_is_mapped_or_set_aside():
+def test_the_curriculum_goals_come_from_the_bundle_and_all_map_to_skills():
     r = content.load()
-    eyfs = [o for o in r.objectives.values() if r.objective_curriculum[o.id] == "uk_eyfs"]
-    goals = {(o.area, o.goal) for o in eyfs}
-    assert goals == {
-        ("Mathematics", "Number"),
-        ("Mathematics", "Numerical Patterns"),
-        ("Literacy", "Comprehension"),
-        ("Literacy", "Word Reading"),
-        ("Literacy", "Writing"),
-    }
-    assert len(eyfs) == 15  # three statements under each goal
-    assert all(bool(o.skills) != bool(o.out_of_scope) for o in eyfs)
-    assert {o.id for o in eyfs if o.out_of_scope} == {"uk_eyfs.elg.writing.3"}
+    eyfs = [o for o in r.objectives.values() if o.framework == "england-eyfs-2026"]
+    assert len(r.objectives) == 71
+    assert len(eyfs) == 17
+    assert all(o.skills and all(k in r.skills for k in o.skills) for o in r.objectives.values())
+    assert {o.stage for o in eyfs} == {"EYFS"}
+    assert set(r.frameworks) >= {o.framework for o in r.objectives.values()}
 
 
 def test_the_first_slice_of_skills_is_there():
@@ -122,8 +116,7 @@ def test_edges_turn_to_one_direction():
 
 def test_stages_are_labels_from_the_curriculum():
     r = content.load()
-    assert r.stages_of("maths.subitising.perceptual") == ["eyfs"]
-    assert r.stages_of("maths.counting.one_to_one") == []  # named by no objective directly
+    assert r.stages_of("maths.subitising.perceptual") == ["EYFS"]
 
 
 def test_a_later_stage_skill_needs_no_schema_change(packs):
@@ -139,19 +132,6 @@ strand = "maths.composition"
 dimensions = { number_range = [10, 99] }
 edges = [{ relation = "prerequisite_strong", from = "maths.composition.bonds_to_10", confidence = "medium", source = "src.flashtap_judgement" }]
 
-[curriculum]
-id = "uk_ks1_test"
-title = "Key stage 1"
-source = "src.flashtap_judgement"
-stages = [{ id = "ks1", title = "Key stage 1" }]
-
-[[objectives]]
-id = "uk_ks1_test.y2.place_value"
-stage = "ks1"
-area = "Mathematics"
-goal = "Number and place value"
-text = "Recognise the place value of each digit in a two-digit number."
-skills = ["maths.place_value.tens_ones"]
 """,
     )
     assert found == []
@@ -229,11 +209,6 @@ skills = ["maths.place_value.tens_ones"]
             'gpcs = [{ grapheme = "s", phoneme = "s" }, { grapheme = "s", phoneme = "s" }]\n',
             "x.ph: s:s taught twice",
         ),
-        (
-            '[curriculum]\nid = "x_cur"\ntitle = "C"\nsource = "src.nowhere"\nstages = [{ id = "one", title = "One" }]\n'
-            '[[objectives]]\nid = "x_cur.a"\nstage = "two"\narea = "A"\ngoal = "G"\ntext = "T"\nskills = ["x.nowhere"]\n',
-            "x_cur.a: stage 'two' is not one of its curriculum's (one)",
-        ),
     ],
 )
 def test_check_refuses(packs, toml, expected):
@@ -289,13 +264,8 @@ def test_a_facilitates_loop_is_allowed(packs):
             "give segments or onset",
         ),
         (
-            '[[objectives]]\nid = "x.o"\nstage = "eyfs"\narea = "A"\ngoal = "G"\ntext = "T"\nout_of_scope = "no"\n',
-            "need a [curriculum]",
-        ),
-        (
-            '[curriculum]\nid = "x_c"\ntitle = "C"\nsource = "s.x"\nstages = [{ id = "one", title = "One" }]\n'
-            '[[objectives]]\nid = "x_c.o"\nstage = "one"\narea = "A"\ngoal = "G"\ntext = "T"\n',
-            "give skills or out_of_scope",
+            '[[objectives]]\nid = "x.o"\nstage = "EYFS"\narea = "A"\ntext = "T"\nskills = ["x.nowhere"]\n',
+            "Extra inputs are not permitted",  # objectives are the bundle's, never a pack's
         ),
         ('[[sources]]\nid = "s.x"\ntitle = "S"\nurl = "http://example.com"\n', "url"),
     ],
@@ -328,20 +298,21 @@ def test_the_summary_flattens_the_registry():
     assert count.domain == "Mathematics"
     assert count.strand == "Counting objects"
     assert count.modes == ["counting", "which_group"]  # its practice kind, then its transfer kind
-    assert count.stages == ["eyfs"]
+    assert "EYFS" in count.stages
     assert {n.skill for n in count.needs} == {"Say the number names in order", "Touch or tag each thing once"}
     assert any(
         e.relation == "confounded_by" and e.skill == "Find the numeral for a spoken number" for e in count.leads_to
     )
     assert by_id["maths.cardinality.last_number"].misconceptions == ["Counts again when asked how many"]
-    out = next(o for o in s.objectives if o.id == "uk_eyfs.elg.writing.3")
-    assert out.skills == []
-    assert out.out_of_scope.startswith("Composing and writing")
+    deep = next(o for o in s.objectives if o.id == "uk_eyfs.maths.number.deep_10")
+    assert deep.curriculum == "EYFS statutory framework (England)"
+    assert deep.stage == "EYFS"
+    assert "Give a number of things" in deep.skills
     first = s.phonics[0].sets[0]
     assert (first.title, [g.grapheme for g in first.gpcs]) == ("Phase 2, set 1", ["s", "a", "t", "p"])
     assert first.words == []  # s, a, t, p alone make no word in the pack
     assert "map" in s.phonics[0].sets[1].words
-    assert {p.id for p in s.packs} >= {"core", "maths.number", "literacy.early", "words", "curriculum.uk_eyfs"}
+    assert {p.id for p in s.packs} >= {"core", "maths.number", "literacy.early", "words"}
 
 
 def test_the_lexicon_comes_from_the_words_pack():

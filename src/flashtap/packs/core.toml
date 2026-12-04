@@ -3,7 +3,7 @@
 # Version 2 (0.37.0): number words as a representation, and the steps a count goes up in.
 
 pack = "core"
-version = 3
+version = 4
 title = "Sources, domains and dimensions"
 status = "draft"
 
@@ -38,13 +38,6 @@ id = "src.eef_phonics"
 title = "Phonics: Teaching and Learning Toolkit"
 publisher = "Education Endowment Foundation"
 url = "https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/phonics/"
-
-[[sources]]
-id = "src.eyfs_2026"
-title = "Early years foundation stage statutory framework for group and school-based providers"
-publisher = "Department for Education"
-edition = "Effective 1 September 2026"
-url = "https://www.gov.uk/government/publications/early-years-foundation-stage-framework--2"
 
 [[sources]]
 id = "src.letters_and_sounds"

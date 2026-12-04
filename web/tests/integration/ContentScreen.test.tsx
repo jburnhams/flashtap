@@ -15,14 +15,14 @@ describe('Content', () => {
     openApp('/content')
     expect(await screen.findByRole('heading', { level: 1, name: 'Content' })).toBeInTheDocument()
     expect(screen.getByText('4 of 4 packs are drafts: written from the sources, not yet checked by a teacher.')).toBeInTheDocument()
-    expect(screen.getByText('3 of 4')).toBeInTheDocument()
+    expect(screen.getByText('mapped to skills')).toBeInTheDocument()
     expect(screen.getByText('3 played in a round today')).toBeInTheDocument()
   })
 
   it('gives the coverage when every pack is reviewed', async () => {
     server.use(contentReviewed)
     openApp('/content')
-    expect(await screen.findByText('3 of 4 curriculum goals map to skills; the rest are set aside with a reason.')).toBeInTheDocument()
+    expect(await screen.findByText(/3\scurriculum goals from 1\sframework map to skills\./)).toBeInTheDocument()
   })
 
   it('lists skills by strand, and a row opens to show its links, kept in the URL', async () => {
@@ -46,16 +46,14 @@ describe('Content', () => {
     expect(screen.getAllByText('None').length).toBeGreaterThan(0)
   })
 
-  it('maps each curriculum goal to skills or says why it is out of scope', async () => {
+  it('shows each curriculum goal with its framework, stage and the skills it maps to', async () => {
     const { user, router } = openApp('/content')
     await user.click(await screen.findByRole('tab', { name: 'Curriculum' }))
     expect(router.state.location.search).toBe('?tab=curriculum')
     const table = screen.getByRole('grid', { name: 'Curriculum goals' })
-    const writing = rowWith(table, 'Write recognisable letters')
-    expect(within(writing).getByText('Out of scope')).toBeInTheDocument()
     const sounds = rowWith(table, 'Say a sound for each letter')
     expect(sounds).toHaveTextContent('Say the sound for the letters, Find the letters for a sound')
-    expect(sounds).toHaveTextContent(/Saying needs speech input/)
+    expect(sounds).toHaveTextContent('EYFS statutory framework (England), EYFS')
   })
 
   it('lists the phonics sets in order with the words each makes readable', async () => {

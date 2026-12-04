@@ -2,7 +2,7 @@
 
 Rows, not the registry's own models, so the web app gets one stable shape: each skill with its strand, domain, the
 curriculum stages that map to it (labels only), the kinds of round that practise it and its edges both ways; each
-objective with its skills or its reason for being out of scope; each phonics set with the words it makes decodable.
+objective with its skills; each phonics set with the words it makes decodable.
 """
 
 from pydantic import BaseModel
@@ -43,11 +43,8 @@ class ObjectiveRow(BaseModel):
     curriculum: str
     stage: str
     area: str
-    goal: str
     text: str
-    skills: list[str]  # skill titles; empty when out of scope
-    out_of_scope: str
-    note: str
+    skills: list[str]  # skill titles
 
 
 class GPCRow(BaseModel):
@@ -108,14 +105,11 @@ def summarise(r: Registry, modes: dict[str, tuple[str, ...]]) -> ContentSummary:
     objectives = [
         ObjectiveRow(
             id=o.id,
-            curriculum=r.curricula[r.objective_curriculum[o.id]].title,
+            curriculum=r.frameworks[o.framework],
             stage=o.stage,
             area=o.area,
-            goal=o.goal,
             text=o.text,
             skills=[r.skills[k].title for k in o.skills],
-            out_of_scope=o.out_of_scope,
-            note=o.note,
         )
         for o in r.objectives.values()
     ]
