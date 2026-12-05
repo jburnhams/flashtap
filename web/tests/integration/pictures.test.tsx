@@ -23,4 +23,15 @@ describe('Pictures by name on a tile', () => {
     expect(icon).not.toBeNull()
     expect(icon?.closest('[aria-hidden="true"]')).not.toBeNull()
   })
+
+  it('keeps a sign between pictures as text, between the icons', async () => {
+    // A round's `show` can mix names with a sign (`+` in an addition): the names are icon files, the sign is text.
+    const round = rounds.add
+    server.use(http.get(`*${paths.round}`, () => HttpResponse.json({ ...round, show: 'noto:cat + noto:dog' })))
+    openApp('/')
+    await screen.findByRole('heading', { level: 1, name: round.prompt })
+    expect(document.querySelector('img[src$="pictures/noto/cat.svg"]')).not.toBeNull()
+    expect(document.querySelector('img[src$="pictures/noto/dog.svg"]')).not.toBeNull()
+    expect(document.body.textContent).toContain('+')
+  })
 })
