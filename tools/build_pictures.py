@@ -28,7 +28,6 @@ from pathlib import Path
 GROUPS = {3: "animals-nature", 4: "food-drink", 5: "travel-places", 6: "activities", 7: "objects"}
 
 
-
 # Plurals that the "+s" rule gets wrong. A word missing here is marked `plural_checked: false`.
 IRREGULAR = {
     "sheep": "sheep",
@@ -84,7 +83,8 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
                 "plural_rule": rule,
                 "plural_checked": False,  # set true only when a person has read this plural
                 "category": GROUPS[e["group"]],
-                "tags": sorted(e.get("tags", [])),  # Noto picture labels are exempt from the privacy patterns (owner, 2026-12-04)
+                # Noto picture labels are exempt from the privacy patterns (owner, 2026-12-04).
+                "tags": sorted(e.get("tags", [])),
             }
         )
     entries.sort(key=lambda x: (x["category"], x["name"]))
