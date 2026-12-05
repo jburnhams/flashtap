@@ -14,6 +14,7 @@ Asked for: a large, varied set of pictures that exercises can pick from at rando
 - `src/flashtap/packs/words.toml` (version 2): animals, food, vehicles and things send names; the coloured shape tiles and the keycap stay emoji (they are not nouns).
 - `web/play/Board.tsx`: a picture name is drawn by strata-react's `Picture` (any other text as before); `web/package.json` strata-react 2.3.4; `web/scripts/copy-pictures.mjs` (**new**) copies the icon folder into `public/pictures` at build and dev (gitignored).
 - Tests: `tests/unit/test_calculation.py`, `test_cli.py`, `test_content.py`, `test_rounds.py` updated for names; `tests/fixtures/player-journey.json` regenerated.
+- `web/tests/integration/pictures.test.tsx` (**new**): a tile with a catalogue name draws its icon file, hidden from a screen reader; this keeps the web coverage gate at 100% (the picture-name branch had no test).
 - CI fix (same PR): `uv.lock` was regenerated for 0.56.0 (the `--locked` sync failed on 138270a), and `ruff format` now passes for `kinds/fractions.py`, `kinds/timekeeping.py` and `tools/build_pictures.py` (layout only, no behaviour change). The failing jobs were these two, not the tests.
 - Not yet: the visual baselines (the web mocks still send emoji, so no screen changes in the suite), a contact-sheet story for our own vectors (there are none yet), and the in, on and under scenes.
 
