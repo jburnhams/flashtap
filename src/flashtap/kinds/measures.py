@@ -207,7 +207,7 @@ EVEN_PAIRS = (
     (_thing("noto:red-apple", "the apple"), _thing("noto:pear", "the pear")),
     (_thing("noto:soccer-ball", "the ball"), _thing("noto:cupcake", "the cake")),
 )
-SAME = _Thing("same", "⚖️", "the same")
+SAME = _Thing("same", "noto:balance-scale", "the same")
 
 
 def _thing_tile(t: _Thing, ok: bool, feedback: str, why: str, reveal: str) -> Option:

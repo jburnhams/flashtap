@@ -8,7 +8,7 @@
 //
 // The finding is how many sounds have no clip yet, else what to listen for. Each row is one sound: its letters, a word it is heard
 // in, where its clip came from, a play button and Record. A sound is named by where it is heard ("the first sound in
-// ship"), never by its IPA: a grown-up does not read /θ/, and the app's face (Andika) is bundled without Greek. Recording is strata-react's recorder: Record, Stop,
+// ship"), never by its IPA: a grown-up does not read /θ/, and the app's faces (strata-react's) have no Greek. Recording is strata-react's recorder: Record, Stop,
 // listen back and see the level, then Keep it (it replaces the made clip or an earlier recording). The take stays
 // in the browser until it is kept, and is kept only on the server that runs Flashtap: a recording is a person's
 // voice, so it is never in the repository (AGENTS.md rule 8).

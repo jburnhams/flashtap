@@ -35,7 +35,13 @@ describe('Fraction rounds', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Which shares the 6 pigs fairly between 3 plates?' })).toBeInTheDocument()
     const fair = screen.getByRole('row', { name: /^2 on each/ })
     const plates = fair.querySelectorAll('.rounded-pill')
-    expect([...plates].map(p => p.textContent)).toEqual(['🐖🐖', '🐖🐖', '🐖🐖'])
+    // Each pig is an icon file (a picture name, not emoji text), two to a plate.
+    expect(plates).toHaveLength(3)
+    for (const plate of plates) {
+      const srcs = [...plate.querySelectorAll('img')].map(img => img.getAttribute('src') ?? '')
+      expect(srcs).toHaveLength(2)
+      for (const src of srcs) expect(src).toMatch(/pictures\/noto\/pig\.svg$/)
+    }
   })
 
   it('shows an amount to halve and numbers to pick from', async () => {

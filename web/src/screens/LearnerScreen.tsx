@@ -34,7 +34,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Download, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { AlertDialog, AsyncButton, Button, ButtonLink, ChoiceGroup, DataTable, DataView, Dialog, EmptyState, Field, format, Input, Metric, MetricStrip, PageHeader, RowAction, Skeleton, Status, TableSkeleton, Tabs, TextLink, UndoBar, useAsyncAction, useExpanded, useLoad, useUndoable, type Column, type Tone, type Undoable } from 'strata-react'
+import { AlertDialog, AsyncButton, Button, ButtonLink, ChoiceGroup, DataTable, DataView, Dialog, EmptyState, Field, format, Input, Metric, MetricStrip, PageHeader, Picture, RowAction, Skeleton, Status, TableSkeleton, Tabs, TextLink, UndoBar, useAsyncAction, useExpanded, useLoad, useUndoable, type Column, type Tone, type Undoable } from 'strata-react'
 import { api, exportUrl, keys, SKILL_STATES, type Engagement, type EvidenceRow, type Fluency, type KindRow, type MisconceptionReport, type MisconceptionStatus, type OverrideIn, type Profile, type SkillReport, type SkillState, type Told } from '../api'
 import { AppraisalView, RecentView } from './AppraisalViews'
 import { modeLabels } from './PlayScreen'
@@ -393,7 +393,15 @@ function mixupText(m: MisconceptionReport) {
   return m.status === 'cleared' ? `${shown}. Right every time since, with it on offer.` : `${shown}. Last ${format.dateTime(m.last_shown)}.`
 }
 
-const facesText = (k: KindRow) => `${k.liked} \u{1F600} · ${k.okay} \u{1F610} · ${k.disliked} \u{1F641}`
+// The three faces are strata-react's Noto pictures (the same ones the rounds use), not emoji text, so the column
+// reads the same in every font and the faces are the pictures a learner sees in a round.
+const facesCell = (k: KindRow) => (
+  <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+    <span className="inline-flex items-center gap-1"><Picture name="noto:grinning-face" label="" className="size-[1em]" />{format.integer(k.liked)}</span>
+    <span className="inline-flex items-center gap-1"><Picture name="noto:neutral-face" label="" className="size-[1em]" />{format.integer(k.okay)}</span>
+    <span className="inline-flex items-center gap-1"><Picture name="noto:slightly-frowning-face" label="" className="size-[1em]" />{format.integer(k.disliked)}</span>
+  </span>
+)
 // A cell is drawn only for a row whose `value` is not null (the table prints the missing word otherwise), so each
 // cell can take its number as there. A kind can be offered in a choice without being played yet: no rounds.
 const kindColumns: Column<KindRow>[] = [
@@ -402,7 +410,7 @@ const kindColumns: Column<KindRow>[] = [
   { key: 'right', header: 'Right first time', numeric: true, value: k => (k.rounds ? k.right_first / k.rounds : null), cell: k => format.share(k.right_first / k.rounds) },
   { key: 'seconds', header: 'Typical first answer', numeric: true, value: k => k.median_seconds, cell: k => format.withUnit(k.median_seconds as number, 's', format.decimal) },
   { key: 'tries', header: 'Tries', numeric: true, value: k => k.mean_tries, cell: k => format.decimal(k.mean_tries as number) },
-  { key: 'faces', header: 'Faces', value: k => (k.liked + k.okay + k.disliked ? k.liked - k.disliked : null), cell: k => facesText(k), missing: 'None' },
+  { key: 'faces', header: 'Faces', value: k => (k.liked + k.okay + k.disliked ? k.liked - k.disliked : null), cell: facesCell, missing: 'None' },
   { key: 'picked', header: 'Picked', numeric: true, value: k => (k.offered ? k.picked / k.offered : null), cell: k => `${k.picked} of ${k.offered}`, missing: 'Not offered' },
 ]
 

@@ -62,9 +62,9 @@ export const LookCount = createContext(3)
 export const pickMarks = { wrong: 'Not this one', right: 'Picked', answer: 'Picked' }
 
 const FACES: { value: Face; picture: string; word: string }[] = [
-  { value: 1, picture: '\u{1F600}', word: 'Liked it' },
-  { value: 0, picture: '\u{1F610}', word: 'It was all right' },
-  { value: -1, picture: '\u{1F641}', word: 'Did not like it' },
+  { value: 1, picture: 'noto:grinning-face', word: 'Liked it' },
+  { value: 0, picture: 'noto:neutral-face', word: 'It was all right' },
+  { value: -1, picture: 'noto:slightly-frowning-face', word: 'Did not like it' },
 ]
 
 /** The three faces after a round. Optional: Next stays the filled button, and a face can be left untapped. */
@@ -81,7 +81,7 @@ export function HowWasIt({ onRated }: { onRated: (v: Face) => Promise<unknown> }
         <h2 id="how" className="type-heading">How was that one?</h2>
         <Say text="How was that one?" verb="Say" />
       </div>
-      <ChoiceGrid label="How was that one?" items={FACES} itemKey={f => String(f.value)} itemLabel={f => f.word} renderPicture={f => f.picture} state={() => 'open'} marks={pickMarks} onChoose={f => rate(f.value)} stretch />
+      <ChoiceGrid label="How was that one?" items={FACES} itemKey={f => String(f.value)} itemLabel={f => f.word} renderPicture={f => pictureNode(f.picture)} state={() => 'open'} marks={pickMarks} onChoose={f => rate(f.value)} stretch />
       {said === 'failed' && <p role="status" className="type-caption text-muted-foreground">That face was not saved.</p>}
     </section>
   )
@@ -442,7 +442,7 @@ function TakeAwayView({ show }: { show: string }) {
         thing.startsWith(GONE) ? (
           <span key={i} className="relative">
             <span className="opacity-40">{pictureNode(thing.slice(GONE.length))}</span>
-            <span className="absolute inset-0 text-center">{GONE}</span>
+            <span className="absolute inset-0"><Picture name="noto:cross-mark" label="" className="h-full w-full object-contain" /></span>
           </span>
         ) : (
           <span key={i}>{pictureNode(thing)}</span>
@@ -457,7 +457,9 @@ function showNode(show: string) {
   if (!PICTURE_NAME.test(show.split(' ')[0]!)) return show
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-x-3">
-      {show.split(' ').filter(Boolean).map((name, i) => <Picture key={i} name={name} label="" className="size-lh" />)}
+      {show.split(' ').filter(Boolean).map((token, i) => (PICTURE_NAME.test(token)
+        ? <Picture key={i} name={token} label="" className="size-[1em]" />
+        : <span key={i}>{token}</span>))}
     </span>
   )
 }
