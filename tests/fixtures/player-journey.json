@@ -2964,7 +2964,7 @@
          "places": [
           {
            "id": "plate",
-           "picture": "🍽️",
+           "picture": "noto:fork-and-knife-with-plate",
            "word": "the plate",
            "takes": [
             "monkey1",
@@ -3078,7 +3078,7 @@
          "places": [
           {
            "id": "plate",
-           "picture": "🍽️",
+           "picture": "noto:fork-and-knife-with-plate",
            "word": "the plate",
            "takes": [
             "carrot1",
@@ -7573,7 +7573,7 @@
     "places": [
      {
       "id": "basket",
-      "picture": "🧺",
+      "picture": "noto:basket",
       "word": "the basket",
       "takes": [
        "chicken1",
