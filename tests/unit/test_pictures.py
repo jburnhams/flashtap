@@ -12,10 +12,30 @@ def test_catalogue_loads_with_every_field_and_a_known_category() -> None:
     assert set(categories()) == {"activities", "animals-nature", "food-drink", "objects", "travel-places"}
     for p in cat:
         assert isinstance(p, Picture)
-        assert p.id.startswith("noto:")
+        assert p.id.startswith(("noto:", "lucide:"))
         assert p.name
         assert p.plural
-        assert p.emoji
+        # A Noto picture is its emoji; a Lucide line icon has none, so its name stands in for it.
+        assert p.emoji or p.id.startswith("lucide:")
+
+
+def test_lucide_pictures_are_curated_and_never_repeat_a_noto_name() -> None:
+    cat = catalogue()
+    lucide = [p for p in cat if p.id.startswith("lucide:")]
+    assert len(lucide) >= 30
+    noto_names = {p.name for p in cat if p.id.startswith("noto:")}
+    for p in lucide:
+        assert p.emoji == ""
+        assert p.name not in noto_names  # a round never shows two pictures called "cat"
+        assert p.plural_checked is False
+
+
+def test_the_catalogue_names_its_sources_and_their_licences() -> None:
+    import json
+
+    data = json.loads(pictures.CATALOGUE.read_text(encoding="utf8"))
+    assert "Apache-2.0" in data["sources"]["noto"]
+    assert "ISC" in data["sources"]["lucide"]
 
 
 def test_every_picture_id_is_unique() -> None:

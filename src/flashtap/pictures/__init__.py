@@ -1,6 +1,7 @@
 """Flashtap's pictures: a catalogue of named pictures a round can draw, picked at random by category.
 
-A picture is a Noto icon (`noto:<name>`, drawn by strata-react's `Picture`) with an English singular name, a plural,
+A picture is a Noto colour icon (`noto:<name>`) or a Lucide line icon (`lucide:<name>`, 40 curated, ISC), drawn by
+strata-react's `Picture`, with an English singular name, a plural,
 a category and tags. A round asks for one, so a kind picks from a category instead of a fixed list, and the same kind
 can show a cat, a dog or a fox without a new template. `catalogue.json` is compiled once by `tools/build_pictures.py`
 and checked in; nothing here reads the sources it was built from.
@@ -24,7 +25,7 @@ CATALOGUE = Path(__file__).with_name("catalogue.json")
 @dataclass(frozen=True)
 class Picture:
     id: str  # `set:icon`, drawn by strata-react's Picture
-    emoji: str  # the glyph, kept for a reader that cannot draw the icon
+    emoji: str  # the glyph for a Noto picture, kept for a reader that cannot draw it; "" for a Lucide line icon
     name: str  # singular: "cat"
     plural: str  # "cats"
     plural_checked: bool  # True only once a person has read the plural (none have yet)

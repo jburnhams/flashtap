@@ -6,7 +6,7 @@ import re
 import pytest
 
 from flashtap import distractors as dx
-from flashtap import mistakes, rounds
+from flashtap import lexicon, mistakes, rounds
 from flashtap.kinds import calculation as calc
 from flashtap.mechanics import Mode
 
@@ -22,9 +22,9 @@ def numbers(text: str) -> list[int]:
 
 
 def size(picture: str) -> int:
-    """How many pictures: a picture name (noto:cat) is one picture; otherwise each code point, less the spaces and
-    the emoji variation selector some pictures carry."""
-    return len(re.findall(r"noto:[a-z0-9-]+|[^\s\ufe0f]", picture))
+    """How many pictures: a picture name (noto:cat, lucide:dices) is one picture; otherwise each code point, less the
+    spaces and the emoji variation selector some pictures carry."""
+    return len(re.findall(r"(?:noto|lucide):[a-z0-9-]+|[^\s\ufe0f]", picture))
 
 
 def test_more_or_fewer_asks_for_more_first_then_either_then_sets_the_spread_out_trap():
@@ -174,3 +174,22 @@ def test_every_number_kind_has_a_transfer_kind_and_four_tiles_at_most():
         assert primary == rounds.TEMPLATES[m].skills[0][0]
         assert primary in calc.SKILLS
         assert len(rounds.generate(m, rounds.MAX_CHOICES, 3).options) <= calc.MOST
+
+
+def test_picture_only_kinds_draw_from_the_catalogue_and_more_fewer_keeps_the_checked_words() -> None:
+    # Odd or even, bonds, doubles, double what, add and take away may show any catalogue picture (their prompts
+    # never say a plural); more or fewer and counting say "more cats", so they keep the words a teacher has checked.
+    catalogue_ids = {p.id for p in lexicon.picture_pool()}
+    word_pictures = {t.picture for t in lexicon.words().everything}
+    name = re.compile(r"(?:noto|lucide):[a-z0-9-]+")
+    seen: set[str] = set()
+    for seed in SEEDS:
+        for mode in (Mode.ODD_EVEN, Mode.BONDS_5, Mode.DOUBLES, Mode.ADD, Mode.TAKE_AWAY):
+            pics = name.findall(rounds.at_level(mode, 0, seed).show)
+            assert pics, mode
+            assert set(pics) - {calc.SLOT} <= catalogue_ids, mode  # the empty slot is not a picture of the set
+            seen |= set(pics)
+        for mode in (Mode.MORE_FEWER,):
+            pics = name.findall(rounds.at_level(mode, 0, seed).show)
+            assert set(pics) <= word_pictures, mode
+    assert any(p.startswith("lucide:") for p in seen)  # the new source is reached, not just the emoji
