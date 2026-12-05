@@ -67,18 +67,18 @@ MONTHS = (
 # season or holiday) as well as the name to make easier"), the UK's: its season or the day it is known for. Each is
 # different, so a round's tiles stay told apart by their pictures.
 MONTH_PICTURES = (
-    "\u2744\ufe0f",  # January: snow
-    "\U0001f49d",  # February: Valentine's heart
-    "\U0001f337",  # March: tulip, spring
-    "\U0001f423",  # April: chick, Easter
-    "\U0001f338",  # May: blossom
-    "\u2600\ufe0f",  # June: sun
-    "\U0001f3d6\ufe0f",  # July: the beach, the summer holidays
-    "\U0001f366",  # August: ice cream
-    "\U0001f392",  # September: school bag, back to school
-    "\U0001f383",  # October: pumpkin, Halloween
-    "\U0001f386",  # November: fireworks, Bonfire Night
-    "\U0001f384",  # December: Christmas tree
+    "noto:snowflake",  # January: snow
+    "noto:heart-with-ribbon",  # February: Valentine's heart
+    "noto:tulip",  # March: tulip, spring
+    "noto:hatching-chick",  # April: chick, Easter
+    "noto:cherry-blossom",  # May: blossom
+    "noto:sun",  # June: sun
+    "noto:beach-with-umbrella",  # July: the beach, the summer holidays
+    "noto:soft-ice-cream",  # August: ice cream
+    "noto:backpack",  # September: school bag, back to school
+    "noto:jack-o-lantern",  # October: pumpkin, Halloween
+    "noto:fireworks",  # November: fireworks, Bonfire Night
+    "noto:christmas-tree",  # December: Christmas tree
 )
 ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth")
 RUN = 4  # names shown in a Missing run, the gap included

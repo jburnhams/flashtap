@@ -191,23 +191,23 @@ def _thing(picture: str, word: str) -> _Thing:
 
 # (heavier, lighter): plain pairs, where the heavy thing is the bigger too; surprising ones, where it is the smaller.
 PLAIN_PAIRS = (
-    (_thing("🐘", "the elephant"), _thing("🐭", "the mouse")),
-    (_thing("🚗", "the car"), _thing("🚲", "the bike")),
-    (_thing("🍉", "the melon"), _thing("🍒", "the cherries")),
-    (_thing("📚", "the books"), _thing("✏️", "the pencil")),
-    (_thing("🐄", "the cow"), _thing("🐔", "the hen")),
+    (_thing("noto:elephant", "the elephant"), _thing("noto:mouse-face", "the mouse")),
+    (_thing("noto:automobile", "the car"), _thing("noto:bicycle", "the bike")),
+    (_thing("noto:watermelon", "the melon"), _thing("noto:cherries", "the cherries")),
+    (_thing("noto:books", "the books"), _thing("noto:pencil", "the pencil")),
+    (_thing("noto:cow", "the cow"), _thing("noto:chicken", "the hen")),
 )
 SURPRISE_PAIRS = (
-    (_thing("🪨", "the stone"), _thing("🎈", "the balloon")),
-    (_thing("🧱", "the brick"), _thing("🧸", "the teddy")),
-    (_thing("🔨", "the hammer"), _thing("🪶", "the feather")),
+    (_thing("noto:rock", "the stone"), _thing("noto:balloon", "the balloon")),
+    (_thing("noto:brick", "the brick"), _thing("noto:teddy-bear", "the teddy")),
+    (_thing("noto:hammer", "the hammer"), _thing("noto:feather", "the feather")),
 )
 # Two things of about the same weight, for a level balance.
 EVEN_PAIRS = (
-    (_thing("🍎", "the apple"), _thing("🍐", "the pear")),
-    (_thing("⚽", "the ball"), _thing("🧁", "the cake")),
+    (_thing("noto:red-apple", "the apple"), _thing("noto:pear", "the pear")),
+    (_thing("noto:soccer-ball", "the ball"), _thing("noto:cupcake", "the cake")),
 )
-SAME = _Thing("same", "⚖️", "the same")
+SAME = _Thing("same", "noto:balance-scale", "the same")
 
 
 def _thing_tile(t: _Thing, ok: bool, feedback: str, why: str, reveal: str) -> Option:

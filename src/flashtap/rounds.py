@@ -1102,144 +1102,144 @@ TRANSFER: dict[str, Mode] = {s: m for m, s in HELD_OUT.items()}
 # One picture per kind, for the tiles a learner picks between when offered a choice of two (engine/policy.py): what
 # the round looks like, since a learner who cannot read yet picks by the picture and the spoken name.
 PICTURES: dict[Mode, str] = {
-    Mode.SAME_PICTURE: "\U0001f436",  # dog face
-    Mode.SAME_COLOUR: "\U0001f534",  # red circle
-    Mode.SAME_LETTER: "\U0001f170\ufe0f",  # A button
-    Mode.SAME_NUMBER: "1\ufe0f\u20e3",  # keycap 1
-    Mode.PICTURE_TWINS: "\U0001f46f",  # people with bunny ears: a pair
-    Mode.SAME_SHAPE: "\U0001f7e5",  # red square
-    Mode.COLOUR_TWINS: "\U0001f308",  # rainbow
-    Mode.SHAPE_TWINS: "\U0001f536",  # orange diamond
-    Mode.LETTER_TWINS: "\U0001f4dd",  # memo
-    Mode.NUMBER_TWINS: "\U0001f3b2",  # die
-    Mode.MATCHING: "\U0001f404",  # cow
-    Mode.COLOURS: "\U0001f3a8",  # palette
-    Mode.SHAPES: "\U0001f53a",  # red triangle
-    Mode.LETTERS: "\U0001f524",  # abc
-    Mode.COUNTING: "\U0001f522",  # 1234
-    Mode.MISSING: "\u2753",  # question mark
-    Mode.QUICK_LOOK: "\U0001f440",  # eyes
-    Mode.LISTEN: "\U0001f442",  # ear
-    Mode.GIVE: "\U0001f9fa",  # basket
-    Mode.ORDER: "\U0001fa9c",  # ladder
-    Mode.CAPITALS: "\U0001f520",  # ABCD
-    Mode.SORT_SOUNDS: "\U0001f5c2\ufe0f",  # card index dividers
-    Mode.SOUNDS: "\U0001f50a",  # speaker
-    Mode.HEAR_FIND: "\U0001f5e3\ufe0f",  # speaking head
-    Mode.COLOUR_BOX: "\U0001f58d\ufe0f",  # crayon
-    Mode.SHAPE_BOX: "\U0001f537",  # blue diamond
-    Mode.WHICH_GROUP: "\U0001f9ee",  # abacus
-    Mode.QUICK_DOTS: "\U0001f535",  # blue circle
-    Mode.ONE_MORE: "\u2795",  # plus
-    Mode.BIGGEST: "\U0001f418",  # elephant
-    Mode.NUMBER_CARD: "\U0001f0cf",  # card
-    Mode.SMALL_LETTERS: "\U0001f521",  # abcd
-    Mode.LETTER_BOX: "\U0001f4ee",  # postbox
-    Mode.SAME_SOUND: "\U0001f3b5",  # music note
-    Mode.FIRST_SOUNDS: "\U0001f9e9",  # puzzle piece
-    Mode.DAYS: "\U0001f4c5",  # calendar
-    Mode.MISSING_DAY: "\U0001f5d3\ufe0f",  # spiral calendar
-    Mode.TOMORROW: "\U0001f305",  # sunrise
-    Mode.MONTHS: "\U0001f4c6",  # tear-off calendar
-    Mode.MISSING_MONTH: "\U0001f342",  # fallen leaf: the seasons
-    Mode.FIRST_DAY: "\U0001f947",  # first place medal
-    Mode.DAY_AFTER: "\u27a1\ufe0f",  # right arrow
-    Mode.TODAY: "\u2600\ufe0f",  # sun
-    Mode.FIRST_MONTH: "\u2744\ufe0f",  # snowflake: January
-    Mode.MONTH_AFTER: "\u23ed\ufe0f",  # next track
-    Mode.CLOCK_HOURS: "\U0001f552",  # three o'clock
-    Mode.CLOCK_QUARTERS: "\U0001f55e",  # half past three
-    Mode.CLOCK_FIVES: "\u23f1\ufe0f",  # stopwatch
-    Mode.READ_HOURS: "\U0001f570\ufe0f",  # mantelpiece clock
-    Mode.READ_QUARTERS: "\u23f0",  # alarm clock
-    Mode.READ_FIVES: "\u231a",  # watch
-    Mode.SET_HOURS: "\U0001f55b",  # twelve o'clock
-    Mode.SET_QUARTERS: "\U0001f559",  # nine o'clock
-    Mode.SET_FIVES: "\U0001f55f",  # four-thirty
-    Mode.CLOCK_DIGITS: "\U0001f522",  # input numbers
-    Mode.CLOCK_MINUTES: "\U0001f50d",  # magnifying glass: counting the marks
-    Mode.LATER: "\u23e9",  # fast-forward
-    Mode.HOW_LONG: "\u23f3",  # hourglass
-    Mode.TIME_FACTS: "\U0001f4cf",  # ruler
-    Mode.DAY_PARTS: "\U0001f307",  # sunset
-    Mode.DAY_ORDER: "\U0001f963",  # bowl with spoon: breakfast first
-    Mode.TWENTY_FOUR: "\U0001f4df",  # pager: digits
-    Mode.ROMAN_CLOCK: "\U0001f3db\ufe0f",  # classical building
-    Mode.STATION_HOURS: "\U0001f689",  # station
-    Mode.STATION_QUARTERS: "\U0001f686",  # train
-    Mode.STATION_FIVES: "\U0001f687",  # metro
-    Mode.DIGITS_FOR_CLOCK: "\U0001f4f1",  # mobile phone
-    Mode.READ_MINUTES: "\U0001f9ed",  # compass
-    Mode.EARLIER: "\u23ea",  # rewind
-    Mode.HOW_LONG_DIGITS: "\u231b",  # hourglass done
-    Mode.FACTS_BACK: "\U0001f504",  # arrows round
-    Mode.DAY_DOING: "\U0001f319",  # moon
-    Mode.DAY_FIRST: "\u23f0",  # alarm clock: waking first
-    Mode.TWENTY_FOUR_WORDS: "\U0001f5e8\ufe0f",  # speech bubble
-    Mode.ROMAN_NUMBER: "\U0001f3fa",  # amphora
-    Mode.HALVES: "\U0001f355",  # pizza: a slice of a whole
-    Mode.QUARTERS: "\U0001f967",  # pie
-    Mode.HALF_OF: "\U0001f34e",  # apple
-    Mode.QUARTER_OF: "\U0001f34a",  # tangerine
-    Mode.FAIR_SHARE: "\U0001f37d\ufe0f",  # plate
-    Mode.NAME_HALF: "\U0001f950",  # croissant: a half moon
-    Mode.NAME_QUARTER: "\U0001f9c0",  # cheese wedge
-    Mode.HALF_COUNT: "\U0001f353",  # strawberry
-    Mode.QUARTER_COUNT: "\U0001f352",  # cherries
-    Mode.SHARE_COUNT: "\U0001f91d",  # handshake
-    Mode.MORE_FEWER: "\u2696\ufe0f",  # balance scale
-    Mode.BONDS_5: "\U0001f590\ufe0f",  # hand with fingers splayed: five
-    Mode.BONDS_10: "\U0001f450",  # open hands: ten
-    Mode.DOUBLES: "\U0001fa9e",  # mirror
-    Mode.ODD_EVEN: "\U0001f9e6",  # socks: pairs
-    Mode.ADD: "\U0001f4e5",  # inbox tray: more come in
-    Mode.TAKE_AWAY: "\u2796",  # minus
-    Mode.MORE_OR_SAME: "\U0001f7f0",  # heavy equals sign
-    Mode.PAIRS_5: "\U0001f91a",  # raised back of hand
-    Mode.PAIRS_10: "\U0001f51f",  # keycap ten
-    Mode.DOUBLE_WHAT: "\U0001f46d",  # two people holding hands
-    Mode.FIND_EVEN: "\U0001f9e4",  # gloves: a pair
-    Mode.ADD_MISSING: "\u2754",  # white question mark
-    Mode.TAKE_MISSING: "\U0001f573\ufe0f",  # hole
-    Mode.COUNT_ON: "\U0001f4af",  # hundred points
-    Mode.COUNT_STEPS: "\U0001f998",  # kangaroo: hops
-    Mode.NUMBER_WORDS: "\U0001f4d6",  # open book
-    Mode.NEXT_NUMBER: "\U0001f449",  # pointing right
-    Mode.COUNT_GROUPS: "\U0001f95a",  # egg: they come in boxes
-    Mode.WORD_TO_NUMBER: "\U0001f3f7\ufe0f",  # label
-    Mode.SOUND_TALK: "\U0001f99c",  # parrot: it says it back
-    Mode.RHYME: "\U0001f3b6",  # musical notes
-    Mode.COUNT_SOUNDS: "\U0001f44f",  # clapping hands: a clap for each sound
-    Mode.READ_WORD: "\U0001f4da",  # books
-    Mode.TRICKY_WORDS: "\U0001f9d0",  # face with monocle
-    Mode.ROBOT_TALK: "\U0001f916",  # robot
-    Mode.ODD_RHYME: "\U0001f3a4",  # microphone
-    Mode.SOUNDS_PICTURE: "\U0001f3a7",  # headphones
-    Mode.WORD_FOR_PICTURE: "\U0001f516",  # bookmark
-    Mode.MISSING_WORD: "\U0001f575\ufe0f",  # detective
-    Mode.LONGER: "\U0001f4cf",  # straight ruler
-    Mode.HEAVIER: "\u2696\ufe0f",  # balance scale
-    Mode.FULLER: "\U0001f95b",  # glass of milk
-    Mode.FIND_COIN: "\U0001fa99",  # coin
-    Mode.WORTH_MORE: "\U0001f4b0",  # money bag
-    Mode.SHAPES_3D: "\U0001f9ca",  # ice cube
-    Mode.TURNS: "\U0001f504",  # anticlockwise arrows
-    Mode.HOW_MANY_CUBES: "\U0001f9f1",  # brick
-    Mode.WHICH_BALANCE: "\U0001f418",  # elephant
-    Mode.HOW_FULL: "\U0001fad7",  # pouring liquid
-    Mode.NAME_COIN: "\U0001f4b7",  # pound banknote
-    Mode.MORE_PENCE: "\U0001f6cd\ufe0f",  # shopping bags
-    Mode.NAME_SHAPE_3D: "\U0001f3b2",  # die
-    Mode.NAME_TURN: "\U0001f9ed",  # compass
-    Mode.TEN_FRAME: "\U0001f7e6",  # blue square
-    Mode.REKENREK: "\U0001f4ff",  # prayer beads
-    Mode.NUMBER_BOND: "\U0001f517",  # link
-    Mode.NEXT_TO: "\U0001f522",  # input numbers
-    Mode.LEFT_RIGHT: "\u2194\ufe0f",  # left-right arrow
-    Mode.HOP: "\U0001f438",  # frog
-    Mode.NAME_PLACE: "\U0001f4cd",  # round pushpin
-    Mode.TRUE_SENTENCE: "\u2705",  # tick
-    Mode.HOP_BACK: "\u21a9\ufe0f",  # arrow back
+    Mode.SAME_PICTURE: "noto:dog-face",  # dog face
+    Mode.SAME_COLOUR: "noto:red-circle",  # red circle
+    Mode.SAME_LETTER: "noto:a-button-blood-type",  # A button
+    Mode.SAME_NUMBER: "noto:keycap-1",  # keycap 1
+    Mode.PICTURE_TWINS: "noto:people-with-bunny-ears",  # people with bunny ears: a pair
+    Mode.SAME_SHAPE: "noto:red-square",  # red square
+    Mode.COLOUR_TWINS: "noto:rainbow",  # rainbow
+    Mode.SHAPE_TWINS: "noto:large-orange-diamond",  # orange diamond
+    Mode.LETTER_TWINS: "noto:memo",  # memo
+    Mode.NUMBER_TWINS: "noto:game-die",  # die
+    Mode.MATCHING: "noto:cow",  # cow
+    Mode.COLOURS: "noto:artist-palette",  # palette
+    Mode.SHAPES: "noto:red-triangle-pointed-up",  # red triangle
+    Mode.LETTERS: "noto:input-latin-letters",  # abc
+    Mode.COUNTING: "noto:input-numbers",  # 1234
+    Mode.MISSING: "noto:red-question-mark",  # question mark
+    Mode.QUICK_LOOK: "noto:eyes",  # eyes
+    Mode.LISTEN: "noto:ear",  # ear
+    Mode.GIVE: "noto:basket",  # basket
+    Mode.ORDER: "noto:ladder",  # ladder
+    Mode.CAPITALS: "noto:input-latin-uppercase",  # ABCD
+    Mode.SORT_SOUNDS: "noto:card-index-dividers",  # card index dividers
+    Mode.SOUNDS: "noto:speaker-high-volume",  # speaker
+    Mode.HEAR_FIND: "noto:speaking-head",  # speaking head
+    Mode.COLOUR_BOX: "noto:crayon",  # crayon
+    Mode.SHAPE_BOX: "noto:large-blue-diamond",  # blue diamond
+    Mode.WHICH_GROUP: "noto:abacus",  # abacus
+    Mode.QUICK_DOTS: "noto:blue-circle",  # blue circle
+    Mode.ONE_MORE: "noto:plus",  # plus
+    Mode.BIGGEST: "noto:elephant",  # elephant
+    Mode.NUMBER_CARD: "noto:joker",  # card
+    Mode.SMALL_LETTERS: "noto:input-latin-lowercase",  # abcd
+    Mode.LETTER_BOX: "noto:postbox",  # postbox
+    Mode.SAME_SOUND: "noto:musical-note",  # music note
+    Mode.FIRST_SOUNDS: "noto:puzzle-piece",  # puzzle piece
+    Mode.DAYS: "noto:calendar",  # calendar
+    Mode.MISSING_DAY: "noto:spiral-calendar",  # spiral calendar
+    Mode.TOMORROW: "noto:sunrise",  # sunrise
+    Mode.MONTHS: "noto:tear-off-calendar",  # tear-off calendar
+    Mode.MISSING_MONTH: "noto:fallen-leaf",  # fallen leaf: the seasons
+    Mode.FIRST_DAY: "noto:1st-place-medal",  # first place medal
+    Mode.DAY_AFTER: "noto:right-arrow",  # right arrow
+    Mode.TODAY: "noto:sun",  # sun
+    Mode.FIRST_MONTH: "noto:snowflake",  # snowflake: January
+    Mode.MONTH_AFTER: "noto:next-track-button",  # next track
+    Mode.CLOCK_HOURS: "noto:three-oclock",  # three o'clock
+    Mode.CLOCK_QUARTERS: "noto:three-thirty",  # half past three
+    Mode.CLOCK_FIVES: "noto:stopwatch",  # stopwatch
+    Mode.READ_HOURS: "noto:mantelpiece-clock",  # mantelpiece clock
+    Mode.READ_QUARTERS: "noto:alarm-clock",  # alarm clock
+    Mode.READ_FIVES: "noto:watch",  # watch
+    Mode.SET_HOURS: "noto:twelve-oclock",  # twelve o'clock
+    Mode.SET_QUARTERS: "noto:ten-oclock",  # nine o'clock
+    Mode.SET_FIVES: "noto:four-thirty",  # four-thirty
+    Mode.CLOCK_DIGITS: "noto:input-numbers",  # input numbers
+    Mode.CLOCK_MINUTES: "noto:magnifying-glass-tilted-left",  # magnifying glass: counting the marks
+    Mode.LATER: "noto:fast-forward-button",  # fast-forward
+    Mode.HOW_LONG: "noto:hourglass-not-done",  # hourglass
+    Mode.TIME_FACTS: "noto:straight-ruler",  # ruler
+    Mode.DAY_PARTS: "noto:sunset",  # sunset
+    Mode.DAY_ORDER: "noto:bowl-with-spoon",  # bowl with spoon: breakfast first
+    Mode.TWENTY_FOUR: "noto:pager",  # pager: digits
+    Mode.ROMAN_CLOCK: "noto:classical-building",  # classical building
+    Mode.STATION_HOURS: "noto:station",  # station
+    Mode.STATION_QUARTERS: "noto:train",  # train
+    Mode.STATION_FIVES: "noto:metro",  # metro
+    Mode.DIGITS_FOR_CLOCK: "noto:mobile-phone",  # mobile phone
+    Mode.READ_MINUTES: "noto:compass",  # compass
+    Mode.EARLIER: "noto:fast-reverse-button",  # rewind
+    Mode.HOW_LONG_DIGITS: "noto:hourglass-done",  # hourglass done
+    Mode.FACTS_BACK: "noto:counterclockwise-arrows-button",  # arrows round
+    Mode.DAY_DOING: "noto:crescent-moon",  # moon
+    Mode.DAY_FIRST: "noto:alarm-clock",  # alarm clock: waking first
+    Mode.TWENTY_FOUR_WORDS: "noto:left-speech-bubble",  # speech bubble
+    Mode.ROMAN_NUMBER: "noto:amphora",  # amphora
+    Mode.HALVES: "noto:pizza",  # pizza: a slice of a whole
+    Mode.QUARTERS: "noto:pie",  # pie
+    Mode.HALF_OF: "noto:red-apple",  # apple
+    Mode.QUARTER_OF: "noto:tangerine",  # tangerine
+    Mode.FAIR_SHARE: "noto:fork-and-knife-with-plate",  # plate
+    Mode.NAME_HALF: "noto:croissant",  # croissant: a half moon
+    Mode.NAME_QUARTER: "noto:cheese-wedge",  # cheese wedge
+    Mode.HALF_COUNT: "noto:strawberry",  # strawberry
+    Mode.QUARTER_COUNT: "noto:cherries",  # cherries
+    Mode.SHARE_COUNT: "noto:handshake",  # handshake
+    Mode.MORE_FEWER: "noto:balance-scale",  # balance scale
+    Mode.BONDS_5: "noto:hand-with-fingers-splayed",  # hand with fingers splayed: five
+    Mode.BONDS_10: "noto:open-hands",  # open hands: ten
+    Mode.DOUBLES: "noto:mirror",  # mirror
+    Mode.ODD_EVEN: "noto:socks",  # socks: pairs
+    Mode.ADD: "noto:inbox-tray",  # inbox tray: more come in
+    Mode.TAKE_AWAY: "noto:minus",  # minus
+    Mode.MORE_OR_SAME: "noto:heavy-equals-sign",  # heavy equals sign
+    Mode.PAIRS_5: "noto:raised-back-of-hand",  # raised back of hand
+    Mode.PAIRS_10: "noto:keycap-10",  # keycap ten
+    Mode.DOUBLE_WHAT: "noto:women-holding-hands",  # two people holding hands
+    Mode.FIND_EVEN: "noto:gloves",  # gloves: a pair
+    Mode.ADD_MISSING: "noto:white-question-mark",  # white question mark
+    Mode.TAKE_MISSING: "noto:hole",  # hole
+    Mode.COUNT_ON: "noto:hundred-points",  # hundred points
+    Mode.COUNT_STEPS: "noto:kangaroo",  # kangaroo: hops
+    Mode.NUMBER_WORDS: "noto:open-book",  # open book
+    Mode.NEXT_NUMBER: "noto:backhand-index-pointing-right",  # pointing right
+    Mode.COUNT_GROUPS: "noto:egg",  # egg: they come in boxes
+    Mode.WORD_TO_NUMBER: "noto:label",  # label
+    Mode.SOUND_TALK: "noto:parrot",  # parrot: it says it back
+    Mode.RHYME: "noto:musical-notes",  # musical notes
+    Mode.COUNT_SOUNDS: "noto:clapping-hands",  # clapping hands: a clap for each sound
+    Mode.READ_WORD: "noto:books",  # books
+    Mode.TRICKY_WORDS: "noto:face-with-monocle",  # face with monocle
+    Mode.ROBOT_TALK: "noto:robot",  # robot
+    Mode.ODD_RHYME: "noto:microphone",  # microphone
+    Mode.SOUNDS_PICTURE: "noto:headphone",  # headphones
+    Mode.WORD_FOR_PICTURE: "noto:bookmark",  # bookmark
+    Mode.MISSING_WORD: "noto:detective",  # detective
+    Mode.LONGER: "noto:straight-ruler",  # straight ruler
+    Mode.HEAVIER: "noto:balance-scale",  # balance scale
+    Mode.FULLER: "noto:glass-of-milk",  # glass of milk
+    Mode.FIND_COIN: "noto:coin",  # coin
+    Mode.WORTH_MORE: "noto:money-bag",  # money bag
+    Mode.SHAPES_3D: "noto:ice",  # ice cube
+    Mode.TURNS: "noto:counterclockwise-arrows-button",  # anticlockwise arrows
+    Mode.HOW_MANY_CUBES: "noto:brick",  # brick
+    Mode.WHICH_BALANCE: "noto:elephant",  # elephant
+    Mode.HOW_FULL: "noto:pouring-liquid",  # pouring liquid
+    Mode.NAME_COIN: "noto:pound-banknote",  # pound banknote
+    Mode.MORE_PENCE: "noto:shopping-bags",  # shopping bags
+    Mode.NAME_SHAPE_3D: "noto:game-die",  # die
+    Mode.NAME_TURN: "noto:compass",  # compass
+    Mode.TEN_FRAME: "noto:blue-square",  # blue square
+    Mode.REKENREK: "noto:prayer-beads",  # prayer beads
+    Mode.NUMBER_BOND: "noto:link",  # link
+    Mode.NEXT_TO: "noto:input-numbers",  # input numbers
+    Mode.LEFT_RIGHT: "noto:left-right-arrow",  # left-right arrow
+    Mode.HOP: "noto:frog",  # frog
+    Mode.NAME_PLACE: "noto:round-pushpin",  # round pushpin
+    Mode.TRUE_SENTENCE: "noto:check-mark-button",  # tick
+    Mode.HOP_BACK: "noto:right-arrow-curving-left",  # arrow back
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

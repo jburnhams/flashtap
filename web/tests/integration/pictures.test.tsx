@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { paths } from '../../src/api'
+import { rounds } from '../../src/mocks/fixtures'
+import { server } from '../utils/server'
+import { openApp, screen, within } from '../utils/render'
+
+// Pictures by name (0.56.0): the server sends a catalogue name (`noto:cat`) for a picture, and the tile draws the
+// icon strata-react's Picture serves from the icon folder; any other text is still drawn as it is.
+
+const NAMES = ['noto:cat', 'noto:dog', 'noto:frog'] as const
+
+describe('Pictures by name on a tile', () => {
+  it('draws a catalogue name as the icon file, hidden from a screen reader', async () => {
+    const round = rounds.left_right
+    const named = { ...round, options: round.options.map((o, i) => ({ ...o, picture: NAMES[i % NAMES.length]! })) }
+    server.use(http.get(`*${paths.round}`, () => HttpResponse.json(named)))
+    openApp('/')
+    await screen.findByRole('heading', { level: 1, name: /^Which one is on the (left|right)/ })
+    const tiles = within(screen.getByRole('grid', { name: 'Choices' })).getAllByRole('row')
+    expect(tiles.length).toBeGreaterThanOrEqual(2)
+    const icon = document.querySelector('img[src$="pictures/noto/cat.svg"]')
+    expect(icon).not.toBeNull()
+    expect(icon?.closest('[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  it('keeps a sign between pictures as text, between the icons', async () => {
+    // A round's `show` can mix names with a sign (`+` in an addition): the names are icon files, the sign is text.
+    const round = rounds.add
+    server.use(http.get(`*${paths.round}`, () => HttpResponse.json({ ...round, show: 'noto:cat + noto:dog' })))
+    openApp('/')
+    await screen.findByRole('heading', { level: 1, name: round.prompt })
+    expect(document.querySelector('img[src$="pictures/noto/cat.svg"]')).not.toBeNull()
+    expect(document.querySelector('img[src$="pictures/noto/dog.svg"]')).not.toBeNull()
+    expect(document.body.textContent).toContain('+')
+  })
+})

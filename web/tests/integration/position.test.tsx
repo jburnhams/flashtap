@@ -10,10 +10,12 @@ import { openApp, screen, within } from '../utils/render'
 const tiles = () => within(screen.getByRole('grid', { name: 'Choices' })).getAllByRole('row')
 
 /** Every picture of the row is on the page, in the row's order (the row is one line, left to right). */
+const iconOf = (el: Element) => el.querySelector('img')?.getAttribute('src')?.split('/').slice(-2).join('/')
 const expectRow = (show: string) => {
-  const pictures = show.split('  ')
-  const row = screen.getAllByText(pictures[0]!)[0]!.parentElement!
-  expect([...row.children].map(c => c.textContent)).toEqual(pictures)
+  // the row's pictures are icon files (0.56.0), so each is its file, in the row's order (left to right)
+  const want = show.split('  ').map(n => `${n.replace(':', '/')}.svg`)
+  const row = document.querySelector(`img[src$="${want[0]}"]`)!.closest('span')!.parentElement!
+  expect([...row.children].map(iconOf)).toEqual(want)
 }
 
 describe('Position and direction on a row', () => {
@@ -34,6 +36,6 @@ describe('Position and direction on a row', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /^The frog makes \d hops? to the (left|right)/ })).toBeInTheDocument()
     expect(tiles().length).toBeGreaterThanOrEqual(2)
     expectRow(rounds.hop.show)
-    expect(screen.getAllByText('🐸').length).toBeGreaterThan(0) // the frog stands in the row
+    expect(document.querySelectorAll('img[src$="noto/frog.svg"]').length).toBeGreaterThan(0) // the frog stands in the row
   })
 })

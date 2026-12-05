@@ -551,7 +551,12 @@ def facts_back(rng: random.Random, choices: int) -> Body:
 
 
 PARTS = ("morning", "afternoon", "evening", "night")
-PART_PICTURES = {"morning": "\U0001f305", "afternoon": "☀️", "evening": "\U0001f307", "night": "\U0001f319"}
+PART_PICTURES = {
+    "morning": "noto:sunrise",
+    "afternoon": "noto:sun",
+    "evening": "noto:sunset",
+    "night": "noto:crescent-moon",
+}
 
 
 class Event(NamedTuple):
@@ -564,7 +569,7 @@ class Event(NamedTuple):
 # A day's events, in order. A bath was one (0.34.0) until the owner, 2026-12-01: "you can have a bath anytime"; an
 # event here is one every child does at one point in the day, so its order is not a household's habit.
 EVENTS: tuple[Event, ...] = (
-    Event("⏰", "wake up", "morning", 0),
+    Event("noto:alarm-clock", "wake up", "morning", 0),
     Event("\U0001f963", "eat breakfast", "morning", 1),
     Event("\U0001f3eb", "go to school", "morning", 2),
     Event("\U0001f96a", "eat lunch", "afternoon", 3),

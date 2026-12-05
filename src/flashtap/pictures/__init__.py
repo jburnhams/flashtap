@@ -1,0 +1,68 @@
+"""Flashtap's pictures: a catalogue of named pictures a round can draw, picked at random by category.
+
+A picture is a Noto icon (`noto:<name>`, drawn by strata-react's `Picture`) with an English singular name, a plural,
+a category and tags. A round asks for one, so a kind picks from a category instead of a fixed list, and the same kind
+can show a cat, a dog or a fox without a new template. `catalogue.json` is compiled once by `tools/build_pictures.py`
+and checked in; nothing here reads the sources it was built from.
+
+Why a catalogue and not the emoji themselves: the emoji is the glyph a font draws differently on each platform, and a
+round needs the name (to say "the cat" and "the cats") and the category (to pick "another animal"). Why plurals are
+kept: a question about two things must say the plural, and "two monkey faces" is wrong when the picture is one face.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+CATALOGUE = Path(__file__).with_name("catalogue.json")
+
+
+@dataclass(frozen=True)
+class Picture:
+    id: str  # `set:icon`, drawn by strata-react's Picture
+    emoji: str  # the glyph, kept for a reader that cannot draw the icon
+    name: str  # singular: "cat"
+    plural: str  # "cats"
+    plural_checked: bool  # True only once a person has read the plural (none have yet)
+    category: str  # "animals-nature", "food-drink", "travel-places" or "objects"
+    tags: tuple[str, ...]
+
+
+@cache
+def catalogue() -> tuple[Picture, ...]:
+    data = json.loads(CATALOGUE.read_text(encoding="utf8"))
+    if data.get("version") != 1:
+        raise ValueError(f"{CATALOGUE.name} is version {data.get('version')}, not 1")
+    return tuple(
+        Picture(
+            id=p["id"],
+            emoji=p["emoji"],
+            name=p["name"],
+            plural=p["plural"],
+            plural_checked=p["plural_checked"],
+            category=p["category"],
+            tags=tuple(p["tags"]),
+        )
+        for p in data["pictures"]
+    )
+
+
+def categories() -> tuple[str, ...]:
+    return tuple(sorted({p.category for p in catalogue()}))
+
+
+def pick(rng: random.Random, category: str, *, avoid: frozenset[str] = frozenset(), checked: bool = False) -> Picture:
+    """A random picture from `category`, not one whose id is in `avoid` (so a round's tiles differ).
+
+    `checked=True` keeps only pictures whose plural a person has read; a round that asks about two of a thing uses it.
+    """
+    pool = [
+        p for p in catalogue() if p.category == category and p.id not in avoid and (p.plural_checked or not checked)
+    ]
+    if not pool:
+        raise ValueError(f"no picture in {category!r} avoids {sorted(avoid)} (checked={checked})")
+    return rng.choice(pool)

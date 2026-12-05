@@ -37,7 +37,7 @@ def give(rng: random.Random, choices: int, top: int | None = None) -> Body:
     return Body(
         prompt=f"Put {n} {many} in the basket.",
         pieces=pieces,
-        places=[Place(id="basket", picture="🧺", word="the basket", takes=[p.id for p in pieces], holds=n)],
+        places=[Place(id="basket", picture="noto:basket", word="the basket", takes=[p.id for p in pieces], holds=n)],
         done_feedback=f"Yes! There {'is' if n == 1 else 'are'} {n} {many} in the basket.",
     )
 

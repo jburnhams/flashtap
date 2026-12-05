@@ -38,7 +38,7 @@ from flashtap.mechanics import Option
 
 MOST = 4  # numerals to pick from at most (`rounds.Template.most`)
 GROUPS = 3  # groups to compare at most: a fourth group of up to ten pictures does not fit a phone's tiles
-SLOT = "⚪"  # white circle: the empty spot for each one missing from a bond
+SLOT = "noto:white-circle"  # white circle: the empty spot for each one missing from a bond
 GONE = "❌"  # before a picture: that one is taken away, drawn crossed out (web PlayScreen `TakeAwayView`)
 WIDE = "\u2003"  # em space: what spreads a group out
 MINUS = "\u2212"  # the minus sign, as a sum is printed
@@ -98,7 +98,9 @@ def _pick_number(prompt: str, say: str, show: str, n: int, shown: list[tuple[int
 
 def _group(picture: str, k: int, spread: bool) -> str:
     """A group of `k` pictures: bunched up (no gaps, so it takes the least room) or spread out wide."""
-    return (WIDE * 2 if spread else "").join([picture] * k)
+    # A picture name (noto:cat) runs into the next one with no gap, so names are set with a space between them.
+    gap = WIDE * 2 if spread else (" " if picture.startswith("noto:") else "")
+    return gap.join([picture] * k)
 
 
 def more_fewer(rng: random.Random, choices: int, top: int | None = None) -> Body:
@@ -291,7 +293,7 @@ def odd_even(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = NUMERAL_TO_20 if top is None else top
     k = rng.randint(1, {PAIRS_TO_6: 6, PAIRS_TO_10: 10}.get(top, 20))
     thing = _thing(rng)
-    pairs = [thing.picture * 2] * (k // 2) + ([thing.picture] if k % 2 else [])
+    pairs = [" ".join([thing.picture] * 2)] * (k // 2) + ([thing.picture] if k % 2 else [])
     show = PAIR.join(pairs) if top != NUMERAL_TO_20 else str(k)
     right = _parity(k)
     why = "they all pair up" if right == "even" else "one is left over"

@@ -116,12 +116,12 @@ export function silentWav(seconds = 0.2): ArrayBuffer {
 export const SESSION = 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
 const titles: Record<string, string> = { counting: 'Count a set of things', give: 'Give a number of things', matching: 'Find the picture for a spoken word', listen: 'Hear a sound and find its letter' }
 const names: Record<string, string> = Object.fromEntries(modes.map(m => [m.mode, m.name]))
-const pictures: Record<string, string> = { counting: '\u{1F522}', give: '\u{1F9FA}', matching: '\u{1F404}', listen: '\u{1F442}' }
+const pictures: Record<string, string> = { counting: 'noto:input-numbers', give: 'noto:basket', matching: 'noto:cow', listen: 'noto:ear' }
 
 function offerFor(mode: Round['mode']): OfferOut {
   const r = roundFor(mode)
   const skill = r.skills[0]?.skill ?? ''
-  return { mode, title: names[mode] ?? mode, picture: pictures[mode] ?? '\u2753', skill, skill_title: titles[mode] ?? skill, round: r, why: `Practising: ${titles[mode] ?? skill}.` }
+  return { mode, title: names[mode] ?? mode, picture: pictures[mode] ?? 'noto:red-question-mark', skill, skill_title: titles[mode] ?? skill, round: r, why: `Practising: ${titles[mode] ?? skill}.` }
 }
 
 /** Decision `seq` of the mock session, in the server's shape (src/flashtap/engine/sessions.py `Next`). */
