@@ -4,6 +4,18 @@ Newest first, grouped by day. One entry per change, in the same commit or PR as 
 
 ## 2026-12-04
 
+**Pictures by name: a catalogue of 865 pictures, drawn by strata-react's Picture (0.56.0, branch `claude/project-thread-tr5iy5`)**
+Asked for: a large, varied set of pictures that exercises can pick from at random, with singular and plural names and categories, built on our own data and drawn from Noto and Lucide rather than emoji. strata-react 2.3.4 carries `Picture` and the icon folder.
+- `src/flashtap/pictures/` (**new**): `catalogue.json` (865 pictures: id `noto:<name>`, emoji, singular and plural, category, tags, and `plural_checked`, false for all until a person reads it); `__init__.py` `pick(rng, category, avoid=...)`.
+- `tools/build_pictures.py` (**new**): compiles the catalogue once from emojibase-data (MIT) and the Noto icon map; the game reads only the output. Skin tones, gender forms, groups not yet covered and emoji with no Noto icon are left out; a label or tag the repository's privacy patterns refuse is left out, except Noto labels (owner's choice, 2026-12-04) which are excluded from the scan by path in `pyproject.toml`.
+- `tests/unit/test_pictures.py` (**new**): the catalogue's fields, unique ids, the picker's category and avoid, the refusal of an empty pool, and the version check.
+- `src/flashtap/kinds/position.py`, `measures.py`, `timekeeping.py`, `place.py`, `fractions.py`: picture names in place of emoji (the catalogue ids); the sign marks stay text.
+- `src/flashtap/kinds/calculation.py`: picture names in a group are separated by a space, so they do not run together; a pair of odd or even pictures is spaced the same way.
+- `src/flashtap/packs/words.toml` (version 2): animals, food, vehicles and things send names; the coloured shape tiles and the keycap stay emoji (they are not nouns).
+- `web/play/Board.tsx`: a picture name is drawn by strata-react's `Picture` (any other text as before); `web/package.json` strata-react 2.3.4; `web/scripts/copy-pictures.mjs` (**new**) copies the icon folder into `public/pictures` at build and dev (gitignored).
+- Tests: `tests/unit/test_calculation.py`, `test_cli.py`, `test_content.py`, `test_rounds.py` updated for names; `tests/fixtures/player-journey.json` regenerated.
+- Not yet: the visual baselines (the web mocks still send emoji, so no screen changes in the suite), a contact-sheet story for our own vectors (there are none yet), and the in, on and under scenes.
+
 **Position and direction rounds: next to, left and right, hops (0.55.0, `utility@27`, branch `claude/project-thread-cq1vce`)**
 Asked for: "do all" of the follow-ups left open after the bundle work; this is the position and direction one. The research has skills for position words (L0.3), left and right (L0.4) and moves along a path (L1.1) that Flashtap did not play; the days-of-the-week follow-up needed nothing, since Days in order already sits in the same band. Rows of pictures need no new drawing, so the first rounds use the row as the big picture (in, on and under need scenes and wait for a strata-react drawing). The three new skills come from the research, so Flashtap stays a subset of it (87 of 87).
 - `src/flashtap/kinds/position.py`: **new** `next_to` (between, then next to, then just left or right of one), `left_right` (the ends of a row, then a named picture's side), `hop` (a frog hops one to three places, then either way) and their held-out forms `true_sentence`, `name_place`, `hop_back`; a wrong tile is the other side's picture, a neighbour or a random one, and a named picture or the other neighbour is never offered when it would also be right.
