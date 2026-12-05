@@ -1,8 +1,6 @@
 // The Flashtap player's page (docs/player.md): a second build of web/ (vite.player.config.ts) over the play UI
 // Flashtap draws its own rounds with, served by the player's Worker. Faces, stylesheet and providers as web/src/main.tsx.
-import '@fontsource/andika/400.css'
-import '@fontsource/andika/700.css'
-import 'twemoji-colr-font/twemoji.css'
+import '@fontsource-variable/noto-sans'
 import './app.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
