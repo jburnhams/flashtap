@@ -61,6 +61,12 @@ def _thing(rng: random.Random) -> lexicon.Thing:
     return rng.choice(lexicon.words().countable)
 
 
+def _picture_thing(rng: random.Random) -> lexicon.Thing:
+    """A picture from the catalogue, for a kind whose prompts never say the plural: "3 + 2", "part and how many
+    make 5". More or fewer keeps `_thing`, since "more cats" needs a plural a teacher has read."""
+    return rng.choice(lexicon.picture_pool())
+
+
 def _numerals(
     rng: random.Random, n: int, choices: int, preferred: Sequence[tuple[int, str]], low: int, high: int
 ) -> list[tuple[int, str]]:
@@ -185,7 +191,7 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     whole = rng.choice(wholes)
     part = rng.randint(1, whole - 1)
     n = whole - part
-    thing = _thing(rng)
+    thing = _picture_thing(rng)
     slots = top == WITH_SLOTS
     show = " ".join([thing.picture] * part) + ((" " + " ".join([SLOT] * n)) if slots else "")
     shown = _numerals(rng, n, choices, [(part, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)], 0, whole + 2)
@@ -252,7 +258,7 @@ def pairs_10(rng: random.Random, choices: int) -> Body:
 def doubles(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = DOUBLE_TO_20 if top is None else top
     n = rng.randint(1, 10 if top == DOUBLE_TO_20 else 5)
-    thing = _thing(rng)
+    thing = _picture_thing(rng)
     pictures = top == DOUBLE_PICTURES
     show = f"{' '.join([thing.picture] * n)}{PAIR * 2}{' '.join([thing.picture] * n)}" if pictures else f"{n} + {n}"
     preferred = [(n, dx.NOT_DOUBLED), (2 * n + 1, dx.NEAR_NUMBER), (2 * n - 1, dx.NEAR_NUMBER)]
@@ -270,7 +276,7 @@ def doubles(rng: random.Random, choices: int, top: int | None = None) -> Body:
 def double_what(rng: random.Random, choices: int) -> Body:
     """Transfer for Doubles: the number a double was made from ("8 is double what?")."""
     n = rng.randint(1, 10)
-    thing = _thing(rng)
+    thing = _picture_thing(rng)
     shown = _numerals(rng, n, choices, [(2 * n, dx.WHOLE_AMOUNT), (n + 1, dx.NEAR_NUMBER)], 1, max(2 * n, n + 4))
     return _pick_number(
         f"{2 * n} is double what?",
@@ -292,7 +298,7 @@ def _parity(k: int) -> str:
 def odd_even(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = NUMERAL_TO_20 if top is None else top
     k = rng.randint(1, {PAIRS_TO_6: 6, PAIRS_TO_10: 10}.get(top, 20))
-    thing = _thing(rng)
+    thing = _picture_thing(rng)
     pairs = [" ".join([thing.picture] * 2)] * (k // 2) + ([thing.picture] if k % 2 else [])
     show = PAIR.join(pairs) if top != NUMERAL_TO_20 else str(k)
     right = _parity(k)
@@ -346,7 +352,7 @@ def add(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = NUMERALS_TO_20 if top is None else top
     a, b = _sum(rng, top, take=False)
     n = a + b
-    thing = _thing(rng)
+    thing = _picture_thing(rng)
     pictures = top <= PICTURES_TO_10
     show = f"{' '.join([thing.picture] * a)} + {' '.join([thing.picture] * b)}" if pictures else ""
     preferred = [(abs(a - b), dx.WRONG_OPERATION), (max(a, b), dx.GIVEN)]
@@ -358,7 +364,7 @@ def take_away(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = NUMERALS_TO_20 if top is None else top
     a, b = _sum(rng, top, take=True)
     n = a - b
-    thing = _thing(rng)
+    thing = _picture_thing(rng)
     pictures = top <= PICTURES_TO_10
     show = " ".join([thing.picture] * n + [GONE + thing.picture] * b) if pictures else ""
     preferred = [(a + b, dx.WRONG_OPERATION), (b, dx.GIVEN), (a, dx.WHOLE_AMOUNT)]

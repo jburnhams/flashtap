@@ -2,13 +2,18 @@
 
 ## 2026-12-05
 
-**Pictures: 40 Lucide line icons join the catalogue, with their licences named (branch `claude/project-thread-joviw9`).** Asked for by Jonathan: widen the picture pool now that strata-react draws Lucide icons as well as Noto. This is the first slice. Rounds do not read the catalogue yet (see below), so no round changes.
+**Pictures: 40 Lucide line icons join the catalogue, and six picture-only kinds draw from it (branch `claude/project-thread-joviw9`).** Asked for by Jonathan: widen the picture pool now that strata-react draws Lucide icons as well as Noto. Jonathan chose (decision card, 2026-12-05) to start with the picture-only kinds, so six kinds now draw from the catalogue; the sound and reading kinds and the plural rounds keep their checked words.
 
 - `tools/add_lucide_pictures.py` (**new**): appends a curated list of 40 Lucide icons (`lucide:<icon>`, ISC) to the catalogue, each with a name a child says, a category and an explicit plural (`plural_checked` false). It refuses an icon the pinned Lucide set lacks and a name a Noto picture already gives, so a round never shows two "cat"s. Run twice, it writes the same file.
 - `src/flashtap/pictures/catalogue.json`: 905 pictures (865 Noto, 40 Lucide); a `sources` block names the Noto (Apache-2.0, emojibase MIT) and Lucide (ISC) licences. The Lucide entries have `emoji: ""`.
 - `src/flashtap/pictures/__init__.py`: the docstring and `Picture.emoji` say a Lucide icon has no glyph.
 - `tests/unit/test_pictures.py`: the id prefixes; Lucide entries are at least 30, have no emoji, never repeat a Noto name and have unchecked plurals; the licences are named.
-- Not changed: `pictures.pick()` has no caller. The rounds draw from the 71 words in `src/flashtap/packs/words.toml` (the lexicon), so the catalogue does not yet widen what a learner sees. Wiring it in needs phonics segments and voice clips for each new word and a teacher's check of the plurals, so it waits for a decision.
+- `src/flashtap/lexicon.py`: `picture_pool()`, every catalogue picture as a `Thing` (its id is the picture id, its word the catalogue name, its plural the catalogue plural). Kept apart from `words()`: a catalogue picture has no phonics segments, no voice clips and no checked plural.
+- `src/flashtap/kinds/calculation.py`: `_picture_thing` draws from that pool in Bonds to 5 and 10, Doubles, Double what?, Odd or even, Add and Take away. Their prompts never say a plural and never speak the picture's name, so no voice clip is needed. More or fewer and More, fewer or the same keep `_thing` (the checked words), because "more cats" needs a plural a teacher has read. Pairs and Missing number do not draw pictures and are unchanged.
+- `src/flashtap/rounds.py`: the six templates that now draw from the catalogue (Bonds to 5, Bonds to 10, Doubles, Odd or even, Add, Take away) and Double what? are version 2. A round at version 1 is no longer rebuilt, as the template rule says; a learner's answers are kept.
+- `tests/unit/test_calculation.py`: the picture-name pattern also matches `lucide:` names; a new test checks that the six kinds show catalogue pictures, More or fewer shows only checked-word pictures, and a Lucide icon is reached.
+- Checked: `scripts/check --fast` passes; `uv run pytest tests/unit -n auto` 5873 passed, 2 skipped (the two-million-round voice sweep, `RUN_FULL_SWEEP=1`, not run here); `uv run pytest tests/integration -n auto` 13 passed.
+- Not done: the web app needed no change (`Board.tsx` already accepts `lucide:` names). Plurals stay unchecked, and sound kinds still use the 71 words.
 
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
