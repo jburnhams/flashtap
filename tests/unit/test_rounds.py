@@ -655,7 +655,7 @@ def test_same_sound_has_one_picture_with_the_named_ones_first_sound():
         assert cue.word in r.prompt
         same = [o for o in r.options if (t := things[o.id]).onset and t.onset.phoneme == cue.onset.phoneme]
         assert [o.id for o in same] == [r.answer]
-        assert all(len(o.picture) <= 2 for o in r.options)  # pictures, never letters
+        assert all(len(o.picture) <= 2 or o.picture.startswith("noto:") for o in r.options)  # pictures, never letters
 
 
 def test_first_sounds_always_has_a_two_letter_sound_and_tempts_with_its_first_letter():

@@ -43,7 +43,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 573,
@@ -109,7 +109,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 4820,
@@ -181,7 +181,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 4918,
@@ -260,7 +260,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 3325,
@@ -345,7 +345,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 266,
@@ -424,7 +424,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 2538,
@@ -509,7 +509,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 2474,
@@ -601,7 +601,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 3036,
@@ -710,7 +710,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 5887,
@@ -776,7 +776,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 1499,
@@ -848,7 +848,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 3275,
@@ -927,7 +927,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 5343,
@@ -1012,7 +1012,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 2006,
@@ -1104,7 +1104,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 5583,
@@ -1213,7 +1213,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 3917,
@@ -1279,7 +1279,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 2046,
@@ -1351,7 +1351,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 1847,
@@ -1430,7 +1430,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 2622,
@@ -1515,7 +1515,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 2159,
@@ -1607,7 +1607,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 1180,
@@ -1716,7 +1716,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 2172,
@@ -1732,7 +1732,7 @@
          "say": "Find the same one.",
          "lead": [],
          "hear": "",
-         "show": "🐅",
+         "show": "noto:tiger",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1743,7 +1743,7 @@
          "options": [
           {
            "id": "tiger",
-           "picture": "🐅",
+           "picture": "noto:tiger",
            "word": "tiger",
            "correct": true,
            "feedback": "Yes! That's the same.",
@@ -1756,7 +1756,7 @@
           },
           {
            "id": "dog",
-           "picture": "🐕",
+           "picture": "noto:dog",
            "word": "dog",
            "correct": false,
            "feedback": "No, that's a dog.",
@@ -1782,7 +1782,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 4528,
@@ -1798,7 +1798,7 @@
          "say": "Find the same one.",
          "lead": [],
          "hear": "",
-         "show": "🐝",
+         "show": "noto:honeybee",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1809,7 +1809,7 @@
          "options": [
           {
            "id": "bee",
-           "picture": "🐝",
+           "picture": "noto:honeybee",
            "word": "bee",
            "correct": true,
            "feedback": "Yes! That's the same.",
@@ -1822,7 +1822,7 @@
           },
           {
            "id": "horse",
-           "picture": "🐎",
+           "picture": "noto:horse",
            "word": "horse",
            "correct": false,
            "feedback": "No, that's a horse.",
@@ -1854,7 +1854,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 5014,
@@ -1870,7 +1870,7 @@
          "say": "Find the same one.",
          "lead": [],
          "hear": "",
-         "show": "🐕",
+         "show": "noto:dog",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1881,7 +1881,7 @@
          "options": [
           {
            "id": "dog",
-           "picture": "🐕",
+           "picture": "noto:dog",
            "word": "dog",
            "correct": true,
            "feedback": "Yes! That's the same.",
@@ -1894,7 +1894,7 @@
           },
           {
            "id": "fish",
-           "picture": "🐟",
+           "picture": "noto:fish",
            "word": "fish",
            "correct": false,
            "feedback": "No, that's a fish.",
@@ -1907,7 +1907,7 @@
           },
           {
            "id": "elephant",
-           "picture": "🐘",
+           "picture": "noto:elephant",
            "word": "elephant",
            "correct": false,
            "feedback": "No, that's an elephant.",
@@ -1933,7 +1933,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 2937,
@@ -1949,7 +1949,7 @@
          "say": "Find the same one.",
          "lead": [],
          "hear": "",
-         "show": "🐖",
+         "show": "noto:pig",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1960,7 +1960,7 @@
          "options": [
           {
            "id": "lion",
-           "picture": "🦁",
+           "picture": "noto:lion",
            "word": "lion",
            "correct": false,
            "feedback": "No, that's a lion.",
@@ -1973,7 +1973,7 @@
           },
           {
            "id": "cow",
-           "picture": "🐄",
+           "picture": "noto:cow",
            "word": "cow",
            "correct": false,
            "feedback": "No, that's a cow.",
@@ -1986,7 +1986,7 @@
           },
           {
            "id": "pig",
-           "picture": "🐖",
+           "picture": "noto:pig",
            "word": "pig",
            "correct": true,
            "feedback": "Yes! That's the same.",
@@ -2018,7 +2018,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 3205,
@@ -2034,7 +2034,7 @@
          "say": "Find the same one.",
          "lead": [],
          "hear": "",
-         "show": "🐒",
+         "show": "noto:monkey",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -2045,7 +2045,7 @@
          "options": [
           {
            "id": "monkey",
-           "picture": "🐒",
+           "picture": "noto:monkey",
            "word": "monkey",
            "correct": true,
            "feedback": "Yes! That's the same.",
@@ -2058,7 +2058,7 @@
           },
           {
            "id": "rat",
-           "picture": "🐀",
+           "picture": "noto:rat",
            "word": "rat",
            "correct": false,
            "feedback": "No, that's a rat.",
@@ -2071,7 +2071,7 @@
           },
           {
            "id": "fish",
-           "picture": "🐟",
+           "picture": "noto:fish",
            "word": "fish",
            "correct": false,
            "feedback": "No, that's a fish.",
@@ -2084,7 +2084,7 @@
           },
           {
            "id": "cow",
-           "picture": "🐄",
+           "picture": "noto:cow",
            "word": "cow",
            "correct": false,
            "feedback": "No, that's a cow.",
@@ -2110,7 +2110,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 1098,
@@ -2126,7 +2126,7 @@
          "say": "Find the same one.",
          "lead": [],
          "hear": "",
-         "show": "🐕",
+         "show": "noto:dog",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -2137,7 +2137,7 @@
          "options": [
           {
            "id": "dog",
-           "picture": "🐕",
+           "picture": "noto:dog",
            "word": "dog",
            "correct": true,
            "feedback": "Yes! That's the same.",
@@ -2150,7 +2150,7 @@
           },
           {
            "id": "fox",
-           "picture": "🦊",
+           "picture": "noto:fox",
            "word": "fox",
            "correct": false,
            "feedback": "No, that's a fox.",
@@ -2163,7 +2163,7 @@
           },
           {
            "id": "pig",
-           "picture": "🐖",
+           "picture": "noto:pig",
            "word": "pig",
            "correct": false,
            "feedback": "No, that's a pig.",
@@ -2176,7 +2176,7 @@
           },
           {
            "id": "tiger",
-           "picture": "🐅",
+           "picture": "noto:tiger",
            "word": "tiger",
            "correct": false,
            "feedback": "No, that's a tiger.",
@@ -2332,7 +2332,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 409,
@@ -2403,7 +2403,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 1356,
@@ -2480,7 +2480,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 3437,
@@ -2566,7 +2566,7 @@
          "content": {
           "phonics.letters_and_sounds": 2,
           "starter": 4,
-          "words": 1
+          "words": 2
          },
          "choices": 3,
          "seed": 3652,
@@ -2672,7 +2672,7 @@
           "language": 2,
           "literacy.early": 4,
           "phonics.letters_and_sounds": 2,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 1935,
@@ -2709,19 +2709,19 @@
          "pieces": [
           {
            "id": "fox",
-           "picture": "🦊",
+           "picture": "noto:fox",
            "word": "fox",
            "caption": ""
           },
           {
            "id": "tree",
-           "picture": "🌳",
+           "picture": "noto:deciduous-tree",
            "word": "tree",
            "caption": ""
           },
           {
            "id": "fire",
-           "picture": "🚒",
+           "picture": "noto:fire-engine",
            "word": "fire engine",
            "caption": ""
           },
@@ -2766,7 +2766,7 @@
           "language": 2,
           "literacy.early": 4,
           "phonics.letters_and_sounds": 2,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 4460,
@@ -2803,25 +2803,25 @@
          "pieces": [
           {
            "id": "light",
-           "picture": "💡",
+           "picture": "noto:light-bulb",
            "word": "light",
            "caption": ""
           },
           {
            "id": "tree",
-           "picture": "🌳",
+           "picture": "noto:deciduous-tree",
            "word": "tree",
            "caption": ""
           },
           {
            "id": "taxi",
-           "picture": "🚕",
+           "picture": "noto:taxi",
            "word": "taxi",
            "caption": ""
           },
           {
            "id": "lion",
-           "picture": "🦁",
+           "picture": "noto:lion",
            "word": "lion",
            "caption": ""
           }
@@ -2877,7 +2877,7 @@
           "maths.fractions": 3,
           "maths.number": 8,
           "phonics.letters_and_sounds": 2,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 4118,
@@ -2914,49 +2914,49 @@
          "pieces": [
           {
            "id": "monkey1",
-           "picture": "🐒",
+           "picture": "noto:monkey",
            "word": "monkey",
            "caption": ""
           },
           {
            "id": "monkey2",
-           "picture": "🐒",
+           "picture": "noto:monkey",
            "word": "monkey",
            "caption": ""
           },
           {
            "id": "monkey3",
-           "picture": "🐒",
+           "picture": "noto:monkey",
            "word": "monkey",
            "caption": ""
           },
           {
            "id": "monkey4",
-           "picture": "🐒",
+           "picture": "noto:monkey",
            "word": "monkey",
            "caption": ""
           },
           {
            "id": "monkey5",
-           "picture": "🐒",
+           "picture": "noto:monkey",
            "word": "monkey",
            "caption": ""
           },
           {
            "id": "monkey6",
-           "picture": "🐒",
+           "picture": "noto:monkey",
            "word": "monkey",
            "caption": ""
           },
           {
            "id": "monkey7",
-           "picture": "🐒",
+           "picture": "noto:monkey",
            "word": "monkey",
            "caption": ""
           },
           {
            "id": "monkey8",
-           "picture": "🐒",
+           "picture": "noto:monkey",
            "word": "monkey",
            "caption": ""
           }
@@ -2991,7 +2991,7 @@
           "maths.fractions": 3,
           "maths.number": 8,
           "phonics.letters_and_sounds": 2,
-          "words": 1
+          "words": 2
          },
          "choices": 4,
          "seed": 618,
@@ -3028,49 +3028,49 @@
          "pieces": [
           {
            "id": "carrot1",
-           "picture": "🥕",
+           "picture": "noto:carrot",
            "word": "carrot",
            "caption": ""
           },
           {
            "id": "carrot2",
-           "picture": "🥕",
+           "picture": "noto:carrot",
            "word": "carrot",
            "caption": ""
           },
           {
            "id": "carrot3",
-           "picture": "🥕",
+           "picture": "noto:carrot",
            "word": "carrot",
            "caption": ""
           },
           {
            "id": "carrot4",
-           "picture": "🥕",
+           "picture": "noto:carrot",
            "word": "carrot",
            "caption": ""
           },
           {
            "id": "carrot5",
-           "picture": "🥕",
+           "picture": "noto:carrot",
            "word": "carrot",
            "caption": ""
           },
           {
            "id": "carrot6",
-           "picture": "🥕",
+           "picture": "noto:carrot",
            "word": "carrot",
            "caption": ""
           },
           {
            "id": "carrot7",
-           "picture": "🥕",
+           "picture": "noto:carrot",
            "word": "carrot",
            "caption": ""
           },
           {
            "id": "carrot8",
-           "picture": "🥕",
+           "picture": "noto:carrot",
            "word": "carrot",
            "caption": ""
           }
@@ -3121,7 +3121,7 @@
          "content": {
           "maths.time": 6,
           "phonics.letters_and_sounds": 2,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 1244,
@@ -5047,7 +5047,7 @@
          "content": {
           "maths.time": 6,
           "phonics.letters_and_sounds": 2,
-          "words": 1
+          "words": 2
          },
          "choices": 2,
          "seed": 1143,
@@ -7196,7 +7196,7 @@
     "content": {
      "literacy.early": 4,
      "phonics.letters_and_sounds": 2,
-     "words": 1
+     "words": 2
     },
     "choices": 2,
     "seed": 1,
@@ -7216,7 +7216,7 @@
     "say": "elephant. Which letter does elephant start with?",
     "lead": [],
     "hear": "",
-    "show": "🐘",
+    "show": "noto:elephant",
     "clock": null,
     "until": null,
     "fraction": null,
@@ -7288,7 +7288,7 @@
     "content": {
      "maths.number": 8,
      "phonics.letters_and_sounds": 2,
-     "words": 1
+     "words": 2
     },
     "choices": 3,
     "seed": 1,
@@ -7308,7 +7308,7 @@
     "say": "Look quickly! How many chickens?",
     "lead": [],
     "hear": "",
-    "show": "🐓 🐓 🐓",
+    "show": "noto:rooster noto:rooster noto:rooster",
     "clock": null,
     "until": null,
     "fraction": null,
@@ -7393,7 +7393,7 @@
     "content": {
      "maths.number": 8,
      "phonics.letters_and_sounds": 2,
-     "words": 1
+     "words": 2
     },
     "choices": 3,
     "seed": 1,
@@ -7508,7 +7508,7 @@
     "content": {
      "maths.number": 8,
      "phonics.letters_and_sounds": 2,
-     "words": 1
+     "words": 2
     },
     "choices": 3,
     "seed": 1,
@@ -7541,31 +7541,31 @@
     "pieces": [
      {
       "id": "chicken1",
-      "picture": "🐓",
+      "picture": "noto:rooster",
       "word": "chicken",
       "caption": ""
      },
      {
       "id": "chicken2",
-      "picture": "🐓",
+      "picture": "noto:rooster",
       "word": "chicken",
       "caption": ""
      },
      {
       "id": "chicken3",
-      "picture": "🐓",
+      "picture": "noto:rooster",
       "word": "chicken",
       "caption": ""
      },
      {
       "id": "chicken4",
-      "picture": "🐓",
+      "picture": "noto:rooster",
       "word": "chicken",
       "caption": ""
      },
      {
       "id": "chicken5",
-      "picture": "🐓",
+      "picture": "noto:rooster",
       "word": "chicken",
       "caption": ""
      }
@@ -7624,7 +7624,7 @@
     "content": {
      "literacy.early": 4,
      "phonics.letters_and_sounds": 2,
-     "words": 1
+     "words": 2
     },
     "choices": 2,
     "seed": 1,
@@ -7726,7 +7726,7 @@
     "content": {
      "language": 2,
      "phonics.letters_and_sounds": 2,
-     "words": 1
+     "words": 2
     },
     "choices": 2,
     "seed": 1,
@@ -7742,7 +7742,7 @@
     "say": "Find the pig.",
     "lead": [],
     "hear": "",
-    "show": "🐖",
+    "show": "noto:pig",
     "clock": null,
     "until": null,
     "fraction": null,
@@ -7753,7 +7753,7 @@
     "options": [
      {
       "id": "tiger",
-      "picture": "🐅",
+      "picture": "noto:tiger",
       "word": "tiger",
       "correct": false,
       "feedback": "No, that's a tiger.",
@@ -7766,7 +7766,7 @@
      },
      {
       "id": "pig",
-      "picture": "🐖",
+      "picture": "noto:pig",
       "word": "pig",
       "correct": true,
       "feedback": "Yes! You found the pig.",
@@ -7814,7 +7814,7 @@
     "content": {
      "maths.number": 8,
      "phonics.letters_and_sounds": 2,
-     "words": 1
+     "words": 2
     },
     "choices": 3,
     "seed": 1,
@@ -7932,7 +7932,7 @@
     "content": {
      "maths.time": 6,
      "phonics.letters_and_sounds": 2,
-     "words": 1
+     "words": 2
     },
     "choices": 2,
     "seed": 1,
@@ -8321,7 +8321,7 @@
      "language": 2,
      "literacy.early": 4,
      "phonics.letters_and_sounds": 2,
-     "words": 1
+     "words": 2
     },
     "choices": 4,
     "seed": 1,
@@ -8358,25 +8358,25 @@
     "pieces": [
      {
       "id": "fire",
-      "picture": "🚒",
+      "picture": "noto:fire-engine",
       "word": "fire engine",
       "caption": "fire engine"
      },
      {
       "id": "sun",
-      "picture": "☀️",
+      "picture": "noto:sun",
       "word": "sun",
       "caption": "sun"
      },
      {
       "id": "fox",
-      "picture": "🦊",
+      "picture": "noto:fox",
       "word": "fox",
       "caption": "fox"
      },
      {
       "id": "sock",
-      "picture": "🧦",
+      "picture": "noto:socks",
       "word": "sock",
       "caption": "sock"
      }

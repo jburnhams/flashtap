@@ -22,8 +22,9 @@ def numbers(text: str) -> list[int]:
 
 
 def size(picture: str) -> int:
-    """How many pictures: code points, less the spaces and the emoji variation selector some pictures carry."""
-    return len([c for c in picture if not c.isspace() and c != "\ufe0f"])
+    """How many pictures: a picture name (noto:cat) is one picture; otherwise each code point, less the spaces and
+    the emoji variation selector some pictures carry."""
+    return len(re.findall(r"noto:[a-z0-9-]+|[^\s\ufe0f]", picture))
 
 
 def test_more_or_fewer_asks_for_more_first_then_either_then_sets_the_spread_out_trap():
@@ -101,7 +102,7 @@ def test_doubles_go_from_two_groups_to_numerals_to_doubles_to_20():
         n = numbers(r.prompt)[0]
         assert n <= 5
         assert int(right(r).word) == 2 * n
-        assert size(r.show.replace(calc.PAIR, "")) == 2 * n
+        assert sum(size(g) for g in r.show.split(calc.PAIR)) == 2 * n
         assert {o.distractor for o in r.options if int(o.word) == n} <= {dx.NOT_DOUBLED}
         assert rounds.at_level(Mode.DOUBLES, 2, seed).show.startswith(str(n))
         assert re.fullmatch(r"\d+ \+ \d+", rounds.at_level(Mode.DOUBLES, 2, seed).show)

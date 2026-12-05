@@ -201,8 +201,8 @@ edges = [{ relation = "prerequisite_strong", from = "maths.composition.bonds_to_
             "x_dot: onset 't' is not how 'dot' starts",
         ),
         (
-            'words = [{ id = "x_dog", word = "dog", category = "animals", picture = "🐕" }]\n',
-            "x_dog: picture 🐕 is also dog",
+            'words = [{ id = "x_dog", word = "dog", category = "animals", picture = "noto:dog" }]\n',
+            "x_dog: picture noto:dog is also dog",
         ),
         (
             '[[phonics]]\nid = "x.ph"\ntitle = "P"\nsource = "src.nowhere"\n[[phonics.sets]]\nid = "x.ph.one"\ntitle = "One"\n'
