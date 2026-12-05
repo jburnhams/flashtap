@@ -38,7 +38,7 @@ from flashtap.mechanics import Option
 
 MOST = 4  # numerals to pick from at most (`rounds.Template.most`)
 GROUPS = 3  # groups to compare at most: a fourth group of up to ten pictures does not fit a phone's tiles
-SLOT = "⚪"  # white circle: the empty spot for each one missing from a bond
+SLOT = "noto:white-circle"  # white circle: the empty spot for each one missing from a bond
 GONE = "❌"  # before a picture: that one is taken away, drawn crossed out (web PlayScreen `TakeAwayView`)
 WIDE = "\u2003"  # em space: what spreads a group out
 MINUS = "\u2212"  # the minus sign, as a sum is printed

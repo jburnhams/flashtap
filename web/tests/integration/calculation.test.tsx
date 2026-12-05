@@ -15,7 +15,7 @@ describe('Number rounds', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Which has fewer?' })).toBeInTheDocument()
     expect(tiles()).toHaveLength(3)
     // each picture drawn on its own, so a spread group's gaps are drawn and an emoji is never cut in half
-    const drawn = tiles().map(t => [...t.querySelectorAll('svg text')].filter(s => s.textContent === '🐓'))
+    const drawn = tiles().map(t => [...t.querySelectorAll('svg image')].filter(i => i.getAttribute('href')?.endsWith('noto/rooster.svg')))
     expect(drawn.map(d => d.length).sort()).toEqual([4, 5, 7])
     // every group in one square, so a chicken is the same size in each tile and the biggest group fills its tile
     const boxes = new Set(tiles().map(t => t.querySelector('svg')!.getAttribute('viewBox')))

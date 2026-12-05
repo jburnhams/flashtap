@@ -726,7 +726,7 @@
          "say": "Find the same shape.",
          "lead": [],
          "hear": "",
-         "show": "🟦",
+         "show": "noto:blue-square",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -737,7 +737,7 @@
          "options": [
           {
            "id": "orange_diamond",
-           "picture": "🔶",
+           "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": false,
            "feedback": "No, that's an orange diamond.",
@@ -750,7 +750,7 @@
           },
           {
            "id": "blue_square",
-           "picture": "🟦",
+           "picture": "noto:blue-square",
            "word": "blue square",
            "correct": true,
            "feedback": "Yes! That's the same shape.",
@@ -792,7 +792,7 @@
          "say": "Find the same shape.",
          "lead": [],
          "hear": "",
-         "show": "🔶",
+         "show": "noto:large-orange-diamond",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -803,7 +803,7 @@
          "options": [
           {
            "id": "orange_diamond",
-           "picture": "🔶",
+           "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": true,
            "feedback": "Yes! That's the same shape.",
@@ -816,7 +816,7 @@
           },
           {
            "id": "blue_circle",
-           "picture": "🔵",
+           "picture": "noto:blue-circle",
            "word": "blue circle",
            "correct": false,
            "feedback": "No, that's a blue circle.",
@@ -864,7 +864,7 @@
          "say": "Find the same shape.",
          "lead": [],
          "hear": "",
-         "show": "⬛",
+         "show": "noto:black-large-square",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -875,7 +875,7 @@
          "options": [
           {
            "id": "orange_diamond",
-           "picture": "🔶",
+           "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": false,
            "feedback": "No, that's an orange diamond.",
@@ -888,7 +888,7 @@
           },
           {
            "id": "blue_circle",
-           "picture": "🔵",
+           "picture": "noto:blue-circle",
            "word": "blue circle",
            "correct": false,
            "feedback": "No, that's a blue circle.",
@@ -901,7 +901,7 @@
           },
           {
            "id": "white_square",
-           "picture": "⬜",
+           "picture": "noto:white-large-square",
            "word": "white square",
            "correct": true,
            "feedback": "Yes! That's the same shape.",
@@ -943,7 +943,7 @@
          "say": "Find the same shape.",
          "lead": [],
          "hear": "",
-         "show": "⬜",
+         "show": "noto:white-large-square",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -954,7 +954,7 @@
          "options": [
           {
            "id": "orange_diamond",
-           "picture": "🔶",
+           "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": false,
            "feedback": "No, that's an orange diamond.",
@@ -967,7 +967,7 @@
           },
           {
            "id": "yellow_circle",
-           "picture": "🟡",
+           "picture": "noto:yellow-circle",
            "word": "yellow circle",
            "correct": false,
            "feedback": "No, that's a yellow circle.",
@@ -980,7 +980,7 @@
           },
           {
            "id": "orange_square",
-           "picture": "🟧",
+           "picture": "noto:orange-square",
            "word": "orange square",
            "correct": true,
            "feedback": "Yes! That's the same shape.",
@@ -1028,7 +1028,7 @@
          "say": "Find the same shape.",
          "lead": [],
          "hear": "",
-         "show": "🟥",
+         "show": "noto:red-square",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1039,7 +1039,7 @@
          "options": [
           {
            "id": "orange_diamond",
-           "picture": "🔶",
+           "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": false,
            "feedback": "No, that's an orange diamond.",
@@ -1052,7 +1052,7 @@
           },
           {
            "id": "green_circle",
-           "picture": "🟢",
+           "picture": "noto:green-circle",
            "word": "green circle",
            "correct": false,
            "feedback": "No, that's a green circle.",
@@ -1065,7 +1065,7 @@
           },
           {
            "id": "orange_square",
-           "picture": "🟧",
+           "picture": "noto:orange-square",
            "word": "orange square",
            "correct": true,
            "feedback": "Yes! That's the same shape.",
@@ -1078,7 +1078,7 @@
           },
           {
            "id": "red_circle",
-           "picture": "🔴",
+           "picture": "noto:red-circle",
            "word": "red circle",
            "correct": false,
            "feedback": "No, that's a red circle.",
@@ -1120,7 +1120,7 @@
          "say": "Find the same shape.",
          "lead": [],
          "hear": "",
-         "show": "🟦",
+         "show": "noto:blue-square",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1131,7 +1131,7 @@
          "options": [
           {
            "id": "orange_diamond",
-           "picture": "🔶",
+           "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": false,
            "feedback": "No, that's an orange diamond.",
@@ -1144,7 +1144,7 @@
           },
           {
            "id": "black_square",
-           "picture": "⬛",
+           "picture": "noto:black-large-square",
            "word": "black square",
            "correct": true,
            "feedback": "Yes! That's the same shape.",
@@ -1157,7 +1157,7 @@
           },
           {
            "id": "red_circle",
-           "picture": "🔴",
+           "picture": "noto:red-circle",
            "word": "red circle",
            "correct": false,
            "feedback": "No, that's a red circle.",
@@ -1170,7 +1170,7 @@
           },
           {
            "id": "blue_circle",
-           "picture": "🔵",
+           "picture": "noto:blue-circle",
            "word": "blue circle",
            "correct": false,
            "feedback": "No, that's a blue circle.",
@@ -1229,7 +1229,7 @@
          "say": "Find the same colour.",
          "lead": [],
          "hear": "",
-         "show": "🔴",
+         "show": "noto:red-circle",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1240,7 +1240,7 @@
          "options": [
           {
            "id": "red_circle",
-           "picture": "🔴",
+           "picture": "noto:red-circle",
            "word": "red circle",
            "correct": true,
            "feedback": "Yes! That's the same colour.",
@@ -1253,7 +1253,7 @@
           },
           {
            "id": "yellow_circle",
-           "picture": "🟡",
+           "picture": "noto:yellow-circle",
            "word": "yellow circle",
            "correct": false,
            "feedback": "No, that's a yellow circle.",
@@ -1295,7 +1295,7 @@
          "say": "Find the same colour.",
          "lead": [],
          "hear": "",
-         "show": "🟥",
+         "show": "noto:red-square",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1306,7 +1306,7 @@
          "options": [
           {
            "id": "red_square",
-           "picture": "🟥",
+           "picture": "noto:red-square",
            "word": "red square",
            "correct": true,
            "feedback": "Yes! That's the same colour.",
@@ -1319,7 +1319,7 @@
           },
           {
            "id": "orange_square",
-           "picture": "🟧",
+           "picture": "noto:orange-square",
            "word": "orange square",
            "correct": false,
            "feedback": "No, that's an orange square.",
@@ -1367,7 +1367,7 @@
          "say": "Find the same colour.",
          "lead": [],
          "hear": "",
-         "show": "⬛",
+         "show": "noto:black-large-square",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1378,7 +1378,7 @@
          "options": [
           {
            "id": "black_square",
-           "picture": "⬛",
+           "picture": "noto:black-large-square",
            "word": "black square",
            "correct": true,
            "feedback": "Yes! That's the same colour.",
@@ -1391,7 +1391,7 @@
           },
           {
            "id": "green_circle",
-           "picture": "🟢",
+           "picture": "noto:green-circle",
            "word": "green circle",
            "correct": false,
            "feedback": "No, that's a green circle.",
@@ -1404,7 +1404,7 @@
           },
           {
            "id": "red_circle",
-           "picture": "🔴",
+           "picture": "noto:red-circle",
            "word": "red circle",
            "correct": false,
            "feedback": "No, that's a red circle.",
@@ -1446,7 +1446,7 @@
          "say": "Find the same colour.",
          "lead": [],
          "hear": "",
-         "show": "🟩",
+         "show": "noto:green-square",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1457,7 +1457,7 @@
          "options": [
           {
            "id": "green_circle",
-           "picture": "🟢",
+           "picture": "noto:green-circle",
            "word": "green circle",
            "correct": true,
            "feedback": "Yes! That's the same colour.",
@@ -1470,7 +1470,7 @@
           },
           {
            "id": "red_circle",
-           "picture": "🔴",
+           "picture": "noto:red-circle",
            "word": "red circle",
            "correct": false,
            "feedback": "No, that's a red circle.",
@@ -1483,7 +1483,7 @@
           },
           {
            "id": "black_square",
-           "picture": "⬛",
+           "picture": "noto:black-large-square",
            "word": "black square",
            "correct": false,
            "feedback": "No, that's a black square.",
@@ -1531,7 +1531,7 @@
          "say": "Find the same colour.",
          "lead": [],
          "hear": "",
-         "show": "🔶",
+         "show": "noto:large-orange-diamond",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1542,7 +1542,7 @@
          "options": [
           {
            "id": "blue_circle",
-           "picture": "🔵",
+           "picture": "noto:blue-circle",
            "word": "blue circle",
            "correct": false,
            "feedback": "No, that's a blue circle.",
@@ -1555,7 +1555,7 @@
           },
           {
            "id": "white_square",
-           "picture": "⬜",
+           "picture": "noto:white-large-square",
            "word": "white square",
            "correct": false,
            "feedback": "No, that's a white square.",
@@ -1568,7 +1568,7 @@
           },
           {
            "id": "green_square",
-           "picture": "🟩",
+           "picture": "noto:green-square",
            "word": "green square",
            "correct": false,
            "feedback": "No, that's a green square.",
@@ -1581,7 +1581,7 @@
           },
           {
            "id": "orange_square",
-           "picture": "🟧",
+           "picture": "noto:orange-square",
            "word": "orange square",
            "correct": true,
            "feedback": "Yes! That's the same colour.",
@@ -1623,7 +1623,7 @@
          "say": "Find the same colour.",
          "lead": [],
          "hear": "",
-         "show": "🟧",
+         "show": "noto:orange-square",
          "clock": null,
          "until": null,
          "fraction": null,
@@ -1634,7 +1634,7 @@
          "options": [
           {
            "id": "orange_diamond",
-           "picture": "🔶",
+           "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": true,
            "feedback": "Yes! That's the same colour.",
@@ -1647,7 +1647,7 @@
           },
           {
            "id": "white_square",
-           "picture": "⬜",
+           "picture": "noto:white-large-square",
            "word": "white square",
            "correct": false,
            "feedback": "No, that's a white square.",
@@ -1660,7 +1660,7 @@
           },
           {
            "id": "red_square",
-           "picture": "🟥",
+           "picture": "noto:red-square",
            "word": "red square",
            "correct": false,
            "feedback": "No, that's a red square.",
@@ -1673,7 +1673,7 @@
           },
           {
            "id": "green_circle",
-           "picture": "🟢",
+           "picture": "noto:green-circle",
            "word": "green circle",
            "correct": false,
            "feedback": "No, that's a green circle.",
@@ -2727,7 +2727,7 @@
           },
           {
            "id": "ten",
-           "picture": "🔟",
+           "picture": "noto:keycap-10",
            "word": "ten",
            "caption": ""
           }

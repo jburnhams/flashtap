@@ -403,7 +403,7 @@ class Piece(BaseModel):
 
 class Place(BaseModel):
     id: str
-    picture: str  # what the place shows as its target: "🧺", "A", "s"; empty for a position, drawn as its word
+    picture: str  # what the place shows as its target: "noto:basket", "A", "s"; empty for a position, drawn as its word
     word: str  # "the basket", "first", "A"
     takes: list[str]  # the piece ids that belong here
     holds: int = Field(ge=1)  # how many it must hold when the arrangement is right
@@ -429,7 +429,7 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     # Said when the big picture of a heard round is tapped (0.23.0): a Sounds round's sound on its own, to hear again as
     # often as wanted; empty says `say` again.
     hear: str = ""
-    show: str = ""  # the big picture or word above the answer: "🐄", "RED", "1 2 _ 4", "🍎 🍎 🍎"; empty for none
+    show: str = ""  # the big picture or word above the answer: "noto:cow", "RED", "1 2 _ 4", "noto:red-apple noto:red-apple noto:red-apple"; empty for none
     clock: Clock | None = None  # a clock drawn as the big picture (0.33.0: What time); None for none
     # The clock a stretch of time ends at (0.34.0, How long), drawn after `clock`, which is where it starts.
     until: Clock | None = None

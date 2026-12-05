@@ -39,7 +39,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Picture, Balance, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Picture, withBase, Balance, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -320,7 +320,7 @@ function tilePicture(o: Option, over = false) {
  * is hidden from a screen reader.
  */
 const PICTURE_NAME = /^(noto|lucide):[a-z0-9-]+$/
-function pictureNode(picture: string) {
+export function pictureNode(picture: string) {
   if (!PICTURE_NAME.test(picture)) return picture
   return <Picture name={picture} label="" className="mx-auto h-full w-full object-contain" />
 }
@@ -356,7 +356,7 @@ function ShareView({ picture }: { picture: string }) {
       {plates.map((things, i) => (
         <span key={i} className={cn('grid aspect-square w-full place-content-center rounded-pill border-2 border-border bg-muted p-1', plates.length === 3 && i === 2 && 'col-span-2 w-1/2')}>
           <span className={cn('grid place-items-center type-body @3xs:type-heading @xs:type-title', GROW[Math.min(things.length, 5)])}>
-            {things.map((thing, j) => <span key={j}>{thing}</span>)}
+            {things.map((thing, j) => <span key={j}>{pictureNode(thing)}</span>)}
           </span>
         </span>
       ))}
@@ -369,8 +369,9 @@ const SPREAD = '\u2003\u2003'
 
 /** A More or fewer group's things, and whether they are spread out (one cell apart) or packed tight. */
 function groupThings(picture: string): { things: string[]; spread: boolean } {
+  // Things are picture names (0.56.0): a spread group is cut at its gaps, a packed one at its spaces (`_group` in the server).
   const spread = picture.includes(SPREAD)
-  return { spread, things: spread ? picture.split(SPREAD) : [...new Intl.Segmenter().segment(picture)].map(g => g.segment) }
+  return { spread, things: (spread ? picture.split(SPREAD) : picture.split(' ')).filter(Boolean) }
 }
 
 /** Where each thing sits in a group laid out `cols` cells wide: packed side by side, or spread with a cell between. */
@@ -417,11 +418,11 @@ function GroupView({ picture, box }: { picture: string; box: number }) {
   const dy = (box - height) / 2
   return (
     <svg aria-hidden viewBox={`0 0 ${box} ${box}`} className="aspect-square w-36 @3xs:w-56 @xs:w-72">
-      {things.map((thing, i) => (
-        <text key={i} x={cells[i]!.x + dx + 0.5} y={cells[i]!.y + dy + 0.5} fontSize={0.85} textAnchor="middle" dominantBaseline="central">
-          {thing}
-        </text>
-      ))}
+      {things.map((thing, i) => {
+        // each thing is a picture name (0.56.0): its icon file, the same one `Picture` draws
+        const [set, icon] = thing.split(':')
+        return <image key={i} href={withBase(`/pictures/${set}/${icon}.svg`)} x={cells[i]!.x + dx + 0.05} y={cells[i]!.y + dy + 0.05} width={0.9} height={0.9} />
+      })}
     </svg>
   )
 }
@@ -440,14 +441,24 @@ function TakeAwayView({ show }: { show: string }) {
       {show.split(' ').map((thing, i) =>
         thing.startsWith(GONE) ? (
           <span key={i} className="relative">
-            <span className="opacity-40">{thing.slice(GONE.length)}</span>
+            <span className="opacity-40">{pictureNode(thing.slice(GONE.length))}</span>
             <span className="absolute inset-0 text-center">{GONE}</span>
           </span>
         ) : (
-          <span key={i}>{thing}</span>
+          <span key={i}>{pictureNode(thing)}</span>
         ),
       )}
     </div>
+  )
+}
+
+/** A round's `show` as pictures: names are drawn with `Picture` one line tall, anything else is text as it was (0.56.0). */
+function showNode(show: string) {
+  if (!PICTURE_NAME.test(show.split(' ')[0]!)) return show
+  return (
+    <span className="inline-flex flex-wrap items-center justify-center gap-x-3">
+      {show.split(' ').filter(Boolean).map((name, i) => <Picture key={i} name={name} label="" className="size-lh" />)}
+    </span>
   )
 }
 
@@ -464,7 +475,7 @@ function RowsView({ show }: { show: string }) {
     <div aria-hidden className="grid justify-self-center gap-2 type-title sm:type-picture">
       {show.split(KINDS_GAP).map((row, i) => (
         <div key={i} className="flex flex-wrap">
-          {[...new Intl.Segmenter().segment(row)].map((g, j) => <span key={j}>{g.segment}</span>)}
+          {row.split(' ').filter(Boolean).map((g, j) => <span key={j}>{pictureNode(g)}</span>)}
         </div>
       ))}
     </div>
@@ -481,7 +492,7 @@ const ROW_KINDS = new Set(['next_to', 'left_right', 'hop', 'name_place', 'true_s
 function PictureRow({ show }: { show: string }) {
   return (
     <div className="flex flex-nowrap justify-center gap-3 justify-self-center type-title">
-      {show.split('  ').map((picture, i) => <span key={i}>{picture}</span>)}
+      {show.split('  ').map((picture, i) => <span key={i}>{pictureNode(picture)}</span>)}
     </div>
   )
 }
@@ -501,7 +512,7 @@ function GroupsView({ show }: { show: string }) {
         const things = group.split(' ')
         return (
           <div key={i} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length])}>
-            {things.map((thing, j) => <span key={j}>{thing}</span>)}
+            {things.map((thing, j) => <span key={j}>{pictureNode(thing)}</span>)}
           </div>
         )
       })}
@@ -693,7 +704,7 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
     // not the small button by the title (the owner, 2026-11-28), so the picture is strata-react's SayPicture. A Sounds
     // round says just its sound (`hear`), as often as it is tapped; the others say their prompt again.
     const text = round.hear || round.say
-    const picture = <div className="type-picture picture-lead break-words text-center" aria-hidden>{round.show}</div>
+    const picture = <div className="type-picture picture-lead break-words text-center" aria-hidden>{showNode(round.show)}</div>
     return <SayPicture text={voice.words(text)} parts={voice.parts(text)} lang={LANG} verb="Hear" className="justify-self-center px-6">{picture}</SayPicture>
   }
   if (round.run.length) {
@@ -717,7 +728,7 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
   if (round.mode === 'count_groups') return <GroupsView show={round.show} />
   // A sentence to read (Missing word, 0.42.0) at the size of a title: at a picture's size six words fill a phone
   if (round.mode === 'missing_word') return <div className="type-title justify-self-center text-center py-6" aria-hidden>{round.show}</div>
-  const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{round.show}</div>
+  const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{showNode(round.show)}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
 }
@@ -777,11 +788,11 @@ function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { rou
         pieces={round.pieces}
         pieceKey={p => p.id}
         pieceLabel={p => p.word}
-        renderPiece={p => p.picture}
+        renderPiece={p => pictureNode(p.picture)}
         places={round.places}
         placeKey={p => p.id}
         placeLabel={p => p.word}
-        renderPlace={round.places.some(p => p.picture) ? p => p.picture : undefined}
+        renderPlace={round.places.some(p => p.picture) ? p => pictureNode(p.picture) : undefined}
         placement={shown}
         onMove={move}
         pileLabel="Pictures to place"

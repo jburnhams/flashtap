@@ -227,7 +227,8 @@ describe('Play, the new kinds of round', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Get ready to look.')
     await gone()
     expect(screen.getByRole('status')).toHaveTextContent('The pictures have gone.')
-    expect(screen.getByText('🦆 🦆 🦆').parentElement).toHaveClass('invisible') // gone, its room kept
+    // The group is drawn as its icon files (0.56.0); the svg that holds them is hidden, its room kept.
+    expect(document.querySelector('img[src$="noto/duck.svg"]')?.closest('.invisible')).not.toBeNull()
     expect(tiles()).toHaveLength(4)
   }, 10_000)
 
@@ -727,7 +728,7 @@ describe('Play, chosen for them', () => {
       const { user } = openApp(`/?mode=next&learner=${FOX}`)
       expect(await screen.findByRole('heading', { level: 1, name: 'Which one next?' })).toBeInTheDocument()
       expect(choices().map(t => t.getAttribute('aria-label'))).toEqual(['Counting', 'Listen'])
-      expect(choices().map(t => t.textContent)).toEqual(['🔢', '👂'])
+      expect(choices().map(t => t.querySelector('img')?.getAttribute('src')?.split('/').slice(-2).join('/'))).toEqual(['noto/input-numbers.svg', 'noto/ear.svg'])
       expect(screen.getByText(/^Why two: Two to pick from/)).toBeInTheDocument()
       await user.click(screen.getByRole('row', { name: 'Listen' }))
       expect(await screen.findByRole('heading', { level: 1, name: 'Listen, then tap the letter it starts with.' })).toBeInTheDocument()

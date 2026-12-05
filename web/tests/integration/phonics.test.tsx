@@ -22,7 +22,7 @@ describe('Phonics rounds', () => {
     openApp('/?mode=read_word')
     expect(await screen.findByRole('heading', { level: 1, name: 'Read the word, then tap its picture.' })).toBeInTheDocument()
     expect(screen.getByText('cap')).toBeInTheDocument()
-    expect(tiles().map(t => t.textContent)).toContain('🧢')
+    expect(tiles().map(t => t.querySelector('img')?.getAttribute('src')?.split('/').slice(-2).join('/'))).toContain('noto/billed-cap.svg')
   })
 
   it('puts tricky words on the tiles', async () => {
@@ -35,7 +35,7 @@ describe('Phonics rounds', () => {
     server.use(robotTalk)
     const { user } = openApp('/')
     expect(await screen.findByRole('heading', { level: 1, name: 'Is the robot right? Is it a map?' })).toBeInTheDocument()
-    expect(tiles().map(t => t.textContent)).toEqual(['👍', '👎'])
+    expect(tiles().map(t => t.querySelector('img')?.getAttribute('src')?.split('/').slice(-2).join('/'))).toEqual(['noto/thumbs-up.svg', 'noto/thumbs-down.svg'])
     await user.click(screen.getByRole('row', { name: /^no/ }))
     expect(within(screen.getByRole('row', { name: /^no/ })).getByText('Right')).toBeInTheDocument()
   })

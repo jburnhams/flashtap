@@ -62,7 +62,7 @@ describe('Reading the tiles aloud', () => {
     openApp('/?mode=months')
     await screen.findByRole('heading', { level: 1, name: 'Put the months in order, starting with January.' })
     const january = screen.getByRole('button', { name: 'January' })
-    expect(january).toHaveTextContent('❄️')
+    expect(january.querySelector('img')?.getAttribute('src')).toMatch(/noto\/snowflake\.svg$/)
     expect(january.querySelector('[data-caption]')).toHaveTextContent('1 January')
     await waitFor(() => expect(speech.texts().at(-1)).toBe('Put the months in order, starting with January.'))
     speech.finish()
