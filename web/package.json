@@ -19,7 +19,7 @@
     "test:coverage:gate": "vitest run --coverage --config vitest.gate.config.ts",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build --quiet -o storybook-static",
-    "build:visual": "vite build --outDir dist-visual --emptyOutDir",
+    "build:visual": "node scripts/copy-pictures.mjs && vite build --outDir dist-visual --emptyOutDir",
     "test:visual": "npm run build:visual && npm run build-storybook && strata-visual",
     "test:visual:update": "npm run build:visual && npm run build-storybook && strata-visual --update",
     "build:player": "node node_modules/typescript7/bin/tsc --noEmit && vite build --config vite.player.config.ts",
