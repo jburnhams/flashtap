@@ -304,10 +304,10 @@ export const rounds: Record<Round['mode'], Round> = {
   matching: {
     ...tap('matching', 7, 'language.vocabulary.receptive'), prompt: 'Find the cow.', say: 'Find the cow.', show: '🐄', answer: 'cow', tries: null,
     options: [
-      opt('pig', '🐖', 'pig', false, 'No, that’s a pig.'),
-      opt('cow', '🐄', 'cow', true, 'Yes! You found the cow.'),
-      opt('duck', '🦆', 'duck', false, 'No, that’s a duck.'),
-      opt('lion', '🦁', 'lion', false, 'No, that’s a lion.'),
+      opt('pig', 'noto:pig', 'pig', false, 'No, that’s a pig.'),
+      opt('cow', 'noto:cow', 'cow', true, 'Yes! You found the cow.'),
+      opt('duck', 'noto:duck', 'duck', false, 'No, that’s a duck.'),
+      opt('lion', 'noto:lion', 'lion', false, 'No, that’s a lion.'),
     ],
   },
   colours: {
@@ -331,10 +331,10 @@ export const rounds: Record<Round['mode'], Round> = {
   letters: {
     ...tap('letters', 11, 'literacy.gpc.initial_letter'), prompt: 'What starts with the letter D?', say: 'What starts with the letter D?', show: 'D', answer: 'dog', tries: null,
     options: [
-      opt('apple', '🍎', 'apple', false, 'No, that’s an apple.'),
-      opt('monkey', '🐒', 'monkey', false, 'No, that’s a monkey.'),
-      opt('dog', '🐕', 'dog', true, 'Yes! Dog starts with D.'),
-      opt('pig', '🐖', 'pig', false, 'No, that’s a pig.'),
+      opt('apple', 'noto:red-apple', 'apple', false, 'No, that’s an apple.'),
+      opt('monkey', 'noto:monkey', 'monkey', false, 'No, that’s a monkey.'),
+      opt('dog', 'noto:dog', 'dog', true, 'Yes! Dog starts with D.'),
+      opt('pig', 'noto:pig', 'pig', false, 'No, that’s a pig.'),
     ],
   },
   counting: {

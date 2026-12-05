@@ -19,7 +19,8 @@ describe('Play', () => {
     openApp('/')
     expect(await screen.findByRole('heading', { level: 1, name: 'Find the cow.' })).toBeInTheDocument()
     expect(tiles().map(t => t.getAttribute('aria-label'))).toEqual(['pig', 'cow', 'duck', 'lion'])
-    expect(tiles().map(t => t.textContent)).toEqual(['🐖', '🐄', '🦆', '🦁'])
+    // Each tile draws its picture name as the icon file (0.56.0), so the tiles show the file, not the emoji.
+    expect(tiles().map(t => t.querySelector('img')?.getAttribute('src')?.split('/').slice(-2).join('/'))).toEqual(['noto/pig.svg', 'noto/cow.svg', 'noto/duck.svg', 'noto/lion.svg'])
     expect(screen.getByRole('combobox', { name: 'Kind of round' })).toHaveValue('mixed')
   })
 
