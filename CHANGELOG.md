@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-05
+
+**Pictures: 40 Lucide line icons join the catalogue, with their licences named (branch `claude/project-thread-joviw9`).** Asked for by Jonathan: widen the picture pool now that strata-react draws Lucide icons as well as Noto. This is the first slice. Rounds do not read the catalogue yet (see below), so no round changes.
+
+- `tools/add_lucide_pictures.py` (**new**): appends a curated list of 40 Lucide icons (`lucide:<icon>`, ISC) to the catalogue, each with a name a child says, a category and an explicit plural (`plural_checked` false). It refuses an icon the pinned Lucide set lacks and a name a Noto picture already gives, so a round never shows two "cat"s. Run twice, it writes the same file.
+- `src/flashtap/pictures/catalogue.json`: 905 pictures (865 Noto, 40 Lucide); a `sources` block names the Noto (Apache-2.0, emojibase MIT) and Lucide (ISC) licences. The Lucide entries have `emoji: ""`.
+- `src/flashtap/pictures/__init__.py`: the docstring and `Picture.emoji` say a Lucide icon has no glyph.
+- `tests/unit/test_pictures.py`: the id prefixes; Lucide entries are at least 30, have no emoji, never repeat a Noto name and have unchecked plurals; the licences are named.
+- Not changed: `pictures.pick()` has no caller. The rounds draw from the 71 words in `src/flashtap/packs/words.toml` (the lexicon), so the catalogue does not yet widen what a learner sees. Wiring it in needs phonics segments and voice clips for each new word and a teacher's check of the plurals, so it waits for a decision.
+
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
 ## 2026-12-04
