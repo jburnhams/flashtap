@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-06
+
+**Visual cases for the pure-Lucide rounds (branch `claude/project-thread-joviw9`).** Asked for by Jonathan after PR 113 wired the picture-only kinds to the catalogue: the screenshots should show a round whose pictures are Lucide line icons, with no emoji in it. The catalogue kinds never mix the two sets in one round (each round draws one picture for every tile, and the answers are numerals), so the cases are pure Lucide.
+
+- `web/src/mocks/handlers.ts`: `addLucide` (Add, 1 + 3, with dice icons) and `oddEvenLucide` (Odd or even, five lamp icons), each a round handler on top of `roundFor`.
+- `web/stories/play.stories.tsx`: `AddWithLucide` and `OddOrEvenWithLucide`, each shown in light and dark.
+- `web/tests/visual/baselines/screens-play--add-with-lucide--{light,dark}.png` and `screens-play--odd-or-even-with-lucide--{light,dark}.png` (**new**): looked at, and the icons draw. `strata-visual` on this run: 432 of 436 shots match (426 identical, 6 within tolerance), the 4 new ones were written. This machine's Chromium is not the pinned build, so the new baselines were written with the local one; CI's run decides if they match, and the blur tolerance covers a small difference.
+
 ## 2026-12-05
 
 **Pictures: 40 Lucide line icons join the catalogue, and six picture-only kinds draw from it (branch `claude/project-thread-joviw9`).** Asked for by Jonathan: widen the picture pool now that strata-react draws Lucide icons as well as Noto. Jonathan chose (decision card, 2026-12-05) to start with the picture-only kinds, so six kinds now draw from the catalogue; the sound and reading kinds and the plural rounds keep their checked words.

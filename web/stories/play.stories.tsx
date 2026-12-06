@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, roundError, roundFor, roundLoading, roundUnreachable } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, roundError, roundFor, roundLoading, roundUnreachable, addLucide, oddEvenLucide } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../play'
 import { AppAt } from './app-at'
@@ -84,6 +84,8 @@ export const Add: Story = { render: () => <AppAt route="/?mode=add" /> }
 export const TakeAway: Story = { render: () => <AppAt route="/?mode=take_away" /> }
 export const MoreFewerOrTheSame: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(moreOrSame) }
 export const MissingNumberAdd: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(addMissing) }
+export const AddWithLucide: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(addLucide) }
+export const OddOrEvenWithLucide: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(oddEvenLucide) }
 /** Counting on to 100, in 2s, 5s and 10s, and number words (0.37.0): a run past 20 with the ten missing, a run in 2s,
  * a number's word beside its -ty twin; and the other way, groups counted in steps and a word read. */
 export const CountOn: Story = { render: () => <AppAt route="/?mode=count_on" /> }
