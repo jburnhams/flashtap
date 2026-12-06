@@ -378,6 +378,16 @@
    ]
   },
   {
+   "id": "lucide:dumbbell",
+   "emoji": "",
+   "name": "dumbbell",
+   "plural": "dumbbells",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": []
+  },
+  {
    "id": "noto:field-hockey",
    "emoji": "🏑",
    "name": "field hockey",
@@ -717,6 +727,16 @@
     "taekwondo",
     "uniform"
    ]
+  },
+  {
+   "id": "lucide:medal",
+   "emoji": "",
+   "name": "medal",
+   "plural": "medals",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "activities",
+   "tags": []
   },
   {
    "id": "noto:military-medal",
@@ -1580,6 +1600,16 @@
    ]
   },
   {
+   "id": "lucide:bone",
+   "emoji": "",
+   "name": "bone",
+   "plural": "bones",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
+  },
+  {
    "id": "noto:bouquet",
    "emoji": "💐",
    "name": "bouquet",
@@ -2137,6 +2167,16 @@
    ]
   },
   {
+   "id": "lucide:flame",
+   "emoji": "",
+   "name": "flame",
+   "plural": "flames",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
+  },
+  {
    "id": "noto:flamingo",
    "emoji": "🦩",
    "name": "flamingo",
@@ -2151,6 +2191,16 @@
     "ornithology",
     "tropical"
    ]
+  },
+  {
+   "id": "lucide:flower-2",
+   "emoji": "",
+   "name": "flower",
+   "plural": "flowers",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
   },
   {
    "id": "noto:fly",
@@ -2168,6 +2218,16 @@
     "pest",
     "rotting"
    ]
+  },
+  {
+   "id": "lucide:footprints",
+   "emoji": "",
+   "name": "footprint",
+   "plural": "footprints",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
   },
   {
    "id": "noto:four-leaf-clover",
@@ -2548,6 +2608,16 @@
    ]
   },
   {
+   "id": "lucide:leaf",
+   "emoji": "",
+   "name": "leaf",
+   "plural": "leaves",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
+  },
+  {
    "id": "noto:leaf-fluttering-in-wind",
    "emoji": "🍃",
    "name": "leaf fluttering in wind",
@@ -2776,6 +2846,16 @@
     "face",
     "monkey"
    ]
+  },
+  {
+   "id": "lucide:moon",
+   "emoji": "",
+   "name": "moon",
+   "plural": "moons",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
   },
   {
    "id": "noto:moose",
@@ -3016,6 +3096,16 @@
    ]
   },
   {
+   "id": "lucide:paw-print",
+   "emoji": "",
+   "name": "paw print",
+   "plural": "paw prints",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
+  },
+  {
    "id": "noto:paw-prints",
    "emoji": "🐾",
    "name": "paw prints",
@@ -3143,6 +3233,16 @@
    ]
   },
   {
+   "id": "lucide:tree-pine",
+   "emoji": "",
+   "name": "pine tree",
+   "plural": "pine trees",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
+  },
+  {
    "id": "noto:poodle",
    "emoji": "🐩",
    "name": "poodle",
@@ -3217,6 +3317,16 @@
     "curious",
     "sly"
    ]
+  },
+  {
+   "id": "lucide:cloud-rain",
+   "emoji": "",
+   "name": "rain cloud",
+   "plural": "rain clouds",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
   },
   {
    "id": "noto:ram",
@@ -3495,6 +3605,16 @@
    ]
   },
   {
+   "id": "lucide:mountain-snow",
+   "emoji": "",
+   "name": "snowy mountain",
+   "plural": "snowy mountains",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
+  },
+  {
    "id": "noto:spider",
    "emoji": "🕷️",
    "name": "spider",
@@ -3553,6 +3673,16 @@
     "spouting",
     "whale"
    ]
+  },
+  {
+   "id": "lucide:sprout",
+   "emoji": "",
+   "name": "sprout",
+   "plural": "sprouts",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
   },
   {
    "id": "noto:squid",
@@ -3632,6 +3762,16 @@
     "predator",
     "tiger"
    ]
+  },
+  {
+   "id": "lucide:tree-deciduous",
+   "emoji": "",
+   "name": "tree",
+   "plural": "trees",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "animals-nature",
+   "tags": []
   },
   {
    "id": "noto:tropical-fish",
@@ -4249,6 +4389,16 @@
    ]
   },
   {
+   "id": "lucide:milk",
+   "emoji": "",
+   "name": "carton of milk",
+   "plural": "cartons of milk",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": []
+  },
+  {
    "id": "noto:cheese-wedge",
    "emoji": "🧀",
    "name": "cheese wedge",
@@ -4275,6 +4425,16 @@
     "fruit",
     "red"
    ]
+  },
+  {
+   "id": "lucide:cherry",
+   "emoji": "",
+   "name": "cherry",
+   "plural": "cherries",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": []
   },
   {
    "id": "noto:chestnut",
@@ -4683,6 +4843,16 @@
    ]
   },
   {
+   "id": "lucide:cup-soda",
+   "emoji": "",
+   "name": "fizzy drink",
+   "plural": "fizzy drinks",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": []
+  },
+  {
    "id": "noto:flatbread",
    "emoji": "🫓",
    "name": "flatbread",
@@ -4850,6 +5020,16 @@
    ]
   },
   {
+   "id": "lucide:grape",
+   "emoji": "",
+   "name": "grape",
+   "plural": "grapes",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": []
+  },
+  {
    "id": "noto:grapes",
    "emoji": "🍇",
    "name": "grapes",
@@ -4890,6 +5070,16 @@
     "green",
     "salad"
    ]
+  },
+  {
+   "id": "lucide:ham",
+   "emoji": "",
+   "name": "ham",
+   "plural": "hams",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": []
   },
   {
    "id": "noto:hamburger",
@@ -5023,6 +5213,16 @@
     "sauce",
     "store"
    ]
+  },
+  {
+   "id": "lucide:beef",
+   "emoji": "",
+   "name": "joint of meat",
+   "plural": "joints of meat",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": []
   },
   {
    "id": "noto:kitchen-knife",
@@ -5240,6 +5440,16 @@
    "tags": [
     "flavoring"
    ]
+  },
+  {
+   "id": "lucide:citrus",
+   "emoji": "",
+   "name": "orange slice",
+   "plural": "orange slices",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": []
   },
   {
    "id": "noto:pancakes",
@@ -5577,6 +5787,16 @@
    ]
   },
   {
+   "id": "lucide:salad",
+   "emoji": "",
+   "name": "salad",
+   "plural": "salads",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": []
+  },
+  {
    "id": "noto:salt",
    "emoji": "🧂",
    "name": "salt",
@@ -5653,6 +5873,16 @@
     "slice",
     "sweet"
    ]
+  },
+  {
+   "id": "lucide:cake-slice",
+   "emoji": "",
+   "name": "slice of cake",
+   "plural": "slices of cake",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "food-drink",
+   "tags": []
   },
   {
    "id": "noto:soft-ice-cream",
@@ -6019,6 +6249,16 @@
     "chemistry",
     "tool"
    ]
+  },
+  {
+   "id": "lucide:armchair",
+   "emoji": "",
+   "name": "armchair",
+   "plural": "armchairs",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
   },
   {
    "id": "noto:axe",
@@ -6450,6 +6690,16 @@
    ]
   },
   {
+   "id": "lucide:calculator",
+   "emoji": "",
+   "name": "calculator",
+   "plural": "calculators",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
+  },
+  {
    "id": "noto:calendar",
    "emoji": "📅",
    "name": "calendar",
@@ -6707,6 +6957,16 @@
     "list",
     "notes"
    ]
+  },
+  {
+   "id": "lucide:clock",
+   "emoji": "",
+   "name": "clock",
+   "plural": "clocks",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
   },
   {
    "id": "noto:closed-book",
@@ -7854,6 +8114,16 @@
    ]
   },
   {
+   "id": "lucide:puzzle",
+   "emoji": "",
+   "name": "jigsaw piece",
+   "plural": "jigsaw pieces",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
+  },
+  {
    "id": "noto:key",
    "emoji": "🔑",
    "name": "key",
@@ -7939,6 +8209,16 @@
     "rung",
     "step"
    ]
+  },
+  {
+   "id": "lucide:lamp",
+   "emoji": "",
+   "name": "lamp",
+   "plural": "lamps",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
   },
   {
    "id": "noto:laptop",
@@ -8721,6 +9001,16 @@
    ]
   },
   {
+   "id": "lucide:door-open",
+   "emoji": "",
+   "name": "open door",
+   "plural": "open doors",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
+  },
+  {
    "id": "noto:open-file-folder",
    "emoji": "📂",
    "name": "open file folder",
@@ -8878,6 +9168,16 @@
    "tags": [
     "communication"
    ]
+  },
+  {
+   "id": "lucide:palette",
+   "emoji": "",
+   "name": "paint palette",
+   "plural": "paint palettes",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
   },
   {
    "id": "noto:paintbrush",
@@ -9077,6 +9377,16 @@
    ]
   },
   {
+   "id": "lucide:gift",
+   "emoji": "",
+   "name": "present",
+   "plural": "presents",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
+  },
+  {
    "id": "noto:printer",
    "emoji": "🖨️",
    "name": "printer",
@@ -9264,6 +9574,16 @@
    ]
   },
   {
+   "id": "lucide:ruler",
+   "emoji": "",
+   "name": "ruler",
+   "plural": "rulers",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
+  },
+  {
    "id": "noto:running-shoe",
    "emoji": "👟",
    "name": "running shoe",
@@ -9429,6 +9749,16 @@
    ]
   },
   {
+   "id": "lucide:shirt",
+   "emoji": "",
+   "name": "shirt",
+   "plural": "shirts",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
+  },
+  {
    "id": "noto:shopping-bags",
    "emoji": "🛍️",
    "name": "shopping bags",
@@ -9532,6 +9862,16 @@
    "tags": [
     "stocking"
    ]
+  },
+  {
+   "id": "lucide:sofa",
+   "emoji": "",
+   "name": "sofa",
+   "plural": "sofas",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "objects",
+   "tags": []
   },
   {
    "id": "noto:speaker-high-volume",
@@ -10293,6 +10633,16 @@
    ]
   },
   {
+   "id": "lucide:plane",
+   "emoji": "",
+   "name": "aeroplane",
+   "plural": "aeroplanes",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": []
+  },
+  {
    "id": "noto:airplane",
    "emoji": "✈️",
    "name": "airplane",
@@ -10525,6 +10875,16 @@
     "mortar",
     "wall"
    ]
+  },
+  {
+   "id": "lucide:bridge",
+   "emoji": "",
+   "name": "bridge",
+   "plural": "bridges",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": []
   },
   {
    "id": "noto:bridge-at-night",
@@ -11196,6 +11556,16 @@
    ]
   },
   {
+   "id": "lucide:flag",
+   "emoji": "",
+   "name": "flag",
+   "plural": "flags",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": []
+  },
+  {
    "id": "noto:flying-saucer",
    "emoji": "🛸",
    "name": "flying saucer",
@@ -11785,6 +12155,16 @@
    ]
   },
   {
+   "id": "lucide:truck",
+   "emoji": "",
+   "name": "lorry",
+   "plural": "lorries",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": []
+  },
+  {
    "id": "noto:love-hotel",
    "emoji": "🏩",
    "name": "love hotel",
@@ -11841,6 +12221,16 @@
     "manual",
     "wheelchair"
    ]
+  },
+  {
+   "id": "lucide:map",
+   "emoji": "",
+   "name": "map",
+   "plural": "maps",
+   "plural_rule": "curated",
+   "plural_checked": false,
+   "category": "travel-places",
+   "tags": []
   },
   {
    "id": "noto:map-of-japan",
@@ -13620,5 +14010,9 @@
     "world"
    ]
   }
- ]
+ ],
+ "sources": {
+  "noto": "Noto Color Emoji icons (Apache-2.0), via @iconify-json/noto; names from emojibase-data (MIT)",
+  "lucide": "Lucide icons (ISC), via @iconify-json/lucide 1.2.164; curated by tools/add_lucide_pictures.py"
+ }
 }

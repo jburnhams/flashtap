@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-06
+
+**Visual cases for the picture-only rounds, in Noto (branch `claude/project-thread-joviw9`).** The owner asked for visual tests of the picture-only kinds. The first cases used Lucide line icons; they were hard to see in dark mode (their strokes are black, not themed), and the owner asked for Noto first. So the cases now use Noto: a game die for Add and a light bulb for Odd or even. The picture-only kinds never mix the two sets in one round (one picture per round, numeral answers), so each case is one set.
+
+- `web/src/mocks/handlers.ts`: `addGameDie` (Add, 1 + 3, with `noto:game-die`) and `oddEvenLightBulbs` (Odd or even, five `noto:light-bulb`).
+- `web/stories/play.stories.tsx`: `AddWithGameDice` and `OddOrEvenWithLightBulbs`, each in light and dark.
+- `web/tests/visual/baselines/screens-play--add-with-game-dice--{light,dark}.png` and `screens-play--odd-or-even-with-light-bulbs--{light,dark}.png` (**new**): looked at; the bulbs read clearly in dark mode. The earlier Lucide baselines are removed.
+- The owner chose (decision card, 2026-12-06) that rounds draw Noto only: `lexicon.picture_pool()` now takes the `noto:` entries, and the Lucide entries stay in the catalogue. A test checks that no round shows a `lucide:` picture.
+- Not done: the pinned Chromium (Playwright 1.65.1, build 1255) could not be installed here. The official download is blocked, and a copy from the allowed bucket was refused when run, so it was removed. These four baselines were written with the local Chromium 158, which the run reported as not the pinned build. CI's run is the check. All other baselines were reverted to their committed versions, since the local browser moved some of them.
+- Review fixes (CodeRabbit on PR 113): `lucide:dices` removed from the catalogue (the icon draws two dice, so a count would disagree with its answer); the bridge entry uses Lucide's `bridge` icon instead of `landmark`, which draws a columned building; `tests/unit/test_calculation.py` reads the More or fewer pictures from the options, where they are; the entries name no person.
+
+## 2026-12-05
+
+**Pictures: 40 Lucide line icons join the catalogue, and six picture-only kinds draw from it (branch `claude/project-thread-joviw9`).** Asked for by the owner: widen the picture pool now that strata-react draws Lucide icons as well as Noto. The owner chose (decision card, 2026-12-05) to start with the picture-only kinds, so six kinds now draw from the catalogue; the sound and reading kinds and the plural rounds keep their checked words.
+
+- `tools/add_lucide_pictures.py` (**new**): appends a curated list of 40 Lucide icons (`lucide:<icon>`, ISC) to the catalogue, each with a name a child says, a category and an explicit plural (`plural_checked` false). It refuses an icon the pinned Lucide set lacks and a name a Noto picture already gives, so a round never shows two "cat"s. Run twice, it writes the same file.
+- `src/flashtap/pictures/catalogue.json`: 905 pictures (865 Noto, 40 Lucide); a `sources` block names the Noto (Apache-2.0, emojibase MIT) and Lucide (ISC) licences. The Lucide entries have `emoji: ""`.
+- `src/flashtap/pictures/__init__.py`: the docstring and `Picture.emoji` say a Lucide icon has no glyph.
+- `tests/unit/test_pictures.py`: the id prefixes; Lucide entries are at least 30, have no emoji, never repeat a Noto name and have unchecked plurals; the licences are named.
+- `src/flashtap/lexicon.py`: `picture_pool()`, every Noto catalogue picture as a `Thing` (**correction 2026-12-06:** Lucide pictures are excluded, see that entry) (its id is the picture id, its word the catalogue name, its plural the catalogue plural). Kept apart from `words()`: a catalogue picture has no phonics segments, no voice clips and no checked plural.
+- `src/flashtap/kinds/calculation.py`: `_picture_thing` draws from that pool in Bonds to 5 and 10, Doubles, Double what?, Odd or even, Add and Take away. Their prompts never say a plural and never speak the picture's name, so no voice clip is needed. More or fewer and More, fewer or the same keep `_thing` (the checked words), because "more cats" needs a plural a teacher has read. Pairs and Missing number do not draw pictures and are unchanged.
+- `src/flashtap/rounds.py`: the six templates that now draw from the catalogue (Bonds to 5, Bonds to 10, Doubles, Odd or even, Add, Take away) and Double what? are version 2. A round at version 1 is no longer rebuilt, as the template rule says; a learner's answers are kept.
+- `tests/unit/test_calculation.py`: the picture-name pattern also matches `lucide:` names; a new test checks that the six kinds show catalogue pictures, More or fewer shows only checked-word pictures, and a Lucide icon is reached.
+- Checked: `scripts/check --fast` passes; `uv run pytest tests/unit -n auto` 5873 passed, 2 skipped (the two-million-round voice sweep, `RUN_FULL_SWEEP=1`, not run here); `uv run pytest tests/integration -n auto` 13 passed.
+- Not done: the web app needed no change (`Board.tsx` already accepts `lucide:` names). Plurals stay unchecked, and sound kinds still use the 71 words.
+
 Newest first, grouped by day. One entry per change, in the same commit or PR as the change.
 
 ## 2026-12-04

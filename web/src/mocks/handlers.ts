@@ -334,6 +334,10 @@ export const halfCount = http.get(at(paths.round), () => HttpResponse.json(round
 export const moreOrSame = http.get(at(paths.round), () => HttpResponse.json(roundFor('more_or_same')))
 /** Missing number: add (0.36.0): a number sentence with a gap, a transfer kind. */
 export const addMissing = http.get(at(paths.round), () => HttpResponse.json(roundFor('add_missing')))
+/** Noto game dice (one die each, so the count is the number drawn): Add, 1 + 3, a picture-only round. */
+export const addGameDie = http.get(at(paths.round), () => HttpResponse.json({ ...roundFor('add'), show: 'noto:game-die + noto:game-die noto:game-die noto:game-die' }))
+/** Noto light bulbs: Odd or even over five bulbs. */
+export const oddEvenLightBulbs = http.get(at(paths.round), () => HttpResponse.json({ ...roundFor('odd_even'), show: 'noto:light-bulb noto:light-bulb noto:light-bulb noto:light-bulb noto:light-bulb' }))
 /** Count the groups (0.37.0): groups of 2, 5 or 10 drawn apart, a transfer kind. */
 export const countGroups = http.get(at(paths.round), () => HttpResponse.json(roundFor('count_groups')))
 /** Word to number (0.37.0): a number word to read, a transfer kind. */

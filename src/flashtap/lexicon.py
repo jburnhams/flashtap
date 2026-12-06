@@ -11,7 +11,7 @@ C?" never mixes /k/ (cat) with /tʃ/ (chicken).
 from dataclasses import dataclass
 from functools import cache
 
-from flashtap import content
+from flashtap import content, pictures
 from flashtap.content.model import GPC
 
 
@@ -100,6 +100,22 @@ class Lexicon:
     def decodable(self) -> tuple[Thing, ...]:
         """Every picture whose word the pack splits into sounds, each one GPC of the inventory (kinds/phonics.py)."""
         return tuple(t for t in self.everything if t.sounds)
+
+
+@cache
+def picture_pool() -> tuple[Thing, ...]:
+    """Every Noto picture in the catalogue, as a Thing: for the picture-only kinds (kinds/calculation.py).
+
+    Kept apart from `words()`: a catalogue picture has no phonics segments, no voice clips and no teacher-checked
+    plural, so only a kind whose prompts never say a plural and never speak the word draws from it. Noto only (the
+    owner's choice, 2026-12-06): Lucide line icons stay in the catalogue, but are not drawn until strata-react themes
+    them for dark mode, where they are hard to see.
+    """
+    return tuple(
+        Thing(id=p.id, picture=p.id, word=p.name, category=p.category, plural=p.plural)
+        for p in pictures.catalogue()
+        if p.id.startswith("noto:")
+    )
 
 
 @cache
