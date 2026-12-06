@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,7 +25,8 @@ CATALOGUE = ROOT / "src/flashtap/pictures/catalogue.json"
 OUT = ROOT / "src/flashtap/pictures/plural_checks.json"
 APP = "flashtap-plurals"
 MODEL = "claude-haiku-5-5-api"  # the cloud offer for the text role (the batch API takes this id; "claude-haiku-5-5" was refused)
-CHUNK = 25  # names per call: one call for 25 picture names, not one per picture (a call takes minutes)
+CHUNK = 25  # names per job: 25 picture names in one answer, not one per picture
+POLL_EVERY_S = 60  # how often a waiting run asks whether its batch jobs have finished
 PROMPT = (
     "These are picture names from a picture game for young children in England, where a child is asked how many. "
     "Give the plural of each name as a British English speaker would say it when there are two or more. "
@@ -111,35 +113,50 @@ def main(argv: list[str]) -> int:
                 rows.append(r)
     kept = {r["id"] for r in rows}
     pending = [p for p in pictures if p["id"] not in kept]
-    for start in range(0, len(pending), CHUNK):
-        batch = pending[start : start + CHUNK]
-        names = [p["name"] for p in batch]
-        answer = models.ask(
-            PROMPT.format(names="\n".join(f"- {n}" for n in names)),
-            APP,
-            role="text",
-            model=MODEL,
-            priority="low",
-            schema=SCHEMA,
-            max_tokens=MAX_TOKENS,
-        )
-        answers = pair_answers(
-            names, answer["json"]["plurals"]
-        )  # a mismatch raises: the run stops, nothing is recorded
-        for p in batch:
-            kind, model_plural = answers[p["name"]]
-            rows.append(
-                {
-                    "id": p["id"],
-                    "name": p["name"],
-                    "plural": p["plural"],
-                    "model_kind": kind,
-                    "model_plural": model_plural,
-                    "agrees": compare(p["plural"], kind, model_plural),
-                }
-            )
+    # One bulk call queues every chunk at once, so the batch API takes them together (a call of 20 or more goes through
+    # it, at half the price). Each chunk is one job; its rows are written as its job finishes, so a stop loses nothing.
+    chunks = [pending[i : i + CHUNK] for i in range(0, len(pending), CHUNK)]
+    if not chunks:
         write(rows)
-        print(f"{len(rows)} of {len(pictures)} checked", file=sys.stderr)
+        print(f"{len(rows)} checked, nothing pending; written to {OUT}")
+        return 0
+    items = [
+        {
+            "prompt": PROMPT.format(names="\n".join(f"- {p['name']}" for p in batch)),
+            "schema": SCHEMA,
+            "max_tokens": MAX_TOKENS,
+        }
+        for batch in chunks
+    ]
+    job_ids = models.submit_many("text", items, APP, priority="low", model=MODEL, batch=True)
+    waiting = dict(zip(job_ids, chunks, strict=True))
+    print(f"queued {len(job_ids)} chunks as bulk jobs {job_ids[0]}..{job_ids[-1]}", file=sys.stderr)
+    while waiting:
+        for job_id, batch in list(waiting.items()):
+            result = models.poll(job_id)  # None while queued or running; raises if the job failed
+            if result is None:
+                continue
+            del waiting[job_id]
+            names = [p["name"] for p in batch]
+            answers = pair_answers(
+                names, result["json"]["plurals"]
+            )  # a mismatch raises: nothing from this chunk is kept
+            for p in batch:
+                kind, model_plural = answers[p["name"]]
+                rows.append(
+                    {
+                        "id": p["id"],
+                        "name": p["name"],
+                        "plural": p["plural"],
+                        "model_kind": kind,
+                        "model_plural": model_plural,
+                        "agrees": compare(p["plural"], kind, model_plural),
+                    }
+                )
+            write(rows)
+            print(f"{len(rows)} of {len(catalogue)} checked", file=sys.stderr)
+        if waiting:
+            time.sleep(POLL_EVERY_S)
     disagree = [r for r in rows if not r["agrees"]]
     write(rows)
     print(f"{len(rows)} checked, {len(disagree)} disagree; written to {OUT}")
