@@ -2,6 +2,13 @@
 
 ## 2026-12-06
 
+**Pictures load, and Share fairly plates hold their pictures.** Two bugs found on omarchy after 0.56.0: every picture file came back as the web app's HTML page, and the pictures in a Share fairly plate overflowed the plate.
+
+- `src/flashtap/server/app.py`: mounts `static/pictures` at `/pictures` before `web.add_web`. The shared library serves only `static/assets` and files directly in `static/`, so the `noto/` and `lucide/` folders were answered with `index.html`.
+- `tests/integration/test_server_api.py`: **new** test; a real server serves a picture as `image/svg+xml` from a temporary static folder.
+- `web/play/Board.tsx`: `ShareView` draws each plate's pictures at `size-[1em]` and sizes them by the plate's count with viewport-based type sizes. The old `scale-*` transforms do not change layout, so the full 128px icons spilled out of the plates.
+- The Share fairly round was checked in headless Chromium at 1024px and 390px: every picture inside its plate. The other picture rounds were not checked at every width.
+
 **Visual cases for the picture-only rounds, in Noto (branch `claude/project-thread-joviw9`).** The owner asked for visual tests of the picture-only kinds. The first cases used Lucide line icons; they were hard to see in dark mode (their strokes are black, not themed), and the owner asked for Noto first. So the cases now use Noto: a game die for Add and a light bulb for Odd or even. The picture-only kinds never mix the two sets in one round (one picture per round, numeral answers), so each case is one set.
 
 - `web/src/mocks/handlers.ts`: `addGameDie` (Add, 1 + 3, with `noto:game-die`) and `oddEvenLightBulbs` (Odd or even, five `noto:light-bulb`).

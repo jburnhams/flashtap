@@ -320,9 +320,9 @@ function tilePicture(o: Option, over = false) {
  * is hidden from a screen reader.
  */
 const PICTURE_NAME = /^(noto|lucide):[a-z0-9-]+$/
-export function pictureNode(picture: string) {
+export function pictureNode(picture: string, className = 'mx-auto h-full w-full object-contain') {
   if (!PICTURE_NAME.test(picture)) return picture
-  return <Picture name={picture} label="" className="mx-auto h-full w-full object-contain" />
+  return <Picture name={picture} label="" className={className} />
 }
 
 /** Between two plates' shares in a Share fairly tile's picture (`GAP` in the server's `kinds/fractions.py`). */
@@ -336,17 +336,18 @@ const SHARE_GAP = ' | '
  * rectangle"). So the plates are circles, two across, a third centred below and four as two rows of two, and a plate's things sit in
  * a small grid in the middle of it, as they would be set out on a plate.
  */
-// A plate's things grown to fill it: the type steps stop at a title, which left two pigs small on a plate a third of
-// the tile across; scaled, not a larger type step, as five things must still fit in three columns.
-// The columns are by count too: one thing alone, two to four in pairs, five or more in threes.
+// A plate's things sized by their type, not by a transform: a picture is drawn `1em` square (`size-[1em]`), so a
+// scale() left it at its full 128px icon size and it overflowed the plate (the owner, 2026-12-06). The columns are by
+// count too: one thing alone, two to four in pairs, five or more in threes.
 const GROW: Record<number, string> = {
   0: 'grid-cols-1',
-  1: 'grid-cols-1 scale-150 @xs:scale-200',
-  2: 'grid-cols-2 scale-150 @xs:scale-200',
-  3: 'grid-cols-2 scale-125 @xs:scale-150',
-  4: 'grid-cols-2 scale-125 @xs:scale-150',
-  5: 'grid-cols-3',
+  1: 'grid-cols-1 text-[clamp(1.5rem,7vw,4rem)]',
+  2: 'grid-cols-2 text-[clamp(1rem,4.5vw,2.5rem)]',
+  3: 'grid-cols-2 text-[clamp(0.9rem,3.5vw,2rem)]',
+  4: 'grid-cols-2 text-[clamp(0.9rem,3.5vw,2rem)]',
+  5: 'grid-cols-3 text-[clamp(0.75rem,2.6vw,1.5rem)]',
 }
+const PLATE_PICTURE = 'size-[1em] object-contain'
 
 function ShareView({ picture }: { picture: string }) {
   const plates = picture.split(SHARE_GAP).map(share => share.split(' ').filter(Boolean))
@@ -355,8 +356,8 @@ function ShareView({ picture }: { picture: string }) {
     <span aria-hidden className="grid w-36 grid-cols-2 justify-items-center gap-1 @3xs:w-56 @3xs:gap-2 @xs:w-72">
       {plates.map((things, i) => (
         <span key={i} className={cn('grid aspect-square w-full place-content-center rounded-pill border-2 border-border bg-muted p-1', plates.length === 3 && i === 2 && 'col-span-2 w-1/2')}>
-          <span className={cn('grid place-items-center type-body @3xs:type-heading @xs:type-title', GROW[Math.min(things.length, 5)])}>
-            {things.map((thing, j) => <span key={j}>{pictureNode(thing)}</span>)}
+          <span className={cn('grid place-items-center overflow-hidden', GROW[Math.min(things.length, 5)])}>
+            {things.map((thing, j) => <span key={j}>{pictureNode(thing, PLATE_PICTURE)}</span>)}
           </span>
         </span>
       ))}
