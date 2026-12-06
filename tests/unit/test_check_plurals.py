@@ -48,3 +48,31 @@ def test_answers_are_paired_by_name_and_a_mismatch_is_refused() -> None:
         except ValueError:
             continue
         raise AssertionError(f"accepted {bad}")
+
+
+def test_the_locked_client_has_the_calls_the_checker_uses() -> None:
+    # strata-python 0.2.29 (uv.lock) has no `poll`; the checker reads a job with `request`. A missing name fails here.
+    from strata_python.clients import models
+
+    for name in ("request", "submit_many", "JobFailed"):
+        assert hasattr(models, name), name
+
+
+def test_a_job_is_read_once_and_a_failed_job_raises(monkeypatch) -> None:
+    import pytest
+    from strata_python.clients import models
+
+    rows = {
+        1: {"status": "queued"},
+        2: {"status": "done", "result": {"json": {"plurals": []}}},
+        3: {"status": "failed", "error": "model refused"},
+    }
+
+    def fake_request(method: str, path: str, *args: object, **kwargs: object) -> dict:
+        return rows[int(path.removeprefix("/api/jobs/").split("?")[0])]
+
+    monkeypatch.setattr(models, "request", fake_request)
+    assert check_plurals.job_result(1) is None
+    assert check_plurals.job_result(2) == {"json": {"plurals": []}}
+    with pytest.raises(models.JobFailed, match="model refused"):
+        check_plurals.job_result(3)
