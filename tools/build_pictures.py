@@ -44,6 +44,11 @@ IRREGULAR = {
 }
 
 
+# Owner-chosen names. A regenerated catalogue keeps these instead of the upstream label (2026-12-06: the 🏸 picture is
+# a racquet and shuttlecock, and the owner chose "badminton set").
+OVERRIDES: dict[str, tuple[str, str]] = {"noto:badminton": ("badminton set", "badminton sets")}
+
+
 def plural(singular: str) -> tuple[str, str]:
     """The plural and how it was made: "irregular" from the list, "regular" for +s/+es. Neither is a person's check."""
     if singular in IRREGULAR:
@@ -74,6 +79,7 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
             continue  # no Noto icon for it: the picture would be a broken image
         name = e["label"]
         pl, rule = plural(name)
+        name, pl = OVERRIDES.get(f"noto:{icon}", (name, pl))
         entries.append(
             {
                 "id": f"noto:{icon}",

@@ -135,8 +135,8 @@
   {
    "id": "noto:badminton",
    "emoji": "🏸",
-   "name": "badminton",
-   "plural": "badmintons",
+   "name": "badminton set",
+   "plural": "badminton sets",
    "plural_rule": "regular",
    "plural_checked": false,
    "category": "activities",
