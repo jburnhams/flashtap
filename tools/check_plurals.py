@@ -23,18 +23,14 @@ CATALOGUE = ROOT / "src/flashtap/pictures/catalogue.json"
 OUT = ROOT / "src/flashtap/pictures/plural_checks.json"
 APP = "flashtap-plurals"
 MODEL = "claude-haiku-5-5-api"  # the cloud offer for the text role (the batch API takes this id; "claude-haiku-5-5" was refused)
-SCHEMA = {
-    "type": "object",
-    "properties": {"plural": {"type": "string"}},
-    "required": ["plural"],
-    "additionalProperties": False,  # the batch API requires it
-}
 CHUNK = 25  # names per call: one call for 25 picture names, not one per picture (a call takes minutes)
 PROMPT = (
     "These are picture names from a picture game for young children in England, where a child is asked how many. "
     "Give the plural of each name as a British English speaker would say it when there are two or more. "
-    'Reply with JSON {{"plurals": [{{"name": "...", "plural": "..."}}]}}: one entry per name, the names '
-    "exactly as given, in the same order, and nothing else.\n\nNames:\n{names}"
+    'For each name, set "kind" to "plural" when the name is a noun with a plural, "not_a_noun" when it is not a noun '
+    '(a phrase, a verb, an adjective), or "unknown" when you cannot tell. Put the plural in "plural" when the kind is '
+    '"plural", and "" otherwise. Reply with JSON {{"plurals": [{{"name": "...", "kind": "...", "plural": "..."}}]}}: '
+    "one entry per name, the names exactly as given, in the same order, and nothing else.\n\nNames:\n{names}"
 )
 SCHEMA = {
     "type": "object",
@@ -43,8 +39,13 @@ SCHEMA = {
             "type": "array",
             "items": {
                 "type": "object",
-                "properties": {"name": {"type": "string"}, "plural": {"type": "string"}},
-                "required": ["name", "plural"],
+                "properties": {
+                    "name": {"type": "string"},
+                    # "unknown" and "not_a_noun" are answers too: the model may not force a plural onto a word
+                    "kind": {"type": "string", "enum": ["plural", "not_a_noun", "unknown"]},
+                    "plural": {"type": "string"},
+                },
+                "required": ["name", "kind", "plural"],
                 "additionalProperties": False,
             },
         }
@@ -52,21 +53,31 @@ SCHEMA = {
     "required": ["plurals"],
     "additionalProperties": False,  # the batch API requires it
 }
-MAX_TOKENS = 4000  # room for the model's own reasoning as well as the answer: at 200 a reply came back empty (2026-12-06)
+MAX_TOKENS = (
+    4000  # room for the model's own reasoning as well as the answer: at 200 a reply came back empty (2026-12-06)
+)
 
 
-def pair_answers(names: list[str], answer: list[dict[str, str]]) -> dict[str, str]:
-    """The model's plural for each name. Refuses an answer that misses a name, repeats one or adds one: a row is never
-    recorded against the wrong picture."""
-    got = {a["name"]: a["plural"] for a in answer}
+def pair_answers(names: list[str], answer: list[dict[str, str]]) -> dict[str, tuple[str, str]]:
+    """The model's (kind, plural) for each name. Refuses an answer that misses a name, repeats one or adds one: a row
+    is never recorded against the wrong picture. A kind other than "plural" carries no plural to compare."""
+    got = {a["name"]: (a["kind"], a["plural"]) for a in answer}
     if len(got) != len(answer) or set(got) != set(names):
         raise ValueError(f"the answer names {sorted(got)} do not match the asked names {sorted(names)}")
+    for name, (kind, plural) in got.items():
+        if kind == "plural" and not plural.strip():
+            raise ValueError(f"{name!r} is a plural with no plural given")
     return got
 
 
 def agrees(catalogue_plural: str, model_plural: str) -> bool:
     """Equal ignoring case and surrounding space: "cherries" and " Cherries " agree; "mice" and "mouses" do not."""
     return catalogue_plural.strip().lower() == model_plural.strip().lower()
+
+
+def compare(catalogue_plural: str, kind: str, model_plural: str) -> bool:
+    """A word the model says is not a noun, or cannot place, never agrees: it is a row for a person to read."""
+    return kind == "plural" and agrees(catalogue_plural, model_plural)
 
 
 def write(rows: list[dict]) -> None:
@@ -107,17 +118,19 @@ def main(argv: list[str]) -> int:
             schema=SCHEMA,
             max_tokens=MAX_TOKENS,
         )
-        plurals = pair_answers(
+        answers = pair_answers(
             names, answer["json"]["plurals"]
         )  # a mismatch raises: the run stops, nothing is recorded
         for p in batch:
+            kind, model_plural = answers[p["name"]]
             rows.append(
                 {
                     "id": p["id"],
                     "name": p["name"],
                     "plural": p["plural"],
-                    "model_plural": plurals[p["name"]],
-                    "agrees": agrees(p["plural"], plurals[p["name"]]),
+                    "model_kind": kind,
+                    "model_plural": model_plural,
+                    "agrees": compare(p["plural"], kind, model_plural),
                 }
             )
         write(rows)
