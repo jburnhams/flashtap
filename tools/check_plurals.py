@@ -52,7 +52,7 @@ SCHEMA = {
     "required": ["plurals"],
     "additionalProperties": False,  # the batch API requires it
 }
-MAX_TOKENS = 1500  # 25 short names need far less; the headroom stops an empty reply when a long answer runs over
+MAX_TOKENS = 4000  # room for the model's own reasoning as well as the answer: at 200 a reply came back empty (2026-12-06)
 
 
 def pair_answers(names: list[str], answer: list[dict[str, str]]) -> dict[str, str]:
