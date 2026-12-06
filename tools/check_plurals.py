@@ -27,9 +27,9 @@ CHUNK = 25  # names per call: one call for 25 picture names, not one per picture
 PROMPT = (
     "These are picture names from a picture game for young children in England, where a child is asked how many. "
     "Give the plural of each name as a British English speaker would say it when there are two or more. "
-    'For each name, set "kind" to "plural" when the name is a noun with a plural, "not_a_noun" when it is not a noun '
+    'For each name, set "kind" to "noun" when the name is a noun with a plural, "not_a_noun" when it is not a noun '
     '(a phrase, a verb, an adjective), or "unknown" when you cannot tell. Put the plural in "plural" when the kind is '
-    '"plural", and "" otherwise. Reply with JSON {{"plurals": [{{"name": "...", "kind": "...", "plural": "..."}}]}}: '
+    '"noun", and "" otherwise. Reply with JSON {{"plurals": [{{"name": "...", "kind": "...", "plural": "..."}}]}}: '
     "one entry per name, the names exactly as given, in the same order, and nothing else.\n\nNames:\n{names}"
 )
 SCHEMA = {
@@ -42,7 +42,7 @@ SCHEMA = {
                 "properties": {
                     "name": {"type": "string"},
                     # "unknown" and "not_a_noun" are answers too: the model may not force a plural onto a word
-                    "kind": {"type": "string", "enum": ["plural", "not_a_noun", "unknown"]},
+                    "kind": {"type": "string", "enum": ["noun", "not_a_noun", "unknown"]},
                     "plural": {"type": "string"},
                 },
                 "required": ["name", "kind", "plural"],
@@ -60,12 +60,12 @@ MAX_TOKENS = (
 
 def pair_answers(names: list[str], answer: list[dict[str, str]]) -> dict[str, tuple[str, str]]:
     """The model's (kind, plural) for each name. Refuses an answer that misses a name, repeats one or adds one: a row
-    is never recorded against the wrong picture. A kind other than "plural" carries no plural to compare."""
+    is never recorded against the wrong picture. A kind other than "noun" carries no plural to compare."""
     got = {a["name"]: (a["kind"], a["plural"]) for a in answer}
     if len(got) != len(answer) or set(got) != set(names):
         raise ValueError(f"the answer names {sorted(got)} do not match the asked names {sorted(names)}")
     for name, (kind, plural) in got.items():
-        if kind == "plural" and not plural.strip():
+        if kind == "noun" and not plural.strip():
             raise ValueError(f"{name!r} is a plural with no plural given")
     return got
 
@@ -77,7 +77,7 @@ def agrees(catalogue_plural: str, model_plural: str) -> bool:
 
 def compare(catalogue_plural: str, kind: str, model_plural: str) -> bool:
     """A word the model says is not a noun, or cannot place, never agrees: it is a row for a person to read."""
-    return kind == "plural" and agrees(catalogue_plural, model_plural)
+    return kind == "noun" and agrees(catalogue_plural, model_plural)
 
 
 def write(rows: list[dict]) -> None:

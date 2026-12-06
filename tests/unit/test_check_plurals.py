@@ -24,24 +24,24 @@ def test_a_different_plural_disagrees() -> None:
 def test_a_word_the_model_cannot_place_never_agrees() -> None:
     assert not check_plurals.compare("cherries", "not_a_noun", "")
     assert not check_plurals.compare("cherries", "unknown", "")
-    assert check_plurals.compare("cherries", "plural", "cherries")
-    assert not check_plurals.compare("cherries", "plural", "berries")
+    assert check_plurals.compare("cherries", "noun", "cherries")
+    assert not check_plurals.compare("cherries", "noun", "berries")
 
 
 def test_answers_are_paired_by_name_and_a_mismatch_is_refused() -> None:
     names = ["cherry", "dice"]
     ok = [
-        {"name": "dice", "kind": "plural", "plural": "dice"},
+        {"name": "dice", "kind": "noun", "plural": "dice"},
         {"name": "cherry", "kind": "unknown", "plural": ""},
     ]
-    assert check_plurals.pair_answers(names, ok) == {"cherry": ("unknown", ""), "dice": ("plural", "dice")}
-    missing = [{"name": "cherry", "kind": "plural", "plural": "cherries"}]
-    extra = [*ok, {"name": "grape", "kind": "plural", "plural": "grapes"}]
+    assert check_plurals.pair_answers(names, ok) == {"cherry": ("unknown", ""), "dice": ("noun", "dice")}
+    missing = [{"name": "cherry", "kind": "noun", "plural": "cherries"}]
+    extra = [*ok, {"name": "grape", "kind": "noun", "plural": "grapes"}]
     repeat = [
-        {"name": "cherry", "kind": "plural", "plural": "cherries"},
-        {"name": "cherry", "kind": "plural", "plural": "cherries"},
+        {"name": "cherry", "kind": "noun", "plural": "cherries"},
+        {"name": "cherry", "kind": "noun", "plural": "cherries"},
     ]
-    blank = [{"name": "cherry", "kind": "plural", "plural": ""}, {"name": "dice", "kind": "plural", "plural": "dice"}]
+    blank = [{"name": "cherry", "kind": "noun", "plural": ""}, {"name": "dice", "kind": "noun", "plural": "dice"}]
     for bad in (missing, extra, repeat, blank):
         try:
             check_plurals.pair_answers(names, bad)
