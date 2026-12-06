@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -81,14 +82,14 @@ def compare(catalogue_plural: str, kind: str, model_plural: str) -> bool:
 
 
 def write(rows: list[dict]) -> None:
+    """Replace the checkpoint atomically: a failed write leaves the previous one readable, so a rerun can resume."""
     disagree = sum(1 for r in rows if not r["agrees"])
-    OUT.write_text(
-        json.dumps(
-            {"version": 1, "checked": len(rows), "disagree": disagree, "rows": rows}, ensure_ascii=False, indent=1
-        )
-        + "\n",
-        encoding="utf8",
+    text = json.dumps(
+        {"version": 1, "checked": len(rows), "disagree": disagree, "rows": rows}, ensure_ascii=False, indent=1
     )
+    tmp = OUT.with_suffix(".json.tmp")
+    tmp.write_text(text + "\n", encoding="utf8")
+    os.replace(tmp, OUT)
 
 
 def main(argv: list[str]) -> int:
@@ -97,15 +98,19 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--limit", type=int, default=0, help="check only the first N pictures (0: all)")
     args = parser.parse_args(argv)
-    pictures = json.loads(CATALOGUE.read_text(encoding="utf8"))["pictures"]
-    if args.limit:
-        pictures = pictures[: args.limit]
+    catalogue = json.loads(CATALOGUE.read_text(encoding="utf8"))["pictures"]
+    pictures = catalogue[: args.limit] if args.limit else catalogue
     # Resumable: each answer is written as it comes, so a failed call keeps the earlier ones and a rerun skips them.
-    done: dict[str, dict] = {}
+    # A saved row is reused only while its name and plural still match the catalogue: a changed picture is checked again.
+    current = {p["id"]: p for p in catalogue}
+    rows: list[dict] = []
     if OUT.exists():
-        done = {r["id"]: r for r in json.loads(OUT.read_text(encoding="utf8"))["rows"]}
-    rows = list(done.values())
-    pending = [p for p in pictures if p["id"] not in done]
+        for r in json.loads(OUT.read_text(encoding="utf8"))["rows"]:
+            p = current.get(r["id"])
+            if p is not None and p["name"] == r["name"] and p["plural"] == r["plural"]:
+                rows.append(r)
+    kept = {r["id"] for r in rows}
+    pending = [p for p in pictures if p["id"] not in kept]
     for start in range(0, len(pending), CHUNK):
         batch = pending[start : start + CHUNK]
         names = [p["name"] for p in batch]
