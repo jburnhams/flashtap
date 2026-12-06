@@ -22,8 +22,14 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = ROOT / "src/flashtap/pictures/catalogue.json"
 OUT = ROOT / "src/flashtap/pictures/plural_checks.json"
 APP = "flashtap-plurals"
-MODEL = "claude-haiku-5-5"  # the cloud offer for the text role (strata-models catalogue.toml); a bulk check, so cheap
-SCHEMA = {"type": "object", "properties": {"plural": {"type": "string"}}, "required": ["plural"]}
+MODEL = "claude-haiku-5-5-api"  # the cloud offer for the text role (the batch API takes this id; "claude-haiku-5-5" was refused)
+SCHEMA = {
+    "type": "object",
+    "properties": {"plural": {"type": "string"}},
+    "required": ["plural"],
+    "additionalProperties": False,  # the batch API requires it
+}
+MAX_TOKENS = 200  # 60 ran out on a long name (japanese-dolls), so the reply came back empty
 PROMPT = (
     'A picture game for young children in England shows a picture called "{name}" and asks how many. '
     'Give the plural of "{name}" as a British English speaker would say it when there are two or more. '
@@ -36,6 +42,17 @@ def agrees(catalogue_plural: str, model_plural: str) -> bool:
     return catalogue_plural.strip().lower() == model_plural.strip().lower()
 
 
+def write(rows: list[dict]) -> None:
+    disagree = sum(1 for r in rows if not r["agrees"])
+    OUT.write_text(
+        json.dumps(
+            {"version": 1, "checked": len(rows), "disagree": disagree, "rows": rows}, ensure_ascii=False, indent=1
+        )
+        + "\n",
+        encoding="utf8",
+    )
+
+
 def main(argv: list[str]) -> int:
     from strata_python.clients import models
 
@@ -45,10 +62,22 @@ def main(argv: list[str]) -> int:
     pictures = json.loads(CATALOGUE.read_text(encoding="utf8"))["pictures"]
     if args.limit:
         pictures = pictures[: args.limit]
-    rows = []
+    # Resumable: each answer is written as it comes, so a failed call keeps the earlier ones and a rerun skips them.
+    done: dict[str, dict] = {}
+    if OUT.exists():
+        done = {r["id"]: r for r in json.loads(OUT.read_text(encoding="utf8"))["rows"]}
+    rows = list(done.values())
     for p in pictures:
+        if p["id"] in done:
+            continue
         answer = models.ask(
-            PROMPT.format(name=p["name"]), APP, role="text", model=MODEL, priority="low", schema=SCHEMA, max_tokens=60
+            PROMPT.format(name=p["name"]),
+            APP,
+            role="text",
+            model=MODEL,
+            priority="low",
+            schema=SCHEMA,
+            max_tokens=MAX_TOKENS,
         )
         model_plural = str(
             answer["json"]["plural"]
@@ -62,15 +91,10 @@ def main(argv: list[str]) -> int:
                 "agrees": agrees(p["plural"], model_plural),
             }
         )
+        write(rows)
         print(f"{p['id']}: {p['plural']!r} vs {model_plural!r}", file=sys.stderr)
     disagree = [r for r in rows if not r["agrees"]]
-    OUT.write_text(
-        json.dumps(
-            {"version": 1, "checked": len(rows), "disagree": len(disagree), "rows": rows}, ensure_ascii=False, indent=1
-        )
-        + "\n",
-        encoding="utf8",
-    )
+    write(rows)
     print(f"{len(rows)} checked, {len(disagree)} disagree; written to {OUT}")
     return 0
 
