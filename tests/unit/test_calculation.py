@@ -177,7 +177,7 @@ def test_every_number_kind_has_a_transfer_kind_and_four_tiles_at_most():
 
 
 def test_picture_only_kinds_draw_from_the_catalogue_and_more_fewer_keeps_the_checked_words() -> None:
-    # Odd or even, bonds, doubles, double what, add and take away may show any catalogue picture (their prompts
+    # Odd or even, bonds, doubles, double what, add and take away may show any Noto catalogue picture (their prompts
     # never say a plural); more or fewer and counting say "more cats", so they keep the words a teacher has checked.
     catalogue_ids = {p.id for p in lexicon.picture_pool()}
     word_pictures = {t.picture for t in lexicon.words().everything}
@@ -194,4 +194,4 @@ def test_picture_only_kinds_draw_from_the_catalogue_and_more_fewer_keeps_the_che
         pics = [p for o in options for p in name.findall(o.picture)]
         assert pics, "more or fewer shows no picture to check"
         assert set(pics) <= word_pictures
-    assert any(p.startswith("lucide:") for p in seen)  # the new source is reached, not just the emoji
+    assert not any(p.startswith("lucide:") for p in seen)  # rounds draw Noto only; Lucide waits for dark-mode theming
