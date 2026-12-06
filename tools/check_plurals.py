@@ -29,12 +29,39 @@ SCHEMA = {
     "required": ["plural"],
     "additionalProperties": False,  # the batch API requires it
 }
-MAX_TOKENS = 200  # 60 ran out on a long name (japanese-dolls), so the reply came back empty
+CHUNK = 25  # names per call: one call for 25 picture names, not one per picture (a call takes minutes)
 PROMPT = (
-    'A picture game for young children in England shows a picture called "{name}" and asks how many. '
-    'Give the plural of "{name}" as a British English speaker would say it when there are two or more. '
-    'Reply with JSON {{"plural": "..."}} and nothing else.'
+    "These are picture names from a picture game for young children in England, where a child is asked how many. "
+    "Give the plural of each name as a British English speaker would say it when there are two or more. "
+    'Reply with JSON {{"plurals": [{{"name": "...", "plural": "..."}}]}}: one entry per name, the names '
+    "exactly as given, in the same order, and nothing else.\n\nNames:\n{names}"
 )
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "plurals": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"name": {"type": "string"}, "plural": {"type": "string"}},
+                "required": ["name", "plural"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["plurals"],
+    "additionalProperties": False,  # the batch API requires it
+}
+MAX_TOKENS = 1500  # 25 short names need far less; the headroom stops an empty reply when a long answer runs over
+
+
+def pair_answers(names: list[str], answer: list[dict[str, str]]) -> dict[str, str]:
+    """The model's plural for each name. Refuses an answer that misses a name, repeats one or adds one: a row is never
+    recorded against the wrong picture."""
+    got = {a["name"]: a["plural"] for a in answer}
+    if len(got) != len(answer) or set(got) != set(names):
+        raise ValueError(f"the answer names {sorted(got)} do not match the asked names {sorted(names)}")
+    return got
 
 
 def agrees(catalogue_plural: str, model_plural: str) -> bool:
@@ -67,11 +94,12 @@ def main(argv: list[str]) -> int:
     if OUT.exists():
         done = {r["id"]: r for r in json.loads(OUT.read_text(encoding="utf8"))["rows"]}
     rows = list(done.values())
-    for p in pictures:
-        if p["id"] in done:
-            continue
+    pending = [p for p in pictures if p["id"] not in done]
+    for start in range(0, len(pending), CHUNK):
+        batch = pending[start : start + CHUNK]
+        names = [p["name"] for p in batch]
         answer = models.ask(
-            PROMPT.format(name=p["name"]),
+            PROMPT.format(names="\n".join(f"- {n}" for n in names)),
             APP,
             role="text",
             model=MODEL,
@@ -79,20 +107,21 @@ def main(argv: list[str]) -> int:
             schema=SCHEMA,
             max_tokens=MAX_TOKENS,
         )
-        model_plural = str(
-            answer["json"]["plural"]
-        )  # a missing key raises: the run stops, nothing is recorded as a pass
-        rows.append(
-            {
-                "id": p["id"],
-                "name": p["name"],
-                "plural": p["plural"],
-                "model_plural": model_plural,
-                "agrees": agrees(p["plural"], model_plural),
-            }
-        )
+        plurals = pair_answers(
+            names, answer["json"]["plurals"]
+        )  # a mismatch raises: the run stops, nothing is recorded
+        for p in batch:
+            rows.append(
+                {
+                    "id": p["id"],
+                    "name": p["name"],
+                    "plural": p["plural"],
+                    "model_plural": plurals[p["name"]],
+                    "agrees": agrees(p["plural"], plurals[p["name"]]),
+                }
+            )
         write(rows)
-        print(f"{p['id']}: {p['plural']!r} vs {model_plural!r}", file=sys.stderr)
+        print(f"{len(rows)} of {len(pictures)} checked", file=sys.stderr)
     disagree = [r for r in rows if not r["agrees"]]
     write(rows)
     print(f"{len(rows)} checked, {len(disagree)} disagree; written to {OUT}")

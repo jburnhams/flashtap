@@ -19,3 +19,18 @@ def test_plurals_agree_ignoring_case_and_spacing() -> None:
 def test_a_different_plural_disagrees() -> None:
     assert not check_plurals.agrees("mouses", "mice")
     assert not check_plurals.agrees("dice", "dices")
+
+
+def test_answers_are_paired_by_name_and_a_mismatch_is_refused() -> None:
+    names = ["cherry", "dice"]
+    ok = [{"name": "dice", "plural": "dice"}, {"name": "cherry", "plural": "cherries"}]
+    assert check_plurals.pair_answers(names, ok) == {"cherry": "cherries", "dice": "dice"}
+    missing = [{"name": "cherry", "plural": "cherries"}]
+    extra = [*ok, {"name": "grape", "plural": "grapes"}]
+    repeat = [{"name": "cherry", "plural": "cherries"}, {"name": "cherry", "plural": "cherries"}]
+    for bad in (missing, extra, repeat):
+        try:
+            check_plurals.pair_answers(names, bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"accepted {bad}")
