@@ -94,6 +94,23 @@ def write(rows: list[dict]) -> None:
     os.replace(tmp, OUT)
 
 
+def job_result(job_id: int) -> dict | None:
+    """One non-blocking look at a bulk job: its result once done, None while queued or running. Raises JobFailed for a
+    job that failed or was cancelled. Uses the locked strata-python client (0.2.29), which has no `poll`."""
+    from strata_python.clients import models
+
+    row = models.request("GET", f"/api/jobs/{int(job_id)}?wait=0")
+    status = str(row.get("status") or "")
+    if status in ("queued", "running"):
+        return None
+    if status != "done":
+        raise models.JobFailed(str(row.get("error") or f"job {job_id} was {status}"), row)
+    result = row.get("result")
+    if not isinstance(result, dict):
+        raise models.JobFailed(f"job {job_id} finished without a dict result", row)
+    return result
+
+
 def main(argv: list[str]) -> int:
     from strata_python.clients import models
 
@@ -130,17 +147,21 @@ def main(argv: list[str]) -> int:
     ]
     job_ids = models.submit_many("text", items, APP, priority="low", model=MODEL, batch=True)
     waiting = dict(zip(job_ids, chunks, strict=True))
+    failed: list[tuple[int, str]] = []  # a chunk that fails is named and left out; the other chunks are still kept
     print(f"queued {len(job_ids)} chunks as bulk jobs {job_ids[0]}..{job_ids[-1]}", file=sys.stderr)
     while waiting:
         for job_id, batch in list(waiting.items()):
-            result = models.poll(job_id)  # None while queued or running; raises if the job failed
-            if result is None:
+            try:
+                result = job_result(job_id)
+                if result is None:
+                    continue
+                names = [p["name"] for p in batch]
+                answers = pair_answers(names, result["json"]["plurals"])
+            except (models.JobFailed, ValueError) as e:
+                failed.append((job_id, str(e)))
+                del waiting[job_id]
                 continue
             del waiting[job_id]
-            names = [p["name"] for p in batch]
-            answers = pair_answers(
-                names, result["json"]["plurals"]
-            )  # a mismatch raises: nothing from this chunk is kept
             for p in batch:
                 kind, model_plural = answers[p["name"]]
                 rows.append(
@@ -157,6 +178,12 @@ def main(argv: list[str]) -> int:
             print(f"{len(rows)} of {len(catalogue)} checked", file=sys.stderr)
         if waiting:
             time.sleep(POLL_EVERY_S)
+    if failed:
+        for job_id, why in failed:
+            print(f"job {job_id} failed and was left out: {why}", file=sys.stderr)
+        write(rows)
+        print(f"{len(failed)} chunks failed; rerun to check their names again", file=sys.stderr)
+        return 1
     disagree = [r for r in rows if not r["agrees"]]
     write(rows)
     print(f"{len(rows)} checked, {len(disagree)} disagree; written to {OUT}")
