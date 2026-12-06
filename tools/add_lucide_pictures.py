@@ -50,7 +50,7 @@ CURATED: tuple[tuple[str, str, str, str], ...] = (
     # travel-places
     ("plane", "aeroplane", "aeroplanes", "travel-places"),
     ("truck", "lorry", "lorries", "travel-places"),
-    ("landmark", "bridge", "bridges", "travel-places"),
+    ("bridge", "bridge", "bridges", "travel-places"),
     ("map", "map", "maps", "travel-places"),
     ("flag", "flag", "flags", "travel-places"),
     # objects
@@ -58,7 +58,6 @@ CURATED: tuple[tuple[str, str, str, str], ...] = (
     ("clock", "clock", "clocks", "objects"),
     ("gift", "present", "presents", "objects"),
     ("shirt", "shirt", "shirts", "objects"),
-    ("dices", "dice", "dice", "objects"),
     ("palette", "paint palette", "paint palettes", "objects"),
     ("sofa", "sofa", "sofas", "objects"),
     ("armchair", "armchair", "armchairs", "objects"),

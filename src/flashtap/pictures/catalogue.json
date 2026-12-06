@@ -7251,16 +7251,6 @@
    ]
   },
   {
-   "id": "lucide:dices",
-   "emoji": "",
-   "name": "dice",
-   "plural": "dice",
-   "plural_rule": "curated",
-   "plural_checked": false,
-   "category": "objects",
-   "tags": []
-  },
-  {
    "id": "noto:diya-lamp",
    "emoji": "🪔",
    "name": "diya lamp",
@@ -10887,7 +10877,7 @@
    ]
   },
   {
-   "id": "lucide:landmark",
+   "id": "lucide:bridge",
    "emoji": "",
    "name": "bridge",
    "plural": "bridges",

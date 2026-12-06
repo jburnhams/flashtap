@@ -189,7 +189,9 @@ def test_picture_only_kinds_draw_from_the_catalogue_and_more_fewer_keeps_the_che
             assert pics, mode
             assert set(pics) - {calc.SLOT} <= catalogue_ids, mode  # the empty slot is not a picture of the set
             seen |= set(pics)
-        for mode in (Mode.MORE_FEWER,):
-            pics = name.findall(rounds.at_level(mode, 0, seed).show)
-            assert set(pics) <= word_pictures, mode
+        # More or fewer draws its groups into the options (its show is empty), so read the options' pictures.
+        options = rounds.at_level(Mode.MORE_FEWER, 0, seed).options
+        pics = [p for o in options for p in name.findall(o.picture)]
+        assert pics, "more or fewer shows no picture to check"
+        assert set(pics) <= word_pictures
     assert any(p.startswith("lucide:") for p in seen)  # the new source is reached, not just the emoji

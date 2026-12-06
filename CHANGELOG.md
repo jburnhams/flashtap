@@ -2,15 +2,17 @@
 
 ## 2026-12-06
 
-**Visual cases for the pure-Lucide rounds (branch `claude/project-thread-joviw9`).** Asked for by Jonathan after PR 113 wired the picture-only kinds to the catalogue: the screenshots should show a round whose pictures are Lucide line icons, with no emoji in it. The catalogue kinds never mix the two sets in one round (each round draws one picture for every tile, and the answers are numerals), so the cases are pure Lucide.
+**Visual cases for the picture-only rounds, in Noto (branch `claude/project-thread-joviw9`).** The owner asked for visual tests of the picture-only kinds. The first cases used Lucide line icons; they were hard to see in dark mode (their strokes are black, not themed), and the owner asked for Noto first. So the cases now use Noto: a game die for Add and a light bulb for Odd or even. The picture-only kinds never mix the two sets in one round (one picture per round, numeral answers), so each case is one set.
 
-- `web/src/mocks/handlers.ts`: `addLucide` (Add, 1 + 3, with dice icons) and `oddEvenLucide` (Odd or even, five lamp icons), each a round handler on top of `roundFor`.
-- `web/stories/play.stories.tsx`: `AddWithLucide` and `OddOrEvenWithLucide`, each shown in light and dark.
-- `web/tests/visual/baselines/screens-play--add-with-lucide--{light,dark}.png` and `screens-play--odd-or-even-with-lucide--{light,dark}.png` (**new**): looked at, and the icons draw. `strata-visual` on this run: 432 of 436 shots match (426 identical, 6 within tolerance), the 4 new ones were written. This machine's Chromium is not the pinned build, so the new baselines were written with the local one; CI's run decides if they match, and the blur tolerance covers a small difference.
+- `web/src/mocks/handlers.ts`: `addGameDie` (Add, 1 + 3, with `noto:game-die`) and `oddEvenLightBulbs` (Odd or even, five `noto:light-bulb`).
+- `web/stories/play.stories.tsx`: `AddWithGameDice` and `OddOrEvenWithLightBulbs`, each in light and dark.
+- `web/tests/visual/baselines/screens-play--add-with-game-dice--{light,dark}.png` and `screens-play--odd-or-even-with-light-bulbs--{light,dark}.png` (**new**): looked at; the bulbs read clearly in dark mode. The earlier Lucide baselines are removed.
+- Not done: the pinned Chromium (Playwright 1.65.1, build 1255) could not be installed here. The official download is blocked, and a copy from the allowed bucket was refused when run, so it was removed. These four baselines were written with the local Chromium 158, which the run reported as not the pinned build. CI's run is the check. All other baselines were reverted to their committed versions, since the local browser moved some of them.
+- Review fixes (CodeRabbit on PR 113): `lucide:dices` removed from the catalogue (the icon draws two dice, so a count would disagree with its answer); the bridge entry uses Lucide's `bridge` icon instead of `landmark`, which draws a columned building; `tests/unit/test_calculation.py` reads the More or fewer pictures from the options, where they are; the entries name no person.
 
 ## 2026-12-05
 
-**Pictures: 40 Lucide line icons join the catalogue, and six picture-only kinds draw from it (branch `claude/project-thread-joviw9`).** Asked for by Jonathan: widen the picture pool now that strata-react draws Lucide icons as well as Noto. Jonathan chose (decision card, 2026-12-05) to start with the picture-only kinds, so six kinds now draw from the catalogue; the sound and reading kinds and the plural rounds keep their checked words.
+**Pictures: 40 Lucide line icons join the catalogue, and six picture-only kinds draw from it (branch `claude/project-thread-joviw9`).** Asked for by the owner: widen the picture pool now that strata-react draws Lucide icons as well as Noto. The owner chose (decision card, 2026-12-05) to start with the picture-only kinds, so six kinds now draw from the catalogue; the sound and reading kinds and the plural rounds keep their checked words.
 
 - `tools/add_lucide_pictures.py` (**new**): appends a curated list of 40 Lucide icons (`lucide:<icon>`, ISC) to the catalogue, each with a name a child says, a category and an explicit plural (`plural_checked` false). It refuses an icon the pinned Lucide set lacks and a name a Noto picture already gives, so a round never shows two "cat"s. Run twice, it writes the same file.
 - `src/flashtap/pictures/catalogue.json`: 905 pictures (865 Noto, 40 Lucide); a `sources` block names the Noto (Apache-2.0, emojibase MIT) and Lucide (ISC) licences. The Lucide entries have `emoji: ""`.
