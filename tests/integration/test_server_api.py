@@ -152,7 +152,6 @@ def test_a_real_server_serves_a_picture_file_not_the_page(live_app, tmp_path, mo
     (static / "pictures" / "noto" / "fox.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
     (static / "index.html").write_text("<!doctype html><title>Flashtap</title>")
     monkeypatch.setattr(server_app, "STATIC", str(static))
-    with live_app(create_app()) as base:
-        with urllib.request.urlopen(f"{base}/pictures/noto/fox.svg", timeout=10) as r:
-            assert r.headers.get_content_type() == "image/svg+xml"
-            assert b"<svg" in r.read()
+    with live_app(create_app()) as base, urllib.request.urlopen(f"{base}/pictures/noto/fox.svg", timeout=10) as r:
+        assert r.headers.get_content_type() == "image/svg+xml"
+        assert b"<svg" in r.read()
