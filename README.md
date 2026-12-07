@@ -23,6 +23,7 @@ uv run flashtap player rehearse  # simulated learners playing their journeys thr
 cd web && npm run build:player && cd ../player && npm ci && npm run dev   # the Flashtap player: its page and Worker on :8787 (docs/player.md)
 uv run flashtap engine simulate           # simulated learners: each model's held-out log loss, and skills learnt under the engine vs at random
 uv run flashtap engine fit --write        # fit the scheduler's learned weights from the learner records, check them, save (docs/learned-policy.md)
+uv run flashtap engine compare            # ways of choosing the next round, on simulated learners who can refuse one (docs/choosers.md)
 uv run flashtap engine learn              # the same on simulated learners, and the fit played off against the hand-set weights
 uv run flashtap voice status             # the recorded voice: sentences and sounds with a clip, what is not made yet
 uv run flashtap talk write               # fill the pools of varied lines (serve also queues this at every start); talk list, talk strike "<line>"
