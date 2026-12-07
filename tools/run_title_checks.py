@@ -5,6 +5,7 @@ arrive, so a stopped run resumes without asking again. Run after tools/run_plura
 strata-models:
     uv run python tools/run_title_checks.py            # ask what is missing, then write the catalogue
     uv run python tools/run_title_checks.py --no-ask   # only write what is already answered
+    uv run python tools/run_title_checks.py --set noto:performing-arts mask masks   # the owner's own title
 """
 
 from __future__ import annotations
@@ -130,10 +131,21 @@ def ask_titles(models: Any, model: str, rows: list[dict[str, Any]], catalogue: d
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else "")
     parser.add_argument("--no-ask", action="store_true", help="ask no model; write what is already answered")
+    parser.add_argument(
+        "--set",
+        nargs=3,
+        action="append",
+        default=[],
+        metavar=("ID", "SINGULAR", "PLURAL"),
+        help="record the owner's own title for a picture; no model is asked",
+    )
     args = parser.parse_args(argv)
 
     catalogue = load_catalogue()
     rows = load_rows()
+    for picture_id, singular, plural in args.set:
+        i = next(i for i, r in enumerate(rows) if r["id"] == picture_id)  # an unknown id is an error
+        rows[i] = with_title(rows[i], (singular, plural), "owner")
     plurals = {r["id"]: found for r in rows if (found := noun_plural(r)) is not None}
     # Nouns whose plural is not the one the rule makes from the name need their singular asked for.
     differ = [r for r in rows if r["id"] in plurals and norm(plurals[r["id"]]) != norm(rule_plural(r["name"])[0])]
@@ -142,7 +154,7 @@ def main(argv: list[str]) -> int:
         f"{len(plurals)} nouns ({len(differ)} need a singular), {len(other)} to name from the picture", file=sys.stderr
     )
 
-    if not args.no_ask:
+    if not (args.no_ask or args.set):
         from strata_python.clients import models
 
         for model in LOCAL:
