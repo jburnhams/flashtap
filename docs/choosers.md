@@ -22,41 +22,42 @@ ended by refusing twice.
 | restores willingness | engine | 0.75 | 14.8 | 30% | 37% |
 | | uniform | 0.08 | 16.2 | 21% | 27% |
 | | zpdes | 0.09 | 16.0 | 22% | 29% |
-| | value | 0.87 | 14.7 | 31% | 38% |
+| | value | 0.93 | 14.8 | 31% | 37% |
 | | value-myopic | 1.10 | 14.7 | 31% | 37% |
-| | value-floor | -2.39 | 17.1 | 6% | 21% |
+| | value-floor | -2.28 | 17.1 | 6% | 21% |
 | nothing | engine | -0.51 | 10.4 | 31% | 75% |
 | | uniform | -0.41 | 11.9 | 21% | 65% |
 | | zpdes | -0.53 | 11.6 | 23% | 67% |
-| | value | -0.21 | 10.4 | 32% | 75% |
+| | value | 0.02 | 10.6 | 31% | 74% |
 | | value-myopic | -0.12 | 10.3 | 32% | 76% |
-| | value-floor | -2.37 | 13.5 | 6% | 50% |
+| | value-floor | -2.25 | 13.5 | 7% | 51% |
 | bores | engine | -1.42 | 6.1 | 32% | 99% |
 | | uniform | -1.69 | 6.3 | 24% | 99% |
 | | zpdes | -1.57 | 6.3 | 25% | 99% |
-| | value | -1.44 | 6.1 | 34% | 99% |
+| | value | -1.23 | 6.4 | 33% | 98% |
 | | value-myopic | -1.37 | 6.1 | 33% | 99% |
-| | value-floor | -2.63 | 6.6 | 12% | 97% |
+| | value-floor | -2.41 | 6.8 | 12% | 97% |
 | restores, learner model wrong | engine | -2.21 | 8.7 | 40% | 86% |
 | | uniform | -2.40 | 9.3 | 35% | 83% |
 | | zpdes | -2.29 | 9.1 | 36% | 84% |
-| | value | -2.08 | 8.7 | 42% | 86% |
+| | value | -2.10 | 8.9 | 42% | 85% |
 | | value-myopic | -2.13 | 8.7 | 41% | 86% |
-| | value-floor | -2.63 | 9.5 | 28% | 80% |
+| | value-floor | -2.65 | 9.6 | 28% | 80% |
 
 ## Reading it
 
 Differences below are paired by seed, with a 95% interval over the eight.
 
-- **`value` against the engine**: gain differs by -0.03 to +0.30 skills, every interval including zero. It takes
-  little from the learner: willingness depends mostly on the session so far, which is the same whatever round is
-  offered, so the choice still rests on desirability, which comes from the engine's own terms.
-- **The look-ahead** (`value` against `value-myopic`): -0.23 to +0.05, no interval clear of zero. A rest of its own was
-  offered about once in thirty sessions.
+- **`value` against the engine**: gain differs by +0.12 to +0.52 skills. Only under "nothing" is the interval clear of
+  zero, and only just (+0.52 ± 0.50). It takes little from the learner: willingness depends mostly on the session so
+  far, which is the same whatever round is offered, so the choice still rests on desirability, which comes from the
+  engine's own terms.
+- **The look-ahead** (`value` against `value-myopic`): -0.17 to +0.15, no interval clear of zero. A rest of its own was
+  offered in 4% to 23% of sessions.
 - **Uniform and ZPDES** play about 8 to 10 points fewer hard rounds than the engine and lose fewer sessions, but teach
   about 0.66 fewer skills when easy rounds restore. In the other settings the gain does not separate them.
-- **The floor** is the one thing that moves willingness a lot (stopped sessions down 15 and 25 points in the first two
-  settings), and it costs 1.2 to 3.1 skills there and under boredom.
+- **The floor** is the one thing that moves willingness a lot (stopped sessions down 16 and 25 points in the first two
+  settings), and it costs 1.0 to 3.0 skills there and under boredom.
 
 ## Limits
 

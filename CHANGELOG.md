@@ -9,6 +9,7 @@
 - `docs/choosers.md` (**new**): the run and what it says. `README.md`, `AGENTS.md`: point to it.
 - `pyproject.toml`: the seeded-random lint exception covers `compare.py`.
 - `tests/unit/test_engine.py`, `tests/unit/test_cli.py`, `tests/integration/test_server_api.py`: tests for the above.
+- Review fixes (CodeRabbit, PR 117): the look ahead now counts a change of mechanic from the round it is scoring, and gives nothing for a refusal that would end the session; counts below 1 are refused. The two pickers that look ahead were run again and `docs/choosers.md` updated: **correction**, `value` is no longer within noise of the engine under "nothing" (+0.52 ± 0.50 skills).
 
 ## 2026-12-06
 

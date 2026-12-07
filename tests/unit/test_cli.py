@@ -2,6 +2,7 @@ import importlib
 import json
 from pathlib import Path
 
+import pytest
 from strata_python.db.web import database
 from strata_python.testing import assert_openapi_current
 
@@ -175,6 +176,13 @@ def test_engine_compare_prints_a_table_or_json(capsys):
     assert capsys.readouterr().out.splitlines() == compare.table([r])
     cli.main([*args, "--json"])
     assert [compare.Result.model_validate(x) for x in json.loads(capsys.readouterr().out)] == [r]
+
+
+@pytest.mark.parametrize("option", ["--learners", "--sessions", "--seeds"])
+def test_engine_compare_refuses_a_count_below_1(option, capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["engine", "compare", option, "0"])
+    assert "must be at least 1" in capsys.readouterr().err
 
 
 def test_rebuild_remakes_the_engine_decisions_in_an_export(capsys, tmp_path):

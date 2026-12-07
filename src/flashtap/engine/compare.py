@@ -248,7 +248,14 @@ class Models:
 
 
 def choose_value(
-    child: Child, pool: Sequence[Candidate], s: State, played: Sequence[Mode], m: Models, look: bool, rest: bool
+    child: Child,
+    pool: Sequence[Candidate],
+    s: State,
+    played: Sequence[Mode],
+    m: Models,
+    look: bool,
+    rest: bool,
+    refusals: int = 0,
 ) -> Candidate | None:
     """The round `value` picks, or None to offer a rest."""
     accept, right = m.accept.draw(child.log), m.right.draw(child.log)
@@ -257,29 +264,31 @@ def choose_value(
         top = sorted(pool, key=lambda c: (-wanted[c.mode], c.mode.value))[:SHORTLIST]
         return child.log.choice(top)
 
-    def p_accept(c: Candidate, at: State) -> float:
-        z = dot(accept, features(c, at, played))
+    def p_accept(c: Candidate, at: State, before: Sequence[Mode]) -> float:
+        z = dot(accept, features(c, at, before))
         return sigmoid(z + child.liked.get(SHAPE[c.mode].mechanic.value, 0.0))
 
     target = max(pool, key=lambda c: (wanted[c.mode], c.mode.value))
 
-    def ready(at: State) -> float:  # the design's potential: the chance the most wanted round would be played
-        return p_accept(target, at) * wanted[target.mode]
+    def ready(at: State, before: Sequence[Mode]) -> float:  # the design's potential: the chance the most wanted
+        return p_accept(target, at, before) * wanted[target.mode]  # round would be played from there
 
-    after = {(easy, hit): ready(s.right(easy) if hit else s.miss()) for easy in (True, False) for hit in (True, False)}
-    refused = ready(s.refuse())
+    # A refusal that would end the session leads nowhere.
+    refused = ready(s.refuse(), played) if refusals + 1 < REFUSALS else 0.0
 
     def score(c: Candidate) -> float:
-        a = p_accept(c, s)
+        a = p_accept(c, s, played)
         now = a * wanted[c.mode]
         if not look:
             return now
         p = sigmoid(dot(right, features(c, s, played)))
         easy = c.p_right >= EASY_P
-        return now + GAMMA * (a * (p * after[easy, True] + (1 - p) * after[easy, False]) + (1 - a) * refused)
+        then = [*played, c.mode]  # what comes next follows this round, so a change of mechanic is counted from it
+        hit, miss = ready(s.right(easy), then), ready(s.miss(), then)
+        return now + GAMMA * (a * (p * hit + (1 - p) * miss) + (1 - a) * refused)
 
     best = max(pool, key=lambda c: (score(c), c.mode.value))
-    if look and rest and GAMMA * ready(s.rest()) > score(best):
+    if look and rest and GAMMA * ready(s.rest(), played) > score(best):
         return None
     return best
 
@@ -359,7 +368,7 @@ def session(child: Child, picker: Picker, setting: Setting, n: int, day: int, m:
                     pool = [x for x in pool if x.p_right >= FLOOR] or pool
                 just_rested = bool(decisions) and decisions[-1][0] is Action.BREAK
                 rest = bool(played) and not just_rested
-                pick = choose_value(child, pool, s, played, m, picker != "value-myopic", rest)
+                pick = choose_value(child, pool, s, played, m, picker != "value-myopic", rest, refusals)
             t.rests += pick is None
         if pick is None:
             decisions.append((Action.BREAK, None))
@@ -473,6 +482,8 @@ def compare(
     picker: Picker, setting: Setting, learners: int = 60, sessions: int = 8, seed: int = 1, g: Graph | None = None
 ) -> Result:
     """One picker under one setting: the learners play a session each, the night's refit runs, and so on."""
+    if learners < 1 or sessions < 1:
+        raise ValueError("a comparison needs at least 1 learner and 1 session")
     g = g or graph()
     cs = children(learners, seed, setting, g)
     before = sum(len(c.sim.known) for c in cs) / learners

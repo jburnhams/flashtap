@@ -208,6 +208,13 @@ def cmd_engine_simulate(args: argparse.Namespace) -> int:
     return 0 if r.beats_rule else 1
 
 
+def _positive(text: str) -> int:
+    n = int(text)
+    if n < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, not {n}")
+    return n
+
+
 def cmd_engine_compare(args: argparse.Namespace) -> int:
     """Pickers on simulated learners who can refuse a round (engine/compare.py, docs/choosers.md)."""
     from flashtap.engine import compare
@@ -547,9 +554,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     sm.add_argument("--json", action="store_true")
     sm.set_defaults(fn=cmd_engine_simulate)
     cp = esub.add_parser("compare", help="simulated learners who can say no: ways of choosing the next round")
-    cp.add_argument("--learners", type=int, default=60)
-    cp.add_argument("--sessions", type=int, default=8)
-    cp.add_argument("--seeds", type=int, default=1, help="runs of each, with seeds 1 up")
+    cp.add_argument("--learners", type=_positive, default=60)
+    cp.add_argument("--sessions", type=_positive, default=8)
+    cp.add_argument("--seeds", type=_positive, default=1, help="runs of each, with seeds 1 up")
     names = ["engine", "uniform", "zpdes", "value", "value-myopic", "value-floor"]
     cp.add_argument("--picker", action="append", choices=names, help="only this one (repeatable)")
     settings_ = ["restores", "nothing", "bores", "misspecified"]

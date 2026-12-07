@@ -634,6 +634,12 @@ def test_value_offers_a_rest_only_when_it_looks_ahead_and_may(monkeypatch: pytes
     assert compare.choose_value(child, pool, s, [], m, look=True, rest=False) is not None
 
 
+def test_a_comparison_needs_someone_to_play_and_a_session() -> None:
+    for learners, played in ((0, 1), (1, 0)):
+        with pytest.raises(ValueError, match="at least 1"):
+            compare.compare("uniform", "bores", learners, played, g=G)
+
+
 def test_on_simulated_learners_the_engine_predicts_held_out_answers_better_than_the_rule() -> None:
     """The plan's exit criterion for PR 5, at a size the unit suite can afford (`flashtap engine simulate` runs 200)."""
     r = simulate.report(learners=40, sessions=4, seed=1)
