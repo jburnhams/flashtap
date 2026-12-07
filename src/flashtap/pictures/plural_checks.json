@@ -11409,9 +11409,9 @@
    "accepted_kind": "noun",
    "accepted_basis": "object",
    "name_accepted_plural": null,
-   "title_singular": "glass",
-   "title_plural": "glasses",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
+   "title_singular": "glass of milk",
+   "title_plural": "glasses of milk",
+   "title_by": "owner"
   },
   {
    "id": "lucide:grape",
