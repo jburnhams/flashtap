@@ -11085,7 +11085,10 @@
       "plural": "forks and knives"
      }
     }
-   }
+   },
+   "title_singular": "fork and knife",
+   "title_plural": "forks and knives",
+   "title_by": "owner"
   },
   {
    "id": "noto:fork-and-knife-with-plate",
@@ -12184,7 +12187,10 @@
       "plural": "meat on bones"
      }
     }
-   }
+   },
+   "title_singular": "drumstick",
+   "title_plural": "drumsticks",
+   "title_by": "owner"
   },
   {
    "id": "noto:melon",
@@ -13649,7 +13655,10 @@
       "plural": "bowls of ramen"
      }
     }
-   }
+   },
+   "title_singular": "bowl of noodles",
+   "title_plural": "bowls of noodles",
+   "title_by": "owner"
   },
   {
    "id": "noto:strawberry",
@@ -13758,7 +13767,10 @@
       "plural": "stuffed flatbreads"
      }
     }
-   }
+   },
+   "title_singular": "flatbread",
+   "title_plural": "flatbreads",
+   "title_by": "owner"
   },
   {
    "id": "noto:sushi",
@@ -15812,7 +15824,10 @@
       "plural": "line charts"
      }
     }
-   }
+   },
+   "title_singular": "chart",
+   "title_plural": "charts",
+   "title_by": "owner"
   },
   {
    "id": "noto:chart-increasing",
@@ -19145,7 +19160,10 @@
       "plural": "padlocks"
      }
     }
-   }
+   },
+   "title_singular": "padlock",
+   "title_plural": "padlocks",
+   "title_by": "owner"
   },
   {
    "id": "noto:long-drum",
@@ -20127,7 +20145,10 @@
       "plural": "flying banknotes"
      }
     }
-   }
+   },
+   "title_singular": "banknote",
+   "title_plural": "banknotes",
+   "title_by": "owner"
   },
   {
    "id": "noto:mouse-trap",
@@ -31305,7 +31326,10 @@
       "plural": "sun showers"
      }
     }
-   }
+   },
+   "title_singular": "rain cloud",
+   "title_plural": "rain clouds",
+   "title_by": "owner"
   },
   {
    "id": "noto:sun-behind-small-cloud",
@@ -31527,7 +31551,10 @@
       "plural": "sunrises"
      }
     }
-   }
+   },
+   "title_singular": "sunrise",
+   "title_plural": "sunrises",
+   "title_by": "owner"
   },
   {
    "id": "noto:sunset",

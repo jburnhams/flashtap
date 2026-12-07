@@ -158,6 +158,9 @@ def main(argv: list[str]) -> int:
 
     titled: dict[str, dict[str, Any]] = {}
     for i, r in enumerate(rows):
+        if r.get("title_by") == "owner":  # chosen by the owner: no model answer replaces it
+            titled[r["id"]] = r
+            continue
         noun = plurals.get(r["id"])
         stage = "singular" if noun is not None else "title"
         if noun is not None and r not in differ:
