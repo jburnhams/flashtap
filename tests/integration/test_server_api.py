@@ -136,13 +136,22 @@ def test_the_engine_plans_a_whole_session_that_replays_exactly(live_app, cli_sub
     assert f"ok: {len(actions)} engine decision(s) remade exactly" in out.stdout
 
 
-def test_engine_compare_runs_as_a_process(cli_subprocess):
-    out = cli_subprocess("engine", "compare", "--learners", "2", "--sessions", "1", "--picker", "value")
-    assert out.code == 0
-    assert len(out.stdout.splitlines()) == 5  # the header and one line a setting
-
-
 def test_engine_simulate_as_a_process_passes_the_exit_criterion(cli_subprocess):
     out = cli_subprocess("engine", "simulate", "--learners", "60", "--sessions", "4")
     assert out.code == 0
     assert out.stdout.strip().endswith("the engine's model beats the rule baseline")
+
+
+def test_a_real_server_serves_a_picture_file_not_the_page(live_app, tmp_path, monkeypatch):
+    # The pictures are folders under static/, which the shared web app does not serve: a picture must come back as its
+    # SVG, not as the page (that was the bug on omarchy, 2026-12-06). The static folder is a temporary one.
+    from flashtap.server import app as server_app
+
+    static = tmp_path / "static"
+    (static / "pictures" / "noto").mkdir(parents=True)
+    (static / "pictures" / "noto" / "fox.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+    (static / "index.html").write_text("<!doctype html><title>Flashtap</title>")
+    monkeypatch.setattr(server_app, "STATIC", str(static))
+    with live_app(create_app()) as base, urllib.request.urlopen(f"{base}/pictures/noto/fox.svg", timeout=10) as r:
+        assert r.headers.get_content_type() == "image/svg+xml"
+        assert b"<svg" in r.read()

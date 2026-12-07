@@ -42,6 +42,7 @@ from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from strata_python import web
 from strata_python.db.web import DbSession, add_database, database
@@ -147,6 +148,10 @@ def create_app() -> FastAPI:
     add_voice_routes(app, voice.Store(voice.home()))
     add_jobs(app, lambda: job_queue(app))
 
+    # The pictures are folders under static/ (noto/, lucide/), which add_web does not serve: mount them first. Only
+    # when built, as add_web does for assets: a checkout that has not been built serves the landing page without them.
+    if os.path.isdir(os.path.join(STATIC, "pictures")):
+        app.mount("/pictures", StaticFiles(directory=os.path.join(STATIC, "pictures")), name="pictures")
     web.add_web(app, STATIC, LANDING)
     return app
 
