@@ -13984,9 +13984,9 @@
    "accepted_by": "picture: gemma-4-12b-vl + qwen3.5-9b-vl",
    "accepted_basis": "object",
    "name_accepted_plural": null,
-   "title_singular": "cup",
-   "title_plural": "cups",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
+   "title_singular": "teacup",
+   "title_plural": "teacups",
+   "title_by": "owner"
   },
   {
    "id": "noto:teapot",
