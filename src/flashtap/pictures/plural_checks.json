@@ -12906,9 +12906,9 @@
      }
     }
    },
-   "title_singular": "cup",
-   "title_plural": "cups",
-   "title_by": "title: gemma-4-12b-vl + qwen3.5-9b-vl"
+   "title_singular": "glass pouring",
+   "title_plural": "glasses pouring",
+   "title_by": "owner"
   },
   {
    "id": "noto:pretzel",
