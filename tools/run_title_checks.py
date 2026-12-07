@@ -138,7 +138,9 @@ def main(argv: list[str]) -> int:
     # Nouns whose plural is not the one the rule makes from the name need their singular asked for.
     differ = [r for r in rows if r["id"] in plurals and norm(plurals[r["id"]]) != norm(rule_plural(r["name"])[0])]
     other = [r for r in rows if r["id"] not in plurals]
-    print(f"{len(plurals)} nouns ({len(differ)} need a singular), {len(other)} to name from the picture", file=sys.stderr)
+    print(
+        f"{len(plurals)} nouns ({len(differ)} need a singular), {len(other)} to name from the picture", file=sys.stderr
+    )
 
     if not args.no_ask:
         from strata_python.clients import models
