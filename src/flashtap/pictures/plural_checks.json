@@ -6284,9 +6284,9 @@
      }
     }
    },
-   "title_singular": "nest with egg",
+   "title_singular": "nest with eggs",
    "title_plural": "nests with eggs",
-   "title_by": "singular: gemini-3.5-flash-lite-api + qwen3.5-9b-vl"
+   "title_by": "owner"
   },
   {
    "id": "noto:octopus",
@@ -15264,9 +15264,9 @@
      }
     }
    },
-   "title_singular": "brief",
-   "title_plural": "briefs",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
+   "title_singular": "pair of briefs",
+   "title_plural": "pairs of briefs",
+   "title_by": "owner"
   },
   {
    "id": "noto:broom",
@@ -17777,9 +17777,9 @@
    "accepted_by": "picture: gemma-4-12b-vl + qwen3.5-9b-vl",
    "accepted_basis": "object",
    "name_accepted_plural": "glasses",
-   "title_singular": "glass",
-   "title_plural": "glasses",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
+   "title_singular": "pair of glasses",
+   "title_plural": "pairs of glasses",
+   "title_by": "owner"
   },
   {
    "id": "noto:gloves",
@@ -17889,9 +17889,9 @@
    "accepted_by": "picture: gemma-4-12b-vl + qwen3.5-9b-vl",
    "accepted_basis": "object",
    "name_accepted_plural": "goggles",
-   "title_singular": "goggle",
-   "title_plural": "goggles",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
+   "title_singular": "pair of goggles",
+   "title_plural": "pairs of goggles",
+   "title_by": "owner"
   },
   {
    "id": "noto:graduation-cap",
@@ -18493,9 +18493,9 @@
      }
     }
    },
-   "title_singular": "jean",
-   "title_plural": "jeans",
-   "title_by": "singular: gemini-3.5-flash-lite-api + qwen3.5-9b-vl"
+   "title_singular": "pair of jeans",
+   "title_plural": "pairs of jeans",
+   "title_by": "owner"
   },
   {
    "id": "lucide:puzzle",
@@ -22521,9 +22521,9 @@
    "accepted_by": "picture: gemma-4-12b-vl + qwen3.5-9b-vl",
    "accepted_basis": "object",
    "name_accepted_plural": "scissors",
-   "title_singular": "scissors",
-   "title_plural": "scissors",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
+   "title_singular": "pair of scissors",
+   "title_plural": "pairs of scissors",
+   "title_by": "owner"
   },
   {
    "id": "noto:screwdriver",
@@ -22797,9 +22797,9 @@
    "accepted_by": "picture: gemma-4-12b-vl + qwen3.5-9b-vl",
    "accepted_basis": "object",
    "name_accepted_plural": "shorts",
-   "title_singular": "shorts",
-   "title_plural": "shorts",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
+   "title_singular": "pair of shorts",
+   "title_plural": "pairs of shorts",
+   "title_by": "owner"
   },
   {
    "id": "noto:shovel",
@@ -23497,9 +23497,9 @@
    "accepted_by": "picture: gemma-4-12b-vl + qwen3.5-9b-vl",
    "accepted_basis": "object",
    "name_accepted_plural": "sunglasses",
-   "title_singular": "sunglasses",
-   "title_plural": "sunglasses",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
+   "title_singular": "pair of sunglasses",
+   "title_plural": "pairs of sunglasses",
+   "title_by": "owner"
   },
   {
    "id": "noto:syringe",
