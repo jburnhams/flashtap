@@ -1378,9 +1378,9 @@
    "accepted_kind": "noun",
    "accepted_basis": "object",
    "name_accepted_plural": null,
-   "title_singular": "hockey stick",
-   "title_plural": "hockey sticks",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
+   "title_singular": "ice hockey stick",
+   "title_plural": "ice hockey sticks",
+   "title_by": "owner"
   },
   {
    "id": "noto:ice-skate",
