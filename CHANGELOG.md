@@ -2,6 +2,11 @@
 
 ## 2026-12-07
 
+**Fit Share fairly pictures to their plates (branch `claude/project-thread-fmflkr`).** Pictures overflowed their plates once rounds drew Noto icons: a `scale()` and a type step do not size an `<img>`, which kept its 128px icon size. No arbitrary values (Codex on PR 115).
+
+- `web/play/Board.tsx`: a plate's things are grid cells (`grid-cols-N`, `minmax(0, 1fr)`) whose pictures fill the cell width, in a grid as wide as a square that fits the circle for its rows; `pictureNode` takes a `className`.
+- `web/tests/visual/baselines/screens-play--share-fairly*.png` (4): pictures now sit inside their plates; looked at before updating.
+
 **Compare ways of choosing the next round on simulated learners who can refuse one (branch `claude/engine-compare`).** The owner asked for the adaptive recommender's proposed picker to be tried in simulation before anything is built. Nothing a learner sees changes.
 
 - `src/flashtap/engine/compare.py` (**new**): learners with a hidden willingness (falls with misses and time; two refusals end the session; a rest restores it), under three assumptions about what an easy round does and once with the learner model wrong. Six pickers over the engine's own candidates: the engine's draw, uniform, ZPDES, acceptance × desirability with Thompson sampling and a nightly refit (with and without a look ahead), and that with a floor on predicted success.
