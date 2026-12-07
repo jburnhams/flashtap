@@ -36,7 +36,7 @@ deny = [
     { pattern = '\b(?:one|two|three|four|five|six|seven|eight|nine|ten)[- ]years?[- ]old\b', kind = "an age" },
     { pattern = '\bdate of birth\b|\bbirthday\b|\bdob\s*[:=]', kind = "a birth date" },
 ]
-exclude = ["tests/unit/test_privacy.py", "src/flashtap/pictures/catalogue.json"]   # the test spells out the shapes; the catalogue holds Noto picture labels, exempt by the owner (2026-12-04)
+exclude = ["tests/unit/test_privacy.py", "src/flashtap/pictures/catalogue.json", "src/flashtap/pictures/plural_checks.json"]   # the test spells out the shapes; the catalogue holds Noto picture labels, exempt by the owner (2026-12-04); plural_checks.json holds the same picture names and the models' answers about them, exempt by the owner (2026-12-07)
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/flashtap"]

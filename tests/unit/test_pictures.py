@@ -6,6 +6,17 @@ from flashtap import pictures
 from flashtap.pictures import Picture, catalogue, categories, pick
 
 
+def _accepted_noun_ids() -> set[str]:
+    """The pictures whose plural the plural checks accepted as a noun: the only ones a reviewed plural may mark."""
+    import json
+    from pathlib import Path
+
+    import flashtap.pictures as pictures
+
+    checks = json.loads((Path(pictures.__file__).parent / "plural_checks.json").read_text(encoding="utf8"))
+    return {r["id"] for r in checks["rows"] if r.get("accepted") and r.get("accepted_kind") == "noun"}
+
+
 def test_catalogue_loads_with_every_field_and_a_known_category() -> None:
     cat = catalogue()
     assert len(cat) > 600
@@ -27,7 +38,7 @@ def test_lucide_pictures_are_curated_and_never_repeat_a_noto_name() -> None:
     for p in lucide:
         assert p.emoji == ""
         assert p.name not in noto_names  # a round never shows two pictures called "cat"
-        assert p.plural_checked is False
+        assert p.plural_checked is (p.id in _accepted_noun_ids())
 
 
 def test_the_catalogue_names_its_sources_and_their_licences() -> None:
@@ -53,11 +64,14 @@ def test_pick_draws_from_the_category_and_respects_avoid() -> None:
         assert again.category == "animals-nature"
 
 
-def test_pick_with_reviewed_plurals_only_has_none_until_someone_reads_them() -> None:
-    # No plural has been read yet, so a round that needs a checked plural finds nothing and says so.
-    assert not any(p.plural_checked for p in catalogue())
-    with pytest.raises(ValueError, match="checked=True"):
-        pick(random.Random(2), "food-drink", checked=True)
+def test_only_accepted_nouns_are_marked_with_a_reviewed_plural() -> None:
+    # A plural is marked checked only when the plural checks accepted it as a noun. Anything else stays unchecked.
+    checked = {p.id for p in catalogue() if p.plural_checked}
+    assert checked
+    assert checked <= _accepted_noun_ids()
+    category = sorted({p.category for p in catalogue() if p.plural_checked})[0]
+    picked = pick(random.Random(2), category, checked=True)
+    assert picked.plural_checked
 
 
 def test_pick_refuses_an_empty_pool_rather_than_returning_nothing() -> None:

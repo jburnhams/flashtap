@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-07
+
+**Plural checks as app code, in stages, accepted on agreement.** The owner asked for the plural checks to live in the app, not in a one-off script, and to support more checks later. Models are now a second and third opinion: a plural is accepted when at least two models give the same answer. Checks run in stages (a name check, then a picture check of the object drawn), and a row an earlier stage accepts is not asked again.
+
+- `src/flashtap/pictures/plurals.py` (**new**): the rules, not the calls. `Answer`, `agree` (two models must agree on the kind and, for a noun, the plural; a tie is no agreement), `decide`, `pending`, `record`, the `STAGES` (name, picture), and `migrate_legacy`, which reads the first check's fields so nothing already asked is asked again. Fully typed, passes `pyright` strict and `ty`.
+- `tools/run_plural_checks.py` (**new**): the runner. Calls strata-models per stage (bulk batches for text, one image per picture for vision), renders each emoji with the local Chromium, and writes every answer and decision to `plural_checks.json` as it lands. Pictures render into `.plural-pictures/`, which is ignored by git.
+- `tools/run_plural_checks.py`: `--import-answers STAGE MODEL JSON` records answers a model already gave, so the picture answers from qwen and gemma (run earlier, kept in scratch) are now on all 262 disagreements. Accepted rows are not changed by an import.
+- `src/flashtap/pictures/plurals.py` `prefer` and `tools/run_plural_checks.py --prefer picture`: where the picture stage agrees, the picture's object plural replaces an earlier name acceptance. The name's acceptance is kept as `name_accepted_plural`, and a rerun changes nothing. 193 rows now use the object. Example: "game die" is accepted as "dice", not "game dice".
+- `src/flashtap/pictures/plural_checks.json`: the 642 names that Haiku's answer matched the catalogue on are accepted as checked (`accepted_basis: name`, `accepted_by` names Haiku and the owner's decision). Done by a one-off edit of the file, not a runner option; the catalogue's `plural_checked` flags are unchanged.
+- `src/flashtap/pictures/catalogue.json`: every accepted noun now has its accepted plural in `plural` and `plural_checked: true`, so a round that needs a checked plural can use it (836 pictures). The 65 that are not nouns stay unchecked. Plural rounds themselves are not switched on by this change. Owner decision, 2026-12-07.
+- `tests/unit/test_pictures.py`: two tests assumed no plural was checked. They now check that only accepted nouns are marked, and that a round needing a checked plural picks one. Updated for the owner's decision, not weakened.
+- `tests/unit/test_plurals.py` (**new**): 16 tests of the rules (agreement, ties, migration, pending, stage order, the object override).
+- `src/flashtap/pictures/plural_checks.json`: format version 2. Each row keeps its answers under `answers`, keyed by stage and model, and records `accepted`, `accepted_plural`, `accepted_kind`, `accepted_by` and `accepted_basis` (`name` or `object`). A picture's plural is for the object drawn, which may not be the catalogue name.
+- `.gitignore`: `.plural-pictures/`.
+- Not changed: `src/flashtap/pictures/catalogue.json` and game code. `tools/check_plurals.py` (the first check) is left as it was; its uncommitted edits belong to another session.
+
+**Models used:** `claude-haiku-5-5-api` (from the first check), `qwen3.5-9b-vl` and `gemma-4-12b-vl` (local), `gemini-3.5-flash-lite-api` (Gemini Flash, as the owner asked). Gemini 4 Argon was the first pass's paid model; the owner then asked for Flash, so no new Argon calls were made. Cloud Claude calls were blocked by the budget until 2026-12-08.
+
+**Caveat:** the picture stage accepts two agreeing models, so some object plurals are weak (for example "fish cake with swirl" to "swirls", "cityscape at dusk" to "buildings"). A teacher should read the object-basis rows before they are used.
+
 ## 2026-12-06
 
 **Visual cases for the picture-only rounds, in Noto (branch `claude/project-thread-joviw9`).** The owner asked for visual tests of the picture-only kinds. The first cases used Lucide line icons; they were hard to see in dark mode (their strokes are black, not themed), and the owner asked for Noto first. So the cases now use Noto: a game die for Add and a light bulb for Odd or even. The picture-only kinds never mix the two sets in one round (one picture per round, numeral answers), so each case is one set.
