@@ -87,11 +87,28 @@ def write(rows: list[dict]) -> None:
     """Replace the checkpoint atomically: a failed write leaves the previous one readable, so a rerun can resume."""
     disagree = sum(1 for r in rows if not r["agrees"])
     text = json.dumps(
-        {"version": 1, "checked": len(rows), "disagree": disagree, "rows": rows}, ensure_ascii=False, indent=1
+        {"version": 2, "checked": len(rows), "disagree": disagree, "rows": rows}, ensure_ascii=False, indent=1
     )
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(text + "\n", encoding="utf8")
     os.replace(tmp, OUT)
+
+
+def still_current(row: dict, picture: dict) -> bool:
+    """True while a saved row is still about this picture: the same name, and a title plural that is the one asked about
+    or one the checks later accepted. A picture changed any other way is checked again."""
+    accepted = (row["plural"], row.get("accepted_plural"), row.get("title_plural"))
+    return picture["name"] == row["name"] and picture["title_plural"] in accepted
+
+
+def put_row(rows: list[dict], answered: dict) -> None:
+    """Write a first-check answer into the rows. A row for the same name keeps what later stages and the owner put on
+    it; only the first check's own fields change. A row for another name is replaced: it was about something else."""
+    for i, old in enumerate(rows):
+        if old["id"] == answered["id"]:
+            rows[i] = {**old, **answered} if old["name"] == answered["name"] else answered
+            return
+    rows.append(answered)
 
 
 def job_result(job_id: int) -> dict | None:
@@ -120,16 +137,14 @@ def main(argv: list[str]) -> int:
     catalogue = json.loads(CATALOGUE.read_text(encoding="utf8"))["pictures"]
     pictures = catalogue[: args.limit] if args.limit else catalogue
     # Resumable: each answer is written as it comes, so a failed call keeps the earlier ones and a rerun skips them.
-    # A saved row is reused only while its name and plural still match the catalogue: a changed picture is checked again.
+    # A saved row is reused only while it is still about the picture (still_current): a changed picture is checked again.
     current = {p["id"]: p for p in catalogue}
-    rows: list[dict] = []
-    if OUT.exists():
-        for r in json.loads(OUT.read_text(encoding="utf8"))["rows"]:
-            p = current.get(r["id"])
-            if p is not None and p["name"] == r["name"] and p["plural"] == r["plural"]:
-                rows.append(r)
-    kept = {r["id"] for r in rows}
-    pending = [p for p in pictures if p["id"] not in kept]
+    saved = json.loads(OUT.read_text(encoding="utf8"))["rows"] if OUT.exists() else []
+    # No saved row is thrown away before its picture has a new answer: the later stages' answers and the owner's titles
+    # live on these rows, and a --limit run does not reach every picture.
+    rows: list[dict] = [r for r in saved if r["id"] in current]
+    fresh = {r["id"] for r in rows if still_current(r, current[r["id"]])}
+    pending = [p for p in pictures if p["id"] not in fresh]
     # One bulk call queues every chunk at once, so the batch API takes them together (a call of 20 or more goes through
     # it, at half the price). Each chunk is one job; its rows are written as its job finishes, so a stop loses nothing.
     chunks = [pending[i : i + CHUNK] for i in range(0, len(pending), CHUNK)]
@@ -164,15 +179,16 @@ def main(argv: list[str]) -> int:
             del waiting[job_id]
             for p in batch:
                 kind, model_plural = answers[p["name"]]
-                rows.append(
+                put_row(
+                    rows,
                     {
                         "id": p["id"],
                         "name": p["name"],
-                        "plural": p["plural"],
+                        "plural": p["title_plural"],
                         "model_kind": kind,
                         "model_plural": model_plural,
-                        "agrees": compare(p["plural"], kind, model_plural),
-                    }
+                        "agrees": compare(p["title_plural"], kind, model_plural),
+                    },
                 )
             write(rows)
             print(f"{len(rows)} of {len(catalogue)} checked", file=sys.stderr)

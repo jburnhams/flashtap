@@ -107,12 +107,12 @@ def picture_pool() -> tuple[Thing, ...]:
     """Every Noto picture in the catalogue, as a Thing: for the picture-only kinds (kinds/calculation.py).
 
     Kept apart from `words()`: a catalogue picture has no phonics segments, no voice clips and no teacher-checked
-    plural, so only a kind whose prompts never say a plural and never speak the word draws from it. Noto only (the
+    title, so only a kind whose prompts never say a plural and never speak the word draws from it. Noto only (the
     owner's choice, 2026-12-06): Lucide line icons stay in the catalogue, but are not drawn until strata-react themes
     them for dark mode, where they are hard to see.
     """
     return tuple(
-        Thing(id=p.id, picture=p.id, word=p.name, category=p.category, plural=p.plural)
+        Thing(id=p.id, picture=p.id, word=p.title_singular, category=p.category, plural=p.title_plural)
         for p in pictures.catalogue()
         if p.id.startswith("noto:")
     )

@@ -2,6 +2,36 @@
 
 ## 2026-12-07
 
+**Every picture has a title: a singular and a plural that belong together.** The owner asked for `title_singular` and `title_plural` fields. Accepting a better plural had left the singular behind ("game die" with "dice"), so rounds now say the title and the picture's `name` stays the set's own label.
+
+- `src/flashtap/pictures/catalogue.json`: format version 2. `plural` is renamed `title_plural`, and `title_singular` is new. All 902 pictures have a pair and `plural_checked: true`: 877 from the rules below, and 25 take the owner's choice (9 with no model agreement, and 16 whose agreed pair read oddly, such as "pair of glasses"; `title_by: owner`, which a rerun keeps).
+- `src/flashtap/pictures/titles.py` (**new**): where the accepted plural is the one the "+s" rule makes from the name, the singular is the name. Where it is not (229 pictures), two models must give the same singular for the plural. Where the name is not a noun (21 pictures), two models must give the same pair from the picture.
+- `tools/run_title_checks.py` (**new**): makes those calls (qwen and gemma first, Gemini Flash and Haiku to settle), records every answer in `plural_checks.json` and writes the catalogue.
+- Earlier rows left unchecked as "not a noun" included real nouns whose plural had not been recorded ("slice of cake"). A name is now a noun where two models' name answers agree it is.
+- `src/flashtap/pictures/__init__.py`, `src/flashtap/lexicon.py`: `Picture` has `title_singular` and `title_plural`, and the picture pool's words are the title.
+- `tools/build_pictures.py`, `tools/add_lucide_pictures.py`: a rebuild keeps accepted titles while the name is unchanged. `tools/check_plurals.py`: a saved row is still current after its plural has been accepted.
+- Removed as not things to count (the owner): `noto:bell-with-slash`, `noto:nazar-amulet`. `tools/build_pictures.py` leaves them out of a rebuild.
+- Review fixes (CodeRabbit, PR 118): saved check rows are matched to the catalogue by id and name, so a renamed picture starts again and a new one gets a row; the first check never drops a row's later answers or the owner's title; a noun with no plural is not a vote; the picture stage waits for the name stage's missing answers; singular answers count only for the current plural; answers are saved as each job lands; a rebuild keeps the Lucide entries and redraws a changed emoji.
+- `src/flashtap/rounds.py`: the seven kinds that draw from the picture pool are at version 3, because the same seed now gives a different picture or word.
+- `tests/unit/test_titles.py` (**new**), `tests/unit/test_pictures.py`, `tests/unit/test_check_plurals.py`.
+
+**Plural checks as app code, in stages, accepted on agreement.** The owner asked for the plural checks to live in the app, not in a one-off script, and to support more checks later. Models are now a second and third opinion: a plural is accepted when at least two models give the same answer. Checks run in stages (a name check, then a picture check of the object drawn), and a row an earlier stage accepts is not asked again.
+
+- `src/flashtap/pictures/plurals.py` (**new**): the rules, not the calls. `Answer`, `agree` (two models must agree on the kind and, for a noun, the plural; a tie is no agreement), `decide`, `pending`, `record`, the `STAGES` (name, picture), and `migrate_legacy`, which reads the first check's fields so nothing already asked is asked again. Fully typed, passes `pyright` strict and `ty`.
+- `tools/run_plural_checks.py` (**new**): the runner. Calls strata-models per stage (bulk batches for text, one image per picture for vision), renders each emoji with the local Chromium, and writes every answer and decision to `plural_checks.json` as it lands. Pictures render into `.plural-pictures/`, which is ignored by git.
+- `tools/run_plural_checks.py`: `--import-answers STAGE MODEL JSON` records answers a model already gave, so the picture answers from qwen and gemma (run earlier, kept in scratch) are now on all 262 disagreements. Accepted rows are not changed by an import.
+- `src/flashtap/pictures/plurals.py` `prefer` and `tools/run_plural_checks.py --prefer picture`: where the picture stage agrees, the picture's object plural replaces an earlier name acceptance. The name's acceptance is kept as `name_accepted_plural`, and a rerun changes nothing. 193 rows now use the object. Example: "game die" is accepted as "dice", not "game dice".
+- `src/flashtap/pictures/plural_checks.json`: the 642 names that Haiku's answer matched the catalogue on are accepted as checked (`accepted_basis: name`, `accepted_by` names Haiku and the owner's decision). Done by a one-off edit of the file, not a runner option; the catalogue's `plural_checked` flags are unchanged.
+- `src/flashtap/pictures/catalogue.json`: every accepted noun now has its accepted plural in `plural` and `plural_checked: true`, so a round that needs a checked plural can use it (836 pictures). The 65 that are not nouns stay unchecked. Plural rounds themselves are not switched on by this change. Owner decision, 2026-12-07.
+- `tests/unit/test_pictures.py`: two tests assumed no plural was checked. They now check that only accepted nouns are marked, and that a round needing a checked plural picks one. Updated for the owner's decision, not weakened.
+- `tests/unit/test_plurals.py` (**new**): 16 tests of the rules (agreement, ties, migration, pending, stage order, the object override).
+- `src/flashtap/pictures/plural_checks.json`: format version 2. Each row keeps its answers under `answers`, keyed by stage and model, and records `accepted`, `accepted_plural`, `accepted_kind`, `accepted_by` and `accepted_basis` (`name` or `object`). A picture's plural is for the object drawn, which may not be the catalogue name.
+- `.gitignore`: `.plural-pictures/`.
+
+**Models used:** `claude-haiku-5-5-api` (from the first check), `qwen3.5-9b-vl` and `gemma-4-12b-vl` (local), `gemini-3.5-flash-lite-api` (Gemini Flash, as the owner asked). Gemini 4 Argon was the first pass's paid model; the owner then asked for Flash, so no new Argon calls were made. Cloud Claude calls were blocked by the budget until 2026-12-08.
+
+**Caveat:** the picture stage accepts two agreeing models, so some object plurals are weak (for example "fish cake with swirl" to "swirls", "cityscape at dusk" to "buildings"). A teacher should read the object-basis rows before they are used.
+
 **Fit Share fairly pictures to their plates (branch `claude/project-thread-fmflkr`).** Pictures overflowed their plates once rounds drew Noto icons: a `scale()` and a type step do not size an `<img>`, which kept its 128px icon size. No arbitrary values (Codex on PR 115).
 
 - `web/play/Board.tsx`: a plate's things are grid cells (`grid-cols-N`, `minmax(0, 1fr)`) whose pictures fill the cell width, in a grid as wide as a square that fits the circle for its rows; `pictureNode` takes a `className`.

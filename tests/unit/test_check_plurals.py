@@ -76,3 +76,20 @@ def test_a_job_is_read_once_and_a_failed_job_raises(monkeypatch) -> None:
     assert check_plurals.job_result(2) == {"json": {"plurals": []}}
     with pytest.raises(models.JobFailed, match="model refused"):
         check_plurals.job_result(3)
+
+
+def test_a_saved_row_stays_current_after_its_plural_is_accepted() -> None:
+    row = {"name": "game die", "plural": "game dies", "accepted_plural": "dice"}
+    for title_plural in ("game dies", "dice"):
+        assert check_plurals.still_current(row, {"name": "game die", "title_plural": title_plural})
+    assert not check_plurals.still_current(row, {"name": "game die", "title_plural": "cubes"})
+    assert not check_plurals.still_current(row, {"name": "die", "title_plural": "dice"})
+
+
+def test_a_new_first_check_answer_keeps_what_later_stages_put_on_the_row() -> None:
+    rows = [{"id": "x", "name": "mask", "plural": "masks", "title_by": "owner"}]
+    check_plurals.put_row(rows, {"id": "x", "name": "mask", "plural": "theatre masks"})
+    assert rows == [{"id": "x", "name": "mask", "plural": "theatre masks", "title_by": "owner"}]
+    check_plurals.put_row(rows, {"id": "x", "name": "face", "plural": "faces"})
+    check_plurals.put_row(rows, {"id": "y", "name": "cat", "plural": "cats"})
+    assert rows == [{"id": "x", "name": "face", "plural": "faces"}, {"id": "y", "name": "cat", "plural": "cats"}]

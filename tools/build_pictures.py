@@ -49,6 +49,10 @@ IRREGULAR = {
 OVERRIDES: dict[str, tuple[str, str]] = {"noto:badminton": ("badminton set", "badminton sets")}
 
 
+# Icons that are not a thing a child can count, left out by the owner (2026-12-07).
+EXCLUDED = {"bell-with-slash", "nazar-amulet"}
+
+
 def plural(singular: str) -> tuple[str, str]:
     """The plural and how it was made: "irregular" from the list, "regular" for +s/+es. Neither is a person's check."""
     if singular in IRREGULAR:
@@ -59,6 +63,16 @@ def plural(singular: str) -> tuple[str, str]:
     if singular.endswith(("s", "x", "ch", "sh")):
         return singular + "es", "regular"
     return singular + "s", "regular"
+
+
+def keep_titles(entries: list[dict], old: list[dict]) -> None:
+    """Carry the accepted titles over a rebuild: they were paid for in model calls and the owner's review. A picture
+    whose name has changed starts again."""
+    before = {p["id"]: p for p in old}
+    for e in entries:
+        p = before.get(e["id"])
+        if p is not None and p["name"] == e["name"] and p.get("plural_checked"):
+            e.update({k: p[k] for k in ("title_singular", "title_plural", "plural_checked")})
 
 
 def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None:
@@ -75,7 +89,7 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
             continue  # a skin tone, a gender form, a duplicate or a non-picture is not a separate picture here
         seen.add(glyph)
         icon = chars.get(e["hexcode"].lower())
-        if icon is None or icon not in icons:
+        if icon is None or icon not in icons or icon in EXCLUDED:
             continue  # no Noto icon for it: the picture would be a broken image
         name = e["label"]
         pl, rule = plural(name)
@@ -85,7 +99,8 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
                 "id": f"noto:{icon}",
                 "emoji": e["emoji"],
                 "name": name,
-                "plural": pl,
+                "title_singular": name,
+                "title_plural": pl,
                 "plural_rule": rule,
                 "plural_checked": False,  # set true only when a person has read this plural
                 "category": GROUPS[e["group"]],
@@ -93,10 +108,13 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
                 "tags": sorted(e.get("tags", [])),
             }
         )
+    old = json.loads(out.read_text(encoding="utf8")) if out.exists() else {"pictures": []}
+    keep_titles(entries, old["pictures"])
+    # The Lucide entries are add_lucide_pictures.py's: kept here, so it finds their accepted titles when it runs next.
+    entries += [p for p in old["pictures"] if p["id"].startswith("lucide:")]
     entries.sort(key=lambda x: (x["category"], x["name"]))
-    out.write_text(
-        json.dumps({"version": 1, "pictures": entries}, ensure_ascii=False, indent=1) + "\n", encoding="utf8"
-    )
+    data = {**old, "version": 2, "pictures": entries}
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf8")
     print(f"{len(entries)} pictures written to {out}")
 
 
