@@ -4,7 +4,7 @@
 
 **Every picture has a title: a singular and a plural that belong together.** The owner asked for `title_singular` and `title_plural` fields. Accepting a better plural had left the singular behind ("game die" with "dice"), so rounds now say the title and the picture's `name` stays the set's own label.
 
-- `src/flashtap/pictures/catalogue.json`: format version 2. `plural` is renamed `title_plural`, and `title_singular` is new. All 903 pictures have a pair and `plural_checked: true`: 879 from the rules below, and 24 take the owner's choice (9 with no model agreement, and 15 whose agreed pair read oddly, such as "pair of glasses"; `title_by: owner`, which a rerun keeps).
+- `src/flashtap/pictures/catalogue.json`: format version 2. `plural` is renamed `title_plural`, and `title_singular` is new. All 903 pictures have a pair and `plural_checked: true`: 878 from the rules below, and 25 take the owner's choice (9 with no model agreement, and 16 whose agreed pair read oddly, such as "pair of glasses"; `title_by: owner`, which a rerun keeps).
 - `src/flashtap/pictures/titles.py` (**new**): where the accepted plural is the one the "+s" rule makes from the name, the singular is the name. Where it is not (229 pictures), two models must give the same singular for the plural. Where the name is not a noun (21 pictures), two models must give the same pair from the picture.
 - `tools/run_title_checks.py` (**new**): makes those calls (qwen and gemma first, Gemini Flash and Haiku to settle), records every answer in `plural_checks.json` and writes the catalogue.
 - Earlier rows left unchecked as "not a noun" included real nouns whose plural had not been recorded ("slice of cake"). A name is now a noun where two models' name answers agree it is.
