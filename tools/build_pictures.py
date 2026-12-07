@@ -49,8 +49,8 @@ IRREGULAR = {
 OVERRIDES: dict[str, tuple[str, str]] = {"noto:badminton": ("badminton set", "badminton sets")}
 
 
-# Icons that are not a thing a child can count, left out by the owner (2026-12-07: a bell with a slash is a mute sign).
-EXCLUDED = {"bell-with-slash"}
+# Icons that are not a thing a child can count, left out by the owner (2026-12-07).
+EXCLUDED = {"bell-with-slash", "nazar-amulet"}
 
 
 def plural(singular: str) -> tuple[str, str]:

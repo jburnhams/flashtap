@@ -9387,25 +9387,6 @@
    ]
   },
   {
-   "id": "noto:nazar-amulet",
-   "emoji": "🧿",
-   "name": "nazar amulet",
-   "title_singular": "evil eye",
-   "title_plural": "evil eyes",
-   "plural_rule": "regular",
-   "plural_checked": true,
-   "category": "objects",
-   "tags": [
-    "amulet",
-    "bead",
-    "blue",
-    "charm",
-    "evil-eye",
-    "nazar",
-    "talisman"
-   ]
-  },
-  {
    "id": "noto:necktie",
    "emoji": "👔",
    "name": "necktie",

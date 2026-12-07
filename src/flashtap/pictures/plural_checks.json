@@ -1,7 +1,7 @@
 {
  "version": 2,
- "checked": 903,
- "disagree": 261,
+ "checked": 902,
+ "disagree": 260,
  "rows": [
   {
    "id": "noto:1st-place-medal",
@@ -20506,72 +20506,6 @@
    "title_singular": "muted speaker",
    "title_plural": "muted speakers",
    "title_by": "name"
-  },
-  {
-   "id": "noto:nazar-amulet",
-   "name": "nazar amulet",
-   "plural": "nazar amulets",
-   "model_kind": "not_a_noun",
-   "model_plural": "",
-   "agrees": false,
-   "second_model": "qwen3.5-9b-vl",
-   "second_kind": "noun",
-   "second_plural": "nazar amulets",
-   "accepted": true,
-   "gemini_text": {
-    "model": "gemini-4-argon-api",
-    "kind": "noun",
-    "plural": "nazar amulets"
-   },
-   "accepted_plural": "evil eyes",
-   "accepted_by": "picture: gemma-4-12b-vl + qwen3.5-9b-vl",
-   "answers": {
-    "name": {
-     "claude-haiku-5-5-api": {
-      "kind": "not_a_noun",
-      "plural": "",
-      "noun": ""
-     },
-     "qwen3.5-9b-vl": {
-      "kind": "noun",
-      "plural": "nazar amulets",
-      "noun": ""
-     },
-     "gemini-4-argon-api": {
-      "kind": "noun",
-      "plural": "nazar amulets",
-      "noun": ""
-     }
-    },
-    "picture": {
-     "qwen3.5-9b-vl": {
-      "kind": "noun",
-      "plural": "evil eyes",
-      "noun": "evil eye"
-     },
-     "gemma-4-12b-vl": {
-      "kind": "noun",
-      "plural": "evil eyes",
-      "noun": "evil eye"
-     }
-    },
-    "singular": {
-     "qwen3.5-9b-vl": {
-      "singular": "evil eye",
-      "plural": "evil eyes"
-     },
-     "gemma-4-12b-vl": {
-      "singular": "evil eye",
-      "plural": "evil eyes"
-     }
-    }
-   },
-   "accepted_kind": "noun",
-   "accepted_basis": "object",
-   "name_accepted_plural": null,
-   "title_singular": "evil eye",
-   "title_plural": "evil eyes",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
   },
   {
    "id": "noto:necktie",
