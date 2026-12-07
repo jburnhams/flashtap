@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from flashtap import content, rounds
 from flashtap.content.model import Relation
-from flashtap.engine import evaluate, model, pathway, policy, replay, sessions, simulate
+from flashtap.engine import compare, evaluate, model, pathway, policy, replay, sessions, simulate
 from flashtap.engine.model import Graph, Knowledge, Params, fold
 from flashtap.engine.policy import POLICY, Action, Config, Past, SetAside, Why, decide, explain
 from flashtap.learners import db as learner_db
@@ -584,6 +584,54 @@ def test_simulated_learners_follow_the_graph_and_replay_from_their_seed() -> Non
     )
     with pytest.raises(ValueError, match="at least 4"):
         simulate.report(learners=3)
+
+
+def test_every_picker_plays_learners_who_can_refuse_and_repeats_from_its_seed() -> None:
+    results = [compare.compare(p, "restores", learners=3, sessions=2, seed=2, g=G) for p in compare.PICKERS]
+    assert results == [compare.compare(p, "restores", learners=3, sessions=2, seed=2, g=G) for p in compare.PICKERS]
+    assert len({r.known_before for r in results}) == 1  # the same learners under each
+    for r in results:
+        assert 0 < r.rounds <= simulate.CONFIG.max_rounds
+        assert 0 <= r.refused < 1
+        assert r.picker.startswith("value") or r.rests == 0
+    lines = compare.table(results)
+    assert len(lines) == 1 + len(compare.PICKERS)
+    assert lines[1].split()[:3] == ["restores", "engine", "1"]
+
+
+def test_a_misspecified_setting_makes_learners_the_model_does_not_know() -> None:
+    plain = compare.children(5, 1, "restores", G)
+    wrong = compare.children(5, 1, "misspecified", G)
+    for a, b in zip(plain, wrong, strict=True):
+        assert not a.weak
+        assert len(b.weak) == 2
+        assert b.sim.slip > a.sim.slip
+        assert b.sim.learn == a.sim.learn / 2
+
+
+def test_the_logistic_model_finds_which_way_a_feature_points() -> None:
+    m = compare.Logistic([0.0, 0.0])
+    rows = [([1.0, x], x > 0) for x in (-1.0, 1.0) for _ in range(40)]
+    m.fit(rows, steps=8)
+    assert m.mean[1] > 1.5
+    assert abs(m.mean[0]) < 0.5
+    draws = [m.draw(random.Random(i))[1] for i in range(50)]
+    assert min(draws) < m.mean[1] < max(draws)
+
+
+def test_value_offers_a_rest_only_when_it_looks_ahead_and_may(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(compare, "RANDOM_SHARE", 0.0)  # no uniform slice
+    child = compare.children(1, 1, "restores", G)[0]
+    k = child.knowledge
+    now = simulate.START
+    c = decide(k, Past(started=now), simulate.CONFIG, "k", now, POLICY)
+    pool = [x for x in c.candidates if x.probability > 0]
+    m = compare.Models()
+    # A model that says nothing is accepted without a rest first: resting is then worth more than any round.
+    m.accept = compare.Logistic([-30.0] + [0.0] * (len(compare.FEATURES) - 2) + [60.0])
+    s = compare.State(misses=2)
+    assert compare.choose_value(child, pool, s, [], m, look=True, rest=True) is None
+    assert compare.choose_value(child, pool, s, [], m, look=True, rest=False) is not None
 
 
 def test_on_simulated_learners_the_engine_predicts_held_out_answers_better_than_the_rule() -> None:

@@ -208,6 +208,24 @@ def cmd_engine_simulate(args: argparse.Namespace) -> int:
     return 0 if r.beats_rule else 1
 
 
+def cmd_engine_compare(args: argparse.Namespace) -> int:
+    """Pickers on simulated learners who can refuse a round (engine/compare.py, docs/choosers.md)."""
+    from flashtap.engine import compare
+
+    results = [
+        compare.compare(p, s, args.learners, args.sessions, seed)
+        for p in args.picker or compare.PICKERS
+        for s in args.setting or compare.SETTINGS
+        for seed in range(1, args.seeds + 1)
+    ]
+    if args.json:
+        print("[" + ",".join(r.model_dump_json() for r in results) + "]")
+    else:
+        for line in compare.table(results):
+            print(line)
+    return 0
+
+
 def cmd_engine_fit(args: argparse.Namespace) -> int:
     """Fit the learned weights from the learner records and check them offline (engine/learned.py); with `--write`,
     save the fit beside the settings, where new sessions take it from if the check passed. Exit 0 either way: a fit
@@ -528,6 +546,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     sm.add_argument("--seed", type=int, default=1)
     sm.add_argument("--json", action="store_true")
     sm.set_defaults(fn=cmd_engine_simulate)
+    cp = esub.add_parser("compare", help="simulated learners who can say no: ways of choosing the next round")
+    cp.add_argument("--learners", type=int, default=60)
+    cp.add_argument("--sessions", type=int, default=8)
+    cp.add_argument("--seeds", type=int, default=1, help="runs of each, with seeds 1 up")
+    names = ["engine", "uniform", "zpdes", "value", "value-myopic", "value-floor"]
+    cp.add_argument("--picker", action="append", choices=names, help="only this one (repeatable)")
+    settings_ = ["restores", "nothing", "bores", "misspecified"]
+    cp.add_argument("--setting", action="append", choices=settings_, help="only this one (repeatable)")
+    cp.add_argument("--json", action="store_true")
+    cp.set_defaults(fn=cmd_engine_compare)
     ef = esub.add_parser("fit", help="fit the learned weights from the learner records and check them offline")
     ef.add_argument("--horizon", type=int, default=10, help="answers after a round its progress is measured over")
     ef.add_argument("--strength", type=float, default=200.0, help="decisions' worth the hand-set weights count as")
