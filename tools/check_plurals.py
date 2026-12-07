@@ -94,6 +94,13 @@ def write(rows: list[dict]) -> None:
     os.replace(tmp, OUT)
 
 
+def still_current(row: dict, picture: dict) -> bool:
+    """True while a saved row is still about this picture: the same name, and a title plural that is the one asked about
+    or one the checks later accepted. A picture changed any other way is checked again."""
+    accepted = (row["plural"], row.get("accepted_plural"), row.get("title_plural"))
+    return picture["name"] == row["name"] and picture["title_plural"] in accepted
+
+
 def job_result(job_id: int) -> dict | None:
     """One non-blocking look at a bulk job: its result once done, None while queued or running. Raises JobFailed for a
     job that failed or was cancelled. Uses the locked strata-python client (0.2.29), which has no `poll`."""
@@ -120,13 +127,13 @@ def main(argv: list[str]) -> int:
     catalogue = json.loads(CATALOGUE.read_text(encoding="utf8"))["pictures"]
     pictures = catalogue[: args.limit] if args.limit else catalogue
     # Resumable: each answer is written as it comes, so a failed call keeps the earlier ones and a rerun skips them.
-    # A saved row is reused only while its name and plural still match the catalogue: a changed picture is checked again.
+    # A saved row is reused only while it is still about the picture (still_current): a changed picture is checked again.
     current = {p["id"]: p for p in catalogue}
     rows: list[dict] = []
     if OUT.exists():
         for r in json.loads(OUT.read_text(encoding="utf8"))["rows"]:
             p = current.get(r["id"])
-            if p is not None and p["name"] == r["name"] and p["plural"] == r["plural"]:
+            if p is not None and still_current(r, p):
                 rows.append(r)
     kept = {r["id"] for r in rows}
     pending = [p for p in pictures if p["id"] not in kept]
@@ -168,10 +175,10 @@ def main(argv: list[str]) -> int:
                     {
                         "id": p["id"],
                         "name": p["name"],
-                        "plural": p["plural"],
+                        "plural": p["title_plural"],
                         "model_kind": kind,
                         "model_plural": model_plural,
-                        "agrees": compare(p["plural"], kind, model_plural),
+                        "agrees": compare(p["title_plural"], kind, model_plural),
                     }
                 )
             write(rows)

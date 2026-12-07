@@ -2,6 +2,16 @@
 
 ## 2026-12-07
 
+**Every picture has a title: a singular and a plural that belong together.** The owner asked for `title_singular` and `title_plural` fields. Accepting a better plural had left the singular behind ("game die" with "dice"), so rounds now say the title and the picture's `name` stays the set's own label.
+
+- `src/flashtap/pictures/catalogue.json`: format version 2. `plural` is renamed `title_plural`, and `title_singular` is new. 895 of 904 pictures have an accepted pair and `plural_checked: true`; 9 have no agreement yet and stay unchecked.
+- `src/flashtap/pictures/titles.py` (**new**): where the accepted plural is the one the "+s" rule makes from the name, the singular is the name. Where it is not (229 pictures), two models must give the same singular for the plural. Where the name is not a noun (21 pictures), two models must give the same pair from the picture.
+- `tools/run_title_checks.py` (**new**): makes those calls (qwen and gemma first, Gemini Flash and Haiku to settle), records every answer in `plural_checks.json` and writes the catalogue.
+- Earlier rows left unchecked as "not a noun" included real nouns whose plural had not been recorded ("slice of cake"). A name is now a noun where two models' name answers agree it is.
+- `src/flashtap/pictures/__init__.py`, `src/flashtap/lexicon.py`: `Picture` has `title_singular` and `title_plural`, and the picture pool's words are the title.
+- `tools/build_pictures.py`, `tools/add_lucide_pictures.py`: a rebuild keeps accepted titles while the name is unchanged. `tools/check_plurals.py`: a saved row is still current after its plural has been accepted.
+- `tests/unit/test_titles.py` (**new**), `tests/unit/test_pictures.py`, `tests/unit/test_check_plurals.py`.
+
 **Plural checks as app code, in stages, accepted on agreement.** The owner asked for the plural checks to live in the app, not in a one-off script, and to support more checks later. Models are now a second and third opinion: a plural is accepted when at least two models give the same answer. Checks run in stages (a name check, then a picture check of the object drawn), and a row an earlier stage accepts is not asked again.
 
 - `src/flashtap/pictures/plurals.py` (**new**): the rules, not the calls. `Answer`, `agree` (two models must agree on the kind and, for a noun, the plural; a tie is no agreement), `decide`, `pending`, `record`, the `STAGES` (name, picture), and `migrate_legacy`, which reads the first check's fields so nothing already asked is asked again. Fully typed, passes `pyright` strict and `ty`.
@@ -14,7 +24,6 @@
 - `tests/unit/test_plurals.py` (**new**): 16 tests of the rules (agreement, ties, migration, pending, stage order, the object override).
 - `src/flashtap/pictures/plural_checks.json`: format version 2. Each row keeps its answers under `answers`, keyed by stage and model, and records `accepted`, `accepted_plural`, `accepted_kind`, `accepted_by` and `accepted_basis` (`name` or `object`). A picture's plural is for the object drawn, which may not be the catalogue name.
 - `.gitignore`: `.plural-pictures/`.
-- Not changed: `src/flashtap/pictures/catalogue.json` and game code. `tools/check_plurals.py` (the first check) is left as it was; its uncommitted edits belong to another session.
 
 **Models used:** `claude-haiku-5-5-api` (from the first check), `qwen3.5-9b-vl` and `gemma-4-12b-vl` (local), `gemini-3.5-flash-lite-api` (Gemini Flash, as the owner asked). Gemini 4 Argon was the first pass's paid model; the owner then asked for Flash, so no new Argon calls were made. Cloud Claude calls were blocked by the budget until 2026-12-08.
 

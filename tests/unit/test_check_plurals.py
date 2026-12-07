@@ -76,3 +76,11 @@ def test_a_job_is_read_once_and_a_failed_job_raises(monkeypatch) -> None:
     assert check_plurals.job_result(2) == {"json": {"plurals": []}}
     with pytest.raises(models.JobFailed, match="model refused"):
         check_plurals.job_result(3)
+
+
+def test_a_saved_row_stays_current_after_its_plural_is_accepted() -> None:
+    row = {"name": "game die", "plural": "game dies", "accepted_plural": "dice"}
+    for title_plural in ("game dies", "dice"):
+        assert check_plurals.still_current(row, {"name": "game die", "title_plural": title_plural})
+    assert not check_plurals.still_current(row, {"name": "game die", "title_plural": "cubes"})
+    assert not check_plurals.still_current(row, {"name": "die", "title_plural": "dice"})

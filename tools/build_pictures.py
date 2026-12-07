@@ -61,6 +61,16 @@ def plural(singular: str) -> tuple[str, str]:
     return singular + "s", "regular"
 
 
+def keep_titles(entries: list[dict], old: list[dict]) -> None:
+    """Carry the accepted titles over a rebuild: they were paid for in model calls and the owner's review. A picture
+    whose name has changed starts again."""
+    before = {p["id"]: p for p in old}
+    for e in entries:
+        p = before.get(e["id"])
+        if p is not None and p["name"] == e["name"] and p.get("plural_checked"):
+            e.update({k: p[k] for k in ("title_singular", "title_plural", "plural_checked")})
+
+
 def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None:
     data = json.loads(emojibase.read_text(encoding="utf8"))
     chars = json.loads(chars_path.read_text(encoding="utf8"))
@@ -85,7 +95,8 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
                 "id": f"noto:{icon}",
                 "emoji": e["emoji"],
                 "name": name,
-                "plural": pl,
+                "title_singular": name,
+                "title_plural": pl,
                 "plural_rule": rule,
                 "plural_checked": False,  # set true only when a person has read this plural
                 "category": GROUPS[e["group"]],
@@ -93,9 +104,10 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
                 "tags": sorted(e.get("tags", [])),
             }
         )
+    keep_titles(entries, json.loads(out.read_text(encoding="utf8"))["pictures"] if out.exists() else [])
     entries.sort(key=lambda x: (x["category"], x["name"]))
     out.write_text(
-        json.dumps({"version": 1, "pictures": entries}, ensure_ascii=False, indent=1) + "\n", encoding="utf8"
+        json.dumps({"version": 2, "pictures": entries}, ensure_ascii=False, indent=1) + "\n", encoding="utf8"
     )
     print(f"{len(entries)} pictures written to {out}")
 

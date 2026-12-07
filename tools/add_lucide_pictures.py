@@ -90,13 +90,19 @@ def main(catalogue: Path, icons_path: Path) -> None:
                 "id": f"lucide:{icon}",
                 "emoji": "",  # no emoji for a line icon: a screen reader and a fallback read the name
                 "name": name,
-                "plural": plural,
+                "title_singular": name,
+                "title_plural": plural,
                 "plural_rule": "curated",
                 "plural_checked": False,
                 "category": category,
                 "tags": [],
             }
         )
+    before = {p["id"]: p for p in data["pictures"]}
+    for e in entries:  # accepted titles survive a rerun, while the name they were accepted for is unchanged
+        p = before.get(e["id"])
+        if p is not None and p["name"] == e["name"] and p["plural_checked"]:
+            e.update({k: p[k] for k in ("title_singular", "title_plural", "plural_checked")})
     kept = [p for p in data["pictures"] if not p["id"].startswith("lucide:")]
     data["pictures"] = sorted(kept + entries, key=lambda x: (x["category"], x["name"]))
     data["sources"] = {
