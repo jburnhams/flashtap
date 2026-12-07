@@ -1,7 +1,7 @@
 {
  "version": 2,
- "checked": 904,
- "disagree": 262,
+ "checked": 903,
+ "disagree": 261,
  "rows": [
   {
    "id": "noto:1st-place-medal",
@@ -14767,72 +14767,6 @@
    "title_singular": "bell",
    "title_plural": "bells",
    "title_by": "name"
-  },
-  {
-   "id": "noto:bell-with-slash",
-   "name": "bell with slash",
-   "plural": "bell with slashes",
-   "model_kind": "noun",
-   "model_plural": "bells with slashes",
-   "agrees": false,
-   "second_model": "qwen3.5-9b-vl",
-   "second_kind": "not_a_noun",
-   "second_plural": "",
-   "accepted": true,
-   "gemini_text": {
-    "model": "gemini-4-argon-api",
-    "kind": "not_a_noun",
-    "plural": ""
-   },
-   "accepted_plural": "bells",
-   "accepted_by": "picture: gemma-4-12b-vl + qwen3.5-9b-vl",
-   "answers": {
-    "name": {
-     "claude-haiku-5-5-api": {
-      "kind": "noun",
-      "plural": "bells with slashes",
-      "noun": ""
-     },
-     "qwen3.5-9b-vl": {
-      "kind": "not_a_noun",
-      "plural": "",
-      "noun": ""
-     },
-     "gemini-4-argon-api": {
-      "kind": "not_a_noun",
-      "plural": "",
-      "noun": ""
-     }
-    },
-    "picture": {
-     "qwen3.5-9b-vl": {
-      "kind": "noun",
-      "plural": "bells",
-      "noun": "bell"
-     },
-     "gemma-4-12b-vl": {
-      "kind": "noun",
-      "plural": "bells",
-      "noun": "bell"
-     }
-    },
-    "singular": {
-     "qwen3.5-9b-vl": {
-      "singular": "bell",
-      "plural": "bells"
-     },
-     "gemma-4-12b-vl": {
-      "singular": "bell",
-      "plural": "bells"
-     }
-    }
-   },
-   "accepted_kind": "noun",
-   "accepted_basis": "object",
-   "name_accepted_plural": "bells with slashes",
-   "title_singular": "bell",
-   "title_plural": "bells",
-   "title_by": "singular: gemma-4-12b-vl + qwen3.5-9b-vl"
   },
   {
    "id": "noto:bikini",

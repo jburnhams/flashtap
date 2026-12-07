@@ -49,6 +49,10 @@ IRREGULAR = {
 OVERRIDES: dict[str, tuple[str, str]] = {"noto:badminton": ("badminton set", "badminton sets")}
 
 
+# Icons that are not a thing a child can count, left out by the owner (2026-12-07: a bell with a slash is a mute sign).
+EXCLUDED = {"bell-with-slash"}
+
+
 def plural(singular: str) -> tuple[str, str]:
     """The plural and how it was made: "irregular" from the list, "regular" for +s/+es. Neither is a person's check."""
     if singular in IRREGULAR:
@@ -85,7 +89,7 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
             continue  # a skin tone, a gender form, a duplicate or a non-picture is not a separate picture here
         seen.add(glyph)
         icon = chars.get(e["hexcode"].lower())
-        if icon is None or icon not in icons:
+        if icon is None or icon not in icons or icon in EXCLUDED:
             continue  # no Noto icon for it: the picture would be a broken image
         name = e["label"]
         pl, rule = plural(name)

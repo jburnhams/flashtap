@@ -6851,28 +6851,6 @@
    ]
   },
   {
-   "id": "noto:bell-with-slash",
-   "emoji": "🔕",
-   "name": "bell with slash",
-   "title_singular": "bell",
-   "title_plural": "bells",
-   "plural_rule": "regular",
-   "plural_checked": true,
-   "category": "objects",
-   "tags": [
-    "bell",
-    "forbidden",
-    "mute",
-    "no",
-    "not",
-    "prohibited",
-    "quiet",
-    "silent",
-    "slash",
-    "sound"
-   ]
-  },
-  {
    "id": "noto:bikini",
    "emoji": "👙",
    "name": "bikini",

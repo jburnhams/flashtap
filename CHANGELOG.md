@@ -4,12 +4,13 @@
 
 **Every picture has a title: a singular and a plural that belong together.** The owner asked for `title_singular` and `title_plural` fields. Accepting a better plural had left the singular behind ("game die" with "dice"), so rounds now say the title and the picture's `name` stays the set's own label.
 
-- `src/flashtap/pictures/catalogue.json`: format version 2. `plural` is renamed `title_plural`, and `title_singular` is new. All 904 pictures have a pair and `plural_checked: true`: 880 from the rules below, and 24 take the owner's choice (9 with no model agreement, and 15 whose agreed pair read oddly, such as "pair of glasses"; `title_by: owner`, which a rerun keeps).
+- `src/flashtap/pictures/catalogue.json`: format version 2. `plural` is renamed `title_plural`, and `title_singular` is new. All 903 pictures have a pair and `plural_checked: true`: 879 from the rules below, and 24 take the owner's choice (9 with no model agreement, and 15 whose agreed pair read oddly, such as "pair of glasses"; `title_by: owner`, which a rerun keeps).
 - `src/flashtap/pictures/titles.py` (**new**): where the accepted plural is the one the "+s" rule makes from the name, the singular is the name. Where it is not (229 pictures), two models must give the same singular for the plural. Where the name is not a noun (21 pictures), two models must give the same pair from the picture.
 - `tools/run_title_checks.py` (**new**): makes those calls (qwen and gemma first, Gemini Flash and Haiku to settle), records every answer in `plural_checks.json` and writes the catalogue.
 - Earlier rows left unchecked as "not a noun" included real nouns whose plural had not been recorded ("slice of cake"). A name is now a noun where two models' name answers agree it is.
 - `src/flashtap/pictures/__init__.py`, `src/flashtap/lexicon.py`: `Picture` has `title_singular` and `title_plural`, and the picture pool's words are the title.
 - `tools/build_pictures.py`, `tools/add_lucide_pictures.py`: a rebuild keeps accepted titles while the name is unchanged. `tools/check_plurals.py`: a saved row is still current after its plural has been accepted.
+- `noto:bell-with-slash` is removed (the owner: a mute sign, not a thing to count), and `tools/build_pictures.py` leaves it out of a rebuild.
 - `tests/unit/test_titles.py` (**new**), `tests/unit/test_pictures.py`, `tests/unit/test_check_plurals.py`.
 
 **Plural checks as app code, in stages, accepted on agreement.** The owner asked for the plural checks to live in the app, not in a one-off script, and to support more checks later. Models are now a second and third opinion: a plural is accepted when at least two models give the same answer. Checks run in stages (a name check, then a picture check of the object drawn), and a row an earlier stage accepts is not asked again.
