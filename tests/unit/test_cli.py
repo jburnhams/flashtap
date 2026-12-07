@@ -2,6 +2,7 @@ import importlib
 import json
 from pathlib import Path
 
+import pytest
 from strata_python.db.web import database
 from strata_python.testing import assert_openapi_current
 
@@ -164,6 +165,24 @@ def test_engine_simulate_prints_the_scores_and_exits_1_when_the_rule_wins(capsys
     assert capsys.readouterr().out.splitlines() == list(simulate.describe(r))
     cli.main(["engine", "simulate", "--learners", "8", "--sessions", "2", "--seed", "3", "--json"])
     assert simulate.SimReport.model_validate_json(capsys.readouterr().out) == r
+
+
+def test_engine_compare_prints_a_table_or_json(capsys):
+    from flashtap.engine import compare
+
+    args = ["engine", "compare", "--learners", "2", "--sessions", "1", "--picker", "uniform", "--setting", "bores"]
+    assert cli.main(args) == 0
+    r = compare.compare("uniform", "bores", 2, 1, 1)
+    assert capsys.readouterr().out.splitlines() == compare.table([r])
+    cli.main([*args, "--json"])
+    assert [compare.Result.model_validate(x) for x in json.loads(capsys.readouterr().out)] == [r]
+
+
+@pytest.mark.parametrize("option", ["--learners", "--sessions", "--seeds"])
+def test_engine_compare_refuses_a_count_below_1(option, capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["engine", "compare", option, "0"])
+    assert "must be at least 1" in capsys.readouterr().err
 
 
 def test_rebuild_remakes_the_engine_decisions_in_an_export(capsys, tmp_path):

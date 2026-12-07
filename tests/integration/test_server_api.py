@@ -136,6 +136,12 @@ def test_the_engine_plans_a_whole_session_that_replays_exactly(live_app, cli_sub
     assert f"ok: {len(actions)} engine decision(s) remade exactly" in out.stdout
 
 
+def test_engine_compare_runs_as_a_process(cli_subprocess):
+    out = cli_subprocess("engine", "compare", "--learners", "2", "--sessions", "1", "--picker", "value")
+    assert out.code == 0
+    assert len(out.stdout.splitlines()) == 5  # the header and one line a setting
+
+
 def test_engine_simulate_as_a_process_passes_the_exit_criterion(cli_subprocess):
     out = cli_subprocess("engine", "simulate", "--learners", "60", "--sessions", "4")
     assert out.code == 0

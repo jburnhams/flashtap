@@ -29,6 +29,15 @@
 
 **Caveat:** the picture stage accepts two agreeing models, so some object plurals are weak (for example "fish cake with swirl" to "swirls", "cityscape at dusk" to "buildings"). A teacher should read the object-basis rows before they are used.
 
+**Compare ways of choosing the next round on simulated learners who can refuse one (branch `claude/engine-compare`).** The owner asked for the adaptive recommender's proposed picker to be tried in simulation before anything is built. Nothing a learner sees changes.
+
+- `src/flashtap/engine/compare.py` (**new**): learners with a hidden willingness (falls with misses and time; two refusals end the session; a rest restores it), under three assumptions about what an easy round does and once with the learner model wrong. Six pickers over the engine's own candidates: the engine's draw, uniform, ZPDES, acceptance × desirability with Thompson sampling and a nightly refit (with and without a look ahead), and that with a floor on predicted success.
+- `src/flashtap/cli.py`: `flashtap engine compare`.
+- `docs/choosers.md` (**new**): the run and what it says. `README.md`, `AGENTS.md`: point to it.
+- `pyproject.toml`: the seeded-random lint exception covers `compare.py`.
+- `tests/unit/test_engine.py`, `tests/unit/test_cli.py`, `tests/integration/test_server_api.py`: tests for the above.
+- Review fixes (CodeRabbit, PR 117): the look ahead now counts a change of mechanic from the round it is scoring, and gives nothing for a refusal that would end the session; counts below 1 are refused. The two pickers that look ahead were run again and `docs/choosers.md` updated: **correction**, `value` is no longer within noise of the engine under "nothing" (+0.52 ± 0.50 skills).
+
 ## 2026-12-06
 
 **Visual cases for the picture-only rounds, in Noto (branch `claude/project-thread-joviw9`).** The owner asked for visual tests of the picture-only kinds. The first cases used Lucide line icons; they were hard to see in dark mode (their strokes are black, not themed), and the owner asked for Noto first. So the cases now use Noto: a game die for Add and a light bulb for Odd or even. The picture-only kinds never mix the two sets in one round (one picture per round, numeral answers), so each case is one set.
