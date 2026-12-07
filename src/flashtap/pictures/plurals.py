@@ -52,9 +52,10 @@ class Answer:
 
     @staticmethod
     def from_dict(d: Mapping[str, Any]) -> Answer | None:
-        """None for an answer that is not one of KINDS (a failed or refused call is not an answer)."""
+        """None for an answer that is not one of KINDS, or a noun with no plural (a failed, refused or empty call is
+        not an answer)."""
         kind = d.get("kind")
-        if kind not in KINDS:
+        if kind not in KINDS or (kind == "noun" and not str(d.get("plural") or "").strip()):
             return None
         return Answer(kind=str(kind), plural=str(d.get("plural") or ""), noun=str(d.get("noun") or ""))
 
@@ -146,6 +147,8 @@ def decide(row: Row, stages: Iterable[Stage] = STAGES) -> Row:
         parsed = stored_answers(row, stage)
         winner = agree(parsed, stage.min_agree)
         if winner is None:
+            if any(parsed.get(m) is None for m in stage.models):
+                break  # a call failed or was not made: a later stage must not settle the row before this one has
             continue
         backers = sorted(m for m, a in parsed.items() if a is not None and a.key() == winner.key())
         return {
@@ -171,9 +174,8 @@ def prefer(row: Row, stage: Stage) -> Row:
         return row
     if row.get("accepted_basis") == stage.basis and row.get("accepted_plural") == winner.plural:
         return row  # already preferred: a rerun changes nothing
-    kept = row.get(
-        "name_accepted_plural", row.get("accepted_plural") if row.get("accepted_basis") != stage.basis else None
-    )
+    displaced = row.get("accepted_plural") if row.get("accepted_basis") != OBJECT_BASIS else None  # a name's only
+    kept = row.get("name_accepted_plural") or displaced
     backers = sorted(m for m, a in stored_answers(row, stage).items() if a is not None and a.key() == winner.key())
     return {
         **row,
@@ -192,14 +194,35 @@ def pending(rows: list[Row], stage: Stage, in_scope: Callable[[Row], bool] = lam
     for row in rows:
         if row.get("accepted") or not in_scope(row):
             continue
-        stored = stage_answers(row, stage)
-        if any(m not in stored for m in stage.models):
+        stored = stored_answers(row, stage)
+        if any(stored.get(m) is None for m in stage.models):
             out.append(row)
     return out
 
 
 def record(row: Row, stage: Stage, model: str, answer: Answer) -> Row:
-    """Return the row with this model's answer for the stage written. The input row is not changed."""
+    """Return the row with this model's answer for the stage written. The input row is not changed. A noun with no
+    plural is not written, so the model is asked again."""
+    if Answer.from_dict(answer.as_dict()) is None:
+        return row
     answers = {k: dict(v) for k, v in cast("dict[str, dict[str, dict[str, Any]]]", row.get("answers") or {}).items()}
     answers.setdefault(stage.name, {})[model] = answer.as_dict()
     return {**row, "answers": answers}
+
+
+def align(rows: list[Row], pictures: Iterable[Mapping[str, Any]]) -> list[Row]:
+    """The saved rows matched to today's catalogue, one for each picture.
+
+    A row is kept only while its picture has the name it was asked about: answers and the owner's choices about one
+    name say nothing about another. A picture with no such row (new, or renamed) starts with an empty one, and the row
+    of a removed picture is dropped. Saved rows keep their order; new ones follow.
+    """
+    by_id = {str(p["id"]): p for p in pictures}
+    kept = [r for r in rows if r["id"] in by_id and r.get("name") == by_id[r["id"]]["name"]]
+    have = {r["id"] for r in kept}
+    fresh: list[Row] = [
+        {"id": i, "name": p["name"], "plural": p["title_plural"], "agrees": False, "answers": {}}
+        for i, p in by_id.items()
+        if i not in have
+    ]
+    return kept + fresh

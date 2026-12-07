@@ -11,6 +11,8 @@
 - `src/flashtap/pictures/__init__.py`, `src/flashtap/lexicon.py`: `Picture` has `title_singular` and `title_plural`, and the picture pool's words are the title.
 - `tools/build_pictures.py`, `tools/add_lucide_pictures.py`: a rebuild keeps accepted titles while the name is unchanged. `tools/check_plurals.py`: a saved row is still current after its plural has been accepted.
 - Removed as not things to count (the owner): `noto:bell-with-slash`, `noto:nazar-amulet`. `tools/build_pictures.py` leaves them out of a rebuild.
+- Review fixes (CodeRabbit, PR 118): saved check rows are matched to the catalogue by id and name, so a renamed picture starts again and a new one gets a row; the first check never drops a row's later answers or the owner's title; a noun with no plural is not a vote; the picture stage waits for the name stage's missing answers; singular answers count only for the current plural; answers are saved as each job lands; a rebuild keeps the Lucide entries and redraws a changed emoji.
+- `src/flashtap/rounds.py`: the seven kinds that draw from the picture pool are at version 3, because the same seed now gives a different picture or word.
 - `tests/unit/test_titles.py` (**new**), `tests/unit/test_pictures.py`, `tests/unit/test_check_plurals.py`.
 
 **Plural checks as app code, in stages, accepted on agreement.** The owner asked for the plural checks to live in the app, not in a one-off script, and to support more checks later. Models are now a second and third opinion: a plural is accepted when at least two models give the same answer. Checks run in stages (a name check, then a picture check of the object drawn), and a row an earlier stage accepts is not asked again.

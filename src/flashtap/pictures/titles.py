@@ -43,9 +43,17 @@ def agree_pair(answers: Mapping[str, Pair], min_agree: int = 2) -> Pair | None:
     return ranked[0][0]
 
 
+def singular_votes(row: Row, plural: str) -> dict[str, Pair]:
+    """The row's singular answers that were given for `plural`: an answer about an earlier plural does not count."""
+    answers = cast("dict[str, dict[str, dict[str, str]]]", row.get("answers") or {}).get("singular", {})
+    return {m: (a["singular"], a["plural"]) for m, a in answers.items() if norm(a["plural"]) == norm(plural)}
+
+
 def with_title(row: Row, pair: Pair, by: str) -> Row:
     """The row with its accepted title and where it came from. The two words are typed with one apostrophe."""
     singular, plural = pair
+    if not singular.strip() or not plural.strip():
+        raise ValueError(f"a title needs both words, not {pair!r}")
     if chr(0x2019) in plural:
         singular = singular.replace("'", chr(0x2019))
     return {**row, "title_singular": singular, "title_plural": plural, "title_by": by}

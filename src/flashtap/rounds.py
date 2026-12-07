@@ -730,6 +730,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.patterns.equal_sharing", P),), _plain(fractions.share_count), _picks(2, 3, 4), held_out=True,
             most=fractions.MOST,
         ),
+        # The kinds drawing from the picture pool are at version 3: two pictures left it and pictures took titles.
         # More and fewer, bonds, doubles, odd and even, adding and taking away (0.36.0, packs/maths-number.toml version 4,
         # kinds/calculation.py): each starts with pictures and moves to numerals by step (`top`, the module's constants).
         Template(
@@ -740,42 +741,42 @@ TEMPLATES: dict[Mode, Template] = {
             most=calculation.GROUPS,
         ),
         Template(
-            Mode.BONDS_5, 2, Mechanic.SELECT_ONE, "Bonds to 5", "See part of a number to 5 and find the other part",
+            Mode.BONDS_5, 3, Mechanic.SELECT_ONE, "Bonds to 5", "See part of a number to 5 and find the other part",
             (("maths.composition.bonds_to_5", P),), calculation.bonds_5,
             _steps((3, "a spot for each one missing", calculation.WITH_SLOTS), (4, "a spot for each one missing", calculation.WITH_SLOTS),
                    (4, "the part alone", calculation.NO_SLOTS)),
             most=calculation.MOST,
         ),
         Template(
-            Mode.BONDS_10, 2, Mechanic.SELECT_ONE, "Bonds to 10", "See part of a number to 10 and find the other part",
+            Mode.BONDS_10, 3, Mechanic.SELECT_ONE, "Bonds to 10", "See part of a number to 10 and find the other part",
             (("maths.composition.bonds_to_10", P),), calculation.bonds_10,
             _steps((3, "a spot for each one missing", calculation.WITH_SLOTS), (4, "a spot for each one missing", calculation.WITH_SLOTS),
                    (4, "the part alone", calculation.NO_SLOTS)),
             most=calculation.MOST,
         ),
         Template(
-            Mode.DOUBLES, 2, Mechanic.SELECT_ONE, "Doubles", "Find double a number",
+            Mode.DOUBLES, 3, Mechanic.SELECT_ONE, "Doubles", "Find double a number",
             (("maths.composition.doubles", P),), calculation.doubles,
             _steps((3, "two groups, to 5 + 5", calculation.DOUBLE_PICTURES), (4, "two groups, to 5 + 5", calculation.DOUBLE_PICTURES),
                    (4, "numerals, to 5 + 5", calculation.DOUBLE_NUMERALS), (4, "numerals, to 10 + 10", calculation.DOUBLE_TO_20)),
             most=calculation.MOST,
         ),
         Template(
-            Mode.ODD_EVEN, 2, Mechanic.SELECT_ONE, "Odd or even", "See a number and say whether it is odd or even",
+            Mode.ODD_EVEN, 3, Mechanic.SELECT_ONE, "Odd or even", "See a number and say whether it is odd or even",
             (("maths.patterns.odd_even", P),), calculation.odd_even,
             _steps((2, "in pairs, to 6", calculation.PAIRS_TO_6), (2, "in pairs, to 10", calculation.PAIRS_TO_10),
                    (2, "the numeral alone, to 20", calculation.NUMERAL_TO_20)),
             most=2, read_aloud=True,
         ),
         Template(
-            Mode.ADD, 2, Mechanic.SELECT_ONE, "Add", "Add two numbers, with pictures and then without",
+            Mode.ADD, 3, Mechanic.SELECT_ONE, "Add", "Add two numbers, with pictures and then without",
             (("maths.calculation.add", P),), calculation.add,
             _steps((3, "pictures, to 5", calculation.PICTURES_TO_5), (4, "pictures, to 10", calculation.PICTURES_TO_10),
                    (4, "numerals, to 10", calculation.NUMERALS_TO_10), (4, "numerals, to 20", calculation.NUMERALS_TO_20)),
             most=calculation.MOST,
         ),
         Template(
-            Mode.TAKE_AWAY, 2, Mechanic.SELECT_ONE, "Take away", "Take one number from another, with pictures and then without",
+            Mode.TAKE_AWAY, 3, Mechanic.SELECT_ONE, "Take away", "Take one number from another, with pictures and then without",
             (("maths.calculation.subtract", P),), calculation.take_away,
             _steps((3, "pictures, to 5", calculation.PICTURES_TO_5), (4, "pictures, to 10", calculation.PICTURES_TO_10),
                    (4, "numerals, to 10", calculation.NUMERALS_TO_10), (4, "numerals, to 20", calculation.NUMERALS_TO_20)),
@@ -799,7 +800,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=calculation.MOST,
         ),
         Template(
-            Mode.DOUBLE_WHAT, 2, Mechanic.SELECT_ONE, "Double what?", "See a double and find the number it was made from",
+            Mode.DOUBLE_WHAT, 3, Mechanic.SELECT_ONE, "Double what?", "See a double and find the number it was made from",
             (("maths.composition.doubles", P),), _plain(calculation.double_what), _picks(2, 3, 4), held_out=True,
             most=calculation.MOST,
         ),

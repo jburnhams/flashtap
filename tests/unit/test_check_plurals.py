@@ -84,3 +84,12 @@ def test_a_saved_row_stays_current_after_its_plural_is_accepted() -> None:
         assert check_plurals.still_current(row, {"name": "game die", "title_plural": title_plural})
     assert not check_plurals.still_current(row, {"name": "game die", "title_plural": "cubes"})
     assert not check_plurals.still_current(row, {"name": "die", "title_plural": "dice"})
+
+
+def test_a_new_first_check_answer_keeps_what_later_stages_put_on_the_row() -> None:
+    rows = [{"id": "x", "name": "mask", "plural": "masks", "title_by": "owner"}]
+    check_plurals.put_row(rows, {"id": "x", "name": "mask", "plural": "theatre masks"})
+    assert rows == [{"id": "x", "name": "mask", "plural": "theatre masks", "title_by": "owner"}]
+    check_plurals.put_row(rows, {"id": "x", "name": "face", "plural": "faces"})
+    check_plurals.put_row(rows, {"id": "y", "name": "cat", "plural": "cats"})
+    assert rows == [{"id": "x", "name": "face", "plural": "faces"}, {"id": "y", "name": "cat", "plural": "cats"}]

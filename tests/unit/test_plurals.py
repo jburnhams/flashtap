@@ -56,8 +56,7 @@ def test_decide_accepts_on_agreement_and_names_the_models() -> None:
     assert got["accepted"] is True
     assert got["accepted_plural"] == "jars"
     assert got["accepted_basis"] == NAME_BASIS
-    assert "a" in got["accepted_by"]
-    assert "b" in got["accepted_by"]
+    assert got["accepted_by"] == "t: a + b"
 
 
 def test_decide_leaves_a_row_open_without_agreement() -> None:

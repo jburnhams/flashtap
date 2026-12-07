@@ -13,13 +13,24 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from typing import Any
 
 from build_pictures import plural as rule_plural
-from run_plural_checks import APP, CATALOGUE, CHUNK, MAX_TOKENS, PICS, load_catalogue, load_rows, render, save
+from run_plural_checks import (
+    APP,
+    CATALOGUE,
+    CHUNK,
+    MAX_TOKENS,
+    load_catalogue,
+    load_rows,
+    picture_path,
+    render,
+    save,
+)
 
 from flashtap.pictures.plurals import norm
-from flashtap.pictures.titles import agree_pair, noun_plural, with_title
+from flashtap.pictures.titles import agree_pair, noun_plural, singular_votes, with_title
 
 LOCAL = ("qwen3.5-9b-vl", "gemma-4-12b-vl")
 CLOUD = ("gemini-3.5-flash-lite-api", "claude-haiku-5-5-api")
@@ -71,9 +82,11 @@ def pairs_of(row: dict[str, Any], stage: str) -> dict[str, tuple[str, str]]:
     return {m: (a["singular"], a["plural"]) for m, a in answers_of(row, stage).items()}
 
 
-def ask_singulars(models: Any, model: str, rows: list[dict[str, Any]], plurals: dict[str, str]) -> None:
+def ask_singulars(
+    models: Any, model: str, rows: list[dict[str, Any]], plurals: dict[str, str], keep: Callable[[], None]
+) -> None:
     """Each distinct plural is asked once, in chunks, and its answer is written on every row that has it."""
-    todo = [r for r in rows if model not in answers_of(r, "singular")]
+    todo = [r for r in rows if model not in singular_votes(r, plurals[r["id"]])]
     words = sorted({plurals[r["id"]] for r in todo})
     chunks = [words[i : i + CHUNK] for i in range(0, len(words), CHUNK)]
     items = [
@@ -96,14 +109,21 @@ def ask_singulars(models: Any, model: str, rows: list[dict[str, Any]], plurals: 
             word = plurals[r["id"]]
             if word in chunk and norm(word) in got:
                 answers_of(r, "singular")[model] = {"singular": got[norm(word)], "plural": word}
+        keep()  # before waiting for the next job, so a stop loses nothing already answered
 
 
-def ask_titles(models: Any, model: str, rows: list[dict[str, Any]], catalogue: dict[str, dict[str, Any]]) -> None:
+def ask_titles(
+    models: Any,
+    model: str,
+    rows: list[dict[str, Any]],
+    catalogue: dict[str, dict[str, Any]],
+    keep: Callable[[], None],
+) -> None:
     todo = [r for r in rows if model not in answers_of(r, "title")]
     items = []
     for r in todo:
         p = catalogue[r["id"]]
-        picture = PICS / (r["id"].replace(":", "_") + ".png")
+        picture = picture_path(r["id"], p["emoji"])
         if p["emoji"]:
             render(p["emoji"], picture)
         elif not picture.exists():
@@ -126,6 +146,7 @@ def ask_titles(models: Any, model: str, rows: list[dict[str, Any]], catalogue: d
             print(f"{model}: {r['id']} failed: {e}", file=sys.stderr)
             continue
         answers_of(r, "title")[model] = {"singular": a["singular"], "plural": a["plural"]}
+        keep()
 
 
 def main(argv: list[str]) -> int:
@@ -142,14 +163,15 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     catalogue = load_catalogue()
-    rows = load_rows()
+    rows = load_rows()  # matched to the catalogue by id and name, so a renamed picture starts again
     for picture_id, singular, plural in args.set:
         i = next(i for i, r in enumerate(rows) if r["id"] == picture_id)  # an unknown id is an error
-        rows[i] = with_title(rows[i], (singular, plural), "owner")
+        rows[i] = with_title(rows[i], (singular, plural), "owner")  # refuses a blank word before anything is saved
     plurals = {r["id"]: found for r in rows if (found := noun_plural(r)) is not None}
     # Nouns whose plural is not the one the rule makes from the name need their singular asked for.
     differ = [r for r in rows if r["id"] in plurals and norm(plurals[r["id"]]) != norm(rule_plural(r["name"])[0])]
-    other = [r for r in rows if r["id"] not in plurals]
+    # A picture nobody has asked about yet is not "not a noun": run the plural checks on it first.
+    other = [r for r in rows if r["id"] not in plurals and (r.get("answers") or {}).get("name")]
     print(
         f"{len(plurals)} nouns ({len(differ)} need a singular), {len(other)} to name from the picture", file=sys.stderr
     )
@@ -157,16 +179,21 @@ def main(argv: list[str]) -> int:
     if not (args.no_ask or args.set):
         from strata_python.clients import models
 
+        def keep() -> None:
+            save(rows)
+
+        def unsettled_singulars() -> list[dict[str, Any]]:
+            return [r for r in differ if agree_pair(singular_votes(r, plurals[r["id"]])) is None]
+
         for model in LOCAL:
-            ask_singulars(models, model, differ, plurals)
-            save(rows)
-        # The cloud models break a tie, and a second pass for the same plural is not needed where the two agree.
+            ask_singulars(models, model, differ, plurals, keep)
+        # The cloud models break a tie, and are not asked where the two already agree.
         for model in CLOUD:
-            ask_singulars(models, model, [r for r in differ if agree_pair(pairs_of(r, "singular")) is None], plurals)
-            save(rows)
-        for model in (*LOCAL, *CLOUD):
-            ask_titles(models, model, other, catalogue)
-            save(rows)
+            ask_singulars(models, model, unsettled_singulars(), plurals, keep)
+        for model in LOCAL:
+            ask_titles(models, model, other, catalogue, keep)
+        for model in CLOUD:
+            ask_titles(models, model, [r for r in other if agree_pair(pairs_of(r, "title")) is None], catalogue, keep)
 
     titled: dict[str, dict[str, Any]] = {}
     for i, r in enumerate(rows):
@@ -178,7 +205,7 @@ def main(argv: list[str]) -> int:
         if noun is not None and r not in differ:
             titled[r["id"]] = rows[i] = with_title(r, (r["name"], noun), "name")
             continue
-        pairs = pairs_of(r, stage)
+        pairs = singular_votes(r, noun) if noun is not None else pairs_of(r, stage)
         pair = agree_pair(pairs)
         if pair is None:
             continue

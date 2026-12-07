@@ -7,7 +7,7 @@ stopped run resumes where it left off. The stages themselves live in the app pac
 Usage (on the machine that serves strata-models; `STRATA_MODELS_URL` overrides the default address):
     uv run python tools/run_plural_checks.py                   # every stage, for rows the first check disagreed with
     uv run python tools/run_plural_checks.py --stage picture   # one stage
-    uv run python tools/run_plural_checks.py --all --limit 20  # every picture, a quick look first
+    uv run python tools/run_plural_checks.py --all --limit 20  # any unaccepted picture, a quick look first
 """
 
 from __future__ import annotations
@@ -22,12 +22,24 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from flashtap.pictures.plurals import STAGES, Answer, Stage, decide, migrate_legacy, norm, pending, prefer, record
+from flashtap.pictures.plurals import (
+    STAGES,
+    Answer,
+    Stage,
+    align,
+    decide,
+    migrate_legacy,
+    norm,
+    pending,
+    prefer,
+    record,
+    stored_answers,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOGUE = ROOT / "src/flashtap/pictures/catalogue.json"
 OUT = ROOT / "src/flashtap/pictures/plural_checks.json"
-PICS = Path(os.environ.get("FLASHTAP_PLURAL_PICTURES", ROOT / ".plural-pictures"))  # rendered emoji, not in git
+PICS = Path(os.environ.get("FLASHTAP_PLURAL_PICTURES", ROOT / ".plural-pictures")).resolve()  # renders, not in git
 APP = "flashtap-plurals"
 CHUNK = 25  # names per text call: one batch for 25 names, not one per name
 
@@ -84,7 +96,8 @@ def load_catalogue() -> dict[str, dict[str, Any]]:
 
 
 def load_rows() -> list[dict[str, Any]]:
-    return [migrate_legacy(r) for r in json.loads(OUT.read_text(encoding="utf8"))["rows"]]
+    saved = json.loads(OUT.read_text(encoding="utf8"))["rows"]
+    return align([migrate_legacy(r) for r in saved], load_catalogue().values())
 
 
 def save(rows: list[dict[str, Any]]) -> None:
@@ -105,6 +118,12 @@ def chrome() -> str:
     if not found:
         raise SystemExit("no Chromium: set FLASHTAP_CHROME to a Chromium binary")
     return found
+
+
+def picture_path(picture_id: str, emoji: str) -> Path:
+    """Where a picture's render is kept. The emoji is in the name, so a changed emoji is drawn again."""
+    glyph = "-".join(f"{ord(c):x}" for c in emoji)
+    return PICS / (picture_id.replace(":", "_") + (f"_{glyph}" if glyph else "") + ".png")
 
 
 def render(emoji: str, out: Path) -> Path:
@@ -159,10 +178,12 @@ def run_text(
     for b, job in zip(batches, jobs, strict=True):
         try:
             answer = models.wait(job)["json"]["plurals"]
+            by = {norm(a["name"]): a for a in answer}
+            if len(by) != len(answer):
+                raise ValueError("the reply repeats a name")
         except Exception as e:  # a failed chunk is named and skipped, not written down as an answer
             print(f"{model}: chunk failed ({b[0]['id']}..{b[-1]['id']}): {e}", file=sys.stderr)
             continue
-        by = {norm(a["name"]): a for a in answer}
         for r in b:
             a = by.get(norm(names[r["id"]]))
             if a is not None:
@@ -197,7 +218,9 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else "")
     parser.add_argument("--stage", choices=[s.name for s in STAGES], action="append", help="run only this stage")
     parser.add_argument(
-        "--all", action="store_true", help="every picture, not only the rows the first check disagreed with"
+        "--all",
+        action="store_true",
+        help="include rows the first check agreed with (accepted rows are never asked again)",
     )
     parser.add_argument("--limit", type=int, default=0, help="only the first N pictures (0: all)")
     parser.add_argument(
@@ -235,6 +258,7 @@ def main(argv: list[str]) -> int:
         rows = [prefer(r, prefer_stage) if in_scope_prefer(r) else r for r in rows]
         save(rows)
         print(f"preferred the {prefer_stage.name} stage where it agreed", file=sys.stderr)
+        return 0
     stages = [s for s in STAGES if not args.stage or s.name in args.stage]
     in_scope: Callable[[dict[str, Any]], bool] = (lambda r: True) if args.all else (lambda r: not r.get("agrees", True))
 
@@ -255,7 +279,12 @@ def main(argv: list[str]) -> int:
             save(rows)
 
         for model in stage.models:
-            wanted = [r for r in todo if model not in (r.get("answers") or {}).get(stage.name, {})]
+            current = {r["id"]: r for r in rows}
+            wanted = [
+                current[r["id"]]
+                for r in todo
+                if not current[r["id"]].get("accepted") and stored_answers(current[r["id"]], stage).get(model) is None
+            ]
             if not wanted:
                 continue
             if stage.kind == "text":
@@ -263,7 +292,7 @@ def main(argv: list[str]) -> int:
                 run_text(models, stage, model, wanted, names, on_row)
             else:
                 pictures = {
-                    r["id"]: render(catalogue[r["id"]]["emoji"], PICS / (r["id"].replace(":", "_") + ".png"))
+                    r["id"]: render(catalogue[r["id"]]["emoji"], picture_path(r["id"], catalogue[r["id"]]["emoji"]))
                     for r in wanted
                 }
                 run_vision(models, stage, model, wanted, pictures, on_row)

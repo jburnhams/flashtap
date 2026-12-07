@@ -108,11 +108,13 @@ def main(emojibase: Path, chars_path: Path, icons_path: Path, out: Path) -> None
                 "tags": sorted(e.get("tags", [])),
             }
         )
-    keep_titles(entries, json.loads(out.read_text(encoding="utf8"))["pictures"] if out.exists() else [])
+    old = json.loads(out.read_text(encoding="utf8")) if out.exists() else {"pictures": []}
+    keep_titles(entries, old["pictures"])
+    # The Lucide entries are add_lucide_pictures.py's: kept here, so it finds their accepted titles when it runs next.
+    entries += [p for p in old["pictures"] if p["id"].startswith("lucide:")]
     entries.sort(key=lambda x: (x["category"], x["name"]))
-    out.write_text(
-        json.dumps({"version": 2, "pictures": entries}, ensure_ascii=False, indent=1) + "\n", encoding="utf8"
-    )
+    data = {**old, "version": 2, "pictures": entries}
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf8")
     print(f"{len(entries)} pictures written to {out}")
 
 
