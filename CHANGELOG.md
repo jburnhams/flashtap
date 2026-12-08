@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+**Curriculum bundle re-synced from learning-research at 938d5477ab91 (branch `claude/project-thread-d7o9of`).** The research's graph audit (passes 3-15) added and split many skills; Flashtap keeps the 92 it plays. `flashtap content sync` on a fresh export: nothing Flashtap plays moves band and no id changes, but five research skills Flashtap plays were narrowed (Phase 2 letters only, lower-case formation, one-syllable decoding, straight-line position, many-to-one pictograms), so their later forms are now skills Flashtap does not yet play (listed in the gap report).
+- `src/flashtap/curriculum/bundle.json`: re-synced (hash `ee16d73ac7e4badf`); 83 objectives (was 78), the five new ones from the research's `flashtap-own` framework (matching before naming).
+- `src/flashtap/curriculum/ids.toml`: `[frameworks]` gains `flashtap-own`.
+- `tests/unit/test_cli.py`, `test_content.py`, `test_server.py`: objective count 78 to 83.
+
 **Next round no longer slows as a learner plays (0.57.1, branch `claude/project-thread-xdxwbl`).** The owner found each round slower to load. Measured on a simulated learner through the real API: the time to decide the next round grew from 70 ms at 50 rounds to 350 ms at 200 (and on, linearly) while making the round itself takes about 1 ms and recording an answer 10 ms flat. The cause was reading the learner's preferences, which rebuilt every decision they had ever been dealt, each with its candidates, to find the few choices between two activities they had answered. Now 33 ms at 50 rounds and 44 ms at 300.
 - `src/flashtap/learners/store.py`: `picks_of` reads only the offers, pick and pick time of the answered choices; `decisions` stays for exports and replays.
 - `src/flashtap/engine/replay.py`: `likes_from` is `likes_as_of` from picks already read. `src/flashtap/engine/sessions.py` and `src/flashtap/player/journey.py` use both.

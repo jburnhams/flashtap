@@ -1,8 +1,8 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "e5f529783d9c",
-    "content_hash": "8a3e98435c2f2ef8",
+    "source_commit": "938d5477ab91",
+    "content_hash": "ee16d73ac7e4badf",
     "implementation": "flashtap"
   },
   "bands": [
@@ -429,21 +429,18 @@
     },
     {
       "id": "english.word_reading.gpc_phase2",
-      "title": "Select the grapheme for a spoken phoneme (Phases 2–5)",
+      "title": "Select the letter for a spoken sound (Phase 2)",
       "strand": "english.word_reading",
       "subject": "english",
       "level": "L0",
       "band": "L0.3",
       "inclusion_role": "statutory-core",
-      "description": "Select the taught grapheme (single letter, digraph or trigraph) matching a spoken pure phoneme across all 40+ phonemes.",
+      "description": "Select the taught letter (s a t p i n m d g o c k ck e u r h b f ff l ll ss) matching a spoken pure phoneme. The two-letter and three-letter graphemes of Phase 3 and the alternative spellings of Phase 5 bring new correspondences to learn, so each is its own skill (taxonomies#106).",
       "dimensions": {
         "gpc_phase": {
           "type": "enum",
           "values": [
-            "phase2",
-            "phase3",
-            "phase4",
-            "phase5"
+            "phase2"
           ]
         }
       },
@@ -518,13 +515,13 @@
     },
     {
       "id": "english.word_reading.sound_from_grapheme",
-      "title": "Produce the pure phoneme for a written grapheme",
+      "title": "Say the pure sound for a letter (Phase 2)",
       "strand": "english.word_reading",
       "subject": "english",
       "level": "L0",
       "band": "L0.3",
       "inclusion_role": "statutory-core",
-      "description": "Respond speedily with the correct pure sound (no added schwa) for every taught grapheme, including alternative pronunciations in Year 1–2.",
+      "description": "Respond speedily with the correct pure sound (no added schwa) for each Phase 2 letter. Digraphs and trigraphs (Phase 3) and graphemes with more than one sound (Phase 5) are separate skills.",
       "aliases": {
         "flashtap": "literacy.gpc.sound_from_grapheme"
       }
@@ -585,13 +582,13 @@
     },
     {
       "id": "maths.number.comparison.compare_quantities",
-      "title": "Compare quantities and numbers using language and <, >, = signs",
+      "title": "Compare quantities and numbers using the language of more, less and equal",
       "strand": "maths.number",
       "subject": "maths",
       "level": "L0",
       "band": "L0.3",
       "inclusion_role": "statutory-core",
-      "description": "Compare sets and numbers using equal to, more than, less than (fewer), most, least (EYFS/Y1) and <, > and = signs up to 100 (Y2).",
+      "description": "Compare sets and numbers using equal to, more than, less than (fewer), most, least; the signs <, > and = are a separate skill.",
       "aliases": {
         "flashtap": "maths.comparison.more_fewer"
       }
@@ -709,13 +706,13 @@
     },
     {
       "id": "english.transcription.letter_formation",
-      "title": "Form lowercase, uppercase letters and digits correctly",
+      "title": "Form lower-case letters correctly",
       "strand": "english.transcription",
       "subject": "english",
       "level": "L0",
       "band": "L0.4",
       "inclusion_role": "statutory-core",
-      "description": "Form recognisable letters starting and finishing in the right place, with consistent relative size and spacing between words.",
+      "description": "Form lower-case letters in the right direction, starting and finishing in the right place; capitals, digits, families, size and joins are separate skills.",
       "aliases": {
         "flashtap": "literacy.handwriting.letter_formation"
       }
@@ -748,13 +745,13 @@
     },
     {
       "id": "english.word_reading.decode_cvc",
-      "title": "Blend taught graphemes to decode unfamiliar words",
+      "title": "Blend taught graphemes to decode unfamiliar one-syllable words",
       "strand": "english.word_reading",
       "subject": "english",
       "level": "L0",
       "band": "L0.4",
       "inclusion_role": "statutory-core",
-      "description": "Blend sequential phonemes from left to right to decode regular words containing taught GPCs (CVC through CCVC/CVCC and multisyllabic), with no picture-cue guessing.",
+      "description": "Blend sequential phonemes from left to right to decode regular one-syllable words containing taught GPCs (VC, CVC, CVCC, CCVC), with no picture-cue guessing. Words of more than one syllable are a separate skill.",
       "dimensions": {
         "word_shape": {
           "type": "enum",
@@ -762,8 +759,7 @@
             "vc",
             "cvc",
             "cvcc",
-            "ccvc",
-            "polysyllabic"
+            "ccvc"
           ]
         },
         "pseudoword": {
@@ -1179,13 +1175,13 @@
     },
     {
       "id": "maths.geometry.position.turns_and_direction",
-      "title": "Describe position, direction, movement and turns (quarter, half, three-quarter, whole)",
+      "title": "Describe position, direction and movement in a straight line",
       "strand": "maths.geometry",
       "subject": "maths",
       "level": "L1",
       "band": "L1.2",
       "inclusion_role": "statutory-core",
-      "description": "Describe position, straight-line movement, and rotation as whole, half, quarter and three-quarter turns clockwise and anti-clockwise (linking quarter turns to right angles).",
+      "description": "Describe position, direction and straight-line movement; turns and right angles are separate skills.",
       "aliases": {
         "flashtap": "maths.geometry.turns"
       }
@@ -1432,13 +1428,13 @@
     },
     {
       "id": "maths.statistics.pictograms_tables",
-      "title": "Interpret and construct pictograms, tally charts, block diagrams and simple tables",
+      "title": "Interpret and construct pictograms with many-to-one correspondence",
       "strand": "maths.statistics",
       "subject": "maths",
       "level": "L1",
       "band": "L1.3",
       "inclusion_role": "statutory-core",
-      "description": "Read and construct simple pictograms (one-to-one and scaled 2, 5, 10), tally charts, block diagrams and tables.",
+      "description": "Read and construct pictograms where one picture stands for 2, 5 or 10; tally charts, block diagrams and tables are separate skills.",
       "aliases": {
         "flashtap": "maths.data.pictogram_scaled"
       }
@@ -2604,6 +2600,9 @@
       "text": "Say a sound for each letter in the alphabet and at least 10 digraphs.",
       "skills": [
         "english.word_reading.gpc_phase2",
+        "english.word_reading.initial_letter_match",
+        "english.word_reading.letters_identify",
+        "english.word_reading.letters_same",
         "english.word_reading.sound_from_grapheme"
       ]
     },
@@ -2880,6 +2879,7 @@
       "text": "Describe position, direction and movement, including whole, half, quarter and three-quarter turns.",
       "skills": [
         "maths.geometry.position.directed_movement",
+        "maths.geometry.position.left_right_self",
         "maths.geometry.position.turns_and_direction"
       ]
     },
@@ -3159,6 +3159,7 @@
       "text": "Order and arrange combinations of mathematical objects in patterns and sequences; describe position, direction and movement, distinguishing rotation as a turn in terms of right angles for quarter, half and three-quarter turns (clockwise and anti-clockwise).",
       "skills": [
         "maths.geometry.position.directed_movement",
+        "maths.geometry.position.left_right_self",
         "maths.geometry.position.turns_and_direction"
       ]
     },
@@ -3256,6 +3257,7 @@
       "area": "Mathematics — Number and place value",
       "text": "Recognise the place value of each digit in a two-digit number (tens, ones).",
       "skills": [
+        "maths.number.place_value.magnitude",
         "maths.number.place_value.to_100"
       ]
     },
@@ -3277,6 +3279,7 @@
       "area": "Mathematics — Number and place value",
       "text": "Identify, represent and estimate numbers using different representations, including the number line.",
       "skills": [
+        "maths.number.place_value.magnitude",
         "maths.number.place_value.to_100"
       ]
     },
@@ -3430,6 +3433,56 @@
       "text": "Describe the position and location of themselves and objects in relation to other people and objects within a familiar space (e.g. inside, underneath, behind).",
       "skills": [
         "maths.geometry.position.position_words"
+      ]
+    },
+    {
+      "id": "FT.MATCH.COLOUR",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — matching before naming",
+      "text": "Match two identical colours before learning their names.",
+      "skills": [
+        "english.oral.matching_colour"
+      ]
+    },
+    {
+      "id": "FT.MATCH.NUMERAL",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — matching before naming",
+      "text": "Match two identical written numerals before linking them to spoken names or quantities.",
+      "skills": [
+        "maths.number.numerals.same"
+      ]
+    },
+    {
+      "id": "FT.MATCH.PICTURE",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — matching before naming",
+      "text": "Match two identical pictures of familiar objects and animals.",
+      "skills": [
+        "english.oral.matching_picture"
+      ]
+    },
+    {
+      "id": "FT.MATCH.SHAPE",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — matching before naming",
+      "text": "Match two identical flat shapes across changes of colour, size and turn, before any shape has a name.",
+      "skills": [
+        "maths.geometry.shapes.same_shape"
+      ]
+    },
+    {
+      "id": "FT.WORDS.COLOURS",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — first words",
+      "text": "Link a spoken colour word to its swatch.",
+      "skills": [
+        "english.oral.vocabulary_colours"
       ]
     }
   ],
@@ -3954,7 +4007,7 @@
     },
     {
       "id": "scale.gpc_phase.word_reading.gpc_phase2",
-      "title": "Select the grapheme for a spoken phoneme (Phases 2–5): values in play",
+      "title": "Select the letter for a spoken sound (Phase 2): values in play",
       "dimensions": [
         "gpc_phase"
       ],
@@ -3977,7 +4030,7 @@
     },
     {
       "id": "scale.gpc_phase.word_reading.sound_from_grapheme",
-      "title": "Produce the pure phoneme for a written grapheme: values in play",
+      "title": "Say the pure sound for a letter (Phase 2): values in play",
       "dimensions": [
         "gpc_phase"
       ],
@@ -4027,7 +4080,7 @@
     },
     {
       "id": "scale.gpc_phase_word_shape.word_reading.decode_cvc",
-      "title": "Blend taught graphemes to decode unfamiliar words: values in play",
+      "title": "Blend taught graphemes to decode unfamiliar one-syllable words: values in play",
       "dimensions": [
         "gpc_phase",
         "word_shape"
