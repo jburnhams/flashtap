@@ -39,7 +39,7 @@ def tally_count(rng: random.Random, choices: int, top: int | None = None) -> Bod
     """How many strokes: a tally in gates of five, numerals to pick from."""
     high = TALLY_TO_30 if top is None else top
     n = rng.randint(1, high)
-    gates = -(-n // 5)  # a bundle counted as one stroke
+    gates = n // 5 + n % 5  # each bundle counted as one stroke, the loose strokes counted as they are
     right = f"The tally shows {word(n)}."
     return Body(
         prompt="How many does the tally show?",
@@ -74,6 +74,11 @@ def _name(p: pictures.Picture) -> str:
     return p.title_plural.capitalize()
 
 
+def _row(p: pictures.Picture) -> str:
+    """The subject of a sentence about one row: "The cats row" (a plural name alone would say "Cats has the most")."""
+    return f"The {p.title_plural.lower()} row"
+
+
 def pictogram_most(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Which row has the most (or the fewest): a pictogram of two to four rows, the rows' names to pick from."""
     rows = max(2, min(choices, MOST))
@@ -91,12 +96,12 @@ def pictogram_most(rng: random.Random, choices: int, top: int | None = None) -> 
             word=_name(p),
             correct=p.id == answer.id,
             feedback=(
-                f"Yes! {_name(p)} has the {'fewest' if fewest else 'most'}."
+                f"Yes! {_row(p)} has the {'fewest' if fewest else 'most'}."
                 if p.id == answer.id
-                else f"No, {_name(p)} does not."
+                else f"No, {_row(p)} does not."
             ),
             distractor="" if p.id == answer.id else (dx.OTHER_END if p.id == opposite.id else dx.OTHER_ROW),
-            reveal=f"{_name(p)} had the {'fewest' if fewest else 'most'}." if p.id == answer.id else "",
+            reveal=f"{_row(p)} had the {'fewest' if fewest else 'most'}." if p.id == answer.id else "",
         )
         for _, p in ranked
     ]
@@ -137,8 +142,9 @@ def pictogram_read(rng: random.Random, choices: int, top: int | None = None) -> 
             choices,
             rng,
             f"There are {word(n)}.",
-            slips,
+            [],
             step=each,
+            anywhere=slips,
             wrong="No, count the pictures again.",
         ),
         answer=str(n),

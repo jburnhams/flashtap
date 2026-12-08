@@ -234,23 +234,34 @@ Bands = tuple[tuple[str, tuple[Mode, ...]], ...]
 BUNDLE_FROM = 25  # the first policy version whose bands are the bundle's (`BANDS`); 23 and 24 used `LEGACY_BANDS`
 
 
+CHARTS_FROM = 28  # the first policy version whose bands hold the chart and place-value kinds (`CHART_MODES`)
+CHART_MODES = frozenset(
+    {Mode.TALLY_COUNT, Mode.PICTOGRAM_MOST, Mode.PICTOGRAM_READ, Mode.TENS_ONES, Mode.NUMBER_LINE, Mode.GROUPS_OF}
+)
+# The bundle's bands as utility@25 to @27 decided by: without the chart kinds, so a band's threshold (three of its four
+# skills shown) is the one those policies logged, and a replay reports the same candidates (a band holds only kinds).
+BANDS_BEFORE_CHARTS: Bands = tuple((t, tuple(m for m in modes if m not in CHART_MODES)) for t, modes in BANDS)
+
+
 def bands_for(version: int) -> Bands:
     """The bands a policy version decides by."""
-    return BANDS if version >= BUNDLE_FROM else LEGACY_BANDS
+    if version >= CHARTS_FROM:
+        return BANDS
+    return BANDS_BEFORE_CHARTS if version >= BUNDLE_FROM else LEGACY_BANDS
 
 
 @cache
-def band_of(version: int = BUNDLE_FROM) -> dict[Mode, int]:
+def band_of(version: int = CHARTS_FROM) -> dict[Mode, int]:
     return {m: i for i, (_, modes) in enumerate(bands_for(version)) for m in modes}
 
 
 @cache
-def skills_of(version: int = BUNDLE_FROM) -> tuple[frozenset[str], ...]:
+def skills_of(version: int = CHARTS_FROM) -> tuple[frozenset[str], ...]:
     return tuple(frozenset(SHAPE[m].primary for m in modes) for _, modes in bands_for(version))
 
 
 @cache
-def band_of_skill(version: int = BUNDLE_FROM) -> dict[str, int]:
+def band_of_skill(version: int = CHARTS_FROM) -> dict[str, int]:
     """The first band a taught skill is practised in."""
     out: dict[str, int] = {}
     for i, skills in enumerate(skills_of(version)):
@@ -263,7 +274,7 @@ BAND_OF: dict[Mode, int] = band_of()
 SKILLS: tuple[frozenset[str], ...] = skills_of()
 
 
-def reached(shown: Callable[[str], bool], version: int = BUNDLE_FROM) -> int:
+def reached(shown: Callable[[str], bool], version: int = CHARTS_FROM) -> int:
     """The furthest band open to a learner: the last band whose band before has `SHARE` of its skills `shown`, or the
     first. Each band is judged from the one before it only, so a skill forgotten far back closes no later band."""
     skills = skills_of(version)

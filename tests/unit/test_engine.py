@@ -306,8 +306,8 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
             # Matching by word no longer waits on a first step (picture matching only helps it, the owner 2026-12-03,
             # following the research graph), so what holds it back at the start is its place on the pathway.
             # The ten frame sits in the first band by its skill (counting objects), as Matching does, so the pathway holds it;
-            # the tally, the pictogram's numbers, tens and ones and the number line sit in later bands. Which has the most waits on
-            # comparing groups and Groups of on Share fairly, as they build on them.
+            # the tally, the pictogram's numbers, tens and ones and the number line wait on the numerals (Same number),
+            # Which has the most on comparing groups and Groups of on Share fairly, as they build on them: not yet.
             held = (
                 SetAside.LATER
                 if m
@@ -315,10 +315,6 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
                     Mode.MATCHING,
                     Mode.TEN_FRAME,
                     Mode.NEXT_TO,
-                    Mode.TALLY_COUNT,
-                    Mode.PICTOGRAM_READ,
-                    Mode.TENS_ONES,
-                    Mode.NUMBER_LINE,
                 )
                 else SetAside.NOT_YET
             )

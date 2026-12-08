@@ -57,13 +57,19 @@ def numeral_tiles(
     slips: Sequence[tuple[int, str]] = (),
     *,
     step: int = 1,
+    anywhere: Sequence[tuple[int, str]] = (),
     wrong: str = "No, count them again.",
 ) -> list[Option]:
     """The answer and `choices - 1` wrong numerals in [low, high] (every `step`th): the named `slips` first, in order,
-    then the nearest numbers, so a tile is a slip a learner could make and never a number no one would tap."""
+    then the nearest numbers, so a tile is a slip a learner could make and never a number no one would tap. An `anywhere`
+    slip is kept whatever the range and step (the pictures counted in a scaled pictogram are off its scale by
+    design), and goes first."""
     near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(answer, low, high, rng) if (k - low) % step == 0]
     pool = [k for k in range(low, high + 1) if (k - low) % step == 0]
-    kept = [(k, why) for k, why in [*slips, *near] if low <= k <= high and (k - low) % step == 0]
+    kept = [
+        *((k, why) for k, why in anywhere if k >= 0),
+        *((k, why) for k, why in [*slips, *near] if low <= k <= high and (k - low) % step == 0),
+    ]
     shown = dx.fill(rng, min(choices, MOST) - 1, kept, pool, {answer})
     tiles = [
         _numeral(k, k == answer, f"Yes! {right}" if k == answer else wrong, why, f"It was {answer}.")

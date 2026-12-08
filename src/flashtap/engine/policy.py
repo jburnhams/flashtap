@@ -891,10 +891,13 @@ _TIME_STRAND = "maths.time."
 STRUCTURED_FROM = 26
 STRUCTURED_WAITS = frozenset({"maths.numerals.recognise"})
 # From utility@28 a chart or place-value kind waits the same way: its tiles are numerals, so the numerals to five come
-# first; Which has the most, whose tiles are rows' names and whose question is a comparison, waits on comparing groups.
-CHARTS_FROM = 28
+# first (`NUMERALS_SHOWN`); Which has the most, whose tiles are rows' names and whose question is a comparison, waits on comparing groups.
+CHARTS_FROM = pathway.CHARTS_FROM
+# The numerals are "Same number"'s skill: `maths.numerals.recognise` is no practice kind's primary, so `needs` would
+# drop it as untaught and the wait would close nothing (utility@26's `STRUCTURED_WAITS` has that flaw, kept for replay).
+NUMERALS_SHOWN = frozenset({"maths.numerals.same"})
 CHART_WAITS: dict[Mode, frozenset[str]] = {
-    m: STRUCTURED_WAITS if m is not Mode.PICTOGRAM_MOST else frozenset({"maths.comparison.more_fewer"})
+    m: NUMERALS_SHOWN if m is not Mode.PICTOGRAM_MOST else frozenset({"maths.comparison.more_fewer"})
     for m in CHART_KINDS
     if m not in rounds.HELD_OUT
 }

@@ -8,7 +8,7 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.engine import policy
+from flashtap.engine import model, policy
 from flashtap.kinds import charts, structured
 from flashtap.mechanics import (
     BaseTenDrawing,
@@ -33,7 +33,7 @@ def test_a_tally_shows_the_answer_and_a_bundle_counted_as_one_is_a_named_slip(to
     assert isinstance(b.drawing, TallyDrawing)
     assert b.drawing.count == _right(b) <= top
     gates = {o.word for o in b.options if o.distractor == dx.GATES_COUNTED}
-    assert gates <= {str(-(-b.drawing.count // 5))}
+    assert gates <= {str(b.drawing.count // 5 + b.drawing.count % 5)}
 
 
 @pytest.mark.parametrize("top", [charts.ASK_MOST, charts.ASK_EITHER])
@@ -66,8 +66,11 @@ def test_a_scaled_pictogram_says_its_key_and_the_pictures_counted_are_a_named_sl
     assert n % each == 0
     assert n <= top
     assert n in {r.value for r in b.drawing.rows}
-    assert all(int(o.word) % each == 0 for o in b.options)  # the tiles are on the graph's scale
-    assert {int(o.word) for o in b.options if o.distractor == dx.PICTURES_COUNTED} <= {n // each}
+    slip = {int(o.word) for o in b.options if o.distractor == dx.PICTURES_COUNTED}
+    assert all(
+        int(o.word) % each == 0 for o in b.options if o.distractor != dx.PICTURES_COUNTED
+    )  # on the graph's scale
+    assert slip == ({n // each} if each > 1 else set())  # the pictures counted show as a tile at every scale
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -165,6 +168,9 @@ def test_the_chart_kinds_come_with_utility_28_and_older_versions_weigh_none_of_t
     assert {s.mode for s in policy.kept("utility@28").shapes} >= policy.CHART_KINDS
     assert not policy.CHART_KINDS & {s.mode for s in policy.kept("utility@27").shapes}
     # the numerals to five come first for every kind whose tiles are numerals; comparing groups for the rows
-    assert policy.CHART_WAITS[Mode.TENS_ONES] == {"maths.numerals.recognise"}
+    assert policy.CHART_WAITS[Mode.TENS_ONES] == {"maths.numerals.same"}
     assert policy.CHART_WAITS[Mode.PICTOGRAM_MOST] == {"maths.comparison.more_fewer"}
+    # and the wait survives `needs`, which keeps only skills a practice kind teaches (Same number's is that skill)
+    shape = next(x for x in policy.POLICY.shapes if x.mode is Mode.TENS_ONES)
+    assert "maths.numerals.same" in policy.needs(shape, model.graph(), policy.POLICY.version)
     assert Mode.TALLY_FOR_NUMBER not in policy.CHART_WAITS  # a held-out kind waits on nothing of its own
