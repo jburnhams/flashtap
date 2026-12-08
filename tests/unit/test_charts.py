@@ -61,7 +61,7 @@ def test_a_scaled_pictogram_says_its_key_and_the_pictures_counted_are_a_named_sl
     each = top // charts.PICTURES_AT_MOST
     assert b.drawing.each == each
     assert all(r.value % each == 0 and r.value // each <= charts.PICTURES_AT_MOST for r in b.drawing.rows)
-    assert (f"stands for" in b.prompt) == (each > 1)  # the key is drawn on the graph and said in the question
+    assert ("stands for" in b.prompt) == (each > 1)  # the key is drawn on the graph and said in the question
     n = _right(b)
     assert n % each == 0 and n <= top
     assert n in {r.value for r in b.drawing.rows}
@@ -158,7 +158,7 @@ def test_a_drawn_tile_is_told_apart_by_its_place_and_holds_the_number_it_draws(s
 
 def test_the_chart_kinds_come_with_utility_28_and_older_versions_weigh_none_of_them() -> None:
     assert policy.POLICY.version == 28
-    assert policy.CHART_KINDS <= {s.mode for s in policy.kept("utility@28").shapes}
+    assert {s.mode for s in policy.kept("utility@28").shapes} >= policy.CHART_KINDS
     assert not policy.CHART_KINDS & {s.mode for s in policy.kept("utility@27").shapes}
     # the numerals to five come first for every kind whose tiles are numerals; comparing groups for the rows
     assert policy.CHART_WAITS[Mode.TENS_ONES] == {"maths.numerals.recognise"}
