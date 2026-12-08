@@ -36,6 +36,7 @@ from flashtap import content, kinds
 from flashtap.kinds import (
     Body,
     calculation,
+    charts,
     choose,
     clocks,
     counting,
@@ -1086,6 +1087,78 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.geometry.directed_moves", P),), _plain(position.hop_back), _picks(2, 3, 4), held_out=True,
             most=position.MOST,
         ),
+        # Pictures of how a number or a count is made (0.57.0, kinds/charts.py and kinds/structured.py): a tally and a
+        # pictogram to read, tens and ones as blocks, a dot on a number line, and equal groups.
+        Template(
+            Mode.TALLY_COUNT, 1, Mechanic.SELECT_ONE, "Count the tally", "See tally marks in bundles of five and find how many",
+            (("maths.data.pictogram_scaled", P),), charts.tally_count,
+            _steps((2, "to 10", charts.TALLY_TO_10), (3, "to 10", charts.TALLY_TO_10),
+                   (3, "to 20", charts.TALLY_TO_20), (4, "to 30", charts.TALLY_TO_30)),
+            most=charts.MOST,
+        ),
+        Template(
+            Mode.PICTOGRAM_MOST, 1, Mechanic.SELECT_ONE, "Which has the most", "See a pictogram and find the row with the most or the fewest",
+            (("maths.data.pictogram_one", P),), charts.pictogram_most,
+            _steps((2, "two rows, the most", charts.ASK_MOST), (3, "three rows, the most", charts.ASK_MOST),
+                   (3, "three rows, the most or the fewest", charts.ASK_EITHER), (4, "four rows, the most or the fewest", charts.ASK_EITHER)),
+            most=charts.MOST, read_aloud=True,
+        ),
+        Template(
+            Mode.PICTOGRAM_READ, 1, Mechanic.SELECT_ONE, "Read the pictogram", "See a pictogram and find how many are in a row",
+            (("maths.data.pictogram_scaled", P),), charts.pictogram_read,
+            _steps((2, "each picture one", charts.READ_TO_10), (3, "each picture one", charts.READ_TO_10),
+                   (3, "each picture two", charts.READ_TO_20), (4, "each picture five", charts.READ_TO_50),
+                   (4, "each picture ten", charts.READ_TO_100)),
+            most=charts.MOST,
+        ),
+        Template(
+            Mode.TENS_ONES, 1, Mechanic.SELECT_ONE, "Tens and ones", "See blocks of tens and ones and find how many",
+            (("maths.place_value.tens_ones", P),), structured.tens_ones,
+            _steps((2, "to 20", structured.BLOCKS_TO_20), (3, "to 20", structured.BLOCKS_TO_20),
+                   (3, "to 50", structured.BLOCKS_TO_50), (4, "to 99", structured.BLOCKS_TO_99)),
+            most=structured.MOST,
+        ),
+        Template(
+            Mode.NUMBER_LINE, 1, Mechanic.SELECT_ONE, "Number line", "See a dot on a number line and find its number",
+            (("maths.place_value.number_line", P),), structured.number_line,
+            _steps((2, "to 10, every tick numbered", structured.LINE_TO_10), (3, "to 10, every tick numbered", structured.LINE_TO_10),
+                   (3, "to 20, every fifth numbered", structured.LINE_TO_20), (4, "to 100, every tenth numbered", structured.LINE_TO_100)),
+            most=structured.MOST,
+        ),
+        Template(
+            Mode.GROUPS_OF, 1, Mechanic.SELECT_ONE, "Groups of", "See equal groups of dots and find how many in all",
+            (("maths.groups.times_2_5_10", P),), structured.groups_of,
+            _steps((2, "groups of two to 10", structured.GROUPS_TO_10), (3, "groups of two to 10", structured.GROUPS_TO_10),
+                   (3, "groups of two or five to 25", structured.GROUPS_TO_25), (4, "groups of two, five or ten to 50", structured.GROUPS_TO_50)),
+            most=structured.MOST,
+        ),
+        # The same five skills the other way round (0.57.0), held out of practice: the numeral is given and a picture is
+        # the answer, or the picture is gone and the sum is left.
+        Template(
+            Mode.BLOCKS_FOR_NUMBER, 1, Mechanic.SELECT_ONE, "Blocks for a number", "See a number and find the blocks that show it",
+            (("maths.place_value.tens_ones", P),), structured.blocks_for_number,
+            _steps((2, "to 50", 50), (3, "to 50", 50), (4, "to 99", 99)), held_out=True, most=structured.MOST, read_aloud=True,
+        ),
+        Template(
+            Mode.LINE_FOR_NUMBER, 1, Mechanic.SELECT_ONE, "Line for a number", "See a number and find the number line with the dot on it",
+            (("maths.place_value.number_line", P),), structured.line_for_number,
+            _steps((2, "to 10", 10), (3, "to 10", 10), (4, "to 20", 20)), held_out=True, most=structured.MOST, read_aloud=True,
+        ),
+        Template(
+            Mode.GROUPS_SUM, 1, Mechanic.SELECT_ONE, "Add the groups", "See a sum of equal numbers and find the total",
+            (("maths.groups.times_2_5_10", P),), structured.groups_sum,
+            _steps((2, "to 10", structured.GROUPS_TO_10), (3, "to 25", structured.GROUPS_TO_25), (4, "to 50", structured.GROUPS_TO_50)),
+            held_out=True, most=structured.MOST,
+        ),
+        Template(
+            Mode.PICTOGRAM_COUNT, 1, Mechanic.SELECT_ONE, "How many pictures", "See a pictogram and find how many pictures are in a row",
+            (("maths.data.pictogram_one", P),), charts.pictogram_count, _picks(2, 3, 4), held_out=True, most=charts.MOST,
+        ),
+        Template(
+            Mode.TALLY_FOR_NUMBER, 1, Mechanic.SELECT_ONE, "Tally for a number", "See a number and find the tally that shows it",
+            (("maths.data.pictogram_scaled", P),), structured.tally_for_number,
+            _steps((2, "to 20", 20), (3, "to 20", 20), (4, "to 30", 30)), held_out=True, most=structured.MOST, read_aloud=True,
+        ),
     )
 }  # fmt: skip
 
@@ -1247,6 +1320,17 @@ PICTURES: dict[Mode, str] = {
     Mode.NAME_PLACE: "noto:round-pushpin",  # round pushpin
     Mode.TRUE_SENTENCE: "noto:check-mark-button",  # tick
     Mode.HOP_BACK: "noto:right-arrow-curving-left",  # arrow back
+    Mode.TALLY_COUNT: "noto:ballot-box-with-check",  # tally
+    Mode.PICTOGRAM_MOST: "noto:bar-chart",  # chart
+    Mode.PICTOGRAM_READ: "noto:chart-increasing",  # chart
+    Mode.TENS_ONES: "noto:input-numbers",  # numbers
+    Mode.NUMBER_LINE: "noto:straight-ruler",  # ruler
+    Mode.GROUPS_OF: "noto:blue-circle",  # dots
+    Mode.BLOCKS_FOR_NUMBER: "noto:abacus",  # abacus
+    Mode.LINE_FOR_NUMBER: "noto:straight-ruler",  # ruler
+    Mode.GROUPS_SUM: "noto:heavy-plus-sign",  # plus
+    Mode.PICTOGRAM_COUNT: "noto:bar-chart",  # chart
+    Mode.TALLY_FOR_NUMBER: "noto:memo",  # tally
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

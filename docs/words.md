@@ -4,7 +4,7 @@ Which picture words the kinds that name a picture by ear or by look draw from, a
 
 ## How it works
 
-- A word in [`packs/words.toml`](../src/flashtap/packs/words.toml) has a `level`. **Level 0** (the 71 words that were there) is every kind's, as before, so nothing that counts, sorts, rhymes or sounds out a word changes. **Levels 1 to 3** (106 words) belong to three kinds only: Matching, Hear and find (the held-out form of the same skill) and Listen.
+- A word in [`packs/words.toml`](../src/flashtap/packs/words.toml) has a `level`. **Level 0** (the 71 words that were there) is every kind's, as before, so nothing that counts, sorts, rhymes or sounds out a word changes. **Levels 1 to 3** (103 words) belong to three kinds only: Matching, Hear and find (the held-out form of the same skill) and Listen.
 - Those kinds' steps carry the latest level they draw from in `Level.top`: Matching `2, 3` picks level 0, `4` level 1, `6` level 2, `8` level 3; Hear and find `2, 3, 4, 6` picks levels 0 to 3; Listen `2, 3` level 0, `4` level 1, `6` level 3. A learner climbs a step on right answers (as for every kind), so a word opens as the round gets harder, never all at once. A round made by hand (`flashtap round`, no step) draws from all levels.
 - A round stays in one category (a pear is never offered among buses). A category is offered once it has as many words as the step has tiles, so at the first steps the pools are animals, food and vehicles, as before, and at level 1 home, clothes, nature, places and play join as they grow big enough (`Lexicon.pools`).
 - Later words carry an `onset` and no `segments`, so no sound-based kind picks them; Listen uses only those whose first grapheme is one letter (chair, shell and church ask nothing in Listen). Each has a `source`, and the pack check refuses a later word without one, without a picture or with segments.
@@ -24,7 +24,7 @@ Limits, to be honest about: Letters and Sounds has no list of picture nouns, onl
 
 | Category | Level 0 | up to 1 | up to 2 | up to 3 |
 | --- | --- | --- | --- | --- |
-| animals | 17 | 32 | 40 | 47 |
+| animals | 17 | 30 | 37 | 44 |
 | food | 10 | 15 | 17 | 21 |
 | vehicles | 12 | 13 | 14 | 14 |
 | home | 0 | 16 | 19 | 22 |
@@ -33,7 +33,7 @@ Limits, to be honest about: Letters and Sounds has no list of picture nouns, onl
 | places | 0 | 7 | 9 | 10 |
 | play | 0 | 7 | 7 | 11 |
 
-Words added: 59 at level 1, 20 at level 2 and 27 at level 3.
+Words added: 57 at level 1, 19 at level 2 and 27 at level 3 (103). A generic word that has kinds of its own in the same pool (bird beside parrot and owl, bug beside ant, shark beside fish) is left out, because a right tap on the kind would be marked wrong.
 
 ## Adding more
 
@@ -41,7 +41,7 @@ Add a row with `level`, `source` and `onset` (the first grapheme, as the check e
 
 ## Sentences for the words
 
-The owner asked (2026-12-08) for strata-models' language model to write sentences that use the target words. **Hear and find** says one before it asks: "The bear sat in the sun. Find the bear." (the sentence is picked by the round's seed; a word with none is asked as before).
+The owner asked (2026-12-08) for strata-models' language model to write sentences that use the target words. **Hear and find** says one before it asks: "The bear is very sleepy. Find the bear." (the sentence is picked by the round's seed; a word with none is asked as before).
 
 - `flashtap words sentences [word ...] [--per 3]` asks the write role (one call for 12 words at a time, JSON schema) and writes `packs/sentences.toml`, raising its `version`. It runs only for words with fewer than `--per` sentences, so it can be run again after new words. It needs strata-models, so it is run on a machine that reaches it; the file is committed. **No sentences are in the pack yet**: this change adds the machinery and the check, and the first run writes the file.
 - They live in a pack and not in a store beside the clips like the talk lines, because a round must rebuild from its seed and the pack versions it records (`rounds.content_of` includes `words.sentences` once it has a sentence).

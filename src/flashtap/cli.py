@@ -503,7 +503,9 @@ def cmd_words_sentences(args: argparse.Namespace) -> int:
     many = {w.id: (w.word, w.plural or f"{w.word}s") for w in r.words.values() if w.category != "shapes"}
     only = set(args.word or [])
     todo = {i: v for i, v in many.items() if not only or i in only}
-    others = {x for v in many.values() for x in v}
+    others = {
+        x for w in r.words.values() for x in (w.word, w.plural or f"{w.word}s")
+    }  # shapes too: content check counts them
     new, w = sentences.write(table, todo, others, per_word=args.per, say=print)
     for line in w.refused:
         print(f"refused  {line}")

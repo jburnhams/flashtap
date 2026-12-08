@@ -200,6 +200,20 @@ class Mode(StrEnum):
     NAME_PLACE = "name_place"
     TRUE_SENTENCE = "true_sentence"
     HOP_BACK = "hop_back"
+    # Pictures of how a number or a count is made, from strata-react's counting set (0.57.0, kinds/charts.py and
+    # kinds/structured.py): a tally, a pictogram, tens and ones, a number line and equal groups.
+    TALLY_COUNT = "tally_count"
+    PICTOGRAM_MOST = "pictogram_most"
+    PICTOGRAM_READ = "pictogram_read"
+    TENS_ONES = "tens_ones"
+    NUMBER_LINE = "number_line"
+    GROUPS_OF = "groups_of"
+    # The same skills the other way round, held out of practice (0.57.0).
+    BLOCKS_FOR_NUMBER = "blocks_for_number"
+    LINE_FOR_NUMBER = "line_for_number"
+    GROUPS_SUM = "groups_sum"
+    PICTOGRAM_COUNT = "pictogram_count"
+    TALLY_FOR_NUMBER = "tally_for_number"
     MIXED = "mixed"
 
 
@@ -348,6 +362,54 @@ class BondDrawing(BaseModel):
     parts: list[int | None] = Field(min_length=2, max_length=2)
 
 
+class TallyDrawing(BaseModel):
+    """Tally marks (`TallyMarks`): `count` strokes, four upright and the fifth across them, up to 50."""
+
+    kind: Literal["tally"] = "tally"
+    count: int = Field(ge=0, le=50)
+
+
+class PictogramRow(BaseModel):
+    """One row of a pictogram: what it counts and how many things it has (a whole number of pictures times `each`)."""
+
+    label: str
+    value: int = Field(ge=0)
+
+
+class PictogramDrawing(BaseModel):
+    """A pictogram (`Pictogram`): up to eight rows, one picture for each `each` of a row's things."""
+
+    kind: Literal["pictogram"] = "pictogram"
+    rows: list[PictogramRow] = Field(min_length=1, max_length=8)
+    each: int = Field(default=1, ge=1)
+
+
+class BaseTenDrawing(BaseModel):
+    """Base-ten blocks (`BaseTenBlocks`): a rod for each of `tens` and a square for each of `ones`, up to nine of each."""
+
+    kind: Literal["base_ten"] = "base_ten"
+    tens: int = Field(ge=0, le=9)
+    ones: int = Field(ge=0, le=9)
+
+
+class NumberLineDrawing(BaseModel):
+    """A number line (`NumberLine`) from `low` to `high`, a dot at `mark`, a numeral under every `label_every`th tick."""
+
+    kind: Literal["number_line"] = "number_line"
+    low: int = Field(ge=0)
+    high: int = Field(ge=1, le=1000)
+    mark: int = Field(ge=0)
+    label_every: int = Field(default=1, ge=1)
+
+
+class GroupsDrawing(BaseModel):
+    """Equal groups (`EqualGroups`): `groups` outlines with `per_group` dots in each, up to ten of each."""
+
+    kind: Literal["groups"] = "groups"
+    groups: int = Field(ge=1, le=10)
+    per_group: int = Field(ge=1, le=10)
+
+
 class TurnDrawing(BaseModel):
     """An arrow pointing one way (`TurnArrow`), with a turn of `quarters` drawn round it (0: none)."""
 
@@ -366,7 +428,12 @@ Drawing = Annotated[
     | TurnDrawing
     | TenFrameDrawing
     | RekenrekDrawing
-    | BondDrawing,
+    | BondDrawing
+    | TallyDrawing
+    | PictogramDrawing
+    | BaseTenDrawing
+    | NumberLineDrawing
+    | GroupsDrawing,
     Field(discriminator="kind"),
 ]
 

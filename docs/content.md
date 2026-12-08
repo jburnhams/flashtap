@@ -262,6 +262,20 @@ Each waits on what it builds on (strong edges, `measures.toml`): Longer and tall
 
 Position words come first, then left and right, then moves, then turns (the bundle's strong edges). A row never offers a picture that is also right (the other neighbour of a named picture), so each round has one answer.
 
+## Tally, pictogram, tens and ones, number line and equal groups
+
+0.57.0 (`utility@28`, `src/flashtap/kinds/charts.py` and `kinds/structured.py`, skills in `packs/maths-structure.toml`): six practice kinds and five transfer kinds, taken from the research's exercises `place_value_magnitude_line`, `equal_groups_arrays_builder` and `pictogram_and_tally_builder`, each drawn by the strata-react picture that was written for it (`BaseTenBlocks`, `NumberLine`, `EqualGroups`, `TallyMarks`, `Pictogram`). The skills are the bundle's (`ids.toml`, re-synced), so each sits in the band the research puts it in. A wrong tile names the slip that chose it (`distractors.py`: bundles of five counted as ones, pictures counted for what they stand for, the other end of "most", the nearest numbered tick, the number in one group for all of them), but no misconception in the packs predicts any of them yet, so none is probed.
+
+| Skill | Practice kind | Asks | Transfer kind |
+| --- | --- | --- | --- |
+| Pictograms with one picture for each thing (`pictogram_one`, L0.4) | Which has the most | two rows, then three, then "the fewest" as well, then four; the tiles are the rows' names, read aloud | How many pictures (the same graph, how many are in a row) |
+| Tally charts and scaled pictograms (`pictogram_scaled`, L1.3) | Count the tally, Read the pictogram | strokes to 10, 20 and 30 in bundles of five; a row's number with each picture one, two, five, then ten (a key on the graph, said in the question) | Tally for a number (find the tally among tallies) |
+| Tens and ones in a two-digit number (`tens_ones`, L1.2) | Tens and ones | blocks to 20, 50, then 99; the digits swapped and the tens alone are the slips | Blocks for a number (find the blocks among blocks) |
+| A number on a number line (`number_line`, L1.2) | Number line | a dot on a line to 10 with every tick numbered, to 20 with every fifth, to 100 with every tenth (the dot on a five) | Line for a number (find the line among lines) |
+| Equal groups of 2, 5 and 10 (`times_2_5_10`, L1.3) | Groups of | equal groups of dots, how many in all, pairs to 10, then fives to 25, then tens to 50 | Add the groups (the same total as a sum, no picture) |
+
+A row of a pictogram is named by an animal in the picture catalogue with a one-word title ("Cats"), and drawn as words: `Pictogram` draws its marks as circles, so a learner who cannot read yet needs a grown-up for the rows (the tiles of Which has the most are read aloud). What waits on what: every numeral kind waits on the numerals to five (`policy.CHART_WAITS`), Which has the most on comparing groups, and the bundle's own edges hold the rest (Groups of on Share fairly, Tens and ones on number words). A tile that is a drawing (the transfer kinds) is told apart by its place ("the first"), never by what it shows; `BaseTenBlocks room` gives the tiles one scale. Not asked yet: arrays and the commutative rotation, tables to 12, scaled bar charts and "how many more" from a chart (`compare_categorical`), number lines with two-digit estimating, and dot patterns by arrangement (`DotArrangement` needs the layout from strata-python's `arrange`).
+
 ## Transfer kinds
 
 A skill a learner gets right in the one kind of round that practises it may be that game learnt, not the skill (spec §11, "strong skill in one mechanic only"). So every skill a practice kind assesses has one **transfer kind** (`rounds.TRANSFER`, 0.13.0): the same skill asked another way, held out of practice (Mixed and Play's list never offer it; the engine plays it only to check a skill it rates known; `src/flashtap/learners/transfer.py`). A skill is Generalised only once its latest two answers there are right.

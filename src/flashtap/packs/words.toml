@@ -101,7 +101,6 @@ words = [
 
   # animals (level 1+: Matching, Hear and find and Listen only)
   { id = "bear", word = "bear", category = "animals", picture = "noto:bear", onset = "b", level = 1, source = "Dolch nouns; L&S p1; NC App 1" },
-  { id = "bird", word = "bird", category = "animals", picture = "noto:bird", onset = "b", level = 1, source = "Dolch nouns; L&S p1; NC App 1" },
   { id = "frog", word = "frog", category = "animals", picture = "noto:frog", onset = "f", level = 1, source = "L&S p1" },
   { id = "snake", word = "snake", category = "animals", picture = "noto:snake", onset = "s", level = 1, source = "L&S p1" },
   { id = "spider", word = "spider", category = "animals", picture = "noto:spider", onset = "s", level = 1, source = "L&S p1" },
@@ -114,11 +113,9 @@ words = [
   { id = "lizard", word = "lizard", category = "animals", picture = "noto:lizard", onset = "l", level = 1, source = "L&S p1" },
   { id = "leopard", word = "leopard", category = "animals", picture = "noto:leopard", onset = "l", level = 1, source = "L&S p1" },
   { id = "lobster", word = "lobster", category = "animals", picture = "noto:lobster", plural = "lobsters", onset = "l", level = 1, source = "L&S p1" },
-  { id = "bug", word = "bug", category = "animals", picture = "noto:bug", onset = "b", level = 1, source = "L&S p1" },
   { id = "goat", word = "goat", category = "animals", picture = "noto:goat", onset = "g", level = 2, source = "L&S p3" },
   { id = "owl", word = "owl", category = "animals", picture = "noto:owl", onset = "ow", level = 2, source = "L&S p3" },
   { id = "zebra", word = "zebra", category = "animals", picture = "noto:zebra", onset = "z", level = 2, source = "L&S p3" },
-  { id = "shark", word = "shark", category = "animals", picture = "noto:shark", onset = "sh", level = 2, source = "L&S p3" },
   { id = "camel", word = "camel", category = "animals", picture = "noto:camel", onset = "c", level = 2, source = "L&S p3; NC App 1" },
   { id = "snail", word = "snail", category = "animals", picture = "noto:snail", onset = "s", level = 2, source = "L&S p4" },
   { id = "crab", word = "crab", category = "animals", picture = "noto:crab", onset = "c", level = 2, source = "L&S p4" },

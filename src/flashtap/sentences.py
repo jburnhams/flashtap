@@ -1,7 +1,7 @@
 """Sentences for the words: a short sentence that uses a word, said before Hear and find asks for it.
 
 The owner asked (2026-12-08) for strata-models' language model to write sentences that use the target words, so a word
-is heard in a context and not alone. They are said in front of the question: "The bear sat in the sun. Find the bear."
+is heard in a context and not alone. They are said in front of the question: "The bear is very sleepy. Find the bear."
 and are the only thing the model adds to the round.
 
 - **Why in a pack, not a store beside the clips** like the talk lines (`talk.py`): a round must rebuild from its seed
@@ -79,17 +79,20 @@ def check(word: str, many: str, text: str, others: Iterable[str]) -> str | None:
     s = text.strip()
     if not _ALLOWED.match(s):
         return "not plain letters and commas ending with one full stop (numbers or a question would say too much)"
-    tokens = re.findall(r"[a-z]+(?:['’-][a-z]+)*", s.lower())
+    tokens = re.findall(r"[a-z]+(?:['’-][a-z]+)*", re.sub(r"['’]s\b", "", s.lower()))  # "the cat's purr" says cat
     if len(tokens) > MAX_WORDS:
         return f"more than {MAX_WORDS} words"
     padded = f" {' '.join(tokens)} "
     if not any(f" {w} " in padded for w in (word, many)):
         return f"does not say {word!r}"
-    own = set(word.split()) | set(many.split())
+    # The target's own phrase is not another word, but a word inside it standing alone is: "The car is by the police
+    # car." says "car" as a picture word of its own.
+    rest = padded
+    for t in sorted({word, many}, key=len, reverse=True):
+        rest = re.sub(rf"(?<= ){re.escape(t)}(?= )", "", rest)
+    rest = f" {rest.strip()} "
     for o in others:
-        if o in own or o in (word, many):
-            continue
-        if f" {o} " in padded:
+        if o not in (word, many) and f" {o} " in rest:
             return f"says another picture word, {o!r}"
     hit = next((t for t in tokens if t in _UNSUITABLE), None)
     return f"the word {hit!r}" if hit else None

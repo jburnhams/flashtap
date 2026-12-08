@@ -40,7 +40,7 @@ def test_the_shipped_packs_pass_every_rule():
 def test_the_curriculum_goals_come_from_the_bundle_and_all_map_to_skills():
     r = content.load()
     eyfs = [o for o in r.objectives.values() if o.framework == "england-eyfs-2026"]
-    assert len(r.objectives) == 72
+    assert len(r.objectives) == 78
     assert len(eyfs) == 17
     assert all(o.skills and all(k in r.skills for k in o.skills) for o in r.objectives.values())
     assert {o.stage for o in eyfs} == {"EYFS"}
@@ -126,10 +126,10 @@ def test_a_later_stage_skill_needs_no_schema_change(packs):
         HEAD
         + """
 [[skills]]
-id = "maths.place_value.tens_ones"
-title = "Know tens and ones in a two-digit number"
+id = "maths.place_value.hundreds"
+title = "Know hundreds in a three-digit number"
 strand = "maths.composition"
-dimensions = { number_range = [10, 99] }
+dimensions = { number_range = [100, 999] }
 edges = [{ relation = "prerequisite_strong", from = "maths.composition.bonds_to_10", confidence = "medium", source = "src.flashtap_judgement" }]
 
 """,

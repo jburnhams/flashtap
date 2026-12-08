@@ -23,6 +23,13 @@ def test_a_sentence_says_the_word_once_plainly_and_no_other_picture_word():
     assert "more than" in (sentences.check("bear", "bears", "The bear " + "walked " * 10 + "home.", OTHERS) or "")
     # a word inside the target is not "another" word: "car" in "police car"
     assert sentences.check("police car", "police cars", "The police car went by.", OTHERS) is None
+    assert "another picture word" in (
+        sentences.check("police car", "police cars", "The car is by the police car.", OTHERS) or ""
+    )
+    assert "another picture word" in (
+        sentences.check("bear", "bears", "The bear heard the sun's hum.", OTHERS) or ""
+    )  # a possessive
+    assert "another picture word" in (sentences.check("bear", "bears", "The bear heard the sun’s hum.", OTHERS) or "")
     assert sentences.check("bear", "bears", "The bear fell down.", OTHERS) is None
     assert (
         sentences.check("bear", "bears", "The bear is dead.", OTHERS) is not None
@@ -87,8 +94,9 @@ def test_the_pack_check_refuses_a_bad_sentence_and_a_word_that_is_not_there(tmp_
 
 def test_hear_find_says_a_words_sentence_before_asking_for_it(monkeypatch):
     words = lexicon.words()
+    plain = tuple(dataclasses.replace(t, sentences=()) for t in words.everything)  # whatever the shipped pack holds
     swapped = tuple(dataclasses.replace(t, sentences=(f"Here is the {t.word} now.",)) for t in words.later)
-    monkeypatch.setattr(choose.lexicon, "words", lambda: dataclasses.replace(words, later=swapped))
+    monkeypatch.setattr(choose.lexicon, "words", lambda: dataclasses.replace(words, everything=plain, later=swapped))
     said = {rounds.generate(Mode.HEAR_FIND, 4, seed).say for seed in range(300)}
     assert any(s.startswith("Here is the ") and s.endswith(".") and "Find the" in s for s in said)
     assert any(s.startswith("Find the ") for s in said)  # a level 0 word has none yet
@@ -106,6 +114,7 @@ def test_hear_find_says_a_words_sentence_before_asking_for_it(monkeypatch):
 def test_the_words_command_writes_the_pack_file(tmp_path, monkeypatch, capsys):
     folder = tmp_path / "packs"
     shutil.copytree(content.PACKS, folder)
+    (folder / "sentences.toml").write_text(sentences.render({}, 1), encoding="utf-8")  # not what the shipped pack holds
     monkeypatch.setattr(content, "PACKS", folder)
 
     def ask(prompt, params):

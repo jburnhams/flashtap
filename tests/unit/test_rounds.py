@@ -461,7 +461,10 @@ def _asked(r: Round) -> int:
         return r.places[0].holds
     if r.mechanic in (Mechanic.SEQUENCE, Mechanic.MATCH_PAIRS):  # Number twins: the largest numeral to pair
         return max(int(p.word) for p in r.pieces)
-    return int(next(o.word for o in r.options if o.correct))
+    right = next(o for o in r.options if o.correct)
+    return (
+        int(right.word) if right.word.isdigit() else int(right.id.removeprefix("n"))
+    )  # a drawn tile's id holds the number
 
 
 WORD_LEVELS = {Mode.MATCHING, Mode.HEAR_FIND, Mode.LISTEN}  # `top` is a word level (packs/words.toml `level`)
@@ -494,7 +497,9 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 }  # Listen says its word first
                 answered = {o.id for o in r.options} if mode is not Mode.LISTEN else heard
                 assert max(level_of[i] for i in answered) <= step.top
-            elif step.top is not None and mode not in DATES | FULL_TIME | FRACTION_TOPS | CALCULATION:
+            elif step.top is not None and mode not in DATES | FULL_TIME | FRACTION_TOPS | CALCULATION | {
+                Mode.PICTOGRAM_MOST
+            }:
                 assert _asked(r) <= step.top
 
 
@@ -997,6 +1002,10 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
             Mode.NAME_TURN,
             Mode.NAME_PLACE,  # 0.55.0: a picture's side said in words
             Mode.TRUE_SENTENCE,
+            Mode.PICTOGRAM_MOST,  # 0.57.0: the rows' names, read to a learner who cannot yet read them
+            Mode.BLOCKS_FOR_NUMBER,  # drawn tiles told apart by their place ("the first")
+            Mode.LINE_FOR_NUMBER,
+            Mode.TALLY_FOR_NUMBER,
         }
         assert r.read_aloud == words, mode
         assert r.say_on_hover == r.read_aloud, mode
@@ -1056,10 +1065,14 @@ def test_a_later_word_is_met_only_by_the_kinds_that_name_it_and_only_from_its_st
         for step, level in enumerate(TEMPLATES[mode].levels):
             met = {i for seed in range(300) for i in (o.id for o in rounds.at_level(mode, step, seed).options)}
             assert all(t.level <= level.top for t in words.later if t.id in met)
-    heard = {rounds.at_level(Mode.LISTEN, 0, seed).answer for seed in range(300)}
-    assert not heard & {t.id for t in words.later}
-    top = {rounds.at_level(Mode.LISTEN, len(TEMPLATES[Mode.LISTEN].levels) - 1, seed).answer for seed in range(600)}
-    assert top & {f"l_{t.onset.grapheme}" for t in words.later if t.onset}  # the last step hears later words too
+    by_word = {t.word: t for t in words.all}
+
+    def listened(step: int) -> set[int]:
+        """The level of each word Listen says at a step (it says its word first: "bear. Which letter...")."""
+        return {by_word[rounds.at_level(Mode.LISTEN, step, seed).say.split(".")[0]].level for seed in range(600)}
+
+    assert listened(0) == {0}  # the first step hears no later word
+    assert max(listened(len(TEMPLATES[Mode.LISTEN].levels) - 1)) >= 1  # the last step hears later words too
     # every later word is said and shown by Hear and find at the last step
     seen = {o.id for seed in range(2000) for o in rounds.generate(Mode.HEAR_FIND, 6, seed).options}
     assert {t.id for t in words.later} <= seen
