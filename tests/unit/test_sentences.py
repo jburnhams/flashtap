@@ -3,6 +3,7 @@
 import dataclasses
 import shutil
 from pathlib import Path
+from typing import Any
 
 from flashtap import cli, content, lexicon, rounds, sentences
 from flashtap.kinds import choose
@@ -124,3 +125,19 @@ def test_the_words_command_writes_the_pack_file(tmp_path, monkeypatch, capsys):
     assert cli.main(["words", "sentences", "bear", "--per", "1"]) == 0
     assert "version 2" in capsys.readouterr().out
     assert sentences.read(Path(folder / "sentences.toml")) == ({"bear": ["The bear is very sleepy."]}, 2)
+
+
+def test_only_hear_and_find_records_the_sentences_pack() -> None:
+    # No other kind says a sentence, so writing one must not stop their old rounds from rebuilding.
+    assert [m for m in rounds.PLAYABLE if "words.sentences" in rounds.content_of(m)] == [Mode.HEAR_FIND]
+
+
+def test_the_writer_asks_for_a_long_enough_answer_while_someone_waits() -> None:
+    sent: list[dict[str, Any]] = []
+
+    def ask(prompt: str, params: dict[str, Any]) -> dict[str, Any]:
+        sent.append(params)
+        return {"json": {"sentences": []}}
+
+    sentences.write({}, {"bear": ("bear", "bears")}, [], ask=ask)
+    assert (sent[0]["max_tokens"], sent[0]["priority"]) == (sentences.MAX_TOKENS, "high")

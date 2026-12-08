@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+**The first sentences for the words (branch `claude/word-sentences`).** The owner asked for the writer to be run on a machine that reaches strata-models, and the file committed.
+- `src/flashtap/packs/sentences.toml`: version 2, 466 sentences from `flashtap words sentences`, read through; Hear and find now says one before it asks.
+- `src/flashtap/sentences.py`: asks for up to 4000 tokens (36 sentences overran the default and the batch was lost) at high priority (a lower one goes through the model's batch queue, minutes a call).
+- `src/flashtap/rounds.py`: Hear and find is at version 3 (the same seed now says a sentence); only it records `words.sentences`. **Corrects** the entry below: every kind recorded the pack once it had a sentence, so each new sentence would have refused the rebuild of rounds that never say one.
+- `tests/unit/test_sentences.py`, `docs/words.md`.
+
 **Words by level: Matching, Hear and find and Listen draw from 174 words, not 71 (branch `claude/project-thread-juxfyq`).** The owner found that "listen to a word and tap it" kept repeating a very small set. The three kinds drew from three category pools of 17, 10 and 12 pictures. The research repo holds no vocabulary list for England, so levels come from the lists it does hold (Letters and Sounds, the national curriculum's spelling appendix) and Dolch's noun list from memory; the sources and limits are in `docs/words.md`.
 
 - `src/flashtap/packs/words.toml`: version 3. 103 later words, each with `level` 1 to 3 and `source` (57 at level 1, 19 at level 2, 27 at level 3; no generic bird, bug or shark, which would mark a right tap on a parrot, ant or fish as wrong), in the old categories and five new ones (home, clothes, nature, places, play).
