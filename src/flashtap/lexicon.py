@@ -29,6 +29,8 @@ class Thing:
     # Every sound in order, when the pack segments the word (0.42.0): the decodable words, for the kinds that hear,
     # count and read a whole word's sounds (kinds/phonics.py). Empty for a word given only its onset.
     sounds: tuple[GPC, ...] = ()
+    sentences: tuple[str, ...] = ()  # said before Hear and find's question (packs/sentences.toml, sentences.py)
+    level: int = 0  # 0 every kind may use it; 1 to 3 only Matching, Hear and find and Listen, from a step that opens it
 
     @property
     def many(self) -> str:
@@ -52,7 +54,11 @@ class Thing:
 
 @dataclass(frozen=True)
 class Lexicon:
+    """`everything` is the level 0 words, which every kind draws from, so a later word never changes a kind that does
+    not ask for it; `all` is every word, for the voice and for `at`."""
+
     everything: tuple[Thing, ...]
+    later: tuple[Thing, ...] = ()  # level 1 to 3 (packs/words.toml `level`), by the earliest source that has the word
     letters: tuple[GPC, ...] = ()  # the one-letter GPCs of the phonics inventory: the letters a learner is taught
     gpcs: tuple[GPC, ...] = ()  # every GPC of the inventory, digraphs and trigraphs too (sh, igh), for Sounds
 
@@ -76,9 +82,30 @@ class Lexicon:
         return self.category("shapes")
 
     @property
+    def all(self) -> tuple[Thing, ...]:
+        return self.everything + self.later
+
+    def at(self, level: int | None) -> tuple[Thing, ...]:
+        """Every word up to `level` (None: all of them), level 0 first."""
+        return self.everything + tuple(t for t in self.later if level is None or t.level <= level)
+
+    @property
     def matching_pools(self) -> tuple[tuple[Thing, ...], ...]:
         """Matching keeps a round inside one category, so a cow is never matched among buses."""
         return (self.animals, self.food, self.vehicles)
+
+    def pools(self, level: int | None, choices: int) -> tuple[tuple[Thing, ...], ...]:
+        """The categories of the words up to `level` that have enough of them for `choices` tiles (never a shape: those
+        are Colours' and Shapes' words). At level 0 these are the three of `matching_pools`; a later level adds the
+        categories the later words make (home, clothes, nature...) as each grows big enough."""
+        words = self.at(level)
+        names = sorted({t.category for t in words if t.category != "shapes" and t.category != "things"})
+        pools = tuple(p for p in (tuple(t for t in words if t.category == c) for c in names) if len(p) >= choices)
+        return pools or (self.animals,)
+
+    def sound_words_at(self, level: int | None) -> tuple[Thing, ...]:
+        """`sound_words` among the words up to `level`: what Listen draws from."""
+        return tuple(t for t in self.at(level) if t.letter is not None and t.category != "shapes")
 
     @property
     def countable(self) -> tuple[Thing, ...]:
@@ -123,23 +150,28 @@ def words() -> Lexicon:
     """The words from the packs, read on first use rather than at import: a broken pack must not stop
     `flashtap content check` from starting and naming what is wrong."""
     r = content.load()
+    said = r.sentences
+    things = tuple(
+        Thing(
+            id=w.id,
+            picture=w.picture,
+            word=w.word,
+            category=w.category,
+            plural=w.plural,
+            article=w.article,
+            onset=r.onset(w),
+            colour=w.colour or None,
+            shape=w.shape or None,
+            sounds=tuple(r.word_gpcs(w)) if w.segments else (),
+            sentences=said.get(w.id, ()),
+            level=w.level,
+        )
+        for w in r.words.values()
+        if w.picture
+    )
     return Lexicon(
-        tuple(
-            Thing(
-                id=w.id,
-                picture=w.picture,
-                word=w.word,
-                category=w.category,
-                plural=w.plural,
-                article=w.article,
-                onset=r.onset(w),
-                colour=w.colour or None,
-                shape=w.shape or None,
-                sounds=tuple(r.word_gpcs(w)) if w.segments else (),
-            )
-            for w in r.words.values()
-            if w.picture
-        ),
+        tuple(t for t in things if t.level == 0),
+        tuple(t for t in things if t.level > 0),
         tuple(g for g in r.gpcs() if len(g.grapheme) == 1),
         tuple(r.gpcs()),
     )

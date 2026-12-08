@@ -1,0 +1,8 @@
+# Sentences that use a word, said before Hear and find asks for it (src/flashtap/sentences.py, docs/words.md).
+# Written by `flashtap words sentences` (strata-models, role write); each is checked on every read.
+# Raise `version` with every change: a round records it, and only the current one rebuilds.
+
+pack = "words.sentences"
+version = 1
+title = "Sentences for words"
+status = "draft"

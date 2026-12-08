@@ -149,7 +149,7 @@ _AMOUNT = r"(?:£?\d+(?::\d+)?(?:p| am| pm)?)"
 @cache
 def _slot() -> re.Pattern[str]:
     """A noun phrase that ends a sentence, after a space: what `split` cuts off."""
-    words = lexicon.words().everything
+    words = lexicon.words().all
     nouns = {w for t in words for w in (t.word, t.many)} | {t.name for t in rounds.TEMPLATES.values()}
     noun = "|".join(re.escape(n) for n in sorted(nouns, key=len, reverse=True))
     phrase = rf"(?:(?:the |a |an )?(?:{_AMOUNT} )?(?:{noun})|{_TIME}|{_AMOUNT})"

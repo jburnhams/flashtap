@@ -125,6 +125,15 @@ class Registry:
                 add("word", self.words, w.id, w, p.pack)
 
     @property
+    def sentences(self) -> dict[str, tuple[str, ...]]:
+        """Word id -> the sentences that use it, from every pack's `sentences` (checked by `_sentences`)."""
+        out: dict[str, list[str]] = defaultdict(list)
+        for p in self.packs:
+            for x in p.sentences:
+                out[x.word].append(x.text)
+        return {k: tuple(v) for k, v in out.items()}
+
+    @property
     def edges(self) -> list[Edge]:
         """Every skill edge: the packs' and the bundle's."""
         return self.pack_edges + self.imported
@@ -234,6 +243,7 @@ def check(r: Registry) -> list[Problem]:
         keys = [g.key for gs in ph.sets for g in gs.gpcs]
         problems.extend(Problem(ph.id, f"{k} taught twice") for k in sorted({k for k in keys if keys.count(k) > 1}))
     problems.extend(_words(r))
+    problems.extend(_sentences(r))
     for o in r.objectives.values():
         if o.framework not in r.frameworks:
             problems.append(Problem(o.id, f"framework {o.framework!r} has no title in ids.toml [frameworks]"))
@@ -278,6 +288,24 @@ def _words(r: Registry) -> list[Problem]:
                 problems.append(Problem(w.id, f"segments spell {spelt!r}, not {w.word!r}"))
         elif w.onset and not _spelling(w.word).startswith(w.onset.partition(":")[0]):
             problems.append(Problem(w.id, f"onset {w.onset!r} is not how {w.word!r} starts"))
+    return problems
+
+
+def _sentences(r: Registry) -> list[Problem]:
+    from flashtap.sentences import check
+
+    many = {w.id: w.plural or f"{w.word}s" for w in r.words.values()}
+    everything = {x for w in r.words.values() for x in (w.word, many[w.id])}
+    problems: list[Problem] = []
+    for wid, texts in r.sentences.items():
+        w = r.words.get(wid)
+        if w is None:
+            problems.append(Problem(wid, "a sentence for a word that is not in the packs"))
+            continue
+        for t in texts:
+            why = check(w.word, many[wid], t, everything)
+            if why is not None:
+                problems.append(Problem(wid, f"sentence {t!r}: {why}"))
     return problems
 
 

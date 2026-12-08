@@ -132,7 +132,7 @@ def test_counting_offers_a_near_number_and_says_one_and_many_properly():
 def test_matching_stays_in_one_category_and_uses_articles():
     for seed in range(200):
         r = rounds.generate(Mode.MATCHING, 4, seed)
-        cats = {t.category for t in lexicon.words().everything if t.id in {o.id for o in r.options}}
+        cats = {t.category for t in lexicon.words().all if t.id in {o.id for o in r.options}}
         assert len(cats) == 1
         assert r.show == next(o.picture for o in r.options if o.correct)
     elephant = next(t for t in lexicon.words().animals if t.id == "elephant")
@@ -467,6 +467,9 @@ def _asked(r: Round) -> int:
     )  # a drawn tile's id holds the number
 
 
+WORD_LEVELS = {Mode.MATCHING, Mode.HEAR_FIND, Mode.LISTEN}  # `top` is a word level (packs/words.toml `level`)
+
+
 @pytest.mark.parametrize("mode", rounds.PLAYABLE)
 def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
     t = TEMPLATES[mode]
@@ -487,6 +490,13 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 assert right.minutes in CLOCK_SETS[mode][step.top]
             # the time kinds say what `top` means in test_timekeeping, the fraction kinds in test_fractions, the number
             # kinds of 0.36.0 in test_calculation
+            elif step.top is not None and mode in WORD_LEVELS:  # `top` is the latest word level the step draws from
+                level_of = {t.id: t.level for t in lexicon.words().all}
+                heard = {
+                    t.id for t in lexicon.words().all if r.say.startswith(f"{t.word}.")
+                }  # Listen says its word first
+                answered = {o.id for o in r.options} if mode is not Mode.LISTEN else heard
+                assert max(level_of[i] for i in answered) <= step.top
             elif step.top is not None and mode not in DATES | FULL_TIME | FRACTION_TOPS | CALCULATION | {
                 Mode.PICTOGRAM_MOST
             }:
@@ -574,7 +584,7 @@ def test_hear_find_never_shows_or_prints_the_word(seed):
     assert right.word not in r.prompt
     assert right.picture != r.show
     assert right.word in r.say
-    categories = {t.category for t in lexicon.words().everything if t.id in {o.id for o in r.options}}
+    categories = {t.category for t in lexicon.words().all if t.id in {o.id for o in r.options}}
     assert len(categories) == 1
 
 
@@ -1042,3 +1052,27 @@ def test_mixed_never_picks_disabled_modes_while_direct_generation_still_rebuilds
     for m in rounds.DISABLED:
         r = rounds.generate(m, 2, 1)
         assert r.mode is m
+
+
+def test_a_later_word_is_met_only_by_the_kinds_that_name_it_and_only_from_its_step():
+    """words.toml `level` 1 to 3: Matching, Hear and find and Listen open them one step at a time; every other kind (and
+    `lexicon.everything`) holds level 0 only, so adding a word never moves a kind that does not ask for it."""
+    words = lexicon.words()
+    assert words.later
+    assert all(t.level == 0 for t in words.everything)
+    assert all(t.level >= 1 for t in words.later)
+    for mode in (Mode.MATCHING, Mode.HEAR_FIND):
+        for step, level in enumerate(TEMPLATES[mode].levels):
+            met = {i for seed in range(300) for i in (o.id for o in rounds.at_level(mode, step, seed).options)}
+            assert all(t.level <= level.top for t in words.later if t.id in met)
+    by_word = {t.word: t for t in words.all}
+
+    def listened(step: int) -> set[int]:
+        """The level of each word Listen says at a step (it says its word first: "bear. Which letter...")."""
+        return {by_word[rounds.at_level(Mode.LISTEN, step, seed).say.split(".")[0]].level for seed in range(600)}
+
+    assert listened(0) == {0}  # the first step hears no later word
+    assert max(listened(len(TEMPLATES[Mode.LISTEN].levels) - 1)) >= 1  # the last step hears later words too
+    # every later word is said and shown by Hear and find at the last step
+    seen = {o.id for seed in range(2000) for o in rounds.generate(Mode.HEAR_FIND, 6, seed).options}
+    assert {t.id for t in words.later} <= seen

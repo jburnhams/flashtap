@@ -134,6 +134,12 @@ def _picks(*ns: int) -> tuple[Level, ...]:
     return tuple(Level(n, f"{n} to pick from") for n in ns)
 
 
+def _words_at(*steps: tuple[int, int]) -> tuple[Level, ...]:
+    """A word kind's steps: (choices, word level), the level the latest words a step draws from (words.toml `level`).
+    The step is still said as "n to pick from": the words that open with it are in docs/words.md, not in a reason."""
+    return tuple(Level(n, f"{n} to pick from", top) for n, top in steps)
+
+
 def _numbers(*steps: tuple[int, int]) -> tuple[Level, ...]:
     return tuple(Level(n, f"numbers to {top}, {n} to pick from", top) for n, top in steps)
 
@@ -258,8 +264,8 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.numerals.same", P),), starter.same_number, _numbers((2, 3), (3, 3), (3, 5), (4, 5)),
         ),
         Template(
-            Mode.MATCHING, 1, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
-            (("language.vocabulary.receptive", P),), _plain(choose.matching), _picks(2, 3, 4, 6, 8),
+            Mode.MATCHING, 2, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
+            (("language.vocabulary.receptive", P),), choose.matching, _words_at((2, 0), (3, 0), (4, 1), (6, 2), (8, 3)),
         ),
         Template(
             Mode.COLOURS, 1, Mechanic.SELECT_ONE, "Colours", "Find the shape of the named colour",
@@ -291,9 +297,9 @@ TEMPLATES: dict[Mode, Template] = {
             QUICK_LOOK_STEPS,
         ),
         Template(
-            Mode.LISTEN, 1, Mechanic.AUDIO_RESPOND, "Listen", "Hear a word and tap the letter it starts with",
-            (("literacy.gpc.grapheme_from_sound", P), ("literacy.phonemic.initial_sound", S)), _plain(choose.listen),
-            _picks(2, 3, 4, 6),
+            Mode.LISTEN, 2, Mechanic.AUDIO_RESPOND, "Listen", "Hear a word and tap the letter it starts with",
+            (("literacy.gpc.grapheme_from_sound", P), ("literacy.phonemic.initial_sound", S)), choose.listen,
+            _words_at((2, 0), (3, 0), (4, 1), (6, 3)),
         ),
         Template(
             Mode.GIVE, 1, Mechanic.GIVE_N, "Give a number", "Put the asked-for number of pictures in the basket",
@@ -478,8 +484,8 @@ TEMPLATES: dict[Mode, Template] = {
         # Transfer kinds (0.13.0), one per skill a practice kind assesses: the same skill in another mechanic or
         # another representation, held out of practice (spec §9, §13; docs/content.md "Transfer kinds").
         Template(
-            Mode.HEAR_FIND, 1, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
-            (("language.vocabulary.receptive", P),), _plain(choose.hear_find), _picks(2, 3, 4, 6), held_out=True,
+            Mode.HEAR_FIND, 2, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
+            (("language.vocabulary.receptive", P),), choose.hear_find, _words_at((2, 0), (3, 1), (4, 2), (6, 3)), held_out=True,
         ),
         Template(
             Mode.COLOUR_BOX, 1, Mechanic.SORT, "Colour box", "Put every shape of the named colour in the box",
@@ -1346,7 +1352,7 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
         sorted(
             (p.pack, p.version)
             for p in content.load().packs
-            if p.words or p.phonics or any(s.id in named for s in p.skills)
+            if p.words or p.phonics or p.sentences or any(s.id in named for s in p.skills)
         )
     )
 

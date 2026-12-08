@@ -2,6 +2,23 @@
 
 ## 2026-12-08
 
+**Words by level: Matching, Hear and find and Listen draw from 174 words, not 71 (branch `claude/project-thread-juxfyq`).** The owner found that "listen to a word and tap it" kept repeating a very small set. The three kinds drew from three category pools of 17, 10 and 12 pictures. The research repo holds no vocabulary list for England, so levels come from the lists it does hold (Letters and Sounds, the national curriculum's spelling appendix) and Dolch's noun list from memory; the sources and limits are in `docs/words.md`.
+
+- `src/flashtap/packs/words.toml`: version 3. 103 later words, each with `level` 1 to 3 and `source` (57 at level 1, 19 at level 2, 27 at level 3; no generic bird, bug or shark, which would mark a right tap on a parrot, ant or fish as wrong), in the old categories and five new ones (home, clothes, nature, places, play).
+- `src/flashtap/content/model.py`: `Word.level` and `Word.source`; a later word needs a source, a picture and an onset, and no segments.
+- `src/flashtap/lexicon.py`: `Lexicon.everything` stays the level 0 words, so no other kind changes; `later`, `all`, `at(level)`, `pools(level, choices)` and `sound_words_at(level)` are new.
+- `src/flashtap/kinds/choose.py`, `src/flashtap/rounds.py`: Matching, Hear and find and Listen take the step's `top` as the latest word level, so a harder step opens more words; the three kinds are at version 2 because the same seed gives another round.
+- `src/flashtap/voice.py`: the closing-noun pattern reads every word, so the new nouns are split into clips like the old ones.
+- `tests/unit/test_rounds.py` (a later word is met only from its step, and only by those kinds), `test_content.py`, `tests/fixtures/player-journey.json` (regenerated: the steps' `top` changed).
+- `docs/words.md` (**new**), `docs/content.md`.
+
+**Sentences for the words: Hear and find says one before it asks (same branch).** The owner asked for the language model, through strata-models, to write sentences that use the target words. The model is not reachable from a cloud session, so this adds the writer and the check and leaves `sentences.toml` empty; the first run on a machine that reaches strata-models fills it.
+- `src/flashtap/sentences.py` (**new**): `check` (plain, short, says the word, no other picture word of the lexicon, none of a short unsuitable list), `write` (the write role, 12 words a call, only words that need more), `render` and `read` of the pack file.
+- `src/flashtap/packs/sentences.toml` (**new**, empty, version 1), `content/model.py` (`Sentence`, `Pack.sentences`), `content/registry.py` (`Registry.sentences`; the pack check runs `sentences.check` on every sentence), `lexicon.py` (`Thing.sentences`), `rounds.py` (`content_of` names the pack once it has a sentence).
+- `src/flashtap/kinds/choose.py`: Hear and find says "<sentence> Find the <word>." when the word has sentences, picked by the seed (the round's version is raised when the first sentences are written, with the pack).
+- `src/flashtap/cli.py`: `flashtap words sentences [word ...] [--per N]`.
+- `tests/unit/test_sentences.py` (**new**), `docs/words.md`, `docs/content.md`.
+
 **Tally, pictogram, tens and ones, number line and equal groups rounds (0.57.0, `utility@28`, branch `claude/project-thread-saeh0h`)**
 Asked for: more rounds for the gaps in the research's exercises, starting with those that already have a strata-react picture. The research's `place_value_magnitude_line`, `equal_groups_arrays_builder` and `pictogram_and_tally_builder` had pictures in strata-react (`BaseTenBlocks`, `NumberLine`, `EqualGroups`, `TallyMarks`, `Pictogram`) and no round. Six practice kinds and five held-out forms on five skills the bundle already placed (re-synced from the research at e5f529783d9c: `ids.toml` gains five entries, nothing else in the graph moves but the objectives that map to them, 72 to 78).
 - `src/flashtap/packs/maths-structure.toml` (**new**): the five skills (`maths.data.pictogram_one`, `maths.data.pictogram_scaled`, `maths.place_value.tens_ones`, `maths.place_value.number_line`, `maths.groups.times_2_5_10`), their strands and ranges.
