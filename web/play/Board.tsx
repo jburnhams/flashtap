@@ -38,7 +38,7 @@
 // learner who does not know what to do sees what to press.
 
 import { ArrowRight } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Picture, withBase, Balance, BaseTenBlocks, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
@@ -320,7 +320,16 @@ function tilePicture(o: Option, over = false) {
  * is hidden from a screen reader.
  */
 const PICTURE_NAME = /^(noto|lucide):[a-z0-9-]+$/
+/**
+ * A number sentence on a tile ("4 + 2 = 6 + 0", "34 and 44"): numerals and a space, never a picture name. At the picture's
+ * own size it wrapped onto two lines (0.58.0, the owner: "specify one line and auto size to fit"), so it is one line whose
+ * size follows its length: ChoiceGrid's tile is already a size container (`@container`), and `fit-line` (styles/theme.css)
+ * sets the size from the tile's width and `--chars`, between a floor and the picture's size. No measuring in script, so it renders the same twice.
+ */
+const SENTENCE = /^(?=.*\d)(?=.* )[\d?+\u2212=<> a-z]+$/
 export function pictureNode(picture: string, className = 'mx-auto h-full w-full object-contain') {
+  if (SENTENCE.test(picture) && picture.length > 5)
+    return <span className="fit-line text-center" style={{ '--chars': picture.length } as CSSProperties}>{picture}</span>
   if (!PICTURE_NAME.test(picture)) return picture
   return <Picture name={picture} label="" className={className} />
 }
