@@ -18,11 +18,9 @@ export type { Face, FirstAnswer, Mechanic, Mode, Option, Piece, Place, Round }
 /** The kinds of round, as the server lists them (src/flashtap/mechanics.py `Mode`), Mixed last. */
 // The kinds a grown-up picks from: the transfer kinds are left out, being held out of practice (0.13.0).
 export const MODES = ['same_picture', 'same_colour', 'same_shape', 'same_letter', 'same_number', 'matching', 'colours', 'shapes', 'letters', 'counting', 'missing', 'quick_look', 'listen', 'give', 'order', 'capitals', 'sort_sounds', 'sounds', 'days', 'missing_day', 'tomorrow', 'months', 'missing_month', 'clock_hours', 'clock_quarters', 'clock_fives', 'set_hours', 'set_quarters', 'set_fives', 'clock_digits', 'clock_minutes', 'later', 'how_long', 'time_facts', 'day_parts', 'day_order', 'twenty_four', 'roman_clock', 'halves', 'quarters', 'half_of', 'quarter_of', 'fair_share', 'more_fewer', 'bonds_5', 'bonds_10', 'doubles', 'odd_even', 'add', 'take_away', 'count_on', 'count_steps', 'number_words', 'sound_talk', 'onset_rime', 'rhyme', 'count_sounds', 'read_word', 'tricky_words', 'longer', 'heavier', 'fuller', 'find_coin', 'worth_more', 'shapes_3d', 'turns', 'mixed'] as const satisfies readonly Mode[]
-// Spoken-phoneme kinds disabled while better recordings are prepared (mirrors `rounds.DISABLED` on the server);
-// hidden from the mode pickers while direct URLs (`?mode=...`) still work for testing recordings.
-export const DISABLED_MODES: ReadonlySet<Mode> = new Set([
-  'sounds', 'sound_talk', 'onset_rime', 'robot_talk', 'robot_bits', 'same_sound', 'count_sounds', 'sounds_picture',
-])
+// Kinds set aside (mirrors `rounds.DISABLED` on the server, empty since 0.60.0: the spoken-sound kinds are back on);
+// hidden from the mode pickers while direct URLs (`?mode=...`) still work.
+export const DISABLED_MODES: ReadonlySet<Mode> = new Set<Mode>([])
 export const PLAYABLE_MODES: readonly Mode[] = MODES.filter(m => !DISABLED_MODES.has(m))
 export const activeMode = (m: Mode): Mode => (DISABLED_MODES.has(m) ? 'mixed' : m)
 export const isMode = (v: string | null): v is Mode => (MODES as readonly (string | null)[]).includes(v)

@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+**Spoken-sound rounds back on (0.60.0, branch `claude/project-thread-u08956`).** The owner chose the phoneme_audio recordings, so the kinds held back since 0.47.1 while recordings were prepared are playable again.
+- `src/flashtap/rounds.py`: `DISABLED` is empty (Sounds, Sound talk, Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture). `web/src/api.ts`: `DISABLED_MODES` empty to match.
+- The engine still waits for a clip of every sound a kind says before opening it (`SetAside.UNVOICED`), so a kind opens only after `flashtap voice sounds` has fetched the clips.
+- The tests that loop over `rounds.DISABLED` now check nothing while it is empty; the set-aside path itself is still covered by the `SetAside.UNVOICED` tests.
+
 **Blending ladder: Two bits and Robot bits (0.59.0, branch `claude/project-thread-u08956`).** The owner asked for Phases 1 to 3 of Letters and Sounds to be implemented in full, new rounds first and skills grouped. The first step of the ladder: hear a word in two bits, its first sound and then the rest, before Sound talk's three separate sounds.
 - `src/flashtap/kinds/phonics.py`: `onset_rime` (**Two bits**, `literacy.phonemic.blend_onset_rime`: "/k/, then /æ/ /t/", steps with no other picture sharing a start or end, then one that rhymes (hat for cat), then one that starts the same too) and `robot_bits` (its held-out form: a robot says the two bits, right or with the first sound changed).
 - `src/flashtap/mechanics.py`, `rounds.py`, `engine/policy.py`, `engine/pathway.py`: modes `onset_rime` and `robot_bits`, in the phonics kinds, the sound-saying kinds and the pathway just before Sound talk. Both are in `rounds.DISABLED` with the other spoken-sound kinds until the phoneme_audio clips are in use.

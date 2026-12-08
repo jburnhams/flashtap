@@ -1174,22 +1174,11 @@ TEMPLATES: dict[Mode, Template] = {
     )
 }  # fmt: skip
 
-# Kinds that rely on spoken isolated phonemes (`/IPA/` clips: Sounds, Sound talk, Robot talk, Same first sound, and
-# Count the sounds / Sounds to picture whose feedback speaks them) are disabled while better recordings are prepared.
-# Starts-with-letter kinds (Letters, Listen, Sort by sound) stay enabled.
-# Templates remain in `TEMPLATES` and `MODE_NAMES` so historical attempts still rebuild and display cleanly.
-DISABLED: frozenset[Mode] = frozenset(
-    {
-        Mode.SOUNDS,
-        Mode.SOUND_TALK,
-        Mode.ONSET_RIME,
-        Mode.ROBOT_TALK,
-        Mode.ROBOT_BITS,
-        Mode.SAME_SOUND,
-        Mode.COUNT_SOUNDS,
-        Mode.SOUNDS_PICTURE,
-    }
-)
+# Kinds set aside (never opened, never picked by Mixed). Empty since 0.60.0: the spoken-sound kinds (Sounds, Sound talk,
+# Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture) were held back while the
+# phonics recordings were prepared, and the phoneme_audio clips (`soundclips.py`) are those recordings. A kind put
+# here again is set aside from utility@24 (`policy.DISABLED_FROM`).
+DISABLED: frozenset[Mode] = frozenset()
 
 PLAYABLE = tuple(TEMPLATES)
 PRACTICE = tuple(m for m, t in TEMPLATES.items() if not t.held_out)  # every non-transfer kind
