@@ -145,7 +145,7 @@ def true_sentence(rng: random.Random, choices: int, top: int | None = None) -> B
             (f"{a} + {b} = {c + 1} + {d}", dx.NEAR_NUMBER),
             (f"{a} + {b} = {c} + {max(d - 1, 0) if d > 0 else d + 2}", dx.NEAR_NUMBER),
         ]
-        text = f"{a} + {b} is the same as {c} + {d}: both make {total}."
+        text = f"Both sides make {total}."  # not the four numbers: every sentence said is a clip, so a line stays few
     seen = {right}
     tiles = [(right, "")]
     for s, why in wrong:
@@ -164,7 +164,9 @@ def true_sentence(rng: random.Random, choices: int, top: int | None = None) -> B
                 correct=s == right,
                 feedback=f"Yes! {text}" if s == right else "No, look again.",
                 distractor=why,
-                reveal=f"The right one was {s}: {text[0].lower()}{text[1:]}" if s == right else "",
+                reveal=f"It was the one where {text[0].lower()}{text[1:]}"
+                if s == right and top != TRUE_TOTAL
+                else (f"The right one was {s}: {text[0].lower()}{text[1:]}" if s == right else ""),
             )
             for i, (s, why) in enumerate(tiles)
         ],
@@ -282,9 +284,7 @@ def make_balance(rng: random.Random, choices: int) -> Body:
     c = rng.randint(1, total - 1)
     n = total - c
     preferred = [(total, dx.WHOLE_AMOUNT), (a, dx.GIVEN), (total - a if total - a != n else total + 1, dx.NEAR_NUMBER)]
-    tiles, answer = _numeral_tiles(
-        rng, n, choices, preferred, 0, max(total + 1, 5), f"{a} + {total - a} is the same as {c} + {n}."
-    )
+    tiles, answer = _numeral_tiles(rng, n, choices, preferred, 0, max(total + 1, 5), f"Both sides make {total}.")
     return Body(
         prompt=f"{a} + {total - a} = {c} + ?",
         say="What number makes both sides the same?",
