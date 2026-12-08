@@ -33,7 +33,7 @@ from strata_python.tasks.progress import report_progress
 from strata_python.tasks.queue import Job, Queue, Worker
 from strata_python.tasks.retry import RetryLater
 
-from flashtap import talk, voice
+from flashtap import soundclips, talk, voice
 from flashtap.learners import db as learner_db
 from flashtap.learners import store
 from flashtap.learners.models import JOBS
@@ -42,6 +42,7 @@ from flashtap.mechanics import Mode
 ENGINE_FIT = "engine_fit"
 PLAYER_SYNC = "player_sync"
 VOICE_BUILD = "voice_build"
+SOUNDS_FETCH = "sounds_fetch"
 TALK_WRITE = "talk_write"
 RETRY_S = 15 * 60.0  # strata-models restarts, or finishes a long batch, in minutes; no need to ask every few seconds
 RETRIES = 8  # about two hours of trying, then the next start
@@ -72,6 +73,16 @@ def voice_build(job: Job) -> dict[str, Any]:
         line, why = next(iter(r.failed.items()))
         raise RetryLater(f"{len(r.failed)} of {clips} clips not made yet; {line}: {why}", after_s=RETRY_S)
     return {"made": len(r.made), "kept": len(r.kept)}
+
+
+def sounds_fetch(job: Job) -> dict[str, Any]:
+    """Fetch the recording of every phonics sound that has none (`soundclips`); sounds that could not be fetched are
+    tried again in a quarter of an hour, and a later start tries them again."""
+    r = soundclips.fetch(voice.Store(voice.home()))
+    if r.failed:
+        line, why = next(iter(r.failed.items()))
+        raise RetryLater(f"{len(r.failed)} sounds not fetched yet; {line}: {why}", after_s=RETRY_S)
+    return {"fetched": len(r.made)}
 
 
 def reachable() -> set[Mode]:
@@ -205,6 +216,7 @@ def queue_player_sync(q: Queue, now: datetime | None = None) -> None:
 
 
 HANDLERS: dict[str, Callable[[Job], Any]] = {
+    SOUNDS_FETCH: sounds_fetch,
     VOICE_BUILD: voice_build,
     TALK_WRITE: talk_write,
     ENGINE_FIT: engine_fit,
@@ -219,6 +231,9 @@ def queue(engine: Engine) -> Queue:
 def start(q: Queue, *, isolate: bool = True) -> Worker:
     """Queue the start-up talk and build (or find the ones already queued) and start a worker for every kind here."""
     q.enqueue(TALK_WRITE, dedupe=True, resources=["talk"])
+    q.enqueue(
+        SOUNDS_FETCH, dedupe=True, resources=["voice"]
+    )  # before the build, so no sound is made that a recording replaces
     q.enqueue(VOICE_BUILD, dedupe=True, resources=["voice"])
     q.enqueue(ENGINE_FIT, dedupe=True, resources=["engine"])
     return Worker(q, HANDLERS, isolate=isolate, lower_priority=True).start()

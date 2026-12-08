@@ -473,6 +473,21 @@ def cmd_voice_build(args: argparse.Namespace) -> int:
     return 1 if r.failed else 0
 
 
+def cmd_voice_sounds(args: argparse.Namespace) -> int:
+    from flashtap import soundclips, voice
+
+    _utf8()
+    store = voice.Store(voice.home())
+    if args.missing:
+        print("\n".join(soundclips.missing(store)) or "every sound has a recording")
+        return 0
+    r = soundclips.fetch(store)
+    for line, why in r.failed.items():
+        print(f"failed  {line}: {why}")
+    print(f"fetched {len(r.made)}, failed {len(r.failed)}")
+    return 1 if r.failed else 0
+
+
 def sentences_per_word() -> int:
     from flashtap import sentences
 
@@ -657,6 +672,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     vb.add_argument("--only", choices=("sounds", "sentences"), default=None)
     vb.add_argument("--limit", type=int, default=0, help="at most this many lines (a first listen)")
     vb.set_defaults(fn=cmd_voice_build)
+    vn = vsub.add_parser(
+        "sounds", help="fetch the recording of every phonics sound that has none (what the server does at start)"
+    )
+    vn.add_argument("--missing", action="store_true", help="only list the sounds with no recording")
+    vn.set_defaults(fn=cmd_voice_sounds)
     tk = sub.add_parser("talk", help="the varied lines around a round, written by strata-models (role write)")
     tsub = tk.add_subparsers(dest="talk_cmd", required=True)
     tw = tsub.add_parser("write", help="fill each moment's pool of lines (what the server does at start)")

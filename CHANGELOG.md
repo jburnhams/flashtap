@@ -2,6 +2,15 @@
 
 ## 2026-12-08
 
+**Phonics sounds are fetched recordings, not made clips (0.58.0, branch `claude/project-thread-u08956`).** The owner found the made sounds terrible and chose the clips of phoneme_audio (British English, one per sound) over PhonicsFun's text-to-speech and learn-letters' smaller set, after a side-by-side comparison. Each deploy now fetches them when a sound has none.
+- `src/flashtap/soundclips.py` (**new**): downloads `audio/<ipa>_isolation.mp3` from the pinned commit for every sound of the inventory with no recording, trims the silence at both ends, makes it mono at 24 kHz, levels every clip to one peak, and keeps it as a `recorded` clip (voice `phoneme_audio`). /ks/ and /kw/ are two clips joined. A person's recording is never replaced; a made clip is. `FLASHTAP_SOUNDS_URL` overrides the host.
+- `src/flashtap/jobs.py`: job `sounds_fetch`, queued at every start before the voice build; a sound that cannot be fetched is retried in 15 minutes.
+- `src/flashtap/cli.py`: `flashtap voice sounds [--missing]`.
+- `tests/unit/test_soundclips.py` (**new**), `tests/unit/test_jobs.py`: real ffmpeg and a local HTTP server; the start-up job list now includes `sounds_fetch`.
+- `.github/workflows/unit.yml`: installs ffmpeg on each runner. `docs/deploying.md`, `docs/phonics-clips.md` (**new**): the comparison and the licence caveat.
+- Licence: the clips are Oxford dictionary recordings with no licence stated. They are fetched onto the owner's machine and never committed or redistributed.
+- Not changed: the voice build still makes sounds for any phoneme the set lacks; consonants recorded earlier on the Sounds screen are kept as they were.
+
 **Next round no longer slows as a learner plays (0.57.1, branch `claude/project-thread-xdxwbl`).** The owner found each round slower to load. Measured on a simulated learner through the real API: the time to decide the next round grew from 70 ms at 50 rounds to 350 ms at 200 (and on, linearly) while making the round itself takes about 1 ms and recording an answer 10 ms flat. The cause was reading the learner's preferences, which rebuilt every decision they had ever been dealt, each with its candidates, to find the few choices between two activities they had answered. Now 33 ms at 50 rounds and 44 ms at 300.
 - `src/flashtap/learners/store.py`: `picks_of` reads only the offers, pick and pick time of the answered choices; `decisions` stays for exports and replays.
 - `src/flashtap/engine/replay.py`: `likes_from` is `likes_as_of` from picks already read. `src/flashtap/engine/sessions.py` and `src/flashtap/player/journey.py` use both.
