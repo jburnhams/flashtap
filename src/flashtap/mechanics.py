@@ -239,6 +239,9 @@ class Mode(StrEnum):
     PAY_EXACTLY = "pay_exactly"
     MISSING_IN_PATTERN = "missing_in_pattern"
     COINS_TOTAL = "coins_total"
+    # Opposites (0.58.0, kinds/opposites.py) and its held-out form.
+    OPPOSITE_OF = "opposite_of"
+    OPPOSITE_HEARD = "opposite_heard"
     MIXED = "mixed"
 
 

@@ -718,6 +718,19 @@
       }
     },
     {
+      "id": "english.oral.word_categories_opposites",
+      "title": "Sort words into categories and find antonyms",
+      "strand": "english.oral_language",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Sort everyday words into groups (animals, food, clothes), say what a group is called, and say the antonym of common words (hot, cold).",
+      "aliases": {
+        "flashtap": "language.vocabulary.opposites"
+      }
+    },
+    {
       "id": "english.transcription.letter_formation",
       "title": "Form lower-case letters correctly",
       "strand": "english.transcription",
@@ -1625,6 +1638,12 @@
       "to": "english.oral.listening_story",
       "relation": "facilitates",
       "confidence": "high"
+    },
+    {
+      "from": "english.oral.vocabulary_receptive",
+      "to": "english.oral.word_categories_opposites",
+      "relation": "facilitates",
+      "confidence": "medium"
     },
     {
       "from": "english.oral.vocabulary_receptive",
@@ -2691,7 +2710,8 @@
       "area": "Literacy — Comprehension",
       "text": "Use and understand recently introduced vocabulary during discussions about stories, non-fiction, rhymes and poems and during role-play.",
       "skills": [
-        "english.comprehension.vocabulary_in_context"
+        "english.comprehension.vocabulary_in_context",
+        "english.oral.word_categories_opposites"
       ]
     },
     {

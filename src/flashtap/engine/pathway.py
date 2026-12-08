@@ -127,6 +127,7 @@ ORDER: tuple[Mode, ...] = (
     Mode.SAME_NUMBER_GROUP,
     Mode.WHAT_NEXT,
     Mode.PAY_EXACTLY,
+    Mode.OPPOSITE_OF,
 )
 
 
@@ -248,7 +249,7 @@ EQUATIONS_FROM = 29  # the first policy version whose bands hold the number sent
 EQUATION_MODES = frozenset(
     {
         Mode.SIGN, Mode.WHICH_TRUE, Mode.SUM_GAP, Mode.TEN_MORE,
-        Mode.COUNT_NONE, Mode.TWO_PARTS, Mode.FIVE_AND, Mode.SAME_NUMBER_GROUP, Mode.WHAT_NEXT, Mode.PAY_EXACTLY,  # the early number kinds, same version
+        Mode.COUNT_NONE, Mode.TWO_PARTS, Mode.FIVE_AND, Mode.SAME_NUMBER_GROUP, Mode.WHAT_NEXT, Mode.PAY_EXACTLY, Mode.OPPOSITE_OF,  # the early number kinds, same version
     }
 )  # fmt: skip
 CHARTS_FROM = 28  # the first policy version whose bands hold the chart and place-value kinds (`CHART_MODES`)

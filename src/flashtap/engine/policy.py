@@ -711,6 +711,8 @@ EQUATION_KINDS = frozenset(
         Mode.PAY_EXACTLY,
         Mode.MISSING_IN_PATTERN,
         Mode.COINS_TOTAL,
+        Mode.OPPOSITE_OF,
+        Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
 _TO_28 = _ALL - EQUATION_KINDS  # every kind utility@28 weighed
@@ -954,6 +956,7 @@ EQUATION_WAITS: dict[Mode, frozenset[str]] = {
     Mode.TWO_PARTS: NUMERALS_SHOWN,
     Mode.FIVE_AND: NUMERALS_SHOWN,
     Mode.PAY_EXACTLY: frozenset({"maths.money.coins"}),
+    Mode.OPPOSITE_OF: frozenset({"language.vocabulary.receptive"}),
 }
 
 POLICY = Policy()

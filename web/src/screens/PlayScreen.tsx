@@ -222,6 +222,8 @@ export const modeLabels: Record<Mode, string> = {
   pay_exactly: 'Pay exactly',
   missing_in_pattern: 'Missing in a pattern',
   coins_total: 'How much are the coins',
+  opposite_of: 'Opposite of',
+  opposite_heard: 'Opposite from the word',
   mixed: 'Mixed',
 }
 

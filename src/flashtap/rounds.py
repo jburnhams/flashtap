@@ -46,6 +46,7 @@ from flashtap.kinds import (
     everyday,
     fractions,
     measures,
+    opposites,
     phonics,
     place,
     position,
@@ -1275,6 +1276,15 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.COINS_TOTAL, 1, Mechanic.SELECT_ONE, "How much are the coins", "See some coins and find how much they make",
             (("maths.money.pay", P),), _plain(everyday.coins_total), _picks(2, 3), held_out=True, most=3,
         ),
+        # Opposites (0.58.0, kinds/opposites.py): a spoken word, pictures to pick from.
+        Template(
+            Mode.OPPOSITE_OF, 1, Mechanic.SELECT_ONE, "Opposite of", "Hear a word, see its picture and find the picture of its opposite",
+            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_of), _picks(2, 3, 4), most=opposites.MOST,
+        ),
+        Template(
+            Mode.OPPOSITE_HEARD, 1, Mechanic.SELECT_ONE, "Opposite from the word", "Hear a word and find the picture of its opposite, with no picture of the word shown",
+            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_heard), _picks(2, 3, 4), held_out=True, most=opposites.MOST,
+        ),
     )
 }  # fmt: skip
 
@@ -1467,6 +1477,8 @@ PICTURES: dict[Mode, str] = {
     Mode.PAY_EXACTLY: "noto:coin",  # a coin
     Mode.MISSING_IN_PATTERN: "noto:repeat-button",
     Mode.COINS_TOTAL: "noto:coin",
+    Mode.OPPOSITE_OF: "noto:left-right-arrow",  # two ways
+    Mode.OPPOSITE_HEARD: "noto:left-right-arrow",
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

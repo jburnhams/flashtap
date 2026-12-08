@@ -64,6 +64,7 @@ def test_modes_lists_every_mode(client):
         "sign", "which_true", "sum_gap", "ten_more", "sign_words", "make_balance", "gap_filled", "ten_apart",
         "count_none", "two_parts", "five_and", "same_number_group", "empty_frame", "which_bond", "five_frame", "same_or_more",
         "what_next", "pay_exactly", "missing_in_pattern", "coins_total",
+        "opposite_of", "opposite_heard",
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {

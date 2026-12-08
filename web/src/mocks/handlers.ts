@@ -409,6 +409,8 @@ export const whatNextRound = http.get(at(paths.round), () => HttpResponse.json(r
 export const payExactlyRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('pay_exactly')))
 export const missingInPatternRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('missing_in_pattern')))
 export const coinsTotalRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('coins_total')))
+export const oppositeOfRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('opposite_of')))
+export const oppositeHeardRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('opposite_heard')))
 /** Same first sound (0.44.0): a question set out in two steps before its pictures show, a transfer kind. */
 export const sameSound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_sound')))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })

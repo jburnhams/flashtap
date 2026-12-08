@@ -1467,6 +1467,8 @@
        "pay_exactly",
        "missing_in_pattern",
        "coins_total",
+       "opposite_of",
+       "opposite_heard",
        "mixed"
       ],
       "title": "Mode",
@@ -2617,6 +2619,8 @@
      "pay_exactly",
      "missing_in_pattern",
      "coins_total",
+     "opposite_of",
+     "opposite_heard",
      "mixed"
     ],
     "title": "Mode",

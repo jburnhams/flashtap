@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rounds } from '../../src/mocks/fixtures'
 import {
-  countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound,
+  countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound,
 } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
 import { openApp, screen, within } from '../utils/render'
@@ -25,6 +25,8 @@ describe('Early number rounds', () => {
     ['pay exactly', payExactlyRound, 'pay_exactly'],
     ['missing in a pattern', missingInPatternRound, 'missing_in_pattern'],
     ['how much are the coins', coinsTotalRound, 'coins_total'],
+    ['opposite of', oppositeOfRound, 'opposite_of'],
+    ['opposite from the word', oppositeHeardRound, 'opposite_heard'],
   ] as const)('%s asks its question and takes the right tile', async (_name, handler, mode) => {
     server.use(handler)
     const { user } = openApp('/')

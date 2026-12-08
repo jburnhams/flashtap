@@ -2669,7 +2669,7 @@
          "mode": "sort_sounds",
          "version": 3,
          "content": {
-          "language": 2,
+          "language": 3,
           "literacy.early": 4,
           "phonics.letters_and_sounds": 2,
           "words": 4
@@ -2763,7 +2763,7 @@
          "mode": "sort_sounds",
          "version": 3,
          "content": {
-          "language": 2,
+          "language": 3,
           "literacy.early": 4,
           "phonics.letters_and_sounds": 2,
           "words": 4
@@ -7724,7 +7724,7 @@
     "mode": "matching",
     "version": 2,
     "content": {
-     "language": 2,
+     "language": 3,
      "phonics.letters_and_sounds": 2,
      "words": 4
     },
@@ -8318,7 +8318,7 @@
     "mode": "sort_sounds",
     "version": 3,
     "content": {
-     "language": 2,
+     "language": 3,
      "literacy.early": 4,
      "phonics.letters_and_sounds": 2,
      "words": 4

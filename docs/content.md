@@ -326,6 +326,8 @@ The packs are drafts written from the sources in `core.toml`. Before treating th
 
 ## Signs, equals, the missing number and ten more or less
 
+0.58.0, opposites (`kinds/opposites.py`, `maths`-free: `language.vocabulary.opposites` in `packs/language.toml` version 3): six pairs drawn with catalogue pictures; the words are spoken, so a teacher checks the pairs and the sentences. Sorting words into groups (the other half of the research skill) has no round yet.
+
 0.58.0, patterns and paying (`kinds/everyday.py`, skills in `packs/maths-early.toml`): `maths.patterns.repeating` (What comes next, Missing in a pattern) and `maths.money.pay` (Pay exactly, How much are the coins). Coins are 1p, 2p, 5p and 10p, amounts to 10p; the content is generated, so a teacher checks only the skill descriptions and the sentences.
 
 0.58.0, the early number kinds (`kinds/early.py`): zero, two parts (`part_whole`), five and some more (`subitising.conceptual`) and the same number however it is laid out (`conservation`) each have a practice kind and a held-out form on the skills already in `packs/maths-number.toml`; the content is generated (a frame, a bond, a group of pictures), so there is nothing new for a teacher to read but the sentences each says.
