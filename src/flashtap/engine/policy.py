@@ -860,8 +860,19 @@ def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
 # Skills that joined the graph with a version: an older decision is remade on the graph without them (replay.py), as
 # it was made: `Graph.without` closes the graph again with no chain through them, so a skill that joined between two
 # older ones (a quarter of a shape, between Shapes and the clock's quarters) takes its link with it.
+# utility@29 is the first to assess four skills that were already in the graph (zero, two parts, five and some more, the
+# same number however it is laid out): they sit on chains that utility@28 followed (part_whole leads to the bonds), so
+# they are not "since 29". A replay of an older decision keeps them in the graph and, in `needs`, never waits on them.
+UNASSESSED_BEFORE_29 = frozenset(
+    {
+        "maths.numerals.zero",
+        "maths.composition.part_whole",
+        "maths.subitising.conceptual",
+        "maths.cardinality.conservation",
+    }
+)
 SKILLS_SINCE: dict[int, frozenset[str]] = {
-    v: frozenset(s.primary for s in SHAPES if s.mode in added)
+    v: frozenset(s.primary for s in SHAPES if s.mode in added and (v != 29 or s.primary not in UNASSESSED_BEFORE_29))
     for v, added in (
         (7, _ADDED_7),
         (8, _ADDED_8),
@@ -1345,7 +1356,8 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
         mine, where = pathway.band_of(version)[shape.mode], pathway.band_of_skill(version)
         extra = {s for s in extra if where.get(s, 0) <= mine}
     need |= extra
-    return frozenset(need & TAUGHT) - {shape.primary}
+    taught = TAUGHT if version >= EQUATIONS_FROM else TAUGHT - UNASSESSED_BEFORE_29
+    return frozenset(need & taught) - {shape.primary}
 
 
 # How far past a learner's furthest open band the voice is made ahead (`within_reach`): one band, so the next topics

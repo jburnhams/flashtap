@@ -106,3 +106,10 @@ def test_each_early_kind_has_a_held_out_form_and_is_in_a_band(mode):
 def test_held_out_kinds_are_held_out():
     for m in HELD_OUT:
         assert rounds.TEMPLATES[m].held_out
+
+
+def test_five_and_shows_the_whole_as_a_tile_for_the_slip_it_names():
+    seen = {
+        o.distractor for lvl, seed in _levels(Mode.FIVE_AND) for o in rounds.at_level(Mode.FIVE_AND, lvl, seed).options
+    }
+    assert "whole_for_part" in seen

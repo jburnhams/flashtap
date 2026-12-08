@@ -55,6 +55,7 @@ LEFT_OVER = "left_over"
 SPREAD_OUT = "spread_out"
 REPEATED_LAST = "repeated_last"  # the picture just shown, taken as what comes next
 COINS_COUNTED = "coins_counted"  # the number of coins said as the total
+WHOLE_FOR_PART = "whole_for_part"  # the whole counted on the frame given as the number past five
 LOOKS_THE_SAME = "looks_the_same"  # a different number, laid out as the shown group is, so it looks equal
 WRONG_OPERATION = "wrong_operation"
 NOT_DOUBLED = "not_doubled"

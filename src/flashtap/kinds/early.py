@@ -171,11 +171,11 @@ def five_and(rng: random.Random, choices: int, top: int | None = None) -> Body:
     n = rng.randint(6, FIVE_TO_10 if top is None else top)
     more = n - 5
     right = f"{word(more).capitalize()} more than five makes {word(n)}."
-    # the count of the whole as the slip: seven counters, so "7" instead of 2
+    # the count of the whole as the slip: seven counters, so "7" instead of 2 (kept whatever the tiles' range)
     return Body(
         prompt="The top row is full, that is five. How many more?",
         drawing=TenFrameDrawing(count=n),
-        options=numeral_tiles(more, 1, 5, choices, rng, right, [(n, dx.NEAR_NUMBER)] if n <= 5 else []),
+        options=numeral_tiles(more, 1, 5, choices, rng, right, anywhere=[(n, dx.WHOLE_FOR_PART)]),
         answer=str(more),
     )
 

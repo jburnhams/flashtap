@@ -125,9 +125,11 @@ def test_the_number_sentence_kinds_come_with_utility_29() -> None:
     assert policy.POLICY.version >= 29
     assert {s.mode for s in policy.kept("utility@29").shapes} >= policy.EQUATION_KINDS
     assert not policy.EQUATION_KINDS & {s.mode for s in policy.kept("utility@28").shapes}
-    assert policy.SKILLS_SINCE[29] == {
-        s for m in policy.EQUATION_KINDS for s in {sk for sk, _ in rounds.TEMPLATES[m].skills}
-    }
+    assert (
+        policy.SKILLS_SINCE[29]
+        == {s for m in policy.EQUATION_KINDS for s in {sk for sk, _ in rounds.TEMPLATES[m].skills}}
+        - policy.UNASSESSED_BEFORE_29
+    )
     # the bands utility@28 decided by do not hold them, so a replay's candidates are what was logged
     before = {m for _, modes in pathway.bands_for(28) for m in modes}
     assert not pathway.EQUATION_MODES & before
@@ -143,3 +145,15 @@ def test_each_kind_waits_on_a_skill_a_practice_kind_teaches() -> None:
 def test_the_kinds_use_only_their_own_random_generator() -> None:
     a, b = random.Random(1), random.Random(1)
     assert equations.ten_more(a, 3).prompt == equations.ten_more(b, 3).prompt
+
+
+def test_a_replay_of_utility_28_keeps_the_early_skills_the_graph_already_had() -> None:
+    """Two parts, zero, five and some more and Same number assess skills that were in the graph before utility@29 (part_whole
+    leads to the bonds): an older decision is remade on a graph that still holds them, and waits on none of them."""
+    assert not policy.UNASSESSED_BEFORE_29 & policy.later_skills(28)
+    assert set(model.graph().without(policy.later_skills(28)).skills) >= policy.UNASSESSED_BEFORE_29
+    old = policy.kept("utility@28")
+    for shape in old.shapes:
+        assert not policy.needs(shape, model.graph(), 28) & policy.UNASSESSED_BEFORE_29
+    # the newest policy does wait on them where a kind builds on one
+    assert policy.UNASSESSED_BEFORE_29 & policy.TAUGHT == policy.UNASSESSED_BEFORE_29
