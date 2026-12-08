@@ -5,6 +5,7 @@
 **The first sentences for the words (branch `claude/word-sentences`).** The owner asked for the writer to be run on a machine that reaches strata-models, and the file committed.
 - `src/flashtap/packs/sentences.toml`: version 2, 466 sentences from `flashtap words sentences`, read through; Hear and find now says one before it asks.
 - `src/flashtap/sentences.py`: asks for up to 4000 tokens (36 sentences overran the default and the batch was lost) at high priority (a lower one goes through the model's batch queue, minutes a call).
+- Review: the three `bat` sentences described a cricket bat for the picture of the animal, and some sentences named a colour or taste the picture does not have (flower, shoe, leaf, grapes, shirt, cap, crayon, pepper); rewritten by hand. `sentences.py` and `cli.py` now tell the model what category a word's picture is in.
 - `src/flashtap/rounds.py`: Hear and find is at version 3 (the same seed now says a sentence); only it records `words.sentences`. **Corrects** the entry below: every kind recorded the pack once it had a sentence, so each new sentence would have refused the rebuild of rounds that never say one.
 - `tests/unit/test_sentences.py`, `docs/words.md`.
 

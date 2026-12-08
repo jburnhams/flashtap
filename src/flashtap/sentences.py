@@ -143,9 +143,13 @@ class Wrote(BaseModel):
     failed: dict[str, str] = {}  # first word of a batch -> why
 
 
-def prompt_for(batch: Mapping[str, tuple[str, int]]) -> str:
-    """`batch` maps a word to (how it is said, how many more sentences it needs)."""
-    asks = "; ".join(f"{need} for {word!r}" for word, (_, need) in batch.items())
+def prompt_for(batch: Mapping[str, tuple[str, int]], kinds: Mapping[str, str] | None = None) -> str:
+    """`batch` maps a word to (how it is said, how many more sentences it needs). `kinds` says what the picture of a
+    word is one of: told nothing, the model wrote about a cricket bat for the picture of the animal."""
+    told = kinds or {}
+    asks = "; ".join(
+        f"{need} for {word!r}" + (f" (in {told[word]})" if word in told else "") for word, (_, need) in batch.items()
+    )
     return f"Write sentences, {asks}. Answer with each in `sentences` as its word and text, the word exactly as given."
 
 
@@ -156,6 +160,7 @@ def write(
     *,
     ask: talk.Ask = talk.ask_default,
     per_word: int = PER_WORD,
+    kinds: Mapping[str, str] | None = None,
     say: Callable[[str], None] = lambda _: None,
 ) -> tuple[dict[str, list[str]], Wrote]:
     """`existing` plus new sentences for each word in `words` (id -> (word, plural)) that has fewer than `per_word`.
@@ -169,7 +174,7 @@ def write(
         batch = {w: (p, per_word - len(out.get(i, []))) for i, w, p in chunk}
         try:
             params = {"system": SYSTEM, "schema": SCHEMA, "max_tokens": MAX_TOKENS, "priority": "high"}
-            got = Answer.model_validate(ask(prompt_for(batch), params).get("json"))
+            got = Answer.model_validate(ask(prompt_for(batch, kinds), params).get("json"))
         except Exception as e:  # a batch failing (the service away, a refused call) must not lose the rest
             wrote.failed[chunk[0][1]] = str(e) or type(e).__name__
             say(f"FAILED {chunk[0][1]}: {wrote.failed[chunk[0][1]]}")

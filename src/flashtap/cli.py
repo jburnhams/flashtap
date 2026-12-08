@@ -506,7 +506,8 @@ def cmd_words_sentences(args: argparse.Namespace) -> int:
     others = {
         x for w in r.words.values() for x in (w.word, w.plural or f"{w.word}s")
     }  # shapes too: content check counts them
-    new, w = sentences.write(table, todo, others, per_word=args.per, say=print)
+    kinds = {x.word: x.category for x in r.words.values() if x.category != "things"}
+    new, w = sentences.write(table, todo, others, per_word=args.per, kinds=kinds, say=print)
     for line in w.refused:
         print(f"refused  {line}")
     added = sum(w.added.values())

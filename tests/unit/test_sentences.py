@@ -141,3 +141,8 @@ def test_the_writer_asks_for_a_long_enough_answer_while_someone_waits() -> None:
 
     sentences.write({}, {"bear": ("bear", "bears")}, [], ask=ask)
     assert (sent[0]["max_tokens"], sent[0]["priority"]) == (sentences.MAX_TOKENS, "high")
+
+
+def test_the_writer_is_told_what_a_words_picture_is_one_of() -> None:
+    assert "'bat' (in animals)" in sentences.prompt_for({"bat": ("bats", 3)}, {"bat": "animals"})
+    assert "(in" not in sentences.prompt_for({"map": ("maps", 3)}, {"bat": "animals"})
