@@ -23,7 +23,7 @@ from strata_python.tasks.flight import Conflict as FlightConflict
 from flashtap import __version__, mistakes, rounds
 from flashtap.engine.policy import Action, Candidate, Config, Logged, Offer, Why
 from flashtap.learners import engagement, misconceptions
-from flashtap.learners.engagement import Engagement, Offered, Rated
+from flashtap.learners.engagement import Engagement, Offered, Pick, Rated
 from flashtap.learners.evidence import Event, Observer, Says, SkillUse, Told
 from flashtap.learners.misconceptions import MisconceptionReport
 from flashtap.learners.models import (
@@ -765,6 +765,27 @@ def decisions(db: Session, learner_id: str) -> list[Logged]:
         .order_by(Decision.at, Decision.session_id, Decision.seq)
     )
     return [logged(x) for x in db.scalars(q)]
+
+
+def picks_of(db: Session, learner_id: str) -> list[Pick]:
+    """The choices between two activities the learner answered, as `engine.replay.picks` reads them from the decisions,
+    but from only the columns it needs: every round ever dealt is a decision row with its candidates, and rebuilding
+    all of them to find the few picks made each next round slower with every round played (0.58.1)."""
+    q = (
+        select(Decision.offers, Decision.picked, Decision.picked_at)
+        .where(
+            Decision.learner_id == learner_id, Decision.action == Action.CHOICE.value, Decision.picked_at.is_not(None)
+        )
+        .order_by(Decision.at, Decision.session_id, Decision.seq)
+    )
+    out: list[Pick] = []
+    for offers, picked, picked_at in db.execute(q):
+        if offers is None or picked_at is None or picked is None or not 0 <= picked < len(offers):
+            continue
+        chosen = Offer.model_validate(offers[picked])
+        other = Offer.model_validate(offers[1 - picked]) if len(offers) == 2 else chosen
+        out.append(Pick(picked=chosen.mode.value, passed=other.mode.value, at=utc(picked_at)))
+    return out
 
 
 def export(db: Session, learner_id: str, skills: list[SkillInfo], at: datetime | None = None) -> Export:

@@ -92,7 +92,12 @@ def picks(decisions: Sequence[Logged]) -> list[Pick]:
 
 def likes_as_of(ratings: Sequence[Rated], decisions: Sequence[Logged], at: datetime) -> dict[str, float]:
     """The preferences a decision made at `at` could see: ratings received and choices picked by then."""
-    return preferences(as_of_ratings(ratings, at), [p for p in picks(decisions) if p.at <= at])
+    return likes_from(ratings, picks(decisions), at)
+
+
+def likes_from(ratings: Sequence[Rated], made: Sequence[Pick], at: datetime) -> dict[str, float]:
+    """`likes_as_of` from picks already read (`store.picks_of`)."""
+    return preferences(as_of_ratings(ratings, at), [p for p in made if p.at <= at])
 
 
 def remake(
