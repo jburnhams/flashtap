@@ -63,7 +63,8 @@ def test_a_scaled_pictogram_says_its_key_and_the_pictures_counted_are_a_named_sl
     assert all(r.value % each == 0 and r.value // each <= charts.PICTURES_AT_MOST for r in b.drawing.rows)
     assert ("stands for" in b.prompt) == (each > 1)  # the key is drawn on the graph and said in the question
     n = _right(b)
-    assert n % each == 0 and n <= top
+    assert n % each == 0
+    assert n <= top
     assert n in {r.value for r in b.drawing.rows}
     assert all(int(o.word) % each == 0 for o in b.options)  # the tiles are on the graph's scale
     assert {int(o.word) for o in b.options if o.distractor == dx.PICTURES_COUNTED} <= {n // each}
@@ -72,7 +73,8 @@ def test_a_scaled_pictogram_says_its_key_and_the_pictures_counted_are_a_named_sl
 @pytest.mark.parametrize("seed", SEEDS)
 def test_the_same_pictogram_asked_how_many_pictures_is_the_held_out_form(seed: int) -> None:
     b = charts.pictogram_count(random.Random(seed), 4)
-    assert isinstance(b.drawing, PictogramDrawing) and b.drawing.each == 1
+    assert isinstance(b.drawing, PictogramDrawing)
+    assert b.drawing.each == 1
     assert _right(b) in {r.value for r in b.drawing.rows}
     assert rounds.HELD_OUT[Mode.PICTOGRAM_COUNT] == "maths.data.pictogram_one"
 
@@ -112,7 +114,8 @@ def test_the_dot_is_on_the_answer_and_never_on_a_numbered_tick_once_ticks_are_sk
     near = {int(o.word) for o in b.options if o.distractor == dx.NEAREST_LABEL}
     assert all(k % every == 0 for k in near)  # the numbered ticks either side
     if top == structured.LINE_TO_100:
-        assert n % 5 == 0 and all(int(o.word) % 5 == 0 for o in b.options)
+        assert n % 5 == 0
+        assert all(int(o.word) % 5 == 0 for o in b.options)
 
 
 @pytest.mark.parametrize("top", [structured.GROUPS_TO_10, structured.GROUPS_TO_25, structured.GROUPS_TO_50])
@@ -153,7 +156,8 @@ def test_a_drawn_tile_is_told_apart_by_its_place_and_holds_the_number_it_draws(s
             elif isinstance(d, TallyDrawing):
                 assert d.count == n
             else:
-                assert isinstance(d, NumberLineDrawing) and d.mark == n
+                assert isinstance(d, NumberLineDrawing)
+                assert d.mark == n
 
 
 def test_the_chart_kinds_come_with_utility_28_and_older_versions_weigh_none_of_them() -> None:
