@@ -16,24 +16,26 @@ A word's level is the **earliest** of its sources, following the rule that a ski
 
 | Source | How read | Level it gives |
 | --- | --- | --- |
-| Dolch's noun list (95 nouns), as `Dolch nouns` | from memory, **unchecked**: not in `learning-research`, to be fetched | 1 |
+| British (Oxford) CDI word figures, as `CDI N%`: the share of children reported to understand the word, from Wordbank (CC BY 4.0) | counted: [`papers/frank-2017-wordbank`](https://github.com/jburnhams/learning-research/tree/main/papers/frank-2017-wordbank) | half or more: 1, a quarter to a half: 2, fewer: 3 |
+| An NHS trust's first 100 words, as `NHS 100` | read: [`reviews/eyfs-vocabulary-lists`](https://github.com/jburnhams/learning-research/tree/main/reviews/eyfs-vocabulary-lists) | 1 |
+| Dolch's noun list (95 nouns), as `Dolch nouns` | read, a reprint: [`reviews/dolch-1948-sight-vocabulary`](https://github.com/jburnhams/learning-research/tree/main/reviews/dolch-1948-sight-vocabulary) | 1 |
 | Letters and Sounds (2007), as `L&S pN`: the phase whose text first uses the word | read: [`curricula/england-letters-and-sounds`](https://github.com/jburnhams/learning-research/tree/main/curricula/england-letters-and-sounds), whole text searched by phase | Phase 1 and 2: 1, Phase 3 and 4: 2, Phase 5 and 6: 3 |
 | National curriculum English Appendix 1, as `NC App 1`: the word occurs in its spelling lists | read: [`curricula/england-nc-english`](https://github.com/jburnhams/learning-research/tree/main/curricula/england-nc-english) | 3 |
 
-Limits, to be honest about: Letters and Sounds has no list of picture nouns, only words its activities use, so "first used in Phase 1" shows the word is within a nursery listening activity, not that the programme teaches it. Dolch's list is American and from 1948. Neither is a vocabulary list for England's early years, so the levels are a first order that the owner can move word by word (change `level` and raise the pack's `version`); the pathway band of the skill, `language.vocabulary.receptive`, is unchanged. No source here gives categories or a count per level.
+Limits: the CDI figures are parents' reports and cover only the words on the inventory, so they rank those words against each other and say nothing about the rest; the cuts at a half and a quarter are our choice. The NHS list names no source of its own. Letters and Sounds has no list of picture nouns, only words its activities use. Dolch's list is American and from 1948. Fry's instant words were fetched too and are not used: they are reading-frequency words, not picture words. The owner can move any word (change `level` and raise the pack's `version`); the pathway band of the skill, `language.vocabulary.receptive`, is unchanged. No source here gives categories or a count per level.
 
 | Category | Level 0 | up to 1 | up to 2 | up to 3 |
 | --- | --- | --- | --- | --- |
 | animals | 17 | 30 | 37 | 44 |
-| food | 10 | 15 | 17 | 21 |
+| food | 10 | 15 | 18 | 21 |
 | vehicles | 12 | 13 | 14 | 14 |
-| home | 0 | 16 | 19 | 22 |
-| clothes | 0 | 2 | 5 | 7 |
+| home | 0 | 18 | 22 | 22 |
+| clothes | 0 | 3 | 6 | 7 |
 | nature | 0 | 6 | 7 | 13 |
 | places | 0 | 7 | 9 | 10 |
 | play | 0 | 7 | 7 | 11 |
 
-Words added: 57 at level 1, 19 at level 2 and 27 at level 3 (103). A generic word that has kinds of its own in the same pool (bird beside parrot and owl, bug beside ant, shark beside fish) is left out, because a right tap on the kind would be marked wrong.
+Words added: 60 at level 1, 21 at level 2 and 22 at level 3 (103). A generic word that has kinds of its own in the same pool (bird beside parrot and owl, bug beside ant, shark beside fish) is left out, because a right tap on the kind would be marked wrong.
 
 ## Adding more
 

@@ -2,6 +2,10 @@
 
 ## 2026-12-08
 
+**Word levels redone from the fetched lists (branch `claude/word-levels`).** The owner asked for the picture-vocabulary sources to be fetched and the levels redone from them.
+- `src/flashtap/packs/words.toml`: version 4. Five words move earlier (dress, television and bottle to level 1, butter and scissors to level 2), and `source` now records the British CDI share and the NHS first 100 words where they have the word. No word is added or moved later. Now 60 words at level 1, 21 at level 2, 22 at level 3.
+- `docs/words.md`: the new sources and limits. **Corrects** the entry below: Dolch's noun list is now read, and every word marked with it is on it.
+
 **The first sentences for the words (branch `claude/word-sentences`).** The owner asked for the writer to be run on a machine that reaches strata-models, and the file committed.
 - `src/flashtap/packs/sentences.toml`: version 2, 466 sentences from `flashtap words sentences`, read through; Hear and find now says one before it asks.
 - `src/flashtap/sentences.py`: asks for up to 4000 tokens (36 sentences overran the default and the batch was lost) at high priority (a lower one goes through the model's batch queue, minutes a call).
