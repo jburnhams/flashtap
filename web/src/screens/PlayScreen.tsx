@@ -191,6 +191,17 @@ export const modeLabels: Record<Mode, string> = {
   name_place: 'Say where it is',
   true_sentence: 'Which is true',
   hop_back: 'Where did it start',
+  tally_count: 'Count the tally',
+  pictogram_most: 'Which has the most',
+  pictogram_read: 'Read the pictogram',
+  tens_ones: 'Tens and ones',
+  number_line: 'Number line',
+  groups_of: 'Groups of',
+  blocks_for_number: 'Blocks for a number',
+  line_for_number: 'Line for a number',
+  groups_sum: 'Add the groups',
+  pictogram_count: 'How many pictures',
+  tally_for_number: 'Tally for a number',
   mixed: 'Mixed',
 }
 

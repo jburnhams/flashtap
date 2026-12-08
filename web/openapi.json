@@ -312,6 +312,35 @@
     "title": "Band",
     "type": "object"
    },
+   "BaseTenDrawing": {
+    "description": "Base-ten blocks (`BaseTenBlocks`): a rod for each of `tens` and a square for each of `ones`, up to nine of each.",
+    "properties": {
+     "kind": {
+      "const": "base_ten",
+      "default": "base_ten",
+      "title": "Kind",
+      "type": "string"
+     },
+     "ones": {
+      "maximum": 9.0,
+      "minimum": 0.0,
+      "title": "Ones",
+      "type": "integer"
+     },
+     "tens": {
+      "maximum": 9.0,
+      "minimum": 0.0,
+      "title": "Tens",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "tens",
+     "ones"
+    ],
+    "title": "BaseTenDrawing",
+    "type": "object"
+   },
    "BondDrawing": {
     "description": "A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find.",
     "properties": {
@@ -1407,6 +1436,17 @@
        "name_place",
        "true_sentence",
        "hop_back",
+       "tally_count",
+       "pictogram_most",
+       "pictogram_read",
+       "tens_ones",
+       "number_line",
+       "groups_of",
+       "blocks_for_number",
+       "line_for_number",
+       "groups_sum",
+       "pictogram_count",
+       "tally_for_number",
        "mixed"
       ],
       "title": "Mode",
@@ -1593,6 +1633,35 @@
      "known_after"
     ],
     "title": "Gain",
+    "type": "object"
+   },
+   "GroupsDrawing": {
+    "description": "Equal groups (`EqualGroups`): `groups` outlines with `per_group` dots in each, up to ten of each.",
+    "properties": {
+     "groups": {
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Groups",
+      "type": "integer"
+     },
+     "kind": {
+      "const": "groups",
+      "default": "groups",
+      "title": "Kind",
+      "type": "string"
+     },
+     "per_group": {
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Per Group",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "groups",
+     "per_group"
+    ],
+    "title": "GroupsDrawing",
     "type": "object"
    },
    "HTTPValidationError": {
@@ -2497,6 +2566,17 @@
      "name_place",
      "true_sentence",
      "hop_back",
+     "tally_count",
+     "pictogram_most",
+     "pictogram_read",
+     "tens_ones",
+     "number_line",
+     "groups_of",
+     "blocks_for_number",
+     "line_for_number",
+     "groups_sum",
+     "pictogram_count",
+     "tally_for_number",
      "mixed"
     ],
     "title": "Mode",
@@ -2796,6 +2876,46 @@
     "title": "NicknameIn",
     "type": "object"
    },
+   "NumberLineDrawing": {
+    "description": "A number line (`NumberLine`) from `low` to `high`, a dot at `mark`, a numeral under every `label_every`th tick.",
+    "properties": {
+     "high": {
+      "maximum": 1000.0,
+      "minimum": 1.0,
+      "title": "High",
+      "type": "integer"
+     },
+     "kind": {
+      "const": "number_line",
+      "default": "number_line",
+      "title": "Kind",
+      "type": "string"
+     },
+     "label_every": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Label Every",
+      "type": "integer"
+     },
+     "low": {
+      "minimum": 0.0,
+      "title": "Low",
+      "type": "integer"
+     },
+     "mark": {
+      "minimum": 0.0,
+      "title": "Mark",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "low",
+     "high",
+     "mark"
+    ],
+    "title": "NumberLineDrawing",
+    "type": "object"
+   },
    "ObjectiveRow": {
     "properties": {
      "area": {
@@ -2982,12 +3102,17 @@
         "discriminator": {
          "mapping": {
           "balance": "#/components/schemas/BalanceDrawing",
+          "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "fill": "#/components/schemas/FillDrawing",
+          "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
+          "number_line": "#/components/schemas/NumberLineDrawing",
+          "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "solid": "#/components/schemas/SolidDrawing",
+          "tally": "#/components/schemas/TallyDrawing",
           "ten_frame": "#/components/schemas/TenFrameDrawing",
           "turn": "#/components/schemas/TurnDrawing"
          },
@@ -3020,6 +3145,21 @@
          },
          {
           "$ref": "#/components/schemas/BondDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TallyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/PictogramDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BaseTenDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/NumberLineDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/GroupsDrawing"
          }
         ]
        },
@@ -3488,6 +3628,57 @@
      "offer"
     ],
     "title": "PickIn",
+    "type": "object"
+   },
+   "PictogramDrawing": {
+    "description": "A pictogram (`Pictogram`): up to eight rows, one picture for each `each` of a row's things.",
+    "properties": {
+     "each": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Each",
+      "type": "integer"
+     },
+     "kind": {
+      "const": "pictogram",
+      "default": "pictogram",
+      "title": "Kind",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/PictogramRow"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "rows"
+    ],
+    "title": "PictogramDrawing",
+    "type": "object"
+   },
+   "PictogramRow": {
+    "description": "One row of a pictogram: what it counts and how many things it has (a whole number of pictures times `each`).",
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "minimum": 0.0,
+      "title": "Value",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "PictogramRow",
     "type": "object"
    },
    "Piece": {
@@ -4016,7 +4207,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@27",
+      "default": "utility@28",
       "title": "Policy",
       "type": "string"
      },
@@ -4128,12 +4319,17 @@
         "discriminator": {
          "mapping": {
           "balance": "#/components/schemas/BalanceDrawing",
+          "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "fill": "#/components/schemas/FillDrawing",
+          "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
           "money": "#/components/schemas/MoneyDrawing",
+          "number_line": "#/components/schemas/NumberLineDrawing",
+          "pictogram": "#/components/schemas/PictogramDrawing",
           "rekenrek": "#/components/schemas/RekenrekDrawing",
           "solid": "#/components/schemas/SolidDrawing",
+          "tally": "#/components/schemas/TallyDrawing",
           "ten_frame": "#/components/schemas/TenFrameDrawing",
           "turn": "#/components/schemas/TurnDrawing"
          },
@@ -4166,6 +4362,21 @@
          },
          {
           "$ref": "#/components/schemas/BondDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TallyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/PictogramDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BaseTenDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/NumberLineDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/GroupsDrawing"
          }
         ]
        },
@@ -5224,6 +5435,28 @@
      "lines"
     ],
     "title": "TalkOut",
+    "type": "object"
+   },
+   "TallyDrawing": {
+    "description": "Tally marks (`TallyMarks`): `count` strokes, four upright and the fifth across them, up to 50.",
+    "properties": {
+     "count": {
+      "maximum": 50.0,
+      "minimum": 0.0,
+      "title": "Count",
+      "type": "integer"
+     },
+     "kind": {
+      "const": "tally",
+      "default": "tally",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "count"
+    ],
+    "title": "TallyDrawing",
     "type": "object"
    },
    "Task": {

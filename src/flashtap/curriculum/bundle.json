@@ -1,7 +1,7 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "d5858584a5e3",
+    "source_commit": "e5f529783d9c",
     "content_hash": "8a3e98435c2f2ef8",
     "implementation": "flashtap"
   },
@@ -102,6 +102,11 @@
       "id": "maths.number",
       "subject": "maths",
       "title": "Number"
+    },
+    {
+      "id": "maths.statistics",
+      "subject": "maths",
+      "title": "Statistics"
     }
   ],
   "skills": [
@@ -977,6 +982,19 @@
       }
     },
     {
+      "id": "maths.statistics.one_to_one_pictogram",
+      "title": "Sort objects and show them in a one-to-one pictogram",
+      "strand": "maths.statistics",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Collect and sort objects, then display the findings with one picture for each object.",
+      "aliases": {
+        "flashtap": "maths.data.pictogram_one"
+      }
+    },
+    {
       "id": "maths.geometry.position.directed_movement",
       "title": "Follow and give moves along a path: forwards, backwards, up, down, left, right",
       "strand": "maths.geometry",
@@ -1289,6 +1307,46 @@
       }
     },
     {
+      "id": "maths.number.place_value.magnitude",
+      "title": "Recognise place value of digits and estimate on a number line",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "statutory-core",
+      "description": "Partition, represent, estimate and compare multi-digit numbers using base-ten unitising and number lines.",
+      "dimensions": {
+        "number_range": {
+          "type": "range",
+          "min": 0,
+          "max": 10000
+        }
+      },
+      "aliases": {
+        "flashtap": "maths.place_value.number_line"
+      }
+    },
+    {
+      "id": "maths.number.place_value.to_100",
+      "title": "Recognise tens and ones in two-digit numbers to 100",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "statutory-core",
+      "parent_skill": "maths.number.place_value.magnitude",
+      "description": "Recognise the place value of each digit in a two-digit number (tens, ones), represent and estimate on a number line, and partition non-standardly (e.g. 23 = 10 + 13).",
+      "dimensions": {
+        "number_range": [
+          0,
+          100
+        ]
+      },
+      "aliases": {
+        "flashtap": "maths.place_value.tens_ones"
+      }
+    },
+    {
       "id": "maths.measurement.time.durations",
       "title": "Compare and calculate durations between two times",
       "strand": "maths.measurement",
@@ -1349,6 +1407,40 @@
       },
       "aliases": {
         "flashtap": "maths.time.set_five_minutes"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.tables.2_5_10",
+      "title": "Recall 2, 5 and 10 multiplication and division facts",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.3",
+      "inclusion_role": "statutory-core",
+      "parent_skill": "maths.number.multiplication.tables",
+      "description": "Recall and use multiplication and division facts for the 2, 5 and 10 multiplication tables and write x, / and = statements.",
+      "dimensions": {
+        "tables": [
+          2,
+          5,
+          10
+        ]
+      },
+      "aliases": {
+        "flashtap": "maths.groups.times_2_5_10"
+      }
+    },
+    {
+      "id": "maths.statistics.pictograms_tables",
+      "title": "Interpret and construct pictograms, tally charts, block diagrams and simple tables",
+      "strand": "maths.statistics",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.3",
+      "inclusion_role": "statutory-core",
+      "description": "Read and construct simple pictograms (one-to-one and scaled 2, 5, 10), tally charts, block diagrams and tables.",
+      "aliases": {
+        "flashtap": "maths.data.pictogram_scaled"
       }
     },
     {
@@ -2129,6 +2221,13 @@
       "confidence": "medium"
     },
     {
+      "from": "maths.number.multiplication.equal_groups_sharing",
+      "to": "maths.number.multiplication.tables.2_5_10",
+      "relation": "prerequisite-strong",
+      "confidence": "high",
+      "rationale": "Understanding equal groups and arrays grounds multiplication table facts."
+    },
+    {
       "from": "maths.number.numerals.read_write",
       "to": "maths.measurement.money.recognise_coins",
       "relation": "prerequisite-strong",
@@ -2240,6 +2339,13 @@
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "Skip-counting in 2s supports doubling."
+    },
+    {
+      "from": "maths.statistics.one_to_one_pictogram",
+      "to": "maths.statistics.pictograms_tables",
+      "relation": "spirals-into",
+      "confidence": "medium",
+      "rationale": "Sort objects and show them in a one-to-one pictogram: the early form of pictograms_tables (band L0.4); the later form stays on the old node."
     }
   ],
   "misconceptions": [
@@ -2420,7 +2526,8 @@
       "id": "misc.maths.teen_ty",
       "title": "Confusing -teen and -ty numbers (e.g. sixteen and sixty)",
       "skills": [
-        "maths.number.numerals.words"
+        "maths.number.numerals.words",
+        "maths.number.place_value.to_100"
       ],
       "description": "Learner confuses phonetic pairs such as 13/30, 14/40, 16/60 in spoken or written tasks.",
       "probe": "Dictate 'sixteen' and 'sixty' with 16 and 60 as direct distractors.",
@@ -3096,7 +3203,18 @@
       "area": "Mathematics — Multiplication and division",
       "text": "Solve problems involving multiplication and division, using materials, arrays, repeated addition, mental methods, and multiplication and division facts, including problems in contexts.",
       "skills": [
-        "maths.number.multiplication.equal_groups_sharing"
+        "maths.number.multiplication.equal_groups_sharing",
+        "maths.number.multiplication.tables.2_5_10"
+      ]
+    },
+    {
+      "id": "uk_ks1.y2.multiplication.statements",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Mathematics — Multiplication and division",
+      "text": "Calculate mathematical statements for multiplication and division within the multiplication tables and write them using the multiplication (×), division (÷) and equals (=) signs.",
+      "skills": [
+        "maths.number.multiplication.tables.2_5_10"
       ]
     },
     {
@@ -3106,7 +3224,8 @@
       "area": "Mathematics — Multiplication and division",
       "text": "Recall and use multiplication and division facts for the 2, 5 and 10 multiplication tables, including recognising odd and even numbers.",
       "skills": [
-        "maths.number.multiplication.odd_even"
+        "maths.number.multiplication.odd_even",
+        "maths.number.multiplication.tables.2_5_10"
       ]
     },
     {
@@ -3131,6 +3250,16 @@
       ]
     },
     {
+      "id": "uk_ks1.y2.npv.place_value_two_digit",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Mathematics — Number and place value",
+      "text": "Recognise the place value of each digit in a two-digit number (tens, ones).",
+      "skills": [
+        "maths.number.place_value.to_100"
+      ]
+    },
+    {
       "id": "uk_ks1.y2.npv.read_write_100_words",
       "framework": "england-nc-2013-ks1",
       "stage": "KS1",
@@ -3139,6 +3268,36 @@
       "skills": [
         "maths.number.numerals.read_write",
         "maths.number.numerals.words"
+      ]
+    },
+    {
+      "id": "uk_ks1.y2.npv.represent_estimate",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Mathematics — Number and place value",
+      "text": "Identify, represent and estimate numbers using different representations, including the number line.",
+      "skills": [
+        "maths.number.place_value.to_100"
+      ]
+    },
+    {
+      "id": "uk_ks1.y2.npv.solve_problems",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Mathematics — Number and place value",
+      "text": "Use place value and number facts to solve problems.",
+      "skills": [
+        "maths.number.place_value.to_100"
+      ]
+    },
+    {
+      "id": "uk_ks1.y2.statistics.pictograms_tables",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Mathematics — Statistics",
+      "text": "Interpret and construct simple pictograms, tally charts, block diagrams and simple tables; ask and answer questions by counting, sorting, totalling and comparing categorical data.",
+      "skills": [
+        "maths.statistics.pictograms_tables"
       ]
     },
     {
@@ -3219,6 +3378,16 @@
       "text": "Generates rhyme from a given word; hears and says single letter sounds and letter blends; uses knowledge of sounds, letters, patterns and sight vocabulary/tricky words to read words; predicts and retells stories; listens and responds with new vocabulary.",
       "skills": [
         "english.word_reading.rhyme"
+      ]
+    },
+    {
+      "id": "scot.early.data_single_unit",
+      "framework": "scotland-cfe-numeracy",
+      "stage": "Early level",
+      "area": "Data and Analysis (p. 12)",
+      "text": "Collects objects and asks questions to gather information, organising and displaying findings where one object or drawing represents one data value.",
+      "skills": [
+        "maths.statistics.one_to_one_pictogram"
       ]
     },
     {

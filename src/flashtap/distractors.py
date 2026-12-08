@@ -70,6 +70,13 @@ SAME_VOWEL = "same_vowel"  # a word with the same vowel sound that does not rhym
 LETTERS_COUNTED = "letters_counted"  # the letters counted, not the sounds (4 for fish, f-i-sh)
 WRONG_SOUND = "wrong_sound"  # the robot's word with a sound changed, taken for the word (yes when it said d-o-t)
 SPELT_ALIKE = "spelt_alike"  # a tricky word that starts or ends with the same two letters (she for the)
+# Tallies, pictograms, tens and ones, number lines and equal groups (0.57.0, kinds/charts.py, kinds/structured.py)
+GATES_COUNTED = "gates_counted"  # each bundle of five counted as one stroke (3 for fifteen)
+PICTURES_COUNTED = "pictures_counted"  # the pictures counted, not what each stands for (4 for eight, each one two)
+OTHER_ROW = "other_row"  # a row that is neither the most nor the fewest asked about
+ONES_DROPPED = "ones_dropped"  # the tens alone (30 for 34), or the ones alone
+NEAREST_LABEL = "nearest_label"  # the numbered tick beside the mark, read as the mark's number
+GROUP_SIZE = "group_size"  # the number in one group, not in all of them
 # Measures, money, 3-D shapes and turns (0.44.0, kinds/measures.py)
 OTHER_END = "other_end"  # the other end of the comparison: the shortest for the longest, the lighter for the heavier
 NOT_THE_MOST = "not_the_most"  # one between: longer than some, not the longest
