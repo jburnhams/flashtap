@@ -276,6 +276,49 @@ def onset_rime(rng: random.Random, choices: int, top: int | None = None) -> Body
     )
 
 
+# Which word (minimal pairs)
+
+# `top` for Which word: 0 the pair differs in its first sound (cat, hat); 1 in any sound (cat, cap, cot).
+FIRST_SOUND, ANY_SOUND = 0, 1
+
+
+@cache
+def _near(t: Thing, anywhere: bool) -> tuple[Thing, ...]:
+    """Words that differ from `t` in exactly one sound, at the first only unless `anywhere` (cat: hat, bat; cap, cot)."""
+    me = _phonemes(t)
+
+    def one_apart(o: Thing) -> bool:
+        them = _phonemes(o)
+        diff = [i for i, (a, b) in enumerate(zip(me, them, strict=False)) if a != b]
+        return len(them) == len(me) and len(diff) == 1 and (anywhere or diff[0] == 0)
+
+    return tuple(o for o in _things() if o.id != t.id and one_apart(o))
+
+
+def which_word(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """A word said once and found among pictures whose words are one sound apart from it: only the heard difference
+    (cat or cap) tells them apart (`literacy.phonemic.minimal_pairs`, Letters and Sounds Phase 1 "discriminating
+    sounds"). The word is said whole, so it needs no recorded sound."""
+    top = ANY_SOUND if top is None else top
+    anywhere = top >= ANY_SOUND
+    answer = rng.choice([t for t in _things() if _near(t, anywhere)])
+    near = list(_near(answer, anywhere))
+    rng.shuffle(near)
+    same = {o for o in _things() if _phonemes(o) == _phonemes(answer)}
+    preferred = [(o, dx.PHONOLOGICAL_NEIGHBOUR) for o in near[: max(1, min(choices, MOST) - 1)]]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, list(_things()), same)
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    return Body(
+        prompt="Listen, then tap the picture.",
+        say=f"Listen. {answer.word}. Which picture is {answer.a}?",
+        hear=answer.word,
+        show="\U0001f50a",  # speaker
+        options=_picture_options(shown, answer, f"Yes! {answer.word}."),
+        answer=answer.id,
+    )
+
+
 # Rhyme
 
 
@@ -514,6 +557,33 @@ def robot_bits(rng: random.Random, choices: int) -> Body:
         show=answer.picture,
         options=[yes, no],
         answer="yes" if right else "no",
+    )
+
+
+def same_different(rng: random.Random, choices: int) -> Body:
+    """Which word the other way round: two words said, the same word twice or two a sound apart, and the learner says
+    which. Half the time they are the same, so "different" is right only when a sound changed."""
+    first = rng.choice([t for t in _things() if _near(t, True)])
+    alike = rng.random() < 0.5
+    second = first if alike else rng.choice(_near(first, True))
+    del choices  # always two: same and different
+    same = Option(
+        id="same", picture="=", word="same", correct=alike,
+        feedback="Yes! They are the same." if alike else f"No, {first.word} and {second.word} are different.",
+        distractor="" if alike else dx.PHONOLOGICAL_NEIGHBOUR,
+    )  # fmt: skip
+    different = Option(
+        id="different", picture="\u2260", word="different", correct=not alike,
+        feedback=f"Yes! {first.word} and {second.word} are different." if not alike else f"No, both were {first.word}.",
+        distractor=dx.RANDOM if alike else "",
+    )  # fmt: skip
+    return Body(
+        prompt="Are the two words the same or different?",
+        say=f"Listen. {first.word}. {second.word}. Are they the same or different?",
+        hear=f"{first.word}. {second.word}.",
+        show="\U0001f50a",
+        options=[same, different],
+        answer="same" if alike else "different",
     )
 
 

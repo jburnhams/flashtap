@@ -369,6 +369,7 @@ def test_letters_wait_on_the_first_words_and_sounds_on_the_letters() -> None:
     assert {Mode.SAME_LETTER, Mode.LETTERS, Mode.SOUNDS, Mode.LISTEN, Mode.CAPITALS, Mode.SORT_SOUNDS} | {
         Mode.SOUND_TALK,
         Mode.ONSET_RIME,
+        Mode.WHICH_WORD,
         Mode.RHYME,
         Mode.COUNT_SOUNDS,
         Mode.READ_WORD,
@@ -401,8 +402,9 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     # kinds share the rounds from round 35 (the last sound kinds opened at 107); under 300 from utility@17, which
     # brings in one new skill every few rounds, between familiar ones, keeps each area to a third of a run and has 24
     # more time kinds to open (the last opened at about 260); under 500 from utility@19, with seven more number kinds
-    # sharing the number area's third (the last, a station clock, opened at 451)
-    for n in range(500):
+    # sharing the number area's third (the last, a station clock, opened at 451); under 650 from 0.60.0, with the spoken
+    # sound kinds back on and two more phonics kinds (Two bits, Which word) taking their share of the literacy third
+    for n in range(650):
         now = T0 + timedelta(minutes=n)
         so_far = Past(started=T0, decisions=[(Action.ROUND, m) for m, _ in answers], answers=answers)
         c = decide(k, so_far, endless, f"w:{n}", now)

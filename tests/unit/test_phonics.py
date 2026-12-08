@@ -231,3 +231,19 @@ def test_robot_bits_is_right_only_when_the_bits_blend_to_the_picture():
         answers.add(r.answer)
         assert [o.id for o in r.options] == ["yes", "no"]
     assert answers == {"yes", "no"}
+
+
+def test_which_word_pairs_differ_by_one_sound_and_start_with_the_first_sound():
+    for seed in range(40):
+        r = ph.which_word(random.Random(seed), 2, ph.FIRST_SOUND)
+        right = next(o for o in r.options if o.correct)
+        wrong = next(o for o in r.options if not o.correct)
+        assert wrong.distractor == "phonological_neighbour"
+        a, b = (next(t for t in lexicon.words().decodable if t.id == o.id) for o in (right, wrong))
+        assert [g.phoneme for g in a.sounds[1:]] == [g.phoneme for g in b.sounds[1:]]
+        assert a.sounds[0].phoneme != b.sounds[0].phoneme
+
+
+def test_same_different_is_the_same_word_twice_or_a_sound_apart():
+    answers = {rounds.generate(Mode.SAME_DIFFERENT, 2, seed).answer for seed in range(40)}
+    assert answers == {"same", "different"}

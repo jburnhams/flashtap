@@ -887,6 +887,13 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
+            Mode.WHICH_WORD, 1, Mechanic.AUDIO_RESPOND, "Which word", "Hear a word and tap its picture beside one a sound apart",
+            (("literacy.phonemic.minimal_pairs", P), ("language.vocabulary.receptive", C)), phonics.which_word,
+            _steps((2, "pairs that differ in the first sound", phonics.FIRST_SOUND),
+                   (3, "pairs that differ in any sound", phonics.ANY_SOUND), (4, "pairs that differ in any sound", phonics.ANY_SOUND)),
+            most=phonics.MOST,
+        ),
+        Template(
             Mode.RHYME, 1, Mechanic.SELECT_ONE, "Rhyme", "Hear a word and tap the picture that rhymes with it",
             (("literacy.phonological.rhyme", P), ("language.vocabulary.receptive", C)), phonics.rhyme,
             _steps((2, "none starting the same", phonics.RHYME_APART), (3, "none starting the same", phonics.RHYME_APART),
@@ -924,6 +931,10 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.ROBOT_BITS, 1, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
             (("literacy.phonemic.blend_onset_rime", P),), _plain(phonics.robot_bits), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.SAME_DIFFERENT, 1, Mechanic.AUDIO_RESPOND, "Same or different", "Hear two words and say if they are the same or a sound apart",
+            (("literacy.phonemic.minimal_pairs", P),), _plain(phonics.same_different), _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ODD_RHYME, 1, Mechanic.SELECT_ONE, "Odd one out", "Tap the picture that does not rhyme with the others",
@@ -1299,12 +1310,14 @@ PICTURES: dict[Mode, str] = {
     Mode.WORD_TO_NUMBER: "noto:label",  # label
     Mode.SOUND_TALK: "noto:parrot",  # parrot: it says it back
     Mode.ONSET_RIME: "noto:parrot",
+    Mode.WHICH_WORD: "noto:ear",
     Mode.RHYME: "noto:musical-notes",  # musical notes
     Mode.COUNT_SOUNDS: "noto:clapping-hands",  # clapping hands: a clap for each sound
     Mode.READ_WORD: "noto:books",  # books
     Mode.TRICKY_WORDS: "noto:face-with-monocle",  # face with monocle
     Mode.ROBOT_TALK: "noto:robot",  # robot
     Mode.ROBOT_BITS: "noto:robot",
+    Mode.SAME_DIFFERENT: "noto:ear",
     Mode.ODD_RHYME: "noto:microphone",  # microphone
     Mode.SOUNDS_PICTURE: "noto:headphone",  # headphones
     Mode.WORD_FOR_PICTURE: "noto:bookmark",  # bookmark

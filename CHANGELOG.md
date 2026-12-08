@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+**Which word and Same or different (0.61.0, branch `claude/project-thread-u08956`).** More Phase 1 rounds: hearing the difference between words a sound apart (`literacy.phonemic.minimal_pairs`, in the pack since 0.59.0 with no round).
+- `src/flashtap/kinds/phonics.py`: `which_word` (**Which word**: a word said whole and found beside pictures one sound apart, first at the first sound, then at any; no recorded sound needed) and `same_different` (its held-out form: two words said, the same twice or a sound apart). Wrong pictures are named `phonological_neighbour`.
+- `mechanics.py`, `rounds.py`, `engine/policy.py`, `engine/pathway.py`, the web app's modes, labels and mock data, `web/openapi.json`: the two modes, Which word first in the pathway's early reading band. `packs/literacy-early.toml` version 6.
+- Tests: `tests/unit/test_phonics.py` (pairs differ by one sound; the answers cover both), `test_engine.py` (the run that opens every kind is 650 rounds, not 500, with the spoken-sound kinds back on and two more phonics kinds), `test_server.py`, the player journey fixture, the Play screen's kind list.
+- Not done: Blend continuous has no round, as the recordings are one clip per sound and cannot be run together without gaps.
+
 **Spoken-sound rounds back on (0.60.0, branch `claude/project-thread-u08956`).** The owner chose the phoneme_audio recordings, so the kinds held back since 0.47.1 while recordings were prepared are playable again.
 - `src/flashtap/rounds.py`: `DISABLED` is empty (Sounds, Sound talk, Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture). `web/src/api.ts`: `DISABLED_MODES` empty to match.
 - The engine still waits for a clip of every sound a kind says before opening it (`SetAside.UNVOICED`), so a kind opens only after `flashtap voice sounds` has fetched the clips.
