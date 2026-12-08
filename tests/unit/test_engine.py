@@ -1117,6 +1117,21 @@ def test_a_pick_is_kept_once_and_only_while_the_choice_is_the_latest(db_session:
         sessions.pick(db_session, round_info.id, 0, 0, TITLES)
 
 
+def test_the_picks_read_from_their_columns_are_the_picks_read_from_the_decisions(db_session: Session, fox: str) -> None:
+    # `store.picks_of` is what each next round reads instead of every decision ever made (it got slower with every
+    # round played): it must say what `replay.picks` says of the full log, and nothing of an unanswered choice
+    info = sessions.start(db_session, fox, Config(choices=4, tries=0, choice_every=1), at=T0)
+    for i in range(4):
+        at = T0 + timedelta(minutes=i)
+        n = sessions.next_decision(db_session, info.id, i, G, TITLES, at=at)
+        assert n.action is Action.CHOICE
+        if i < 3:  # the last is left unpicked
+            answer(db_session, sessions.pick(db_session, info.id, i, i % 2, TITLES, at=at), fox, right=True, at=at)
+    mine = store.picks_of(db_session, fox)
+    assert len(mine) == 3
+    assert mine == replay.picks(store.decisions(db_session, fox))
+
+
 def test_what_a_learner_likes_nudges_the_kinds_offered(db_session: Session, fox: str) -> None:
     k = fold([], G, told=started())
     plain = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}

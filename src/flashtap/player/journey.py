@@ -40,7 +40,7 @@ from flashtap import __version__, rounds, settings, talk, voice
 from flashtap.engine import learned
 from flashtap.engine.model import Graph, Knowledge, fold
 from flashtap.engine.policy import POLICY, Candidate, Config, Past, Why, area, decide
-from flashtap.engine.replay import as_of, likes_as_of
+from flashtap.engine.replay import as_of, likes_from
 from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
 from flashtap.mechanics import Mode, Round
@@ -285,7 +285,7 @@ def build(
     with their preferences from ratings and picks, as the engine reads them for a session starting `now`."""
     row = store.learner_row(db, learner_id)
     k = fold(as_of(store.events(db, learner_id), now), g, told=told_as_of(store.told(db, learner_id), now))
-    likes = likes_as_of(store.ratings(db, learner_id), store.decisions(db, learner_id), now)
+    likes = likes_from(store.ratings(db, learner_id), store.picks_of(db, learner_id), now)
     return make(
         k,
         learner_id=learner_id,

@@ -27,7 +27,7 @@ from flashtap.engine import simulate
 from flashtap.engine.evaluate import Score, scores
 from flashtap.engine.model import Graph, fold
 from flashtap.engine.policy import POLICY, REPLAYS, Action, Candidate, Config, Logged, Offer, Why, decide, explain
-from flashtap.engine.replay import as_of, likes_as_of, past_of, replay
+from flashtap.engine.replay import as_of, likes_from, past_of, replay
 from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
 from flashtap.learners.models import Decision, Sitting, utc
@@ -198,7 +198,7 @@ def next_decision(
         config,
         f"{session_id}:{seq}",
         when,
-        likes=likes_as_of(store.ratings(db, sitting.learner_id), store.decisions(db, sitting.learner_id), when),
+        likes=likes_from(store.ratings(db, sitting.learner_id), store.picks_of(db, sitting.learner_id), when),
     )
     d = Logged(id=uuid.uuid4().hex, session_id=session_id, seq=seq, at=when, **c.model_dump())
     db.add(

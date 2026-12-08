@@ -2,6 +2,12 @@
 
 ## 2026-12-08
 
+**Next round no longer slows as a learner plays (0.57.1, branch `claude/project-thread-xdxwbl`).** The owner found each round slower to load. Measured on a simulated learner through the real API: the time to decide the next round grew from 70 ms at 50 rounds to 350 ms at 200 (and on, linearly) while making the round itself takes about 1 ms and recording an answer 10 ms flat. The cause was reading the learner's preferences, which rebuilt every decision they had ever been dealt, each with its candidates, to find the few choices between two activities they had answered. Now 33 ms at 50 rounds and 44 ms at 300.
+- `src/flashtap/learners/store.py`: `picks_of` reads only the offers, pick and pick time of the answered choices; `decisions` stays for exports and replays.
+- `src/flashtap/engine/replay.py`: `likes_from` is `likes_as_of` from picks already read. `src/flashtap/engine/sessions.py` and `src/flashtap/player/journey.py` use both.
+- `tests/unit/test_engine.py`: `picks_of` equals `replay.picks` of the full log.
+- Not changed: a session's own decisions are still read whole (one session, bounded), and the events fold is linear but 6 ms at this size.
+
 **Word levels redone from the fetched lists (branch `claude/word-levels`).** The owner asked for the picture-vocabulary sources to be fetched and the levels redone from them.
 - `src/flashtap/packs/words.toml`: version 4. Five words move earlier (dress, television and bottle to level 1, butter and scissors to level 2), and `source` now records the British CDI share and the NHS first 100 words where they have the word. No word is added or moved later. Now 60 words at level 1, 21 at level 2, 22 at level 3.
 - `docs/words.md`: the new sources and limits. **Corrects** the entry below: Dolch's noun list is now read, and every word marked with it is on it.
