@@ -323,3 +323,16 @@ These are judgements about what counts as "the same skill in another form", like
 ## Still to review
 
 The packs are drafts written from the sources in `core.toml`. Before treating them as right (and the transfer kinds above, which lean on them): a phonics teacher checks the IPA and word segmentations (spec §9: generated text never supplies unchecked transcriptions); someone who teaches early maths and reading checks the `src.flashtap_judgement` edges and the confidence words; the EYFS goal wording is compared once more with the framework PDF, and the key stage 1 wording with the programme of study.
+
+## Signs, equals, the missing number and ten more or less
+
+0.58.0 (`utility@29`, `src/flashtap/kinds/equations.py`, skills in `packs/maths-equations.toml`): four practice kinds and four transfer kinds on skills the research's graph audit placed at L1.1 and L1.2 (`inequality_signs`, `equals_balance`, `unknown_in_equation`, `ten_more_less`). All are tap-the-answer in text and numerals, so no new picture and nothing spoken that is not already a number or a sentence. Nothing here depends on a spoken sound, a phonics step or a syllable.
+
+| Skill | Practice kind | Asks | Transfer kind |
+| --- | --- | --- | --- |
+| Write and read <, > and = (`signs`, L1.1) | Which sign | "7 ? 4": more or less to 10 (two signs), then with the same, then to 20; the sign the wrong way round and equals for different numbers are the slips | Sign from words ("4 is less than 9": find the sentence) |
+| Equals means the same on both sides (`balance`, L1.1) | Which is true | a sum and its total (either way round), then a sum on each side to 10, then to 20; wrong sentences are off by one or turn the operation | Make it balance ("3 + 2 = 4 + ?") |
+| The missing number in a sum (`unknown`, L1.2) | Missing in a sum | the gap last in an addition to 10, anywhere to 20, then take away, then both | Fill the gap (a number given, find the sentence it makes true) |
+| Ten more and ten less (`ten_more_less`, L1.1) | Ten more, ten less | ten more to 50, to 100, then ten less as well; one more or one less, and the wrong direction, are the slips | Ten apart (which two numbers are ten apart) |
+
+What waits on what (`policy.EQUATION_WAITS`): Which sign on comparing groups, Which is true and Missing in a sum on Add, Ten more or less on the numerals to five; the research's edges place the rest. The pathway holds them in the bands the bundle gives their skills, and `utility@28` and before decide by the bands without them (`pathway.BANDS_BEFORE_EQUATIONS`), so a replay finds what was logged. Not done from this skill list: `equals_balance` as a drawn balance (strata-react's `Balance` draws masses, not a sum) and the written signs in a longer sentence.

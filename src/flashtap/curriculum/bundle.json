@@ -1135,6 +1135,32 @@
       }
     },
     {
+      "id": "maths.number.comparison.inequality_signs",
+      "title": "Write and read <, > and = between numbers",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Use the signs <, > and = to compare two numbers and read them aloud as more than, less than and equal to.",
+      "aliases": {
+        "flashtap": "maths.comparison.signs"
+      }
+    },
+    {
+      "id": "maths.number.equality.equals_balance",
+      "title": "Understand = as the same on both sides and judge true or false",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Say that the equals sign means both sides have the same value, and decide whether equations such as 3 + 4 = 7, 7 = 8 − 1 and 6 = 6 are true or false.",
+      "aliases": {
+        "flashtap": "maths.equality.balance"
+      }
+    },
+    {
       "id": "maths.number.numerals.words",
       "title": "Read and write numbers in words",
       "strand": "maths.number",
@@ -1145,6 +1171,19 @@
       "description": "Read and write numbers in words from 1 to 20 (Y1) and to at least 100 (Y2).",
       "aliases": {
         "flashtap": "maths.numerals.words"
+      }
+    },
+    {
+      "id": "maths.number.place_value.ten_more_less",
+      "title": "Find 10 more and 10 less than a number, using a hundred square",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Give the number 10 more or 10 less than a two-digit number by moving one row on a hundred square or number track; the tens digit changes and the ones digit does not.",
+      "aliases": {
+        "flashtap": "maths.place_value.ten_more_less"
       }
     },
     {
@@ -1246,6 +1285,19 @@
       },
       "aliases": {
         "flashtap": "maths.time.set_quarter"
+      }
+    },
+    {
+      "id": "maths.number.equality.unknown_in_equation",
+      "title": "Find the missing number in an addition or subtraction equation",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "statutory-core",
+      "description": "Find the unknown whole number wherever it stands in an equation within 20, such as 8 + □ = 11, □ − 3 = 5 or 5 = □ − 3, without a bar model.",
+      "aliases": {
+        "flashtap": "maths.equality.unknown"
       }
     },
     {
@@ -1947,6 +1999,12 @@
       "rationale": "Taking away undoes adding; Year 1 teaches them side by side, adding first."
     },
     {
+      "from": "maths.number.add_sub.add_within_20",
+      "to": "maths.number.equality.unknown_in_equation",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
       "from": "maths.number.cardinality.conservation",
       "to": "maths.number.composition.part_whole",
       "relation": "facilitates",
@@ -2082,7 +2140,19 @@
     },
     {
       "from": "maths.number.comparison.compare_quantities",
+      "to": "maths.number.comparison.inequality_signs",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.number.comparison.compare_quantities",
       "to": "maths.number.comparison.order_numbers",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.number.comparison.inequality_signs",
+      "to": "maths.number.equality.equals_balance",
       "relation": "facilitates",
       "confidence": "medium"
     },
@@ -2138,6 +2208,12 @@
       "from": "maths.number.composition.part_whole",
       "to": "maths.number.multiplication.equal_groups_sharing",
       "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.number.equality.equals_balance",
+      "to": "maths.number.equality.unknown_in_equation",
+      "relation": "prerequisite-strong",
       "confidence": "medium"
     },
     {
@@ -2776,7 +2852,8 @@
       "text": "Solve one-step problems that involve addition and subtraction, using concrete objects and pictorial representations, and missing number problems such as 7 = □ – 9.",
       "skills": [
         "maths.number.add_sub.add_within_20",
-        "maths.number.add_sub.subtract_within_20"
+        "maths.number.add_sub.subtract_within_20",
+        "maths.number.equality.unknown_in_equation"
       ]
     },
     {
@@ -2787,7 +2864,8 @@
       "text": "Read, write and interpret mathematical statements involving addition (+), subtraction (–) and equals (=) signs.",
       "skills": [
         "maths.number.add_sub.add_within_20",
-        "maths.number.add_sub.subtract_within_20"
+        "maths.number.add_sub.subtract_within_20",
+        "maths.number.equality.equals_balance"
       ]
     },
     {
@@ -3040,6 +3118,7 @@
       "text": "Use the language of: equal to, more than, less than (fewer), most, least.",
       "skills": [
         "maths.number.comparison.compare_quantities",
+        "maths.number.comparison.inequality_signs",
         "maths.number.comparison.order_numbers"
       ]
     },
@@ -3237,6 +3316,7 @@
       "text": "Compare and order numbers from 0 up to 100; use <, > and = signs.",
       "skills": [
         "maths.number.comparison.compare_quantities",
+        "maths.number.comparison.inequality_signs",
         "maths.number.comparison.order_numbers"
       ]
     },
@@ -3258,6 +3338,7 @@
       "text": "Recognise the place value of each digit in a two-digit number (tens, ones).",
       "skills": [
         "maths.number.place_value.magnitude",
+        "maths.number.place_value.ten_more_less",
         "maths.number.place_value.to_100"
       ]
     },

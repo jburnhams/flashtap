@@ -387,6 +387,16 @@ export const lineForNumberRound = http.get(at(paths.round), () => HttpResponse.j
 export const groupsSumRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('groups_sum')))
 export const pictogramCountRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('pictogram_count')))
 export const tallyForNumberRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('tally_for_number')))
+
+/** Signs, equals, the missing number and ten more or less, and their held-out forms (0.58.0). */
+export const signRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('sign')))
+export const whichTrueRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('which_true')))
+export const sumGapRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('sum_gap')))
+export const tenMoreRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('ten_more')))
+export const signWordsRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('sign_words')))
+export const makeBalanceRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('make_balance')))
+export const gapFilledRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('gap_filled')))
+export const tenApartRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('ten_apart')))
 /** Same first sound (0.44.0): a question set out in two steps before its pictures show, a transfer kind. */
 export const sameSound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_sound')))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })

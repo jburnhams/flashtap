@@ -202,6 +202,14 @@ export const modeLabels: Record<Mode, string> = {
   groups_sum: 'Add the groups',
   pictogram_count: 'How many pictures',
   tally_for_number: 'Tally for a number',
+  sign: 'Which sign',
+  which_true: 'Which is true',
+  sum_gap: 'Missing in a sum',
+  ten_more: 'Ten more, ten less',
+  sign_words: 'Sign from words',
+  make_balance: 'Make it balance',
+  gap_filled: 'Fill the gap',
+  ten_apart: 'Ten apart',
   mixed: 'Mixed',
 }
 

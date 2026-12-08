@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, tallyCountRound, pictogramMostRound, pictogramReadRound, tensOnesRound, numberLineRound, groupsOfRound, blocksForNumberRound, lineForNumberRound, tallyForNumberRound, roundError, roundFor, roundLoading, roundUnreachable, addGameDie, oddEvenLightBulbs } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, tallyCountRound, pictogramMostRound, pictogramReadRound, tensOnesRound, numberLineRound, groupsOfRound, blocksForNumberRound, lineForNumberRound, tallyForNumberRound, signRound, whichTrueRound, sumGapRound, tenMoreRound, signWordsRound, makeBalanceRound, gapFilledRound, tenApartRound, roundError, roundFor, roundLoading, roundUnreachable, addGameDie, oddEvenLightBulbs } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../play'
 import { AppAt } from './app-at'
@@ -141,6 +141,16 @@ export const GroupsOf: Story = { render: () => <AppAt route="/" />, beforeEach: 
 export const BlocksForANumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(blocksForNumberRound) }
 export const LineForANumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(lineForNumberRound) }
 export const TallyForANumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(tallyForNumberRound) }
+
+// Signs, equals, the missing number and ten more or less (0.58.0), and their held-out forms.
+export const WhichSign: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(signRound) }
+export const WhichIsTrue: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(whichTrueRound) }
+export const MissingInASum: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(sumGapRound) }
+export const TenMoreTenLess: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(tenMoreRound) }
+export const SignFromWords: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(signWordsRound) }
+export const MakeItBalance: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(makeBalanceRound) }
+export const FillTheGap: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(gapFilledRound) }
+export const TenApart: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(tenApartRound) }
 /** Same first sound (0.44.0): the picture named and its first sound said before the pictures to choose from show. */
 export const SameFirstSound: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(sameSound) }
 /** A learner chosen in Who is playing: each round is recorded for them. */

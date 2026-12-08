@@ -502,8 +502,9 @@ class Policy:
     # number bond (`kinds/structured.py`); 25 and before weigh none of them and replay unchanged. 27 (0.55.0): next to,
     # left and right and hops along a row (`kinds/position.py`); 26 and before weigh none of them. 28 (0.57.0): the tally,
     # the pictograms, tens and ones, the number line and equal groups (`kinds/charts.py`, `kinds/structured.py`); 27 and
-    # before weigh none of them and are remade without their skills.
-    version: int = 28
+    # before weigh none of them and are remade without their skills. 29 (0.58.0): which sign, which is true, the missing
+    # number in a sum, and ten more or less (`kinds/equations.py`); 28 and before weigh none of them.
+    version: int = 29
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -688,7 +689,20 @@ CHART_KINDS = frozenset(
         Mode.TALLY_FOR_NUMBER,
     }
 )  # a tally, pictograms, tens and ones, a number line and equal groups (0.57.0)
-_TO_27 = _ALL - CHART_KINDS  # every kind utility@27 weighed
+EQUATION_KINDS = frozenset(
+    {
+        Mode.SIGN,
+        Mode.WHICH_TRUE,
+        Mode.SUM_GAP,
+        Mode.TEN_MORE,
+        Mode.SIGN_WORDS,
+        Mode.MAKE_BALANCE,
+        Mode.GAP_FILLED,
+        Mode.TEN_APART,
+    }
+)  # signs, equals, the missing number in a sum, ten more or less (0.58.0)
+_TO_28 = _ALL - EQUATION_KINDS  # every kind utility@28 weighed
+_TO_27 = _TO_28 - CHART_KINDS  # every kind utility@27 weighed
 _TO_26 = _TO_27 - POSITION_KINDS  # every kind utility@26 weighed
 _TO_25 = _TO_26 - STRUCTURED_KINDS  # every kind utility@25 weighed: the ten frame, rekenrek and bond kinds came at 26
 _TO_21 = _TO_26 - MEASURE_KINDS  # every kind utility@21 weighed
@@ -729,7 +743,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@25": _TO_25,
     "utility@26": _TO_26,
     "utility@27": _TO_27,
-    "utility@28": _ALL,
+    "utility@28": _TO_28,
+    "utility@29": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -848,6 +863,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (22, MEASURE_KINDS),
         (27, POSITION_KINDS),
         (28, CHART_KINDS),
+        (29, EQUATION_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
@@ -900,6 +916,17 @@ CHART_WAITS: dict[Mode, frozenset[str]] = {
     m: NUMERALS_SHOWN if m is not Mode.PICTOGRAM_MOST else frozenset({"maths.comparison.more_fewer"})
     for m in CHART_KINDS
     if m not in rounds.HELD_OUT
+}
+
+# From utility@29 a number sentence kind waits on what it builds on: Which sign on comparing groups, Which is true and
+# the missing number on adding, Ten more or less on the numerals (the research's edges place the rest). Only skills a
+# practice kind has as its primary count (`needs` drops the rest as untaught).
+EQUATIONS_FROM = pathway.EQUATIONS_FROM
+EQUATION_WAITS: dict[Mode, frozenset[str]] = {
+    Mode.SIGN: frozenset({"maths.comparison.more_fewer"}),
+    Mode.WHICH_TRUE: frozenset({"maths.calculation.add"}),
+    Mode.SUM_GAP: frozenset({"maths.calculation.add"}),
+    Mode.TEN_MORE: NUMERALS_SHOWN,
 }
 
 POLICY = Policy()
@@ -1296,6 +1323,8 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
         extra |= STRUCTURED_WAITS
     if version >= CHARTS_FROM and shape.mode in CHART_WAITS:
         extra |= CHART_WAITS[shape.mode]
+    if version >= EQUATIONS_FROM and shape.mode in EQUATION_WAITS:
+        extra |= EQUATION_WAITS[shape.mode]
     if version >= pathway.BUNDLE_FROM and shape.mode in pathway.band_of(version):
         mine, where = pathway.band_of(version)[shape.mode], pathway.band_of_skill(version)
         extra = {s for s in extra if where.get(s, 0) <= mine}

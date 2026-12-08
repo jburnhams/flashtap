@@ -164,7 +164,7 @@ def test_a_drawn_tile_is_told_apart_by_its_place_and_holds_the_number_it_draws(s
 
 
 def test_the_chart_kinds_come_with_utility_28_and_older_versions_weigh_none_of_them() -> None:
-    assert policy.POLICY.version == 28
+    assert policy.POLICY.version >= 28
     assert {s.mode for s in policy.kept("utility@28").shapes} >= policy.CHART_KINDS
     assert not policy.CHART_KINDS & {s.mode for s in policy.kept("utility@27").shapes}
     # the numerals to five come first for every kind whose tiles are numerals; comparing groups for the rows

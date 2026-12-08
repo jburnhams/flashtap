@@ -2,6 +2,16 @@
 
 ## 2026-12-08
 
+**Number sentences: signs, equals, the missing number and ten more or less (0.58.0, branch `claude/project-thread-d7o9of`).** Asked for: build the exercises the gap report lists as templates only, leaving out anything that depends on spoken sounds, phonics or syllables (the owner: "we dont currently have a good way of saying those"). This is the first wave, the number operations, on the re-synced graph (PR 129): four skills the research placed at L1.1 and L1.2 and Flashtap did not play. `utility@29` weighs them.
+- `src/flashtap/kinds/equations.py`: **new**, four practice kinds (`sign`, `which_true`, `sum_gap`, `ten_more`) and four held-out forms (`sign_words`, `make_balance`, `gap_filled`, `ten_apart`), all text and numerals; the wrong options are named (`distractors.py`: `REVERSED_SIGN`, `SAME_TAKEN`, `ONE_NOT_TEN`).
+- `src/flashtap/packs/maths-equations.toml`: **new**, version 1, four skills; `curriculum/ids.toml` and `bundle.json` keep the four research skills (96 skills, 132 edges).
+- `src/flashtap/mechanics.py`, `rounds.py`: eight modes and templates with steps, icons.
+- `src/flashtap/engine/policy.py`: `utility@29` (`EQUATION_KINDS`, `EQUATION_WAITS`, `SKILLS_SINCE[29]`); `engine/pathway.py`: the kinds join their bands from 29, and `BANDS_BEFORE_EQUATIONS` keeps utility@28's bands as logged.
+- `web/`: labels, mock rounds, stories, `api.generated.ts` and `openapi.json` regenerated; **new** `tests/integration/equations.test.tsx`; eight new stories with light and dark baselines (additions only, nothing existing changed; Chromium 158 from the machine, not the pinned build). Long sentence tiles wrap onto two lines at the tile's number size; readable, not yet smaller text.
+- `tests/unit/test_equations.py`: **new**, every step of every kind over 200 seeds checked by doing the arithmetic; `test_engine.py` (the loop that opens every kind runs 600 rounds, not 500, as four more number kinds share the number area), `test_rounds.py`, `test_server.py`, `test_cli.py`, `tests/fixtures/player-journey.json` (policy id) follow.
+- `README.md`, `AGENTS.md`, `docs/content.md`: counts and the new section.
+- Left for later waves from the gap report: spelling by building, grammar, measures and money leftovers, tap-based comprehension, and the strata-react components; the phonics and syllable kinds are set aside.
+
 **Curriculum bundle re-synced from learning-research at 938d5477ab91 (branch `claude/project-thread-d7o9of`).** The research's graph audit (passes 3-15) added and split many skills; Flashtap keeps the 92 it plays. `flashtap content sync` on a fresh export: nothing Flashtap plays moves band and no id changes, but five research skills Flashtap plays were narrowed (Phase 2 letters only, lower-case formation, one-syllable decoding, straight-line position, many-to-one pictograms), so their later forms are now skills Flashtap does not yet play (listed in the gap report).
 - `src/flashtap/curriculum/bundle.json`: re-synced (hash `ee16d73ac7e4badf`); 83 objectives (was 78), the five new ones from the research's `flashtap-own` framework (matching before naming).
 - `src/flashtap/curriculum/ids.toml`: `[frameworks]` gains `flashtap-own`.

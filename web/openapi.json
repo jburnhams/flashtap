@@ -1447,6 +1447,14 @@
        "groups_sum",
        "pictogram_count",
        "tally_for_number",
+       "sign",
+       "which_true",
+       "sum_gap",
+       "ten_more",
+       "sign_words",
+       "make_balance",
+       "gap_filled",
+       "ten_apart",
        "mixed"
       ],
       "title": "Mode",
@@ -2577,6 +2585,14 @@
      "groups_sum",
      "pictogram_count",
      "tally_for_number",
+     "sign",
+     "which_true",
+     "sum_gap",
+     "ten_more",
+     "sign_words",
+     "make_balance",
+     "gap_filled",
+     "ten_apart",
      "mixed"
     ],
     "title": "Mode",
@@ -4207,7 +4223,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@28",
+      "default": "utility@29",
       "title": "Policy",
       "type": "string"
      },

@@ -498,7 +498,11 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 answered = {o.id for o in r.options} if mode is not Mode.LISTEN else heard
                 assert max(level_of[i] for i in answered) <= step.top
             elif step.top is not None and mode not in DATES | FULL_TIME | FRACTION_TOPS | CALCULATION | {
-                Mode.PICTOGRAM_MOST
+                Mode.PICTOGRAM_MOST,
+                Mode.SIGN,
+                Mode.WHICH_TRUE,
+                Mode.SUM_GAP,
+                Mode.TEN_MORE,  # `top` is a step of the kind, tested in test_equations
             }:
                 assert _asked(r) <= step.top
 

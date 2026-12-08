@@ -214,6 +214,16 @@ class Mode(StrEnum):
     GROUPS_SUM = "groups_sum"
     PICTOGRAM_COUNT = "pictogram_count"
     TALLY_FOR_NUMBER = "tally_for_number"
+    # Number sentences and ten more or less, in text and numerals (0.58.0, kinds/equations.py).
+    SIGN = "sign"
+    WHICH_TRUE = "which_true"
+    SUM_GAP = "sum_gap"
+    TEN_MORE = "ten_more"
+    # The same skills in another form, held out of practice (0.58.0).
+    SIGN_WORDS = "sign_words"
+    MAKE_BALANCE = "make_balance"
+    GAP_FILLED = "gap_filled"
+    TEN_APART = "ten_apart"
     MIXED = "mixed"
 
 

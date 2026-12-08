@@ -41,6 +41,7 @@ from flashtap.kinds import (
     clocks,
     counting,
     dates,
+    equations,
     fractions,
     measures,
     phonics,
@@ -1159,6 +1160,53 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.data.pictogram_scaled", P),), structured.tally_for_number,
             _steps((2, "to 20", 20), (3, "to 20", 20), (4, "to 30", 30)), held_out=True, most=structured.MOST, read_aloud=True,
         ),
+        # Number sentences and ten more or less (0.58.0, kinds/equations.py): text and numerals only.
+        Template(
+            Mode.SIGN, 1, Mechanic.SELECT_ONE, "Which sign", "See two numbers and find the sign that goes between: less, more or the same",
+            (("maths.comparison.signs", P),), equations.sign,
+            _steps((2, "to 10, more or less", equations.SIGN_TO_10), (3, "to 10, with the same", equations.SIGN_WITH_SAME),
+                   (3, "to 20, with the same", equations.SIGN_TO_20)),
+            most=3,
+        ),
+        Template(
+            Mode.WHICH_TRUE, 1, Mechanic.SELECT_ONE, "Which is true", "Find the number sentence with the same on both sides",
+            (("maths.equality.balance", P),), equations.true_sentence,
+            _steps((2, "a sum and its total", equations.TRUE_TOTAL), (2, "a sum on each side to 10", equations.TRUE_BOTH_TO_10),
+                   (3, "a sum on each side to 10", equations.TRUE_BOTH_TO_10), (3, "a sum on each side to 20", equations.TRUE_BOTH_TO_20)),
+            most=3,
+        ),
+        Template(
+            Mode.SUM_GAP, 1, Mechanic.SELECT_ONE, "Missing in a sum", "Find the number missing from an adding or taking away sentence",
+            (("maths.equality.unknown", P),), equations.sum_gap,
+            _steps((2, "the gap last, to 10", equations.GAP_LAST), (3, "the gap last, to 10", equations.GAP_LAST),
+                   (3, "the gap anywhere, to 20", equations.GAP_ANYWHERE), (4, "taking away to 20", equations.TAKE_AWAY_GAP),
+                   (4, "adding or taking away to 20", equations.EITHER_GAP)),
+            most=equations.MOST,
+        ),
+        Template(
+            Mode.TEN_MORE, 1, Mechanic.SELECT_ONE, "Ten more, ten less", "Find the number that is ten more or ten less than another",
+            (("maths.place_value.ten_more_less", P),), equations.ten_more,
+            _steps((2, "ten more to 50", equations.TEN_MORE_TO_50), (3, "ten more to 50", equations.TEN_MORE_TO_50),
+                   (3, "ten more to 100", equations.TEN_MORE_TO_100), (4, "ten more or ten less to 100", equations.TEN_MORE_OR_LESS)),
+            most=equations.MOST,
+        ),
+        # The same four skills in another form (0.58.0), held out of practice.
+        Template(
+            Mode.SIGN_WORDS, 1, Mechanic.SELECT_ONE, "Sign from words", "Hear that one number is more or less than another and find the number sentence",
+            (("maths.comparison.signs", P),), _plain(equations.sign_words), _picks(2, 3), held_out=True, most=3,
+        ),
+        Template(
+            Mode.MAKE_BALANCE, 1, Mechanic.SELECT_ONE, "Make it balance", "Find the number that makes both sides of a sum the same",
+            (("maths.equality.balance", P),), _plain(equations.make_balance), _picks(2, 3, 4), held_out=True, most=equations.MOST,
+        ),
+        Template(
+            Mode.GAP_FILLED, 1, Mechanic.SELECT_ONE, "Fill the gap", "Put a number in the gap and find the sentence that is true",
+            (("maths.equality.unknown", P),), _plain(equations.gap_filled), _picks(2, 3), held_out=True, most=3,
+        ),
+        Template(
+            Mode.TEN_APART, 1, Mechanic.SELECT_ONE, "Ten apart", "Find the two numbers that are ten apart",
+            (("maths.place_value.ten_more_less", P),), _plain(equations.ten_apart), _picks(2, 3), held_out=True, most=3,
+        ),
     )
 }  # fmt: skip
 
@@ -1331,6 +1379,14 @@ PICTURES: dict[Mode, str] = {
     Mode.GROUPS_SUM: "noto:heavy-plus-sign",  # plus
     Mode.PICTOGRAM_COUNT: "noto:bar-chart",  # chart
     Mode.TALLY_FOR_NUMBER: "noto:memo",  # tally
+    Mode.SIGN: "noto:balance-scale",  # scales
+    Mode.WHICH_TRUE: "noto:check-mark-button",  # tick
+    Mode.SUM_GAP: "noto:puzzle-piece",  # the missing piece
+    Mode.TEN_MORE: "noto:ladder",  # up
+    Mode.SIGN_WORDS: "noto:balance-scale",  # scales
+    Mode.MAKE_BALANCE: "noto:balance-scale",  # scales
+    Mode.GAP_FILLED: "noto:puzzle-piece",  # the missing piece
+    Mode.TEN_APART: "noto:ladder",  # up
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

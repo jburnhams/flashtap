@@ -77,6 +77,10 @@ OTHER_ROW = "other_row"  # a row that is neither the most nor the fewest asked a
 ONES_DROPPED = "ones_dropped"  # the tens alone (30 for 34), or the ones alone
 NEAREST_LABEL = "nearest_label"  # the numbered tick beside the mark, read as the mark's number
 GROUP_SIZE = "group_size"  # the number in one group, not in all of them
+# Signs, equals, the missing number and ten more or less (0.58.0, kinds/equations.py)
+REVERSED_SIGN = "reversed_sign"  # the sign the wrong way round (< for >)
+SAME_TAKEN = "same_taken"  # equals for two numbers that are not the same
+ONE_NOT_TEN = "one_not_ten"  # one more or one less for ten more or ten less
 # Measures, money, 3-D shapes and turns (0.44.0, kinds/measures.py)
 OTHER_END = "other_end"  # the other end of the comparison: the shortest for the longest, the lighter for the heavier
 NOT_THE_MOST = "not_the_most"  # one between: longer than some, not the longest
