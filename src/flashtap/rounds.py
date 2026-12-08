@@ -484,7 +484,7 @@ TEMPLATES: dict[Mode, Template] = {
         # Transfer kinds (0.13.0), one per skill a practice kind assesses: the same skill in another mechanic or
         # another representation, held out of practice (spec §9, §13; docs/content.md "Transfer kinds").
         Template(
-            Mode.HEAR_FIND, 2, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
+            Mode.HEAR_FIND, 3, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
             (("language.vocabulary.receptive", P),), choose.hear_find, _words_at((2, 0), (3, 1), (4, 2), (6, 3)), held_out=True,
         ),
         Template(
@@ -1348,11 +1348,14 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
     # Every kind counts the packs behind the lexicon (words and the phonics inventory) as drawn from, even the two that
     # only use numbers (Missing number, Order): over-claiming only refuses a rebuild that would have matched, while
     # under-claiming would judge an old answer against a changed round, which is the bug this guards against.
+    # The sentences are the exception: only Hear and find says one, and counting them for every kind would refuse
+    # every other kind's rebuild each time a sentence is written.
+    says = mode is Mode.HEAR_FIND
     return tuple(
         sorted(
             (p.pack, p.version)
             for p in content.load().packs
-            if p.words or p.phonics or p.sentences or any(s.id in named for s in p.skills)
+            if p.words or p.phonics or (says and p.sentences) or any(s.id in named for s in p.skills)
         )
     )
 

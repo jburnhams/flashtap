@@ -12,7 +12,8 @@ and are the only thing the model adds to the round.
   and says **no other word of the lexicon**: another picture word in the sentence could be one of the tiles, and would
   give the answer away or put two right answers on the screen. The check runs again on every pack read.
 - **Writing** (`write`): the write role through one call for a batch of words with a JSON schema, as `talk.write` does;
-  the learner's name is never involved.
+  the learner's name is never involved. Asked at high priority: a person is waiting on the command, and a lower one
+  sends a Claude model's calls through its batch queue, minutes each.
 """
 
 import re
@@ -27,6 +28,8 @@ from flashtap import talk
 
 PER_WORD = 3  # sentences a word aims for: a round picks one by seed, so the same word is not always said the same way
 BATCH = 12  # words per call
+# 36 sentences as JSON overran the service's default answer length, losing the batch (seen on the first run).
+MAX_TOKENS = 4000
 MAX_WORDS = 10
 # What a sentence for a young learner does not say: harm, fear, death and the like (a person reads the pack before it is
 # adopted; this is the net under that).
@@ -140,9 +143,13 @@ class Wrote(BaseModel):
     failed: dict[str, str] = {}  # first word of a batch -> why
 
 
-def prompt_for(batch: Mapping[str, tuple[str, int]]) -> str:
-    """`batch` maps a word to (how it is said, how many more sentences it needs)."""
-    asks = "; ".join(f"{need} for {word!r}" for word, (_, need) in batch.items())
+def prompt_for(batch: Mapping[str, tuple[str, int]], kinds: Mapping[str, str] | None = None) -> str:
+    """`batch` maps a word to (how it is said, how many more sentences it needs). `kinds` says what the picture of a
+    word is one of: told nothing, the model wrote about a cricket bat for the picture of the animal."""
+    told = kinds or {}
+    asks = "; ".join(
+        f"{need} for {word!r}" + (f" (in {told[word]})" if word in told else "") for word, (_, need) in batch.items()
+    )
     return f"Write sentences, {asks}. Answer with each in `sentences` as its word and text, the word exactly as given."
 
 
@@ -153,6 +160,7 @@ def write(
     *,
     ask: talk.Ask = talk.ask_default,
     per_word: int = PER_WORD,
+    kinds: Mapping[str, str] | None = None,
     say: Callable[[str], None] = lambda _: None,
 ) -> tuple[dict[str, list[str]], Wrote]:
     """`existing` plus new sentences for each word in `words` (id -> (word, plural)) that has fewer than `per_word`.
@@ -165,7 +173,8 @@ def write(
         chunk = todo[start : start + BATCH]
         batch = {w: (p, per_word - len(out.get(i, []))) for i, w, p in chunk}
         try:
-            got = Answer.model_validate(ask(prompt_for(batch), {"system": SYSTEM, "schema": SCHEMA}).get("json"))
+            params = {"system": SYSTEM, "schema": SCHEMA, "max_tokens": MAX_TOKENS, "priority": "high"}
+            got = Answer.model_validate(ask(prompt_for(batch, kinds), params).get("json"))
         except Exception as e:  # a batch failing (the service away, a refused call) must not lose the rest
             wrote.failed[chunk[0][1]] = str(e) or type(e).__name__
             say(f"FAILED {chunk[0][1]}: {wrote.failed[chunk[0][1]]}")
