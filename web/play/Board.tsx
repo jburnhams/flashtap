@@ -39,7 +39,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { Picture, withBase, Balance, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Picture, withBase, Balance, BaseTenBlocks, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -539,10 +539,16 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
   ten_frame: 'Counters on a ten frame',
   rekenrek: 'Beads on a rekenrek',
   bond: 'A number bond with a part missing',
+  tally: 'Tally marks',
+  pictogram: 'A pictogram',
+  base_ten: 'Blocks of tens and ones',
+  number_line: 'A number line with a dot on it',
+  groups: 'Equal groups of dots',
 }
 
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
   money: 'w-48', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
+  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96',
 }
 
 /**
@@ -572,6 +578,17 @@ function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; lab
     case 'bond':
       // A missing part is a `null` (the server's `BondDrawing.parts`), the empty box the learner fills in.
       return <NumberBond whole={drawing.whole} parts={[drawing.parts[0], drawing.parts[1]]} label={label} className={className} />
+    case 'tally':
+      return <TallyMarks count={drawing.count} label={label} className={className} />
+    case 'pictogram':
+      return <Pictogram rows={drawing.rows} each={drawing.each} label={label} className={className} />
+    case 'base_ten':
+      return <BaseTenBlocks tens={drawing.tens} ones={drawing.ones} label={label} className={className} />
+    case 'number_line':
+      // The dot is the mark; a numeral sits under every `label_every`th tick, so the line is read, not guessed.
+      return <NumberLine min={drawing.low} max={drawing.high} marks={[{ value: drawing.mark }]} labelEvery={drawing.label_every} label={label} className={className} />
+    case 'groups':
+      return <EqualGroups groups={drawing.groups} perGroup={drawing.per_group} label={label} className={className} />
   }
 }
 

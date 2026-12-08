@@ -111,6 +111,12 @@ ORDER: tuple[Mode, ...] = (
     Mode.NEXT_TO,
     Mode.LEFT_RIGHT,
     Mode.HOP,
+    Mode.TALLY_COUNT,
+    Mode.PICTOGRAM_MOST,
+    Mode.PICTOGRAM_READ,
+    Mode.TENS_ONES,
+    Mode.NUMBER_LINE,
+    Mode.GROUPS_OF,
 )
 
 

@@ -1,0 +1,59 @@
+# How a number or a count is made (0.57.0): tens and ones, a number line, equal groups, and tallies and pictograms. The
+# skills are the research graph's (`curriculum/bundle.json`, which places each in its band and says what it follows);
+# this pack gives them Flashtap's ids, titles and ranges. Every picture is strata-react's (`BaseTenBlocks`,
+# `NumberLine`, `EqualGroups`, `TallyMarks`, `Pictogram`), never a photo. The rounds that play them are
+# `kinds/structured.py` and `kinds/charts.py`. For a teacher to check with the rest (docs/content.md).
+
+pack = "maths.structure"
+version = 1
+title = "Tens and ones, number lines, equal groups, tallies and pictograms"
+status = "draft"
+
+[[strands]]
+id = "maths.place_value"
+domain = "maths"
+title = "Place value"
+
+[[strands]]
+id = "maths.groups"
+domain = "maths"
+title = "Equal groups"
+
+[[strands]]
+id = "maths.data"
+domain = "maths"
+title = "Tallies and pictograms"
+
+[[skills]]
+id = "maths.place_value.tens_ones"
+title = "Tens and ones in a two-digit number"
+strand = "maths.place_value"
+description = "See a two-digit number as tens and ones (a rod for each ten, a square for each one) and say how many."
+dimensions = { number_range = [11, 99] }
+
+[[skills]]
+id = "maths.place_value.number_line"
+title = "Find a number on a number line"
+strand = "maths.place_value"
+description = "Say the number a dot is on, on a line numbered at every tick, then every fifth, then every tenth, to 100."
+dimensions = { number_range = [0, 100] }
+
+[[skills]]
+id = "maths.groups.times_2_5_10"
+title = "How many in equal groups of 2, 5 and 10"
+strand = "maths.groups"
+description = "Find how many in all in equal groups of two, five or ten, counting in steps, and see it as a multiplication fact."
+dimensions = { number_range = [4, 50], steps = ["2s", "5s", "10s"] }
+
+[[skills]]
+id = "maths.data.pictogram_one"
+title = "Read a one-to-one pictogram"
+strand = "maths.data"
+description = "Read a pictogram with one picture for each thing: which row has the most, and which the fewest."
+
+[[skills]]
+id = "maths.data.pictogram_scaled"
+title = "Read a tally and a scaled pictogram"
+strand = "maths.data"
+description = "Count a tally in bundles of five, and read a pictogram where each picture stands for two, five or ten."
+dimensions = { number_range = [1, 100] }

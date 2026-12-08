@@ -461,7 +461,10 @@ def _asked(r: Round) -> int:
         return r.places[0].holds
     if r.mechanic in (Mechanic.SEQUENCE, Mechanic.MATCH_PAIRS):  # Number twins: the largest numeral to pair
         return max(int(p.word) for p in r.pieces)
-    return int(next(o.word for o in r.options if o.correct))
+    right = next(o for o in r.options if o.correct)
+    return (
+        int(right.word) if right.word.isdigit() else int(right.id.removeprefix("n"))
+    )  # a drawn tile's id holds the number
 
 
 @pytest.mark.parametrize("mode", rounds.PLAYABLE)
@@ -484,7 +487,9 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 assert right.minutes in CLOCK_SETS[mode][step.top]
             # the time kinds say what `top` means in test_timekeeping, the fraction kinds in test_fractions, the number
             # kinds of 0.36.0 in test_calculation
-            elif step.top is not None and mode not in DATES | FULL_TIME | FRACTION_TOPS | CALCULATION:
+            elif step.top is not None and mode not in DATES | FULL_TIME | FRACTION_TOPS | CALCULATION | {
+                Mode.PICTOGRAM_MOST
+            }:
                 assert _asked(r) <= step.top
 
 
@@ -987,6 +992,10 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
             Mode.NAME_TURN,
             Mode.NAME_PLACE,  # 0.55.0: a picture's side said in words
             Mode.TRUE_SENTENCE,
+            Mode.PICTOGRAM_MOST,  # 0.57.0: the rows' names, read to a learner who cannot yet read them
+            Mode.BLOCKS_FOR_NUMBER,  # drawn tiles told apart by their place ("the first")
+            Mode.LINE_FOR_NUMBER,
+            Mode.TALLY_FOR_NUMBER,
         }
         assert r.read_aloud == words, mode
         assert r.say_on_hover == r.read_aloud, mode

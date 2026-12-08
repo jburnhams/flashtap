@@ -500,8 +500,10 @@ class Policy:
     # replay unchanged. 25 (0.51.0): the pathway's bands are the curriculum bundle's (`pathway.BANDS`); 23 and 24 keep
     # the bands as they were placed by hand (`pathway.LEGACY_BANDS`). 26 (0.53.0): the ten frame, the rekenrek and the
     # number bond (`kinds/structured.py`); 25 and before weigh none of them and replay unchanged. 27 (0.55.0): next to,
-    # left and right and hops along a row (`kinds/position.py`); 26 and before weigh none of them.
-    version: int = 27
+    # left and right and hops along a row (`kinds/position.py`); 26 and before weigh none of them. 28 (0.57.0): the tally,
+    # the pictograms, tens and ones, the number line and equal groups (`kinds/charts.py`, `kinds/structured.py`); 27 and
+    # before weigh none of them and are remade without their skills.
+    version: int = 28
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -671,7 +673,23 @@ MEASURE_KINDS = frozenset(  # measures, money, 3-D shapes and turns (0.44.0)
 POSITION_KINDS = frozenset(
     {Mode.NEXT_TO, Mode.LEFT_RIGHT, Mode.HOP, Mode.NAME_PLACE, Mode.TRUE_SENTENCE, Mode.HOP_BACK}
 )  # position and direction on a row (0.55.0)
-_TO_26 = _ALL - POSITION_KINDS  # every kind utility@26 weighed
+CHART_KINDS = frozenset(
+    {
+        Mode.TALLY_COUNT,
+        Mode.PICTOGRAM_MOST,
+        Mode.PICTOGRAM_READ,
+        Mode.TENS_ONES,
+        Mode.NUMBER_LINE,
+        Mode.GROUPS_OF,
+        Mode.BLOCKS_FOR_NUMBER,
+        Mode.LINE_FOR_NUMBER,
+        Mode.GROUPS_SUM,
+        Mode.PICTOGRAM_COUNT,
+        Mode.TALLY_FOR_NUMBER,
+    }
+)  # a tally, pictograms, tens and ones, a number line and equal groups (0.57.0)
+_TO_27 = _ALL - CHART_KINDS  # every kind utility@27 weighed
+_TO_26 = _TO_27 - POSITION_KINDS  # every kind utility@26 weighed
 _TO_25 = _TO_26 - STRUCTURED_KINDS  # every kind utility@25 weighed: the ten frame, rekenrek and bond kinds came at 26
 _TO_21 = _TO_26 - MEASURE_KINDS  # every kind utility@21 weighed
 _TO_20 = _TO_21 - PHONICS_KINDS  # every kind utility@20 weighed
@@ -710,7 +728,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@24": _TO_25,
     "utility@25": _TO_25,
     "utility@26": _TO_26,
-    "utility@27": _ALL,
+    "utility@27": _TO_27,
+    "utility@28": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -828,6 +847,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (21, PHONICS_KINDS),
         (22, MEASURE_KINDS),
         (27, POSITION_KINDS),
+        (28, CHART_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
@@ -870,6 +890,14 @@ _TIME_STRAND = "maths.time."
 # order, not a graph edge, as the first words are).
 STRUCTURED_FROM = 26
 STRUCTURED_WAITS = frozenset({"maths.numerals.recognise"})
+# From utility@28 a chart or place-value kind waits the same way: its tiles are numerals, so the numerals to five come
+# first; Which has the most, whose tiles are rows' names and whose question is a comparison, waits on comparing groups.
+CHARTS_FROM = 28
+CHART_WAITS: dict[Mode, frozenset[str]] = {
+    m: STRUCTURED_WAITS if m is not Mode.PICTOGRAM_MOST else frozenset({"maths.comparison.more_fewer"})
+    for m in CHART_KINDS
+    if m not in rounds.HELD_OUT
+}
 
 POLICY = Policy()
 POLICY_VERSION = POLICY.version
@@ -1263,6 +1291,8 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
         extra |= TIME_WAITS
     if version >= STRUCTURED_FROM and shape.mode in STRUCTURED_KINDS:
         extra |= STRUCTURED_WAITS
+    if version >= CHARTS_FROM and shape.mode in CHART_WAITS:
+        extra |= CHART_WAITS[shape.mode]
     if version >= pathway.BUNDLE_FROM and shape.mode in pathway.band_of(version):
         mine, where = pathway.band_of(version)[shape.mode], pathway.band_of_skill(version)
         extra = {s for s in extra if where.get(s, 0) <= mine}

@@ -31,7 +31,7 @@ NUMBERS = policy.NUMBER_KINDS
 COUNTS = policy.COUNTING_KINDS
 PHONICS = policy.PHONICS_KINDS
 MEASURES = (
-    policy.MEASURE_KINDS | policy.POSITION_KINDS
+    policy.MEASURE_KINDS | policy.POSITION_KINDS | policy.CHART_KINDS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
@@ -305,8 +305,23 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
         if m not in policy.STARTER:
             # Matching by word no longer waits on a first step (picture matching only helps it, the owner 2026-12-03,
             # following the research graph), so what holds it back at the start is its place on the pathway.
-            # The ten frame sits in the first band by its skill (counting objects), as Matching does, so the pathway holds it.
-            held = SetAside.LATER if m in (Mode.MATCHING, Mode.TEN_FRAME, Mode.NEXT_TO) else SetAside.NOT_YET
+            # The ten frame sits in the first band by its skill (counting objects), as Matching does, so the pathway holds it;
+            # the tally, the pictogram's numbers, tens and ones and the number line sit in later bands. Which has the most waits on
+            # comparing groups and Groups of on Share fairly, as they build on them.
+            held = (
+                SetAside.LATER
+                if m
+                in (
+                    Mode.MATCHING,
+                    Mode.TEN_FRAME,
+                    Mode.NEXT_TO,
+                    Mode.TALLY_COUNT,
+                    Mode.PICTOGRAM_READ,
+                    Mode.TENS_ONES,
+                    Mode.NUMBER_LINE,
+                )
+                else SetAside.NOT_YET
+            )
             assert cands[m].set_aside is (SetAside.DISABLED if m in rounds.DISABLED else held)
             assert cands[m].probability == 0
     # decision after decision, nothing but the first steps while none of them is shown
@@ -473,6 +488,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[21]
         | policy.SKILLS_SINCE[22]
         | policy.SKILLS_SINCE[27]
+        | policy.SKILLS_SINCE[28]
     )
     assert (
         policy.later_skills(17)
@@ -482,6 +498,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[21]
         | policy.SKILLS_SINCE[22]
         | policy.SKILLS_SINCE[27]
+        | policy.SKILLS_SINCE[28]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -819,7 +836,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1245,6 +1262,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@24",
             "utility@25",  # 0.53.0: no longer the current version, so it replays (the ten frame, rekenrek and bond came at 26)
             "utility@26",  # 0.55.0: no longer the current version, so it replays (position kinds came at 27)
+            "utility@27",  # 0.57.0: no longer the current version, so it replays (the chart kinds came at 28)
             POLICY.id,
         }
     )
@@ -1618,6 +1636,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[21]
         | policy.SKILLS_SINCE[22]
         | policy.SKILLS_SINCE[27]
+        | policy.SKILLS_SINCE[28]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS

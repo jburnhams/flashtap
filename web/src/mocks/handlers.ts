@@ -375,6 +375,18 @@ export const numberBond = http.get(at(paths.round), () => HttpResponse.json(roun
 /** Position and direction on a row of pictures (0.55.0): left and right, next to, a frog's hops. */
 export const leftRight = http.get(at(paths.round), () => HttpResponse.json(roundFor('left_right')))
 export const hopAlongRow = http.get(at(paths.round), () => HttpResponse.json(roundFor('hop')))
+/** Tallies, pictograms, tens and ones, a number line and equal groups, and their held-out forms (0.57.0). */
+export const tallyCountRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('tally_count')))
+export const pictogramMostRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('pictogram_most')))
+export const pictogramReadRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('pictogram_read')))
+export const tensOnesRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('tens_ones')))
+export const numberLineRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('number_line')))
+export const groupsOfRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('groups_of')))
+export const blocksForNumberRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('blocks_for_number')))
+export const lineForNumberRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('line_for_number')))
+export const groupsSumRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('groups_sum')))
+export const pictogramCountRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('pictogram_count')))
+export const tallyForNumberRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('tally_for_number')))
 /** Same first sound (0.44.0): a question set out in two steps before its pictures show, a transfer kind. */
 export const sameSound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_sound')))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
