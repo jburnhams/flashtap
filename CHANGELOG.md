@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-08
+
+**Words by level: Matching, Hear and find and Listen draw from 177 words, not 71 (branch `claude/project-thread-juxfyq`).** The owner found that "listen to a word and tap it" kept repeating a very small set. The three kinds drew from three category pools of 17, 10 and 12 pictures. The research repo holds no vocabulary list for England, so levels come from the lists it does hold (Letters and Sounds, the national curriculum's spelling appendix) and Dolch's noun list from memory; the sources and limits are in `docs/words.md`.
+
+- `src/flashtap/packs/words.toml`: version 3. 106 later words, each with `level` 1 to 3 and `source` (59 at level 1, 20 at level 2, 27 at level 3), in the old categories and five new ones (home, clothes, nature, places, play).
+- `src/flashtap/content/model.py`: `Word.level` and `Word.source`; a later word needs a source, a picture and an onset, and no segments.
+- `src/flashtap/lexicon.py`: `Lexicon.everything` stays the level 0 words, so no other kind changes; `later`, `all`, `at(level)`, `pools(level, choices)` and `sound_words_at(level)` are new.
+- `src/flashtap/kinds/choose.py`, `src/flashtap/rounds.py`: Matching, Hear and find and Listen take the step's `top` as the latest word level, so a harder step opens more words; the three kinds are at version 2 because the same seed gives another round.
+- `src/flashtap/voice.py`: the closing-noun pattern reads every word, so the new nouns are split into clips like the old ones.
+- `tests/unit/test_rounds.py` (a later word is met only from its step, and only by those kinds), `test_content.py`, `tests/fixtures/player-journey.json` (regenerated: the steps' `top` changed).
+- `docs/words.md` (**new**), `docs/content.md`.
+
 ## 2026-12-07
 
 **Every picture has a title: a singular and a plural that belong together.** The owner asked for `title_singular` and `title_plural` fields. Accepting a better plural had left the singular behind ("game die" with "dice"), so rounds now say the title and the picture's `name` stays the set's own label.

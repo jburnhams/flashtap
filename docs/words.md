@@ -1,0 +1,40 @@
+# Words by level
+
+Which picture words the kinds that name a picture by ear or by look draw from, and where each one comes from. Added 2026-12-08, after the owner saw "Hear and find" repeat the same few words: `words.toml` had 71 words for every kind, so Matching, Hear and find and Listen had three category pools of 17, 10 and 12 pictures.
+
+## How it works
+
+- A word in [`packs/words.toml`](../src/flashtap/packs/words.toml) has a `level`. **Level 0** (the 71 words that were there) is every kind's, as before, so nothing that counts, sorts, rhymes or sounds out a word changes. **Levels 1 to 3** (106 words) belong to three kinds only: Matching, Hear and find (the held-out form of the same skill) and Listen.
+- Those kinds' steps carry the latest level they draw from in `Level.top`: Matching `2, 3` picks level 0, `4` level 1, `6` level 2, `8` level 3; Hear and find `2, 3, 4, 6` picks levels 0 to 3; Listen `2, 3` level 0, `4` level 1, `6` level 3. A learner climbs a step on right answers (as for every kind), so a word opens as the round gets harder, never all at once. A round made by hand (`flashtap round`, no step) draws from all levels.
+- A round stays in one category (a pear is never offered among buses). A category is offered once it has as many words as the step has tiles, so at the first steps the pools are animals, food and vehicles, as before, and at level 1 home, clothes, nature, places and play join as they grow big enough (`Lexicon.pools`).
+- Later words carry an `onset` and no `segments`, so no sound-based kind picks them; Listen uses only those whose first grapheme is one letter (chair, shell and church ask nothing in Listen). Each has a `source`, and the pack check refuses a later word without one, without a picture or with segments.
+- The voice needs nothing by hand: `voice.lines()` sweeps every step, so the new "Find the bear." and "Which letter does bear start with?" lines are in the next build, one band ahead of each learner like every other line.
+
+## Where the levels come from
+
+A word's level is the **earliest** of its sources, following the rule that a skill takes the earliest band any source has it in. A picturable word that none of these sources uses is not added.
+
+| Source | How read | Level it gives |
+| --- | --- | --- |
+| Dolch's noun list (95 nouns), as `Dolch nouns` | from memory, **unchecked**: not in `learning-research`, to be fetched | 1 |
+| Letters and Sounds (2007), as `L&S pN`: the phase whose text first uses the word | read: [`curricula/england-letters-and-sounds`](https://github.com/jburnhams/learning-research/tree/main/curricula/england-letters-and-sounds), whole text searched by phase | Phase 1 and 2: 1, Phase 3 and 4: 2, Phase 5 and 6: 3 |
+| National curriculum English Appendix 1, as `NC App 1`: the word occurs in its spelling lists | read: [`curricula/england-nc-english`](https://github.com/jburnhams/learning-research/tree/main/curricula/england-nc-english) | 3 |
+
+Limits, to be honest about: Letters and Sounds has no list of picture nouns, only words its activities use, so "first used in Phase 1" shows the word is within a nursery listening activity, not that the programme teaches it. Dolch's list is American and from 1948. Neither is a vocabulary list for England's early years, so the levels are a first order that the owner can move word by word (change `level` and raise the pack's `version`); the pathway band of the skill, `language.vocabulary.receptive`, is unchanged. No source here gives categories or a count per level.
+
+| Category | Level 0 | up to 1 | up to 2 | up to 3 |
+| --- | --- | --- | --- | --- |
+| animals | 17 | 32 | 40 | 47 |
+| food | 10 | 15 | 17 | 21 |
+| vehicles | 12 | 13 | 14 | 14 |
+| home | 0 | 16 | 19 | 22 |
+| clothes | 0 | 2 | 5 | 7 |
+| nature | 0 | 6 | 7 | 13 |
+| places | 0 | 7 | 9 | 10 |
+| play | 0 | 7 | 7 | 11 |
+
+Words added: 59 at level 1, 20 at level 2 and 27 at level 3.
+
+## Adding more
+
+Add a row with `level`, `source` and `onset` (the first grapheme, as the check expects), use a Noto picture nobody else has, give `plural` and `article = "some"` where "+s" or "a" would be wrong, and raise the pack's `version`. A word of a level is met only from the step that opens it, so a new word at level 3 costs nothing at the first steps.

@@ -321,7 +321,7 @@ def test_the_summary_flattens_the_registry():
 
 def test_the_lexicon_comes_from_the_words_pack():
     words = content.load().words
-    assert {t.id for t in lexicon.words().everything} == {w.id for w in words.values() if w.picture}
+    assert {t.id for t in lexicon.words().all} == {w.id for w in words.values() if w.picture}
 
 
 def test_every_sound_is_heard_in_three_words_spelt_with_its_letters():

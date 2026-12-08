@@ -220,9 +220,18 @@ class Word(Strict):
     onset: str = ""
     colour: str = ""  # shapes only
     shape: str = ""
+    # 0: a word every kind may use. 1 to 3: a later word, by the earliest of its sources (`source`), that only the kinds
+    # that name a picture by ear or look and the one that hears a word and taps its first letter draw from, once a step
+    # opens that level (docs/words.md); it needs a picture and says where it comes from.
+    level: int = Field(default=0, ge=0, le=3)
+    source: str = ""
 
     @model_validator(mode="after")
     def _one_way(self) -> "Word":
+        if self.level and not (self.source and self.picture and self.onset and not self.segments):
+            raise ValueError(
+                f"word {self.id}: a level {self.level} word needs a source, a picture and an onset (no segments)"
+            )
         if self.segments and self.onset:
             raise ValueError(f"word {self.id}: give segments or onset, not both (the onset comes from the segments)")
         return self

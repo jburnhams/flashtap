@@ -57,8 +57,9 @@ def _options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> lis
     ]
 
 
-def matching(rng: random.Random, choices: int) -> Body:
-    pool = rng.choice(lexicon.words().matching_pools)  # one category per round: a cow among buses is too easy
+def matching(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """`top` is the latest word level the step draws from (packs/words.toml `level`); None draws from all."""
+    pool = rng.choice(lexicon.words().pools(top, choices))  # one category per round: a cow among buses is too easy
     answer = rng.choice(pool)
     shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
     return Body(
@@ -222,9 +223,9 @@ def missing(rng: random.Random, choices: int, top: int | None = None) -> Body:
     )
 
 
-def listen(rng: random.Random, choices: int) -> Body:
+def listen(rng: random.Random, choices: int, top: int | None = None) -> Body:
     words = lexicon.words()
-    answer = rng.choice(words.sound_words)
+    answer = rng.choice(words.sound_words_at(top))
     onset = answer.onset
     if onset is None:  # sound_words all have a one-letter onset
         raise InvalidRound(f"listen: {answer.id} has no first sound")
@@ -322,10 +323,10 @@ def sounds(rng: random.Random, choices: int) -> Body:
 # mechanic only", §13 "transfer probes pass").
 
 
-def hear_find(rng: random.Random, choices: int) -> Body:
+def hear_find(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Matching shows the named picture above the tiles, so it can be answered by matching pictures; here the word is
     only heard, so a right tap is the word understood (`language.vocabulary.receptive`)."""
-    pool = rng.choice(lexicon.words().matching_pools)
+    pool = rng.choice(lexicon.words().pools(top, choices))
     answer = rng.choice(pool)
     shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
     return Body(

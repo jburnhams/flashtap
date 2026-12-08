@@ -30,7 +30,7 @@ def test_doctor_success_and_missing_module(capsys, monkeypatch):
 def test_round_prints_the_same_round_for_a_seed(capsys):
     assert cli.main(["round", "--mode", "matching", "--seed", "7"]) == 0
     first = capsys.readouterr().out
-    assert "(matching v1, select_one, seed 7)" in first
+    assert "(matching v2, select_one, seed 7)" in first
     assert "(same_category)" in first
     assert first.count("\n  * ") == 1
     assert cli.main(["round", "--mode", "matching", "--seed", "7"]) == 0
