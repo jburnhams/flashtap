@@ -9,7 +9,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { AsyncButton, ColorSchemeChoice, DataView, EmptyState, Field, NativeSelect, NumberField, PageHeader, Skeleton, Tabs, useAsyncAction, useLoad } from 'strata-react'
-import { activeMode, api, keys, limits, PLAYABLE_MODES, type Mode, type ModeInfo, type Settings } from '../api'
+import { api, keys, limits, PLAYABLE_MODES, type Mode, type ModeInfo, type Settings } from '../api'
 
 const tabs = [
   { value: 'play', label: 'Play' },
@@ -60,7 +60,7 @@ function FormSkeleton({ fields = 3 }: { fields?: number }) {
 
 export function SettingsForm({ current, modes }: { current: Settings; modes: ModeInfo[] }) {
   const queryClient = useQueryClient()
-  const [mode, setMode] = useState<Mode>(() => activeMode(current.mode))
+  const [mode, setMode] = useState<Mode>(current.mode)
   const [choices, setChoices] = useState<number | null>(current.choices)
   const [tries, setTries] = useState<number | null>(current.tries)
   const [nextAfter, setNextAfter] = useState<number | null>(current.next_after)
