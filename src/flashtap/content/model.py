@@ -250,6 +250,13 @@ class Objective(Strict):
     skills: tuple[Id, ...]
 
 
+class Sentence(Strict):
+    """A sentence that uses a word, said before Hear and find asks for it (sentences.py checks it on every read)."""
+
+    word: Id
+    text: str
+
+
 class Pack(Strict):
     """One TOML file under `packs/`. Every section is optional; ids are global across all packs."""
 
@@ -265,3 +272,4 @@ class Pack(Strict):
     misconceptions: tuple[Misconception, ...] = ()
     phonics: tuple[Phonics, ...] = ()
     words: tuple[Word, ...] = ()
+    sentences: tuple[Sentence, ...] = ()

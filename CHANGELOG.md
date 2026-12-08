@@ -12,6 +12,13 @@
 - `tests/unit/test_rounds.py` (a later word is met only from its step, and only by those kinds), `test_content.py`, `tests/fixtures/player-journey.json` (regenerated: the steps' `top` changed).
 - `docs/words.md` (**new**), `docs/content.md`.
 
+**Sentences for the words: Hear and find says one before it asks (same branch).** The owner asked for the language model, through strata-models, to write sentences that use the target words. The model is not reachable from a cloud session, so this adds the writer and the check and leaves `sentences.toml` empty; the first run on a machine that reaches strata-models fills it.
+- `src/flashtap/sentences.py` (**new**): `check` (plain, short, says the word, no other picture word of the lexicon, none of a short unsuitable list), `write` (the write role, 12 words a call, only words that need more), `render` and `read` of the pack file.
+- `src/flashtap/packs/sentences.toml` (**new**, empty, version 1), `content/model.py` (`Sentence`, `Pack.sentences`), `content/registry.py` (`Registry.sentences`; the pack check runs `sentences.check` on every sentence), `lexicon.py` (`Thing.sentences`), `rounds.py` (`content_of` names the pack once it has a sentence).
+- `src/flashtap/kinds/choose.py`: Hear and find says "<sentence> Find the <word>." when the word has sentences, picked by the seed (the round's version is raised when the first sentences are written, with the pack).
+- `src/flashtap/cli.py`: `flashtap words sentences [word ...] [--per N]`.
+- `tests/unit/test_sentences.py` (**new**), `docs/words.md`, `docs/content.md`.
+
 ## 2026-12-07
 
 **Every picture has a title: a singular and a plural that belong together.** The owner asked for `title_singular` and `title_plural` fields. Accepting a better plural had left the singular behind ("game die" with "dice"), so rounds now say the title and the picture's `name` stays the set's own label.

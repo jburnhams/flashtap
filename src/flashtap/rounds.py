@@ -1268,7 +1268,7 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
         sorted(
             (p.pack, p.version)
             for p in content.load().packs
-            if p.words or p.phonics or any(s.id in named for s in p.skills)
+            if p.words or p.phonics or p.sentences or any(s.id in named for s in p.skills)
         )
     )
 

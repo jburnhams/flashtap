@@ -325,13 +325,14 @@ def sounds(rng: random.Random, choices: int) -> Body:
 
 def hear_find(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Matching shows the named picture above the tiles, so it can be answered by matching pictures; here the word is
-    only heard, so a right tap is the word understood (`language.vocabulary.receptive`)."""
+    only heard, so a right tap is the word understood (`language.vocabulary.receptive`). A word with sentences
+    (sentences.py) is said in one first, picked by the seed: 'The bear sat in the sun. Find the bear.'"""
     pool = rng.choice(lexicon.words().pools(top, choices))
     answer = rng.choice(pool)
     shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
     return Body(
         prompt="Listen, then tap the picture.",  # printed: never the word, which a reader would match by its letters
-        say=f"Find the {answer.word}.",
+        say=(f"{rng.choice(answer.sentences)} " if answer.sentences else "") + f"Find the {answer.word}.",
         show="\U0001f50a",  # speaker: the word is heard, never shown
         options=_options(shown, answer, f"Yes! You found the {answer.word}."),
         answer=answer.id,

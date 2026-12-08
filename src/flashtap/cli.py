@@ -473,6 +473,12 @@ def cmd_voice_build(args: argparse.Namespace) -> int:
     return 1 if r.failed else 0
 
 
+def sentences_per_word() -> int:
+    from flashtap import sentences
+
+    return sentences.PER_WORD
+
+
 def cmd_talk_write(args: argparse.Namespace) -> int:
     from flashtap import talk, voice
 
@@ -484,6 +490,31 @@ def cmd_talk_write(args: argparse.Namespace) -> int:
     print(f"wrote {sum(w.added.values())}, {len(w.full)} moments full, failed {len(w.failed)}")
     if any(w.added.values()):
         print("run `flashtap voice build` (or restart the server) to say them in the recorded voice")
+    return 1 if w.failed else 0
+
+
+def cmd_words_sentences(args: argparse.Namespace) -> int:
+    from flashtap import content, sentences
+
+    _utf8()
+    path = content.PACKS / "sentences.toml"
+    table, version = sentences.read(path)
+    r = content.load()
+    many = {w.id: (w.word, w.plural or f"{w.word}s") for w in r.words.values() if w.category != "shapes"}
+    only = set(args.word or [])
+    todo = {i: v for i, v in many.items() if not only or i in only}
+    others = {x for v in many.values() for x in v}
+    new, w = sentences.write(table, todo, others, per_word=args.per, say=print)
+    for line in w.refused:
+        print(f"refused  {line}")
+    added = sum(w.added.values())
+    if added:
+        path.write_text(sentences.render(new, version + 1), encoding="utf-8")
+        print(
+            f"wrote {added} sentences into {path.name} (version {version + 1}); run `flashtap content check`, then the tests"
+        )
+    else:
+        print("nothing added")
     return 1 if w.failed else 0
 
 
@@ -634,6 +665,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     ts = tsub.add_parser("strike", help="never say a written line again")
     ts.add_argument("line", help="the line as written, with {name} where the nickname goes")
     ts.set_defaults(fn=cmd_talk_strike)
+    wd = sub.add_parser("words", help="the picture words")
+    wsub = wd.add_subparsers(dest="words_cmd", required=True)
+    ws = wsub.add_parser(
+        "sentences", help="write sentences that use each word, into packs/sentences.toml (strata-models, role write)"
+    )
+    ws.add_argument("word", nargs="*", help="only these word ids")
+    ws.add_argument("--per", type=int, default=sentences_per_word(), help="sentences to have for each word")
+    ws.set_defaults(fn=cmd_words_sentences)
     shared.add_openapi(sub, _create_app)  # web/openapi.json, from the repository root; --check in CI
     shared.add_set(sub, settings.SETTINGS)
     shared.add_serve(sub, run_server, default_port=PORT)

@@ -71,7 +71,7 @@ def test_serve_starts_the_server_on_the_default_port(monkeypatch):
 def test_content_check_passes_on_the_shipped_packs(capsys):
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
-    assert out.startswith("ok: 10 packs, ")
+    assert out.startswith("ok: 11 packs, ")
     assert "72 objectives from the bundle" in out
 
 

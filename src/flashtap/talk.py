@@ -277,7 +277,7 @@ class Answer(BaseModel):
     lines: list[str]  # SCHEMA's one key: a missing or mistyped one fails the moment, named in `failed`
 
 
-def _ask_default(prompt: str, params: dict[str, Any]) -> dict[str, Any]:
+def ask_default(prompt: str, params: dict[str, Any]) -> dict[str, Any]:
     from strata_python.clients import models
 
     return models.ask(prompt, APP, role=ROLE, **params)
@@ -303,7 +303,7 @@ def write(
     store: Store,
     keys: Iterable[str] | None = None,
     *,
-    ask: Ask = _ask_default,
+    ask: Ask = ask_default,
     say: Callable[[str], None] = lambda _: None,
     stop: Callable[[], bool] = lambda: False,
 ) -> Wrote:

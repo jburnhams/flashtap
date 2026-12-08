@@ -29,6 +29,7 @@ class Thing:
     # Every sound in order, when the pack segments the word (0.42.0): the decodable words, for the kinds that hear,
     # count and read a whole word's sounds (kinds/phonics.py). Empty for a word given only its onset.
     sounds: tuple[GPC, ...] = ()
+    sentences: tuple[str, ...] = ()  # said before Hear and find's question (packs/sentences.toml, sentences.py)
     level: int = 0  # 0 every kind may use it; 1 to 3 only Matching, Hear and find and Listen, from a step that opens it
 
     @property
@@ -149,6 +150,7 @@ def words() -> Lexicon:
     """The words from the packs, read on first use rather than at import: a broken pack must not stop
     `flashtap content check` from starting and naming what is wrong."""
     r = content.load()
+    said = r.sentences
     things = tuple(
         Thing(
             id=w.id,
@@ -161,6 +163,7 @@ def words() -> Lexicon:
             colour=w.colour or None,
             shape=w.shape or None,
             sounds=tuple(r.word_gpcs(w)) if w.segments else (),
+            sentences=said.get(w.id, ()),
             level=w.level,
         )
         for w in r.words.values()

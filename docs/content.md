@@ -30,6 +30,7 @@ uv run flashtap content list --json              # the shape GET /api/content re
 | `phonics-letters-and-sounds.toml` | The default sequence: Letters and Sounds Phases 2 and 3 (51 GPCs), each with three words it is heard in (`example`, `examples`; version 2, 0.23.0), which a Sounds round says: "Find the sound /b/ /b/ /b/, as in bus, bat and bed. Tap the sound /b/." |
 | `measures.toml` | Comparing lengths, mass and capacity, coins and notes and their worth, 3-D shapes and turns; three misconceptions ([Measures, money, 3-D shapes and turns](#measures-money-3-d-shapes-and-turns), 0.44.0) |
 | `words.toml` | Every word a round uses (was `lexicon.py`'s tables), with its picture, plural, article and its sounds; later words (levels 1 to 3, 0.57.0) for Matching, Hear and find and Listen only, see [Words by level](words.md) |
+| `sentences.toml` | Sentences that use a word, written by `flashtap words sentences` and said before Hear and find's question ([Words by level](words.md)) |
 | `time.toml` | The days of the week and the months of the year: their order, the one before and after, yesterday and tomorrow; the misconception of swapping yesterday and tomorrow ([Days and months](#days-and-months)) |
 
 ## Writing a pack

@@ -38,3 +38,12 @@ Words added: 59 at level 1, 20 at level 2 and 27 at level 3.
 ## Adding more
 
 Add a row with `level`, `source` and `onset` (the first grapheme, as the check expects), use a Noto picture nobody else has, give `plural` and `article = "some"` where "+s" or "a" would be wrong, and raise the pack's `version`. A word of a level is met only from the step that opens it, so a new word at level 3 costs nothing at the first steps.
+
+## Sentences for the words
+
+The owner asked (2026-12-08) for strata-models' language model to write sentences that use the target words. **Hear and find** says one before it asks: "The bear sat in the sun. Find the bear." (the sentence is picked by the round's seed; a word with none is asked as before).
+
+- `flashtap words sentences [word ...] [--per 3]` asks the write role (one call for 12 words at a time, JSON schema) and writes `packs/sentences.toml`, raising its `version`. It runs only for words with fewer than `--per` sentences, so it can be run again after new words. It needs strata-models, so it is run on a machine that reaches it; the file is committed. **No sentences are in the pack yet**: this change adds the machinery and the check, and the first run writes the file.
+- They live in a pack and not in a store beside the clips like the talk lines, because a round must rebuild from its seed and the pack versions it records (`rounds.content_of` includes `words.sentences` once it has a sentence).
+- `sentences.check` runs on every pack read and in `flashtap content check`: one plain statement of at most 10 words ending with a full stop, saying the word (or its plural), with no digits or question, none of a short list of unsuitable words, and **no other picture word of the lexicon**, since that word could be a tile and give the answer away. A sentence that fails is a content error.
+- The voice build picks the new lines up from `voice.lines()` like any other; a line that ends in a noun is made as two clips as before.
