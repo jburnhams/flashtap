@@ -583,7 +583,9 @@ function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; lab
     case 'pictogram':
       return <Pictogram rows={drawing.rows} each={drawing.each} label={label} className={className} />
     case 'base_ten':
-      return <BaseTenBlocks tens={drawing.tens} ones={drawing.ones} label={label} className={className} />
+      // Tiles (no label) share one scale, so a small number looks small beside a big one, not the same picture
+      // zoomed to fit (strata-react 2.3.8 `room`); the big picture fits itself.
+      return <BaseTenBlocks tens={drawing.tens} ones={drawing.ones} room={label ? undefined : { tens: 9, ones: 9 }} label={label} className={className} />
     case 'number_line':
       // The dot is the mark; a numeral sits under every `label_every`th tick, so the line is read, not guessed.
       return <NumberLine min={drawing.low} max={drawing.high} marks={[{ value: drawing.mark }]} labelEvery={drawing.label_every} label={label} className={className} />
