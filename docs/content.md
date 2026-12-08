@@ -326,6 +326,8 @@ The packs are drafts written from the sources in `core.toml`. Before treating th
 
 ## Signs, equals, the missing number and ten more or less
 
+0.58.0, the early number kinds (`kinds/early.py`): zero, two parts (`part_whole`), five and some more (`subitising.conceptual`) and the same number however it is laid out (`conservation`) each have a practice kind and a held-out form on the skills already in `packs/maths-number.toml`; the content is generated (a frame, a bond, a group of pictures), so there is nothing new for a teacher to read but the sentences each says.
+
 0.58.0 (`utility@29`, `src/flashtap/kinds/equations.py`, skills in `packs/maths-equations.toml`): four practice kinds and four transfer kinds on skills the research's graph audit placed at L1.1 and L1.2 (`inequality_signs`, `equals_balance`, `unknown_in_equation`, `ten_more_less`). All are tap-the-answer in text and numerals, so no new picture and nothing spoken that is not already a number or a sentence. Nothing here depends on a spoken sound, a phonics step or a syllable.
 
 | Skill | Practice kind | Asks | Transfer kind |

@@ -62,6 +62,7 @@ def test_modes_lists_every_mode(client):
         "tally_count", "pictogram_most", "pictogram_read", "tens_ones", "number_line", "groups_of",
         "blocks_for_number", "line_for_number", "groups_sum", "pictogram_count", "tally_for_number",
         "sign", "which_true", "sum_gap", "ten_more", "sign_words", "make_balance", "gap_filled", "ten_apart",
+        "count_none", "two_parts", "five_and", "same_number_group", "empty_frame", "which_bond", "five_frame", "same_or_more",
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {

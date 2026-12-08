@@ -210,6 +210,14 @@ export const modeLabels: Record<Mode, string> = {
   make_balance: 'Make it balance',
   gap_filled: 'Fill the gap',
   ten_apart: 'Ten apart',
+  count_none: 'How many, even none',
+  two_parts: 'Two parts',
+  five_and: 'Five and some more',
+  same_number_group: 'Same number',
+  empty_frame: 'Find the empty one',
+  which_bond: 'Which bond',
+  five_frame: 'Which frame',
+  same_or_more: 'Same, or more',
   mixed: 'Mixed',
 }
 

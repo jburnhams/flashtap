@@ -121,6 +121,10 @@ ORDER: tuple[Mode, ...] = (
     Mode.WHICH_TRUE,
     Mode.SUM_GAP,
     Mode.TEN_MORE,
+    Mode.COUNT_NONE,
+    Mode.TWO_PARTS,
+    Mode.FIVE_AND,
+    Mode.SAME_NUMBER_GROUP,
 )
 
 
@@ -239,7 +243,12 @@ BUNDLE_FROM = 25  # the first policy version whose bands are the bundle's (`BAND
 
 
 EQUATIONS_FROM = 29  # the first policy version whose bands hold the number sentence kinds (`EQUATION_MODES`)
-EQUATION_MODES = frozenset({Mode.SIGN, Mode.WHICH_TRUE, Mode.SUM_GAP, Mode.TEN_MORE})
+EQUATION_MODES = frozenset(
+    {
+        Mode.SIGN, Mode.WHICH_TRUE, Mode.SUM_GAP, Mode.TEN_MORE,
+        Mode.COUNT_NONE, Mode.TWO_PARTS, Mode.FIVE_AND, Mode.SAME_NUMBER_GROUP,  # the early number kinds, same version
+    }
+)  # fmt: skip
 CHARTS_FROM = 28  # the first policy version whose bands hold the chart and place-value kinds (`CHART_MODES`)
 CHART_MODES = frozenset(
     {Mode.TALLY_COUNT, Mode.PICTOGRAM_MOST, Mode.PICTOGRAM_READ, Mode.TENS_ONES, Mode.NUMBER_LINE, Mode.GROUPS_OF}

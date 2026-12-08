@@ -699,8 +699,16 @@ EQUATION_KINDS = frozenset(
         Mode.MAKE_BALANCE,
         Mode.GAP_FILLED,
         Mode.TEN_APART,
+        Mode.COUNT_NONE,
+        Mode.TWO_PARTS,
+        Mode.FIVE_AND,
+        Mode.SAME_NUMBER_GROUP,
+        Mode.EMPTY_FRAME,
+        Mode.WHICH_BOND,
+        Mode.FIVE_FRAME,
+        Mode.SAME_OR_MORE,
     }
-)  # signs, equals, the missing number in a sum, ten more or less (0.58.0)
+)  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
 _TO_28 = _ALL - EQUATION_KINDS  # every kind utility@28 weighed
 _TO_27 = _TO_28 - CHART_KINDS  # every kind utility@27 weighed
 _TO_26 = _TO_27 - POSITION_KINDS  # every kind utility@26 weighed
@@ -927,6 +935,9 @@ EQUATION_WAITS: dict[Mode, frozenset[str]] = {
     Mode.WHICH_TRUE: frozenset({"maths.calculation.add"}),
     Mode.SUM_GAP: frozenset({"maths.calculation.add"}),
     Mode.TEN_MORE: NUMERALS_SHOWN,
+    Mode.COUNT_NONE: NUMERALS_SHOWN,
+    Mode.TWO_PARTS: NUMERALS_SHOWN,
+    Mode.FIVE_AND: NUMERALS_SHOWN,
 }
 
 POLICY = Policy()

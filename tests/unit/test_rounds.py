@@ -503,6 +503,8 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.WHICH_TRUE,
                 Mode.SUM_GAP,
                 Mode.TEN_MORE,  # `top` is a step of the kind, tested in test_equations
+                Mode.TWO_PARTS,
+                Mode.SAME_NUMBER_GROUP,  # answers are pairs and groups, tested in test_early
             }:
                 assert _asked(r) <= step.top
 

@@ -53,6 +53,7 @@ LEFT_OVER = "left_over"
 # bigger because it is spread out (or looks smaller because it is bunched up); the other operation (added for take
 # away, taken away for add); a number not doubled; odd for even and even for odd.
 SPREAD_OUT = "spread_out"
+LOOKS_THE_SAME = "looks_the_same"  # a different number, laid out as the shown group is, so it looks equal
 WRONG_OPERATION = "wrong_operation"
 NOT_DOUBLED = "not_doubled"
 OTHER_PARITY = "other_parity"

@@ -41,6 +41,7 @@ from flashtap.kinds import (
     clocks,
     counting,
     dates,
+    early,
     equations,
     fractions,
     measures,
@@ -1207,6 +1208,49 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.TEN_APART, 1, Mechanic.SELECT_ONE, "Ten apart", "Find the two numbers that are ten apart",
             (("maths.place_value.ten_more_less", P),), _plain(equations.ten_apart), _picks(2, 3), held_out=True, most=3,
         ),
+        # The early number kinds (0.58.0, kinds/early.py): zero, two parts, five and some more, the same number however
+        # it is laid out, each with a held-out second form.
+        Template(
+            Mode.COUNT_NONE, 1, Mechanic.SELECT_ONE, "How many, even none", "See counters on a ten frame, or none, and find how many",
+            (("maths.numerals.zero", P),), early.count_none,
+            _steps((2, "none or one", early.NONE_TO_1), (3, "none to three", early.NONE_TO_3),
+                   (3, "none to five", early.NONE_TO_5), (4, "none to ten", early.NONE_TO_10)),
+            most=early.MOST,
+        ),
+        Template(
+            Mode.TWO_PARTS, 1, Mechanic.SELECT_ONE, "Two parts", "See a ten frame and find the two numbers that make it",
+            (("maths.composition.part_whole", P),), early.two_parts,
+            _steps((2, "to 5", early.PARTS_TO_5), (3, "to 5", early.PARTS_TO_5), (3, "to 10", early.PARTS_TO_10)),
+            most=3,
+        ),
+        Template(
+            Mode.FIVE_AND, 1, Mechanic.SELECT_ONE, "Five and some more", "See a ten frame with the top row full and find how many more than five",
+            (("maths.subitising.conceptual", P),), early.five_and,
+            _steps((2, "to 8", early.FIVE_TO_8), (3, "to 8", early.FIVE_TO_8), (3, "to 10", early.FIVE_TO_10)),
+            most=early.MOST,
+        ),
+        Template(
+            Mode.SAME_NUMBER_GROUP, 1, Mechanic.SELECT_ONE, "Same number", "See a group and find the group with the same number, spread out or bunched up",
+            (("maths.cardinality.conservation", P),), early.same_number,
+            _steps((2, "to 5", early.SAME_TO_5), (3, "to 5", early.SAME_TO_5), (3, "to 8", early.SAME_TO_8), (4, "to 8", early.SAME_TO_8)),
+            most=early.MOST,
+        ),
+        Template(
+            Mode.EMPTY_FRAME, 1, Mechanic.SELECT_ONE, "Find the empty one", "Find the ten frame that has no counters",
+            (("maths.numerals.zero", P),), _plain(early.empty_frame), _picks(2, 3), held_out=True, most=3,
+        ),
+        Template(
+            Mode.WHICH_BOND, 1, Mechanic.SELECT_ONE, "Which bond", "Find the number bond whose parts make the whole",
+            (("maths.composition.part_whole", P),), _plain(early.which_bond), _picks(2, 3), held_out=True, most=3,
+        ),
+        Template(
+            Mode.FIVE_FRAME, 1, Mechanic.SELECT_ONE, "Which frame", "Find the ten frame that is five and some more",
+            (("maths.subitising.conceptual", P),), _plain(early.five_frame), _picks(2, 3, 4), held_out=True, most=early.MOST,
+        ),
+        Template(
+            Mode.SAME_OR_MORE, 1, Mechanic.SELECT_ONE, "Same, or more", "See two rows and find whether one has more, or they are the same",
+            (("maths.cardinality.conservation", P),), _plain(early.same_or_more), _picks(2, 3), held_out=True, most=3,
+        ),
     )
 }  # fmt: skip
 
@@ -1387,6 +1431,14 @@ PICTURES: dict[Mode, str] = {
     Mode.MAKE_BALANCE: "noto:balance-scale",  # scales
     Mode.GAP_FILLED: "noto:puzzle-piece",  # the missing piece
     Mode.TEN_APART: "noto:ladder",  # up
+    Mode.COUNT_NONE: "noto:white-circle",  # an empty circle
+    Mode.TWO_PARTS: "noto:puzzle-piece",  # two pieces
+    Mode.FIVE_AND: "noto:raised-hand",  # five fingers
+    Mode.SAME_NUMBER_GROUP: "noto:balance-scale",  # the same
+    Mode.EMPTY_FRAME: "noto:white-circle",
+    Mode.WHICH_BOND: "noto:puzzle-piece",
+    Mode.FIVE_FRAME: "noto:raised-hand",
+    Mode.SAME_OR_MORE: "noto:balance-scale",
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

@@ -283,7 +283,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => (round.mode === 'more_fewer' ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : tilePicture(o, done))}
+        renderPicture={o => (GROUP_TILES.has(round.mode) ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : tilePicture(o, done))}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -477,6 +477,8 @@ function showNode(show: string) {
 }
 
 /** Between the two kinds of thing in a More, fewer or the same picture (`WIDE * 3` in `kinds/calculation.py`). */
+/** The kinds whose tiles are groups of pictures, bunched up or spread out (More or fewer, Same number). */
+const GROUP_TILES = new Set(['more_fewer', 'same_number_group'])
 const KINDS_GAP = '\u2003\u2003\u2003'
 
 /**
@@ -756,7 +758,7 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
     )
   }
   if (round.mode === 'take_away' && round.show) return <TakeAwayView show={round.show} />
-  if (round.mode === 'more_or_same') return <RowsView show={round.show} />
+  if (round.mode === 'more_or_same' || round.mode === 'same_or_more') return <RowsView show={round.show} />
   if (ROW_KINDS.has(round.mode)) return <PictureRow show={round.show} />
   if (round.mode === 'count_groups') return <GroupsView show={round.show} />
   // A sentence to read (Missing word, 0.42.0) at the size of a title: at a picture's size six words fill a phone
