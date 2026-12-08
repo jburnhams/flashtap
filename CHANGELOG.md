@@ -2,6 +2,14 @@
 
 ## 2026-12-08
 
+**Blending ladder: Two bits and Robot bits (0.59.0, branch `claude/project-thread-u08956`).** The owner asked for Phases 1 to 3 of Letters and Sounds to be implemented in full, new rounds first and skills grouped. The first step of the ladder: hear a word in two bits, its first sound and then the rest, before Sound talk's three separate sounds.
+- `src/flashtap/kinds/phonics.py`: `onset_rime` (**Two bits**, `literacy.phonemic.blend_onset_rime`: "/k/, then /æ/ /t/", steps with no other picture sharing a start or end, then one that rhymes (hat for cat), then one that starts the same too) and `robot_bits` (its held-out form: a robot says the two bits, right or with the first sound changed).
+- `src/flashtap/mechanics.py`, `rounds.py`, `engine/policy.py`, `engine/pathway.py`: modes `onset_rime` and `robot_bits`, in the phonics kinds, the sound-saying kinds and the pathway just before Sound talk. Both are in `rounds.DISABLED` with the other spoken-sound kinds until the phoneme_audio clips are in use.
+- `src/flashtap/packs/literacy-early.toml` (version 5): skills `blend_continuous` (no round yet), `blend_onset_rime` and `minimal_pairs` (no round yet). `curriculum/ids.toml` and `bundle.json`: re-synced from learning-research #71 (95 skills, 92 objectives; titles for the new framework `england-letters-and-sounds` and the reference sources).
+- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts`, `web/src/screens/PlayScreen.tsx`: the two modes. `tests/fixtures/player-journey.json` regenerated.
+- `tests/unit/test_phonics.py`, `test_engine.py`, `test_content.py`, `test_cli.py`, `test_server.py`: the new rounds' tests and the new counts.
+- Not done yet: Blend continuous and Minimal pairs rounds, the rest of Phase 1, Phase 2 and 3 groups (docs in `/mnt/project-files/phonics/phase1-3-audit.md`).
+
 **Phonics sounds are fetched recordings, not made clips (0.58.0, branch `claude/project-thread-u08956`).** The owner found the made sounds terrible and chose the clips of phoneme_audio (British English, one per sound) over PhonicsFun's text-to-speech and learn-letters' smaller set, after a side-by-side comparison. Each deploy now fetches them when a sound has none.
 - `src/flashtap/soundclips.py` (**new**): downloads `audio/<ipa>_isolation.mp3` from the pinned commit for every sound of the inventory with no recording, trims the silence at both ends, makes it mono at 24 kHz, levels every clip to one peak, and keeps it as a `recorded` clip (voice `phoneme_audio`). /ks/ and /kw/ are two clips joined. A person's recording is never replaced; a made clip is. `FLASHTAP_SOUNDS_URL` overrides the host.
 - `src/flashtap/jobs.py`: job `sounds_fetch`, queued at every start before the voice build; a sound that cannot be fetched is retried in 15 minutes.

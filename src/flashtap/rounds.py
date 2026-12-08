@@ -871,6 +871,14 @@ TEMPLATES: dict[Mode, Template] = {
         # Hearing and reading words (0.42.0, the fourth Year 1 strand of docs/curriculum-year1.md, kinds/phonics.py):
         # sounds blended by ear, rhymes, the sounds in a word counted, a written word read, tricky words found.
         Template(
+            Mode.ONSET_RIME, 1, Mechanic.AUDIO_RESPOND, "Two bits", "Hear a word in two bits, its first sound and the rest, and tap its picture",
+            (("literacy.phonemic.blend_onset_rime", P), ("language.vocabulary.receptive", C)), phonics.onset_rime,
+            _steps((2, "none starting or ending the same", phonics.BITS_APART),
+                   (3, "one that rhymes", phonics.BITS_RHYME),
+                   (3, "one that rhymes, one starting the same", phonics.BITS_BOTH), (4, "one that rhymes, one starting the same", phonics.BITS_BOTH)),
+            most=phonics.MOST,
+        ),
+        Template(
             Mode.SOUND_TALK, 1, Mechanic.AUDIO_RESPOND, "Sound talk", "Hear a word's sounds one by one and tap its picture",
             (("literacy.phonemic.blend_oral", P), ("language.vocabulary.receptive", C)), phonics.sound_talk,
             _steps((2, "three sounds, each starting differently", phonics.APART),
@@ -912,6 +920,10 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.ROBOT_TALK, 1, Mechanic.AUDIO_RESPOND, "Robot talk", "See a picture, hear a robot say its sounds and say if it is right",
             (("literacy.phonemic.blend_oral", P),), _plain(phonics.robot_talk), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_BITS, 1, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
+            (("literacy.phonemic.blend_onset_rime", P),), _plain(phonics.robot_bits), _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ODD_RHYME, 1, Mechanic.SELECT_ONE, "Odd one out", "Tap the picture that does not rhyme with the others",
@@ -1167,7 +1179,16 @@ TEMPLATES: dict[Mode, Template] = {
 # Starts-with-letter kinds (Letters, Listen, Sort by sound) stay enabled.
 # Templates remain in `TEMPLATES` and `MODE_NAMES` so historical attempts still rebuild and display cleanly.
 DISABLED: frozenset[Mode] = frozenset(
-    {Mode.SOUNDS, Mode.SOUND_TALK, Mode.ROBOT_TALK, Mode.SAME_SOUND, Mode.COUNT_SOUNDS, Mode.SOUNDS_PICTURE}
+    {
+        Mode.SOUNDS,
+        Mode.SOUND_TALK,
+        Mode.ONSET_RIME,
+        Mode.ROBOT_TALK,
+        Mode.ROBOT_BITS,
+        Mode.SAME_SOUND,
+        Mode.COUNT_SOUNDS,
+        Mode.SOUNDS_PICTURE,
+    }
 )
 
 PLAYABLE = tuple(TEMPLATES)
@@ -1288,11 +1309,13 @@ PICTURES: dict[Mode, str] = {
     Mode.COUNT_GROUPS: "noto:egg",  # egg: they come in boxes
     Mode.WORD_TO_NUMBER: "noto:label",  # label
     Mode.SOUND_TALK: "noto:parrot",  # parrot: it says it back
+    Mode.ONSET_RIME: "noto:parrot",
     Mode.RHYME: "noto:musical-notes",  # musical notes
     Mode.COUNT_SOUNDS: "noto:clapping-hands",  # clapping hands: a clap for each sound
     Mode.READ_WORD: "noto:books",  # books
     Mode.TRICKY_WORDS: "noto:face-with-monocle",  # face with monocle
     Mode.ROBOT_TALK: "noto:robot",  # robot
+    Mode.ROBOT_BITS: "noto:robot",
     Mode.ODD_RHYME: "noto:microphone",  # microphone
     Mode.SOUNDS_PICTURE: "noto:headphone",  # headphones
     Mode.WORD_FOR_PICTURE: "noto:bookmark",  # bookmark

@@ -368,6 +368,7 @@ def test_letters_wait_on_the_first_words_and_sounds_on_the_letters() -> None:
     literacy = {m for m in rounds.PRACTICE if any(s.startswith("literacy.") for s in model.SHAPE[m].skills)}
     assert {Mode.SAME_LETTER, Mode.LETTERS, Mode.SOUNDS, Mode.LISTEN, Mode.CAPITALS, Mode.SORT_SOUNDS} | {
         Mode.SOUND_TALK,
+        Mode.ONSET_RIME,
         Mode.RHYME,
         Mode.COUNT_SOUNDS,
         Mode.READ_WORD,

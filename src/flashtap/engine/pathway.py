@@ -64,6 +64,7 @@ ORDER: tuple[Mode, ...] = (
     Mode.BONDS_5,
     Mode.DAY_PARTS,
     Mode.DAYS,
+    Mode.ONSET_RIME,
     Mode.SOUND_TALK,
     Mode.COUNT_SOUNDS,
     Mode.READ_WORD,
@@ -166,6 +167,7 @@ LEGACY_BANDS: tuple[tuple[str, tuple[Mode, ...]], ...] = (
     (
         "Early reading and number patterns",
         (
+            Mode.ONSET_RIME,
             Mode.SOUND_TALK,
             Mode.COUNT_SOUNDS,
             Mode.READ_WORD,

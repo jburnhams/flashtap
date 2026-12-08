@@ -228,6 +228,54 @@ def sound_talk(rng: random.Random, choices: int, top: int | None = None) -> Body
     )
 
 
+# Two bits (onset and rime)
+
+# `top` for Two bits: 0 none of the other pictures starts the same or rhymes; 1 one of them rhymes (hat for cat), so the
+# first sound must be heard; 2 and one starts the same (cap for cat), so the end must be heard too.
+BITS_APART, BITS_RHYME, BITS_BOTH = 0, 1, 2
+
+
+@cache
+def _bit_words(top: int) -> tuple[Thing, ...]:
+    """Words of three sounds with a single-sound start, and (from the second step) a word that rhymes with them."""
+    plain = tuple(t for t in _things() if len(t.sounds) == 3 and _vowel(t) == 1)  # a lone first sound, then the rime
+    if top == BITS_APART:
+        return plain
+    return tuple(t for t in plain if any(_vowel(o) == 1 and len(o.sounds) == 3 for o in _rhymes(t)))
+
+
+def onset_rime(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """Hear a word in two bits, the first sound and then the rest (/k/ ... /æ/ /t/), and find it: the step before
+    Sound talk's three separate sounds (Letters and Sounds' oral blending; PhonicsFun's "blend it bit by bit")."""
+    top = BITS_BOTH if top is None else top
+    answer = rng.choice(_bit_words(top))
+    onset = sound_token(answer.sounds[0].phoneme)
+    end = " ".join(sound_token(g.phoneme) for g in answer.sounds[1:])
+    things = _things()
+    preferred: list[tuple[Thing, str]] = []
+    if top >= BITS_RHYME:
+        mates = [o for o in _rhymes(answer) if _vowel(o) == 1 and len(o.sounds) == 3]
+        preferred += [(rng.choice(mates), dx.SAME_RIME)]
+    if top >= BITS_BOTH:
+        starts = _start_mates(answer)
+        preferred += [(rng.choice(starts), dx.SAME_START)] if starts else []
+    starts_or_rhymes = {o.id for o in _start_mates(answer)} | {o.id for o in _rhymes(answer)}
+    pool = [o for o in things if top >= BITS_RHYME or o.id not in starts_or_rhymes]
+    same = {o for o in things if _phonemes(o) == _phonemes(answer)}
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, pool, same)
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    sounds = f"{onset}, then {end}"
+    return Body(
+        prompt="Listen to the two bits, then tap the picture.",
+        say=f"{sounds}. Which picture is {sounds}?",
+        hear=sounds,
+        show="\U0001f50a",  # speaker
+        options=_picture_options(shown, answer, f"Yes! {sounds}, {answer.word}."),
+        answer=answer.id,
+    )
+
+
 # Rhyme
 
 
@@ -423,6 +471,41 @@ def robot_talk(rng: random.Random, choices: int) -> Body:
         else f"No, the robot got it right: {robot}, {answer.word}.",
         distractor=dx.RANDOM if right else "",
     )
+    del choices  # always two: yes and no
+    return Body(
+        prompt=f"Is the robot right? Is it {answer.a}?",
+        say=f"The robot says {robot}. Is that {answer.a}?",
+        hear=robot,
+        show=answer.picture,
+        options=[yes, no],
+        answer="yes" if right else "no",
+    )
+
+
+def robot_bits(rng: random.Random, choices: int) -> Body:
+    """Two bits the other way round: a picture, and a robot saying its first sound and then the rest; half the time the
+    robot changes the first sound (hat for cat), so "yes" is right only when the bits blend to the word."""
+    answer = rng.choice([t for t in _things() if len(t.sounds) == 3 and _vowel(t) == 1])
+    right = rng.random() < 0.5
+    onset = answer.sounds[0].phoneme
+    if not right:
+        inventory = sorted({g.phoneme for g in lexicon.words().gpcs} - {onset})
+        near = [p for p in dx.phonological_neighbours(onset) if p in inventory]
+        onset = rng.choice(near or inventory)
+    end = " ".join(sound_token(g.phoneme) for g in answer.sounds[1:])
+    robot = f"{sound_token(onset)}, then {end}"
+    yes = Option(
+        id="yes", picture="\U0001f44d", word="yes", correct=right,
+        feedback="Yes! The robot got it right." if right else f"No, the robot said {robot}. That's not {answer.word}.",
+        distractor="" if right else dx.WRONG_SOUND,
+    )  # fmt: skip
+    no = Option(
+        id="no", picture="\U0001f44e", word="no", correct=not right,
+        feedback=f"Yes! The robot got it wrong. {answer.word} is {sound_token(answer.sounds[0].phoneme)}, then {end}."
+        if not right
+        else f"No, the robot got it right: {robot}, {answer.word}.",
+        distractor=dx.RANDOM if right else "",
+    )  # fmt: skip
     del choices  # always two: yes and no
     return Body(
         prompt=f"Is the robot right? Is it {answer.a}?",

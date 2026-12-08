@@ -1,6 +1,8 @@
 """Hearing and reading words (kinds/phonics.py, 0.42.0): what each kind asks, what its steps change, and the wrong
 answers each slip would give."""
 
+import random
+
 import pytest
 
 from flashtap import distractors as dx
@@ -199,3 +201,33 @@ def test_odd_one_out_with_two_to_pick_from_shows_the_word_to_rhyme_with():
         assert r.prompt == f"Which one does not rhyme with {word.word}?"
         assert [ph.rime(thing(o.id)) == ph.rime(word) for o in r.options].count(True) == 1
         assert ph.rime(thing(right(r).id)) != ph.rime(word)
+
+
+def test_onset_rime_says_two_bits_and_never_the_word():
+    for seed in range(20):
+        r = rounds.generate(Mode.ONSET_RIME, 4, seed)
+        right = next(o for o in r.options if o.correct)
+        assert ", then " in r.say
+        assert right.word not in r.say.lower().replace(f"{right.word}.", "")
+
+
+def test_onset_rime_steps_add_a_rhyme_then_a_word_starting_the_same():
+    def seen(top):
+        found = set()
+        for seed in range(60):
+            r = ph.onset_rime(random.Random(seed), 4, top)
+            found |= {o.distractor for o in r.options if not o.correct}
+        return found
+
+    assert not {"same_rime", "same_start"} & seen(ph.BITS_APART)
+    assert "same_rime" in seen(ph.BITS_RHYME)
+    assert {"same_rime", "same_start"} <= seen(ph.BITS_BOTH)
+
+
+def test_robot_bits_is_right_only_when_the_bits_blend_to_the_picture():
+    answers = set()
+    for seed in range(40):
+        r = rounds.generate(Mode.ROBOT_BITS, 2, seed)
+        answers.add(r.answer)
+        assert [o.id for o in r.options] == ["yes", "no"]
+    assert answers == {"yes", "no"}

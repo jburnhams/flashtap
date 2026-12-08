@@ -3,7 +3,7 @@
 # parameter, so the same skill runs from Phase 2 to Phase 5 without new entries.
 
 pack = "literacy.early"
-version = 4  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
+version = 5  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
 title = "Literacy: phonological awareness, letters, GPCs, decoding, spelling, comprehension"
 status = "draft"
 
@@ -79,6 +79,27 @@ title = "Blend spoken sounds into a word"
 strand = "literacy.phonemic"
 description = "Hear /k/ /æ/ /t/ and find the cat."
 dimensions = { word_shape = ["vc", "cvc", "ccvc", "cvcc"] }
+
+[[skills]]
+id = "literacy.phonemic.blend_continuous"
+title = "Blend sounds said without a gap"
+strand = "literacy.phonemic"
+description = "Hear /sssaaat/ run together and find the sat: the blending step before separate sounds."
+dimensions = { word_shape = ["cvc"] }
+
+[[skills]]
+id = "literacy.phonemic.blend_onset_rime"
+title = "Blend a first sound and the rest"
+strand = "literacy.phonemic"
+description = "Hear /k/ ... /æt/ and find the cat: a word in two bits, easier than in three."
+dimensions = { word_shape = ["cvc"] }
+
+[[skills]]
+id = "literacy.phonemic.minimal_pairs"
+title = "Hear words that differ by one sound"
+strand = "literacy.phonemic"
+description = "Hear cat or cap and know which was said."
+dimensions = { word_shape = ["cvc"], sound_position = ["initial", "final", "medial"] }
 
 [[skills]]
 id = "literacy.phonemic.segment_oral"

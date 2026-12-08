@@ -2670,7 +2670,7 @@
          "version": 3,
          "content": {
           "language": 2,
-          "literacy.early": 4,
+          "literacy.early": 5,
           "phonics.letters_and_sounds": 2,
           "words": 4
          },
@@ -2764,7 +2764,7 @@
          "version": 3,
          "content": {
           "language": 2,
-          "literacy.early": 4,
+          "literacy.early": 5,
           "phonics.letters_and_sounds": 2,
           "words": 4
          },
@@ -7194,7 +7194,7 @@
     "mode": "listen",
     "version": 2,
     "content": {
-     "literacy.early": 4,
+     "literacy.early": 5,
      "phonics.letters_and_sounds": 2,
      "words": 4
     },
@@ -7622,7 +7622,7 @@
     "mode": "capitals",
     "version": 2,
     "content": {
-     "literacy.early": 4,
+     "literacy.early": 5,
      "phonics.letters_and_sounds": 2,
      "words": 4
     },
@@ -8319,7 +8319,7 @@
     "version": 3,
     "content": {
      "language": 2,
-     "literacy.early": 4,
+     "literacy.early": 5,
      "phonics.letters_and_sounds": 2,
      "words": 4
     },
