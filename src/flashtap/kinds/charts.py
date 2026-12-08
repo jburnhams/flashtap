@@ -136,7 +136,7 @@ def pictogram_read(rng: random.Random, choices: int, top: int | None = None) -> 
             PICTURES_AT_MOST * each,
             choices,
             rng,
-            f"There are {word(n)} {many}.",
+            f"There are {word(n)}.",
             slips,
             step=each,
             wrong="No, count the pictures again.",
