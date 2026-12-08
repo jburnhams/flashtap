@@ -315,6 +315,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
                     Mode.MATCHING,
                     Mode.TEN_FRAME,
                     Mode.NEXT_TO,
+                    Mode.WHAT_NEXT,  # no wait of its own (0.58.0): the pathway holds it
                 )
                 else SetAside.NOT_YET
             )

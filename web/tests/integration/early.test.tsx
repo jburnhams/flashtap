@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rounds } from '../../src/mocks/fixtures'
 import {
-  countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound,
+  countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound,
 } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
 import { openApp, screen, within } from '../utils/render'
@@ -21,13 +21,18 @@ describe('Early number rounds', () => {
     ['which bond', whichBondRound, 'which_bond'],
     ['which frame', fiveFrameRound, 'five_frame'],
     ['same, or more', sameOrMoreRound, 'same_or_more'],
+    ['what comes next', whatNextRound, 'what_next'],
+    ['pay exactly', payExactlyRound, 'pay_exactly'],
+    ['missing in a pattern', missingInPatternRound, 'missing_in_pattern'],
+    ['how much are the coins', coinsTotalRound, 'coins_total'],
   ] as const)('%s asks its question and takes the right tile', async (_name, handler, mode) => {
     server.use(handler)
     const { user } = openApp('/')
     expect(await screen.findByRole('heading', { level: 1, name: rounds[mode].prompt })).toBeInTheDocument()
     expect(tiles()).toHaveLength(rounds[mode].options.length)
     const right = rounds[mode].options.find(o => o.correct)!
-    const row = () => screen.getByRole('row', { name: new RegExp(`^${right.word.replace(/[+?]/g, '\\$&')}\\b`) })
+    // the shortest match: "2p" is also the start of "2p and 1p"
+    const row = () => screen.getAllByRole('row', { name: new RegExp(`^${right.word.replace(/[+?]/g, '\\$&')}\\b`) }).sort((a, b) => a.textContent!.length - b.textContent!.length)[0]!
     await user.click(row())
     expect(within(row()).getByText('Right')).toBeInTheDocument()
   })

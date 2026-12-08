@@ -1,0 +1,22 @@
+# Early number and money skills (0.58.0): repeating patterns and paying exact amounts with coins. The skills are the
+# research graph's (`curriculum/bundle.json`, which places each in its band and says what it follows); this pack gives
+# them Flashtap's ids, titles and ranges. The rounds that play them are `kinds/everyday.py`: pictures and text only.
+# For a teacher to check with the rest (docs/content.md).
+
+pack = "maths.early"
+version = 1
+title = "Repeating patterns and paying with coins"
+status = "draft"
+
+[[skills]]
+id = "maths.patterns.repeating"
+title = "Continue a repeating pattern"
+strand = "maths.patterns"
+description = "See the unit that repeats (AB, AAB, ABB, ABC) in a row of pictures and say what comes next or what is missing."
+
+[[skills]]
+id = "maths.money.pay"
+title = "Pay exact amounts up to 10p"
+strand = "maths.money"
+description = "Choose the coins (1p, 2p, 5p, 10p) that make an amount up to 10p, and add up coins shown."
+dimensions = { number_range = [2, 10] }

@@ -43,6 +43,7 @@ from flashtap.kinds import (
     dates,
     early,
     equations,
+    everyday,
     fractions,
     measures,
     phonics,
@@ -1251,6 +1252,29 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.SAME_OR_MORE, 1, Mechanic.SELECT_ONE, "Same, or more", "See two rows and find whether one has more, or they are the same",
             (("maths.cardinality.conservation", P),), _plain(early.same_or_more), _picks(2, 3), held_out=True, most=3,
         ),
+        # Repeating patterns and paying with coins (0.58.0, kinds/everyday.py).
+        Template(
+            Mode.WHAT_NEXT, 1, Mechanic.SELECT_ONE, "What comes next", "See a row of pictures that repeats and find the picture that comes next",
+            (("maths.patterns.repeating", P),), everyday.what_next,
+            _steps((2, "AB", everyday.PATTERN_AB), (3, "AB, AAB, ABB", everyday.PATTERN_THREE),
+                   (3, "and ABC", everyday.PATTERN_ABC), (4, "and ABC", everyday.PATTERN_ABC)),
+            most=everyday.MOST,
+        ),
+        Template(
+            Mode.PAY_EXACTLY, 1, Mechanic.SELECT_ONE, "Pay exactly", "Find the coins that pay an amount up to 10p",
+            (("maths.money.pay", P),), everyday.pay_exactly,
+            _steps((2, "to 5p", everyday.PAY_TO_5), (3, "to 5p", everyday.PAY_TO_5),
+                   (3, "to 10p", everyday.PAY_TO_10), (3, "to 10p, up to four coins", everyday.PAY_FOUR_COINS)),
+            most=3,
+        ),
+        Template(
+            Mode.MISSING_IN_PATTERN, 1, Mechanic.SELECT_ONE, "Missing in a pattern", "Find the picture missing from the middle of a repeating row",
+            (("maths.patterns.repeating", P),), _plain(everyday.missing_in_pattern), _picks(2, 3, 4), held_out=True, most=everyday.MOST,
+        ),
+        Template(
+            Mode.COINS_TOTAL, 1, Mechanic.SELECT_ONE, "How much are the coins", "See some coins and find how much they make",
+            (("maths.money.pay", P),), _plain(everyday.coins_total), _picks(2, 3), held_out=True, most=3,
+        ),
     )
 }  # fmt: skip
 
@@ -1439,6 +1463,10 @@ PICTURES: dict[Mode, str] = {
     Mode.WHICH_BOND: "noto:puzzle-piece",
     Mode.FIVE_FRAME: "noto:raised-hand",
     Mode.SAME_OR_MORE: "noto:balance-scale",
+    Mode.WHAT_NEXT: "noto:repeat-button",  # repeating
+    Mode.PAY_EXACTLY: "noto:coin",  # a coin
+    Mode.MISSING_IN_PATTERN: "noto:repeat-button",
+    Mode.COINS_TOTAL: "noto:coin",
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

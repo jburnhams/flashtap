@@ -1463,6 +1463,10 @@
        "which_bond",
        "five_frame",
        "same_or_more",
+       "what_next",
+       "pay_exactly",
+       "missing_in_pattern",
+       "coins_total",
        "mixed"
       ],
       "title": "Mode",
@@ -2609,6 +2613,10 @@
      "which_bond",
      "five_frame",
      "same_or_more",
+     "what_next",
+     "pay_exactly",
+     "missing_in_pattern",
+     "coins_total",
      "mixed"
     ],
     "title": "Mode",

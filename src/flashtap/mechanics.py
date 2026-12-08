@@ -234,6 +234,11 @@ class Mode(StrEnum):
     WHICH_BOND = "which_bond"
     FIVE_FRAME = "five_frame"
     SAME_OR_MORE = "same_or_more"
+    # Repeating patterns and paying with coins (0.58.0, kinds/everyday.py), and each one's held-out form.
+    WHAT_NEXT = "what_next"
+    PAY_EXACTLY = "pay_exactly"
+    MISSING_IN_PATTERN = "missing_in_pattern"
+    COINS_TOTAL = "coins_total"
     MIXED = "mixed"
 
 

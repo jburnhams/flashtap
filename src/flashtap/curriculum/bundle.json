@@ -527,6 +527,19 @@
       }
     },
     {
+      "id": "maths.geometry.position.object_patterns",
+      "title": "Copy and continue a repeating pattern of objects, colours or sounds",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Spot the unit that repeats (AB, ABB, ABC) in a row of objects, colours or sounds, say what comes next and continue it; the early form of making patterns with shapes.",
+      "aliases": {
+        "flashtap": "maths.patterns.repeating"
+      }
+    },
+    {
       "id": "maths.geometry.position.position_words",
       "title": "Describe where something is: in, on, under, above, below, in front, behind, next to, between",
       "strand": "maths.geometry",
@@ -872,6 +885,19 @@
       "description": "Compare, describe and solve practical problems for mass/weight (heavy/light, heavier than, lighter than).",
       "aliases": {
         "flashtap": "maths.measures.compare_mass"
+      }
+    },
+    {
+      "id": "maths.measurement.money.pay_to_10p",
+      "title": "Pay exact amounts up to 10p with coins",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Identify coins and pay exact amounts up to 10p.",
+      "aliases": {
+        "flashtap": "maths.money.pay"
       }
     },
     {
@@ -3239,6 +3265,7 @@
       "skills": [
         "maths.geometry.position.directed_movement",
         "maths.geometry.position.left_right_self",
+        "maths.geometry.position.object_patterns",
         "maths.geometry.position.turns_and_direction"
       ]
     },
@@ -3472,6 +3499,16 @@
       "text": "Collects objects and asks questions to gather information, organising and displaying findings where one object or drawing represents one data value.",
       "skills": [
         "maths.statistics.one_to_one_pictogram"
+      ]
+    },
+    {
+      "id": "scot.early.money_time_shape",
+      "framework": "scotland-cfe-numeracy",
+      "stage": "Early level",
+      "area": "Money, Time & Shape (pp. 10–12)",
+      "text": "Identifies coins to £2 and pays exact values to 10p; days of the week and months; sorts 2D and 3D shapes; one line of symmetry.",
+      "skills": [
+        "maths.measurement.money.pay_to_10p"
       ]
     },
     {

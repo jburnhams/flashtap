@@ -218,6 +218,10 @@ export const modeLabels: Record<Mode, string> = {
   which_bond: 'Which bond',
   five_frame: 'Which frame',
   same_or_more: 'Same, or more',
+  what_next: 'What comes next',
+  pay_exactly: 'Pay exactly',
+  missing_in_pattern: 'Missing in a pattern',
+  coins_total: 'How much are the coins',
   mixed: 'Mixed',
 }
 
