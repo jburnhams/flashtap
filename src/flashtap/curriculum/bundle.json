@@ -1,8 +1,8 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "e5f529783d9c",
-    "content_hash": "8a3e98435c2f2ef8",
+    "source_commit": "938d5477ab91",
+    "content_hash": "ee16d73ac7e4badf",
     "implementation": "flashtap"
   },
   "bands": [
@@ -429,21 +429,18 @@
     },
     {
       "id": "english.word_reading.gpc_phase2",
-      "title": "Select the grapheme for a spoken phoneme (Phases 2–5)",
+      "title": "Select the letter for a spoken sound (Phase 2)",
       "strand": "english.word_reading",
       "subject": "english",
       "level": "L0",
       "band": "L0.3",
       "inclusion_role": "statutory-core",
-      "description": "Select the taught grapheme (single letter, digraph or trigraph) matching a spoken pure phoneme across all 40+ phonemes.",
+      "description": "Select the taught letter (s a t p i n m d g o c k ck e u r h b f ff l ll ss) matching a spoken pure phoneme. The two-letter and three-letter graphemes of Phase 3 and the alternative spellings of Phase 5 bring new correspondences to learn, so each is its own skill (taxonomies#106).",
       "dimensions": {
         "gpc_phase": {
           "type": "enum",
           "values": [
-            "phase2",
-            "phase3",
-            "phase4",
-            "phase5"
+            "phase2"
           ]
         }
       },
@@ -518,15 +515,28 @@
     },
     {
       "id": "english.word_reading.sound_from_grapheme",
-      "title": "Produce the pure phoneme for a written grapheme",
+      "title": "Say the pure sound for a letter (Phase 2)",
       "strand": "english.word_reading",
       "subject": "english",
       "level": "L0",
       "band": "L0.3",
       "inclusion_role": "statutory-core",
-      "description": "Respond speedily with the correct pure sound (no added schwa) for every taught grapheme, including alternative pronunciations in Year 1–2.",
+      "description": "Respond speedily with the correct pure sound (no added schwa) for each Phase 2 letter. Digraphs and trigraphs (Phase 3) and graphemes with more than one sound (Phase 5) are separate skills.",
       "aliases": {
         "flashtap": "literacy.gpc.sound_from_grapheme"
+      }
+    },
+    {
+      "id": "maths.geometry.position.object_patterns",
+      "title": "Copy and continue a repeating pattern of objects, colours or sounds",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Spot the unit that repeats (AB, ABB, ABC) in a row of objects, colours or sounds, say what comes next and continue it; the early form of making patterns with shapes.",
+      "aliases": {
+        "flashtap": "maths.patterns.repeating"
       }
     },
     {
@@ -585,13 +595,13 @@
     },
     {
       "id": "maths.number.comparison.compare_quantities",
-      "title": "Compare quantities and numbers using language and <, >, = signs",
+      "title": "Compare quantities and numbers using the language of more, less and equal",
       "strand": "maths.number",
       "subject": "maths",
       "level": "L0",
       "band": "L0.3",
       "inclusion_role": "statutory-core",
-      "description": "Compare sets and numbers using equal to, more than, less than (fewer), most, least (EYFS/Y1) and <, > and = signs up to 100 (Y2).",
+      "description": "Compare sets and numbers using equal to, more than, less than (fewer), most, least; the signs <, > and = are a separate skill.",
       "aliases": {
         "flashtap": "maths.comparison.more_fewer"
       }
@@ -708,14 +718,27 @@
       }
     },
     {
+      "id": "english.oral.word_categories_opposites",
+      "title": "Sort words into categories and find antonyms",
+      "strand": "english.oral_language",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Sort everyday words into groups (animals, food, clothes), say what a group is called, and say the antonym of common words (hot, cold).",
+      "aliases": {
+        "flashtap": "language.vocabulary.opposites"
+      }
+    },
+    {
       "id": "english.transcription.letter_formation",
-      "title": "Form lowercase, uppercase letters and digits correctly",
+      "title": "Form lower-case letters correctly",
       "strand": "english.transcription",
       "subject": "english",
       "level": "L0",
       "band": "L0.4",
       "inclusion_role": "statutory-core",
-      "description": "Form recognisable letters starting and finishing in the right place, with consistent relative size and spacing between words.",
+      "description": "Form lower-case letters in the right direction, starting and finishing in the right place; capitals, digits, families, size and joins are separate skills.",
       "aliases": {
         "flashtap": "literacy.handwriting.letter_formation"
       }
@@ -748,13 +771,13 @@
     },
     {
       "id": "english.word_reading.decode_cvc",
-      "title": "Blend taught graphemes to decode unfamiliar words",
+      "title": "Blend taught graphemes to decode unfamiliar one-syllable words",
       "strand": "english.word_reading",
       "subject": "english",
       "level": "L0",
       "band": "L0.4",
       "inclusion_role": "statutory-core",
-      "description": "Blend sequential phonemes from left to right to decode regular words containing taught GPCs (CVC through CCVC/CVCC and multisyllabic), with no picture-cue guessing.",
+      "description": "Blend sequential phonemes from left to right to decode regular one-syllable words containing taught GPCs (VC, CVC, CVCC, CCVC), with no picture-cue guessing. Words of more than one syllable are a separate skill.",
       "dimensions": {
         "word_shape": {
           "type": "enum",
@@ -762,8 +785,7 @@
             "vc",
             "cvc",
             "cvcc",
-            "ccvc",
-            "polysyllabic"
+            "ccvc"
           ]
         },
         "pseudoword": {
@@ -876,6 +898,19 @@
       "description": "Compare, describe and solve practical problems for mass/weight (heavy/light, heavier than, lighter than).",
       "aliases": {
         "flashtap": "maths.measures.compare_mass"
+      }
+    },
+    {
+      "id": "maths.measurement.money.pay_to_10p",
+      "title": "Pay exact amounts up to 10p with coins",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Identify coins and pay exact amounts up to 10p.",
+      "aliases": {
+        "flashtap": "maths.money.pay"
       }
     },
     {
@@ -1139,6 +1174,32 @@
       }
     },
     {
+      "id": "maths.number.comparison.inequality_signs",
+      "title": "Write and read <, > and = between numbers",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Use the signs <, > and = to compare two numbers and read them aloud as more than, less than and equal to.",
+      "aliases": {
+        "flashtap": "maths.comparison.signs"
+      }
+    },
+    {
+      "id": "maths.number.equality.equals_balance",
+      "title": "Understand = as the same on both sides and judge true or false",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Say that the equals sign means both sides have the same value, and decide whether equations such as 3 + 4 = 7, 7 = 8 − 1 and 6 = 6 are true or false.",
+      "aliases": {
+        "flashtap": "maths.equality.balance"
+      }
+    },
+    {
       "id": "maths.number.numerals.words",
       "title": "Read and write numbers in words",
       "strand": "maths.number",
@@ -1149,6 +1210,19 @@
       "description": "Read and write numbers in words from 1 to 20 (Y1) and to at least 100 (Y2).",
       "aliases": {
         "flashtap": "maths.numerals.words"
+      }
+    },
+    {
+      "id": "maths.number.place_value.ten_more_less",
+      "title": "Find 10 more and 10 less than a number, using a hundred square",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Give the number 10 more or 10 less than a two-digit number by moving one row on a hundred square or number track; the tens digit changes and the ones digit does not.",
+      "aliases": {
+        "flashtap": "maths.place_value.ten_more_less"
       }
     },
     {
@@ -1179,13 +1253,13 @@
     },
     {
       "id": "maths.geometry.position.turns_and_direction",
-      "title": "Describe position, direction, movement and turns (quarter, half, three-quarter, whole)",
+      "title": "Describe position, direction and movement in a straight line",
       "strand": "maths.geometry",
       "subject": "maths",
       "level": "L1",
       "band": "L1.2",
       "inclusion_role": "statutory-core",
-      "description": "Describe position, straight-line movement, and rotation as whole, half, quarter and three-quarter turns clockwise and anti-clockwise (linking quarter turns to right angles).",
+      "description": "Describe position, direction and straight-line movement; turns and right angles are separate skills.",
       "aliases": {
         "flashtap": "maths.geometry.turns"
       }
@@ -1250,6 +1324,19 @@
       },
       "aliases": {
         "flashtap": "maths.time.set_quarter"
+      }
+    },
+    {
+      "id": "maths.number.equality.unknown_in_equation",
+      "title": "Find the missing number in an addition or subtraction equation",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "statutory-core",
+      "description": "Find the unknown whole number wherever it stands in an equation within 20, such as 8 + □ = 11, □ − 3 = 5 or 5 = □ − 3, without a bar model.",
+      "aliases": {
+        "flashtap": "maths.equality.unknown"
       }
     },
     {
@@ -1432,13 +1519,13 @@
     },
     {
       "id": "maths.statistics.pictograms_tables",
-      "title": "Interpret and construct pictograms, tally charts, block diagrams and simple tables",
+      "title": "Interpret and construct pictograms with many-to-one correspondence",
       "strand": "maths.statistics",
       "subject": "maths",
       "level": "L1",
       "band": "L1.3",
       "inclusion_role": "statutory-core",
-      "description": "Read and construct simple pictograms (one-to-one and scaled 2, 5, 10), tally charts, block diagrams and tables.",
+      "description": "Read and construct pictograms where one picture stands for 2, 5 or 10; tally charts, block diagrams and tables are separate skills.",
       "aliases": {
         "flashtap": "maths.data.pictogram_scaled"
       }
@@ -1551,6 +1638,12 @@
       "to": "english.oral.listening_story",
       "relation": "facilitates",
       "confidence": "high"
+    },
+    {
+      "from": "english.oral.vocabulary_receptive",
+      "to": "english.oral.word_categories_opposites",
+      "relation": "facilitates",
+      "confidence": "medium"
     },
     {
       "from": "english.oral.vocabulary_receptive",
@@ -1951,6 +2044,12 @@
       "rationale": "Taking away undoes adding; Year 1 teaches them side by side, adding first."
     },
     {
+      "from": "maths.number.add_sub.add_within_20",
+      "to": "maths.number.equality.unknown_in_equation",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
       "from": "maths.number.cardinality.conservation",
       "to": "maths.number.composition.part_whole",
       "relation": "facilitates",
@@ -2086,7 +2185,19 @@
     },
     {
       "from": "maths.number.comparison.compare_quantities",
+      "to": "maths.number.comparison.inequality_signs",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.number.comparison.compare_quantities",
       "to": "maths.number.comparison.order_numbers",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.number.comparison.inequality_signs",
+      "to": "maths.number.equality.equals_balance",
       "relation": "facilitates",
       "confidence": "medium"
     },
@@ -2142,6 +2253,12 @@
       "from": "maths.number.composition.part_whole",
       "to": "maths.number.multiplication.equal_groups_sharing",
       "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.number.equality.equals_balance",
+      "to": "maths.number.equality.unknown_in_equation",
+      "relation": "prerequisite-strong",
       "confidence": "medium"
     },
     {
@@ -2593,7 +2710,8 @@
       "area": "Literacy — Comprehension",
       "text": "Use and understand recently introduced vocabulary during discussions about stories, non-fiction, rhymes and poems and during role-play.",
       "skills": [
-        "english.comprehension.vocabulary_in_context"
+        "english.comprehension.vocabulary_in_context",
+        "english.oral.word_categories_opposites"
       ]
     },
     {
@@ -2604,6 +2722,9 @@
       "text": "Say a sound for each letter in the alphabet and at least 10 digraphs.",
       "skills": [
         "english.word_reading.gpc_phase2",
+        "english.word_reading.initial_letter_match",
+        "english.word_reading.letters_identify",
+        "english.word_reading.letters_same",
         "english.word_reading.sound_from_grapheme"
       ]
     },
@@ -2777,7 +2898,8 @@
       "text": "Solve one-step problems that involve addition and subtraction, using concrete objects and pictorial representations, and missing number problems such as 7 = □ – 9.",
       "skills": [
         "maths.number.add_sub.add_within_20",
-        "maths.number.add_sub.subtract_within_20"
+        "maths.number.add_sub.subtract_within_20",
+        "maths.number.equality.unknown_in_equation"
       ]
     },
     {
@@ -2788,7 +2910,8 @@
       "text": "Read, write and interpret mathematical statements involving addition (+), subtraction (–) and equals (=) signs.",
       "skills": [
         "maths.number.add_sub.add_within_20",
-        "maths.number.add_sub.subtract_within_20"
+        "maths.number.add_sub.subtract_within_20",
+        "maths.number.equality.equals_balance"
       ]
     },
     {
@@ -2880,6 +3003,7 @@
       "text": "Describe position, direction and movement, including whole, half, quarter and three-quarter turns.",
       "skills": [
         "maths.geometry.position.directed_movement",
+        "maths.geometry.position.left_right_self",
         "maths.geometry.position.turns_and_direction"
       ]
     },
@@ -3040,6 +3164,7 @@
       "text": "Use the language of: equal to, more than, less than (fewer), most, least.",
       "skills": [
         "maths.number.comparison.compare_quantities",
+        "maths.number.comparison.inequality_signs",
         "maths.number.comparison.order_numbers"
       ]
     },
@@ -3159,6 +3284,8 @@
       "text": "Order and arrange combinations of mathematical objects in patterns and sequences; describe position, direction and movement, distinguishing rotation as a turn in terms of right angles for quarter, half and three-quarter turns (clockwise and anti-clockwise).",
       "skills": [
         "maths.geometry.position.directed_movement",
+        "maths.geometry.position.left_right_self",
+        "maths.geometry.position.object_patterns",
         "maths.geometry.position.turns_and_direction"
       ]
     },
@@ -3236,6 +3363,7 @@
       "text": "Compare and order numbers from 0 up to 100; use <, > and = signs.",
       "skills": [
         "maths.number.comparison.compare_quantities",
+        "maths.number.comparison.inequality_signs",
         "maths.number.comparison.order_numbers"
       ]
     },
@@ -3256,6 +3384,8 @@
       "area": "Mathematics — Number and place value",
       "text": "Recognise the place value of each digit in a two-digit number (tens, ones).",
       "skills": [
+        "maths.number.place_value.magnitude",
+        "maths.number.place_value.ten_more_less",
         "maths.number.place_value.to_100"
       ]
     },
@@ -3277,6 +3407,7 @@
       "area": "Mathematics — Number and place value",
       "text": "Identify, represent and estimate numbers using different representations, including the number line.",
       "skills": [
+        "maths.number.place_value.magnitude",
         "maths.number.place_value.to_100"
       ]
     },
@@ -3391,6 +3522,16 @@
       ]
     },
     {
+      "id": "scot.early.money_time_shape",
+      "framework": "scotland-cfe-numeracy",
+      "stage": "Early level",
+      "area": "Money, Time & Shape (pp. 10–12)",
+      "text": "Identifies coins to £2 and pays exact values to 10p; days of the week and months; sorts 2D and 3D shapes; one line of symmetry.",
+      "skills": [
+        "maths.measurement.money.pay_to_10p"
+      ]
+    },
+    {
       "id": "scot.early.number_to_20",
       "framework": "scotland-cfe-numeracy",
       "stage": "Early level",
@@ -3430,6 +3571,56 @@
       "text": "Describe the position and location of themselves and objects in relation to other people and objects within a familiar space (e.g. inside, underneath, behind).",
       "skills": [
         "maths.geometry.position.position_words"
+      ]
+    },
+    {
+      "id": "FT.MATCH.COLOUR",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — matching before naming",
+      "text": "Match two identical colours before learning their names.",
+      "skills": [
+        "english.oral.matching_colour"
+      ]
+    },
+    {
+      "id": "FT.MATCH.NUMERAL",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — matching before naming",
+      "text": "Match two identical written numerals before linking them to spoken names or quantities.",
+      "skills": [
+        "maths.number.numerals.same"
+      ]
+    },
+    {
+      "id": "FT.MATCH.PICTURE",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — matching before naming",
+      "text": "Match two identical pictures of familiar objects and animals.",
+      "skills": [
+        "english.oral.matching_picture"
+      ]
+    },
+    {
+      "id": "FT.MATCH.SHAPE",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — matching before naming",
+      "text": "Match two identical flat shapes across changes of colour, size and turn, before any shape has a name.",
+      "skills": [
+        "maths.geometry.shapes.same_shape"
+      ]
+    },
+    {
+      "id": "FT.WORDS.COLOURS",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — first words",
+      "text": "Link a spoken colour word to its swatch.",
+      "skills": [
+        "english.oral.vocabulary_colours"
       ]
     }
   ],
@@ -3954,7 +4145,7 @@
     },
     {
       "id": "scale.gpc_phase.word_reading.gpc_phase2",
-      "title": "Select the grapheme for a spoken phoneme (Phases 2–5): values in play",
+      "title": "Select the letter for a spoken sound (Phase 2): values in play",
       "dimensions": [
         "gpc_phase"
       ],
@@ -3977,7 +4168,7 @@
     },
     {
       "id": "scale.gpc_phase.word_reading.sound_from_grapheme",
-      "title": "Produce the pure phoneme for a written grapheme: values in play",
+      "title": "Say the pure sound for a letter (Phase 2): values in play",
       "dimensions": [
         "gpc_phase"
       ],
@@ -4027,7 +4218,7 @@
     },
     {
       "id": "scale.gpc_phase_word_shape.word_reading.decode_cvc",
-      "title": "Blend taught graphemes to decode unfamiliar words: values in play",
+      "title": "Blend taught graphemes to decode unfamiliar one-syllable words: values in play",
       "dimensions": [
         "gpc_phase",
         "word_shape"

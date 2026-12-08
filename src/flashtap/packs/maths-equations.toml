@@ -1,0 +1,43 @@
+# Number sentences (0.58.0): the signs <, > and =, equals as the same on both sides, the missing number in a sum, and
+# ten more or ten less. The skills are the research graph's (`curriculum/bundle.json`, which places each in its band and
+# says what it follows); this pack gives them Flashtap's ids, titles and ranges. The rounds that play them are
+# `kinds/equations.py`: text and numerals only, so there is no picture to draw. For a teacher to check with the rest
+# (docs/content.md).
+
+pack = "maths.equations"
+version = 1
+title = "Signs, equals, the missing number and ten more or less"
+status = "draft"
+
+[[strands]]
+id = "maths.equality"
+domain = "maths"
+title = "Number sentences and equals"
+
+[[skills]]
+id = "maths.comparison.signs"
+title = "Write and read <, > and ="
+strand = "maths.comparison"
+description = "Choose the sign that goes between two numbers: less than, more than or the same."
+dimensions = { number_range = [0, 20] }
+
+[[skills]]
+id = "maths.equality.balance"
+title = "Equals means the same on both sides"
+strand = "maths.equality"
+description = "Judge which number sentence is balanced: the same total on both sides of the equals sign."
+dimensions = { number_range = [0, 20] }
+
+[[skills]]
+id = "maths.equality.unknown"
+title = "Find the missing number in a sum"
+strand = "maths.equality"
+description = "Find the number that makes an adding or taking away sentence true, wherever the gap is."
+dimensions = { number_range = [0, 20] }
+
+[[skills]]
+id = "maths.place_value.ten_more_less"
+title = "Ten more and ten less"
+strand = "maths.place_value"
+description = "Find ten more or ten less than a number to 100: the tens digit changes and the ones stay."
+dimensions = { number_range = [0, 100] }

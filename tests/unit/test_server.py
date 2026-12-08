@@ -61,6 +61,10 @@ def test_modes_lists_every_mode(client):
         "next_to", "left_right", "hop", "name_place", "true_sentence", "hop_back",
         "tally_count", "pictogram_most", "pictogram_read", "tens_ones", "number_line", "groups_of",
         "blocks_for_number", "line_for_number", "groups_sum", "pictogram_count", "tally_for_number",
+        "sign", "which_true", "sum_gap", "ten_more", "sign_words", "make_balance", "gap_filled", "ten_apart",
+        "count_none", "two_parts", "five_and", "same_number_group", "empty_frame", "which_bond", "five_frame", "same_or_more",
+        "what_next", "pay_exactly", "missing_in_pattern", "coins_total",
+        "opposite_of", "opposite_heard",
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {
@@ -186,7 +190,7 @@ def test_content_lists_skills_objectives_and_phonics(client):
     skills = {k["id"]: k for k in s["skills"]}
     assert skills["literacy.gpc.initial_letter"]["modes"] == ["letter_box", "letters"]
     assert skills["maths.subitising.perceptual"]["stages"] == ["EYFS"]
-    assert len(s["objectives"]) == 78
+    assert len(s["objectives"]) == 84
     assert all(o["skills"] for o in s["objectives"])
     assert not {"goal", "out_of_scope", "note"} & set(s["objectives"][0])
     assert s["phonics"][0]["sets"][0]["gpcs"][1] == {"grapheme": "a", "phoneme": "æ", "example": "ant"}
@@ -297,7 +301,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@28"
+    assert s["policy"] == "utility@29"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     assert s["config"] == {
         "choices": 3,

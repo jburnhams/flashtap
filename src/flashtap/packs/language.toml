@@ -2,7 +2,7 @@
 # Kept small: only what a round or an edge needs today (spec §5, "Listening/oral language").
 
 pack = "language"
-version = 2
+version = 3
 title = "Communication and language: vocabulary and listening"
 status = "draft"
 
@@ -37,4 +37,15 @@ title = "Listen to a short story or text"
 strand = "language.listening"
 description = "Follow a story or a short non-fiction text read aloud, with pictures."
 edges = [
+]
+
+# Opposites (0.58.0): hear a word and find the picture of its opposite. Pictures for a handful of pairs only (hot and
+# cold, big and small, fast and slow, day and night, wet and dry, open and closed); more words need more pictures.
+[[skills]]
+id = "language.vocabulary.opposites"
+title = "Find the opposite of a word"
+strand = "language.vocabulary"
+description = "Hear a word such as hot or big and find the picture of its opposite, first with the word's own picture shown, then from the word alone."
+edges = [
+  { relation = "related_to", to = "language.vocabulary.receptive", confidence = "medium", source = "src.flashtap_judgement" },
 ]

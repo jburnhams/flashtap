@@ -38,7 +38,7 @@
 // learner who does not know what to do sees what to press.
 
 import { ArrowRight } from 'lucide-react'
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Picture, withBase, Balance, BaseTenBlocks, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
@@ -283,7 +283,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => (round.mode === 'more_fewer' ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : tilePicture(o, done))}
+        renderPicture={o => (GROUP_TILES.has(round.mode) ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : tilePicture(o, done))}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -320,7 +320,16 @@ function tilePicture(o: Option, over = false) {
  * is hidden from a screen reader.
  */
 const PICTURE_NAME = /^(noto|lucide):[a-z0-9-]+$/
+/**
+ * A number sentence on a tile ("4 + 2 = 6 + 0", "34 and 44"): numerals and a space, never a picture name. At the picture's
+ * own size it wrapped onto two lines (0.58.0, the owner: "specify one line and auto size to fit"), so it is one line whose
+ * size follows its length: ChoiceGrid's tile is already a size container (`@container`), and `fit-line` (styles/theme.css)
+ * sets the size from the tile's width and `--chars`, between a floor and the picture's size. No measuring in script, so it renders the same twice.
+ */
+const SENTENCE = /^(?=.*\d)(?=.* )[\d?+\u2212=<> a-z]+$/
 export function pictureNode(picture: string, className = 'mx-auto h-full w-full object-contain') {
+  if (SENTENCE.test(picture) && picture.length > 5)
+    return <span className="fit-line text-center" style={{ '--chars': picture.length } as CSSProperties}>{picture}</span>
   if (!PICTURE_NAME.test(picture)) return picture
   return <Picture name={picture} label="" className={className} />
 }
@@ -468,6 +477,8 @@ function showNode(show: string) {
 }
 
 /** Between the two kinds of thing in a More, fewer or the same picture (`WIDE * 3` in `kinds/calculation.py`). */
+/** The kinds whose tiles are groups of pictures, bunched up or spread out (More or fewer, Same number). */
+const GROUP_TILES = new Set(['more_fewer', 'same_number_group'])
 const KINDS_GAP = '\u2003\u2003\u2003'
 
 /**
@@ -747,7 +758,7 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
     )
   }
   if (round.mode === 'take_away' && round.show) return <TakeAwayView show={round.show} />
-  if (round.mode === 'more_or_same') return <RowsView show={round.show} />
+  if (round.mode === 'more_or_same' || round.mode === 'same_or_more') return <RowsView show={round.show} />
   if (ROW_KINDS.has(round.mode)) return <PictureRow show={round.show} />
   if (round.mode === 'count_groups') return <GroupsView show={round.show} />
   // A sentence to read (Missing word, 0.42.0) at the size of a title: at a picture's size six words fill a phone

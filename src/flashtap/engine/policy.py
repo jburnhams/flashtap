@@ -502,8 +502,9 @@ class Policy:
     # number bond (`kinds/structured.py`); 25 and before weigh none of them and replay unchanged. 27 (0.55.0): next to,
     # left and right and hops along a row (`kinds/position.py`); 26 and before weigh none of them. 28 (0.57.0): the tally,
     # the pictograms, tens and ones, the number line and equal groups (`kinds/charts.py`, `kinds/structured.py`); 27 and
-    # before weigh none of them and are remade without their skills.
-    version: int = 28
+    # before weigh none of them and are remade without their skills. 29 (0.58.0): which sign, which is true, the missing
+    # number in a sum, and ten more or less (`kinds/equations.py`); 28 and before weigh none of them.
+    version: int = 29
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -688,7 +689,34 @@ CHART_KINDS = frozenset(
         Mode.TALLY_FOR_NUMBER,
     }
 )  # a tally, pictograms, tens and ones, a number line and equal groups (0.57.0)
-_TO_27 = _ALL - CHART_KINDS  # every kind utility@27 weighed
+EQUATION_KINDS = frozenset(
+    {
+        Mode.SIGN,
+        Mode.WHICH_TRUE,
+        Mode.SUM_GAP,
+        Mode.TEN_MORE,
+        Mode.SIGN_WORDS,
+        Mode.MAKE_BALANCE,
+        Mode.GAP_FILLED,
+        Mode.TEN_APART,
+        Mode.COUNT_NONE,
+        Mode.TWO_PARTS,
+        Mode.FIVE_AND,
+        Mode.SAME_NUMBER_GROUP,
+        Mode.EMPTY_FRAME,
+        Mode.WHICH_BOND,
+        Mode.FIVE_FRAME,
+        Mode.SAME_OR_MORE,
+        Mode.WHAT_NEXT,
+        Mode.PAY_EXACTLY,
+        Mode.MISSING_IN_PATTERN,
+        Mode.COINS_TOTAL,
+        Mode.OPPOSITE_OF,
+        Mode.OPPOSITE_HEARD,
+    }
+)  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
+_TO_28 = _ALL - EQUATION_KINDS  # every kind utility@28 weighed
+_TO_27 = _TO_28 - CHART_KINDS  # every kind utility@27 weighed
 _TO_26 = _TO_27 - POSITION_KINDS  # every kind utility@26 weighed
 _TO_25 = _TO_26 - STRUCTURED_KINDS  # every kind utility@25 weighed: the ten frame, rekenrek and bond kinds came at 26
 _TO_21 = _TO_26 - MEASURE_KINDS  # every kind utility@21 weighed
@@ -729,7 +757,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@25": _TO_25,
     "utility@26": _TO_26,
     "utility@27": _TO_27,
-    "utility@28": _ALL,
+    "utility@28": _TO_28,
+    "utility@29": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -833,8 +862,19 @@ def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
 # Skills that joined the graph with a version: an older decision is remade on the graph without them (replay.py), as
 # it was made: `Graph.without` closes the graph again with no chain through them, so a skill that joined between two
 # older ones (a quarter of a shape, between Shapes and the clock's quarters) takes its link with it.
+# utility@29 is the first to assess four skills that were already in the graph (zero, two parts, five and some more, the
+# same number however it is laid out): they sit on chains that utility@28 followed (part_whole leads to the bonds), so
+# they are not "since 29". A replay of an older decision keeps them in the graph and, in `needs`, never waits on them.
+UNASSESSED_BEFORE_29 = frozenset(
+    {
+        "maths.numerals.zero",
+        "maths.composition.part_whole",
+        "maths.subitising.conceptual",
+        "maths.cardinality.conservation",
+    }
+)
 SKILLS_SINCE: dict[int, frozenset[str]] = {
-    v: frozenset(s.primary for s in SHAPES if s.mode in added)
+    v: frozenset(s.primary for s in SHAPES if s.mode in added and (v != 29 or s.primary not in UNASSESSED_BEFORE_29))
     for v, added in (
         (7, _ADDED_7),
         (8, _ADDED_8),
@@ -848,6 +888,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (22, MEASURE_KINDS),
         (27, POSITION_KINDS),
         (28, CHART_KINDS),
+        (29, EQUATION_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
@@ -900,6 +941,22 @@ CHART_WAITS: dict[Mode, frozenset[str]] = {
     m: NUMERALS_SHOWN if m is not Mode.PICTOGRAM_MOST else frozenset({"maths.comparison.more_fewer"})
     for m in CHART_KINDS
     if m not in rounds.HELD_OUT
+}
+
+# From utility@29 a number sentence kind waits on what it builds on: Which sign on comparing groups, Which is true and
+# the missing number on adding, Ten more or less on the numerals (the research's edges place the rest). Only skills a
+# practice kind has as its primary count (`needs` drops the rest as untaught).
+EQUATIONS_FROM = pathway.EQUATIONS_FROM
+EQUATION_WAITS: dict[Mode, frozenset[str]] = {
+    Mode.SIGN: frozenset({"maths.comparison.more_fewer"}),
+    Mode.WHICH_TRUE: frozenset({"maths.calculation.add"}),
+    Mode.SUM_GAP: frozenset({"maths.calculation.add"}),
+    Mode.TEN_MORE: NUMERALS_SHOWN,
+    Mode.COUNT_NONE: NUMERALS_SHOWN,
+    Mode.TWO_PARTS: NUMERALS_SHOWN,
+    Mode.FIVE_AND: NUMERALS_SHOWN,
+    Mode.PAY_EXACTLY: frozenset({"maths.money.coins"}),
+    Mode.OPPOSITE_OF: frozenset({"language.vocabulary.receptive"}),
 }
 
 POLICY = Policy()
@@ -1296,11 +1353,14 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
         extra |= STRUCTURED_WAITS
     if version >= CHARTS_FROM and shape.mode in CHART_WAITS:
         extra |= CHART_WAITS[shape.mode]
+    if version >= EQUATIONS_FROM and shape.mode in EQUATION_WAITS:
+        extra |= EQUATION_WAITS[shape.mode]
     if version >= pathway.BUNDLE_FROM and shape.mode in pathway.band_of(version):
         mine, where = pathway.band_of(version)[shape.mode], pathway.band_of_skill(version)
         extra = {s for s in extra if where.get(s, 0) <= mine}
     need |= extra
-    return frozenset(need & TAUGHT) - {shape.primary}
+    taught = TAUGHT if version >= EQUATIONS_FROM else TAUGHT - UNASSESSED_BEFORE_29
+    return frozenset(need & taught) - {shape.primary}
 
 
 # How far past a learner's furthest open band the voice is made ahead (`within_reach`): one band, so the next topics

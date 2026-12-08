@@ -508,7 +508,11 @@ def test_sessions_that_probe_replay_exactly_and_utility_4_ignores_the_tally(
     # A grown-up's "can do it" on the first words, letters and first sounds, so Listen is open (utility@8, @24)
     known = set(content.load().skills)
     for skill in sorted(
-        policy.FIRST_WORDS | policy.LETTERS_KNOWN | {"literacy.letters.same", "literacy.phonemic.initial_sound"}
+        policy.FIRST_WORDS
+        | policy.LETTERS_KNOWN
+        | {"literacy.letters.same", "literacy.phonemic.initial_sound"}
+        # the band before Listen's opens it once two thirds of it are shown; the early number kinds (0.58.0) joined it
+        | {"maths.numerals.zero", "maths.cardinality.conservation", "maths.cardinality.give_n"}
     ):
         store.tell(
             db_session,

@@ -53,6 +53,11 @@ LEFT_OVER = "left_over"
 # bigger because it is spread out (or looks smaller because it is bunched up); the other operation (added for take
 # away, taken away for add); a number not doubled; odd for even and even for odd.
 SPREAD_OUT = "spread_out"
+REPEATED_LAST = "repeated_last"  # the picture just shown, taken as what comes next
+COINS_COUNTED = "coins_counted"  # the number of coins said as the total
+WHOLE_FOR_PART = "whole_for_part"  # the whole counted on the frame given as the number past five
+SAME_AS_SHOWN = "same_as_shown"  # the thing the word names tapped for its opposite
+LOOKS_THE_SAME = "looks_the_same"  # a different number, laid out as the shown group is, so it looks equal
 WRONG_OPERATION = "wrong_operation"
 NOT_DOUBLED = "not_doubled"
 OTHER_PARITY = "other_parity"
@@ -77,6 +82,10 @@ OTHER_ROW = "other_row"  # a row that is neither the most nor the fewest asked a
 ONES_DROPPED = "ones_dropped"  # the tens alone (30 for 34), or the ones alone
 NEAREST_LABEL = "nearest_label"  # the numbered tick beside the mark, read as the mark's number
 GROUP_SIZE = "group_size"  # the number in one group, not in all of them
+# Signs, equals, the missing number and ten more or less (0.58.0, kinds/equations.py)
+REVERSED_SIGN = "reversed_sign"  # the sign the wrong way round (< for >)
+SAME_TAKEN = "same_taken"  # equals for two numbers that are not the same
+ONE_NOT_TEN = "one_not_ten"  # one more or one less for ten more or ten less
 # Measures, money, 3-D shapes and turns (0.44.0, kinds/measures.py)
 OTHER_END = "other_end"  # the other end of the comparison: the shortest for the longest, the lighter for the heavier
 NOT_THE_MOST = "not_the_most"  # one between: longer than some, not the longest
