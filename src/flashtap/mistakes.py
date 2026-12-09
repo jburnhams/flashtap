@@ -127,8 +127,9 @@ def _number(o: Option) -> int | None:
 
 
 def _letter(r: Round, o: Option) -> str:
-    """The letter an option stands for: its word's first letter in Letters (the tile is a picture), else the word."""
-    return o.word[:1].lower() if r.mode is Mode.LETTERS else o.word
+    """The letter an option stands for: its word's first letter in Letters (the tile is a picture), else the word, small
+    (Capital sound shows B for b)."""
+    return o.word[:1].lower() if r.mode is Mode.LETTERS else o.word.lower()
 
 
 def shows(r: Round, o: Option) -> str | None:

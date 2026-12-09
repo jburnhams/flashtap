@@ -26,6 +26,8 @@
 "english.word_reading.sound_positions" = "literacy.phonemic.sound_positions"
 "english.word_reading.phoneme_manipulation" = "literacy.phonemic.phoneme_manipulation"
 "english.word_reading.syllables" = "literacy.phonological.syllables"
+"english.word_reading.sound_from_capital" = "literacy.gpc.sound_from_capital"
+"english.word_reading.gpc_double_letters" = "literacy.gpc.double_letters"
 "english.word_reading.decode_cvc" = "literacy.decoding.blend_words"
 "english.word_reading.exception_words" = "literacy.word_recognition.exception_words"
 "english.word_reading.gpc_phase2" = "literacy.gpc.grapheme_from_sound"

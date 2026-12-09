@@ -927,6 +927,28 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
+            Mode.CAPITAL_SOUND, 1, Mechanic.AUDIO_RESPOND, "Capital sound", "Hear a sound and tap the capital letter that makes it",
+            (("literacy.gpc.sound_from_capital", P),), phonics.capital_sound,
+            _steps((2, "any capital beside it", phonics.CAPITAL_ANY), (3, "any capitals beside it", phonics.CAPITAL_ANY),
+                   (3, "capitals that look like it", phonics.CAPITAL_LOOKS), (4, "capitals that look like it", phonics.CAPITAL_LOOKS)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.DOUBLE_LETTERS, 1, Mechanic.AUDIO_RESPOND, "Double letters", "Hear a sound and tap the two letters that make it",
+            (("literacy.gpc.double_letters", P),), phonics.double_letters,
+            _steps((2, "other double letters beside it", phonics.DOUBLES_ONLY), (3, "other double letters beside it", phonics.DOUBLES_ONLY),
+                   (4, "other double letters beside it", phonics.DOUBLES_ONLY), (3, "sh, ch and th beside it too", phonics.DOUBLES_AND_DIGRAPHS), (4, "sh, ch and th beside it too", phonics.DOUBLES_AND_DIGRAPHS)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.ROBOT_CAPITAL, 1, Mechanic.AUDIO_RESPOND, "Robot capital", "See a capital letter, hear a robot say its sound and say if it is right",
+            (("literacy.gpc.sound_from_capital", P),), _plain(phonics.robot_capital), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.DOUBLE_COUNT, 1, Mechanic.SELECT_ONE, "Double letters to sounds", "See two letters and say how many sounds they make",
+            (("literacy.gpc.double_letters", P),), _plain(phonics.double_count), _picks(2), held_out=True, most=2,
+        ),
+        Template(
             Mode.RHYME, 1, Mechanic.SELECT_ONE, "Rhyme", "Hear a word and tap the picture that rhymes with it",
             (("literacy.phonological.rhyme", P), ("language.vocabulary.receptive", C)), phonics.rhyme,
             _steps((2, "none starting the same", phonics.RHYME_APART), (3, "none starting the same", phonics.RHYME_APART),
@@ -1490,6 +1512,10 @@ PICTURES: dict[Mode, str] = {
     Mode.ROBOT_END: "noto:robot",
     Mode.BEATS_PICTURE: "noto:clapping-hands",
     Mode.ROBOT_CHANGE: "noto:robot",
+    Mode.CAPITAL_SOUND: "noto:input-latin-uppercase",
+    Mode.DOUBLE_LETTERS: "noto:speaker-high-volume",
+    Mode.ROBOT_CAPITAL: "noto:robot",
+    Mode.DOUBLE_COUNT: "noto:input-latin-letters",
     Mode.RHYME: "noto:musical-notes",  # musical notes
     Mode.COUNT_SOUNDS: "noto:clapping-hands",  # clapping hands: a clap for each sound
     Mode.READ_WORD: "noto:books",  # books

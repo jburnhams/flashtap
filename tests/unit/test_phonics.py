@@ -353,3 +353,62 @@ def test_the_transfer_kinds_say_it_the_other_way_round():
             for o in b.options
             if not o.correct
         )
+
+
+# Phase 2 completes (0.64.0)
+
+
+def test_capital_sound_taps_the_capital_for_the_sound_and_the_look_alikes_come_in_at_the_second_step():
+    near = 0
+    for seed in SEEDS:
+        r = ph.capital_sound(random.Random(seed), 4, ph.CAPITAL_ANY)
+        sound = r.hear[1:-1]
+        assert r.say.startswith("Find the capital letter for the sound")
+        assert all(o.word.isupper() and len(o.word) == 1 for o in r.options)
+        gpcs = {g.grapheme.upper(): g.phoneme for g in ph._single_letters()}
+        assert [gpcs[o.word] == sound for o in r.options] == [o.correct for o in r.options]  # c and k are both /k/
+        assert sum(o.correct for o in r.options) == 1
+        looks = ph.capital_sound(random.Random(seed), 4, ph.CAPITAL_LOOKS)
+        near += sum(o.distractor == dx.CONFUSABLE_GRAPHEME for o in looks.options)
+        assert all(o.distractor != dx.CONFUSABLE_GRAPHEME for o in r.options)
+    assert near
+
+
+def test_double_letters_are_two_letters_for_one_sound_and_digraphs_join_the_wrong_ones_later():
+    digraphs = 0
+    for seed in SEEDS:
+        r = ph.double_letters(random.Random(seed), 4, ph.DOUBLES_ONLY)
+        assert all(o.word in ph.DOUBLES for o in r.options)
+        assert next(o for o in r.options if o.correct).word in ph.DOUBLES
+        later = ph.double_letters(random.Random(seed), 4, ph.DOUBLES_AND_DIGRAPHS)
+        digraphs += sum(o.word not in ph.DOUBLES for o in later.options)
+        sounds = {ph._grapheme(o.word).phoneme for o in later.options}
+        assert len(sounds) == len(later.options)  # no two letters make the same sound, so one answer is right
+    assert digraphs
+
+
+def test_the_robot_is_right_about_a_capital_only_when_it_says_the_letters_sound():
+    answers = {rounds.generate(Mode.ROBOT_CAPITAL, 2, seed).answer for seed in range(40)}
+    assert answers == {"yes", "no"}
+
+
+def test_double_count_is_one_sound_and_the_slip_is_counting_the_letters():
+    firsts = set()
+    for seed in range(40):
+        r = rounds.generate(Mode.DOUBLE_COUNT, 2, seed)
+        assert r.answer == "n1"
+        assert len(r.show) == 2
+        assert {o.id for o in r.options} == {"n1", "n2"}
+        assert next(o for o in r.options if o.id == "n2").distractor == dx.LETTERS_COUNTED
+        firsts.add(r.options[0].id)
+    assert firsts == {"n1", "n2"}  # the right one is not always first
+
+
+def test_a_capital_taken_for_its_look_alike_shows_the_mirror_letters_slip():
+    seen = set()
+    for seed in range(200):
+        r = rounds.generate(Mode.CAPITAL_SOUND, 4, seed, level=3)  # the step with look-alikes
+        for o in r.options:
+            if o.distractor == dx.CONFUSABLE_GRAPHEME:
+                seen.add(mistakes.shows(r, o))
+    assert mistakes.MIRROR_LETTERS in seen

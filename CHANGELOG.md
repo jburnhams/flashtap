@@ -2,6 +2,16 @@
 
 ## 2026-12-09
 
+**The rest of Letters and Sounds Phase 2 (0.64.0, branch `claude/project-thread-u08956`).** The owner said to continue the build after Phase 1: the capital letter's sound and double letters read as one sound, each with a held-out transfer kind.
+- `src/flashtap/kinds/phonics.py`: **Capital sound** (`capital_sound`, `literacy.gpc.sound_from_capital`: hear /b/ and tap B; the wrong capitals come from the sounds that sound like it, and from the second step the capitals that look like it, B for D); **Double letters** (`double_letters`, `literacy.gpc.double_letters`: hear /l/ and tap the two letters, ll; the other doubles are the wrong answers, then sh, ch and th too, so the cue is the sound and not the pair); transfer kinds **Robot capital** (`robot_capital`) and **Double letters to sounds** (`double_count`: how many sounds do ll make, the slip is two, the letters counted).
+- `src/flashtap/mechanics.py`, `src/flashtap/rounds.py`: four new modes and their templates.
+- `src/flashtap/packs/literacy-early.toml` (version 9), `src/flashtap/curriculum/ids.toml`, `src/flashtap/curriculum/bundle.json`: the two skills, mapped to the research graph's `sound_from_capital` and `gpc_double_letters` and the bundle re-synced from learning-research (96 objectives, two more than before: the research pass that added the phonics exercises). The graph's own edges open Capital sound after the sound of a letter and the capitals matched, and Double letters after the letters.
+- `src/flashtap/engine/policy.py`, `src/flashtap/engine/pathway.py`: **policy utility@32** weighs the four kinds and places them in the letters-and-sounds band; utility@31 and before keep their offers and bands, so their replays are unchanged. The capital and the robot wait for every sound's clip (`SAYS_SOUNDS`).
+- `src/flashtap/mistakes.py`: a capital's letter is read small, so B taken for D shows the mirror letters slip as b for d does.
+- `web/src/api.ts`, `web/src/screens/PlayScreen.tsx`, `web/src/mocks/fixtures.ts`, `web/openapi.json`, `web/src/api.generated.ts`, `web/tests/integration/PlayScreen.test.tsx`: the two kinds to practise appear in the Play screen's list.
+- `tests/unit/test_phonics.py` (the kinds and what each wrong answer is), `test_rounds.py`, `test_engine.py`, `test_server.py`, `test_cli.py`, `test_content.py`, `tests/fixtures/player-journey.json`: updated for the new kinds, counts and version.
+- `AGENTS.md`: counts now ninety-six kinds to practise and ninety-one transfer kinds.
+
 **Review findings on Last and middle sound and Beats (0.63.1, branch `claude/project-thread-u08956`).** The owner's reviewer found three small gaps after 0.63.0 merged.
 - `src/flashtap/kinds/phonics.py`: **correction**: the last-sound branch of `sound_position` now asks of three-sound words only, as the skill's cvc word shape says (it took any word of two sounds or more); `BEATS` notes that it holds later levels' words ahead of the lexicon.
 - `src/flashtap/kinds/phonics.py` (`_three_sounds`), `src/flashtap/rounds.py`: from CodeRabbit: the three-sound pool is now consonant, vowel, consonant words of three spoken sounds (no tree, no fox, whose x says two), for all four kinds that use it; **Last and middle sound** is template version 2, so a stored version-1 round is refused rather than rebuilt with a different answer.

@@ -30,11 +30,13 @@ picture has 3 sounds?"); **Word for the picture** (a picture, its word found amo
 sentence heard in full and shown with a tricky word missing).
 """
 
+import math
 import random
 from functools import cache
 
 from flashtap import blend, lexicon
 from flashtap import distractors as dx
+from flashtap.content.model import GPC
 from flashtap.kinds import Body
 from flashtap.kinds.choose import sound_token
 from flashtap.lexicon import Thing
@@ -1191,4 +1193,164 @@ def robot_change(rng: random.Random, choices: int) -> Body:
         show=start.picture,
         options=[yes, no],
         answer="yes" if right else "no",
+    )
+
+
+# Phase 2 completes (0.64.0): the sound of a capital letter, and the double letters read as one sound. The first is
+# heard and answered with a capital, the second with the two letters; both have a held-out form.
+
+# Capitals that look alike, so the near ones are the hard wrong answers from the second step (`CAPITAL_LOOKS`).
+_CAPITAL_LOOKALIKES = ("BDPR", "CGOQ", "EF", "IJLT", "MNW", "UV", "KX", "S", "A", "H", "Y", "Z")
+CAPITAL_ANY, CAPITAL_LOOKS = 0, 1  # `top` for Capital sound: any other capital; the capitals that look alike first
+
+
+@cache
+def _single_letters() -> tuple[GPC, ...]:
+    """The one-letter graphemes the pack teaches, a capital for each (c and k are both /k/, x is /ks/)."""
+    return tuple(g for g in lexicon.words().gpcs if len(g.grapheme) == 1)
+
+
+def _looks_like(letter: str) -> set[str]:
+    return {c for group in _CAPITAL_LOOKALIKES if letter in group for c in group} - {letter}
+
+
+def capital_sound(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """The sound is heard and the learner taps its capital letter (`literacy.gpc.sound_from_capital`, Letters and
+    Sounds Phase 2 with a capital: the sound already known from the small letter, now on the other form). The hard wrong
+    answers are the capitals that look like it (B for D), then the sounds that sound like it."""
+    top = CAPITAL_ANY if top is None else top
+    gpcs = _single_letters()
+    answer = rng.choice(gpcs)
+    same = {g.grapheme.upper() for g in gpcs if g.phoneme == answer.phoneme}  # C and K are both /k/: either is right
+    capitals = sorted({g.grapheme.upper() for g in gpcs})
+    by_sound: dict[str, list[str]] = {}
+    for g in gpcs:
+        by_sound.setdefault(g.phoneme, []).append(g.grapheme.upper())
+    right = answer.grapheme.upper()
+    preferred: list[tuple[str, str]] = []
+    if top >= CAPITAL_LOOKS:
+        preferred += [(c, dx.CONFUSABLE_GRAPHEME) for c in sorted(_looks_like(right)) if c in capitals]
+    preferred += [
+        (c, dx.PHONOLOGICAL_NEIGHBOUR) for p in dx.phonological_neighbours(answer.phoneme) for c in by_sound.get(p, [])
+    ]
+    wanted = min(choices, MOST) - 1
+    wrong = dx.fill(rng, math.ceil(wanted / 2), preferred, [], same)
+    wrong += dx.fill(rng, wanted - len(wrong), [], capitals, same | {c for c, _ in wrong})
+    shown = [(right, ""), *wrong]
+    rng.shuffle(shown)
+    token = sound_token(answer.phoneme)
+    return Body(
+        prompt="Listen, then tap the capital letter that makes the sound.",
+        say=f"Find the capital letter for the sound {token} {token}. Tap the capital letter that says {token}.",
+        hear=token,
+        show="\U0001f50a",  # speaker
+        options=[
+            Option(
+                id=f"c_{c}", picture=c, word=c, correct=c == right,
+                feedback=f"Yes! {c} makes that sound." if c == right else f"No, that's {c}.",
+                distractor=why,
+            )
+            for c, why in shown
+        ],
+        answer=f"c_{right}",
+    )  # fmt: skip
+
+
+DOUBLES = ("ff", "ll", "ss", "zz", "ck")
+DOUBLES_ONLY, DOUBLES_AND_DIGRAPHS = 0, 1  # `top` for Double letters: other doubles as wrong answers; sh, ch, th next
+
+
+def _grapheme(letters: str) -> GPC:
+    return next(g for g in lexicon.words().gpcs if g.grapheme == letters)
+
+
+def double_letters(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """The sound is heard and the learner taps the two letters that make it, one sound for two letters
+    (`literacy.gpc.double_letters`: ff, ll, ss, zz and ck, Letters and Sounds Phase 2). The wrong answers are the other
+    doubles, then the digraphs that are also two letters (sh, ch, th, ng), so the cue is the sound and not the pair."""
+    top = DOUBLES_ONLY if top is None else top
+    answer = _grapheme(rng.choice(DOUBLES))
+    pool = [d for d in DOUBLES if _grapheme(d).phoneme != answer.phoneme]
+    if top >= DOUBLES_AND_DIGRAPHS:
+        pool += [d for d in ("sh", "ch", "th", "ng") if _grapheme(d).phoneme != answer.phoneme]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, [], sorted(set(pool)), {answer.grapheme})
+    shown = [(answer.grapheme, ""), *wrong]
+    rng.shuffle(shown)
+    token = sound_token(answer.phoneme)
+    *some, last = answer.words or ("",)
+    heard_in = f", as in {', '.join(some)} and {last}" if some else f", as in {last}" if last else ""
+    return Body(
+        prompt="Listen, then tap the two letters that make the sound.",
+        say=f"Find the sound {token} {token}{heard_in}. Tap the two letters that make {token}.",
+        hear=token,
+        show="\U0001f50a",  # speaker
+        options=[
+            Option(
+                id=f"g_{g}", picture=g, word=g, correct=g == answer.grapheme,
+                feedback=f"Yes! {g} makes that sound, one sound for two letters." if g == answer.grapheme else f"No, that's {g}.",
+                distractor=why,
+            )
+            for g, why in shown
+        ],
+        answer=f"g_{answer.grapheme}",
+    )  # fmt: skip
+
+
+def robot_capital(rng: random.Random, choices: int) -> Body:
+    """Capital sound the other way round: a capital letter, and a robot says what sound it makes; right, or the sound
+    of a letter that sounds like it."""
+    answer = rng.choice(_single_letters())
+    right = rng.random() < 0.5
+    said_sound = answer.phoneme
+    if not right:
+        pool = sorted({g.phoneme for g in _single_letters()} - {answer.phoneme})
+        near = [p for p in dx.phonological_neighbours(answer.phoneme) if p in pool]
+        said_sound = (near or pool)[0]
+    capital = answer.grapheme.upper()
+    token = sound_token(said_sound)
+    yes = Option(
+        id="yes", picture="\U0001f44d", word="yes", correct=right,
+        feedback="Yes! The robot got it right." if right else f"No, {capital} does not make {token}.",
+        distractor="" if right else dx.WRONG_SOUND,
+    )  # fmt: skip
+    no = Option(
+        id="no", picture="\U0001f44e", word="no", correct=not right,
+        feedback=f"Yes! The robot got it wrong. {capital} makes {sound_token(answer.phoneme)}." if not right else f"No, the robot got it right, {capital} makes {token}.",
+        distractor=dx.RANDOM if right else "",
+    )  # fmt: skip
+    del choices  # always two: yes and no
+    return Body(
+        prompt=f"Is the robot right about {capital}?",
+        say=f"The robot says the capital letter {capital} makes the sound {token}. Is the robot right?",
+        hear=token,
+        show=capital,
+        options=[yes, no],
+        answer="yes" if right else "no",
+    )
+
+
+def double_count(rng: random.Random, choices: int) -> Body:
+    """Double letters in a form that does not play the sound: two letters are shown and the learner says how many
+    sounds they make. One; the wrong answer is two, the letters counted (the skill's own slip)."""
+    letters_ = rng.choice(DOUBLES)
+    answer = _grapheme(letters_)
+    del choices  # always two: one and two
+    options = [
+        Option(
+            id="n1", picture="1", word="1", correct=True,
+            feedback=f"Yes! {letters_} is one sound, {sound_token(answer.phoneme)}.",
+        ),
+        Option(
+            id="n2", picture="2", word="2", correct=False,
+            feedback=f"No, {letters_} is two letters but one sound, {sound_token(answer.phoneme)}.",
+            distractor=dx.LETTERS_COUNTED,
+        ),
+    ]  # fmt: skip
+    rng.shuffle(options)
+    return Body(
+        prompt="How many sounds do these letters make?",
+        say=f"How many sounds do the letters {letters_} make?",
+        show=letters_,
+        options=options,
+        answer="n1",
     )
