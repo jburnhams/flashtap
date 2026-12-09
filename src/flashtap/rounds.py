@@ -949,6 +949,78 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.gpc.double_letters", P),), _plain(phonics.double_count), _picks(2), held_out=True, most=2,
         ),
         Template(
+            Mode.DIGRAPH_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "Digraph sounds", "Hear a sound and tap the letters ch, sh, th or ng that make it",
+            (("literacy.gpc.consonant_digraphs", P),), lambda rng, choices, top: phonics.group_sound("consonant", rng, choices, top),
+            _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
+                   (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.LONG_VOWEL_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "Long vowel sounds", "Hear a sound and tap the letters ai, ee, igh, oa or oo that make it",
+            (("literacy.gpc.long_vowel_digraphs", P),), lambda rng, choices, top: phonics.group_sound("long_vowel", rng, choices, top),
+            _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
+                   (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.R_VOWEL_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "ar or ur sounds", "Hear a sound and tap the letters ar, or or ur that make it",
+            (("literacy.gpc.r_controlled", P),), lambda rng, choices, top: phonics.group_sound("r_vowel", rng, choices, top),
+            _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
+                   (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.DIPHTHONG_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "ow and oi sounds", "Hear a sound and tap the letters ow or oi that make it",
+            (("literacy.gpc.diphthongs", P),), lambda rng, choices, top: phonics.group_sound("diphthong", rng, choices, top),
+            _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
+                   (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.CENTRING_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "ear air ure sounds", "Hear a sound and tap the letters ear, air or ure that make it",
+            (("literacy.gpc.centring_vowels", P),), lambda rng, choices, top: phonics.group_sound("centring", rng, choices, top),
+            _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
+                   (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.WORD_WITH_LETTERS, 1, Mechanic.SELECT_ONE, "Letters in a word", "See letters and tap the picture whose word has them in it",
+            (("literacy.gpc.word_with_grapheme", P), ("language.vocabulary.receptive", C)), phonics.word_with_letters,
+            _picks(2, 3, 4), most=phonics.MOST,
+        ),
+        Template(
+            Mode.TWO_SOUNDS_LETTERS, 1, Mechanic.AUDIO_RESPOND, "Two sounds, one letter", "Hear two sounds and tap the letters that make both",
+            (("literacy.gpc.x_qu_two_sounds", P),), phonics.two_sounds_letters, _picks(2, 3, 4), most=phonics.MOST,
+        ),
+        Template(
+            Mode.ROBOT_DIGRAPH, 1, Mechanic.AUDIO_RESPOND, "Robot digraph", "See ch, sh, th or ng, hear a robot say its sound and say if it is right",
+            (("literacy.gpc.consonant_digraphs", P),), lambda rng, choices, _top: phonics.robot_group(("consonant",), rng, choices), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_VOWEL_LETTERS, 1, Mechanic.AUDIO_RESPOND, "Robot vowel letters", "See ai, ee, igh, oa or oo, hear a robot say its sound and say if it is right",
+            (("literacy.gpc.long_vowel_digraphs", P),), lambda rng, choices, _top: phonics.robot_group(("long_vowel",), rng, choices), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_R_LETTERS, 1, Mechanic.AUDIO_RESPOND, "Robot ar or ur", "See ar, or or ur, hear a robot say its sound and say if it is right",
+            (("literacy.gpc.r_controlled", P),), lambda rng, choices, _top: phonics.robot_group(("r_vowel",), rng, choices), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_DIPHTHONG, 1, Mechanic.AUDIO_RESPOND, "Robot ow and oi", "See ow or oi, hear a robot say its sound and say if it is right",
+            (("literacy.gpc.diphthongs", P),), lambda rng, choices, _top: phonics.robot_group(("diphthong",), rng, choices), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_CENTRING, 1, Mechanic.AUDIO_RESPOND, "Robot ear air ure", "See ear, air or ure, hear a robot say its sound and say if it is right",
+            (("literacy.gpc.centring_vowels", P),), lambda rng, choices, _top: phonics.robot_group(("centring",), rng, choices), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_WORD_WITH, 1, Mechanic.AUDIO_RESPOND, "Robot letters in a word", "See letters and a picture, hear a robot say the word has them in it and say if it is right",
+            (("literacy.gpc.word_with_grapheme", P),), _plain(phonics.robot_word_with), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_TWO_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "Robot two sounds", "See x or qu, hear a robot say its two sounds and say if it is right",
+            (("literacy.gpc.x_qu_two_sounds", P),), _plain(phonics.robot_two_sounds), _picks(2), held_out=True, most=2,
+        ),
+        Template(
             Mode.RHYME, 1, Mechanic.SELECT_ONE, "Rhyme", "Hear a word and tap the picture that rhymes with it",
             (("literacy.phonological.rhyme", P), ("language.vocabulary.receptive", C)), phonics.rhyme,
             _steps((2, "none starting the same", phonics.RHYME_APART), (3, "none starting the same", phonics.RHYME_APART),
@@ -1516,6 +1588,20 @@ PICTURES: dict[Mode, str] = {
     Mode.DOUBLE_LETTERS: "noto:speaker-high-volume",
     Mode.ROBOT_CAPITAL: "noto:robot",
     Mode.DOUBLE_COUNT: "noto:input-latin-letters",
+    Mode.DIGRAPH_SOUNDS: "noto:speaker-high-volume",
+    Mode.LONG_VOWEL_SOUNDS: "noto:speaker-high-volume",
+    Mode.R_VOWEL_SOUNDS: "noto:speaker-high-volume",
+    Mode.DIPHTHONG_SOUNDS: "noto:speaker-high-volume",
+    Mode.CENTRING_SOUNDS: "noto:speaker-high-volume",
+    Mode.WORD_WITH_LETTERS: "noto:magnifying-glass-tilted-left",
+    Mode.TWO_SOUNDS_LETTERS: "noto:speaker-high-volume",
+    Mode.ROBOT_DIGRAPH: "noto:robot",
+    Mode.ROBOT_VOWEL_LETTERS: "noto:robot",
+    Mode.ROBOT_R_LETTERS: "noto:robot",
+    Mode.ROBOT_DIPHTHONG: "noto:robot",
+    Mode.ROBOT_CENTRING: "noto:robot",
+    Mode.ROBOT_WORD_WITH: "noto:robot",
+    Mode.ROBOT_TWO_SOUNDS: "noto:robot",
     Mode.RHYME: "noto:musical-notes",  # musical notes
     Mode.COUNT_SOUNDS: "noto:clapping-hands",  # clapping hands: a clap for each sound
     Mode.READ_WORD: "noto:books",  # books

@@ -659,8 +659,8 @@ PHONICS_STEPS = pathway.PHONICS_MODES
 # The rest of Phase 1 (0.63.0, kinds/phonics.py), the first of utility@31: the last and middle sound, the beats in a
 # word, changing a sound.
 PHASE1_STEPS = pathway.PHASE1_MODES
-# The rest of Phase 2 (0.64.0, kinds/phonics.py), the first of utility@32: the sound of a capital letter and the double
-# letters read as one sound.
+# The rest of Phase 2 and Phase 3's groups (0.64.0, kinds/phonics.py), the first of utility@32: the sound of a capital
+# letter, the double letters read as one sound, the digraph and vowel groups, the letters in a word, x and qu.
 PHASE2_STEPS = pathway.PHASE2_MODES
 STRUCTURED_KINDS = frozenset(  # a ten frame, a rekenrek and a number bond (0.53.0, kinds/structured.py)
     {Mode.TEN_FRAME, Mode.REKENREK, Mode.NUMBER_BOND}
@@ -823,6 +823,18 @@ SAYS_SOUNDS = frozenset(
         Mode.CAPITAL_SOUND,
         Mode.DOUBLE_LETTERS,
         Mode.ROBOT_CAPITAL,
+        Mode.DIGRAPH_SOUNDS,
+        Mode.LONG_VOWEL_SOUNDS,
+        Mode.R_VOWEL_SOUNDS,
+        Mode.DIPHTHONG_SOUNDS,
+        Mode.CENTRING_SOUNDS,
+        Mode.TWO_SOUNDS_LETTERS,
+        Mode.ROBOT_DIGRAPH,
+        Mode.ROBOT_VOWEL_LETTERS,
+        Mode.ROBOT_R_LETTERS,
+        Mode.ROBOT_DIPHTHONG,
+        Mode.ROBOT_CENTRING,
+        Mode.ROBOT_TWO_SOUNDS,
     }
 )
 PATH_FROM = 23  # the first version that follows the pathway and mixes known topics in (`pathway.py`, `_pathway`)

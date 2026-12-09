@@ -73,6 +73,13 @@ ORDER: tuple[Mode, ...] = (
     Mode.CHANGE_SOUND,
     Mode.CAPITAL_SOUND,
     Mode.DOUBLE_LETTERS,
+    Mode.DIGRAPH_SOUNDS,
+    Mode.LONG_VOWEL_SOUNDS,
+    Mode.R_VOWEL_SOUNDS,
+    Mode.DIPHTHONG_SOUNDS,
+    Mode.CENTRING_SOUNDS,
+    Mode.TWO_SOUNDS_LETTERS,
+    Mode.WORD_WITH_LETTERS,
     Mode.COUNT_SOUNDS,
     Mode.READ_WORD,
     Mode.TRICKY_WORDS,
@@ -257,9 +264,28 @@ BUNDLE_FROM = 25  # the first policy version whose bands are the bundle's (`BAND
 
 
 PHASE2_FROM = 32  # the first policy version whose bands hold the rest of Phase 2 (`PHASE2_MODES`, 0.64.0)
-PHASE2_MODES = frozenset(
-    {Mode.CAPITAL_SOUND, Mode.DOUBLE_LETTERS, Mode.ROBOT_CAPITAL, Mode.DOUBLE_COUNT}
-)  # and transfer
+PHASE2_MODES = frozenset(  # the rest of Phase 2 and Phase 3's groups, with their transfer kinds
+    {
+        Mode.CAPITAL_SOUND,
+        Mode.DOUBLE_LETTERS,
+        Mode.ROBOT_CAPITAL,
+        Mode.DOUBLE_COUNT,
+        Mode.DIGRAPH_SOUNDS,
+        Mode.LONG_VOWEL_SOUNDS,
+        Mode.R_VOWEL_SOUNDS,
+        Mode.DIPHTHONG_SOUNDS,
+        Mode.CENTRING_SOUNDS,
+        Mode.TWO_SOUNDS_LETTERS,
+        Mode.WORD_WITH_LETTERS,
+        Mode.ROBOT_DIGRAPH,
+        Mode.ROBOT_VOWEL_LETTERS,
+        Mode.ROBOT_R_LETTERS,
+        Mode.ROBOT_DIPHTHONG,
+        Mode.ROBOT_CENTRING,
+        Mode.ROBOT_WORD_WITH,
+        Mode.ROBOT_TWO_SOUNDS,
+    }
+)
 PHASE1_FROM = 31  # the first policy version whose bands hold the rest of Phase 1 (`PHASE1_MODES`, 0.63.0)
 PHASE1_MODES = frozenset(
     {

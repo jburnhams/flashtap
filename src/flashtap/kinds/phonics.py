@@ -1354,3 +1354,222 @@ def double_count(rng: random.Random, choices: int) -> Body:
         options=options,
         answer="n1",
     )
+
+
+# Phase 3 as skills (0.64.0): the sounds of the two-letter and three-letter graphemes, one kind for each of Letters and
+# Sounds' groups so that what a learner shows is shown for that group (`literacy.gpc.*`), plus the letters in a word
+# and the two sounds one letter makes. Each group's kind asks the Sounds question over its own graphemes.
+GROUPS: dict[str, tuple[str, ...]] = {
+    "consonant": ("ch", "sh", "th", "ng"),
+    "long_vowel": ("ai", "ee", "igh", "oa", "oo"),
+    "r_vowel": ("ar", "or", "ur"),
+    "diphthong": ("ow", "oi"),
+    "centring": ("ear", "air", "ure"),
+}
+PHASE3_GRAPHEMES = tuple(g for group in GROUPS.values() for g in group)
+GROUP_APART, GROUP_OWN = (
+    0,
+    1,
+)  # `top` for a group's sounds: wrong letters from the other groups; from its own group first
+
+
+@cache
+def _phase3_gpcs() -> tuple[GPC, ...]:
+    return tuple(g for g in lexicon.words().gpcs if g.grapheme in PHASE3_GRAPHEMES)
+
+
+def group_sound(group: str, rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """Hear a sound and tap the letters that make it, over one group's graphemes (the group names the skill). Wrong
+    answers are other Phase 3 letters: from the other groups, and from step 1 the group's own first, the letters
+    nearest in sound (ow for oi), never ones that make the same sound."""
+    top = GROUP_APART if top is None else top
+    mine = GROUPS[group]
+    answer = rng.choice([g for g in _phase3_gpcs() if g.grapheme in mine])
+    same_sound = {g.grapheme for g in _phase3_gpcs() if g.phoneme == answer.phoneme} | {answer.grapheme}
+    own = [g for g in mine if g not in same_sound]
+    others = [g for g in PHASE3_GRAPHEMES if g not in mine and g not in same_sound]
+    by_sound: dict[str, list[str]] = {}
+    for g in _phase3_gpcs():
+        by_sound.setdefault(g.phoneme, []).append(g.grapheme)
+    near = [g for p in dx.phonological_neighbours(answer.phoneme) for g in by_sound.get(p, []) if g not in same_sound]
+    preferred = [(g, dx.PHONOLOGICAL_NEIGHBOUR) for g in near]
+    if top >= GROUP_OWN:
+        preferred += [(g, dx.RANDOM) for g in own]
+    wanted = min(choices, MOST) - 1
+    wrong = dx.fill(rng, wanted, preferred, [*others, *own], same_sound)
+    shown = [(answer.grapheme, ""), *wrong]
+    rng.shuffle(shown)
+    token = sound_token(answer.phoneme)
+    *some, last = answer.words or ("",)
+    heard_in = f", as in {', '.join(some)} and {last}" if some else f", as in {last}" if last else ""
+    return Body(
+        prompt="Listen, then tap the letters that make the sound.",
+        say=f"Find the sound {token} {token} {token}{heard_in}. Tap the letters that make {token}.",
+        hear=token,
+        show="\U0001f50a",  # speaker
+        options=[
+            Option(
+                id=f"g_{g}", picture=g, word=g, correct=g == answer.grapheme,
+                feedback=f"Yes! {g} makes that sound." if g == answer.grapheme else f"No, that's {g}.",
+                distractor=why,
+            )
+            for g, why in shown
+        ],
+        answer=f"g_{answer.grapheme}",
+    )  # fmt: skip
+
+
+def robot_group(group_names: tuple[str, ...], rng: random.Random, choices: int) -> Body:
+    """The group's sounds the other way round: letters are shown, a robot says what sound they make; right, or the
+    sound of letters that sound like them."""
+    graphemes = tuple(g for name in group_names for g in GROUPS[name])
+    answer = rng.choice([g for g in _phase3_gpcs() if g.grapheme in graphemes])
+    right = rng.random() < 0.5
+    said_sound = answer.phoneme
+    if not right:
+        pool = sorted({g.phoneme for g in _phase3_gpcs() if g.phoneme != answer.phoneme})
+        near = [p for p in dx.phonological_neighbours(answer.phoneme) if p in pool]
+        said_sound = (near or pool)[0]
+    token = sound_token(said_sound)
+    yes = Option(
+        id="yes", picture="\U0001f44d", word="yes", correct=right,
+        feedback="Yes! The robot got it right." if right else f"No, {answer.grapheme} does not make {token}.",
+        distractor="" if right else dx.WRONG_SOUND,
+    )  # fmt: skip
+    no = Option(
+        id="no", picture="\U0001f44e", word="no", correct=not right,
+        feedback=f"Yes! The robot got it wrong. {answer.grapheme} makes {sound_token(answer.phoneme)}." if not right else f"No, the robot got it right, {answer.grapheme} makes {token}.",
+        distractor=dx.RANDOM if right else "",
+    )  # fmt: skip
+    del choices  # always two: yes and no
+    return Body(
+        prompt=f"Is the robot right about {answer.grapheme}?",
+        say=f"The robot says these letters make the sound {token}. Is the robot right?",
+        hear=token,
+        show=answer.grapheme,
+        options=[yes, no],
+        answer="yes" if right else "no",
+    )
+
+
+@cache
+def _with_letters() -> dict[str, tuple[Thing, ...]]:
+    """The picture words each Phase 3 grapheme is in (its letters read as that one sound), for the graphemes some
+    word has."""
+    found: dict[str, list[Thing]] = {}
+    for t in _things():
+        for g in t.sounds:
+            if g.grapheme in PHASE3_GRAPHEMES and t not in found.get(g.grapheme, []):
+                found.setdefault(g.grapheme, []).append(t)
+    return {g: tuple(ts) for g, ts in found.items()}
+
+
+def word_with_letters(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """The letters are shown and the learner finds the picture whose word has them in it (`literacy.gpc.word_with_grapheme`:
+    the grapheme anywhere in the word, not only at its start). The wrong pictures do not have the letters in their
+    spelling either, so only the letters decide."""
+    del top
+    letters_ = rng.choice(sorted(_with_letters()))
+    answer = rng.choice(_with_letters()[letters_])
+    pool = [t for t in _things() if letters_ not in t.word and t != answer]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, [], pool, {answer})
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    return Body(
+        prompt="Which picture's word has these letters in it?",
+        say="Which picture's word has these letters in it?",
+        show=letters_,
+        options=_picture_options(shown, answer, f"Yes! {answer.word} has {letters_} in it."),
+        answer=answer.id,
+    )
+
+
+TWO_SOUNDS = {"x": ("k", "s"), "qu": ("k", "w")}
+
+
+def two_sounds_letters(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """Two sounds are heard one after the other and the learner taps the one letter, or the letter pair, that makes them
+    both (`literacy.gpc.x_qu_two_sounds`: x is /k/ /s/ and qu is /k/ /w/). The wrong answers are the letters that make
+    just one of the two sounds, so the slip is hearing one sound."""
+    del top
+    letters_ = rng.choice(sorted(TWO_SOUNDS))
+    first, second = TWO_SOUNDS[letters_]
+    singles = {"k": ("c", "k"), "s": ("s",), "w": ("w",)}
+    pool = [*singles[first], *singles[second]]
+    pool += [other for other in sorted(TWO_SOUNDS) if other != letters_]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, [], sorted(set(pool)), {letters_})
+    shown = [(letters_, ""), *wrong]
+    rng.shuffle(shown)
+    a, b = sound_token(first), sound_token(second)
+    return Body(
+        prompt="Listen, then tap the letters that make both sounds.",
+        say=f"Find the letters that make the two sounds {a} then {b}. Tap the letters that make {a} {b}.",
+        hear=f"{a} {b}",
+        show="\U0001f50a",  # speaker
+        options=[
+            Option(
+                id=f"g_{g}", picture=g, word=g, correct=g == letters_,
+                feedback=f"Yes! {g} makes both sounds, {a} then {b}." if g == letters_ else f"No, that's {g}.",
+                distractor=why,
+            )
+            for g, why in shown
+        ],
+        answer=f"g_{letters_}",
+    )  # fmt: skip
+
+
+def robot_word_with(rng: random.Random, choices: int) -> Body:
+    """Letters in a word the other way round: letters and a picture, and a robot says the word has those letters in it;
+    right, or a word that does not."""
+    letters_ = rng.choice(sorted(_with_letters()))
+    has = rng.choice(_with_letters()[letters_])
+    lacks = rng.choice([t for t in _things() if letters_ not in t.word])
+    right = rng.random() < 0.5
+    shown = has if right else lacks
+    del choices  # always two: yes and no
+    yes = Option(
+        id="yes", picture="\U0001f44d", word="yes", correct=right,
+        feedback="Yes! The robot got it right." if right else f"No, {shown.word} does not have {letters_} in it.",
+        distractor="" if right else dx.RANDOM,
+    )  # fmt: skip
+    no = Option(
+        id="no", picture="\U0001f44e", word="no", correct=not right,
+        feedback=f"Yes! The robot got it wrong. {shown.word} does not have {letters_} in it." if not right else f"No, the robot got it right, {shown.word} has {letters_} in it.",
+        distractor="" if not right else dx.RANDOM,
+    )  # fmt: skip
+    return Body(
+        prompt=f"Does this word have {letters_} in it?",
+        say="The robot says this word has these letters in it. Is the robot right?",
+        show=shown.picture,
+        options=[yes, no],
+        answer="yes" if right else "no",
+    )
+
+
+def robot_two_sounds(rng: random.Random, choices: int) -> Body:
+    """x and qu the other way round: the letters are shown and a robot says the two sounds they make, in order; right,
+    or the two sounds with the second one changed."""
+    letters_ = rng.choice(sorted(TWO_SOUNDS))
+    first, second = TWO_SOUNDS[letters_]
+    right = rng.random() < 0.5
+    said_second = second if right else next(s for s in ("s", "w", "t") if s != second)
+    a, b = sound_token(first), sound_token(said_second)
+    del choices  # always two: yes and no
+    yes = Option(
+        id="yes", picture="\U0001f44d", word="yes", correct=right,
+        feedback="Yes! The robot got it right." if right else f"No, {letters_} does not make {a} then {b}.",
+        distractor="" if right else dx.WRONG_SOUND,
+    )  # fmt: skip
+    no = Option(
+        id="no", picture="\U0001f44e", word="no", correct=not right,
+        feedback=f"Yes! The robot got it wrong. {letters_} makes {a} then {sound_token(second)}." if not right else f"No, the robot got it right, {letters_} makes {a} then {b}.",
+        distractor=dx.RANDOM if right else "",
+    )  # fmt: skip
+    return Body(
+        prompt=f"Is the robot right about {letters_}?",
+        say=f"The robot says these letters make the two sounds {a} then {b}. Is the robot right?",
+        hear=f"{a} {b}",
+        show=letters_,
+        options=[yes, no],
+        answer="yes" if right else "no",
+    )

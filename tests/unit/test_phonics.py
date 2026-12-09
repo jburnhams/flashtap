@@ -402,3 +402,83 @@ def test_double_count_is_one_sound_and_the_slip_is_counting_the_letters():
         assert next(o for o in r.options if o.id == "n2").distractor == dx.LETTERS_COUNTED
         firsts.add(r.options[0].id)
     assert firsts == {"n1", "n2"}  # the right one is not always first
+
+
+# Phase 3 as skills (0.64.0)
+
+GROUP_MODES = {
+    "consonant": Mode.DIGRAPH_SOUNDS,
+    "long_vowel": Mode.LONG_VOWEL_SOUNDS,
+    "r_vowel": Mode.R_VOWEL_SOUNDS,
+    "diphthong": Mode.DIPHTHONG_SOUNDS,
+    "centring": Mode.CENTRING_SOUNDS,
+}
+
+
+@pytest.mark.parametrize("group", sorted(ph.GROUPS))
+def test_a_groups_sounds_ask_for_its_own_letters_and_one_answer_is_right(group):
+    own = set(ph.GROUPS[group])
+    for seed in SEEDS:
+        for top in (ph.GROUP_APART, ph.GROUP_OWN):
+            r = ph.group_sound(group, random.Random(seed), 4, top)
+            sound = r.hear[1:-1]
+            right = [o for o in r.options if o.correct]
+            assert len(right) == 1
+            assert right[0].word in own
+            assert [o.word for o in r.options].count(right[0].word) == 1
+            phonemes = {g.grapheme: g.phoneme for g in ph._phase3_gpcs() if g.phoneme == sound}
+            assert all(o.correct == (o.word in phonemes) for o in r.options)  # no wrong letter makes the sound
+    near = sum(
+        o.word in own and not o.correct
+        for seed in SEEDS
+        for o in ph.group_sound(group, random.Random(seed), 4, ph.GROUP_OWN).options
+    )
+    assert near or len(own) == 2  # a group of three or more shows its own letters from step 1
+
+
+def test_every_group_has_its_own_practice_kind_with_its_own_skill():
+    skills = {rounds.TEMPLATES[m].skills[0][0] for m in GROUP_MODES.values()}
+    assert len(skills) == len(GROUP_MODES)
+    assert all(s.startswith("literacy.gpc.") for s in skills)
+
+
+def test_letters_in_a_word_wrong_pictures_do_not_have_the_letters_in_their_spelling():
+    for seed in SEEDS:
+        r = ph.word_with_letters(random.Random(seed), 4)
+        letters_ = r.show
+        words = {o.id: thing(o.id) for o in r.options}
+        assert sum(o.correct for o in r.options) == 1
+        for o in r.options:
+            has = any(g.grapheme == letters_ for g in words[o.id].sounds)
+            assert has == o.correct
+            if not o.correct:
+                assert letters_ not in words[o.id].word
+
+
+def test_x_and_qu_make_two_sounds_and_the_wrong_letters_make_one_of_them():
+    shown = set()
+    for seed in SEEDS:
+        r = ph.two_sounds_letters(random.Random(seed), 4)
+        right = next(o.word for o in r.options if o.correct)
+        shown.add(right)
+        assert right in ph.TWO_SOUNDS
+        first, second = ph.TWO_SOUNDS[right]
+        assert r.hear == f"/{first}/ /{second}/"
+    assert shown == {"x", "qu"}
+
+
+@pytest.mark.parametrize(
+    "mode",
+    [
+        Mode.ROBOT_DIGRAPH,
+        Mode.ROBOT_VOWEL_LETTERS,
+        Mode.ROBOT_R_LETTERS,
+        Mode.ROBOT_DIPHTHONG,
+        Mode.ROBOT_CENTRING,
+        Mode.ROBOT_WORD_WITH,
+        Mode.ROBOT_TWO_SOUNDS,
+    ],
+)
+def test_each_phase_3_robot_is_right_and_wrong_about_half_the_time(mode):
+    answers = {rounds.generate(mode, 2, seed).answer for seed in range(40)}
+    assert answers == {"yes", "no"}

@@ -875,6 +875,71 @@
       }
     },
     {
+      "id": "english.word_reading.gpc_centring_ear_air_ure",
+      "title": "Read ear, air and ure as one sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read the trigraphs ear (beard), air (chair) and ure (sure) as single sounds that end in a short schwa.",
+      "aliases": {
+        "flashtap": "literacy.gpc.centring_vowels"
+      }
+    },
+    {
+      "id": "english.word_reading.gpc_consonant_digraphs",
+      "title": "Read ch, sh, th and ng as one sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read the consonant digraphs ch, sh, th and ng as single sounds (chip, ship, thin, ring). Phase Three week 3.",
+      "aliases": {
+        "flashtap": "literacy.gpc.consonant_digraphs"
+      }
+    },
+    {
+      "id": "english.word_reading.gpc_diphthongs_ow_oi",
+      "title": "Read ow and oi as one gliding sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read the digraphs ow (cow) and oi (coin) as single sounds that glide from one vowel to another.",
+      "aliases": {
+        "flashtap": "literacy.gpc.diphthongs"
+      }
+    },
+    {
+      "id": "english.word_reading.gpc_r_controlled",
+      "title": "Read ar, or and ur as one sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read ar, or and ur (and er) as single vowel sounds, where the r changes the vowel and is not said on its own (car, fork, burn). Say them in British English: car has no r sound.",
+      "aliases": {
+        "flashtap": "literacy.gpc.r_controlled"
+      }
+    },
+    {
+      "id": "english.word_reading.gpc_vowel_digraphs_long",
+      "title": "Read ai, ee, igh and oa as one sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read the vowel digraphs ai, ee, oa and the trigraph igh as single long vowel sounds (rain, feet, night, boat).",
+      "aliases": {
+        "flashtap": "literacy.gpc.long_vowel_digraphs"
+      }
+    },
+    {
       "id": "english.word_reading.hear_minimal_pairs",
       "title": "Tell apart spoken words that differ in one sound (pin, pen, pan)",
       "strand": "english.word_reading",
@@ -937,6 +1002,32 @@
       "description": "Say which sound comes in the middle, or at the end, of a three-sound word, after hearing it first.",
       "aliases": {
         "flashtap": "literacy.phonemic.sound_positions"
+      }
+    },
+    {
+      "id": "english.word_reading.sound_x_qu_two_sounds",
+      "title": "Say x as /ks/ and qu as /kw/",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Say x as the two sounds /k/ /s/ (box, fox) and qu as /k/ /w/ (queen, quick): one letter group, two sounds, so a word is blended with the sounds in that order.",
+      "aliases": {
+        "flashtap": "literacy.gpc.x_qu_two_sounds"
+      }
+    },
+    {
+      "id": "english.word_reading.word_with_grapheme",
+      "title": "Pick the word that has a given grapheme in it",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "official-guidance",
+      "description": "See or hear a grapheme (ch, ear, oa) and pick, from a few written or pictured words, the one that has it anywhere in it (chips, beard, boat), not only at the start. Extends initial_letter_match to every position.",
+      "aliases": {
+        "flashtap": "literacy.gpc.word_with_grapheme"
       }
     },
     {
@@ -1810,6 +1901,24 @@
       "confidence": "medium"
     },
     {
+      "from": "english.word_reading.gpc_centring_ear_air_ure",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_consonant_digraphs",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_diphthongs_ow_oi",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
       "from": "english.word_reading.gpc_phase2",
       "to": "english.transcription.spell_from_phonemes",
       "relation": "prerequisite-strong",
@@ -1831,9 +1940,63 @@
     },
     {
       "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_centring_ear_air_ure",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_consonant_digraphs",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_diphthongs_ow_oi",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
       "to": "english.word_reading.gpc_double_letters",
       "relation": "prerequisite-strong",
       "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_r_controlled",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_vowel_digraphs_long",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.sound_x_qu_two_sounds",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.word_with_grapheme",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_r_controlled",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_vowel_digraphs_long",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
     },
     {
       "from": "english.word_reading.hear_minimal_pairs",
@@ -1841,6 +2004,12 @@
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "Reading through the whole word, not the first letter."
+    },
+    {
+      "from": "english.word_reading.initial_letter_match",
+      "to": "english.word_reading.word_with_grapheme",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
     },
     {
       "from": "english.word_reading.initial_letter_match",
@@ -1926,6 +2095,12 @@
       "confidence": "medium"
     },
     {
+      "from": "english.word_reading.letters_identify",
+      "to": "english.word_reading.word_with_grapheme",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
       "from": "english.word_reading.letters_same",
       "to": "english.word_reading.letters_identify",
       "relation": "prerequisite-strong",
@@ -1974,6 +2149,12 @@
       "to": "english.word_reading.segment_oral",
       "relation": "facilitates",
       "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.sound_positions",
+      "to": "english.word_reading.word_with_grapheme",
+      "relation": "facilitates",
+      "confidence": "medium"
     },
     {
       "from": "english.word_reading.syllables",
@@ -3852,13 +4033,47 @@
       ]
     },
     {
+      "id": "ls.p3.consonant_digraphs",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Three",
+      "area": "Phase Three",
+      "text": "Consonant digraphs ch sh th ng.",
+      "skills": [
+        "english.word_reading.gpc_consonant_digraphs"
+      ]
+    },
+    {
+      "id": "ls.p3.set6",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Three",
+      "area": "Phase Three",
+      "text": "Set 6: j v w x.",
+      "skills": [
+        "english.word_reading.sound_x_qu_two_sounds"
+      ]
+    },
+    {
       "id": "ls.p3.set7",
       "framework": "england-letters-and-sounds",
       "stage": "Phase Three",
       "area": "Phase Three",
       "text": "Set 7: y z zz qu.",
       "skills": [
-        "english.word_reading.gpc_double_letters"
+        "english.word_reading.gpc_double_letters",
+        "english.word_reading.sound_x_qu_two_sounds"
+      ]
+    },
+    {
+      "id": "ls.p3.vowel_digraphs",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Three",
+      "area": "Phase Three",
+      "text": "Vowel digraphs and trigraphs ai ee igh oa oo (long and short) ar or ur ow oi ear air ure er.",
+      "skills": [
+        "english.word_reading.gpc_centring_ear_air_ure",
+        "english.word_reading.gpc_diphthongs_ow_oi",
+        "english.word_reading.gpc_r_controlled",
+        "english.word_reading.gpc_vowel_digraphs_long"
       ]
     },
     {
@@ -3870,7 +4085,8 @@
       "skills": [
         "english.word_reading.decode_cvc",
         "english.word_reading.exception_words",
-        "english.word_reading.read_sentences_fluently"
+        "english.word_reading.read_sentences_fluently",
+        "english.word_reading.word_with_grapheme"
       ]
     },
     {
