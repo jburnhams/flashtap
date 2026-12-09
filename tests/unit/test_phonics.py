@@ -317,7 +317,7 @@ def test_change_a_sound_finds_the_word_made_and_the_old_word_is_a_trap():
         start = next(t for t in lexicon.words().decodable if r.prompt.startswith(f"Say {t.word}."))
         made = thing(r.answer)
         differ = [i for i, (a, b) in enumerate(zip(ph._phonemes(start), ph._phonemes(made), strict=False)) if a != b]
-        assert len(made.sounds) == len(start.sounds)
+        assert len(made.sounds) == len(start.sounds) == 3  # the skill's word shape, cvc
         assert len(differ) == 1
         old, new = (f"/{p}/" for p in (start.sounds[differ[0]].phoneme, made.sounds[differ[0]].phoneme))
         assert f"change the {old} to {new}" in r.say

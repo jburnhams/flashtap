@@ -184,13 +184,10 @@ LEGACY_BANDS: tuple[tuple[str, tuple[Mode, ...]], ...] = (
         "Early reading and number patterns",
         (
             Mode.WHICH_WORD,
-            Mode.BEATS,
             Mode.BLEND_CONTINUOUS,
             Mode.ONSET_RIME,
             Mode.SOUND_TALK,
-            Mode.SOUND_POSITION,
             Mode.COUNT_SOUNDS,
-            Mode.CHANGE_SOUND,
             Mode.READ_WORD,
             Mode.TRICKY_WORDS,
             Mode.ODD_EVEN,

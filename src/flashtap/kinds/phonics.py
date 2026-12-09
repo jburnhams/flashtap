@@ -1063,14 +1063,20 @@ def beats(rng: random.Random, choices: int, top: int | None = None) -> Body:
 CHANGE_FIRST, CHANGE_ANY = 0, 1
 
 
+@cache
+def _near_three(t: Thing, anywhere: bool) -> tuple[Thing, ...]:
+    """`_near` among the three-sound words, the word shape the skill declares (cvc): cow and car are two sounds."""
+    return tuple(o for o in _near(t, anywhere) if len(o.sounds) == 3)
+
+
 def change_sound(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """ "Say cat. Now change the /k/ to /h/": the new word is found among pictures, one of them the word as it was
     (`literacy.phonemic.phoneme_manipulation`, substituting a sound; Letters and Sounds Phase 1 and Phase 2 sound
     games). Only the sound that changed tells the answer from the neighbours."""
     top = CHANGE_ANY if top is None else top
     anywhere = top >= CHANGE_ANY
-    start = rng.choice([t for t in _things() if _near(t, anywhere)])
-    near = list(_near(start, anywhere))
+    start = rng.choice([t for t in _three_sounds() if _near_three(t, anywhere)])
+    near = list(_near_three(start, anywhere))
     answer = rng.choice(near)
     at = next(i for i, (a, b) in enumerate(zip(_phonemes(start), _phonemes(answer), strict=False)) if a != b)
     others = [o for o in near if o is not answer]
@@ -1151,8 +1157,8 @@ def beats_picture(rng: random.Random, choices: int) -> Body:
 def robot_change(rng: random.Random, choices: int) -> Body:
     """Change a sound the other way round: a robot changes one sound of a word and says what it made; right, or another
     word a sound apart from the first."""
-    start = rng.choice([t for t in _things() if len(_near(t, True)) >= 2])
-    near = list(_near(start, True))
+    start = rng.choice([t for t in _three_sounds() if len(_near_three(t, True)) >= 2])
+    near = list(_near_three(start, True))
     made = rng.choice(near)
     right = rng.random() < 0.5
     said_word = made if right else rng.choice([o for o in near if o is not made])
