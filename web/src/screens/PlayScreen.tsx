@@ -41,7 +41,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
 import { Board, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, type Answered, type Played, type RoundSource } from '../../play'
-import { activeMode, api, DISABLED_MODES, isMode, isPlayChoice, keepAttempt, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { activeMode, api, isMode, isPlayChoice, keepAttempt, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
@@ -159,6 +159,12 @@ export const modeLabels: Record<Mode, string> = {
   count_groups: 'Count the groups',
   word_to_number: 'Word to number',
   sound_talk: 'Sound talk',
+  onset_rime: 'Two bits',
+  blend_continuous: 'Blend the sounds',
+  robot_blend: 'Robot blend',
+  robot_bits: 'Robot bits',
+  which_word: 'Which word',
+  same_different: 'Same or different',
   rhyme: 'Rhyme',
   count_sounds: 'Count the sounds',
   read_word: 'Read the word',
@@ -264,7 +270,6 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
         <Field label="Kind of round" className="w-full max-w-xs">
           <NativeSelect param="mode" paramDefault={fallback}>
             <option value="next">Chosen for them</option>
-            {mode !== 'next' && DISABLED_MODES.has(mode) && <option value={mode}>{modeLabels[mode]}</option>}
             {PLAYABLE_MODES.map(m => <option key={m} value={m}>{modeLabels[m]}</option>)}
           </NativeSelect>
         </Field>

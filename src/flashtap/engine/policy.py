@@ -503,8 +503,11 @@ class Policy:
     # left and right and hops along a row (`kinds/position.py`); 26 and before weigh none of them. 28 (0.57.0): the tally,
     # the pictograms, tens and ones, the number line and equal groups (`kinds/charts.py`, `kinds/structured.py`); 27 and
     # before weigh none of them and are remade without their skills. 29 (0.58.0): which sign, which is true, the missing
-    # number in a sum, and ten more or less (`kinds/equations.py`); 28 and before weigh none of them.
-    version: int = 29
+    # number in a sum, and ten more or less (`kinds/equations.py`); 28 and before weigh none of them. 30 (0.62.0): the
+    # Letters and Sounds Phase 1 kinds (Which word, Two bits, Blend the sounds and their transfer kinds), and the
+    # spoken-sound kinds back on (`SPOKEN`, held aside from 24 to 29 while recordings were prepared); 29 and before
+    # weigh none of the new kinds and keep those six set aside.
+    version: int = 30
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -650,6 +653,9 @@ PHONICS_KINDS = frozenset(  # sound talk, rhyme, counting sounds, reading words 
         Mode.MISSING_WORD,
     }
 )
+# The Letters and Sounds Phase 1 kinds of 0.59.0 to 0.62.0 (kinds/phonics.py), the first of utility@30: hearing words a
+# sound apart, a word in two bits, a word's sounds run together, each with its transfer kind.
+PHONICS_STEPS = pathway.PHONICS_MODES
 STRUCTURED_KINDS = frozenset(  # a ten frame, a rekenrek and a number bond (0.53.0, kinds/structured.py)
     {Mode.TEN_FRAME, Mode.REKENREK, Mode.NUMBER_BOND}
 )
@@ -715,7 +721,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_28 = _ALL - EQUATION_KINDS  # every kind utility@28 weighed
+_TO_29 = _ALL - PHONICS_STEPS  # every kind utility@29 weighed
+_TO_28 = _TO_29 - EQUATION_KINDS  # every kind utility@28 weighed
 _TO_27 = _TO_28 - CHART_KINDS  # every kind utility@27 weighed
 _TO_26 = _TO_27 - POSITION_KINDS  # every kind utility@26 weighed
 _TO_25 = _TO_26 - STRUCTURED_KINDS  # every kind utility@25 weighed: the ten frame, rekenrek and bond kinds came at 26
@@ -758,7 +765,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@26": _TO_26,
     "utility@27": _TO_27,
     "utility@28": _TO_28,
-    "utility@29": _ALL,
+    "utility@29": _TO_29,
+    "utility@30": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -775,12 +783,46 @@ CLOCKS_FROM = 16  # the first version with the clock kinds
 FULL_TIME_FROM = 17  # the first version with telling the time in full
 BALANCE_FROM = 17  # the first version that balances areas and spaces new skills out (`_balance`)
 FRACTIONS_FROM = 18  # the first version with halves and quarters
+# The kinds that say a blend (`flashtap.blend`: sounds run together, one clip a word) wait for those clips as well as the
+# sounds: without one a blend is described as "a sound" and the answer is not heard (from utility@30).
+BLENDS = frozenset({Mode.BLEND_CONTINUOUS, Mode.ROBOT_BLEND, Mode.ONSET_RIME, Mode.ROBOT_BITS})
+
+
+def _unvoiced(config: Config, mode: Mode) -> bool:
+    """Does a line `mode` says have no clip yet? Every kind waits for the sounds (a plain `/b/`); the blend kinds for
+    the blends too (`/k.æ.t@70/`)."""
+    return any(mode in BLENDS or "@" not in line for line in config.unvoiced)
+
+
 # The kinds whose rounds say a sound where a word it is heard in could stand for the answer (`Config.unvoiced`,
 # utility@23): a word's sounds one after another, and Same first sound's sound (0.44.0), whose example word may be the
 # picture to find.
-SAYS_SOUNDS = frozenset({Mode.SOUND_TALK, Mode.ROBOT_TALK, Mode.SAME_SOUND})
+SAYS_SOUNDS = frozenset(
+    {
+        Mode.SOUND_TALK,
+        Mode.ONSET_RIME,
+        Mode.BLEND_CONTINUOUS,
+        Mode.ROBOT_TALK,
+        Mode.ROBOT_BITS,
+        Mode.ROBOT_BLEND,
+        Mode.SAME_SOUND,
+    }
+)
 PATH_FROM = 23  # the first version that follows the pathway and mixes known topics in (`pathway.py`, `_pathway`)
 DISABLED_FROM = 24  # the first version that sets `rounds.DISABLED` aside (never opened by the fallback)
+SPOKEN_FROM = 30  # the first version that plays the spoken-sound kinds, once the phoneme_audio recordings are in use
+# The kinds utility@24 to @29 set aside while recordings were prepared (`rounds.DISABLED` then); from 30 the set is
+# `rounds.DISABLED`, empty now.
+SPOKEN = frozenset(
+    {
+        Mode.SOUNDS,
+        Mode.SOUND_TALK,
+        Mode.ROBOT_TALK,
+        Mode.SAME_SOUND,
+        Mode.COUNT_SOUNDS,
+        Mode.SOUNDS_PICTURE,
+    }
+)
 
 # The areas a run is balanced over (utility@17): a skill's area is the first of these its id starts with.
 AREAS: tuple[tuple[str, str], ...] = (
@@ -889,6 +931,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (27, POSITION_KINDS),
         (28, CHART_KINDS),
         (29, EQUATION_KINDS),
+        (30, PHONICS_STEPS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
@@ -1235,7 +1278,7 @@ def _candidate(
     probe, misconception = _probe(k, shape.mode, level) if policy.version >= PROBES_FROM else (None, 0.0)
 
     set_aside: SetAside | None = None
-    if policy.version >= DISABLED_FROM and shape.mode in rounds.DISABLED:
+    if policy.version >= DISABLED_FROM and shape.mode in (rounds.DISABLED if policy.version >= SPOKEN_FROM else SPOKEN):
         set_aside = SetAside.DISABLED
     elif held and not due:
         set_aside = SetAside.HELD_OUT
@@ -1245,7 +1288,7 @@ def _candidate(
         set_aside = SetAside.NOT_YET
     elif policy.version >= PATH_FROM and pathway.band_of(policy.version).get(shape.mode, 0) > band:
         set_aside = SetAside.LATER
-    elif policy.version >= PATH_FROM and config.unvoiced and shape.mode in SAYS_SOUNDS:
+    elif policy.version >= PATH_FROM and shape.mode in SAYS_SOUNDS and _unvoiced(config, shape.mode):
         set_aside = SetAside.UNVOICED
     elif misses >= GUARDED and p_right < 0.6:
         set_aside = SetAside.FRUSTRATION

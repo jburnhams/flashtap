@@ -8,7 +8,7 @@
    "nickname": "Fox",
    "made_at": "2026-11-30T18:00:00Z",
    "app_version": "fixture",
-   "policy": "utility@29",
+   "policy": "utility@30",
    "evidence": 0,
    "choices": 4,
    "tries": 2,
@@ -2297,7 +2297,7 @@
    "nickname": "Fox",
    "made_at": "2026-11-30T18:00:00Z",
    "app_version": "fixture",
-   "policy": "utility@29",
+   "policy": "utility@30",
    "evidence": 6,
    "choices": 4,
    "tries": 2,
@@ -2670,7 +2670,7 @@
          "version": 3,
          "content": {
           "language": 3,
-          "literacy.early": 4,
+          "literacy.early": 7,
           "phonics.letters_and_sounds": 2,
           "words": 4
          },
@@ -2764,7 +2764,7 @@
          "version": 3,
          "content": {
           "language": 3,
-          "literacy.early": 4,
+          "literacy.early": 7,
           "phonics.letters_and_sounds": 2,
           "words": 4
          },
@@ -7194,7 +7194,7 @@
     "mode": "listen",
     "version": 2,
     "content": {
-     "literacy.early": 4,
+     "literacy.early": 7,
      "phonics.letters_and_sounds": 2,
      "words": 4
     },
@@ -7622,7 +7622,7 @@
     "mode": "capitals",
     "version": 2,
     "content": {
-     "literacy.early": 4,
+     "literacy.early": 7,
      "phonics.letters_and_sounds": 2,
      "words": 4
     },
@@ -8319,7 +8319,7 @@
     "version": 3,
     "content": {
      "language": 3,
-     "literacy.early": 4,
+     "literacy.early": 7,
      "phonics.letters_and_sounds": 2,
      "words": 4
     },

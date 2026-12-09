@@ -52,7 +52,7 @@ from strata_python.clients.models import RoleSettings, Unavailable, role_setting
 from strata_python.contracts import ApiModel
 from strata_python.wav import read_wav
 
-from flashtap import lexicon, rounds, settings, talk
+from flashtap import blend, lexicon, rounds, settings, talk
 from flashtap.kinds import dates, timekeeping
 from flashtap.mechanics import Mechanic
 
@@ -378,8 +378,8 @@ def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
             sounds.append(token)
     return Swept(
         key=fingerprint(),
-        lines=sorted(s for s in said if phoneme_of(s) is None) + sounds,
-        kinds={m.value: sorted(x for x in lines if phoneme_of(x) is None) for m, lines in kinds.items()},
+        lines=sorted(s for s in said if not _is_sound(s)) + sounds,
+        kinds={m.value: sorted(x for x in lines if not _is_sound(x)) for m, lines in kinds.items()},
     )
 
 
@@ -387,6 +387,12 @@ def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
 def kept() -> Swept:
     """The lines, read from `LINES_FILE` when it was written by this code over these packs, else swept and kept there."""
     return kept_or_made(home() / LINES_FILE, fingerprint(), swept)
+
+
+def _is_sound(line: str) -> bool:
+    """A phonics sound on its own: made for every build, whatever the kinds. A blend (`/k.æ.t@70/`, `flashtap.blend`) is
+    written like one but belongs to the kind that says it, so it is swept and wanted with that kind's sentences."""
+    return phoneme_of(line) is not None and blend.parse(line) is None
 
 
 def lines() -> list[str]:
@@ -401,7 +407,7 @@ def lines_for(modes: Iterable[rounds.Mode]) -> list[str]:
     chosen = list(modes)
     k = kept()
     need = set(APP_LINES) | choices_of_two(chosen) | set[str]().union(*(k.kinds.get(m.value, []) for m in chosen))
-    return [line for line in k.lines if line in need or phoneme_of(line) is not None]
+    return [line for line in k.lines if line in need or _is_sound(line)]
 
 
 def kept_or_made(path: Path, key: str, make: Callable[[], Swept]) -> Swept:
@@ -489,10 +495,13 @@ class Store:
         model: str = "",
         settings_hash: str = "",
         edge: float | None = None,
+        replaces: Callable[[Clip], bool] | None = None,
     ) -> Clip:
         """Keep `wav` as the clip of `line` (any earlier clip of it is replaced; its file stays if another line uses it)
         and return the clip the line now has. A made clip never replaces a recording: that is checked under the lock,
-        so a recording kept while `build` runs is not undone by it, and the recording is returned."""
+        so a recording kept while `build` runs is not undone by it, and the recording is returned. With `replaces`, an
+        existing clip is replaced only when it says yes, also under the lock: the sound fetch keeps a person's recording
+        saved while it was downloading."""
         info = read_wav(wav, max_seconds=MAX_RECORDING_S if source == "recorded" else None)
         name = f"clips/{hashlib.sha256(wav).hexdigest()[:16]}.wav"
         target = self.root / name
@@ -516,6 +525,9 @@ class Store:
             nonlocal kept
             now = m.clips.get(line)
             if source == "generated" and now is not None and now.source == "recorded":
+                kept = now
+                return
+            if replaces is not None and now is not None and not replaces(now):
                 kept = now
                 return
             m.clips[line] = clip
@@ -598,7 +610,8 @@ def build(
     out = Built()
     have = store.read().clips
     edges = clip_edges(wanted)
-    todo = list(edges)
+    # blends last: they are joined from the sounds' clips, which this same build may be making just before
+    todo = sorted(edges, key=lambda x: blend.parse(x) is not None)
     for i, line in enumerate(todo):
         if stop():
             out.left = todo[i:]
@@ -606,6 +619,20 @@ def build(
         old = have.get(line)
         if old is not None and old.source == "recorded":
             out.kept.append(line)
+            continue
+        if blend.parse(line) is not None:  # sounds run together: made from the sounds' own clips, not spoken
+            if old is not None and not force:
+                out.kept.append(line)
+                continue
+            try:
+                blend.make_for(
+                    store, line, put=lambda wav, line=line: store.put(line, wav, source="generated", voice="blend")
+                )
+                out.made.append(line)
+                say(f"made  {line}")
+            except (ValueError, OSError, RuntimeError) as e:  # a sound with no clip yet: the next build tries again
+                out.failed[line] = str(e) or type(e).__name__
+                say(f"FAILED {line}: {out.failed[line]}")
             continue
         ph = phoneme_of(line)
         edge = edges[line]
@@ -688,10 +715,36 @@ def sound_rows(m: Manifest) -> list[SoundRow]:
     return list(rows.values())
 
 
+BLEND_KINDS = (rounds.Mode.BLEND_CONTINUOUS, rounds.Mode.ROBOT_BLEND, rounds.Mode.ONSET_RIME, rounds.Mode.ROBOT_BITS)
+BLEND_SEEDS = (
+    2000  # seeds per step to find every blend line of the blend kinds: about a hundred and fifty, from forty words
+)
+
+
+def sweep_blend_lines() -> tuple[str, ...]:
+    """Every blend line (`flashtap.blend`) the kinds that say one can say, from a sweep of those kinds alone (a few
+    thousand rounds, seconds). `blend_lines` reads the result from `blend_lines.txt`, so a request never pays for the
+    sweep; a unit test compares the two and `UPDATE_FIXTURES=1` rewrites the file."""
+    seeds = list(range(BLEND_SEEDS))
+    said = set[str]().union(*(_sweep_kind(m, seeds[:BLEND_SEEDS], seeds) for m in BLEND_KINDS))
+    return tuple(sorted(x for x in said if blend.parse(x)))
+
+
+BLEND_LINES_FILE = Path(__file__).with_name("blend_lines.txt")
+
+
+@cache
+def blend_lines() -> tuple[str, ...]:
+    """The blend lines the blend kinds can say, as swept ahead of time (`sweep_blend_lines`)."""
+    return tuple(BLEND_LINES_FILE.read_text(encoding="utf-8").split())
+
+
 def unvoiced(m: Manifest) -> list[str]:
-    """The phonics sounds with no clip yet, as lines (`/b/`): a session waits on them for the kinds that say a word's
-    sounds in a row (`policy.SAYS_SOUNDS`), where describing a sound by a word it is heard in gives the answer away."""
-    return [r.line for r in sound_rows(m) if r.clip is None]
+    """The lines a kind that says sounds in a row waits for (`policy.SAYS_SOUNDS`), where describing a sound by a word
+    it is heard in gives the answer away: the phonics sounds with no clip yet (`/b/`), then the blends with none
+    (`/k.æ.t@70/`), which the blend kinds wait for as well."""
+    sounds = [r.line for r in sound_rows(m) if r.clip is None]
+    return sounds + [x for x in blend_lines() if x not in m.clips]
 
 
 def voice_out(store: Store) -> VoiceOut:

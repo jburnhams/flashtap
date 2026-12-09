@@ -875,11 +875,34 @@ TEMPLATES: dict[Mode, Template] = {
         # Hearing and reading words (0.42.0, the fourth Year 1 strand of docs/curriculum-year1.md, kinds/phonics.py):
         # sounds blended by ear, rhymes, the sounds in a word counted, a written word read, tricky words found.
         Template(
+            Mode.BLEND_CONTINUOUS, 1, Mechanic.AUDIO_RESPOND, "Blend the sounds", "Hear a word's sounds run together and tap its picture",
+            (("literacy.phonemic.blend_continuous", P), ("language.vocabulary.receptive", C)), phonics.blend_continuous,
+            _steps((2, "sounds run together, 60% overlap", phonics.BLEND_RUN), (3, "70% overlap", phonics.BLEND_EASY),
+                   (3, "85% overlap, one starting the same", phonics.BLEND_LOOSE), (4, "sounds touching, two letters for a sound", phonics.BLEND_JOINED),
+                   (4, "a gap between sounds, any word", phonics.BLEND_APART)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.ONSET_RIME, 1, Mechanic.AUDIO_RESPOND, "Two bits", "Hear a word in two bits, its first sound and the rest, and tap its picture",
+            (("literacy.phonemic.blend_onset_rime", P), ("language.vocabulary.receptive", C)), phonics.onset_rime,
+            _steps((2, "none starting or ending the same", phonics.BITS_APART),
+                   (3, "one that rhymes", phonics.BITS_RHYME),
+                   (3, "one that rhymes, one starting the same", phonics.BITS_BOTH), (4, "one that rhymes, one starting the same", phonics.BITS_BOTH)),
+            most=phonics.MOST,
+        ),
+        Template(
             Mode.SOUND_TALK, 1, Mechanic.AUDIO_RESPOND, "Sound talk", "Hear a word's sounds one by one and tap its picture",
             (("literacy.phonemic.blend_oral", P), ("language.vocabulary.receptive", C)), phonics.sound_talk,
             _steps((2, "three sounds, each starting differently", phonics.APART),
                    (3, "three sounds, one starting the same", phonics.SAME_START),
                    (3, "two letters for a sound", phonics.DIGRAPHS), (4, "any word, longer ones too", phonics.ANY_WORD)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.WHICH_WORD, 1, Mechanic.AUDIO_RESPOND, "Which word", "Hear a word and tap its picture beside one a sound apart",
+            (("literacy.phonemic.minimal_pairs", P), ("language.vocabulary.receptive", C)), phonics.which_word,
+            _steps((2, "pairs that differ in the first sound", phonics.FIRST_SOUND),
+                   (3, "pairs that differ in any sound", phonics.ANY_SOUND), (4, "pairs that differ in any sound", phonics.ANY_SOUND)),
             most=phonics.MOST,
         ),
         Template(
@@ -916,6 +939,18 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.ROBOT_TALK, 1, Mechanic.AUDIO_RESPOND, "Robot talk", "See a picture, hear a robot say its sounds and say if it is right",
             (("literacy.phonemic.blend_oral", P),), _plain(phonics.robot_talk), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_BITS, 1, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
+            (("literacy.phonemic.blend_onset_rime", P),), _plain(phonics.robot_bits), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.SAME_DIFFERENT, 1, Mechanic.AUDIO_RESPOND, "Same or different", "Hear two words and say if they are the same or a sound apart",
+            (("literacy.phonemic.minimal_pairs", P),), _plain(phonics.same_different), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_BLEND, 1, Mechanic.AUDIO_RESPOND, "Robot blend", "See a picture, hear a robot run its sounds together and say if it is right",
+            (("literacy.phonemic.blend_continuous", P),), _plain(phonics.robot_blend), _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ODD_RHYME, 1, Mechanic.SELECT_ONE, "Odd one out", "Tap the picture that does not rhyme with the others",
@@ -1288,13 +1323,11 @@ TEMPLATES: dict[Mode, Template] = {
     )
 }  # fmt: skip
 
-# Kinds that rely on spoken isolated phonemes (`/IPA/` clips: Sounds, Sound talk, Robot talk, Same first sound, and
-# Count the sounds / Sounds to picture whose feedback speaks them) are disabled while better recordings are prepared.
-# Starts-with-letter kinds (Letters, Listen, Sort by sound) stay enabled.
-# Templates remain in `TEMPLATES` and `MODE_NAMES` so historical attempts still rebuild and display cleanly.
-DISABLED: frozenset[Mode] = frozenset(
-    {Mode.SOUNDS, Mode.SOUND_TALK, Mode.ROBOT_TALK, Mode.SAME_SOUND, Mode.COUNT_SOUNDS, Mode.SOUNDS_PICTURE}
-)
+# Kinds set aside (never opened, never picked by Mixed). Empty since 0.60.0: the spoken-sound kinds (Sounds, Sound talk,
+# Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture) were held back while the
+# phonics recordings were prepared, and the phoneme_audio clips (`soundclips.py`) are those recordings. A kind put
+# here again is set aside from utility@24 (`policy.DISABLED_FROM`).
+DISABLED: frozenset[Mode] = frozenset()
 
 PLAYABLE = tuple(TEMPLATES)
 PRACTICE = tuple(m for m, t in TEMPLATES.items() if not t.held_out)  # every non-transfer kind
@@ -1414,11 +1447,17 @@ PICTURES: dict[Mode, str] = {
     Mode.COUNT_GROUPS: "noto:egg",  # egg: they come in boxes
     Mode.WORD_TO_NUMBER: "noto:label",  # label
     Mode.SOUND_TALK: "noto:parrot",  # parrot: it says it back
+    Mode.ONSET_RIME: "noto:parrot",
+    Mode.BLEND_CONTINUOUS: "noto:parrot",
+    Mode.WHICH_WORD: "noto:ear",
     Mode.RHYME: "noto:musical-notes",  # musical notes
     Mode.COUNT_SOUNDS: "noto:clapping-hands",  # clapping hands: a clap for each sound
     Mode.READ_WORD: "noto:books",  # books
     Mode.TRICKY_WORDS: "noto:face-with-monocle",  # face with monocle
     Mode.ROBOT_TALK: "noto:robot",  # robot
+    Mode.ROBOT_BITS: "noto:robot",
+    Mode.ROBOT_BLEND: "noto:robot",
+    Mode.SAME_DIFFERENT: "noto:ear",
     Mode.ODD_RHYME: "noto:microphone",  # microphone
     Mode.SOUNDS_PICTURE: "noto:headphone",  # headphones
     Mode.WORD_FOR_PICTURE: "noto:bookmark",  # bookmark

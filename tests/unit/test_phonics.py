@@ -1,6 +1,8 @@
 """Hearing and reading words (kinds/phonics.py, 0.42.0): what each kind asks, what its steps change, and the wrong
 answers each slip would give."""
 
+import random
+
 import pytest
 
 from flashtap import distractors as dx
@@ -199,3 +201,63 @@ def test_odd_one_out_with_two_to_pick_from_shows_the_word_to_rhyme_with():
         assert r.prompt == f"Which one does not rhyme with {word.word}?"
         assert [ph.rime(thing(o.id)) == ph.rime(word) for o in r.options].count(True) == 1
         assert ph.rime(thing(right(r).id)) != ph.rime(word)
+
+
+def test_onset_rime_says_two_bits_and_never_the_word():
+    for seed in range(20):
+        r = rounds.generate(Mode.ONSET_RIME, 4, seed)
+        right = next(o for o in r.options if o.correct)
+        assert ", then " in r.say
+        assert right.word not in r.say.lower().replace(f"{right.word}.", "")
+
+
+def test_onset_rime_steps_add_a_rhyme_then_a_word_starting_the_same():
+    def seen(top):
+        found = set()
+        for seed in range(60):
+            r = ph.onset_rime(random.Random(seed), 4, top)
+            found |= {o.distractor for o in r.options if not o.correct}
+        return found
+
+    assert not {"same_rime", "same_start"} & seen(ph.BITS_APART)
+    assert "same_rime" in seen(ph.BITS_RHYME)
+    assert {"same_rime", "same_start"} <= seen(ph.BITS_BOTH)
+
+
+def test_robot_bits_is_right_only_when_the_bits_blend_to_the_picture():
+    answers = set()
+    for seed in range(40):
+        r = rounds.generate(Mode.ROBOT_BITS, 2, seed)
+        answers.add(r.answer)
+        assert [o.id for o in r.options] == ["yes", "no"]
+    assert answers == {"yes", "no"}
+
+
+def test_which_word_pairs_differ_by_one_sound_and_start_with_the_first_sound():
+    for seed in range(40):
+        r = ph.which_word(random.Random(seed), 2, ph.FIRST_SOUND)
+        right = next(o for o in r.options if o.correct)
+        wrong = next(o for o in r.options if not o.correct)
+        assert wrong.distractor == "phonological_neighbour"
+        a, b = (next(t for t in lexicon.words().decodable if t.id == o.id) for o in (right, wrong))
+        assert [g.phoneme for g in a.sounds[1:]] == [g.phoneme for g in b.sounds[1:]]
+        assert a.sounds[0].phoneme != b.sounds[0].phoneme
+
+
+def test_same_different_is_the_same_word_twice_or_a_sound_apart():
+    answers = {rounds.generate(Mode.SAME_DIFFERENT, 2, seed).answer for seed in range(40)}
+    assert answers == {"same", "different"}
+
+
+def test_blend_continuous_asks_for_a_blend_clip_and_loosens_the_overlap_with_each_step():
+    for top in (ph.BLEND_RUN, ph.BLEND_EASY, ph.BLEND_LOOSE, ph.BLEND_JOINED, ph.BLEND_APART):
+        r = ph.blend_continuous(random.Random(top), 4, top)
+        assert r.hear.endswith(f"@{top}/")
+        assert r.hear.count(".") >= 1
+        word = next(o.word for o in r.options if o.correct)
+        assert word not in r.say
+
+
+def test_robot_blend_is_right_only_when_the_blend_is_the_word():
+    answers = {rounds.generate(Mode.ROBOT_BLEND, 2, seed).answer for seed in range(40)}
+    assert answers == {"yes", "no"}

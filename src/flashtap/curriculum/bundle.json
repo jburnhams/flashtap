@@ -1,8 +1,8 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "938d5477ab91",
-    "content_hash": "ee16d73ac7e4badf",
+    "source_commit": "623dd99327bf",
+    "content_hash": "c4f19af5146541f4",
     "implementation": "flashtap"
   },
   "bands": [
@@ -428,6 +428,32 @@
       }
     },
     {
+      "id": "english.word_reading.blend_continuous",
+      "title": "Hear stretched sounds run together (mmmaaat) and say the word",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Hear a word said as one unbroken stream of its sounds, each held and joined to the next with no gap (mmmaaat, ssssun), and say or choose the word. The first rung of oral blending: it can be taught before any letter is known.",
+      "aliases": {
+        "flashtap": "literacy.phonemic.blend_continuous"
+      }
+    },
+    {
+      "id": "english.word_reading.blend_onset_rime",
+      "title": "Blend a spoken onset and rime (/m/ ... at) into a word",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Hear a word as its first sound and the rest said apart (/m/ ... at, /s/ ... un) and say or choose the whole word. Two pieces to hold before three: the step between the stretched stream and separate phonemes.",
+      "aliases": {
+        "flashtap": "literacy.phonemic.blend_onset_rime"
+      }
+    },
+    {
       "id": "english.word_reading.gpc_phase2",
       "title": "Select the letter for a spoken sound (Phase 2)",
       "strand": "english.word_reading",
@@ -807,6 +833,19 @@
       "description": "Read common exception words (45 in Year 1, 64 in Year 2 per NC Appendix 1), noting the unusual GPC part rather than treating the whole word as unanalysable.",
       "aliases": {
         "flashtap": "literacy.word_recognition.exception_words"
+      }
+    },
+    {
+      "id": "english.word_reading.hear_minimal_pairs",
+      "title": "Tell apart spoken words that differ in one sound (pin, pen, pan)",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Choose the word heard from two or three that differ only in the first, middle or last sound (cat, cot, can; pin, pen, pan), so the whole word has to be held and the first sound is not enough.",
+      "aliases": {
+        "flashtap": "literacy.phonemic.minimal_pairs"
       }
     },
     {
@@ -1659,11 +1698,32 @@
       "confidence": "high"
     },
     {
+      "from": "english.word_reading.blend_continuous",
+      "to": "english.word_reading.blend_onset_rime",
+      "relation": "prerequisite-strong",
+      "confidence": "medium",
+      "rationale": "Two pieces are held only after a child can recognise one unbroken stream."
+    },
+    {
+      "from": "english.word_reading.blend_onset_rime",
+      "to": "english.word_reading.blend_oral",
+      "relation": "prerequisite-strong",
+      "confidence": "medium",
+      "rationale": "Three separate sounds come after two pieces: the middle rung most materials skip."
+    },
+    {
       "from": "english.word_reading.blend_oral",
       "to": "english.word_reading.decode_cvc",
       "relation": "prerequisite-strong",
       "confidence": "high",
       "rationale": "Oral blending must be secure before blending printed graphemes into words."
+    },
+    {
+      "from": "english.word_reading.blend_oral",
+      "to": "english.word_reading.hear_minimal_pairs",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "Words that differ in one inner sound can only be told apart by holding the whole word."
     },
     {
       "from": "english.word_reading.blend_oral",
@@ -1705,6 +1765,13 @@
       "rationale": "Phase 2 brings in its tricky words once the first sets of letters and their sounds are known; Sounds is the evidence for them (0.42.0)."
     },
     {
+      "from": "english.word_reading.hear_minimal_pairs",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "Reading through the whole word, not the first letter."
+    },
+    {
       "from": "english.word_reading.initial_letter_match",
       "to": "maths.number.numerals.words",
       "relation": "prerequisite-strong",
@@ -1717,6 +1784,13 @@
       "relation": "confounded-by",
       "confidence": "high",
       "rationale": "A learner who does not know the picture's word cannot hear its first sound."
+    },
+    {
+      "from": "english.word_reading.initial_sound",
+      "to": "english.word_reading.blend_continuous",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "Hearing sounds at the start of words helps a child attend to a stream of sounds."
     },
     {
       "from": "english.word_reading.initial_sound",
@@ -3574,6 +3648,98 @@
       ]
     },
     {
+      "id": "ls.p1.a7",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase One",
+      "area": "Phase One",
+      "text": "Aspect 7, oral blending and segmenting: blend phonemes said apart into a word, and segment a word into its phonemes.",
+      "skills": [
+        "english.word_reading.blend_continuous",
+        "english.word_reading.blend_onset_rime",
+        "english.word_reading.blend_oral",
+        "english.word_reading.segment_oral"
+      ]
+    },
+    {
+      "id": "ls.p2.set1",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Two",
+      "area": "Phase Two",
+      "text": "Set 1: s a t p. Letter sounds taught, with blending to read and segmenting to spell.",
+      "skills": [
+        "english.word_reading.gpc_phase2",
+        "english.word_reading.sound_from_grapheme"
+      ]
+    },
+    {
+      "id": "ls.p2.set2",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Two",
+      "area": "Phase Two",
+      "text": "Set 2: i n m d.",
+      "skills": [
+        "english.word_reading.gpc_phase2",
+        "english.word_reading.sound_from_grapheme"
+      ]
+    },
+    {
+      "id": "ls.p2.set3",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Two",
+      "area": "Phase Two",
+      "text": "Set 3: g o c k.",
+      "skills": [
+        "english.word_reading.gpc_phase2",
+        "english.word_reading.sound_from_grapheme"
+      ]
+    },
+    {
+      "id": "ls.p2.set4",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Two",
+      "area": "Phase Two",
+      "text": "Set 4: ck e u r.",
+      "skills": [
+        "english.word_reading.gpc_phase2",
+        "english.word_reading.sound_from_grapheme"
+      ]
+    },
+    {
+      "id": "ls.p2.set5",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Two",
+      "area": "Phase Two",
+      "text": "Set 5: h b f ff l ll ss.",
+      "skills": [
+        "english.word_reading.gpc_phase2",
+        "english.word_reading.sound_from_grapheme"
+      ]
+    },
+    {
+      "id": "ls.p2.words",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Two",
+      "area": "Phase Two",
+      "text": "Read and spell simple VC and CVC words from the letters taught, and read five tricky words (the, to, no, go, I).",
+      "skills": [
+        "english.transcription.spell_from_phonemes",
+        "english.word_reading.decode_cvc",
+        "english.word_reading.exception_words"
+      ]
+    },
+    {
+      "id": "ls.p3.words",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Three",
+      "area": "Phase Three",
+      "text": "Read and spell words with the new graphemes, read and spell captions and sentences, and read the tricky words he, she, we, me, be, was, you, they, all, are, my, her.",
+      "skills": [
+        "english.word_reading.decode_cvc",
+        "english.word_reading.exception_words",
+        "english.word_reading.read_sentences_fluently"
+      ]
+    },
+    {
       "id": "FT.MATCH.COLOUR",
       "framework": "flashtap-own",
       "stage": "Flashtap",
@@ -3621,6 +3787,16 @@
       "text": "Link a spoken colour word to its swatch.",
       "skills": [
         "english.oral.vocabulary_colours"
+      ]
+    },
+    {
+      "id": "ll.mode.listen_blend",
+      "framework": "learn-letters",
+      "stage": "Mode",
+      "area": "Mode",
+      "text": "Listen and Blend, no print: continuous, onset and rime, then three sounds; graded distractors.",
+      "skills": [
+        "english.word_reading.hear_minimal_pairs"
       ]
     }
   ],

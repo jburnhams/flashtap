@@ -163,11 +163,17 @@ class Mode(StrEnum):
     # words; then their transfer kinds, held out: robot talk, odd one out, sounds to picture, word for the picture,
     # missing word
     SOUND_TALK = "sound_talk"
+    BLEND_CONTINUOUS = "blend_continuous"
+    ONSET_RIME = "onset_rime"
+    WHICH_WORD = "which_word"
     RHYME = "rhyme"
     COUNT_SOUNDS = "count_sounds"
     READ_WORD = "read_word"
     TRICKY_WORDS = "tricky_words"
     ROBOT_TALK = "robot_talk"
+    ROBOT_BITS = "robot_bits"
+    ROBOT_BLEND = "robot_blend"
+    SAME_DIFFERENT = "same_different"
     ODD_RHYME = "odd_rhyme"
     SOUNDS_PICTURE = "sounds_picture"
     WORD_FOR_PICTURE = "word_for_picture"
