@@ -378,8 +378,8 @@ def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
             sounds.append(token)
     return Swept(
         key=fingerprint(),
-        lines=sorted(s for s in said if phoneme_of(s) is None) + sounds,
-        kinds={m.value: sorted(x for x in lines if phoneme_of(x) is None) for m, lines in kinds.items()},
+        lines=sorted(s for s in said if not _is_sound(s)) + sounds,
+        kinds={m.value: sorted(x for x in lines if not _is_sound(x)) for m, lines in kinds.items()},
     )
 
 
@@ -387,6 +387,12 @@ def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
 def kept() -> Swept:
     """The lines, read from `LINES_FILE` when it was written by this code over these packs, else swept and kept there."""
     return kept_or_made(home() / LINES_FILE, fingerprint(), swept)
+
+
+def _is_sound(line: str) -> bool:
+    """A phonics sound on its own: made for every build, whatever the kinds. A blend (`/k.æ.t@70/`, `flashtap.blend`) is
+    written like one but belongs to the kind that says it, so it is swept and wanted with that kind's sentences."""
+    return phoneme_of(line) is not None and blend.parse(line) is None
 
 
 def lines() -> list[str]:
@@ -401,7 +407,7 @@ def lines_for(modes: Iterable[rounds.Mode]) -> list[str]:
     chosen = list(modes)
     k = kept()
     need = set(APP_LINES) | choices_of_two(chosen) | set[str]().union(*(k.kinds.get(m.value, []) for m in chosen))
-    return [line for line in k.lines if line in need or phoneme_of(line) is not None]
+    return [line for line in k.lines if line in need or _is_sound(line)]
 
 
 def kept_or_made(path: Path, key: str, make: Callable[[], Swept]) -> Swept:

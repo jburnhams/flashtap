@@ -7,6 +7,7 @@
 - `src/flashtap/voice.py`: `build` makes a blend line from the sounds' clips, never from the speech service; a sound with no clip yet fails that line and the next build retries it.
 - `src/flashtap/kinds/phonics.py`: `blend_continuous` (**Blend the sounds**, `literacy.phonemic.blend_continuous`; steps 60, 70, 85 (a picture starting the same), 100 (two letters for a sound) and 120 (a gap, any word)) and `robot_blend` (its held-out form: a robot runs its sounds together, right or with one changed).
 - `mechanics.py`, `rounds.py`, `engine/policy.py` (both kinds wait for every sound's clip, as Sound talk does), `engine/pathway.py` (after Which word), `packs/literacy-early.toml` (version 7), the web app's modes and labels, `web/openapi.json`, the player journey fixture.
+- `voice.py` `_is_sound`: a blend line is swept and built with the kind that says it, not as a sound of every build; Robot blend changes a sound to its first neighbour, so its wrong blends are a few clips, not hundreds.
 - `tests/unit/test_blend.py` (**new**, a real ffmpeg), `test_phonics.py`, `test_server.py`, the Play screen's kind list.
 
 **Which word and Same or different (0.61.0, branch `claude/project-thread-u08956`).** More Phase 1 rounds: hearing the difference between words a sound apart (`literacy.phonemic.minimal_pairs`, in the pack since 0.59.0 with no round).

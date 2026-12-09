@@ -622,7 +622,9 @@ def same_different(rng: random.Random, choices: int) -> Body:
 
 def robot_blend(rng: random.Random, choices: int) -> Body:
     """Blend continuous the other way round: a picture, and a robot saying its sounds run together; half the time one
-    sound is changed, so "yes" is right only when what runs together is the word."""
+    sound is changed, so "yes" is right only when what runs together is the word. The changed sound is the first
+    neighbour of the right one, never a random one: every blend is a clip of its own to make, and a word with a sound
+    changed at random is hundreds of them."""
     answer = rng.choice(_things())
     right = rng.random() < 0.5
     sounds = [g.phoneme for g in answer.sounds]
@@ -630,7 +632,7 @@ def robot_blend(rng: random.Random, choices: int) -> Body:
         at = rng.randrange(len(sounds))
         inventory = sorted({g.phoneme for g in lexicon.words().gpcs} - {sounds[at]})
         near = [p for p in dx.phonological_neighbours(sounds[at]) if p in inventory]
-        sounds[at] = rng.choice(near or inventory)
+        sounds[at] = (near or inventory)[0]  # the first, always: each wrong blend is a clip of its own, so few
     robot = blend.line_of(sounds, BLEND_EASY)
     yes = Option(
         id="yes", picture="\U0001f44d", word="yes", correct=right,

@@ -15,7 +15,7 @@ from strata_python.clients.models import RoleSettings
 from strata_python.testing import sine_wav
 from strata_python.wav import WavError
 
-from flashtap import rounds, voice
+from flashtap import blend, rounds, voice
 from flashtap.kinds import choose
 from flashtap.mechanics import Mode
 
@@ -98,7 +98,7 @@ def test_the_browser_describes_a_sound_by_where_it_is_heard_never_by_its_letters
 
 def test_lines_hold_every_sound_once_after_the_sentences(voice_lines):
     said = voice.lines()
-    sounds = [x for x in said if voice.phoneme_of(x)]
+    sounds = [x for x in said if voice.phoneme_of(x) and not blend.parse(x)]  # blends sit among the sentences
     assert said[-len(sounds) :] == sounds
     assert len(sounds) == len(set(sounds)) == 45
     assert {"Try again.", "Counting or Listen?"} <= set(said)  # the app's own sentences and a choice of two
@@ -374,3 +374,12 @@ def test_the_words_play_reads_out_are_made_by_the_voice_build(voice_lines):
     assert {voice.RUN_GAP_SAID, "Monday", "December", "second", "7"} <= said
     play = (ROOT / "web/play/turns.ts").read_text(encoding="utf-8")
     assert f"RUN_GAP_SAID = '{voice.RUN_GAP_SAID}'" in play  # said the same in the web app
+
+
+def test_a_blend_is_a_line_of_its_kind_not_a_sound_of_every_build(voice_lines):
+    """`/k.æ.t@70/` is written like a sound but made from the sounds' clips for the kind that says it (flashtap.blend)."""
+    mine = voice.lines_for([Mode.BLEND_CONTINUOUS])
+    other = voice.lines_for([Mode.COUNTING])
+    assert any(blend.parse(x) for x in mine)
+    assert not any(blend.parse(x) for x in other)
+    assert "/ʃ/" in other  # every single sound, whatever the kinds
