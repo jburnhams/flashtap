@@ -438,6 +438,8 @@ def test_a_groups_sounds_ask_for_its_own_letters_and_one_answer_is_right(group):
             assert [o.word for o in r.options].count(right[0].word) == 1
             phonemes = {g.grapheme: g.phoneme for g in ph._phase3_gpcs() if g.phoneme == sound}
             assert all(o.correct == (o.word in phonemes) for o in r.options)  # no wrong letter makes the sound
+            if top == ph.GROUP_APART:  # the first step: other groups' letters only
+                assert all(o.correct or o.word not in own for o in r.options)
     near = sum(
         o.word in own and not o.correct
         for seed in SEEDS
@@ -542,3 +544,14 @@ def test_the_robots_are_right_about_letters_only_when_they_say_the_real_name_or_
         a = rounds.generate(Mode.ROBOT_ALPHABET, 2, seed)
         first, said = a.show.split()
         assert (ph.ALPHABET.index(said) == ph.ALPHABET.index(first) + 1) == (a.answer == "yes")
+
+
+def test_a_robot_never_says_a_wrong_sound_that_the_shown_letters_also_make():
+    sounds: dict[str, set[str]] = {}
+    for g in ph._phase3_gpcs():
+        sounds.setdefault(g.grapheme, set()).add(g.phoneme)
+    assert len(sounds["th"]) == len(sounds["oo"]) == 2  # the two spellings with two sounds
+    for mode in (Mode.ROBOT_DIGRAPH, Mode.ROBOT_VOWEL_LETTERS):
+        for seed in range(400):
+            r = rounds.generate(mode, 2, seed)
+            assert (r.hear[1:-1] in sounds[r.show]) == (r.answer == "yes")

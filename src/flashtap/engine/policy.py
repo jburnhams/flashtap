@@ -823,8 +823,6 @@ SAYS_SOUNDS = frozenset(
         Mode.CAPITAL_SOUND,
         Mode.DOUBLE_LETTERS,
         Mode.ROBOT_CAPITAL,
-        Mode.LETTER_NAME,
-        Mode.ROBOT_LETTER_NAME,
         Mode.DIGRAPH_SOUNDS,
         Mode.LONG_VOWEL_SOUNDS,
         Mode.R_VOWEL_SOUNDS,

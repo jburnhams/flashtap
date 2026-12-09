@@ -1391,12 +1391,13 @@ def group_sound(group: str, rng: random.Random, choices: int, top: int | None = 
     by_sound: dict[str, list[str]] = {}
     for g in _phase3_gpcs():
         by_sound.setdefault(g.phoneme, []).append(g.grapheme)
-    near = [g for p in dx.phonological_neighbours(answer.phoneme) for g in by_sound.get(p, []) if g not in same_sound]
+    barred = same_sound if top >= GROUP_OWN else same_sound | set(mine)  # the first step: other groups' letters only
+    near = [g for p in dx.phonological_neighbours(answer.phoneme) for g in by_sound.get(p, []) if g not in barred]
     preferred = [(g, dx.PHONOLOGICAL_NEIGHBOUR) for g in near]
     if top >= GROUP_OWN:
         preferred += [(g, dx.RANDOM) for g in own]
     wanted = min(choices, MOST) - 1
-    wrong = dx.fill(rng, wanted, preferred, [*others, *own], same_sound)
+    wrong = dx.fill(rng, wanted, preferred, [*others, *own] if top >= GROUP_OWN else others, same_sound)
     shown = [(answer.grapheme, ""), *wrong]
     rng.shuffle(shown)
     token = sound_token(answer.phoneme)
@@ -1427,7 +1428,9 @@ def robot_group(group_names: tuple[str, ...], rng: random.Random, choices: int) 
     right = rng.random() < 0.5
     said_sound = answer.phoneme
     if not right:
-        pool = sorted({g.phoneme for g in _phase3_gpcs() if g.phoneme != answer.phoneme})
+        # th is /θ/ and /ð/, oo is /uː/ and /ʊ/: every sound the shown letters make is right, so none is a wrong one
+        makes = {g.phoneme for g in _phase3_gpcs() if g.grapheme == answer.grapheme}
+        pool = sorted({g.phoneme for g in _phase3_gpcs()} - makes)
         near = [p for p in dx.phonological_neighbours(answer.phoneme) if p in pool]
         said_sound = rng.choice(near or pool)
     token = sound_token(said_sound)
