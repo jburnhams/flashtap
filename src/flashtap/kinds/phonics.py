@@ -771,3 +771,415 @@ def missing_word(rng: random.Random, choices: int) -> Body:
         options=_word_options(shown, word, f"Yes! {sentence}", capital),
         answer=f"w_{word.lower()}",
     )
+
+
+# Phase 1 completes (0.63.0): the last and middle sound, the beats in a word, changing a sound. All are heard and
+# answered by a picture or a number, so none needs a recording of the child.
+
+# `top` for Last and middle sound: 0 the last sound; 1 the last, one picture starting with it; 2 the middle; 3 either.
+LAST, LAST_TRAP, MIDDLE, EITHER = 0, 1, 2, 3
+
+
+@cache
+def _three_sounds() -> tuple[Thing, ...]:
+    """Words with three sounds, whose middle is the one between the first and the last (cat, not chips or tree)."""
+    return tuple(t for t in _things() if len(t.sounds) == 3)
+
+
+@cache
+def _ending(phoneme: str) -> tuple[Thing, ...]:
+    return tuple(t for t in _things() if len(t.sounds) >= 2 and t.sounds[-1].phoneme == phoneme)
+
+
+@cache
+def _centre(phoneme: str) -> tuple[Thing, ...]:
+    return tuple(t for t in _three_sounds() if t.sounds[1].phoneme == phoneme)
+
+
+def sound_position(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """ "Which word ends with /t/?" or "has /æ/ in the middle?": the sound is said alone and the learner finds the
+    picture whose word has it at that place (`literacy.phonemic.sound_positions`, Letters and Sounds Phase 1: sounds
+    in the middle and at the end). The trap is a word that starts with the sound, hearing the first sound being the
+    easier habit; the middle is asked of three-sound words only, so it is the one in between."""
+    top = EITHER if top is None else top
+    middle = top == MIDDLE or (top == EITHER and rng.random() < 0.5)
+    if middle:
+        sound = rng.choice(
+            sorted({t.sounds[1].phoneme for t in _three_sounds() if len(_centre(t.sounds[1].phoneme)) >= 1})
+        )
+        answer = rng.choice(_centre(sound))
+        pool = [t for t in _three_sounds() if t.sounds[1].phoneme != sound]
+        mates = [t for t in pool if _first(t) == _first(answer)]
+        place = "in the middle"
+    else:
+        sound = rng.choice(sorted({t.sounds[-1].phoneme for t in _things() if len(t.sounds) >= 2}))
+        answer = rng.choice(_ending(sound))
+        pool = [t for t in _things() if len(t.sounds) >= 2 and t.sounds[-1].phoneme != sound]
+        mates = [t for t in pool if _first(t) == sound]
+        place = "at the end"
+    if top == LAST:  # nothing that starts with it: the end alone settles the answer
+        pool = [t for t in pool if _first(t) != sound]
+        mates = []
+    preferred = [(rng.choice(mates), dx.SAME_START)] if mates and top != LAST else []
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, pool, {answer})
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    token = sound_token(sound)
+    verb = "has" if middle else "ends with"
+    return Body(
+        prompt=f"Which word {verb} the sound you hear {place}?"
+        if middle
+        else "Which word ends with the sound you hear?",
+        say=f"Which word has {token} in the middle?" if middle else f"Which word ends with {token}?",
+        hear=token,
+        show="\U0001f50a",  # speaker
+        options=_picture_options(shown, answer, f"Yes! {answer.word}: {said(answer)}."),
+        answer=answer.id,
+    )
+
+
+# How many beats a word has when clapped: its syllables, said as "beats". Written by hand because a spelling rule for
+# syllables is wrong often enough (police car, flower, lion, fire engine) to teach the wrong count.
+BEATS: dict[str, int] = {
+    **dict.fromkeys(
+        [
+            "ant",
+            "ball",
+            "bank",
+            "bat",
+            "bear",
+            "bed",
+            "bee",
+            "bell",
+            "boat",
+            "book",
+            "boot",
+            "bowl",
+            "box",
+            "bread",
+            "bridge",
+            "bus",
+            "cake",
+            "cap",
+            "car",
+            "cat",
+            "chair",
+            "cheese",
+            "chick",
+            "chips",
+            "church",
+            "clock",
+            "cloud",
+            "coat",
+            "coin",
+            "corn",
+            "cow",
+            "crab",
+            "crown",
+            "deer",
+            "dog",
+            "door",
+            "dress",
+            "drum",
+            "duck",
+            "egg",
+            "fish",
+            "flute",
+            "fog",
+            "fork",
+            "fox",
+            "frog",
+            "goat",
+            "grapes",
+            "hat",
+            "horse",
+            "house",
+            "hut",
+            "jar",
+            "key",
+            "kite",
+            "leaf",
+            "light",
+            "log",
+            "map",
+            "milk",
+            "moon",
+            "mouse",
+            "nest",
+            "nut",
+            "owl",
+            "pear",
+            "pen",
+            "pie",
+            "pig",
+            "rain",
+            "rat",
+            "ring",
+            "rock",
+            "scarf",
+            "school",
+            "sheep",
+            "shell",
+            "ship",
+            "shirt",
+            "shoe",
+            "shorts",
+            "snail",
+            "snake",
+            "soap",
+            "sock",
+            "spoon",
+            "star",
+            "sun",
+            "ten",
+            "tent",
+            "train",
+            "tree",
+            "truck",
+            "van",
+            "web",
+            "wolf",
+            "worm",
+        ],
+        1,
+    ),
+    **dict.fromkeys(
+        [
+            "apple",
+            "badger",
+            "bagel",
+            "basket",
+            "bottle",
+            "bucket",
+            "butter",
+            "cactus",
+            "camel",
+            "candle",
+            "carrot",
+            "castle",
+            "chicken",
+            "crayon",
+            "desert",
+            "dolphin",
+            "donkey",
+            "feather",
+            "flower",
+            "hammer",
+            "honey",
+            "ladder",
+            "laptop",
+            "lemon",
+            "lion",
+            "lizard",
+            "lobster",
+            "monkey",
+            "mirror",
+            "mountain",
+            "panda",
+            "parrot",
+            "pencil",
+            "pepper",
+            "rabbit",
+            "rainbow",
+            "ribbon",
+            "rocket",
+            "sandwich",
+            "spider",
+            "station",
+            "sunset",
+            "taxi",
+            "teddy",
+            "tiger",
+            "trumpet",
+            "turkey",
+            "window",
+            "zebra",
+            "leopard",
+        ],
+        2,
+    ),
+    **dict.fromkeys(
+        [
+            "aeroplane",
+            "ambulance",
+            "banana",
+            "bicycle",
+            "camera",
+            "crocodile",
+            "elephant",
+            "envelope",
+            "hospital",
+            "telephone",
+            "umbrella",
+        ],
+        3,
+    ),
+    **dict.fromkeys(["police car", "fire engine"], 3),
+    **dict.fromkeys(["watermelon", "television"], 4),
+}
+# `top` for Beats: the most beats a word asked about has.
+ONE_OR_TWO, UP_TO_THREE, UP_TO_FOUR = 2, 3, 4
+
+
+@cache
+def _beaten(top: int) -> tuple[Thing, ...]:
+    return tuple(t for t in lexicon.words().everything if 1 <= BEATS.get(t.word, 0) <= top)
+
+
+def beats(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """ "How many beats in elephant?": the word is said and the learner taps how many claps it takes
+    (`literacy.phonological.syllables`; Letters and Sounds Phase 1 "syllables"). Beats, not syllables: the word the
+    learner hears in a classroom. A wrong number is one beat out."""
+    top = UP_TO_FOUR if top is None else top
+    answer = rng.choice(_beaten(top))
+    n = BEATS[answer.word]
+    preferred = [(k, dx.NEAR_NUMBER) for k in (n + 1, n - 1) if 1 <= k <= top]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, range(1, top + 1), {n})
+    shown = [(n, ""), *wrong]
+    rng.shuffle(shown)
+    return Body(
+        prompt=f"How many beats in {answer.word}?",
+        say=f"Clap the beats. {answer.word}. How many beats in {answer.word}?",
+        hear=answer.word,
+        show=answer.picture,
+        options=[
+            Option(
+                id=f"n{k}",
+                picture=str(k),
+                word=str(k),
+                correct=k == n,
+                feedback=f"Yes! {answer.word} has {n} {'beat' if n == 1 else 'beats'}."
+                if k == n
+                else f"No, that's {k}.",
+                distractor=why,
+            )
+            for k, why in shown
+        ],
+        answer=f"n{n}",
+    )
+
+
+# `top` for Change a sound: 0 the first sound changes; 1 any one sound does.
+CHANGE_FIRST, CHANGE_ANY = 0, 1
+
+
+@cache
+def _near_three(t: Thing, anywhere: bool) -> tuple[Thing, ...]:
+    """`_near` among the three-sound words, the word shape the skill declares (cvc): cow and car are two sounds."""
+    return tuple(o for o in _near(t, anywhere) if len(o.sounds) == 3)
+
+
+def change_sound(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """ "Say cat. Now change the /k/ to /h/": the new word is found among pictures, one of them the word as it was
+    (`literacy.phonemic.phoneme_manipulation`, substituting a sound; Letters and Sounds Phase 1 and Phase 2 sound
+    games). Only the sound that changed tells the answer from the neighbours."""
+    top = CHANGE_ANY if top is None else top
+    anywhere = top >= CHANGE_ANY
+    start = rng.choice([t for t in _three_sounds() if _near_three(t, anywhere)])
+    near = list(_near_three(start, anywhere))
+    answer = rng.choice(near)
+    at = next(i for i, (a, b) in enumerate(zip(_phonemes(start), _phonemes(answer), strict=False)) if a != b)
+    others = [o for o in near if o is not answer]
+    rng.shuffle(others)
+    preferred = [(start, dx.GIVEN)] + [(o, dx.PHONOLOGICAL_NEIGHBOUR) for o in others]
+    same = {o for o in _things() if _phonemes(o) == _phonemes(answer)}
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, list(_things()), same)
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    old, new = sound_token(_phonemes(start)[at]), sound_token(_phonemes(answer)[at])
+    return Body(
+        prompt=f"Say {start.word}. Change the sound, then tap the picture.",
+        say=f"Say {start.word}. Now change the {old} to {new}. Which picture is it?",
+        hear=f"Change the {old} to {new}.",
+        show=start.picture,
+        options=_picture_options(shown, answer, f"Yes! {answer.word}."),
+        answer=answer.id,
+    )
+
+
+# Transfer kinds of the three above, held out of practice (`rounds.HELD_OUT`): the same skill in another form.
+
+
+def robot_end(rng: random.Random, choices: int) -> Body:
+    """Last and middle sound the other way round: a picture, and a robot says its word ends with a sound; right, or a
+    different last sound next to the right one."""
+    answer = rng.choice([t for t in _things() if len(t.sounds) >= 2])
+    right = rng.random() < 0.5
+    last = answer.sounds[-1].phoneme
+    said_sound = last
+    if not right:
+        pool = sorted({g.phoneme for g in lexicon.words().gpcs} - {last})
+        near = [p for p in dx.phonological_neighbours(last) if p in pool]
+        said_sound = (near or pool)[0]
+    token = sound_token(said_sound)
+    yes = Option(
+        id="yes", picture="\U0001f44d", word="yes", correct=right,
+        feedback="Yes! The robot got it right." if right else f"No, {answer.word} does not end with {token}.",
+        distractor="" if right else dx.WRONG_SOUND,
+    )  # fmt: skip
+    no = Option(
+        id="no", picture="\U0001f44e", word="no", correct=not right,
+        feedback=f"Yes! The robot got it wrong. {answer.word} ends with {sound_token(last)}." if not right else f"No, the robot got it right, {answer.word} ends with {token}.",
+        distractor=dx.RANDOM if right else "",
+    )  # fmt: skip
+    del choices  # always two: yes and no
+    return Body(
+        prompt=f"Is the robot right about {answer.word}?",
+        say=f"The robot says {answer.word} ends with {token}. Is the robot right?",
+        hear=token,
+        show=answer.picture,
+        options=[yes, no],
+        answer="yes" if right else "no",
+    )
+
+
+def beats_picture(rng: random.Random, choices: int) -> Body:
+    """Beats the other way round: "Which picture has 3 beats?" and the learner finds a word that claps that many."""
+    n = rng.choice((1, 2, 3))
+    answer = rng.choice([t for t in _beaten(UP_TO_FOUR) if BEATS[t.word] == n])
+    pool = [t for t in _beaten(UP_TO_FOUR) if BEATS[t.word] != n]
+    near = [t for t in pool if abs(BEATS[t.word] - n) == 1]
+    preferred = [(t, dx.NEAR_NUMBER) for t in rng.sample(near, min(len(near), 1))]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, pool, {answer})
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    beat = "beat" if n == 1 else "beats"
+    return Body(
+        prompt=f"Which picture has {n} {beat}?",
+        say=f"Which picture has {n} {beat}?",
+        hear=f"Which picture has {n} {beat}?",
+        show="\U0001f44f",  # clapping hands
+        options=_picture_options(shown, answer, f"Yes! {answer.word} has {n} {beat}."),
+        answer=answer.id,
+    )
+
+
+def robot_change(rng: random.Random, choices: int) -> Body:
+    """Change a sound the other way round: a robot changes one sound of a word and says what it made; right, or another
+    word a sound apart from the first."""
+    start = rng.choice([t for t in _three_sounds() if len(_near_three(t, True)) >= 2])
+    near = list(_near_three(start, True))
+    made = rng.choice(near)
+    right = rng.random() < 0.5
+    said_word = made if right else rng.choice([o for o in near if o is not made])
+    at = next(i for i, (a, b) in enumerate(zip(_phonemes(start), _phonemes(made), strict=False)) if a != b)
+    old, new = sound_token(_phonemes(start)[at]), sound_token(_phonemes(made)[at])
+    yes = Option(
+        id="yes", picture="\U0001f44d", word="yes", correct=right,
+        feedback="Yes! The robot got it right." if right else f"No, that makes {made.word}, not {said_word.word}.",
+        distractor="" if right else dx.PHONOLOGICAL_NEIGHBOUR,
+    )  # fmt: skip
+    no = Option(
+        id="no", picture="\U0001f44e", word="no", correct=not right,
+        feedback=f"Yes! The robot got it wrong. That makes {made.word}." if not right else f"No, the robot got it right, {made.word}.",
+        distractor=dx.RANDOM if right else "",
+    )  # fmt: skip
+    del choices  # always two: yes and no
+    return Body(
+        prompt=f"Is the robot right about {start.word}?",
+        say=f"The robot says {start.word}, change the {old} to {new}, makes {said_word.word}. Is the robot right?",
+        hear=f"Change the {old} to {new}.",
+        show=start.picture,
+        options=[yes, no],
+        answer="yes" if right else "no",
+    )
