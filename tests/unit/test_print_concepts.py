@@ -13,8 +13,10 @@ def test_cover_step_names_the_ringed_part_of_a_closed_book():
     seen = set()
     for seed in SEEDS:
         r = pc.book_parts(random.Random(seed), 3, pc.BOOK_COVER)
-        assert r.drawing is not None and r.drawing.kind == "book"
-        assert r.drawing.view == "closed" and r.drawing.highlight == r.answer
+        assert r.drawing is not None
+        assert r.drawing.kind == "book"
+        assert r.drawing.view == "closed"
+        assert r.drawing.highlight == r.answer
         assert {o.id for o in r.options} == {"front", "back", "spine"}
         assert [o.id for o in r.options if o.correct] == [r.answer]
         seen.add(r.answer)
@@ -26,11 +28,15 @@ def test_text_step_rings_a_word_a_letter_or_a_full_stop_in_invented_text():
     for seed in SEEDS:
         r = pc.book_parts(random.Random(seed), 3, pc.BOOK_TEXT)
         d = r.drawing
-        assert d is not None and d.kind == "book" and d.view == "open" and d.highlight
+        assert d is not None
+        assert d.kind == "book"
+        assert d.view == "open"
+        assert d.highlight
         assert d.highlight.split("-")[0] == r.answer
         assert (d.grain == "letter") == (r.answer == "letter")
         for line in d.text:  # invented words: none is a real word the lexicon knows, and a line fits the scene
-            assert len(line) <= 10 and line.endswith(".")
+            assert len(line) <= 10
+            assert line.endswith(".")
             assert all(w.strip(".") in pc.WORDS for w in line.split())
         seen.add(r.answer)
     assert seen == {"word", "letter", "stop"}
@@ -53,7 +59,9 @@ def test_the_robot_is_right_about_the_ringed_part_only_when_it_names_it():
     assert {rounds.generate(Mode.ROBOT_BOOK, 2, s).answer for s in SEEDS} == {"yes", "no"}
     for seed in SEEDS:
         r = rounds.generate(Mode.ROBOT_BOOK, 2, seed)
-        assert r.drawing is not None and r.drawing.kind == "book" and r.drawing.highlight
+        assert r.drawing is not None
+        assert r.drawing.kind == "book"
+        assert r.drawing.highlight
         part = r.drawing.highlight.split("-")[0]
         names = {
             "front": "front cover",
