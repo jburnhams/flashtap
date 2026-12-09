@@ -2,6 +2,11 @@
 
 ## 2026-12-09
 
+**Later review findings on Put in order by length and Sort in two (0.65.1, branch `claude/project-thread-1p67tl`).** Reviews that arrived after 0.65.0 merged.
+- `web/src/api.ts`: **correction**: `order_sizes` and `sort_in_two` were missing from `MODES`, so a grown-up could not pick them and a saved default fell back to Mixed; both are in.
+- `src/flashtap/distractors.py`, `src/flashtap/kinds/sizes.py`: **Next longer**'s wrong tiles are named `shorter` and `skipped_one` (new), not `other_end` and `not_the_most`, which they were not. `web/src/mocks/fixtures.ts`: that round and the Long or short round (hover reading on, as the server has it) remade.
+- `tests/unit/test_sizes.py`: Sort in two by colour or shape now checks each group shares one colour or shape. Version mentions of the kinds say 0.65.0 (`sizes.py`, `engine/policy.py`, `docs/content.md`). `pyproject.toml`, `uv.lock`: 0.65.0 to 0.65.1.
+
 **Review findings on Put in order by length and Sort in two (0.65.0).** Three findings from the review of the PR.
 - `src/flashtap/kinds/sizes.py`, `tests/unit/test_rounds.py`: **Long or short** reads its tiles aloud and says them on hover (they are words for a learner not yet reading); **Next longer**'s prompt no longer lists "Not the longest". Left for later: **Sort in two** by colour or shape has no non-reading cue.
 - `src/flashtap/kinds/sizes.py`, `tests/unit/test_sizes.py`: **correction**: **Next longer** answered a length two cubes longer and never offered one cube longer, which is what the last step of Put in order by length teaches; the answer is now one cube longer, and the skipped ones (two or more cubes longer) are the wrong tiles. `web/src/mocks/fixtures.ts`: the `next_longer` round remade, and the `name_place` tile id my search-and-replace had renamed is back to `in_the_middle`. `web/tests/visual/baselines/screens-play--next-longer--{light,dark}.png` rewritten.
