@@ -1573,3 +1573,139 @@ def robot_two_sounds(rng: random.Random, choices: int) -> Body:
         options=[yes, no],
         answer="yes" if right else "no",
     )
+
+
+# --- Letter names and the alphabet (the Phase 1 neighbours of Letters and Sounds, `literacy.letters.*`) ---------------
+# A letter's name is not its sound: the name is what a grown-up says to spell, the sound is what it does in a word.
+# Both rounds say only the name (written alone before a full stop so the voice reads "a" as "ay", as Same letter does).
+
+ALPHABET = "abcdefghijklmnopqrstuvwxyz"
+NAME_SMALL, NAME_CAPITAL, NAME_LOOKS = (
+    0,
+    1,
+    2,
+)  # `top` for Letter name: small letters; capitals; letters that look alike
+_LOOKALIKE_SETS = ("bdpq", "mnw", "uv", "ij", "ceo", "ft", "hn", "gq", "ky")
+
+
+def _like(letter: str) -> list[str]:
+    return sorted({c for s in _LOOKALIKE_SETS if letter in s for c in s} - {letter})
+
+
+def letter_name(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """The letter's name is said and the learner taps the letter (`literacy.letters.names`). From the second step the
+    answers are capitals, and from the third the wrong ones are the letters that look like it (b for d)."""
+    top = NAME_SMALL if top is None else top
+    letter = rng.choice(ALPHABET)
+    capitals = top >= NAME_CAPITAL
+    preferred = [(c, dx.CONFUSABLE_GRAPHEME) for c in _like(letter)] if top >= NAME_LOOKS else []
+    wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, sorted(ALPHABET), {letter})
+    chosen = [(letter, ""), *wrong]
+    rng.shuffle(chosen)
+    return Body(
+        prompt="Listen, then tap the letter.",
+        say=f"Find the letter {letter}. Tap the letter {letter}.",
+        show="\U0001f50a",  # speaker
+        options=[
+            Option(
+                id=f"n_{c}", picture=c.upper() if capitals else c, word=c.upper() if capitals else c, correct=c == letter,
+                feedback=f"Yes! That's {c}." if c == letter else f"No, that's {c}.",
+                distractor=why,
+            )
+            for c, why in chosen
+        ],
+        answer=f"n_{letter}",
+    )  # fmt: skip
+
+
+ALPHA_AFTER, ALPHA_BEFORE, ALPHA_BETWEEN = 0, 1, 2  # `top` for Next letter: after; before; the gap in the middle
+
+
+def next_letter(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """A run of the alphabet with one letter missing and the learner taps it (`literacy.letters.alphabet_order`): the
+    one after, the one before, then the one in the gap. The wrong answers are the letters one or two places away, so the
+    order is the cue and not the shape."""
+    top = ALPHA_AFTER if top is None else top
+    kind = rng.choice((ALPHA_AFTER, ALPHA_BEFORE, ALPHA_BETWEEN)[: top + 1])
+    i = rng.randrange(1, 24)  # a letter with a neighbour each side
+    answer = ALPHABET[i + 1] if kind == ALPHA_AFTER else ALPHABET[i - 1] if kind == ALPHA_BEFORE else ALPHABET[i]
+    run = {ALPHA_AFTER: f"{ALPHABET[i - 1]} {ALPHABET[i]} _", ALPHA_BEFORE: f"_ {ALPHABET[i]} {ALPHABET[i + 1]}",
+           ALPHA_BETWEEN: f"{ALPHABET[i - 1]} _ {ALPHABET[i + 1]}"}[kind]  # fmt: skip
+    ask = {ALPHA_AFTER: "Which letter comes next?", ALPHA_BEFORE: "Which letter comes first?",
+           ALPHA_BETWEEN: "Which letter is in the middle?"}[kind]  # fmt: skip
+    k = ALPHABET.index(answer)
+    near = [ALPHABET[j] for d in (1, 2) for j in (k - d, k + d) if 0 <= j < 26 and ALPHABET[j] != answer]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, [(c, dx.NEAR_IN_ORDER) for c in near], sorted(ALPHABET), {answer})
+    chosen = [(answer, ""), *wrong]
+    rng.shuffle(chosen)
+    return Body(
+        prompt=ask,
+        say=f"{ask} " + " ".join(f"{c}." if c != "_" else "what?" for c in run.split()),
+        show=run,
+        options=[
+            Option(
+                id=f"a_{c}", picture=c, word=c, correct=c == answer,
+                feedback=f"Yes! {c}." if c == answer else f"No, that's {c}.",
+                distractor=why,
+            )
+            for c, why in chosen
+        ],
+        answer=f"a_{answer}",
+    )  # fmt: skip
+
+
+def robot_alphabet(rng: random.Random, choices: int) -> Body:
+    """Alphabet order the other way round: a robot says which letter comes after another, right or one place out."""
+    i = rng.randrange(0, 25)
+    right = rng.random() < 0.5
+    said = ALPHABET[i + 1] if right else ALPHABET[min(25, max(0, i + rng.choice((-1, 2))))]
+    if said == ALPHABET[i + 1]:
+        right = True
+    after, then = ALPHABET[i], ALPHABET[i + 1]
+    del choices  # always two: yes and no
+    return Body(
+        prompt=f"Is the robot right about {after}?",
+        say=f"The robot says that after {after}. comes {said}. Is the robot right?",
+        show=f"{after} {said}",
+        options=[
+            Option(
+                id="yes", picture="\U0001f44d", word="yes", correct=right,
+                feedback="Yes! The robot got it right." if right else f"No, after {after} comes {then}.",
+                distractor="" if right else dx.NEAR_IN_ORDER,
+            ),
+            Option(
+                id="no", picture="\U0001f44e", word="no", correct=not right,
+                feedback=f"Yes! The robot got it wrong. After {after} comes {then}." if not right
+                else f"No, the robot got it right, {then} comes after {after}.",
+                distractor=dx.RANDOM if right else "",
+            ),
+        ],
+        answer="yes" if right else "no",
+    )  # fmt: skip
+
+
+def robot_letter_name(rng: random.Random, choices: int) -> Body:
+    """Letter name the other way round: a letter is shown and a robot says a name, right or a look-alike's."""
+    letter = rng.choice(ALPHABET)
+    right = rng.random() < 0.5
+    said = letter if right else rng.choice(_like(letter) or [c for c in ALPHABET if c != letter])
+    del choices  # always two: yes and no
+    return Body(
+        prompt="Is the robot right about this letter?",
+        say=f"The robot says this letter is called {said}. Is the robot right?",
+        show=letter,
+        options=[
+            Option(
+                id="yes", picture="\U0001f44d", word="yes", correct=right,
+                feedback="Yes! The robot got it right." if right else f"No, this letter is {letter}.",
+                distractor="" if right else dx.CONFUSABLE_GRAPHEME,
+            ),
+            Option(
+                id="no", picture="\U0001f44e", word="no", correct=not right,
+                feedback=f"Yes! The robot got it wrong. This is {letter}." if not right
+                else f"No, the robot got it right, this is {letter}.",
+                distractor=dx.RANDOM if right else "",
+            ),
+        ],
+        answer="yes" if right else "no",
+    )  # fmt: skip

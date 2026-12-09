@@ -492,3 +492,53 @@ def test_x_and_qu_make_two_sounds_and_the_wrong_letters_make_one_of_them():
 def test_each_phase_3_robot_is_right_and_wrong_about_half_the_time(mode):
     answers = {rounds.generate(mode, 2, seed).answer for seed in range(40)}
     assert answers == {"yes", "no"}
+
+
+def test_letter_name_says_the_name_and_taps_the_letter_with_look_alikes_from_the_last_step():
+    for seed in range(120):
+        r = ph.letter_name(random.Random(seed), 4, ph.NAME_LOOKS)
+        right = next(o for o in r.options if o.correct)
+        assert right.word.islower() or right.word.isupper()
+        letter = right.id.removeprefix("n_")
+        assert f"letter {letter}." in r.say
+        assert len({o.id for o in r.options}) == len(r.options) == 4
+        assert all(o.distractor in ("", dx.CONFUSABLE_GRAPHEME, dx.RANDOM) for o in r.options)
+        assert ph.letter_name(random.Random(seed), 4, ph.NAME_CAPITAL).options[0].word.isupper()
+        assert ph.letter_name(random.Random(seed), 4, ph.NAME_SMALL).options[0].word.islower()
+    looks = sum(
+        o.distractor == dx.CONFUSABLE_GRAPHEME
+        for s in range(120)
+        for o in ph.letter_name(random.Random(s), 4, 2).options
+    )
+    assert looks
+
+
+def test_next_letter_asks_after_then_before_then_between_with_neighbours_as_wrong_answers():
+    seen: set[str] = set()
+    for seed in range(300):
+        r = ph.next_letter(random.Random(seed), 4, ph.ALPHA_BETWEEN)
+        seen.add(r.prompt)
+        a, b, c = r.show.split()
+        right = next(o for o in r.options if o.correct).word
+        alphabet = ph.ALPHABET
+        if c == "_":
+            assert right == alphabet[alphabet.index(b) + 1]
+        elif a == "_":
+            assert right == alphabet[alphabet.index(b) - 1] == alphabet[alphabet.index(c) - 2]
+        else:
+            assert alphabet.index(right) == alphabet.index(a) + 1 == alphabet.index(c) - 1
+        assert sum(o.correct for o in r.options) == 1
+        assert ph.next_letter(random.Random(seed), 4, ph.ALPHA_AFTER).prompt == "Which letter comes next?"
+    assert len(seen) == 3
+
+
+def test_the_robots_are_right_about_letters_only_when_they_say_the_real_name_or_order():
+    for mode in (Mode.ROBOT_LETTER_NAME, Mode.ROBOT_ALPHABET):
+        assert {rounds.generate(mode, 2, s).answer for s in range(40)} == {"yes", "no"}
+    for seed in range(300):
+        r = rounds.generate(Mode.ROBOT_LETTER_NAME, 2, seed)
+        said = r.say.removeprefix("The robot says this letter is called ").split(".")[0].split(" ")[0]
+        assert (said == r.show) == (r.answer == "yes")
+        a = rounds.generate(Mode.ROBOT_ALPHABET, 2, seed)
+        first, said = a.show.split()
+        assert (ph.ALPHABET.index(said) == ph.ALPHABET.index(first) + 1) == (a.answer == "yes")

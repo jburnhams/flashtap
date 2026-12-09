@@ -428,6 +428,19 @@
       }
     },
     {
+      "id": "english.word_reading.alphabet_order",
+      "title": "Say the letters of the alphabet in order and find a letter's place",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "statutory-core",
+      "description": "Say or sequence the letter names in alphabetical order, say which letter comes before or after one, and use the order to find a letter.",
+      "aliases": {
+        "flashtap": "literacy.letters.alphabet_order"
+      }
+    },
+    {
       "id": "english.word_reading.blend_continuous",
       "title": "Hear stretched sounds run together (mmmaaat) and say the word",
       "strand": "english.word_reading",
@@ -511,6 +524,19 @@
       "description": "Hear and isolate the first phoneme of a spoken word.",
       "aliases": {
         "flashtap": "literacy.phonemic.initial_sound"
+      }
+    },
+    {
+      "id": "english.word_reading.letter_names",
+      "title": "Know the names of the letters",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "official-guidance",
+      "description": "Say the name of each letter, upper and lower case, as well as its sound; letter names are what a child hears when a word is spelled aloud.",
+      "aliases": {
+        "flashtap": "literacy.letters.names"
       }
     },
     {
@@ -2064,6 +2090,12 @@
       "confidence": "high"
     },
     {
+      "from": "english.word_reading.letter_names",
+      "to": "english.word_reading.alphabet_order",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
       "from": "english.word_reading.letters_case_match",
       "to": "english.word_reading.sound_from_capital",
       "relation": "prerequisite-strong",
@@ -2080,6 +2112,12 @@
       "from": "english.word_reading.letters_identify",
       "to": "english.word_reading.gpc_phase2",
       "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.letters_identify",
+      "to": "english.word_reading.letter_names",
+      "relation": "facilitates",
       "confidence": "high"
     },
     {
@@ -3087,6 +3125,7 @@
       "skills": [
         "english.word_reading.gpc_phase2",
         "english.word_reading.initial_letter_match",
+        "english.word_reading.letter_names",
         "english.word_reading.letters_identify",
         "english.word_reading.letters_same",
         "english.word_reading.sound_from_grapheme"
@@ -3312,7 +3351,9 @@
       "text": "Spell words containing taught 40+ phonemes and common exception words; form lowercase/uppercase letters and digits; add regular plural suffixes -s/-es and prefix un-.",
       "skills": [
         "english.transcription.letter_formation",
-        "english.transcription.spell_from_phonemes"
+        "english.transcription.spell_from_phonemes",
+        "english.word_reading.alphabet_order",
+        "english.word_reading.letter_names"
       ]
     },
     {

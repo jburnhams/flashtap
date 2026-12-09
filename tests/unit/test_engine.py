@@ -383,6 +383,8 @@ def test_letters_wait_on_the_first_words_and_sounds_on_the_letters() -> None:
         Mode.CHANGE_SOUND,
         Mode.CAPITAL_SOUND,
         Mode.DOUBLE_LETTERS,
+        Mode.LETTER_NAME,
+        Mode.NEXT_LETTER,
         Mode.DIGRAPH_SOUNDS,
         Mode.LONG_VOWEL_SOUNDS,
         Mode.R_VOWEL_SOUNDS,

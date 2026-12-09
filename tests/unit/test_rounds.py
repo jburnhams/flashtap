@@ -516,6 +516,8 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.CHANGE_SOUND,  # `top` is which sound may change, tested in test_phonics
                 Mode.CAPITAL_SOUND,  # the answer is a capital, tested in test_phonics
                 Mode.DOUBLE_LETTERS,  # the answer is two letters, tested in test_phonics
+                Mode.LETTER_NAME,  # the answer is a letter, tested in test_phonics
+                Mode.NEXT_LETTER,
                 Mode.DIGRAPH_SOUNDS,  # the answers are letters, tested in test_phonics
                 Mode.LONG_VOWEL_SOUNDS,
                 Mode.R_VOWEL_SOUNDS,
