@@ -663,7 +663,9 @@ PHONICS_STEPS = pathway.PHONICS_MODES
 PHASE1_STEPS = pathway.PHASE1_MODES
 # The rest of Phase 2 and Phase 3's groups (0.64.0, kinds/phonics.py), the first of utility@32: the sound of a capital
 # letter, the double letters read as one sound, the digraph and vowel groups, the letters in a word, x and qu.
-SIZES_STEPS = pathway.SIZES_MODES  # Put in order by length, Sort in two and their transfer kinds (0.65.0), the first of utility@32
+SIZES_STEPS = (
+    pathway.SIZES_MODES
+)  # Put in order by length, Sort in two and their transfer kinds (0.65.0), the first of utility@32
 PHASE2_STEPS = pathway.PHASE2_MODES
 STRUCTURED_KINDS = frozenset(  # a ten frame, a rekenrek and a number bond (0.53.0, kinds/structured.py)
     {Mode.TEN_FRAME, Mode.REKENREK, Mode.NUMBER_BOND}
