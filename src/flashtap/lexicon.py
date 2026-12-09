@@ -124,6 +124,12 @@ class Lexicon:
         return tuple(t for t in self.everything if t.letter is not None and t.category != "shapes")
 
     @property
+    def segmented(self) -> tuple[Thing, ...]:
+        """Every picture word the pack splits into sounds, later words too (a level 1 to 3 word may give `segments`
+        in place of its onset): the words Phase 4's cluster and long-word kinds draw from (kinds/phase4.py)."""
+        return tuple(t for t in self.all if t.sounds)
+
+    @property
     def decodable(self) -> tuple[Thing, ...]:
         """Every picture whose word the pack splits into sounds, each one GPC of the inventory (kinds/phonics.py)."""
         return tuple(t for t in self.everything if t.sounds)

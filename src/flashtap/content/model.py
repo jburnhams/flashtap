@@ -228,9 +228,9 @@ class Word(Strict):
 
     @model_validator(mode="after")
     def _one_way(self) -> "Word":
-        if self.level and not (self.source and self.picture and self.onset and not self.segments):
+        if self.level and not (self.source and self.picture and (self.onset or self.segments)):
             raise ValueError(
-                f"word {self.id}: a level {self.level} word needs a source, a picture and an onset (no segments)"
+                f"word {self.id}: a level {self.level} word needs a source, a picture and an onset or segments"
             )
         if self.segments and self.onset:
             raise ValueError(f"word {self.id}: give segments or onset, not both (the onset comes from the segments)")

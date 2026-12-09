@@ -74,6 +74,8 @@ SAME_RIME = "same_rime"  # a word that rhymes with the right one, so only its fi
 SAME_VOWEL = "same_vowel"  # a word with the same vowel sound that does not rhyme (map for cat)
 LETTERS_COUNTED = "letters_counted"  # the letters counted, not the sounds (4 for fish, f-i-sh)
 WRONG_SOUND = "wrong_sound"  # the robot's word with a sound changed, taken for the word (yes when it said d-o-t)
+DROPPED_SOUND = "dropped_sound"  # the written word with one letter of its cluster missing (ten for tent)
+CLUSTER_AS_ONE = "cluster_as_one"  # a cluster counted as one sound (3 for frog: fr, o, g)
 SPELT_ALIKE = "spelt_alike"  # a tricky word that starts or ends with the same two letters (she for the)
 # Tallies, pictograms, tens and ones, number lines and equal groups (0.57.0, kinds/charts.py, kinds/structured.py)
 GATES_COUNTED = "gates_counted"  # each bundle of five counted as one stroke (3 for fifteen)

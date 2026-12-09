@@ -14,7 +14,7 @@
 # Phonetic segmentations were drafted, not checked by a phonics teacher: the pack stays "draft" until they are.
 
 pack = "words"
-version = 4
+version = 5
 title = "Words and pictures"
 status = "draft"
 
@@ -102,7 +102,7 @@ words = [
 
   # animals (level 1+: Matching, Hear and find and Listen only)
   { id = "bear", word = "bear", category = "animals", picture = "noto:bear", onset = "b", level = 1, source = "CDI 48%; NHS 100; Dolch nouns; L&S p1; NC App 1" },
-  { id = "frog", word = "frog", category = "animals", picture = "noto:frog", onset = "f", level = 1, source = "CDI 48%; L&S p1" },
+  { id = "frog", word = "frog", category = "animals", picture = "noto:frog", segments = ["f", "r", "o", "g"], level = 1, source = "CDI 48%; L&S p1" },
   { id = "snake", word = "snake", category = "animals", picture = "noto:snake", onset = "s", level = 1, source = "L&S p1" },
   { id = "spider", word = "spider", category = "animals", picture = "noto:spider", onset = "s", level = 1, source = "CDI 49%; L&S p1" },
   { id = "mouse", word = "mouse", category = "animals", picture = "noto:mouse", plural = "mice", onset = "m", level = 1, source = "CDI 50%; L&S p1" },
@@ -118,8 +118,8 @@ words = [
   { id = "owl", word = "owl", category = "animals", picture = "noto:owl", onset = "ow", level = 2, source = "CDI 44%; L&S p3" },
   { id = "zebra", word = "zebra", category = "animals", picture = "noto:zebra", onset = "z", level = 2, source = "L&S p3" },
   { id = "camel", word = "camel", category = "animals", picture = "noto:camel", onset = "c", level = 2, source = "L&S p3; NC App 1" },
-  { id = "snail", word = "snail", category = "animals", picture = "noto:snail", onset = "s", level = 2, source = "L&S p4" },
-  { id = "crab", word = "crab", category = "animals", picture = "noto:crab", onset = "c", level = 2, source = "L&S p4" },
+  { id = "snail", word = "snail", category = "animals", picture = "noto:snail", segments = ["s", "n", "ai", "l"], level = 2, source = "L&S p4" },
+  { id = "crab", word = "crab", category = "animals", picture = "noto:crab", segments = ["c", "r", "a", "b"], level = 2, source = "L&S p4" },
   { id = "chick", word = "chick", category = "animals", picture = "noto:front-facing-baby-chick", onset = "ch", level = 2, source = "L&S p3" },
   { id = "crocodile", word = "crocodile", category = "animals", picture = "noto:crocodile", onset = "c", level = 3, source = "L&S p5" },
   { id = "dolphin", word = "dolphin", category = "animals", picture = "noto:dolphin", onset = "d", level = 3, source = "L&S p5; NC App 1" },
@@ -135,14 +135,14 @@ words = [
   { id = "boot", word = "boot", category = "clothes", picture = "noto:womans-boot", onset = "b", level = 2, source = "CDI 45%; L&S p3" },
   { id = "scarf", word = "scarf", category = "clothes", picture = "noto:scarf", plural = "scarves", onset = "s", level = 2, source = "L&S p4; NC App 1" },
   { id = "shorts", word = "shorts", category = "clothes", picture = "noto:shorts", plural = "shorts", article = "some", onset = "sh", level = 2, source = "CDI 25%; L&S p3" },
-  { id = "dress", word = "dress", category = "clothes", picture = "noto:dress", plural = "dresses", onset = "d", level = 1, source = "CDI 32%; NHS 100; L&S p6" },
+  { id = "dress", word = "dress", category = "clothes", picture = "noto:dress", plural = "dresses", segments = ["d", "r", "e", "ss"], level = 1, source = "CDI 32%; NHS 100; L&S p6" },
   { id = "shirt", word = "shirt", category = "clothes", picture = "noto:t-shirt", plural = "shirts", onset = "sh", level = 3, source = "CDI 24%; L&S p5; NC App 1" },
 
   # food (level 1+: Matching, Hear and find and Listen only)
   { id = "bread", word = "bread", category = "food", picture = "noto:bread", plural = "bread", article = "some", onset = "b", level = 1, source = "CDI 50%; Dolch nouns; L&S p5; NC App 1" },
   { id = "egg", word = "egg", category = "food", picture = "noto:egg", onset = "e", level = 1, source = "CDI 43%; Dolch nouns; L&S p2" },
   { id = "cake", word = "cake", category = "food", picture = "noto:shortcake", onset = "c", level = 1, source = "CDI 55%; Dolch nouns; L&S p1" },
-  { id = "milk", word = "milk", category = "food", picture = "noto:glass-of-milk", plural = "milk", article = "some", onset = "m", level = 1, source = "CDI 78%; NHS 100; Dolch nouns; L&S p4" },
+  { id = "milk", word = "milk", category = "food", picture = "noto:glass-of-milk", plural = "milk", article = "some", segments = ["m", "i", "l", "k"], level = 1, source = "CDI 78%; NHS 100; Dolch nouns; L&S p4" },
   { id = "pie", word = "pie", category = "food", picture = "noto:pie", onset = "p", level = 1, source = "L&S p1; NC App 1" },
   { id = "lemon", word = "lemon", category = "food", picture = "noto:lemon", onset = "l", level = 2, source = "L&S p3" },
   { id = "sandwich", word = "sandwich", category = "food", picture = "noto:sandwich", plural = "sandwiches", onset = "s", level = 2, source = "L&S p4" },
@@ -156,17 +156,17 @@ words = [
   { id = "door", word = "door", category = "home", picture = "noto:door", onset = "d", level = 1, source = "CDI 68%; Dolch nouns; L&S p1; NC App 1" },
   { id = "window", word = "window", category = "home", picture = "noto:window", onset = "w", level = 1, source = "CDI 53%; Dolch nouns; L&S p5" },
   { id = "bucket", word = "bucket", category = "home", picture = "noto:bucket", onset = "b", level = 1, source = "CDI 34%; L&S p2" },
-  { id = "basket", word = "basket", category = "home", picture = "noto:basket", onset = "b", level = 1, source = "L&S p2" },
+  { id = "basket", word = "basket", category = "home", picture = "noto:basket", segments = ["b", "a", "s", "k", "e", "t"], level = 1, source = "L&S p2" },
   { id = "candle", word = "candle", category = "home", picture = "noto:candle", onset = "c", level = 1, source = "L&S p1" },
   { id = "mirror", word = "mirror", category = "home", picture = "noto:mirror", onset = "m", level = 1, source = "L&S p1" },
   { id = "soap", word = "soap", category = "home", picture = "noto:soap", plural = "soap", article = "some", onset = "s", level = 1, source = "CDI 30%; NHS 100; L&S p1" },
   { id = "telephone", word = "telephone", category = "home", picture = "noto:telephone", onset = "t", level = 1, source = "CDI 62%; L&S p1" },
-  { id = "laptop", word = "laptop", category = "home", picture = "noto:laptop", onset = "l", level = 1, source = "L&S p2" },
+  { id = "laptop", word = "laptop", category = "home", picture = "noto:laptop", segments = ["l", "a", "p", "t", "o", "p"], level = 1, source = "L&S p2" },
   { id = "camera", word = "camera", category = "home", picture = "noto:camera", onset = "c", level = 1, source = "L&S p1" },
   { id = "key", word = "key", category = "home", picture = "noto:key", onset = "k", level = 1, source = "CDI 55%; L&S p1; NC App 1" },
-  { id = "spoon", word = "spoon", category = "home", picture = "noto:spoon", onset = "s", level = 1, source = "CDI 60%; NHS 100; L&S p1" },
+  { id = "spoon", word = "spoon", category = "home", picture = "noto:spoon", segments = ["s", "p", "oo:uː", "n"], level = 1, source = "CDI 60%; NHS 100; L&S p1" },
   { id = "bowl", word = "bowl", category = "home", picture = "noto:bowl-with-spoon", onset = "b", level = 1, source = "CDI 48%; L&S p1" },
-  { id = "clock", word = "clock", category = "home", picture = "noto:alarm-clock", onset = "c", level = 1, source = "CDI 43%; L&S p1" },
+  { id = "clock", word = "clock", category = "home", picture = "noto:alarm-clock", segments = ["c", "l", "o", "ck"], level = 1, source = "CDI 43%; L&S p1" },
   { id = "umbrella", word = "umbrella", category = "home", picture = "noto:umbrella", onset = "u", level = 1, source = "L&S p1" },
   { id = "jar", word = "jar", category = "home", picture = "noto:jar", plural = "jars", onset = "j", level = 2, source = "L&S p3; NC App 1" },
   { id = "ladder", word = "ladder", category = "home", picture = "noto:ladder", onset = "l", level = 2, source = "L&S p3" },
@@ -177,9 +177,9 @@ words = [
 
   # nature (level 1+: Matching, Hear and find and Listen only)
   { id = "leaf", word = "leaf", category = "nature", picture = "noto:fallen-leaf", plural = "leaves", onset = "l", level = 1, source = "L&S p1" },
-  { id = "nest", word = "nest", category = "nature", picture = "noto:empty-nest", onset = "n", level = 1, source = "Dolch nouns; L&S p4" },
+  { id = "nest", word = "nest", category = "nature", picture = "noto:empty-nest", segments = ["n", "e", "s", "t"], level = 1, source = "Dolch nouns; L&S p4" },
   { id = "rock", word = "rock", category = "nature", picture = "noto:rock", onset = "r", level = 1, source = "L&S p1" },
-  { id = "sunset", word = "sunset", category = "nature", picture = "noto:sunset", onset = "s", level = 1, source = "L&S p2; NC App 1" },
+  { id = "sunset", word = "sunset", category = "nature", picture = "noto:sunset", segments = ["s", "u", "n", "s", "e", "t"], level = 1, source = "L&S p2; NC App 1" },
   { id = "flower", word = "flower", category = "nature", picture = "noto:white-flower", onset = "f", level = 1, source = "CDI 58%; NHS 100; Dolch nouns" },
   { id = "fog", word = "fog", category = "nature", picture = "noto:fog", plural = "fog", article = "some", onset = "f", level = 1, source = "L&S p1" },
   { id = "shell", word = "shell", category = "nature", picture = "noto:spiral-shell", onset = "sh", level = 2, source = "L&S p3" },
@@ -199,14 +199,14 @@ words = [
   { id = "station", word = "station", category = "places", picture = "noto:station", onset = "s", level = 1, source = "L&S p1; NC App 1" },
   { id = "hut", word = "hut", category = "places", picture = "noto:hut", onset = "h", level = 1, source = "L&S p2" },
   { id = "church", word = "church", category = "places", picture = "noto:church", plural = "churches", onset = "ch", level = 2, source = "CDI 16%; L&S p3; NC App 1" },
-  { id = "tent", word = "tent", category = "places", picture = "noto:tent", onset = "t", level = 2, source = "L&S p4" },
+  { id = "tent", word = "tent", category = "places", picture = "noto:tent", segments = ["t", "e", "n", "t"], level = 2, source = "L&S p4" },
   { id = "castle", word = "castle", category = "places", picture = "noto:castle", onset = "c", level = 3, source = "L&S p5" },
 
   # play (level 1+: Matching, Hear and find and Listen only)
   { id = "kite", word = "kite", category = "play", picture = "noto:kite", onset = "k", level = 1, source = "L&S p1" },
-  { id = "drum", word = "drum", category = "play", picture = "noto:drum", onset = "d", level = 1, source = "L&S p1" },
-  { id = "trumpet", word = "trumpet", category = "play", picture = "noto:trumpet", onset = "t", level = 1, source = "L&S p1" },
-  { id = "crown", word = "crown", category = "play", picture = "noto:crown", onset = "c", level = 1, source = "L&S p1; NC App 1" },
+  { id = "drum", word = "drum", category = "play", picture = "noto:drum", segments = ["d", "r", "u", "m"], level = 1, source = "L&S p1" },
+  { id = "trumpet", word = "trumpet", category = "play", picture = "noto:trumpet", segments = ["t", "r", "u", "m", "p", "e", "t"], level = 1, source = "L&S p1" },
+  { id = "crown", word = "crown", category = "play", picture = "noto:crown", segments = ["c", "r", "ow", "n"], level = 1, source = "L&S p1; NC App 1" },
   { id = "pencil", word = "pencil", category = "play", picture = "noto:pencil", onset = "p", level = 1, source = "NHS 100; L&S p1; NC App 1" },
   { id = "teddy", word = "teddy", category = "play", picture = "noto:teddy-bear", onset = "t", level = 1, source = "CDI 66%; NHS 100; L&S p1" },
   { id = "ball", word = "ball", category = "play", picture = "noto:soccer-ball", onset = "b", level = 1, source = "CDI 79%; NHS 100; Dolch nouns; L&S p1; NC App 1" },
@@ -216,6 +216,6 @@ words = [
   { id = "envelope", word = "envelope", category = "play", picture = "noto:envelope", onset = "e", level = 3, source = "L&S p5" },
 
   # vehicles (level 1+: Matching, Hear and find and Listen only)
-  { id = "train", word = "train", category = "vehicles", picture = "noto:train", onset = "t", level = 1, source = "CDI 58%; L&S p1; NC App 1" },
-  { id = "truck", word = "truck", category = "vehicles", picture = "noto:articulated-lorry", onset = "t", level = 2, source = "CDI 36%; L&S p4" },
+  { id = "train", word = "train", category = "vehicles", picture = "noto:train", segments = ["t", "r", "ai", "n"], level = 1, source = "CDI 58%; L&S p1; NC App 1" },
+  { id = "truck", word = "truck", category = "vehicles", picture = "noto:articulated-lorry", segments = ["t", "r", "u", "ck"], level = 2, source = "CDI 36%; L&S p4" },
 ]
