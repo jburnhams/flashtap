@@ -8,6 +8,7 @@
 - `src/flashtap/packs/literacy-early.toml` (version 11), `curriculum/ids.toml`, `curriculum/bundle.json`: the three skills, mapped to the research ids; edges and bands are the bundle's (L0.4, after `decode_cvc` and, for the oral skill, `blend_oral`).
 - `src/flashtap/mechanics.py`, `rounds.py`, `distractors.py`: six modes, their templates and icons, the tags `dropped_sound` and `cluster_as_one`.
 - `src/flashtap/engine/pathway.py`, `policy.py`: **utility@36** weighs the six kinds (`PHASE4_FROM`, `PHASE4_MODES`, `PHASE4_KINDS`); 35 and before keep their offers and bands.
+- `src/flashtap/kinds/phonics.py`: `_picture_options` is now `picture_options` (Phase 4 shares it). `docs/words.md`, `AGENTS.md`, `pyproject.toml` (0.69.0), `uv.lock`: segments, the kind count and the version. Review fix: the three held-out kinds are not in `web/src/api.ts` `MODES`; two-choice long-word rounds compare two long words.
 - `web/src/api.ts`, `PlayScreen.tsx`, mocks, `web/openapi.json`, `api.generated.ts`, `tests/integration/PlayScreen.test.tsx`; `tests/unit/test_phase4.py` (**new**), and the counts in `test_engine.py`, `test_server.py`, `test_rounds.py`, `test_cli.py`, `test_content.py` (102 curriculum objectives from the bundle), the journey fixture.
 - Not done: spelling these words (the audit's later spelling steps), and Phase 4's other words (adjacent consonants in the middle, three-consonant clusters such as strap), which need more picture words.
 

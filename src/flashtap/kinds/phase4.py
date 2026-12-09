@@ -220,7 +220,9 @@ def read_long_word(rng: random.Random, choices: int, top: int | None = None) -> 
     rng.shuffle(longs)
     starts = [(t, dx.SAME_START) for t in pool if t.id != answer.id and t.word[0] == answer.word[0]]
     rng.shuffle(starts)
-    wrong = dx.fill(rng, min(choices, MOST) - 1, starts[:1] + longs, pool, {answer})
+    wrong = dx.fill(
+        rng, min(choices, MOST) - 1, longs[:1] + starts[:1] + longs[1:], pool, {answer}
+    )  # a long word first, so two choices are both long
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)
     return Body(
@@ -239,7 +241,9 @@ def long_word_for_picture(rng: random.Random, choices: int) -> Body:
     rng.shuffle(longs)
     starts = [(t, dx.SAME_START) for t in pool if t.id != answer.id and t.word[0] == answer.word[0]]
     rng.shuffle(starts)
-    wrong = dx.fill(rng, min(choices, MOST) - 1, starts[:1] + longs, pool, {answer})
+    wrong = dx.fill(
+        rng, min(choices, MOST) - 1, longs[:1] + starts[:1] + longs[1:], pool, {answer}
+    )  # a long word first, so two choices are both long
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)
     return _word_for_picture(answer, shown)
