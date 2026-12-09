@@ -383,3 +383,12 @@ def test_a_blend_is_a_line_of_its_kind_not_a_sound_of_every_build(voice_lines):
     assert any(blend.parse(x) for x in mine)
     assert not any(blend.parse(x) for x in other)
     assert "/ʃ/" in other  # every single sound, whatever the kinds
+
+
+def test_the_packaged_blend_lines_are_what_the_blend_kinds_say() -> None:
+    """`blend_lines.txt` is read on every request instead of sweeping the kinds: it must equal the sweep. After a change
+    to a blend kind or the pool it draws on, rewrite it with `UPDATE_FIXTURES=1`."""
+    swept = voice.sweep_blend_lines()
+    if os.environ.get("UPDATE_FIXTURES"):
+        voice.BLEND_LINES_FILE.write_text("\n".join(swept) + "\n", encoding="utf-8")
+    assert voice.blend_lines() == swept

@@ -721,13 +721,22 @@ BLEND_SEEDS = (
 )
 
 
-@cache
-def blend_lines() -> tuple[str, ...]:
-    """Every blend line (`flashtap.blend`) the kinds that say one can say, from a sweep of those kinds alone (the full
-    sweep takes minutes; these are a few hundred rounds a step)."""
+def sweep_blend_lines() -> tuple[str, ...]:
+    """Every blend line (`flashtap.blend`) the kinds that say one can say, from a sweep of those kinds alone (a few
+    thousand rounds, seconds). `blend_lines` reads the result from `blend_lines.txt`, so a request never pays for the
+    sweep; a unit test compares the two and `UPDATE_FIXTURES=1` rewrites the file."""
     seeds = list(range(BLEND_SEEDS))
     said = set[str]().union(*(_sweep_kind(m, seeds[:BLEND_SEEDS], seeds) for m in BLEND_KINDS))
     return tuple(sorted(x for x in said if blend.parse(x)))
+
+
+BLEND_LINES_FILE = Path(__file__).with_name("blend_lines.txt")
+
+
+@cache
+def blend_lines() -> tuple[str, ...]:
+    """The blend lines the blend kinds can say, as swept ahead of time (`sweep_blend_lines`)."""
+    return tuple(BLEND_LINES_FILE.read_text(encoding="utf-8").split())
 
 
 def unvoiced(m: Manifest) -> list[str]:
