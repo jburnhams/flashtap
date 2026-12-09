@@ -826,7 +826,8 @@ function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { rou
         pieces={round.pieces}
         pieceKey={p => p.id}
         pieceLabel={p => p.word}
-        renderPiece={p => pictureNode(p.picture)}
+        renderPiece={p => (p.drawing ? <DrawingView drawing={p.drawing} /> : pictureNode(p.picture))}
+        drawings={round.pieces.some(p => p.drawing)}
         places={round.places}
         placeKey={p => p.id}
         placeLabel={p => p.word}

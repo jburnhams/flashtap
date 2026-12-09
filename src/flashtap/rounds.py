@@ -50,6 +50,7 @@ from flashtap.kinds import (
     phonics,
     place,
     position,
+    sizes,
     starter,
     structured,
     timekeeping,
@@ -1376,6 +1377,28 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.OPPOSITE_HEARD, 1, Mechanic.SELECT_ONE, "Opposite from the word", "Hear a word and find the picture of its opposite, with no picture of the word shown",
             (("language.vocabulary.opposites", P),), _plain(opposites.opposite_heard), _picks(2, 3, 4), held_out=True, most=opposites.MOST,
         ),
+        # Put in order by length and sort in two (0.64.0, kinds/sizes.py): the first rounds whose pieces are drawings
+        # (strata-react 2.4.0 PlaceBoard `drawings`), each with a held-out second form.
+        Template(
+            Mode.ORDER_SIZES, 1, Mechanic.SEQUENCE, "Put in order by length", "Put ribbons or pencils in order, shortest first",
+            (("maths.measures.order_by_size", P),), sizes.order_sizes,
+            (Level(3, "three far apart, shortest first", sizes.ORDER_FAR), Level(3, "three, closer together", sizes.ORDER_NEAR),
+             Level(4, "four, shortest or longest first", sizes.ORDER_EITHER), Level(5, "five, one cube apart", sizes.ORDER_CLOSE)),
+        ),
+        Template(
+            Mode.SORT_IN_TWO, 1, Mechanic.SORT, "Sort in two", "Put things into two groups by their colour, shape or length",
+            (("maths.data.sort_by_attribute", P),), sizes.sort_in_two,
+            (Level(4, "four shapes, by colour", sizes.BY_COLOUR), Level(4, "four shapes, by shape", sizes.BY_SHAPE),
+             Level(5, "five ribbons, long and short", sizes.BY_LENGTH), Level(6, "six ribbons, nearer the middle", sizes.BY_LENGTH_NEAR)),
+        ),
+        Template(
+            Mode.NEXT_LONGER, 1, Mechanic.SELECT_ONE, "Next longer", "See a length and find the one that comes next in a row from short to long",
+            (("maths.measures.order_by_size", P),), _plain(sizes.next_longer), _picks(2, 3, 4), held_out=True, most=sizes.MOST,
+        ),
+        Template(
+            Mode.LONG_OR_SHORT, 1, Mechanic.SELECT_ONE, "Long or short", "See one length and say whether it is long or short",
+            (("maths.data.sort_by_attribute", P),), _plain(sizes.long_or_short), _picks(2), held_out=True, most=2,
+        ),
     )
 }  # fmt: skip
 
@@ -1580,6 +1603,10 @@ PICTURES: dict[Mode, str] = {
     Mode.COINS_TOTAL: "noto:coin",
     Mode.OPPOSITE_OF: "noto:left-right-arrow",  # two ways
     Mode.OPPOSITE_HEARD: "noto:left-right-arrow",
+    Mode.ORDER_SIZES: "noto:straight-ruler",  # a ruler
+    Mode.SORT_IN_TWO: "noto:card-index-dividers",  # two groups
+    Mode.NEXT_LONGER: "noto:straight-ruler",
+    Mode.LONG_OR_SHORT: "noto:straight-ruler",
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {

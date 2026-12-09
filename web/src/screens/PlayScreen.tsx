@@ -236,6 +236,10 @@ export const modeLabels: Record<Mode, string> = {
   coins_total: 'How much are the coins',
   opposite_of: 'Opposite of',
   opposite_heard: 'Opposite from the word',
+  order_sizes: 'Put in order by length',
+  sort_in_two: 'Sort in two',
+  next_longer: 'Next longer',
+  long_or_short: 'Long or short',
   mixed: 'Mixed',
 }
 

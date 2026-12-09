@@ -9,7 +9,7 @@
 # to check with the rest (docs/content.md).
 
 pack = "maths.measures"
-version = 3
+version = 4
 title = "Measures, money, 3-D shapes and turns"
 status = "draft"
 
@@ -33,6 +33,12 @@ id = "maths.measures.compare_length"
 title = "Compare lengths and heights"
 strand = "maths.measures"
 description = "Find the longest, shortest or tallest of things drawn to size on one frame, then by counting the cubes they are measured in."
+
+[[skills]]
+id = "maths.measures.order_by_size"
+title = "Order three or more things by length"
+strand = "maths.measures"
+description = "Put three, four or five ribbons or pencils drawn to size in a row from shortest to longest (or the other way), by comparing them in pairs."
 
 [[skills]]
 id = "maths.measures.compare_mass"

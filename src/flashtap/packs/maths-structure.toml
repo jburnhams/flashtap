@@ -5,7 +5,7 @@
 # `kinds/structured.py` and `kinds/charts.py`. For a teacher to check with the rest (docs/content.md).
 
 pack = "maths.structure"
-version = 1
+version = 2
 title = "Tens and ones, number lines, equal groups, tallies and pictograms"
 status = "draft"
 
@@ -57,3 +57,9 @@ title = "Read a tally and a scaled pictogram"
 strand = "maths.data"
 description = "Count a tally in bundles of five, and read a pictogram where each picture stands for two, five or ten."
 dimensions = { number_range = [1, 100] }
+
+[[skills]]
+id = "maths.data.sort_by_attribute"
+title = "Sort things into groups by one attribute"
+strand = "maths.data"
+description = "Put things into two groups by one attribute (colour, shape or how long they are), so each group has one thing in common."

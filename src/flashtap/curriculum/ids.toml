@@ -49,6 +49,7 @@
 "maths.measurement.measures.compare_capacity" = "maths.measures.compare_capacity"
 "maths.measurement.measures.compare_length" = "maths.measures.compare_length"
 "maths.measurement.measures.compare_mass" = "maths.measures.compare_mass"
+"maths.measurement.measures.order_by_size" = "maths.measures.order_by_size"
 "maths.measurement.money.compare_values" = "maths.money.coin_value"
 "maths.measurement.money.pay_to_10p" = "maths.money.pay"
 "maths.measurement.money.recognise_coins" = "maths.money.coins"
@@ -109,6 +110,7 @@
 "maths.number.verbal.forwards_backwards" = "maths.verbal_count.forwards"
 "maths.number.verbal.one_more_less" = "maths.verbal_count.one_more"
 "maths.number.verbal.steps" = "maths.verbal_count.steps"
+"maths.statistics.sort_by_attribute" = "maths.data.sort_by_attribute"
 "maths.statistics.one_to_one_pictogram" = "maths.data.pictogram_one"
 "maths.statistics.pictograms_tables" = "maths.data.pictogram_scaled"
 
