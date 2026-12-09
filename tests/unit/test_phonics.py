@@ -390,6 +390,16 @@ def test_double_letters_are_two_letters_for_one_sound_and_digraphs_join_the_wron
 def test_the_robot_is_right_about_a_capital_only_when_it_says_the_letters_sound():
     answers = {rounds.generate(Mode.ROBOT_CAPITAL, 2, seed).answer for seed in range(40)}
     assert answers == {"yes", "no"}
+    wrong: dict[str, set[str]] = {}
+    for seed in range(300):
+        r = rounds.generate(Mode.ROBOT_CAPITAL, 2, seed)
+        sounds = {g.phoneme for g in ph._single_letters() if g.grapheme.upper() == r.show}
+        said = r.hear[1:-1]
+        assert (said in sounds) == (r.answer == "yes")
+        assert r.hear in r.say
+        if r.answer == "no":
+            wrong.setdefault(r.show, set()).add(said)
+    assert any(len(v) > 1 for v in wrong.values())  # the wrong sound is not always the same one for a letter
 
 
 def test_double_count_is_one_sound_and_the_slip_is_counting_the_letters():

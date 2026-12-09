@@ -1305,7 +1305,7 @@ def robot_capital(rng: random.Random, choices: int) -> Body:
     if not right:
         pool = sorted({g.phoneme for g in _single_letters()} - {answer.phoneme})
         near = [p for p in dx.phonological_neighbours(answer.phoneme) if p in pool]
-        said_sound = (near or pool)[0]
+        said_sound = rng.choice(near or pool)
     capital = answer.grapheme.upper()
     token = sound_token(said_sound)
     yes = Option(
@@ -1429,7 +1429,7 @@ def robot_group(group_names: tuple[str, ...], rng: random.Random, choices: int) 
     if not right:
         pool = sorted({g.phoneme for g in _phase3_gpcs() if g.phoneme != answer.phoneme})
         near = [p for p in dx.phonological_neighbours(answer.phoneme) if p in pool]
-        said_sound = (near or pool)[0]
+        said_sound = rng.choice(near or pool)
     token = sound_token(said_sound)
     yes = Option(
         id="yes", picture="\U0001f44d", word="yes", correct=right,
