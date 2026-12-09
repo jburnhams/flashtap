@@ -525,6 +525,7 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.CENTRING_SOUNDS,
                 Mode.TWO_SOUNDS_LETTERS,
                 Mode.WORD_WITH_LETTERS,  # the answer is a picture, tested in test_phonics
+                Mode.BOOK_PARTS,  # the answers are names of parts, tested in test_print_concepts
                 Mode.ORDER_SIZES,  # `top` is the step (how close the lengths are), tested in test_sizes
                 Mode.SORT_IN_TWO,  # `top` is the attribute sorted by, tested in test_sizes
             }:
@@ -1031,6 +1032,7 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
                 Mode.MORE_PENCE,
                 Mode.NAME_SHAPE_3D,
                 Mode.LONG_OR_SHORT,  # 0.64.1: the tiles are the words "long" and "short", read aloud for a learner not yet reading
+                Mode.BOOK_PARTS,  # 0.68.0: the names of a book's parts, read to a learner not yet reading them
                 Mode.NAME_TURN,
                 Mode.NAME_PLACE,  # 0.55.0: a picture's side said in words
                 Mode.TRUE_SENTENCE,

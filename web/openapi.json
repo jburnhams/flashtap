@@ -380,6 +380,51 @@
     "title": "BondDrawing",
     "type": "object"
    },
+   "BookDrawing": {
+    "description": "A book to look at (`BookScene`): closed (cover, back, spine) or open with invented lines of text, with the one\npart the question is about ringed (`highlight`, a part id).",
+    "properties": {
+     "grain": {
+      "default": "word",
+      "enum": [
+       "word",
+       "letter"
+      ],
+      "title": "Grain",
+      "type": "string"
+     },
+     "highlight": {
+      "default": "",
+      "title": "Highlight",
+      "type": "string"
+     },
+     "kind": {
+      "const": "book",
+      "default": "book",
+      "title": "Kind",
+      "type": "string"
+     },
+     "text": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Text",
+      "type": "array"
+     },
+     "view": {
+      "enum": [
+       "closed",
+       "open"
+      ],
+      "title": "View",
+      "type": "string"
+     }
+    },
+    "required": [
+     "view"
+    ],
+    "title": "BookDrawing",
+    "type": "object"
+   },
    "Candidate": {
     "properties": {
      "action": {
@@ -1419,6 +1464,8 @@
        "double_letters",
        "robot_capital",
        "double_count",
+       "book_parts",
+       "robot_book",
        "letter_name",
        "next_letter",
        "robot_letter_name",
@@ -2611,6 +2658,8 @@
      "double_letters",
      "robot_capital",
      "double_count",
+     "book_parts",
+     "robot_book",
      "letter_name",
      "next_letter",
      "robot_letter_name",
@@ -3228,6 +3277,7 @@
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
+          "book": "#/components/schemas/BookDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -3284,6 +3334,9 @@
          },
          {
           "$ref": "#/components/schemas/GroupsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BookDrawing"
          }
         ]
        },
@@ -3820,6 +3873,7 @@
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
+          "book": "#/components/schemas/BookDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -3876,6 +3930,9 @@
          },
          {
           "$ref": "#/components/schemas/GroupsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BookDrawing"
          }
         ]
        },
@@ -4404,7 +4461,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@34",
+      "default": "utility@35",
       "title": "Policy",
       "type": "string"
      },
@@ -4518,6 +4575,7 @@
           "balance": "#/components/schemas/BalanceDrawing",
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
+          "book": "#/components/schemas/BookDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -4574,6 +4632,9 @@
          },
          {
           "$ref": "#/components/schemas/GroupsDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BookDrawing"
          }
         ]
        },

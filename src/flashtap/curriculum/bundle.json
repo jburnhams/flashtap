@@ -215,6 +215,19 @@
       }
     },
     {
+      "id": "english.word_reading.print_concepts",
+      "title": "Know how print works: left to right, top to bottom, words and letters",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.2",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Follow print left to right and top to bottom, page by page, know that spoken words are written as letters, and that spaces separate words.",
+      "aliases": {
+        "flashtap": "literacy.letters.print_concepts"
+      }
+    },
+    {
       "id": "maths.geometry.shapes.name_2d",
       "title": "Recognise and name common 2D shapes",
       "strand": "maths.geometry",
@@ -2171,6 +2184,12 @@
       "confidence": "high"
     },
     {
+      "from": "english.word_reading.print_concepts",
+      "to": "english.word_reading.letters_same",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
       "from": "english.word_reading.segment_oral",
       "to": "english.transcription.spell_from_phonemes",
       "relation": "prerequisite-strong",
@@ -3187,6 +3206,7 @@
       "text": "Read aloud simple sentences and books that are consistent with their phonic knowledge, including some common exception words.",
       "skills": [
         "english.word_reading.exception_words",
+        "english.word_reading.print_concepts",
         "english.word_reading.read_sentences_fluently"
       ]
     },

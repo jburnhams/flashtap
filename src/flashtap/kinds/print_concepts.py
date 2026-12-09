@@ -1,0 +1,118 @@
+"""Print concepts (0.68.0, `literacy.letters.print_concepts`, the research graph's L0.2 "know how print works"): the front,
+back and spine of a book, a word, a letter and a full stop, and which way the words go. Drawn by strata-react's
+`BookScene` (2.4.2) and answered by naming the ringed part, so the picture is the question and the words are the answer.
+
+The text on the page is invented words (`WORDS`), never real text, so nothing here depends on a reading the learner has
+not met; a line is two words and a full stop, within the scene's ten characters.
+
+Steps of Parts of a book (`top`): **BOOK_COVER** the front, back and spine of a closed book; **BOOK_TEXT** a word, a
+letter, a full stop on an open page; **BOOK_WAY** which way the words go, with the title and picture beside the text.
+The transfer kind, **Robot book**, rings a part and a robot names it, right or wrong (held out, two answers).
+"""
+
+import random
+
+from flashtap import distractors as dx
+from flashtap.kinds import Body
+from flashtap.mechanics import BookDrawing, Option
+
+WORDS = ("mip", "tob", "dan", "fep", "lun", "sid", "gom", "ret", "vab", "kip")  # invented, so there is nothing to read
+BOOK_COVER, BOOK_TEXT, BOOK_WAY = 0, 1, 2  # `top` for Parts of a book
+MOST = 4
+
+_COVER = {"front": "front cover", "back": "back cover", "spine": "spine"}
+_TEXT = {"word": "a word", "letter": "a letter", "stop": "a full stop"}
+_WAYS = {"left-to-right": ("➡️", "left to right"), "right-to-left": ("⬅️", "right to left")}
+
+
+def _lines(rng: random.Random, n: int = 2) -> list[str]:
+    return [f"{rng.choice(WORDS)} {rng.choice(WORDS)}." for _ in range(n)]
+
+
+def _tile(key: str, picture: str, word: str, right: bool, said: str, why: str = "") -> Option:
+    return Option(
+        id=key,
+        picture=picture,
+        word=word,
+        correct=right,
+        feedback=f"Yes! That is {said}." if right else f"No, that is not {said}.",
+        distractor="" if right else why,
+        reveal="" if right else f"It was {said}.",
+    )
+
+
+def _ringed(rng: random.Random, kind: str) -> BookDrawing:
+    """An open page with one part of `kind` (word, letter or stop) ringed."""
+    lines = _lines(rng)
+    n = rng.randint(1, len(lines))
+    if kind == "word":
+        return BookDrawing(view="open", text=lines, highlight=f"word-{n}-{rng.randint(1, 2)}")
+    if kind == "letter":
+        return BookDrawing(
+            view="open", text=lines, grain="letter", highlight=f"letter-{n}-{rng.randint(1, 2)}-{rng.randint(1, 3)}"
+        )
+    return BookDrawing(view="open", text=lines, highlight=f"stop-{n}")
+
+
+def book_parts(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """A book with one part ringed and the learner names it (`literacy.letters.print_concepts`)."""
+    step = BOOK_COVER if top is None else top
+    choices = min(choices, MOST, 3)
+    if step == BOOK_COVER:
+        part = rng.choice(tuple(_COVER))
+        drawing = BookDrawing(view="closed", highlight=part)
+        names, prompt = _COVER, "What part of the book is ringed?"
+        key = part
+    elif step == BOOK_TEXT:
+        key = rng.choice(tuple(_TEXT))
+        drawing = _ringed(rng, key)
+        names, prompt = _TEXT, "What is ringed?"
+    else:
+        drawing = BookDrawing(view="open", text=_lines(rng))
+        names, prompt = {k: v[1] for k, v in _WAYS.items()}, "Which way do we read the words?"
+        key = "left-to-right"  # always: the wrong answer is the other way round
+    wrong = [k for k in names if k != key]
+    rng.shuffle(wrong)
+    tiles = [
+        _tile(
+            k,
+            _WAYS[k][0] if step == BOOK_WAY else names[k],
+            names[k],
+            k == key,
+            names[key],
+            dx.OTHER_WAY_ROUND if step == BOOK_WAY else dx.SAME_CATEGORY,
+        )
+        for k in [key, *wrong[: choices - 1]]
+    ]
+    rng.shuffle(tiles)
+    return Body(prompt=prompt, drawing=drawing, options=tiles, answer=key, read_aloud=True, say_on_hover=True)
+
+
+def robot_book(rng: random.Random, choices: int) -> Body:
+    """The same the other way round: a part is ringed and a robot names it; right, or the name of another part."""
+    del choices  # always two: yes and no
+    kind = rng.choice(("front", "back", "spine", "word", "letter", "stop"))
+    covers = kind in _COVER
+    drawing = BookDrawing(view="closed", highlight=kind) if covers else _ringed(rng, kind)
+    names = _COVER if covers else _TEXT
+    right = rng.random() < 0.5
+    said = kind if right else rng.choice([k for k in names if k != kind])
+    return Body(
+        prompt="Is the robot right about the ringed part?",
+        say=f"The robot says the ringed part is {names[said]}. Is the robot right?",
+        drawing=drawing,
+        options=[
+            Option(
+                id="yes", picture="\U0001f44d", word="yes", correct=right,
+                feedback="Yes! The robot got it right." if right else f"No, it is {names[kind]}.",
+                distractor="" if right else dx.SAME_CATEGORY,
+            ),
+            Option(
+                id="no", picture="\U0001f44e", word="no", correct=not right,
+                feedback=f"Yes! The robot got it wrong. It is {names[kind]}." if not right
+                else f"No, the robot got it right, it is {names[kind]}.",
+                distractor=dx.RANDOM if right else "",
+            ),
+        ],
+        answer="yes" if right else "no",
+    )  # fmt: skip

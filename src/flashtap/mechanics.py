@@ -178,6 +178,8 @@ class Mode(StrEnum):
     DOUBLE_LETTERS = "double_letters"
     ROBOT_CAPITAL = "robot_capital"
     DOUBLE_COUNT = "double_count"
+    BOOK_PARTS = "book_parts"
+    ROBOT_BOOK = "robot_book"
     LETTER_NAME = "letter_name"
     NEXT_LETTER = "next_letter"
     ROBOT_LETTER_NAME = "robot_letter_name"
@@ -488,6 +490,17 @@ class TurnDrawing(BaseModel):
     clockwise: bool = True
 
 
+class BookDrawing(BaseModel):
+    """A book to look at (`BookScene`): closed (cover, back, spine) or open with invented lines of text, with the one
+    part the question is about ringed (`highlight`, a part id)."""
+
+    kind: Literal["book"] = "book"
+    view: Literal["closed", "open"]
+    text: list[str] = Field(default_factory=list)
+    grain: Literal["word", "letter"] = "word"  # what the text is cut into, so a letter can be ringed
+    highlight: str = ""  # empty: nothing ringed, for the question of which way the words go
+
+
 Drawing = Annotated[
     MoneyDrawing
     | SolidDrawing
@@ -502,7 +515,8 @@ Drawing = Annotated[
     | PictogramDrawing
     | BaseTenDrawing
     | NumberLineDrawing
-    | GroupsDrawing,
+    | GroupsDrawing
+    | BookDrawing,
     Field(discriminator="kind"),
 ]
 

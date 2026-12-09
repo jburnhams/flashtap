@@ -3,7 +3,7 @@
 # parameter, so the same skill runs from Phase 2 to Phase 5 without new entries.
 
 pack = "literacy.early"
-version = 9  # 9 (0.64.0): letter names, alphabet order, sound from a capital, double letters, the Phase 3 groups; 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
+version = 10  # 10 (0.68.0): print concepts; 9 (0.64.0): 9 (0.64.0): letter names, alphabet order, sound from a capital, double letters, the Phase 3 groups; 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
 title = "Literacy: phonological awareness, letters, GPCs, decoding, spelling, comprehension"
 status = "draft"
 
@@ -143,6 +143,12 @@ title = "Match capital and small letters"
 strand = "literacy.letters"
 description = "Pair each capital with its lower-case letter."
 dimensions = { letter_case = ["lower", "upper"] }
+
+[[skills]]
+id = "literacy.letters.print_concepts"
+title = "Know how print works"
+strand = "literacy.letters"
+description = "The front, back and spine of a book, a word, a letter and a full stop, and which way the words go."
 
 [[skills]]
 id = "literacy.letters.names"
