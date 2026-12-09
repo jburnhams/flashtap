@@ -26,16 +26,16 @@ Limits: the CDI figures are parents' reports and cover only the words on the inv
 
 | Category | Level 0 | up to 1 | up to 2 | up to 3 |
 | --- | --- | --- | --- | --- |
-| animals | 17 | 30 | 37 | 44 |
+| animals | 17 | 30 | 40 | 47 |
 | food | 10 | 15 | 18 | 21 |
-| vehicles | 12 | 13 | 14 | 14 |
-| home | 0 | 18 | 22 | 22 |
-| clothes | 0 | 3 | 6 | 7 |
+| vehicles | 12 | 13 | 15 | 15 |
+| home | 0 | 18 | 23 | 23 |
+| clothes | 0 | 3 | 7 | 8 |
 | nature | 0 | 6 | 7 | 13 |
 | places | 0 | 7 | 9 | 10 |
-| play | 0 | 7 | 7 | 11 |
+| play | 0 | 7 | 8 | 12 |
 
-Words added: 60 at level 1, 21 at level 2 and 22 at level 3 (103). A generic word that has kinds of its own in the same pool (bird beside parrot and owl, bug beside ant, shark beside fish) is left out, because a right tap on the kind would be marked wrong.
+Words added: 60 at level 1, 28 at level 2 and 22 at level 3 (110). A generic word that has kinds of its own in the same pool (bird beside parrot and owl, bug beside ant, shark beside fish) is left out, because a right tap on the kind would be marked wrong.
 
 ## Adding more
 

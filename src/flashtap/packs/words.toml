@@ -14,7 +14,7 @@
 # Phonetic segmentations were drafted, not checked by a phonics teacher: the pack stays "draft" until they are.
 
 pack = "words"
-version = 6
+version = 7
 title = "Words and pictures"
 status = "draft"
 
@@ -222,10 +222,10 @@ words = [
   # Phase 4: a cluster of consonants in the middle of a word, or three together at the end (0.71.0; segmented, so
   # Phase 4's kinds draw them from the first step and Matching, Hear and find and Listen from their level)
   { id = "hamster", word = "hamster", category = "animals", picture = "noto:hamster", segments = ["h", "a", "m", "s", "t", "er"], level = 2, source = "L&S p4" },
-  { id = "chipmunk", word = "chipmunk", category = "animals", picture = "noto:chipmunk", segments = ["ch", "i", "p", "m", "u", "n", "k"], level = 3, source = "L&S p4" },
-  { id = "shrimp", word = "shrimp", category = "animals", picture = "noto:shrimp", segments = ["sh", "r", "i", "m", "p"], level = 3, source = "L&S p4" },
+  { id = "chipmunk", word = "chipmunk", category = "animals", picture = "noto:chipmunk", segments = ["ch", "i", "p", "m", "u", "n", "k"], level = 2, source = "L&S p4" },
+  { id = "shrimp", word = "shrimp", category = "animals", picture = "noto:shrimp", segments = ["sh", "r", "i", "m", "p"], level = 2, source = "L&S p4" },
   { id = "tractor", word = "tractor", category = "vehicles", picture = "noto:tractor", segments = ["t", "r", "a", "c", "t", "or"], level = 2, source = "L&S p4" },
   { id = "handbag", word = "handbag", category = "clothes", picture = "noto:handbag", segments = ["h", "a", "n", "d", "b", "a", "g"], level = 2, source = "L&S p4" },
-  { id = "printer", word = "printer", category = "home", picture = "noto:printer", segments = ["p", "r", "i", "n", "t", "er"], level = 3, source = "L&S p4" },
+  { id = "printer", word = "printer", category = "home", picture = "noto:printer", segments = ["p", "r", "i", "n", "t", "er"], level = 2, source = "L&S p4" },
   { id = "ticket", word = "ticket", category = "play", picture = "noto:ticket", segments = ["t", "i", "ck", "e", "t"], level = 2, source = "L&S p4" },
 ]
