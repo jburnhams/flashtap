@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { orderSizesRound, sortInTwoRound, nextLongerRound, longOrShortRound, nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, tallyCountRound, pictogramMostRound, pictogramReadRound, tensOnesRound, numberLineRound, groupsOfRound, blocksForNumberRound, lineForNumberRound, tallyForNumberRound, signRound, whichTrueRound, sumGapRound, tenMoreRound, signWordsRound, makeBalanceRound, gapFilledRound, tenApartRound, countNoneRound, twoPartsRound, fiveAndRound, sameNumberGroupRound, emptyFrameRound, whichBondRound, fiveFrameRound, sameOrMoreRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, roundError, roundFor, roundLoading, roundUnreachable, addGameDie, oddEvenLightBulbs } from '../src/mocks/handlers'
+import { orderSizesRound, sortInTwoRound, nextLongerRound, longOrShortRound, nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, tallyCountRound, pictogramMostRound, pictogramReadRound, tensOnesRound, numberLineRound, groupsOfRound, blocksForNumberRound, lineForNumberRound, tallyForNumberRound, signRound, whichTrueRound, sumGapRound, tenMoreRound, signWordsRound, makeBalanceRound, gapFilledRound, tenApartRound, countNoneRound, twoPartsRound, fiveAndRound, sameNumberGroupRound, emptyFrameRound, whichBondRound, fiveFrameRound, sameOrMoreRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, roundError, roundFor, roundLoading, roundUnreachable, addGameDie, oddEvenLightBulbs, matchingHeard } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../play'
 import { AppAt } from './app-at'
@@ -16,6 +16,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Matching: Story = {}
+/** Matching from the third step: the word is only heard, so a speaker stands where its picture was (0.64.0). */
+export const MatchingHeard: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(matchingHeard) }
 export const Colours: Story = { render: () => <AppAt route="/?mode=colours" /> }
 export const Shapes: Story = { render: () => <AppAt route="/?mode=shapes" /> }
 export const Letters: Story = { render: () => <AppAt route="/?mode=letters" /> }

@@ -464,6 +464,8 @@ function TakeAwayView({ show }: { show: string }) {
   )
 }
 
+const SPEAKER = 'noto:speaker-high-volume'
+
 /** A round's `show` as pictures: names are drawn with `Picture` one line tall, anything else is text as it was (0.56.0). */
 function showNode(show: string) {
   if (!PICTURE_NAME.test(show.split(' ')[0]!)) return show
@@ -734,7 +736,8 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
     }
     return <ClockView clock={round.clock} label="A clock" className={isDigitalStyle(round.clock.face) ? 'w-64 justify-self-center' : 'w-56 justify-self-center'} />
   }
-  if (round.mechanic === 'audio_respond') {
+  // A speaker where the picture was: a step that only says the word (rounds.Level `heard`) is heard like the audio kinds.
+  if (round.mechanic === 'audio_respond' || round.show === SPEAKER) {
     // A round that is heard (a sound on its own, a word): a child taps the big speaker or picture to hear it again,
     // not the small button by the title (the owner, 2026-11-28), so the picture is strata-react's SayPicture. A Sounds
     // round says just its sound (`hear`), as often as it is tapped; the others say their prompt again.

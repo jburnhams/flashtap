@@ -418,6 +418,9 @@ export const nextLongerRound = http.get(at(paths.round), () => HttpResponse.json
 export const longOrShortRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('long_or_short')))
 /** Same first sound (0.44.0): a question set out in two steps before its pictures show, a transfer kind. */
 export const sameSound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_sound')))
+/** Matching at a step that only says the word (0.64.0): a select-one round whose target is a speaker, not the picture. */
+export const matchingHeard = http.get(at(paths.round), () =>
+  HttpResponse.json({ ...roundFor('matching'), prompt: 'Listen, then tap the picture.', say: 'Find the cow.', show: 'noto:speaker-high-volume', level: 2 }))
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)
 export const learnersNone = http.get(at(paths.learners), () => HttpResponse.json([]))
