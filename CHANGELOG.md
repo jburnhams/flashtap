@@ -6,6 +6,7 @@
 - `src/flashtap/player/journey.py`: `clips` counts a clip fetched by `soundclips` (source `recorded`, voice `phoneme_audio`) as exportable; a recording made on the Sounds screen is still withheld as a person's voice.
 - `tests/unit/test_journey.py`: a fetched sound goes out, a Sounds-screen recording does not.
 - `CHANGELOG.md`: **correction** to the 0.62.0 entries that say journeys with sound rounds are withheld because fetched clips count as recorded: that no longer holds from 0.62.1.
+- `docs/player.md`: **correction** — the Clips section said the player ships generated clips only; it now says generated or fetched ones.
 - `pyproject.toml`, `uv.lock`: 0.62.0 to 0.62.1.
 
 ## 2026-12-08
