@@ -53,7 +53,7 @@ def test_modes_lists_every_mode(client):
         "more_fewer", "bonds_5", "bonds_10", "doubles", "odd_even", "add", "take_away",
         "more_or_same", "pairs_5", "pairs_10", "double_what", "find_even", "add_missing", "take_missing",
         "count_on", "count_steps", "number_words", "next_number", "count_groups", "word_to_number",
-        "blend_continuous", "onset_rime", "sound_talk", "which_word", "sound_position", "beats", "change_sound", "capital_sound", "double_letters", "robot_capital", "double_count", "letter_name", "next_letter", "robot_letter_name", "robot_alphabet", "read_cluster", "cluster_word_for_picture", "count_cluster_sounds", "cluster_sounds_picture", "read_long_word", "long_word_for_picture", "book_parts", "robot_book", "digraph_sounds", "long_vowel_sounds", "r_vowel_sounds", "diphthong_sounds", "centring_sounds", "word_with_letters", "two_sounds_letters", "robot_digraph", "robot_vowel_letters", "robot_r_letters", "robot_diphthong", "robot_centring", "robot_word_with", "robot_two_sounds", "rhyme", "count_sounds", "read_word", "tricky_words",
+        "blend_continuous", "onset_rime", "sound_talk", "which_word", "sound_position", "beats", "change_sound", "capital_sound", "double_letters", "robot_capital", "double_count", "letter_name", "next_letter", "robot_letter_name", "robot_alphabet", "read_cluster", "cluster_word_for_picture", "count_cluster_sounds", "cluster_sounds_picture", "read_long_word", "long_word_for_picture", "spell_word", "spelled_right", "book_parts", "robot_book", "digraph_sounds", "long_vowel_sounds", "r_vowel_sounds", "diphthong_sounds", "centring_sounds", "word_with_letters", "two_sounds_letters", "robot_digraph", "robot_vowel_letters", "robot_r_letters", "robot_diphthong", "robot_centring", "robot_word_with", "robot_two_sounds", "rhyme", "count_sounds", "read_word", "tricky_words",
         "robot_talk", "robot_bits", "same_different", "robot_blend", "robot_end", "beats_picture", "robot_change", "odd_rhyme", "sounds_picture", "word_for_picture", "missing_word",
         "longer", "heavier", "fuller", "find_coin", "worth_more", "shapes_3d", "turns",
         "how_many_cubes", "which_balance", "how_full", "name_coin", "more_pence", "name_shape_3d", "name_turn",
@@ -302,7 +302,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@36"
+    assert s["policy"] == "utility@37"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     assert s["config"] == {
         "choices": 3,

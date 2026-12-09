@@ -529,6 +529,7 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.READ_CLUSTER,  # `top` is where the cluster sits, tested in test_phase4
                 Mode.COUNT_CLUSTER_SOUNDS,
                 Mode.READ_LONG_WORD,  # `top` is whether the syllables are shown apart, tested in test_phase4
+                Mode.SPELL_WORD,  # `top` is how many sounds the word has, tested in test_spelling
                 Mode.ORDER_SIZES,  # `top` is the step (how close the lengths are), tested in test_sizes
                 Mode.SORT_IN_TWO,  # `top` is the attribute sorted by, tested in test_sizes
             }:

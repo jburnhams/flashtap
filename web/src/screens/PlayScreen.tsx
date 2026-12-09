@@ -267,6 +267,8 @@ export const modeLabels: Record<Mode, string> = {
   cluster_sounds_picture: 'Cluster sounds to picture',
   read_long_word: 'Read a long word',
   long_word_for_picture: 'Long word for the picture',
+  spell_word: 'Spell the word',
+  spelled_right: 'Spelled right',
   book_parts: 'Parts of a book',
   robot_book: 'Robot book',
   sort_in_two: 'Sort in two',
