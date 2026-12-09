@@ -55,7 +55,7 @@ def spell_word(rng: random.Random, choices: int, top: int | None = None) -> Body
     pieces = [Piece(id=f"t{i}", picture=g, word=g) for i, g in enumerate(graphemes)]
     rng.shuffle(pieces)
     return Body(
-        prompt=f"Spell {answer.word}: put its letters in order.",
+        prompt="Put the letters in order to spell the word.",  # the word is said and shown as a picture, never printed
         say=f"Spell {answer.word}. Put its letters in order.",
         hear=answer.word,
         listen="letters in order",  # a heard step reads "Listen, then tap the letters in order."
@@ -66,8 +66,17 @@ def spell_word(rng: random.Random, choices: int, top: int | None = None) -> Body
     )  # fmt: skip
 
 
+# Real words that a slip can land on (cat with its vowel changed is cut, cot, act), read off every spelling slip of every
+# word in the pack (`_misspellings`) by eye. A wrong spelling is never one of them nor a pack word: a real word taken
+# for the answer would be a word read, not a spelling slip. The slips are a closed list, so the list is complete for
+# today's words; a word added to the pack with `segments` goes through the test that lists its slips (test_spelling).
+REAL_WORDS = frozenset(
+    ["act", "arc", "art", "bad", "bas", "buss", "carr", "beat", "bel", "bet", "bid", "bill", "bit", "bod", "bos", "bud", "bull", "but", "cab", "cain", "carb", "caw", "cep", "chaps", "chip", "chips", "chops", "cirn", "click", "cluck", "cock", "con", "coon", "cop", "cot", "cup", "cut", "dag", "deck", "dick", "dig", "dock", "dram", "dross", "dug", "dum", "ell", "ent", "est", "fash", "fax", "fix", "for", "fro", "frig", "het", "hip", "hips", "hit", "hot", "ilk", "ing", "ish", "lag", "leg", "lig", "lock", "lug", "mil", "mop", "moan", "mon", "moo", "moun", "nail", "nat", "net", "nets", "nit", "not", "oat", "ork", "orn", "pag", "pan", "peg", "pin", "pug", "pun", "racket", "rab", "ran", "rang", "reng", "rein", "rig", "rot", "ruck", "ruin", "rum", "rung", "rut", "sack", "sail", "san", "sar", "sart", "seep", "sen", "sick", "sin", "sip", "son", "soon", "str", "suck", "tan", "tar", "tee", "tin", "tint", "ton", "track", "trick", "true", "tsar", "tuck", "tun", "unset", "ven", "vin", "clack"]
+)  # fmt: skip
+
+
 def _misspellings(word: str, graphemes: list[str]) -> list[tuple[str, str]]:
-    """Wrong spellings of a word, each with the slip that made it: two sounds swapped, a letter missing, a vowel changed."""
+    """Wrong spellings of a word, each with the slip that made it: two sounds swapped, a letter missing, a letter written twice, a vowel changed."""
     out: list[tuple[str, str]] = []
     for i in range(len(graphemes) - 1):
         if graphemes[i] != graphemes[i + 1]:
@@ -75,6 +84,7 @@ def _misspellings(word: str, graphemes: list[str]) -> list[tuple[str, str]]:
             out.append(("".join(swapped), dx.SWAPPED_SOUNDS))
     if len(word) > 3:
         out.extend((word[:i] + word[i + 1 :], dx.LETTER_MISSING) for i in range(len(word)))
+    out.extend((word[: i + 1] + word[i:], dx.LETTER_DOUBLED) for i in range(1, len(word)) if word[i] not in VOWELS)
     for i, ch in enumerate(word):
         if ch in VOWELS:
             out.extend((word[:i] + v + word[i + 1 :], dx.WRONG_VOWEL) for v in VOWELS if v != ch)
@@ -84,7 +94,7 @@ def _misspellings(word: str, graphemes: list[str]) -> list[tuple[str, str]]:
 def spelled_right(rng: random.Random, choices: int) -> Body:
     answer = rng.choice([t for top in (SOUNDS_3, SOUNDS_4, SOUNDS_5) for t in _with_sounds(top)])
     words = lexicon.words()
-    known = {t.word for t in (*words.everything, *words.later)}  # a real word is not a spelling slip
+    known = {t.word for t in (*words.everything, *words.later)} | REAL_WORDS  # a real word is not a spelling slip
     wrong = [(w, why) for w, why in _misspellings(answer.word, [g.grapheme for g in answer.sounds]) if w not in known]
     rng.shuffle(wrong)
     seen: set[str] = set()
