@@ -887,6 +887,19 @@
       }
     },
     {
+      "id": "english.word_reading.decode_clusters",
+      "title": "Read and spell words with a consonant cluster",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Blend and segment words with a consonant cluster (two or three consonants together, each still said), such as stop, plan, jump, milk and strap, saying every sound.",
+      "aliases": {
+        "flashtap": "literacy.decoding.clusters"
+      }
+    },
+    {
       "id": "english.word_reading.decode_cvc",
       "title": "Blend taught graphemes to decode unfamiliar one-syllable words",
       "strand": "english.word_reading",
@@ -911,6 +924,19 @@
       },
       "aliases": {
         "flashtap": "literacy.decoding.blend_words"
+      }
+    },
+    {
+      "id": "english.word_reading.decode_polysyllabic",
+      "title": "Decode words of two or more syllables from their graphemes",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Split a written word into syllables, blend each from its taught graphemes and join them (rocket, chicken, sunflower), with no picture-cue guessing.",
+      "aliases": {
+        "flashtap": "literacy.decoding.polysyllabic"
       }
     },
     {
@@ -1028,6 +1054,19 @@
       "description": "Read connected decodable sentences and books aloud accurately, progressing to automatic fluent reading without overt sounding out.",
       "aliases": {
         "flashtap": "literacy.decoding.sentences"
+      }
+    },
+    {
+      "id": "english.word_reading.segment_clusters_oral",
+      "title": "Say every sound of a spoken word with adjacent consonants (st-o-p)",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Segment a spoken word whose first or last sounds are two or three consonants together (stop, plan, jump, strap), saying each consonant as its own sound.",
+      "aliases": {
+        "flashtap": "literacy.phonemic.segment_clusters_oral"
       }
     },
     {
@@ -1948,10 +1987,28 @@
     },
     {
       "from": "english.word_reading.blend_oral",
+      "to": "english.word_reading.segment_clusters_oral",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.blend_oral",
       "to": "english.word_reading.segment_oral",
       "relation": "prerequisite-strong",
       "confidence": "medium",
       "rationale": "Was related_to; Letters and Sounds teaches blending a little before segmenting, so counting sounds waits on sound talk (0.42.0)."
+    },
+    {
+      "from": "english.word_reading.decode_cvc",
+      "to": "english.word_reading.decode_clusters",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.decode_cvc",
+      "to": "english.word_reading.decode_polysyllabic",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
     },
     {
       "from": "english.word_reading.decode_cvc",
@@ -1995,6 +2052,12 @@
       "relation": "prerequisite-strong",
       "confidence": "high",
       "rationale": "Learners can only decode words made of GPCs they have already been taught."
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.decode_polysyllabic",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
     },
     {
       "from": "english.word_reading.gpc_phase2",
@@ -2149,6 +2212,12 @@
     },
     {
       "from": "english.word_reading.letters_identify",
+      "to": "english.word_reading.decode_polysyllabic",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.letters_identify",
       "to": "english.word_reading.gpc_phase2",
       "relation": "prerequisite-strong",
       "confidence": "high"
@@ -2204,6 +2273,12 @@
       "rationale": "Adding, deleting or substituting phonemes in a spoken word requires isolating and segmenting its constituent phonemes first."
     },
     {
+      "from": "english.word_reading.segment_oral",
+      "to": "english.word_reading.segment_clusters_oral",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
       "from": "english.word_reading.sound_from_grapheme",
       "to": "english.word_reading.decode_cvc",
       "relation": "prerequisite-strong",
@@ -2236,6 +2311,12 @@
     {
       "from": "english.word_reading.sound_positions",
       "to": "english.word_reading.word_with_grapheme",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.syllables",
+      "to": "english.word_reading.decode_polysyllabic",
       "relation": "facilitates",
       "confidence": "medium"
     },
@@ -3729,6 +3810,7 @@
       "text": "Continue to apply phonic knowledge until automatic decoding is embedded and reading is fluent; read words of two or more syllables, common suffixes and further common exception words; read aloud without undue hesitation.",
       "skills": [
         "english.word_reading.decode_cvc",
+        "english.word_reading.decode_polysyllabic",
         "english.word_reading.exception_words",
         "english.word_reading.read_sentences_fluently"
       ]
@@ -3976,7 +4058,18 @@
       "area": "Listening, Talking & Reading (pp. 5–8)",
       "text": "Generates rhyme from a given word; hears and says single letter sounds and letter blends; uses knowledge of sounds, letters, patterns and sight vocabulary/tricky words to read words; predicts and retells stories; listens and responds with new vocabulary.",
       "skills": [
+        "english.word_reading.decode_clusters",
         "english.word_reading.rhyme"
+      ]
+    },
+    {
+      "id": "scot.first.lit.reading_writing",
+      "framework": "scotland-cfe-literacy",
+      "stage": "First level",
+      "area": "Reading & Writing (pp. 14–16)",
+      "text": "Reads common/high-frequency words and decodes unknown words using letter patterns and blends; answers literal, inferential and evaluative questions; spells commonly used words; uses punctuation including capital letter, full stop, question mark or exclamation mark.",
+      "skills": [
+        "english.word_reading.decode_clusters"
       ]
     },
     {
@@ -4189,6 +4282,26 @@
         "english.word_reading.exception_words",
         "english.word_reading.read_sentences_fluently",
         "english.word_reading.word_with_grapheme"
+      ]
+    },
+    {
+      "id": "ls.p4.ccvc_cvcc",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Four",
+      "area": "Phase Four",
+      "text": "Read and spell words with adjacent consonants, CVCC and CCVC and longer (stop, jump, strap), with no new graphemes.",
+      "skills": [
+        "english.word_reading.segment_clusters_oral"
+      ]
+    },
+    {
+      "id": "ls.p4.polysyllabic",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Four",
+      "area": "Phase Four",
+      "text": "Read and spell polysyllabic words made of taught graphemes.",
+      "skills": [
+        "english.word_reading.decode_polysyllabic"
       ]
     },
     {

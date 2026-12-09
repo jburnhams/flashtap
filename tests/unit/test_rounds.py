@@ -526,6 +526,9 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.TWO_SOUNDS_LETTERS,
                 Mode.WORD_WITH_LETTERS,  # the answer is a picture, tested in test_phonics
                 Mode.BOOK_PARTS,  # the answers are names of parts, tested in test_print_concepts
+                Mode.READ_CLUSTER,  # `top` is where the cluster sits, tested in test_phase4
+                Mode.COUNT_CLUSTER_SOUNDS,
+                Mode.READ_LONG_WORD,  # `top` is whether the syllables are shown apart, tested in test_phase4
                 Mode.ORDER_SIZES,  # `top` is the step (how close the lengths are), tested in test_sizes
                 Mode.SORT_IN_TWO,  # `top` is the attribute sorted by, tested in test_sizes
             }:
@@ -1027,6 +1030,7 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
                 Mode.RHYME,  # 0.42.0: the pictures' words are heard, which is the round
                 Mode.ODD_RHYME,
                 Mode.SOUNDS_PICTURE,
+                Mode.CLUSTER_SOUNDS_PICTURE,  # 0.69.0: the words are heard to count their sounds, as in Sounds to picture
                 Mode.HOW_FULL,  # 0.44.0: words naming a glass, a coin, a shape or a turn, for a learner not yet reading
                 Mode.NAME_COIN,
                 Mode.MORE_PENCE,

@@ -3,7 +3,7 @@
 # parameter, so the same skill runs from Phase 2 to Phase 5 without new entries.
 
 pack = "literacy.early"
-version = 10  # 10 (0.68.0): print concepts; 9 (0.64.0): 9 (0.64.0): letter names, alphabet order, sound from a capital, double letters, the Phase 3 groups; 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
+version = 11  # 11 (0.69.0): clusters, polysyllabic words; 10 (0.68.0): print concepts; 9 (0.64.0): 9 (0.64.0): letter names, alphabet order, sound from a capital, double letters, the Phase 3 groups; 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
 title = "Literacy: phonological awareness, letters, GPCs, decoding, spelling, comprehension"
 status = "draft"
 
@@ -127,6 +127,13 @@ title = "Split a spoken word into its sounds"
 strand = "literacy.phonemic"
 description = "Hear 'dog' and give /d/ /ɒ/ /ɡ/, in order."
 dimensions = { word_shape = ["vc", "cvc", "ccvc", "cvcc"], sound_position = ["initial", "final", "medial"] }
+
+[[skills]]
+id = "literacy.phonemic.segment_clusters_oral"
+title = "Hear every sound of a word with two consonants together"
+strand = "literacy.phonemic"
+description = "Hear 'frog' and count four sounds, f r o g: each consonant of a cluster is its own sound."
+dimensions = { word_shape = ["ccvc", "cvcc"], sound_position = ["initial", "final"] }
 
 # Letter forms
 
@@ -260,6 +267,20 @@ title = "Read a word by blending its sounds"
 strand = "literacy.decoding"
 description = "Read a written word made of taught GPCs by saying and blending its sounds; shown by finding its picture."
 dimensions = { gpc_phase = ["phase2", "phase3", "phase4", "phase5"], word_shape = ["vc", "cvc", "ccvc", "cvcc", "polysyllabic"] }
+
+[[skills]]
+id = "literacy.decoding.clusters"
+title = "Read a word with two consonants together"
+strand = "literacy.decoding"
+description = "Read stop, plan, nest and milk, saying every consonant of the cluster."
+dimensions = { word_shape = ["ccvc", "cvcc"] }
+
+[[skills]]
+id = "literacy.decoding.polysyllabic"
+title = "Read a word of two syllables"
+strand = "literacy.decoding"
+description = "Read basket, rocket and sunset by sounding out each syllable and joining them."
+dimensions = { word_shape = ["polysyllabic"] }
 
 [[skills]]
 id = "literacy.word_recognition.exception_words"

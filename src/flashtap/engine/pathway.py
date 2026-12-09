@@ -87,6 +87,9 @@ ORDER: tuple[Mode, ...] = (
     Mode.COUNT_SOUNDS,
     Mode.READ_WORD,
     Mode.TRICKY_WORDS,
+    Mode.READ_CLUSTER,
+    Mode.COUNT_CLUSTER_SOUNDS,
+    Mode.READ_LONG_WORD,
     Mode.ODD_EVEN,
     Mode.FAIR_SHARE,
     Mode.BONDS_10,
@@ -300,6 +303,10 @@ PHASE2_MODES = frozenset(  # the rest of Phase 2 and Phase 3's groups, with thei
         Mode.ROBOT_TWO_SOUNDS,
     }
 )
+PHASE4_FROM = (
+    36  # the first policy version whose bands hold Phase 4's cluster and long-word kinds (`PHASE4_MODES`, 0.69.0)
+)
+PHASE4_MODES = frozenset({Mode.READ_CLUSTER, Mode.COUNT_CLUSTER_SOUNDS, Mode.READ_LONG_WORD})  # practice kinds only
 PRINT_FROM = 35  # the first policy version whose bands hold Parts of a book (`PRINT_MODES`, 0.68.0)
 PRINT_MODES = frozenset({Mode.BOOK_PARTS})  # and its transfer kind, held out of the bands
 FIND_FROM = 34  # the first policy version whose bands hold Find the number (`FIND_MODES`, 0.67.0)
@@ -350,6 +357,7 @@ BANDS_BEFORE_CHARTS: Bands = tuple(
             | PHASE2_MODES
             | FIND_MODES
             | PRINT_MODES
+            | PHASE4_MODES
         ),
     )
     for t, modes in BANDS
@@ -364,7 +372,14 @@ BANDS_BEFORE_EQUATIONS: Bands = tuple(
             m
             for m in modes
             if m
-            not in EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES | PRINT_MODES
+            not in EQUATION_MODES
+            | PHONICS_MODES
+            | PHASE1_MODES
+            | SIZES_MODES
+            | PHASE2_MODES
+            | FIND_MODES
+            | PRINT_MODES
+            | PHASE4_MODES
         ),
     )
     for t, modes in BANDS
@@ -377,7 +392,8 @@ BANDS_BEFORE_PHONICS: Bands = tuple(
         tuple(
             m
             for m in modes
-            if m not in PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES | PRINT_MODES
+            if m
+            not in PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES | PRINT_MODES | PHASE4_MODES
         ),
     )
     for t, modes in BANDS
@@ -385,34 +401,50 @@ BANDS_BEFORE_PHONICS: Bands = tuple(
 
 # The bands as utility@30 decided by: without the rest of Phase 1.
 BANDS_BEFORE_PHASE1: Bands = tuple(
-    (t, tuple(m for m in modes if m not in PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES | PRINT_MODES))
+    (
+        t,
+        tuple(
+            m
+            for m in modes
+            if m not in PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES | PRINT_MODES | PHASE4_MODES
+        ),
+    )
     for t, modes in BANDS
 )
 
 # The bands as utility@31 decided by: without the length and sorting kinds or the rest of Phase 2 and 3.
 BANDS_BEFORE_SIZES: Bands = tuple(
-    (t, tuple(m for m in modes if m not in SIZES_MODES | PHASE2_MODES | FIND_MODES | PRINT_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in SIZES_MODES | PHASE2_MODES | FIND_MODES | PRINT_MODES | PHASE4_MODES))
+    for t, modes in BANDS
 )
 
 # The bands as utility@32 decided by: without the rest of Phase 2 and 3.
 BANDS_BEFORE_PHASE2: Bands = tuple(
-    (t, tuple(m for m in modes if m not in PHASE2_MODES | FIND_MODES | PRINT_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in PHASE2_MODES | FIND_MODES | PRINT_MODES | PHASE4_MODES))
+    for t, modes in BANDS
 )
 
 
+# The bands as utility@35 decided by: without Phase 4's cluster and long-word kinds.
+BANDS_BEFORE_PHASE4: Bands = tuple((t, tuple(m for m in modes if m not in PHASE4_MODES)) for t, modes in BANDS)
+
 # The bands as utility@34 decided by: without Parts of a book.
-BANDS_BEFORE_PRINT: Bands = tuple((t, tuple(m for m in modes if m not in PRINT_MODES)) for t, modes in BANDS)
+BANDS_BEFORE_PRINT: Bands = tuple(
+    (t, tuple(m for m in modes if m not in PRINT_MODES | PHASE4_MODES)) for t, modes in BANDS
+)
 
 # The bands as utility@33 decided by: without Find the number.
 BANDS_BEFORE_FIND: Bands = tuple(
-    (t, tuple(m for m in modes if m not in FIND_MODES | PRINT_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in FIND_MODES | PRINT_MODES | PHASE4_MODES)) for t, modes in BANDS
 )
 
 
 def bands_for(version: int) -> Bands:
     """The bands a policy version decides by."""
-    if version >= PRINT_FROM:
+    if version >= PHASE4_FROM:
         return BANDS
+    if version >= PRINT_FROM:
+        return BANDS_BEFORE_PHASE4
     if version >= FIND_FROM:
         return BANDS_BEFORE_PRINT
     if version >= PHASE2_FROM:
@@ -431,17 +463,17 @@ def bands_for(version: int) -> Bands:
 
 
 @cache
-def band_of(version: int = PRINT_FROM) -> dict[Mode, int]:
+def band_of(version: int = PHASE4_FROM) -> dict[Mode, int]:
     return {m: i for i, (_, modes) in enumerate(bands_for(version)) for m in modes}
 
 
 @cache
-def skills_of(version: int = PRINT_FROM) -> tuple[frozenset[str], ...]:
+def skills_of(version: int = PHASE4_FROM) -> tuple[frozenset[str], ...]:
     return tuple(frozenset(SHAPE[m].primary for m in modes) for _, modes in bands_for(version))
 
 
 @cache
-def band_of_skill(version: int = PRINT_FROM) -> dict[str, int]:
+def band_of_skill(version: int = PHASE4_FROM) -> dict[str, int]:
     """The first band a taught skill is practised in."""
     out: dict[str, int] = {}
     for i, skills in enumerate(skills_of(version)):
@@ -454,7 +486,7 @@ BAND_OF: dict[Mode, int] = band_of()
 SKILLS: tuple[frozenset[str], ...] = skills_of()
 
 
-def reached(shown: Callable[[str], bool], version: int = PRINT_FROM) -> int:
+def reached(shown: Callable[[str], bool], version: int = PHASE4_FROM) -> int:
     """The furthest band open to a learner: the last band whose band before has `SHARE` of its skills `shown`, or the
     first. Each band is judged from the one before it only, so a skill forgotten far back closes no later band."""
     skills = skills_of(version)

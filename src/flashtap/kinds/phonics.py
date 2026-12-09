@@ -142,7 +142,7 @@ def _things() -> tuple[Thing, ...]:
     return lexicon.words().decodable
 
 
-def _picture_options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> list[Option]:
+def picture_options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> list[Option]:
     return [
         Option(
             id=t.id,
@@ -225,7 +225,7 @@ def sound_talk(rng: random.Random, choices: int, top: int | None = None) -> Body
         say=f"{sounds}. Which picture is {sounds}?",
         hear=sounds,
         show="\U0001f50a",  # speaker
-        options=_picture_options(shown, answer, f"Yes! {sounds}, {answer.word}."),
+        options=picture_options(shown, answer, f"Yes! {sounds}, {answer.word}."),
         answer=answer.id,
     )
 
@@ -258,7 +258,7 @@ def blend_continuous(rng: random.Random, choices: int, top: int | None = None) -
         say=f"{heard}. Which picture is {heard}?",
         hear=heard,
         show="\U0001f50a",  # speaker
-        options=_picture_options(shown, answer, f"Yes! {said(answer)}, {answer.word}."),
+        options=picture_options(shown, answer, f"Yes! {said(answer)}, {answer.word}."),
         answer=answer.id,
     )
 
@@ -313,7 +313,7 @@ def onset_rime(rng: random.Random, choices: int, top: int | None = None) -> Body
         say=f"{sounds}. Which picture is {sounds}?",
         hear=sounds,
         show="\U0001f50a",  # speaker
-        options=_picture_options(shown, answer, f"Yes! {sounds}, {answer.word}."),
+        options=picture_options(shown, answer, f"Yes! {sounds}, {answer.word}."),
         answer=answer.id,
     )
 
@@ -356,7 +356,7 @@ def which_word(rng: random.Random, choices: int, top: int | None = None) -> Body
         say=f"Listen. {answer.word}. Which picture is {answer.a}?",
         hear=answer.word,
         show="\U0001f50a",  # speaker
-        options=_picture_options(shown, answer, f"Yes! {answer.word}."),
+        options=picture_options(shown, answer, f"Yes! {answer.word}."),
         answer=answer.id,
     )
 
@@ -386,7 +386,7 @@ def rhyme(rng: random.Random, choices: int, top: int | None = None) -> Body:
         prompt=f"Which one rhymes with {word.word}?",
         say=f"Which one rhymes with {word.word}? {word.word}.",
         show=word.picture,
-        options=_picture_options(shown, answer, f"Yes! {word.word}, {answer.word}."),
+        options=picture_options(shown, answer, f"Yes! {word.word}, {answer.word}."),
         answer=answer.id,
         # The pictures are named in turn and on hover: hearing their words is the round, and a picture named wrongly
         # ("cap" for a hat) is not the slip it tests (as kinds.words)
@@ -465,7 +465,7 @@ def read_word(rng: random.Random, choices: int, top: int | None = None) -> Body:
     return Body(
         prompt="Read the word, then tap its picture.",  # the word is printed and never said: reading it is the skill
         show=answer.word,
-        options=_picture_options(shown, answer, f"Yes! {answer.word}."),
+        options=picture_options(shown, answer, f"Yes! {answer.word}."),
         answer=answer.id,
     )
 
@@ -682,7 +682,7 @@ def odd_rhyme(rng: random.Random, choices: int) -> Body:
         if given
         else "Two of these rhyme. Which one does not rhyme?",
         show=given.picture if given else "\U0001f3b5",  # the word to rhyme with, or a musical note
-        options=_picture_options(shown, answer, f"Yes! {answer.word} does not rhyme with {word}."),
+        options=picture_options(shown, answer, f"Yes! {answer.word} does not rhyme with {word}."),
         answer=answer.id,
         read_aloud=True,  # the pictures are named in turn: the round is about hearing their words
         say_on_hover=True,
@@ -713,7 +713,7 @@ def sounds_picture(rng: random.Random, choices: int) -> Body:
         prompt=f"Which picture has {n} sounds?",
         say=f"Which picture has {n} sounds?",
         show=str(n),
-        options=_picture_options(shown, answer, f"Yes! {said(answer)}, {answer.word}."),
+        options=picture_options(shown, answer, f"Yes! {said(answer)}, {answer.word}."),
         answer=answer.id,
         read_aloud=True,  # the words are heard to count their sounds; they are never written
         say_on_hover=True,
@@ -843,7 +843,7 @@ def sound_position(rng: random.Random, choices: int, top: int | None = None) -> 
         say=f"Which word has {token} in the middle?" if middle else f"Which word ends with {token}?",
         hear=token,
         show="\U0001f50a",  # speaker
-        options=_picture_options(shown, answer, f"Yes! {answer.word}: {said(answer)}."),
+        options=picture_options(shown, answer, f"Yes! {answer.word}: {said(answer)}."),
         answer=answer.id,
     )
 
@@ -1103,7 +1103,7 @@ def change_sound(rng: random.Random, choices: int, top: int | None = None) -> Bo
         say=f"Say {start.word}. Now change the {old} to {new}. Which picture is it?",
         hear=f"Change the {old} to {new}.",
         show=start.picture,
-        options=_picture_options(shown, answer, f"Yes! {answer.word}."),
+        options=picture_options(shown, answer, f"Yes! {answer.word}."),
         answer=answer.id,
     )
 
@@ -1160,7 +1160,7 @@ def beats_picture(rng: random.Random, choices: int) -> Body:
         say=f"Which picture has {n} {beat}?",
         hear=f"Which picture has {n} {beat}?",
         show="\U0001f44f",  # clapping hands
-        options=_picture_options(shown, answer, f"Yes! {answer.word} has {n} {beat}."),
+        options=picture_options(shown, answer, f"Yes! {answer.word} has {n} {beat}."),
         answer=answer.id,
     )
 
@@ -1482,7 +1482,7 @@ def word_with_letters(rng: random.Random, choices: int, top: int | None = None) 
         prompt="Which picture's word has these letters in it?",
         say="Which picture's word has these letters in it?",
         show=letters_,
-        options=_picture_options(shown, answer, f"Yes! {answer.word} has {letters_} in it."),
+        options=picture_options(shown, answer, f"Yes! {answer.word} has {letters_} in it."),
         answer=answer.id,
     )
 
