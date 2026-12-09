@@ -885,7 +885,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1335,6 +1335,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@33",  # 0.67.0: no longer the current version, so it replays (Find the number came at 34)
             "utility@34",  # 0.68.0: no longer the current version, so it replays (Parts of a book came at 35)
             "utility@36",  # 0.70.0: no longer the current version, so it replays (Spell the word came at 37)
+            "utility@38",  # 0.71.0: no longer the current version, so it replays (the variety override came at 39)
             "utility@37",  # 0.70.1: no longer the current version, so it replays (stranded skills stopped counting at 38)
             "utility@35",  # 0.69.0: no longer the current version, so it replays (the cluster and long-word kinds came at 36)
             POLICY.id,
@@ -1888,3 +1889,41 @@ def test_skills_stranded_in_closed_kinds_do_not_block_every_new_topic() -> None:
         assert all(by[m].set_aside in (SetAside.LATER, SetAside.NOT_YET, SetAside.HELD_OUT) for m in closed)
         new = [x for x in c.candidates if x.action in (Why.INTRODUCE, Why.PLACEMENT)]
         assert any(x.set_aside is SetAside.LEARNING_ENOUGH for x in new) is blocked
+
+
+def test_with_nothing_to_learn_open_new_topics_the_pacing_held_back_come_in() -> None:
+    """The owner (2026-12-09): "an overriding variety rule which always allows new ones to be shown". When every kind to
+    learn is closed or held back only by the pacing, those held back by the pacing come in (a later band only if it is
+    the next one); what a learner must show first stays closed. With one to learn available, nothing is lifted."""
+    known = band_skills(0, 1)
+    answered = [event(Mode.MATCHING, at=T0 - timedelta(minutes=60 - i)) for i in range(12)]
+    k = fold(answered, G, told=started(*known))
+    base = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
+    band = pathway.reached(lambda sk: policy._shown(k, sk), 39)  # pyright: ignore[reportPrivateUsage]
+    bands = pathway.band_of(39)
+    near = next(m for m, b in bands.items() if b == band + 1 and base[m].action is Why.INTRODUCE)
+    far = next(m for m, b in bands.items() if b >= band + 2 and base[m].action is Why.INTRODUCE)
+    enough = next(m for m, b in bands.items() if b <= band and base[m].action is Why.INTRODUCE)
+    nope = next(m for m in bands if base[m].action is Why.INTRODUCE and m not in (near, far, enough))
+
+    def shaped(**aside: SetAside | None) -> list[policy.Candidate]:
+        out = []
+        for c in base.values():
+            if c.action is Why.INTRODUCE:  # every kind to learn closed unless named
+                c = c.model_copy(update={"set_aside": aside.get(c.mode.value, SetAside.HELD_OUT)})
+            out.append(c)
+        return out
+
+    cands = shaped(**{near.value: SetAside.LATER, far.value: SetAside.LATER, enough.value: SetAside.LEARNING_ENOUGH})
+    cands = [c.model_copy(update={"set_aside": SetAside.NOT_YET}) if c.mode is nope else c for c in cands]
+    out, freed = policy._variety(cands, band, 39)  # pyright: ignore[reportPrivateUsage]
+    assert freed == {near, enough}
+    by = {c.mode: c for c in out}
+    assert [by[near].set_aside, by[enough].set_aside] == [None, None]
+    assert [by[far].set_aside, by[nope].set_aside] == [SetAside.LATER, SetAside.NOT_YET]
+    # one to learn available: nothing is lifted
+    cands = shaped(**{near.value: SetAside.LATER, enough.value: SetAside.LEARNING_ENOUGH, far.value: None})
+    assert policy._variety(cands, band, 39)[1] == frozenset()  # pyright: ignore[reportPrivateUsage]
+    # utility@38 never lifts: the decision's own candidates are what they were
+    c38 = decide(k, past(), CONFIG, "s:0", T0, policy.kept("utility@38"))
+    assert Why.VARIETY not in c38.rationale

@@ -232,6 +232,9 @@ class Why(StrEnum):
     LONGER = "longer_run"  # past the run's set length, as it is going better than usual (utility@11 on)
     SLOWER = "eased_after_slow"  # a step easier, as their last one of this kind took them much longer (utility@13 on)
     BREATHER = "breather"  # a step below its stair after hard ones, to balance them out (utility@13 on)
+    VARIETY = (
+        "variety_override"  # nothing to learn was open, so new topics the pacing rules held back came in (utility@39)
+    )
     WARM_UP = "warm_up"  # a step below its stair as the session's first round (utility@13 on)
 
 
@@ -518,7 +521,9 @@ class Policy:
     # 38 (0.70.1): a skill whose every kind is closed (later on the pathway, waiting on what is not shown, or held out)
     # is no longer counted as being learnt, so skills stranded that way stop blocking every new topic (`_pathway`); 37
     # and before count it and replay.
-    version: int = 38
+    # 39 (0.71.0): a variety override: when no kind to learn is open, the pacing rules that hold new topics back are
+    # lifted for the next band (`_variety`); 38 and before keep them and replay.
+    version: int = 39
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -819,6 +824,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@36": _TO_36,
     "utility@37": _ALL,
     "utility@38": _ALL,
+    "utility@39": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -917,6 +923,14 @@ LEARNING_MOST = 3
 # shown, held out) cannot be finished, so it is not "being learnt": counted, it blocks every new topic for good (the
 # learner stuck on the same few known kinds, 2026-12-09, with five such skills, one waiting on a topic the rule blocked).
 STRANDED_FROM = 38
+# utility@39: the owner (2026-12-09): "an overriding variety rule which always allows new ones to be shown instead of
+# those seen too much too recently". When no kind to learn is available (each is closed, or held back only by the
+# pacing: `learning_enough`, or a band one past the furthest reached) the pacing is lifted for those kinds, so the same
+# few known kinds are not all there is. What a learner must have shown first (`not_yet`, `prerequisite_gap`), the
+# frustration guard and held-out kinds stay.
+VARIETY_FROM = 39
+LEARNING = (Why.INTRODUCE, Why.PRACTISE, Why.PLACEMENT)
+PACING = frozenset({SetAside.LEARNING_ENOUGH, SetAside.LATER})
 CLOSED = frozenset(
     {
         SetAside.LATER,
@@ -960,6 +974,26 @@ def _balance(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
     if still_new and any(c.action not in new for c in open_) and k.counted >= PLACING:
         cands = [aside(c, SetAside.NEW_LATELY) if c.set_aside is None and c.action in new else c for c in cands]
     return cands
+
+
+def _variety(cands: list[Candidate], band: int, version: int) -> tuple[list[Candidate], frozenset[Mode]]:
+    """utility@39's override: with no kind to learn open, lift the pacing set-asides (`PACING`) on kinds to learn, and on
+    a later band only the one next after the furthest reached. Returns the candidates and the kinds it opened."""
+    if not any(c.set_aside is None for c in cands):
+        return cands, frozenset()
+    # A kind to learn that is open, or only waiting a round (just played, an area's share, a mix of known rounds), is
+    # something new to come: only when each is closed or held back by the pacing does the override lift the pacing.
+    if any(c.action in LEARNING and c.set_aside not in CLOSED | PACING for c in cands):
+        return cands, frozenset()
+    bands = pathway.band_of(version)
+    freed = {
+        c.mode
+        for c in cands
+        if c.set_aside in PACING
+        and c.action in LEARNING
+        and (c.set_aside is not SetAside.LATER or bands.get(c.mode, 0) <= band + 1)
+    }
+    return [c.model_copy(update={"set_aside": None}) if c.mode in freed else c for c in cands], frozenset(freed)
 
 
 def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge, version: int) -> list[Candidate]:
@@ -1187,6 +1221,9 @@ def decide(
         cands = _balance(cands, played, k)
     if policy.version >= PATH_FROM:
         cands = _pathway(cands, played, k, policy.version)
+    freed: frozenset[Mode] = frozenset()
+    if policy.version >= VARIETY_FROM:
+        cands, freed = _variety(cands, band, policy.version)
     open_ = [c for c in cands if c.set_aside is None]
     if (
         not open_
@@ -1214,6 +1251,8 @@ def decide(
     # The first candidate whose running total passes the draw; the last when rounding leaves the total a hair under 1.
     pick = pool[min(bisect.bisect_right(list(itertools.accumulate(c.probability for c in pool)), draw), len(pool) - 1)]
     top = max(c.utility for c in pool)
+    if pick.mode in freed:
+        extra = [*extra, Why.VARIETY]
     rate = bool(config.rate_every) and (len(played) + 1) % config.rate_every == 0
     second = None
     if config.choice_every and past.since_choice() >= config.choice_every - 1:
@@ -1589,6 +1628,7 @@ _SAY: dict[Why, str] = {
     Why.PROBE: "It offers a likely mix-up ({probe}), to tell a mix-up from a slip.",
     Why.TRANSFER: "Known in its own kind of round, so checked in a new one, to see that it carries over: {skill}.",
     Why.LONGER: "Going better than usual, so this run is longer.",
+    Why.VARIETY: "Nothing new was open, so here is something new to try.",
     Why.SLOWER: "A step easier, as the last one of these took them much longer than usual: {step}.",
     Why.BREATHER: "The last {mix} rounds were hard ones, so this one is a step easier, to balance them out: {step}.",
     Why.WARM_UP: "The first round of the session, so a step easier, to start gently: {step}.",
