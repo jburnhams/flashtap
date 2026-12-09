@@ -65,11 +65,11 @@ def test_next_longer_shows_a_length_and_the_next_one_up() -> None:
         assert isinstance(r.drawing, LengthDrawing)
         right = next(o for o in r.options if o.correct)
         assert isinstance(right.drawing, LengthDrawing)
-        assert right.drawing.length == r.drawing.length + 2
+        assert right.drawing.length == r.drawing.length + 1
         for o in r.options:
             assert isinstance(o.drawing, LengthDrawing)
             if not o.correct:  # a shorter one, or one that skips past the next
-                assert o.drawing.length < r.drawing.length or o.drawing.length > right.drawing.length + 1
+                assert o.drawing.length < r.drawing.length or o.drawing.length > right.drawing.length
 
 
 def test_long_or_short_is_always_two_tiles_and_a_clear_length() -> None:

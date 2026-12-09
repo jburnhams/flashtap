@@ -101,8 +101,6 @@ FLAT_FACE = "flat_face"  # the flat shape of a solid's face (a square for a cube
 OTHER_WAY_ROUND = "other_way_round"  # the turn made the other way (anticlockwise for clockwise)
 NO_TURN = "no_turn"  # where the arrow started
 OTHER_TURN = "other_turn"  # another amount of turn
-# Put in order by length and sort in two (0.64.0, kinds/sizes.py)
-ONE_OF_THE_GROUP = "one_of_the_group"  # one of the three that are alike, taken for the odd one
 
 
 def near_numbers(n: int, low: int, high: int, rng: random.Random) -> list[int]:

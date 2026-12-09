@@ -139,12 +139,12 @@ def _tile(n: int, look: LengthLook, ok: bool, feedback: str, why: str, reveal: s
 
 def next_longer(rng: random.Random, choices: int) -> Body:
     """Transfer for Put in order by length: a length is shown, and the tile is the one that comes next after it in a row
-    from the shortest to the longest, a little longer, not the longest and not a shorter one."""
+    from the shortest to the longest, one cube longer, not the longest and not a shorter one."""
     look: LengthLook = rng.choice(["ribbon", "pencil"])
-    shown = rng.randint(3, 6)
-    right = shown + 2
-    # the wrong ones: shorter than the one shown (the row the wrong way), or longer by more than one step (one skipped)
-    wrong = [(n, dx.OTHER_END) for n in range(1, shown)] + [(n, dx.NOT_THE_MOST) for n in range(right + 2, FRAME + 1)]
+    shown = rng.randint(2, 6)
+    right = shown + 1  # the next one in a row one cube apart, as Put in order by length's last step lays it out
+    # the wrong ones: shorter than the one shown (the row the wrong way), or longer by more than one cube (one skipped)
+    wrong = [(n, dx.OTHER_END) for n in range(1, shown)] + [(n, dx.NOT_THE_MOST) for n in range(right + 1, FRAME + 1)]
     rng.shuffle(wrong)
     k = max(2, min(MOST, choices))
     tiles = [
