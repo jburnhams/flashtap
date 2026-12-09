@@ -885,7 +885,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1335,6 +1335,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@33",  # 0.67.0: no longer the current version, so it replays (Find the number came at 34)
             "utility@34",  # 0.68.0: no longer the current version, so it replays (Parts of a book came at 35)
             "utility@36",  # 0.70.0: no longer the current version, so it replays (Spell the word came at 37)
+            "utility@37",  # 0.70.1: no longer the current version, so it replays (stranded skills stopped counting at 38)
             "utility@35",  # 0.69.0: no longer the current version, so it replays (the cluster and long-word kinds came at 36)
             POLICY.id,
         }
@@ -1866,3 +1867,24 @@ def test_disabled_spoken_phonics_kinds_are_set_aside_and_never_opened() -> None:
     for m in (Mode.LETTERS, Mode.LISTEN, Mode.SORT_SOUNDS):
         assert c[m].set_aside is None
         assert c[m].probability > 0.0
+
+
+def test_skills_stranded_in_closed_kinds_do_not_block_every_new_topic() -> None:
+    """The live learner (2026-12-09) was shown the same 25 known kinds for weeks: five skills were answered, not shown
+    and now in closed kinds (a later band, waiting on a skill the rule itself held back), so "three being learnt" never
+    ended and nothing new was introduced. From utility@38 such a skill is not counted; utility@37 still counts it."""
+    known = band_skills(0, 1)
+    answered = [event(Mode.MATCHING, at=T0 - timedelta(minutes=60 - i)) for i in range(12)]
+    closed = (Mode.FIND_COIN, Mode.TURNS, Mode.CLOCK_HOURS)
+    stranded = [
+        event(m, right=i % 2 == 0, at=T0 - timedelta(minutes=40 - 8 * j - i))
+        for j, m in enumerate(closed)
+        for i in range(4)
+    ]
+    k = fold(answered + stranded, G, told=started(*known))
+    for version, blocked in (("utility@37", True), ("utility@38", False)):
+        c = decide(k, past(), CONFIG, "s:2", T0, policy.kept(version))
+        by = {x.mode: x for x in c.candidates}
+        assert all(by[m].set_aside in (SetAside.LATER, SetAside.NOT_YET, SetAside.HELD_OUT) for m in closed)
+        new = [x for x in c.candidates if x.action in (Why.INTRODUCE, Why.PLACEMENT)]
+        assert any(x.set_aside is SetAside.LEARNING_ENOUGH for x in new) is blocked

@@ -515,7 +515,10 @@ class Policy:
     # 36 (0.69.0): Phase 4's cluster and long-word kinds and their transfer kinds (`kinds/phase4.py`); 35 and before
     # weigh none of them.
     # 37 (0.70.0): Spell the word and its transfer kind (`kinds/spelling.py`); 36 and before weigh neither.
-    version: int = 37
+    # 38 (0.70.1): a skill whose every kind is closed (later on the pathway, waiting on what is not shown, or held out)
+    # is no longer counted as being learnt, so skills stranded that way stop blocking every new topic (`_pathway`); 37
+    # and before count it and replay.
+    version: int = 38
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -815,6 +818,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@35": _TO_35,
     "utility@36": _TO_36,
     "utility@37": _ALL,
+    "utility@38": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -909,6 +913,11 @@ NEW_UNTIL = 3  # a skill is new to a learner until they have answered this many 
 # simulated learners over 6 sessions, skills learnt: 3.3 under utility@22, 2.3 with the bands alone, 1.9 with them and
 # one round in three known, 1.3 with one in two; the bands are the owner's ask and the mix is kept to a third.
 LEARNING_MOST = 3
+# utility@38: a skill answered but not shown whose every kind is set aside as closed (a later band, waiting on a skill not
+# shown, held out) cannot be finished, so it is not "being learnt": counted, it blocks every new topic for good (the
+# learner stuck on the same few known kinds, 2026-12-09, with five such skills, one waiting on a topic the rule blocked).
+STRANDED_FROM = 38
+CLOSED = frozenset({SetAside.LATER, SetAside.NOT_YET, SetAside.HELD_OUT})
 FAMILIAR_WINDOW = 3
 FAMILIAR_AFTER = 2
 
@@ -957,7 +966,10 @@ def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge, versi
     new = (Why.INTRODUCE, Why.PLACEMENT)
     # `maths.numerals.recognise` is taught only from utility@34 (Find the number): an older decision, remade, never counted it
     taught = TAUGHT if version >= pathway.FIND_FROM else TAUGHT - UNASSESSED_BEFORE_34
-    learning = sum(1 for s in taught if k.state(s).own and not _shown(k, s))
+    closed = {c.skill for c in cands if c.skill in taught and c.set_aside in CLOSED}
+    open_skills = {c.skill for c in cands if c.set_aside not in CLOSED}
+    stranded = closed - open_skills if version >= STRANDED_FROM else set[str]()
+    learning = sum(1 for s in taught if k.state(s).own and not _shown(k, s) and s not in stranded)
     open_ = [c for c in cands if c.set_aside is None]
     if learning >= LEARNING_MOST and any(c.action not in new for c in open_):
         cands = [aside(c, SetAside.LEARNING_ENOUGH) if c.set_aside is None and c.action in new else c for c in cands]
