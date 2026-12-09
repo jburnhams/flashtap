@@ -610,7 +610,8 @@ def build(
     out = Built()
     have = store.read().clips
     edges = clip_edges(wanted)
-    todo = list(edges)
+    # blends last: they are joined from the sounds' clips, which this same build may be making just before
+    todo = sorted(edges, key=lambda x: blend.parse(x) is not None)
     for i, line in enumerate(todo):
         if stop():
             out.left = todo[i:]

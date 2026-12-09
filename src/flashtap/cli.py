@@ -461,6 +461,9 @@ def cmd_voice_build(args: argparse.Namespace) -> int:
     wanted = voice.wanted(jobs.nicknames())
     if args.only == "sounds":
         wanted = [x for x in wanted if voice.phoneme_of(x) is not None]
+        wanted.sort(
+            key=lambda x: "@" in x
+        )  # blends join the sounds' clips, so they come after the sounds, limit or not
     elif args.only == "sentences":
         wanted = [x for x in wanted if voice.phoneme_of(x) is None]
     if args.limit:
