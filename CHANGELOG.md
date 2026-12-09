@@ -4,6 +4,7 @@
 
 **Review findings on Last and middle sound and Beats (0.63.1, branch `claude/project-thread-u08956`).** The owner's reviewer found three small gaps after 0.63.0 merged.
 - `src/flashtap/kinds/phonics.py`: **correction**: the last-sound branch of `sound_position` now asks of three-sound words only, as the skill's cvc word shape says (it took any word of two sounds or more); `BEATS` notes that it holds later levels' words ahead of the lexicon.
+- `src/flashtap/kinds/phonics.py` (`_three_sounds`), `src/flashtap/rounds.py`: from CodeRabbit: the three-sound pool is now consonant, vowel, consonant words of three spoken sounds (no tree, no fox, whose x says two), for all four kinds that use it; **Last and middle sound** is template version 2, so a stored version-1 round is refused rather than rebuilt with a different answer.
 - `tests/unit/test_phonics.py`: the last-sound test now asserts the starts-with-the-sound trap appears and that every picture has three sounds; the beats test checks against every word the rounds can ask (`everything`) and names what `BEATS` may lack (coloured shapes).
 - `pyproject.toml`, `uv.lock`: 0.63.1.
 

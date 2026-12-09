@@ -782,8 +782,16 @@ LAST, LAST_TRAP, MIDDLE, EITHER = 0, 1, 2, 3
 
 @cache
 def _three_sounds() -> tuple[Thing, ...]:
-    """Words with three sounds, whose middle is the one between the first and the last (cat, not chips or tree)."""
-    return tuple(t for t in _things() if len(t.sounds) == 3)
+    """Consonant, vowel, consonant words of three spoken sounds (cat, ship; not tree, which is two consonants and a
+    vowel, nor fox, whose x says two sounds)."""
+    return tuple(
+        t
+        for t in _things()
+        if len(t.sounds) == 3
+        and _vowel(t) == 1
+        and t.sounds[2].grapheme[0] not in "aeiou"
+        and "ks" not in t.sounds[2].phoneme
+    )
 
 
 @cache
