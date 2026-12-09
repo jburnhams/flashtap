@@ -3,7 +3,7 @@
 ## 2026-12-09
 
 **Stranded skills no longer block new topics (0.70.1, policy utility@38).** On the live learner only 25 kinds, all known, were ever open, for weeks. Five skills were answered but not shown (four time skills answered before the pathway, one waiting on a skill the rule itself held back), so "three skills being learnt" (`LEARNING_MOST`) held for good and every new topic was `learning_enough`; their kinds were closed (later band, `not_yet`, held out), so they could never be finished.
-- `src/flashtap/engine/policy.py`: from **utility@38** `_pathway` does not count a skill as being learnt when every kind of it is set aside as `later_on_path`, `not_yet` or `held_out` (`STRANDED_FROM`, `CLOSED`); 37 and before count it and replay.
+- `src/flashtap/engine/policy.py`: from **utility@38** `_pathway` does not count a skill as being learnt when every kind of it is set aside as `later_on_path`, `not_yet`, `held_out`, `prerequisite_gap`, `sounds_unvoiced` or `disabled` (`STRANDED_FROM`, `CLOSED`); 37 and before count it and replay.
 - `tests/unit/test_engine.py`: the stranded state, under 37 and 38; the kept-policy lists; `tests/unit/test_server.py`, the journey fixture, `web/openapi.json`, `web/src/api.generated.ts`, `pyproject.toml`, `uv.lock`.
 
 **Spell the word (0.70.0, policy utility@37, branch `claude/project-thread-u08956`).** The owner asked for spelling the Phase 4 words next (2026-12-09). `literacy.spelling.build_words` ("hear a word, split it into sounds and choose a grapheme for each, in order: selecting, not handwriting") was in the pack and the research bundle with no round; this is its first.

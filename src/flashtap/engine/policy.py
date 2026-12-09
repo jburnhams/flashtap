@@ -917,7 +917,16 @@ LEARNING_MOST = 3
 # shown, held out) cannot be finished, so it is not "being learnt": counted, it blocks every new topic for good (the
 # learner stuck on the same few known kinds, 2026-12-09, with five such skills, one waiting on a topic the rule blocked).
 STRANDED_FROM = 38
-CLOSED = frozenset({SetAside.LATER, SetAside.NOT_YET, SetAside.HELD_OUT})
+CLOSED = frozenset(
+    {
+        SetAside.LATER,
+        SetAside.NOT_YET,
+        SetAside.HELD_OUT,
+        SetAside.PREREQUISITE,
+        SetAside.UNVOICED,
+        SetAside.DISABLED,
+    }
+)
 FAMILIAR_WINDOW = 3
 FAMILIAR_AFTER = 2
 
