@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-09
+
+**Fetched sound clips go to the player (0.62.1, branch `claude/project-thread-u08956`).** The owner said the fetched phoneme clips may be used for personal use as here, so a journey for the Flashtap player no longer waits on them.
+- `src/flashtap/player/journey.py`: `clips` counts a clip fetched by `soundclips` (source `recorded`, voice `phoneme_audio`) as exportable; a recording made on the Sounds screen is still withheld as a person's voice.
+- `tests/unit/test_journey.py`: a fetched sound goes out, a Sounds-screen recording does not.
+- `pyproject.toml`, `uv.lock`: 0.62.0 to 0.62.1.
+
 ## 2026-12-08
 
 **Blend the sounds and Robot blend (0.62.0, branch `claude/project-thread-u08956`).** The sounds of a word said run together ("sssaaat"), the step before Sound talk's separate sounds. The owner listened to the overlap methods (the owner's side-by-side listening pages, `blend-overlap.html`), chose overlapping each sound with the one before, found 70% about right, and asked for the overlap to be the difficulty: 60% to begin, rising past 100%.
