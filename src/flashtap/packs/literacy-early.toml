@@ -3,7 +3,7 @@
 # parameter, so the same skill runs from Phase 2 to Phase 5 without new entries.
 
 pack = "literacy.early"
-version = 6  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
+version = 7  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
 title = "Literacy: phonological awareness, letters, GPCs, decoding, spelling, comprehension"
 status = "draft"
 

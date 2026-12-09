@@ -871,6 +871,14 @@ TEMPLATES: dict[Mode, Template] = {
         # Hearing and reading words (0.42.0, the fourth Year 1 strand of docs/curriculum-year1.md, kinds/phonics.py):
         # sounds blended by ear, rhymes, the sounds in a word counted, a written word read, tricky words found.
         Template(
+            Mode.BLEND_CONTINUOUS, 1, Mechanic.AUDIO_RESPOND, "Blend the sounds", "Hear a word's sounds run together and tap its picture",
+            (("literacy.phonemic.blend_continuous", P), ("language.vocabulary.receptive", C)), phonics.blend_continuous,
+            _steps((2, "sounds run together, 60% overlap", phonics.BLEND_RUN), (3, "70% overlap", phonics.BLEND_EASY),
+                   (3, "85% overlap, one starting the same", phonics.BLEND_LOOSE), (4, "sounds touching, two letters for a sound", phonics.BLEND_JOINED),
+                   (4, "a gap between sounds, any word", phonics.BLEND_APART)),
+            most=phonics.MOST,
+        ),
+        Template(
             Mode.ONSET_RIME, 1, Mechanic.AUDIO_RESPOND, "Two bits", "Hear a word in two bits, its first sound and the rest, and tap its picture",
             (("literacy.phonemic.blend_onset_rime", P), ("language.vocabulary.receptive", C)), phonics.onset_rime,
             _steps((2, "none starting or ending the same", phonics.BITS_APART),
@@ -935,6 +943,10 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.SAME_DIFFERENT, 1, Mechanic.AUDIO_RESPOND, "Same or different", "Hear two words and say if they are the same or a sound apart",
             (("literacy.phonemic.minimal_pairs", P),), _plain(phonics.same_different), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_BLEND, 1, Mechanic.AUDIO_RESPOND, "Robot blend", "See a picture, hear a robot run its sounds together and say if it is right",
+            (("literacy.phonemic.blend_continuous", P),), _plain(phonics.robot_blend), _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ODD_RHYME, 1, Mechanic.SELECT_ONE, "Odd one out", "Tap the picture that does not rhyme with the others",
@@ -1310,6 +1322,7 @@ PICTURES: dict[Mode, str] = {
     Mode.WORD_TO_NUMBER: "noto:label",  # label
     Mode.SOUND_TALK: "noto:parrot",  # parrot: it says it back
     Mode.ONSET_RIME: "noto:parrot",
+    Mode.BLEND_CONTINUOUS: "noto:parrot",
     Mode.WHICH_WORD: "noto:ear",
     Mode.RHYME: "noto:musical-notes",  # musical notes
     Mode.COUNT_SOUNDS: "noto:clapping-hands",  # clapping hands: a clap for each sound
@@ -1317,6 +1330,7 @@ PICTURES: dict[Mode, str] = {
     Mode.TRICKY_WORDS: "noto:face-with-monocle",  # face with monocle
     Mode.ROBOT_TALK: "noto:robot",  # robot
     Mode.ROBOT_BITS: "noto:robot",
+    Mode.ROBOT_BLEND: "noto:robot",
     Mode.SAME_DIFFERENT: "noto:ear",
     Mode.ODD_RHYME: "noto:microphone",  # microphone
     Mode.SOUNDS_PICTURE: "noto:headphone",  # headphones

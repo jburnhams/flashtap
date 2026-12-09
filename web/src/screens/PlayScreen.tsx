@@ -160,6 +160,8 @@ export const modeLabels: Record<Mode, string> = {
   word_to_number: 'Word to number',
   sound_talk: 'Sound talk',
   onset_rime: 'Two bits',
+  blend_continuous: 'Blend the sounds',
+  robot_blend: 'Robot blend',
   robot_bits: 'Robot bits',
   which_word: 'Which word',
   same_different: 'Same or different',

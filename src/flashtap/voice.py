@@ -52,7 +52,7 @@ from strata_python.clients.models import RoleSettings, Unavailable, role_setting
 from strata_python.contracts import ApiModel
 from strata_python.wav import read_wav
 
-from flashtap import lexicon, rounds, settings, talk
+from flashtap import blend, lexicon, rounds, settings, talk
 from flashtap.kinds import dates, timekeeping
 from flashtap.mechanics import Mechanic
 
@@ -606,6 +606,20 @@ def build(
         old = have.get(line)
         if old is not None and old.source == "recorded":
             out.kept.append(line)
+            continue
+        if blend.parse(line) is not None:  # sounds run together: made from the sounds' own clips, not spoken
+            if old is not None and not force:
+                out.kept.append(line)
+                continue
+            try:
+                blend.make_for(
+                    store, line, put=lambda wav, line=line: store.put(line, wav, source="generated", voice="blend")
+                )
+                out.made.append(line)
+                say(f"made  {line}")
+            except (ValueError, OSError, RuntimeError) as e:  # a sound with no clip yet: the next build tries again
+                out.failed[line] = str(e) or type(e).__name__
+                say(f"FAILED {line}: {out.failed[line]}")
             continue
         ph = phoneme_of(line)
         edge = edges[line]

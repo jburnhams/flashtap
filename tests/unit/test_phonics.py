@@ -247,3 +247,17 @@ def test_which_word_pairs_differ_by_one_sound_and_start_with_the_first_sound():
 def test_same_different_is_the_same_word_twice_or_a_sound_apart():
     answers = {rounds.generate(Mode.SAME_DIFFERENT, 2, seed).answer for seed in range(40)}
     assert answers == {"same", "different"}
+
+
+def test_blend_continuous_asks_for_a_blend_clip_and_loosens_the_overlap_with_each_step():
+    for top in (ph.BLEND_RUN, ph.BLEND_EASY, ph.BLEND_LOOSE, ph.BLEND_JOINED, ph.BLEND_APART):
+        r = ph.blend_continuous(random.Random(top), 4, top)
+        assert r.hear.endswith(f"@{top}/")
+        assert r.hear.count(".") >= 1
+        word = next(o.word for o in r.options if o.correct)
+        assert word not in r.say
+
+
+def test_robot_blend_is_right_only_when_the_blend_is_the_word():
+    answers = {rounds.generate(Mode.ROBOT_BLEND, 2, seed).answer for seed in range(40)}
+    assert answers == {"yes", "no"}

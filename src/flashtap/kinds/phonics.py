@@ -33,8 +33,8 @@ sentence heard in full and shown with a tricky word missing).
 import random
 from functools import cache
 
+from flashtap import blend, lexicon
 from flashtap import distractors as dx
-from flashtap import lexicon
 from flashtap.kinds import Body
 from flashtap.kinds.choose import sound_token
 from flashtap.lexicon import Thing
@@ -224,6 +224,39 @@ def sound_talk(rng: random.Random, choices: int, top: int | None = None) -> Body
         hear=sounds,
         show="\U0001f50a",  # speaker
         options=_picture_options(shown, answer, f"Yes! {sounds}, {answer.word}."),
+        answer=answer.id,
+    )
+
+
+# Blend continuous
+
+# `top` for Blend continuous is the overlap in percent (`flashtap.blend`): each sound starts when this much of the one
+# before it has played. 60 and 70 run the sounds together, 85 and 100 let them be heard one by one, 120 leaves a gap
+# like Sound talk's. The owner (2026-12-09) found 70 about right to begin and asked for it to rise with success.
+BLEND_RUN, BLEND_EASY, BLEND_LOOSE, BLEND_JOINED, BLEND_APART = 60, 70, 85, 100, 120
+_BLEND_POOL = {
+    BLEND_RUN: APART,
+    BLEND_EASY: APART,
+    BLEND_LOOSE: SAME_START,
+    BLEND_JOINED: DIGRAPHS,
+    BLEND_APART: ANY_WORD,
+}
+
+
+def blend_continuous(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """Hear a word's sounds run together ("sssaaat") and find its picture: the step before Sound talk's separate
+    sounds, as the sounds' overlap grows from 60% to a gap (Letters and Sounds' oral blending)."""
+    top = BLEND_APART if top is None else top
+    step = _BLEND_POOL[top]
+    answer = rng.choice(_word_pool(step))
+    heard = blend.line_of(_phonemes(answer), top)
+    shown = _pictures(rng, answer, choices, step, _start_mates(answer), dx.SAME_START)
+    return Body(
+        prompt="Listen to the sounds run together, then tap the picture.",
+        say=f"{heard}. Which picture is {heard}?",
+        hear=heard,
+        show="\U0001f50a",  # speaker
+        options=_picture_options(shown, answer, f"Yes! {said(answer)}, {answer.word}."),
         answer=answer.id,
     )
 
@@ -584,6 +617,39 @@ def same_different(rng: random.Random, choices: int) -> Body:
         show="\U0001f50a",
         options=[same, different],
         answer="same" if alike else "different",
+    )
+
+
+def robot_blend(rng: random.Random, choices: int) -> Body:
+    """Blend continuous the other way round: a picture, and a robot saying its sounds run together; half the time one
+    sound is changed, so "yes" is right only when what runs together is the word."""
+    answer = rng.choice(_things())
+    right = rng.random() < 0.5
+    sounds = [g.phoneme for g in answer.sounds]
+    if not right:
+        at = rng.randrange(len(sounds))
+        inventory = sorted({g.phoneme for g in lexicon.words().gpcs} - {sounds[at]})
+        near = [p for p in dx.phonological_neighbours(sounds[at]) if p in inventory]
+        sounds[at] = rng.choice(near or inventory)
+    robot = blend.line_of(sounds, BLEND_EASY)
+    yes = Option(
+        id="yes", picture="\U0001f44d", word="yes", correct=right,
+        feedback="Yes! The robot got it right." if right else f"No, that's not {answer.a}.",
+        distractor="" if right else dx.WRONG_SOUND,
+    )  # fmt: skip
+    no = Option(
+        id="no", picture="\U0001f44e", word="no", correct=not right,
+        feedback=f"Yes! The robot got it wrong. {answer.word} is {said(answer)}." if not right else f"No, the robot got it right, {answer.word}.",
+        distractor=dx.RANDOM if right else "",
+    )  # fmt: skip
+    del choices  # always two: yes and no
+    return Body(
+        prompt=f"Is the robot right? Is it {answer.a}?",
+        say=f"The robot says {robot}. Is that {answer.a}?",
+        hear=robot,
+        show=answer.picture,
+        options=[yes, no],
+        answer="yes" if right else "no",
     )
 
 

@@ -2,6 +2,13 @@
 
 ## 2026-12-08
 
+**Blend the sounds and Robot blend (0.62.0, branch `claude/project-thread-u08956`).** The sounds of a word said run together ("sssaaat"), the step before Sound talk's separate sounds. The owner listened to the overlap methods (`/mnt/project-files/phonics/blend-methods.html`, `blend-overlap.html`), chose overlapping each sound with the one before, found 70% about right, and asked for the overlap to be the difficulty: 60% to begin, rising past 100%.
+- `src/flashtap/blend.py` (**new**): a blend is a line like a sound's, `/k.æ.t@70/` (phonemes joined by dots, then the percentage), so every player already looks it up in the clips; `make` mixes the sounds' own clips, each starting when that share of the one before has played (over 100 leaves a gap).
+- `src/flashtap/voice.py`: `build` makes a blend line from the sounds' clips, never from the speech service; a sound with no clip yet fails that line and the next build retries it.
+- `src/flashtap/kinds/phonics.py`: `blend_continuous` (**Blend the sounds**, `literacy.phonemic.blend_continuous`; steps 60, 70, 85 (a picture starting the same), 100 (two letters for a sound) and 120 (a gap, any word)) and `robot_blend` (its held-out form: a robot runs its sounds together, right or with one changed).
+- `mechanics.py`, `rounds.py`, `engine/policy.py` (both kinds wait for every sound's clip, as Sound talk does), `engine/pathway.py` (after Which word), `packs/literacy-early.toml` (version 7), the web app's modes and labels, `web/openapi.json`, the player journey fixture.
+- `tests/unit/test_blend.py` (**new**, a real ffmpeg), `test_phonics.py`, `test_server.py`, the Play screen's kind list.
+
 **Which word and Same or different (0.61.0, branch `claude/project-thread-u08956`).** More Phase 1 rounds: hearing the difference between words a sound apart (`literacy.phonemic.minimal_pairs`, in the pack since 0.59.0 with no round).
 - `src/flashtap/kinds/phonics.py`: `which_word` (**Which word**: a word said whole and found beside pictures one sound apart, first at the first sound, then at any; no recorded sound needed) and `same_different` (its held-out form: two words said, the same twice or a sound apart). Wrong pictures are named `phonological_neighbour`.
 - `mechanics.py`, `rounds.py`, `engine/policy.py`, `engine/pathway.py`, the web app's modes, labels and mock data, `web/openapi.json`: the two modes, Which word first in the pathway's early reading band. `packs/literacy-early.toml` version 6.

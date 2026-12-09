@@ -638,6 +638,7 @@ COUNTING_KINDS = frozenset(  # counting on to 100, in 2s, 5s and 10s, number wor
 PHONICS_KINDS = frozenset(  # sound talk, rhyme, counting sounds, reading words and tricky words (0.42.0)
     {
         Mode.SOUND_TALK,
+        Mode.BLEND_CONTINUOUS,
         Mode.ONSET_RIME,
         Mode.WHICH_WORD,
         Mode.RHYME,
@@ -646,6 +647,7 @@ PHONICS_KINDS = frozenset(  # sound talk, rhyme, counting sounds, reading words 
         Mode.TRICKY_WORDS,
         Mode.ROBOT_TALK,
         Mode.ROBOT_BITS,
+        Mode.ROBOT_BLEND,
         Mode.SAME_DIFFERENT,
         Mode.ODD_RHYME,
         Mode.SOUNDS_PICTURE,
@@ -753,7 +755,17 @@ FRACTIONS_FROM = 18  # the first version with halves and quarters
 # The kinds whose rounds say a sound where a word it is heard in could stand for the answer (`Config.unvoiced`,
 # utility@23): a word's sounds one after another, and Same first sound's sound (0.44.0), whose example word may be the
 # picture to find.
-SAYS_SOUNDS = frozenset({Mode.SOUND_TALK, Mode.ONSET_RIME, Mode.ROBOT_TALK, Mode.ROBOT_BITS, Mode.SAME_SOUND})
+SAYS_SOUNDS = frozenset(
+    {
+        Mode.SOUND_TALK,
+        Mode.ONSET_RIME,
+        Mode.BLEND_CONTINUOUS,
+        Mode.ROBOT_TALK,
+        Mode.ROBOT_BITS,
+        Mode.ROBOT_BLEND,
+        Mode.SAME_SOUND,
+    }
+)
 PATH_FROM = 23  # the first version that follows the pathway and mixes known topics in (`pathway.py`, `_pathway`)
 DISABLED_FROM = 24  # the first version that sets `rounds.DISABLED` aside (never opened by the fallback)
 
