@@ -76,7 +76,30 @@ def _cuts(t: Thing) -> list[int]:
     """Where each syllable ends, as an index into the sounds: after the lone consonant between two vowels (rock·et,
     chick·en), else before the last of them (bas·ket, trum·pet)."""
     vs = [i for i, g in enumerate(t.sounds) if not _consonant(g)]
-    return [b if b - a - 1 == 1 else b - 1 for a, b in itertools.pairwise(vs)]
+    return [_cut(t, a, b) for a, b in itertools.pairwise(vs)]
+
+
+@cache
+def _starts() -> frozenset[tuple[str, str]]:
+    """The pairs of consonants a word of the pack may start with (fr, st, tr): they stay together after a cut."""
+    return frozenset(
+        (t.sounds[0].grapheme, t.sounds[1].grapheme)
+        for t in _segmented()
+        if _consonant(t.sounds[0])
+        and _consonant(t.sounds[1])
+        and len(t.sounds[0].grapheme) == len(t.sounds[1].grapheme) == 1
+    )
+
+
+def _cut(t: Thing, a: int, b: int) -> int:
+    """Where the syllable between the vowels at `a` and `b` ends: after a lone consonant (rock·et), between two (bas·ket),
+    and from three on before the last two when they open a word (ham·ster, lob·ster), else before the last (hand·bag)."""
+    between = b - a - 1
+    if between == 1:
+        return b
+    if between >= 3 and (t.sounds[b - 2].grapheme, t.sounds[b - 1].grapheme) in _starts():
+        return b - 2
+    return b - 1
 
 
 def apart(t: Thing) -> str:

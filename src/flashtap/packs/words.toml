@@ -14,7 +14,7 @@
 # Phonetic segmentations were drafted, not checked by a phonics teacher: the pack stays "draft" until they are.
 
 pack = "words"
-version = 5
+version = 7
 title = "Words and pictures"
 status = "draft"
 
@@ -113,7 +113,7 @@ words = [
   { id = "parrot", word = "parrot", category = "animals", picture = "noto:parrot", onset = "p", level = 1, source = "L&S p1" },
   { id = "lizard", word = "lizard", category = "animals", picture = "noto:lizard", onset = "l", level = 1, source = "L&S p1" },
   { id = "leopard", word = "leopard", category = "animals", picture = "noto:leopard", onset = "l", level = 1, source = "L&S p1" },
-  { id = "lobster", word = "lobster", category = "animals", picture = "noto:lobster", plural = "lobsters", onset = "l", level = 1, source = "L&S p1" },
+  { id = "lobster", word = "lobster", category = "animals", picture = "noto:lobster", plural = "lobsters", segments = ["l", "o", "b", "s", "t", "er"], level = 1, source = "L&S p1" },
   { id = "goat", word = "goat", category = "animals", picture = "noto:goat", onset = "g", level = 2, source = "L&S p3" },
   { id = "owl", word = "owl", category = "animals", picture = "noto:owl", onset = "ow", level = 2, source = "CDI 44%; L&S p3" },
   { id = "zebra", word = "zebra", category = "animals", picture = "noto:zebra", onset = "z", level = 2, source = "L&S p3" },
@@ -187,7 +187,7 @@ words = [
   { id = "cloud", word = "cloud", category = "nature", picture = "noto:cloud", onset = "c", level = 3, source = "L&S p5" },
   { id = "rainbow", word = "rainbow", category = "nature", picture = "noto:rainbow", onset = "r", level = 3, source = "L&S p5" },
   { id = "mountain", word = "mountain", category = "nature", picture = "noto:mountain", onset = "m", level = 3, source = "L&S p5" },
-  { id = "cactus", word = "cactus", category = "nature", picture = "noto:cactus", plural = "cacti", onset = "c", level = 3, source = "L&S p5" },
+  { id = "cactus", word = "cactus", category = "nature", picture = "noto:cactus", plural = "cacti", segments = ["c", "a", "c", "t", "u", "s"], level = 3, source = "L&S p5" },
   { id = "desert", word = "desert", category = "nature", picture = "noto:desert", onset = "d", level = 3, source = "NC App 1" },
 
   # places (level 1+: Matching, Hear and find and Listen only)
@@ -218,4 +218,14 @@ words = [
   # vehicles (level 1+: Matching, Hear and find and Listen only)
   { id = "train", word = "train", category = "vehicles", picture = "noto:train", segments = ["t", "r", "ai", "n"], level = 1, source = "CDI 58%; L&S p1; NC App 1" },
   { id = "truck", word = "truck", category = "vehicles", picture = "noto:articulated-lorry", segments = ["t", "r", "u", "ck"], level = 2, source = "CDI 36%; L&S p4" },
+
+  # Phase 4: a cluster of consonants in the middle of a word, or three together at the end (0.71.0; segmented, so
+  # Phase 4's kinds draw them from the first step and Matching, Hear and find and Listen from their level)
+  { id = "hamster", word = "hamster", category = "animals", picture = "noto:hamster", segments = ["h", "a", "m", "s", "t", "er"], level = 2, source = "L&S p4" },
+  { id = "chipmunk", word = "chipmunk", category = "animals", picture = "noto:chipmunk", segments = ["ch", "i", "p", "m", "u", "n", "k"], level = 2, source = "L&S p4" },
+  { id = "shrimp", word = "shrimp", category = "animals", picture = "noto:shrimp", segments = ["sh", "r", "i", "m", "p"], level = 2, source = "L&S p4" },
+  { id = "tractor", word = "tractor", category = "vehicles", picture = "noto:tractor", segments = ["t", "r", "a", "c", "t", "or"], level = 2, source = "L&S p4" },
+  { id = "handbag", word = "handbag", category = "clothes", picture = "noto:handbag", segments = ["h", "a", "n", "d", "b", "a", "g"], level = 2, source = "L&S p4" },
+  { id = "printer", word = "printer", category = "home", picture = "noto:printer", segments = ["p", "r", "i", "n", "t", "er"], level = 2, source = "L&S p4" },
+  { id = "ticket", word = "ticket", category = "play", picture = "noto:ticket", segments = ["t", "i", "ck", "e", "t"], level = 2, source = "L&S p4" },
 ]
