@@ -126,7 +126,7 @@ class Lexicon:
     @property
     def segmented(self) -> tuple[Thing, ...]:
         """Every picture word the pack splits into sounds, later words too (a level 1 to 3 word may give `segments`
-        in place of its onset): the words Phase 4's cluster and long-word kinds draw from (kinds/phonics.py)."""
+        in place of its onset): the words Phase 4's cluster and long-word kinds draw from (kinds/phase4.py)."""
         return tuple(t for t in self.all if t.sounds)
 
     @property

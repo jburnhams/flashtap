@@ -211,20 +211,24 @@ def cluster_sounds_picture(rng: random.Random, choices: int) -> Body:
     )
 
 
+def _long_choices(rng: random.Random, answer: Thing, choices: int) -> list[tuple[Thing, str]]:
+    """The answer and its wrong words, shuffled: another long word first (length is no clue, and two choices are both long), then a same-start word."""
+    pool = _segmented()
+    longs = [(t, dx.RANDOM) for t in long_words() if t.id != answer.id]
+    rng.shuffle(longs)
+    starts = [(t, dx.SAME_START) for t in pool if t.id != answer.id and t.word[0] == answer.word[0]]
+    rng.shuffle(starts)
+    wrong = dx.fill(rng, min(choices, MOST) - 1, longs[:1] + starts[:1] + longs[1:], pool, {answer})
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    return shown
+
+
 def read_long_word(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """A word of two syllables, written and never said: first with a dot between its syllables, then plain."""
     top = PLAIN if top is None else top
     answer = rng.choice(long_words())
-    pool = _segmented()
-    longs = [(t, dx.RANDOM) for t in long_words() if t.id != answer.id]  # another long word: length is no clue
-    rng.shuffle(longs)
-    starts = [(t, dx.SAME_START) for t in pool if t.id != answer.id and t.word[0] == answer.word[0]]
-    rng.shuffle(starts)
-    wrong = dx.fill(
-        rng, min(choices, MOST) - 1, longs[:1] + starts[:1] + longs[1:], pool, {answer}
-    )  # a long word first, so two choices are both long
-    shown = [(answer, ""), *wrong]
-    rng.shuffle(shown)
+    shown = _long_choices(rng, answer, choices)
     return Body(
         prompt="Read the word, then tap its picture.",
         show=apart(answer) if top == APART else answer.word,
@@ -236,14 +240,5 @@ def read_long_word(rng: random.Random, choices: int, top: int | None = None) -> 
 def long_word_for_picture(rng: random.Random, choices: int) -> Body:
     """Read a long word the other way round: the picture is given and its word found among written ones."""
     answer = rng.choice(long_words())
-    pool = _segmented()
-    longs = [(t, dx.RANDOM) for t in long_words() if t.id != answer.id]
-    rng.shuffle(longs)
-    starts = [(t, dx.SAME_START) for t in pool if t.id != answer.id and t.word[0] == answer.word[0]]
-    rng.shuffle(starts)
-    wrong = dx.fill(
-        rng, min(choices, MOST) - 1, longs[:1] + starts[:1] + longs[1:], pool, {answer}
-    )  # a long word first, so two choices are both long
-    shown = [(answer, ""), *wrong]
-    rng.shuffle(shown)
+    shown = _long_choices(rng, answer, choices)
     return _word_for_picture(answer, shown)
