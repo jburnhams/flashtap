@@ -507,8 +507,9 @@ class Policy:
     # Letters and Sounds Phase 1 kinds (Which word, Two bits, Blend the sounds and their transfer kinds), and the
     # spoken-sound kinds back on (`SPOKEN`, held aside from 24 to 29 while recordings were prepared); 29 and before
     # weigh none of the new kinds and keep those six set aside. 31 (0.63.0): the rest of Phase 1. 32 (0.65.0): Put in
-    # order by length, Sort in two and their transfer kinds (`kinds/sizes.py`); 31 and before weigh none of them.
-    version: int = 32
+    # order by length, Sort in two and their transfer kinds (`kinds/sizes.py`). 33 (0.66.0): the rest of Phase 2, Phase 3
+    # as skills, letter names and the alphabet; 32 and before weigh none of them.
+    version: int = 33
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -660,8 +661,12 @@ PHONICS_STEPS = pathway.PHONICS_MODES
 # The rest of Phase 1 (0.63.0, kinds/phonics.py), the first of utility@31: the last and middle sound, the beats in a
 # word, changing a sound.
 PHASE1_STEPS = pathway.PHASE1_MODES
-# Put in order by length, Sort in two and their transfer kinds (0.65.0, kinds/sizes.py), the first of utility@32.
-SIZES_STEPS = pathway.SIZES_MODES
+# The rest of Phase 2 and Phase 3's groups (0.64.0, kinds/phonics.py), the first of utility@32: the sound of a capital
+# letter, the double letters read as one sound, the digraph and vowel groups, the letters in a word, x and qu.
+SIZES_STEPS = (
+    pathway.SIZES_MODES
+)  # Put in order by length, Sort in two and their transfer kinds (0.65.0), the first of utility@32
+PHASE2_STEPS = pathway.PHASE2_MODES
 STRUCTURED_KINDS = frozenset(  # a ten frame, a rekenrek and a number bond (0.53.0, kinds/structured.py)
     {Mode.TEN_FRAME, Mode.REKENREK, Mode.NUMBER_BOND}
 )
@@ -727,7 +732,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_31 = _ALL - SIZES_STEPS  # every kind utility@31 weighed
+_TO_32 = _ALL - PHASE2_STEPS  # every kind utility@32 weighed
+_TO_31 = _TO_32 - SIZES_STEPS  # every kind utility@31 weighed
 _TO_30 = _TO_31 - PHASE1_STEPS  # every kind utility@30 weighed
 _TO_29 = _TO_30 - PHONICS_STEPS  # every kind utility@29 weighed
 _TO_28 = _TO_29 - EQUATION_KINDS  # every kind utility@28 weighed
@@ -776,7 +782,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@29": _TO_29,
     "utility@30": _TO_30,
     "utility@31": _TO_31,
-    "utility@32": _ALL,
+    "utility@32": _TO_32,
+    "utility@33": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -820,6 +827,21 @@ SAYS_SOUNDS = frozenset(
         Mode.CHANGE_SOUND,
         Mode.ROBOT_END,
         Mode.ROBOT_CHANGE,
+        Mode.CAPITAL_SOUND,
+        Mode.DOUBLE_LETTERS,
+        Mode.ROBOT_CAPITAL,
+        Mode.DIGRAPH_SOUNDS,
+        Mode.LONG_VOWEL_SOUNDS,
+        Mode.R_VOWEL_SOUNDS,
+        Mode.DIPHTHONG_SOUNDS,
+        Mode.CENTRING_SOUNDS,
+        Mode.TWO_SOUNDS_LETTERS,
+        Mode.ROBOT_DIGRAPH,
+        Mode.ROBOT_VOWEL_LETTERS,
+        Mode.ROBOT_R_LETTERS,
+        Mode.ROBOT_DIPHTHONG,
+        Mode.ROBOT_CENTRING,
+        Mode.ROBOT_TWO_SOUNDS,
     }
 )
 PATH_FROM = 23  # the first version that follows the pathway and mixes known topics in (`pathway.py`, `_pathway`)
@@ -948,6 +970,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (30, PHONICS_STEPS),
         (31, PHASE1_STEPS),
         (32, SIZES_STEPS),
+        (33, PHASE2_STEPS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,

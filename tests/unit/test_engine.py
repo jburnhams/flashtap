@@ -38,6 +38,7 @@ MEASURES = (
     | policy.PHONICS_STEPS
     | policy.PHASE1_STEPS
     | policy.SIZES_STEPS
+    | policy.PHASE2_STEPS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
@@ -382,6 +383,17 @@ def test_letters_wait_on_the_first_words_and_sounds_on_the_letters() -> None:
         Mode.SOUND_POSITION,
         Mode.BEATS,
         Mode.CHANGE_SOUND,
+        Mode.CAPITAL_SOUND,
+        Mode.DOUBLE_LETTERS,
+        Mode.LETTER_NAME,
+        Mode.NEXT_LETTER,
+        Mode.DIGRAPH_SOUNDS,
+        Mode.LONG_VOWEL_SOUNDS,
+        Mode.R_VOWEL_SOUNDS,
+        Mode.DIPHTHONG_SOUNDS,
+        Mode.CENTRING_SOUNDS,
+        Mode.TWO_SOUNDS_LETTERS,
+        Mode.WORD_WITH_LETTERS,
         Mode.RHYME,
         Mode.COUNT_SOUNDS,
         Mode.READ_WORD,
@@ -415,8 +427,9 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     # brings in one new skill every few rounds, between familiar ones, keeps each area to a third of a run and has 24
     # more time kinds to open (the last opened at about 260); under 500 from utility@19, with seven more number kinds
     # sharing the number area's third (the last, a station clock, opened at 451); under 650 from 0.60.0, with the spoken
-    # sound kinds back on and two more phonics kinds (Two bits, Which word) taking their share of the literacy third
-    for n in range(650):
+    # sound kinds back on and two more phonics kinds (Two bits, Which word) taking their share of the literacy third;
+    # under 900 from 0.64.0, with Phase 2 and 3's eight more sound and letter kinds sharing that third
+    for n in range(900):
         now = T0 + timedelta(minutes=n)
         so_far = Past(started=T0, decisions=[(Action.ROUND, m) for m, _ in answers], answers=answers)
         c = decide(k, so_far, endless, f"w:{n}", now)
@@ -504,6 +517,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[30]
         | policy.SKILLS_SINCE[31]
         | policy.SKILLS_SINCE[32]
+        | policy.SKILLS_SINCE[33]
     )
     assert (
         policy.later_skills(17)
@@ -518,6 +532,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[30]
         | policy.SKILLS_SINCE[31]
         | policy.SKILLS_SINCE[32]
+        | policy.SKILLS_SINCE[33]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -855,7 +870,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1301,6 +1316,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@29",  # 0.62.0: no longer the current version, so it replays (the phonics step kinds came at 30)
             "utility@30",  # 0.63.0: no longer the current version, so it replays (the rest of Phase 1 came at 31)
             "utility@31",  # 0.64.0: no longer the current version, so it replays (the length and sorting kinds came at 32)
+            "utility@32",  # 0.65.0: no longer the current version, so it replays (the rest of Phase 2 and 3 came at 33)
             POLICY.id,
         }
     )
@@ -1679,6 +1695,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[30]
         | policy.SKILLS_SINCE[31]
         | policy.SKILLS_SINCE[32]
+        | policy.SKILLS_SINCE[33]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS
