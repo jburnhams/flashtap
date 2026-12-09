@@ -1,4 +1,4 @@
-"""Find the number (0.66.0): hear a number, find its numeral: the one kind that practises `maths.numerals.recognise`."""
+"""Find the number (0.67.0): hear a number, find its numeral: the one kind that practises `maths.numerals.recognise`."""
 
 import re
 
