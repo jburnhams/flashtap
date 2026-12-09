@@ -508,6 +508,9 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.WHAT_NEXT,
                 Mode.PAY_EXACTLY,
                 Mode.SAME_NUMBER_GROUP,  # answers are pairs and groups, tested in test_early
+                Mode.WHICH_WORD,  # `top` is how far apart the words may be, tested in test_phonics
+                Mode.ONSET_RIME,  # `top` is which pictures sit beside it, tested in test_phonics
+                Mode.BLEND_CONTINUOUS,  # `top` is the overlap in percent, tested in test_phonics
             }:
                 assert _asked(r) <= step.top
 

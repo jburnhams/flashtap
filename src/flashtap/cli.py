@@ -430,10 +430,15 @@ def cmd_voice_status(args: argparse.Namespace) -> int:
     have = store.read().clips
     wanted = voice.lines()
     sentences = [x for x in wanted if voice.phoneme_of(x) is None]
-    sounds = [x for x in wanted if voice.phoneme_of(x) is not None]
+    sounds = [x for x in wanted if voice.phoneme_of(x) is not None and "@" not in x]
+    blends = [x for x in wanted if voice.phoneme_of(x) is not None and "@" in x]
     print(f"voice clips in {store.root}")
     print(f"  sentences: {sum(voice.parts(x, have) is not None for x in sentences)} of {len(sentences)} are voiced")
     print(f"  sounds:    {sum(x in have for x in sounds)} of {len(sounds)} have a clip")
+    if blends:
+        print(
+            f"  blends:    {sum(x in have for x in blends)} of {len(blends)} made (voice build joins them from the sounds)"
+        )
     missing = [x for x in sounds if x not in have]
     if missing:
         print(f"  sounds not made yet (voice build): {' '.join(missing)}")

@@ -174,6 +174,13 @@ describe('Play, the new kinds of round', () => {
     ])
   })
 
+  it('plays a saved held-out kind as Mixed, which the kind selector offers', async () => {
+    server.use(http.get('*/api/settings', () => HttpResponse.json({ mode: 'robot_talk', choices: 4, tries: 0, next_after: 1, rate_every: 0 })))
+    openApp('/')
+    const kind = await screen.findByRole('combobox', { name: 'Kind of round' })
+    expect(kind).toHaveValue('mixed')
+  })
+
   it('shows a missing day’s run of names as a title, not a picture', async () => {
     openApp('/?mode=missing_day')
     expect(await screen.findByRole('heading', { level: 1, name: 'Which day is missing?' })).toBeInTheDocument()

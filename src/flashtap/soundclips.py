@@ -120,6 +120,11 @@ def _peak(wav: bytes) -> bytes:
     return out.getvalue()
 
 
+def _replaceable(clip: voice.Clip) -> bool:
+    """A made clip, or an earlier fetch, is replaced; a person's recording, saved while the clips downloaded, is not."""
+    return clip.source != "recorded" or clip.voice == VOICE
+
+
 @dataclass
 class Fetched:
     made: list[str] = field(default_factory=lambda: [])  # sounds recorded now
@@ -137,7 +142,7 @@ def fetch(store: voice.Store, *, base: str | None = None, http: Http | None = No
             parts: list[bytes] = []
             for name in files_for(phoneme):
                 parts.append(client.get(url_of(name, base)).raise_for_status().body)
-            store.put(line, render(parts), source="recorded", voice=VOICE)
+            store.put(line, render(parts), source="recorded", voice=VOICE, replaces=_replaceable)
             result.made.append(line)
         except (OSError, ValueError, RuntimeError) as e:  # HttpError and MediaError are RuntimeErrors
             result.failed[line] = str(e)

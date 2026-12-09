@@ -495,10 +495,13 @@ class Store:
         model: str = "",
         settings_hash: str = "",
         edge: float | None = None,
+        replaces: Callable[[Clip], bool] | None = None,
     ) -> Clip:
         """Keep `wav` as the clip of `line` (any earlier clip of it is replaced; its file stays if another line uses it)
         and return the clip the line now has. A made clip never replaces a recording: that is checked under the lock,
-        so a recording kept while `build` runs is not undone by it, and the recording is returned."""
+        so a recording kept while `build` runs is not undone by it, and the recording is returned. With `replaces`, an
+        existing clip is replaced only when it says yes, also under the lock: the sound fetch keeps a person's recording
+        saved while it was downloading."""
         info = read_wav(wav, max_seconds=MAX_RECORDING_S if source == "recorded" else None)
         name = f"clips/{hashlib.sha256(wav).hexdigest()[:16]}.wav"
         target = self.root / name
@@ -522,6 +525,9 @@ class Store:
             nonlocal kept
             now = m.clips.get(line)
             if source == "generated" and now is not None and now.source == "recorded":
+                kept = now
+                return
+            if replaces is not None and now is not None and not replaces(now):
                 kept = now
                 return
             m.clips[line] = clip
@@ -708,10 +714,27 @@ def sound_rows(m: Manifest) -> list[SoundRow]:
     return list(rows.values())
 
 
+BLEND_KINDS = (rounds.Mode.BLEND_CONTINUOUS, rounds.Mode.ROBOT_BLEND, rounds.Mode.ONSET_RIME, rounds.Mode.ROBOT_BITS)
+BLEND_SEEDS = (
+    2000  # seeds per step to find every blend line of the blend kinds: about a hundred and fifty, from forty words
+)
+
+
+@cache
+def blend_lines() -> tuple[str, ...]:
+    """Every blend line (`flashtap.blend`) the kinds that say one can say, from a sweep of those kinds alone (the full
+    sweep takes minutes; these are a few hundred rounds a step)."""
+    seeds = list(range(BLEND_SEEDS))
+    said = set[str]().union(*(_sweep_kind(m, seeds[:BLEND_SEEDS], seeds) for m in BLEND_KINDS))
+    return tuple(sorted(x for x in said if blend.parse(x)))
+
+
 def unvoiced(m: Manifest) -> list[str]:
-    """The phonics sounds with no clip yet, as lines (`/b/`): a session waits on them for the kinds that say a word's
-    sounds in a row (`policy.SAYS_SOUNDS`), where describing a sound by a word it is heard in gives the answer away."""
-    return [r.line for r in sound_rows(m) if r.clip is None]
+    """The lines a kind that says sounds in a row waits for (`policy.SAYS_SOUNDS`), where describing a sound by a word
+    it is heard in gives the answer away: the phonics sounds with no clip yet (`/b/`), then the blends with none
+    (`/k.æ.t@70/`), which the blend kinds wait for as well."""
+    sounds = [r.line for r in sound_rows(m) if r.clip is None]
+    return sounds + [x for x in blend_lines() if x not in m.clips]
 
 
 def voice_out(store: Store) -> VoiceOut:

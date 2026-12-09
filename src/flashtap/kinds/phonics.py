@@ -277,13 +277,20 @@ def _bit_words(top: int) -> tuple[Thing, ...]:
     return tuple(t for t in plain if any(_vowel(o) == 1 and len(o.sounds) == 3 for o in _rhymes(t)))
 
 
+def _rime_token(t: Thing) -> str:
+    """The sounds after the first as one clip, run together at `BLEND_EASY` (`/æ.t@70/`, `flashtap.blend`), so the end of
+    the word is heard as a single bit and not as sounds one by one; a single sound is its own clip."""
+    rest = [g.phoneme for g in t.sounds[1:]]
+    return blend.line_of(rest, BLEND_EASY) if len(rest) > 1 else sound_token(rest[0])
+
+
 def onset_rime(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Hear a word in two bits, the first sound and then the rest (/k/ ... /æ/ /t/), and find it: the step before
     Sound talk's three separate sounds (Letters and Sounds' oral blending; PhonicsFun's "blend it bit by bit")."""
     top = BITS_BOTH if top is None else top
     answer = rng.choice(_bit_words(top))
     onset = sound_token(answer.sounds[0].phoneme)
-    end = " ".join(sound_token(g.phoneme) for g in answer.sounds[1:])
+    end = _rime_token(answer)
     things = _things()
     preferred: list[tuple[Thing, str]] = []
     if top >= BITS_RHYME:
@@ -568,7 +575,7 @@ def robot_bits(rng: random.Random, choices: int) -> Body:
         inventory = sorted({g.phoneme for g in lexicon.words().gpcs} - {onset})
         near = [p for p in dx.phonological_neighbours(onset) if p in inventory]
         onset = rng.choice(near or inventory)
-    end = " ".join(sound_token(g.phoneme) for g in answer.sounds[1:])
+    end = _rime_token(answer)
     robot = f"{sound_token(onset)}, then {end}"
     yes = Option(
         id="yes", picture="\U0001f44d", word="yes", correct=right,

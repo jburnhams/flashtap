@@ -163,3 +163,18 @@ def test_the_command_lists_and_fetches_the_missing_sounds(
     assert "fetched 1, failed 0" in capsys.readouterr().out
     assert cli.main(["voice", "sounds", "--missing"]) == 0
     assert "every sound has a recording" in capsys.readouterr().out
+
+
+def test_a_recording_saved_while_the_sounds_download_is_kept(tmp_path):
+    store = voice.Store(tmp_path / "voice")
+    mine = store.put("/b/", sine_wav(0.2), source="recorded", voice="recording")  # a person's, saved meanwhile
+    got = store.put("/b/", sine_wav(0.3), source="recorded", voice=soundclips.VOICE, replaces=soundclips._replaceable)
+    assert got.file == mine.file
+    assert store.clip("/b/").voice == "recording"
+    store.put("/p/", sine_wav(0.2), source="generated", voice="bf_emma")  # a made clip is replaced by the fetch
+    store.put("/p/", sine_wav(0.3), source="recorded", voice=soundclips.VOICE, replaces=soundclips._replaceable)
+    assert store.clip("/p/").voice == soundclips.VOICE
+    store.put(
+        "/p/", sine_wav(0.4), source="recorded", voice=soundclips.VOICE, replaces=soundclips._replaceable
+    )  # again
+    assert store.clip("/p/").seconds == pytest.approx(0.4, abs=0.02)

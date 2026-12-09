@@ -20,6 +20,8 @@ export type { Face, FirstAnswer, Mechanic, Mode, Option, Piece, Place, Round }
 export const MODES = ['same_picture', 'same_colour', 'same_shape', 'same_letter', 'same_number', 'matching', 'colours', 'shapes', 'letters', 'counting', 'missing', 'quick_look', 'listen', 'give', 'order', 'capitals', 'sort_sounds', 'sounds', 'days', 'missing_day', 'tomorrow', 'months', 'missing_month', 'clock_hours', 'clock_quarters', 'clock_fives', 'set_hours', 'set_quarters', 'set_fives', 'clock_digits', 'clock_minutes', 'later', 'how_long', 'time_facts', 'day_parts', 'day_order', 'twenty_four', 'roman_clock', 'halves', 'quarters', 'half_of', 'quarter_of', 'fair_share', 'more_fewer', 'bonds_5', 'bonds_10', 'doubles', 'odd_even', 'add', 'take_away', 'count_on', 'count_steps', 'number_words', 'sound_talk', 'blend_continuous', 'onset_rime', 'which_word', 'rhyme', 'count_sounds', 'read_word', 'tricky_words', 'longer', 'heavier', 'fuller', 'find_coin', 'worth_more', 'shapes_3d', 'turns', 'mixed'] as const satisfies readonly Mode[]
 // Every practice kind is playable (the server's `rounds.DISABLED` is empty since 0.60.0).
 export const PLAYABLE_MODES: readonly Mode[] = MODES
+/** A saved default that is not a kind a grown-up can pick (a held-out kind set by `FLASHTAP_MODE`) plays as Mixed. */
+export const activeMode = (m: Mode): Mode => (PLAYABLE_MODES.includes(m) ? m : 'mixed')
 export const isMode = (v: string | null): v is Mode => (MODES as readonly (string | null)[]).includes(v)
 
 /** `GET /api/settings`: the kind of round, and how many choices and tries, as numbers. */

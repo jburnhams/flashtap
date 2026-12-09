@@ -2,11 +2,16 @@
 
 ## 2026-12-08
 
-**Blend the sounds and Robot blend (0.62.0, branch `claude/project-thread-u08956`).** The sounds of a word said run together ("sssaaat"), the step before Sound talk's separate sounds. The owner listened to the overlap methods (`/mnt/project-files/phonics/blend-methods.html`, `blend-overlap.html`), chose overlapping each sound with the one before, found 70% about right, and asked for the overlap to be the difficulty: 60% to begin, rising past 100%.
+**Blend the sounds and Robot blend (0.62.0, branch `claude/project-thread-u08956`).** The sounds of a word said run together ("sssaaat"), the step before Sound talk's separate sounds. The owner listened to the overlap methods (the owner's side-by-side listening pages, `blend-overlap.html`), chose overlapping each sound with the one before, found 70% about right, and asked for the overlap to be the difficulty: 60% to begin, rising past 100%.
 - `src/flashtap/blend.py` (**new**): a blend is a line like a sound's, `/k.æ.t@70/` (phonemes joined by dots, then the percentage), so every player already looks it up in the clips; `make` mixes the sounds' own clips, each starting when that share of the one before has played (over 100 leaves a gap).
 - `src/flashtap/voice.py`: `build` makes a blend line from the sounds' clips, never from the speech service; a sound with no clip yet fails that line and the next build retries it.
 - `src/flashtap/kinds/phonics.py`: `blend_continuous` (**Blend the sounds**, `literacy.phonemic.blend_continuous`; steps 60, 70, 85 (a picture starting the same), 100 (two letters for a sound) and 120 (a gap, any word)) and `robot_blend` (its held-out form: a robot runs its sounds together, right or with one changed).
 - `mechanics.py`, `rounds.py`, `engine/policy.py` (both kinds wait for every sound's clip, as Sound talk does), `engine/pathway.py` (after Which word), `packs/literacy-early.toml` (version 7), the web app's modes and labels, `web/openapi.json`, the player journey fixture.
+- `engine/policy.py`, `engine/pathway.py`: **policy utility@30** weighs the six new kinds and plays the spoken-sound kinds again (`SPOKEN`, `rounds.DISABLED` now empty); utility@29 and before keep their offers, bands (`BANDS_BEFORE_PHONICS`) and the six kinds set aside, so logged decisions replay as they were. The blend kinds (and Two bits) wait for their blend clips as well as the sounds (`_unvoiced`, `voice.blend_lines`).
+- `kinds/phonics.py`: Two bits and Robot bits say the end of the word (`/æ.t@70/`) as one run-together clip, not as separate sounds.
+- `voice.py` `Store.put(replaces=)` and `soundclips.py`: a person's recording saved while the sounds download is kept.
+- `web/src/api.ts`, `PlayScreen.tsx`, `SettingsScreen.tsx`: a saved default that is a held-out kind plays as Mixed (`activeMode`).
+- `pyproject.toml`, `uv.lock`: the version, 0.58.0 (as this branch first wrote it) to 0.62.0.
 - `voice.py` `_is_sound`: a blend line is swept and built with the kind that says it, not as a sound of every build; Robot blend changes a sound to its first neighbour, so its wrong blends are a few clips, not hundreds.
 - `tests/unit/test_blend.py` (**new**, a real ffmpeg), `test_phonics.py`, `test_server.py`, the Play screen's kind list.
 
@@ -15,11 +20,13 @@
 - `mechanics.py`, `rounds.py`, `engine/policy.py`, `engine/pathway.py`, the web app's modes, labels and mock data, `web/openapi.json`: the two modes, Which word first in the pathway's early reading band. `packs/literacy-early.toml` version 6.
 - Tests: `tests/unit/test_phonics.py` (pairs differ by one sound; the answers cover both), `test_engine.py` (the run that opens every kind is 650 rounds, not 500, with the spoken-sound kinds back on and two more phonics kinds), `test_server.py`, the player journey fixture, the Play screen's kind list.
 - Not done: Blend continuous has no round, as the recordings are one clip per sound and cannot be run together without gaps.
+- `pyproject.toml`, `uv.lock`: the version, 0.60.0 to 0.61.0.
 
 **Spoken-sound rounds back on (0.60.0, branch `claude/project-thread-u08956`).** The owner chose the phoneme_audio recordings, so the kinds held back since 0.47.1 while recordings were prepared are playable again.
 - `src/flashtap/rounds.py`: `DISABLED` is empty (Sounds, Sound talk, Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture). `web/src/api.ts`: `DISABLED_MODES` empty to match.
-- The engine still waits for a clip of every sound a kind says before opening it (`SetAside.UNVOICED`), so a kind opens only after `flashtap voice sounds` has fetched the clips.
+- The engine still waits until every sound a kind says has a clip (`SetAside.UNVOICED`), whether it was fetched, made or recorded; `flashtap voice sounds` fetches them.
 - The tests that loop over `rounds.DISABLED` now check nothing while it is empty; the set-aside path itself is still covered by the `SetAside.UNVOICED` tests.
+- `pyproject.toml`, `uv.lock`: the version, 0.59.0 to 0.60.0.
 
 **Blending ladder: Two bits and Robot bits (0.59.0, branch `claude/project-thread-u08956`).** The owner asked for Phases 1 to 3 of Letters and Sounds to be implemented in full, new rounds first and skills grouped. The first step of the ladder: hear a word in two bits, its first sound and then the rest, before Sound talk's three separate sounds.
 - `src/flashtap/kinds/phonics.py`: `onset_rime` (**Two bits**, `literacy.phonemic.blend_onset_rime`: "/k/, then /æ/ /t/", steps with no other picture sharing a start or end, then one that rhymes (hat for cat), then one that starts the same too) and `robot_bits` (its held-out form: a robot says the two bits, right or with the first sound changed).
@@ -27,7 +34,8 @@
 - `src/flashtap/packs/literacy-early.toml` (version 5): skills `blend_continuous` (no round yet), `blend_onset_rime` and `minimal_pairs` (no round yet). `curriculum/ids.toml` and `bundle.json`: re-synced from learning-research #71 (95 skills, 92 objectives; titles for the new framework `england-letters-and-sounds` and the reference sources).
 - `web/openapi.json`, `web/src/api.generated.ts`, `web/src/api.ts`, `web/src/screens/PlayScreen.tsx`: the two modes. `tests/fixtures/player-journey.json` regenerated.
 - `tests/unit/test_phonics.py`, `test_engine.py`, `test_content.py`, `test_cli.py`, `test_server.py`: the new rounds' tests and the new counts.
-- Not done yet: Blend continuous and Minimal pairs rounds, the rest of Phase 1, Phase 2 and 3 groups (docs in `/mnt/project-files/phonics/phase1-3-audit.md`).
+- Not done yet: Blend continuous and Minimal pairs rounds, the rest of Phase 1, Phase 2 and 3 groups (the audit of Phases 1 to 3 is in the research notes).
+- `pyproject.toml`, `uv.lock`: the version, 0.58.0 to 0.59.0.
 
 **Phonics sounds are fetched recordings, not made clips (written as 0.58.0, released with 0.62.0; branch `claude/project-thread-u08956`).** The owner found the made sounds terrible and chose the clips of phoneme_audio (British English, one per sound) over PhonicsFun's text-to-speech and learn-letters' smaller set, after a side-by-side comparison. Each deploy now fetches them when a sound has none.
 - `src/flashtap/soundclips.py` (**new**): downloads `audio/<ipa>_isolation.mp3` from the pinned commit for every sound of the inventory with no recording, trims the silence at both ends, makes it mono at 24 kHz, levels every clip to one peak, and keeps it as a `recorded` clip (voice `phoneme_audio`). /ks/ and /kw/ are two clips joined. A person's recording is never replaced; a made clip is. `FLASHTAP_SOUNDS_URL` overrides the host.
@@ -35,8 +43,9 @@
 - `src/flashtap/cli.py`: `flashtap voice sounds [--missing]`.
 - `tests/unit/test_soundclips.py` (**new**), `tests/unit/test_jobs.py`: real ffmpeg and a local HTTP server; the start-up job list now includes `sounds_fetch`.
 - `.github/workflows/unit.yml`: installs ffmpeg on each runner. `docs/deploying.md`, `docs/phonics-clips.md` (**new**): the comparison and the licence caveat.
-- Licence: the clips are Oxford dictionary recordings with no licence stated. They are fetched onto the owner's machine and never committed or redistributed.
+- Licence: the clips are Oxford dictionary recordings with no licence stated. They are fetched onto the server and never committed; the server serves them to the owner's own browser and the player export leaves them out (a fetched clip counts as a recording there).
 - Not changed: the voice build still makes sounds for any phoneme the set lacks; consonants recorded earlier on the Sounds screen are kept as they were.
+- `pyproject.toml`, `uv.lock`: the version, 0.57.1 to 0.58.0 as this branch first wrote it (main took 0.58.0 for number sentences; this work is released as 0.62.0).
 
 **Easier rounds: zero, two parts, five and some more, the same number (0.58.0, branch `claude/project-thread-d7o9of`, same PR).** Asked for (the owner): "look at adding more rounds, particularly at easier levels". Phonics and spoken sounds stay out. Four skills the research places in its first bands (L0.2 and L0.3) were in the packs with no round; each now has a practice kind and a held-out form, all on drawings Flashtap already has (a ten frame, a number bond, groups of pictures), so no strata-react change. They ship in the same `utility@29`, which has not been released.
 - `src/flashtap/kinds/early.py`: **new**. How many, even none (zero is the answer two times in five), Two parts, Five and some more, Same number (the right group is spread out, the wrong ones are bunched like the shown group: `LOOKS_THE_SAME`, the `longer_is_more` trap); held out: Find the empty one, Which bond, Which frame, Same, or more.
