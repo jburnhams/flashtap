@@ -186,6 +186,8 @@ class Mode(StrEnum):
     CLUSTER_SOUNDS_PICTURE = "cluster_sounds_picture"
     READ_LONG_WORD = "read_long_word"
     LONG_WORD_FOR_PICTURE = "long_word_for_picture"
+    SPELL_WORD = "spell_word"
+    SPELLED_RIGHT = "spelled_right"
     LETTER_NAME = "letter_name"
     NEXT_LETTER = "next_letter"
     ROBOT_LETTER_NAME = "robot_letter_name"

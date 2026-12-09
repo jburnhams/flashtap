@@ -514,7 +514,8 @@ class Policy:
     # 35 (0.68.0): Parts of a book and its transfer kind (`kinds/print_concepts.py`); 34 and before weigh none of them.
     # 36 (0.69.0): Phase 4's cluster and long-word kinds and their transfer kinds (`kinds/phase4.py`); 35 and before
     # weigh none of them.
-    version: int = 36
+    # 37 (0.70.0): Spell the word and its transfer kind (`kinds/spelling.py`); 36 and before weigh neither.
+    version: int = 37
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -676,6 +677,8 @@ PHASE2_STEPS = pathway.PHASE2_MODES
 FIND_KINDS = frozenset({Mode.FIND_NUMBER, Mode.HEAR_NUMBER})
 # Parts of a book and its transfer kind (0.68.0), the first of utility@35.
 PRINT_KINDS = frozenset({Mode.BOOK_PARTS, Mode.ROBOT_BOOK})
+# Spell the word and its transfer kind (0.70.0), the first of utility@37.
+SPELL_KINDS = frozenset({Mode.SPELL_WORD, Mode.SPELLED_RIGHT})
 # Words with two consonants together and words of two syllables, and their transfer kinds (0.69.0), the first of utility@36.
 PHASE4_KINDS = frozenset(
     {
@@ -752,7 +755,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_35 = _ALL - PHASE4_KINDS  # every kind utility@35 weighed
+_TO_36 = _ALL - SPELL_KINDS  # every kind utility@36 weighed
+_TO_35 = _TO_36 - PHASE4_KINDS  # every kind utility@35 weighed
 _TO_34 = _TO_35 - PRINT_KINDS  # every kind utility@34 weighed
 _TO_33 = _TO_34 - FIND_KINDS  # every kind utility@33 weighed
 _TO_32 = _TO_33 - PHASE2_STEPS  # every kind utility@32 weighed
@@ -809,7 +813,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@33": _TO_33,
     "utility@34": _TO_34,
     "utility@35": _TO_35,
-    "utility@36": _ALL,
+    "utility@36": _TO_36,
+    "utility@37": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -1014,6 +1019,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (34, FIND_KINDS),
         (35, PRINT_KINDS),
         (36, PHASE4_KINDS),
+        (37, SPELL_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,

@@ -1472,6 +1472,8 @@
        "cluster_sounds_picture",
        "read_long_word",
        "long_word_for_picture",
+       "spell_word",
+       "spelled_right",
        "letter_name",
        "next_letter",
        "robot_letter_name",
@@ -2672,6 +2674,8 @@
      "cluster_sounds_picture",
      "read_long_word",
      "long_word_for_picture",
+     "spell_word",
+     "spelled_right",
      "letter_name",
      "next_letter",
      "robot_letter_name",
@@ -4473,7 +4477,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@36",
+      "default": "utility@37",
       "title": "Policy",
       "type": "string"
      },
