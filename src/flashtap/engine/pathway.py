@@ -145,6 +145,8 @@ ORDER: tuple[Mode, ...] = (
     Mode.WHAT_NEXT,
     Mode.PAY_EXACTLY,
     Mode.OPPOSITE_OF,
+    Mode.ORDER_SIZES,
+    Mode.SORT_IN_TWO,
 )
 
 
@@ -265,7 +267,9 @@ Bands = tuple[tuple[str, tuple[Mode, ...]], ...]
 BUNDLE_FROM = 25  # the first policy version whose bands are the bundle's (`BANDS`); 23 and 24 used `LEGACY_BANDS`
 
 
-PHASE2_FROM = 32  # the first policy version whose bands hold the rest of Phase 2 (`PHASE2_MODES`, 0.64.0)
+SIZES_FROM = 32  # the first policy version whose bands hold Put in order by length and Sort in two (0.65.0)
+SIZES_MODES = frozenset({Mode.ORDER_SIZES, Mode.SORT_IN_TWO, Mode.NEXT_LONGER, Mode.LONG_OR_SHORT})  # and their transfer kinds
+PHASE2_FROM = 33  # the first policy version whose bands hold the rest of Phase 2 and Phase 3 (`PHASE2_MODES`, 0.66.0)
 PHASE2_MODES = frozenset(  # the rest of Phase 2 and Phase 3's groups, with their transfer kinds
     {
         Mode.CAPITAL_SOUND,
@@ -324,28 +328,31 @@ CHART_MODES = frozenset(
 # The bundle's bands as utility@25 to @27 decided by: without the chart kinds, so a band's threshold (three of its four
 # skills shown) is the one those policies logged, and a replay reports the same candidates (a band holds only kinds).
 BANDS_BEFORE_CHARTS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in CHART_MODES | EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | PHASE2_MODES))
+    (t, tuple(m for m in modes if m not in CHART_MODES | EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES))
     for t, modes in BANDS
 )
 
 
 # The bands as utility@28 decided by: without the number sentence kinds, for the reason `BANDS_BEFORE_CHARTS` gives.
 BANDS_BEFORE_EQUATIONS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | PHASE2_MODES))
+    (t, tuple(m for m in modes if m not in EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES))
     for t, modes in BANDS
 )
 
 # The bands as utility@29 decided by: without the Phase 1 phonics kinds.
 BANDS_BEFORE_PHONICS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in PHONICS_MODES | PHASE1_MODES | PHASE2_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES)) for t, modes in BANDS
 )
 
 # The bands as utility@30 decided by: without the rest of Phase 1.
 BANDS_BEFORE_PHASE1: Bands = tuple(
-    (t, tuple(m for m in modes if m not in PHASE1_MODES | PHASE2_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in PHASE1_MODES | SIZES_MODES | PHASE2_MODES)) for t, modes in BANDS
 )
 
-# The bands as utility@31 decided by: without the rest of Phase 2.
+# The bands as utility@31 decided by: without the length and sorting kinds or the rest of Phase 2 and 3.
+BANDS_BEFORE_SIZES: Bands = tuple((t, tuple(m for m in modes if m not in SIZES_MODES | PHASE2_MODES)) for t, modes in BANDS)
+
+# The bands as utility@32 decided by: without the rest of Phase 2 and 3.
 BANDS_BEFORE_PHASE2: Bands = tuple((t, tuple(m for m in modes if m not in PHASE2_MODES)) for t, modes in BANDS)
 
 
@@ -353,8 +360,10 @@ def bands_for(version: int) -> Bands:
     """The bands a policy version decides by."""
     if version >= PHASE2_FROM:
         return BANDS
-    if version >= PHASE1_FROM:
+    if version >= SIZES_FROM:
         return BANDS_BEFORE_PHASE2
+    if version >= PHASE1_FROM:
+        return BANDS_BEFORE_SIZES
     if version >= PHONICS_FROM:
         return BANDS_BEFORE_PHASE1
     if version >= EQUATIONS_FROM:

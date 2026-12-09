@@ -460,7 +460,7 @@ def _asked(r: Round) -> int:
     if r.mechanic is Mechanic.GIVE_N:
         return r.places[0].holds
     if r.mechanic in (Mechanic.SEQUENCE, Mechanic.MATCH_PAIRS):  # Number twins: the largest numeral to pair
-        return max(int(p.word) for p in r.pieces)
+        return max(int(p.word) if p.drawing is None else 0 for p in r.pieces)
     right = next(o for o in r.options if o.correct)
     return (
         int(right.word) if right.word.isdigit() else int(right.id.removeprefix("n"))
@@ -525,6 +525,8 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.CENTRING_SOUNDS,
                 Mode.TWO_SOUNDS_LETTERS,
                 Mode.WORD_WITH_LETTERS,  # the answer is a picture, tested in test_phonics
+                Mode.ORDER_SIZES,  # `top` is the step (how close the lengths are), tested in test_sizes
+                Mode.SORT_IN_TWO,  # `top` is the attribute sorted by, tested in test_sizes
             }:
                 assert _asked(r) <= step.top
 
@@ -972,7 +974,7 @@ def test_the_first_steps_cue_the_names_and_the_later_ones_take_the_cues_away(mod
     for level, cue in enumerate(cues):
         for seed in range(30):
             r = rounds.at_level(mode, level, seed)
-            assert r.read_aloud
+            assert r.read_aloud == (not TEMPLATES[mode].levels[level].unaided)  # the top step reads them to itself
             for t in [*r.options, *r.pieces]:
                 i = names.index(t.word)
                 if cue == dates.CUE_PICTURE:
@@ -1012,29 +1014,36 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
     """Hearing a tile must never give the answer away: Listen and Sounds tiles are the skill, so they are never read."""
     for mode in rounds.PLAYABLE:
         r = rounds.generate(mode, 4, 1)
-        words = mode in DATES | TIME_WORDS or mode in {
-            Mode.SAME_SOUND,
-            Mode.SORT_SOUNDS,
-            *READ_CLOCKS,
-            *NAME_FRACTIONS,
-            *SAID_WORDS,
-            Mode.RHYME,  # 0.42.0: the pictures' words are heard, which is the round
-            Mode.ODD_RHYME,
-            Mode.SOUNDS_PICTURE,
-            Mode.HOW_FULL,  # 0.44.0: words naming a glass, a coin, a shape or a turn, for a learner not yet reading
-            Mode.NAME_COIN,
-            Mode.MORE_PENCE,
-            Mode.NAME_SHAPE_3D,
-            Mode.NAME_TURN,
-            Mode.NAME_PLACE,  # 0.55.0: a picture's side said in words
-            Mode.TRUE_SENTENCE,
-            Mode.PICTOGRAM_MOST,  # 0.57.0: the rows' names, read to a learner who cannot yet read them
-            Mode.BLOCKS_FOR_NUMBER,  # drawn tiles told apart by their place ("the first")
-            Mode.LINE_FOR_NUMBER,
-            Mode.TALLY_FOR_NUMBER,
-        }
+        words = (
+            mode in DATES | TIME_WORDS
+            or mode
+            in {
+                Mode.SAME_SOUND,
+                Mode.SORT_SOUNDS,
+                *READ_CLOCKS,
+                *NAME_FRACTIONS,
+                *SAID_WORDS,
+                Mode.RHYME,  # 0.42.0: the pictures' words are heard, which is the round
+                Mode.ODD_RHYME,
+                Mode.SOUNDS_PICTURE,
+                Mode.HOW_FULL,  # 0.44.0: words naming a glass, a coin, a shape or a turn, for a learner not yet reading
+                Mode.NAME_COIN,
+                Mode.MORE_PENCE,
+                Mode.NAME_SHAPE_3D,
+                Mode.LONG_OR_SHORT,  # 0.64.1: the tiles are the words "long" and "short", read aloud for a learner not yet reading
+                Mode.NAME_TURN,
+                Mode.NAME_PLACE,  # 0.55.0: a picture's side said in words
+                Mode.TRUE_SENTENCE,
+                Mode.PICTOGRAM_MOST,  # 0.57.0: the rows' names, read to a learner who cannot yet read them
+                Mode.BLOCKS_FOR_NUMBER,  # drawn tiles told apart by their place ("the first")
+                Mode.LINE_FOR_NUMBER,
+                Mode.TALLY_FOR_NUMBER,
+            }
+        )
         assert r.read_aloud == words, mode
-        assert r.say_on_hover == r.read_aloud, mode
+        assert r.say_on_hover == (r.read_aloud or TEMPLATES[mode].hover), (
+            mode
+        )  # 0.64.0: a hover-only kind says on hover
 
 
 def test_a_missed_day_says_where_the_answer_was_by_its_name():
@@ -1102,3 +1111,47 @@ def test_a_later_word_is_met_only_by_the_kinds_that_name_it_and_only_from_its_st
     # every later word is said and shown by Hear and find at the last step
     seen = {o.id for seed in range(2000) for o in rounds.generate(Mode.HEAR_FIND, 6, seed).options}
     assert {t.id for t in words.later} <= seen
+
+
+HEARD = (Mode.MATCHING, Mode.SHAPES)
+
+
+@pytest.mark.parametrize("mode", HEARD)
+def test_the_picture_is_only_shown_at_the_first_steps_and_after_that_only_heard(mode):
+    """Matching and Shapes showed the very picture that was one of the tiles, so the round tested copying (the owner,
+    2026-12-09). From the third step the target is a speaker and the printed prompt does not name it; the word is said."""
+    steps = TEMPLATES[mode].levels
+    assert [lv.heard for lv in steps] == [False, False, True, True, True]
+    for level, lv in enumerate(steps):
+        for seed in range(30):
+            r = rounds.at_level(mode, level, seed)
+            right = next(o for o in r.options if o.correct)
+            if lv.heard:
+                assert r.show == "noto:speaker-high-volume"
+                assert right.word not in r.prompt
+                assert right.word in r.say
+                assert not r.say_on_hover  # naming a tile would be the answer
+                assert not r.read_aloud
+            else:
+                assert r.show == right.picture
+
+
+def test_a_round_played_by_hand_keeps_its_picture():
+    assert rounds.generate(Mode.MATCHING, 4, 1).show.startswith("noto:")
+
+
+HOVER = [m for m, t in TEMPLATES.items() if t.hover]
+
+
+def test_the_kinds_with_a_hover_aid_lose_it_at_their_top_steps():
+    assert {Mode.LETTERS, Mode.TURNS, Mode.BONDS_5, Mode.BONDS_10, Mode.DOUBLES, Mode.ADD, Mode.TAKE_AWAY} == set(HOVER)
+    for mode in [*HOVER, Mode.DAYS, Mode.MISSING_DAY, Mode.TOMORROW, Mode.MONTHS, Mode.MISSING_MONTH]:
+        steps = TEMPLATES[mode].levels
+        assert not steps[0].unaided, mode
+        assert steps[-1].unaided, mode
+        flags = [lv.unaided for lv in steps]
+        assert flags == sorted(flags), mode  # an aid never comes back once it has gone
+        for level, lv in enumerate(steps):
+            r = rounds.at_level(mode, level, 3)
+            assert r.say_on_hover == (not lv.unaided), (mode, level)
+        assert rounds.generate(mode, 4, 3).say_on_hover  # by hand, the aid is on

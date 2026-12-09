@@ -8,7 +8,7 @@
    "nickname": "Fox",
    "made_at": "2026-11-30T18:00:00Z",
    "app_version": "fixture",
-   "policy": "utility@32",
+   "policy": "utility@33",
    "evidence": 0,
    "choices": 4,
    "tries": 2,
@@ -2297,7 +2297,7 @@
    "nickname": "Fox",
    "made_at": "2026-11-30T18:00:00Z",
    "app_version": "fixture",
-   "policy": "utility@32",
+   "policy": "utility@33",
    "evidence": 6,
    "choices": 4,
    "tries": 2,
@@ -2363,13 +2363,15 @@
            "id": "n2",
            "picture": "2",
            "word": "2",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "n3",
            "picture": "3",
            "word": "3",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           }
          ],
          "places": [
@@ -2434,13 +2436,15 @@
            "id": "n1",
            "picture": "1",
            "word": "1",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "n3",
            "picture": "3",
            "word": "3",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           }
          ],
          "places": [
@@ -2511,19 +2515,22 @@
            "id": "n1",
            "picture": "1",
            "word": "1",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "n5",
            "picture": "5",
            "word": "5",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "n4",
            "picture": "4",
            "word": "4",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           }
          ],
          "places": [
@@ -2597,19 +2604,22 @@
            "id": "n4",
            "picture": "4",
            "word": "4",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "n5",
            "picture": "5",
            "word": "5",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "n1",
            "picture": "1",
            "word": "1",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           }
          ],
          "places": [
@@ -2711,25 +2721,29 @@
            "id": "fox",
            "picture": "noto:fox",
            "word": "fox",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "tree",
            "picture": "noto:deciduous-tree",
            "word": "tree",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "fire",
            "picture": "noto:fire-engine",
            "word": "fire engine",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "ten",
            "picture": "noto:keycap-10",
            "word": "ten",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           }
          ],
          "places": [
@@ -2805,25 +2819,29 @@
            "id": "light",
            "picture": "noto:light-bulb",
            "word": "light",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "tree",
            "picture": "noto:deciduous-tree",
            "word": "tree",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "taxi",
            "picture": "noto:taxi",
            "word": "taxi",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "lion",
            "picture": "noto:lion",
            "word": "lion",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           }
          ],
          "places": [
@@ -2916,49 +2934,57 @@
            "id": "monkey1",
            "picture": "noto:monkey",
            "word": "monkey",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "monkey2",
            "picture": "noto:monkey",
            "word": "monkey",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "monkey3",
            "picture": "noto:monkey",
            "word": "monkey",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "monkey4",
            "picture": "noto:monkey",
            "word": "monkey",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "monkey5",
            "picture": "noto:monkey",
            "word": "monkey",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "monkey6",
            "picture": "noto:monkey",
            "word": "monkey",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "monkey7",
            "picture": "noto:monkey",
            "word": "monkey",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "monkey8",
            "picture": "noto:monkey",
            "word": "monkey",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           }
          ],
          "places": [
@@ -3030,49 +3056,57 @@
            "id": "carrot1",
            "picture": "noto:carrot",
            "word": "carrot",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "carrot2",
            "picture": "noto:carrot",
            "word": "carrot",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "carrot3",
            "picture": "noto:carrot",
            "word": "carrot",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "carrot4",
            "picture": "noto:carrot",
            "word": "carrot",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "carrot5",
            "picture": "noto:carrot",
            "word": "carrot",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "carrot6",
            "picture": "noto:carrot",
            "word": "carrot",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "carrot7",
            "picture": "noto:carrot",
            "word": "carrot",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           },
           {
            "id": "carrot8",
            "picture": "noto:carrot",
            "word": "carrot",
-           "caption": ""
+           "caption": "",
+           "drawing": null
           }
          ],
          "places": [
@@ -7543,31 +7577,36 @@
       "id": "chicken1",
       "picture": "noto:rooster",
       "word": "chicken",
-      "caption": ""
+      "caption": "",
+      "drawing": null
      },
      {
       "id": "chicken2",
       "picture": "noto:rooster",
       "word": "chicken",
-      "caption": ""
+      "caption": "",
+      "drawing": null
      },
      {
       "id": "chicken3",
       "picture": "noto:rooster",
       "word": "chicken",
-      "caption": ""
+      "caption": "",
+      "drawing": null
      },
      {
       "id": "chicken4",
       "picture": "noto:rooster",
       "word": "chicken",
-      "caption": ""
+      "caption": "",
+      "drawing": null
      },
      {
       "id": "chicken5",
       "picture": "noto:rooster",
       "word": "chicken",
-      "caption": ""
+      "caption": "",
+      "drawing": null
      }
     ],
     "places": [
@@ -7659,13 +7698,15 @@
       "id": "small_e",
       "picture": "e",
       "word": "small e",
-      "caption": ""
+      "caption": "",
+      "drawing": null
      },
      {
       "id": "small_u",
       "picture": "u",
       "word": "small u",
-      "caption": ""
+      "caption": "",
+      "drawing": null
      }
     ],
     "places": [
@@ -7722,7 +7763,7 @@
   {
    "round": {
     "mode": "matching",
-    "version": 2,
+    "version": 3,
     "content": {
      "language": 3,
      "phonics.letters_and_sounds": 2,
@@ -7849,19 +7890,22 @@
       "id": "n4",
       "picture": "4",
       "word": "4",
-      "caption": ""
+      "caption": "",
+      "drawing": null
      },
      {
       "id": "n0",
       "picture": "0",
       "word": "0",
-      "caption": ""
+      "caption": "",
+      "drawing": null
      },
      {
       "id": "n1",
       "picture": "1",
       "word": "1",
-      "caption": ""
+      "caption": "",
+      "drawing": null
      }
     ],
     "places": [
@@ -8360,25 +8404,29 @@
       "id": "fire",
       "picture": "noto:fire-engine",
       "word": "fire engine",
-      "caption": "fire engine"
+      "caption": "fire engine",
+      "drawing": null
      },
      {
       "id": "sun",
       "picture": "noto:sun",
       "word": "sun",
-      "caption": "sun"
+      "caption": "sun",
+      "drawing": null
      },
      {
       "id": "fox",
       "picture": "noto:fox",
       "word": "fox",
-      "caption": "fox"
+      "caption": "fox",
+      "drawing": null
      },
      {
       "id": "sock",
       "picture": "noto:socks",
       "word": "sock",
-      "caption": "sock"
+      "caption": "sock",
+      "drawing": null
      }
     ],
     "places": [

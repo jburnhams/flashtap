@@ -29,7 +29,7 @@ ten choices, tiles printing their own names); tests/unit/test_rounds.py walks 1,
 
 import random
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 
 from flashtap import content, kinds
@@ -50,6 +50,7 @@ from flashtap.kinds import (
     phonics,
     place,
     position,
+    sizes,
     starter,
     structured,
     timekeeping,
@@ -124,6 +125,12 @@ class Level:
     # month's picture (kinds/dates.py `CUE_*`), a first-sound picture's word, shown and said (kinds `WORDS_*`). None:
     # every cue there is.
     cue: int | None = None
+    # The aids a step takes away (0.64.0, the owner 2026-12-09: "each round's aids must match the skill level it is
+    # credited to"). `heard`: the target is only said, never shown (a speaker where the picture was), so a right tap
+    # is the word understood and not a picture copied. `unaided`: no tile is read out or said on hover, so a tile read
+    # is a tile the learner can read. Both off keeps the first steps as they were; a round played by hand has the aids.
+    heard: bool = False
+    unaided: bool = False
 
 
 Build = Callable[[random.Random, int, int | None], Body]
@@ -196,6 +203,18 @@ def _worded(*steps: tuple[int, str, int]) -> tuple[Level, ...]:
     return tuple(Level(n, says + _WORDS[c], cue=c) for n, says, c in steps)
 
 
+def _aided(levels: tuple[Level, ...], *, until: int, heard_from: int | None = None) -> tuple[Level, ...]:
+    """`levels` with their aids taken away by step (0.64.0): the first `until` steps keep the voice-over, the rest do not
+    (`Level.unaided`); from step `heard_from` on the target is only heard (`Level.heard`)."""
+
+    def step(i: int, lv: Level) -> Level:
+        heard = heard_from is not None and i >= heard_from
+        says = lv.says + (", the word only heard" if heard else "") + (", no voice-over" if i >= until else "")
+        return replace(lv, says=says, unaided=i >= until, heard=heard)
+
+    return tuple(step(i, lv) for i, lv in enumerate(levels))
+
+
 def _looks(*steps: tuple[int, int, int, int]) -> tuple[Level, ...]:
     """A quick look's steps: (choices, top, milliseconds shown, looks again). The owner (2026-11-28) asked for the
     time shown and the free looks again to be levers the engine sets from success, beside the numbers and tiles."""
@@ -236,6 +255,9 @@ class Template:
     # The tiles are words to read (the day and month kinds): Play reads them aloud and says one on hover
     # (`Round.read_aloud`).
     read_aloud: bool = False
+    # The tiles say their word when a mouse comes over them at the steps that are not `Level.unaided`, for a kind whose
+    # skill is not reading its tiles (0.64.0: the numerals of Bonds and Add, Turns' left and right, Letters' pictures).
+    hover: bool = False
 
 
 TEMPLATES: dict[Mode, Template] = {
@@ -268,22 +290,23 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.numerals.same", P),), starter.same_number, _numbers((2, 3), (3, 3), (3, 5), (4, 5)),
         ),
         Template(
-            Mode.MATCHING, 2, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
-            (("language.vocabulary.receptive", P),), choose.matching, _words_at((2, 0), (3, 0), (4, 1), (6, 2), (8, 3)),
+            Mode.MATCHING, 3, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
+            (("language.vocabulary.receptive", P),), choose.matching,
+            _aided(_words_at((2, 0), (3, 0), (4, 1), (6, 2), (8, 3)), until=99, heard_from=2),
         ),
         Template(
             Mode.COLOURS, 1, Mechanic.SELECT_ONE, "Colours", "Find the shape of the named colour",
             (("language.vocabulary.colours", P),), _plain(choose.colours), _picks(2, 3, 4, 6, 8),
         ),
         Template(
-            Mode.SHAPES, 1, Mechanic.SELECT_ONE, "Shapes", "Find the named coloured shape",
+            Mode.SHAPES, 2, Mechanic.SELECT_ONE, "Shapes", "Find the named coloured shape",
             (("maths.geometry.name_2d", P), ("language.vocabulary.colours", C)), _plain(choose.shapes),
-            _picks(2, 3, 4, 6, 8),
+            _aided(_picks(2, 3, 4, 6, 8), until=99, heard_from=2),
         ),
         Template(
-            Mode.LETTERS, 1, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
+            Mode.LETTERS, 2, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
-            _plain(choose.letters), _picks(2, 3, 4, 6),
+            _plain(choose.letters), _aided(_picks(2, 3, 4, 6), until=3), hover=True,
         ),
         Template(
             Mode.COUNTING, 1, Mechanic.SELECT_ONE, "Counting", "Count the pictures and tap the number",
@@ -336,44 +359,44 @@ TEMPLATES: dict[Mode, Template] = {
         # is what a tile shows besides the name (the owner, 2026-11-29): a month's picture and number, then the number,
         # then the name alone; one lever at a time, the cues going before the run may start anywhere.
         Template(
-            Mode.DAYS, 1, Mechanic.SEQUENCE, "Days in order", "Put the days of the week in order",
+            Mode.DAYS, 2, Mechanic.SEQUENCE, "Days in order", "Put the days of the week in order",
             (("maths.time.days_order", P),), dates.days_order,
-            _dates((3, "3 days from Monday", 0, N), (5, "Monday to Friday", 0, N), (5, "Monday to Friday", 0, X),
+            _aided(_dates((3, "3 days from Monday", 0, N), (5, "Monday to Friday", 0, N), (5, "Monday to Friday", 0, X),
                    (7, "the whole week from Monday", 0, X), (4, "4 days from any day", 6, X),
-                   (7, "the whole week from any day", 6, X)),
+                   (7, "the whole week from any day", 6, X)), until=5),
             cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.MISSING_DAY, 1, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
+            Mode.MISSING_DAY, 2, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
             (("maths.time.day_before_after", P), ("maths.time.days_order", S)), dates.missing_day,
-            _dates((2, "from Monday, 2 to pick from", 0, N), (3, "from Monday, 3 to pick from", 0, N),
+            _aided(_dates((2, "from Monday, 2 to pick from", 0, N), (3, "from Monday, 3 to pick from", 0, N),
                    (3, "from Monday, 3 to pick from", 0, X), (3, "from any day, 3 to pick from", 6, X),
-                   (4, "from any day, 4 to pick from", 6, X)),
+                   (4, "from any day, 4 to pick from", 6, X)), until=4),
             most=7, cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.TOMORROW, 2, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
+            Mode.TOMORROW, 3, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
             (("maths.time.yesterday_tomorrow", P), ("maths.time.day_before_after", S)), dates.tomorrow,
-            _dates((2, "tomorrow, 2 to pick from", 0, N), (3, "tomorrow, 3 to pick from", 0, N),
+            _aided(_dates((2, "tomorrow, 2 to pick from", 0, N), (3, "tomorrow, 3 to pick from", 0, N),
                    (3, "tomorrow, 3 to pick from", 0, X), (3, "yesterday or tomorrow, 3 to pick from", 1, X),
-                   (4, "yesterday or tomorrow, 4 to pick from", 1, X)),
+                   (4, "yesterday or tomorrow, 4 to pick from", 1, X)), until=4),
             most=7, cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.MONTHS, 1, Mechanic.SEQUENCE, "Months in order", "Put the months of the year in order",
+            Mode.MONTHS, 2, Mechanic.SEQUENCE, "Months in order", "Put the months of the year in order",
             (("maths.time.months_order", P),), dates.months_order,
-            _dates((3, "3 months from January", 0, PIC), (4, "4 months from January", 0, PIC),
+            _aided(_dates((3, "3 months from January", 0, PIC), (4, "4 months from January", 0, PIC),
                    (4, "4 months from January", 0, N), (6, "6 months from January", 0, N),
                    (6, "6 months from January", 0, X), (4, "4 months from any month", 11, X),
-                   (6, "6 months from any month", 11, X)),
+                   (6, "6 months from any month", 11, X)), until=6),
             cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.MISSING_MONTH, 1, Mechanic.FILL_MISSING, "Missing month", "Find the month missing from a run",
+            Mode.MISSING_MONTH, 2, Mechanic.FILL_MISSING, "Missing month", "Find the month missing from a run",
             (("maths.time.month_before_after", P), ("maths.time.months_order", S)), dates.missing_month,
-            _dates((2, "from January, 2 to pick from", 0, PIC), (3, "from January, 3 to pick from", 0, PIC),
+            _aided(_dates((2, "from January, 2 to pick from", 0, PIC), (3, "from January, 3 to pick from", 0, PIC),
                    (3, "from January, 3 to pick from", 0, N), (3, "from January, 3 to pick from", 0, X),
-                   (3, "from any month, 3 to pick from", 11, X), (4, "from any month, 4 to pick from", 11, X)),
+                   (3, "from any month, 3 to pick from", 11, X), (4, "from any month, 4 to pick from", 11, X)), until=5),
             cue=dates.cue, read_aloud=True,
         ),
         # Clocks (0.33.0, packs/time.toml, kinds/clocks.py): hear a time and tap its clock. A step's `top` widens the
@@ -752,25 +775,25 @@ TEMPLATES: dict[Mode, Template] = {
             most=calculation.GROUPS,
         ),
         Template(
-            Mode.BONDS_5, 3, Mechanic.SELECT_ONE, "Bonds to 5", "See part of a number to 5 and find the other part",
+            Mode.BONDS_5, 4, Mechanic.SELECT_ONE, "Bonds to 5", "See part of a number to 5 and find the other part",
             (("maths.composition.bonds_to_5", P),), calculation.bonds_5,
-            _steps((3, "a spot for each one missing", calculation.WITH_SLOTS), (4, "a spot for each one missing", calculation.WITH_SLOTS),
-                   (4, "the part alone", calculation.NO_SLOTS)),
-            most=calculation.MOST,
+            _aided(_steps((3, "a spot for each one missing", calculation.WITH_SLOTS), (4, "a spot for each one missing", calculation.WITH_SLOTS),
+                   (4, "the part alone", calculation.NO_SLOTS)), until=2),
+            most=calculation.MOST, hover=True,
         ),
         Template(
-            Mode.BONDS_10, 3, Mechanic.SELECT_ONE, "Bonds to 10", "See part of a number to 10 and find the other part",
+            Mode.BONDS_10, 4, Mechanic.SELECT_ONE, "Bonds to 10", "See part of a number to 10 and find the other part",
             (("maths.composition.bonds_to_10", P),), calculation.bonds_10,
-            _steps((3, "a spot for each one missing", calculation.WITH_SLOTS), (4, "a spot for each one missing", calculation.WITH_SLOTS),
-                   (4, "the part alone", calculation.NO_SLOTS)),
-            most=calculation.MOST,
+            _aided(_steps((3, "a spot for each one missing", calculation.WITH_SLOTS), (4, "a spot for each one missing", calculation.WITH_SLOTS),
+                   (4, "the part alone", calculation.NO_SLOTS)), until=2),
+            most=calculation.MOST, hover=True,
         ),
         Template(
-            Mode.DOUBLES, 3, Mechanic.SELECT_ONE, "Doubles", "Find double a number",
+            Mode.DOUBLES, 4, Mechanic.SELECT_ONE, "Doubles", "Find double a number",
             (("maths.composition.doubles", P),), calculation.doubles,
-            _steps((3, "two groups, to 5 + 5", calculation.DOUBLE_PICTURES), (4, "two groups, to 5 + 5", calculation.DOUBLE_PICTURES),
-                   (4, "numerals, to 5 + 5", calculation.DOUBLE_NUMERALS), (4, "numerals, to 10 + 10", calculation.DOUBLE_TO_20)),
-            most=calculation.MOST,
+            _aided(_steps((3, "two groups, to 5 + 5", calculation.DOUBLE_PICTURES), (4, "two groups, to 5 + 5", calculation.DOUBLE_PICTURES),
+                   (4, "numerals, to 5 + 5", calculation.DOUBLE_NUMERALS), (4, "numerals, to 10 + 10", calculation.DOUBLE_TO_20)), until=2),
+            most=calculation.MOST, hover=True,
         ),
         Template(
             Mode.ODD_EVEN, 3, Mechanic.SELECT_ONE, "Odd or even", "See a number and say whether it is odd or even",
@@ -780,18 +803,18 @@ TEMPLATES: dict[Mode, Template] = {
             most=2, read_aloud=True,
         ),
         Template(
-            Mode.ADD, 3, Mechanic.SELECT_ONE, "Add", "Add two numbers, with pictures and then without",
+            Mode.ADD, 4, Mechanic.SELECT_ONE, "Add", "Add two numbers, with pictures and then without",
             (("maths.calculation.add", P),), calculation.add,
-            _steps((3, "pictures, to 5", calculation.PICTURES_TO_5), (4, "pictures, to 10", calculation.PICTURES_TO_10),
-                   (4, "numerals, to 10", calculation.NUMERALS_TO_10), (4, "numerals, to 20", calculation.NUMERALS_TO_20)),
-            most=calculation.MOST,
+            _aided(_steps((3, "pictures, to 5", calculation.PICTURES_TO_5), (4, "pictures, to 10", calculation.PICTURES_TO_10),
+                   (4, "numerals, to 10", calculation.NUMERALS_TO_10), (4, "numerals, to 20", calculation.NUMERALS_TO_20)), until=2),
+            most=calculation.MOST, hover=True,
         ),
         Template(
-            Mode.TAKE_AWAY, 3, Mechanic.SELECT_ONE, "Take away", "Take one number from another, with pictures and then without",
+            Mode.TAKE_AWAY, 4, Mechanic.SELECT_ONE, "Take away", "Take one number from another, with pictures and then without",
             (("maths.calculation.subtract", P),), calculation.take_away,
-            _steps((3, "pictures, to 5", calculation.PICTURES_TO_5), (4, "pictures, to 10", calculation.PICTURES_TO_10),
-                   (4, "numerals, to 10", calculation.NUMERALS_TO_10), (4, "numerals, to 20", calculation.NUMERALS_TO_20)),
-            most=calculation.MOST,
+            _aided(_steps((3, "pictures, to 5", calculation.PICTURES_TO_5), (4, "pictures, to 10", calculation.PICTURES_TO_10),
+                   (4, "numerals, to 10", calculation.NUMERALS_TO_10), (4, "numerals, to 20", calculation.NUMERALS_TO_20)), until=2),
+            most=calculation.MOST, hover=True,
         ),
         # The same skills the other way (0.36.0): two kinds of thing compared; the pair that makes a number; the number
         # a double was made from; the even (or odd) number among the others; the missing number in a sum.
@@ -1170,12 +1193,12 @@ TEMPLATES: dict[Mode, Template] = {
             most=measures.MOST,
         ),
         Template(
-            Mode.TURNS, 1, Mechanic.SELECT_ONE, "Turns", "See an arrow turn and find where it points",
+            Mode.TURNS, 2, Mechanic.SELECT_ONE, "Turns", "See an arrow turn and find where it points",
             (("maths.geometry.turns", P),), measures.turns,
-            _steps((2, "half turns", measures.TURN_HALF), (3, "half and whole turns", measures.TURN_WHOLE),
+            _aided(_steps((2, "half turns", measures.TURN_HALF), (3, "half and whole turns", measures.TURN_WHOLE),
                    (3, "quarter turns clockwise", measures.TURN_QUARTER), (4, "quarter turns either way", measures.TURN_EITHER),
-                   (4, "three-quarter turns too", measures.TURN_THREE)),
-            most=measures.MOST,
+                   (4, "three-quarter turns too", measures.TURN_THREE)), until=3),
+            most=measures.MOST, hover=True,
         ),
         # The same skills the other way (0.44.0): cubes counted, a sentence's balance found, a glass or a coin or a
         # shape or a turn named in words read aloud, and values compared with no coins drawn.
@@ -1472,6 +1495,28 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.OPPOSITE_HEARD, 1, Mechanic.SELECT_ONE, "Opposite from the word", "Hear a word and find the picture of its opposite, with no picture of the word shown",
             (("language.vocabulary.opposites", P),), _plain(opposites.opposite_heard), _picks(2, 3, 4), held_out=True, most=opposites.MOST,
         ),
+        # Put in order by length and sort in two (0.64.0, kinds/sizes.py): the first rounds whose pieces are drawings
+        # (strata-react 2.4.0 PlaceBoard `drawings`), each with a held-out second form.
+        Template(
+            Mode.ORDER_SIZES, 1, Mechanic.SEQUENCE, "Put in order by length", "Put ribbons or pencils in order, shortest first",
+            (("maths.measures.order_by_size", P),), sizes.order_sizes,
+            (Level(3, "three far apart, shortest first", sizes.ORDER_FAR), Level(3, "three, closer together", sizes.ORDER_NEAR),
+             Level(4, "four, shortest or longest first", sizes.ORDER_EITHER), Level(5, "five, one cube apart", sizes.ORDER_CLOSE)),
+        ),
+        Template(
+            Mode.SORT_IN_TWO, 1, Mechanic.SORT, "Sort in two", "Put things into two groups by their colour, shape or length",
+            (("maths.data.sort_by_attribute", P),), sizes.sort_in_two,
+            (Level(4, "four shapes, by colour", sizes.BY_COLOUR), Level(4, "four shapes, by shape", sizes.BY_SHAPE),
+             Level(5, "five ribbons, long and short", sizes.BY_LENGTH), Level(6, "six ribbons, nearer the middle", sizes.BY_LENGTH_NEAR)),
+        ),
+        Template(
+            Mode.NEXT_LONGER, 1, Mechanic.SELECT_ONE, "Next longer", "See a length and find the one that comes next in a row from short to long",
+            (("maths.measures.order_by_size", P),), _plain(sizes.next_longer), _picks(2, 3, 4), held_out=True, most=sizes.MOST,
+        ),
+        Template(
+            Mode.LONG_OR_SHORT, 1, Mechanic.SELECT_ONE, "Long or short", "See one length and say whether it is long or short",
+            (("maths.data.sort_by_attribute", P),), _plain(sizes.long_or_short), _picks(2), held_out=True, most=2,
+        ),
     )
 }  # fmt: skip
 
@@ -1698,6 +1743,10 @@ PICTURES: dict[Mode, str] = {
     Mode.COINS_TOTAL: "noto:coin",
     Mode.OPPOSITE_OF: "noto:left-right-arrow",  # two ways
     Mode.OPPOSITE_HEARD: "noto:left-right-arrow",
+    Mode.ORDER_SIZES: "noto:straight-ruler",  # a ruler
+    Mode.SORT_IN_TWO: "noto:card-index-dividers",  # two groups
+    Mode.NEXT_LONGER: "noto:straight-ruler",
+    Mode.LONG_OR_SHORT: "noto:straight-ruler",
 }
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {
@@ -1789,6 +1838,10 @@ def generate(
     # Every arrangement is laid out so the pile never reads as its own answer (0.26.0, `mechanics.looks_solved`): done
     # here once for every place kind, from the round's own generator, so the round stays a function of its seed.
     pieces = unsolved(rng, b.pieces, b.places)
+    heard = step is not None and step.heard
+    unaided = step is not None and step.unaided
+    if heard:  # the target is said and no longer shown (`kinds.heard`)
+        b = kinds.heard(b)
     exposure_ms, peeks = b.exposure_ms, b.peeks
     if step is not None and step.exposure_ms is not None:  # a quick look's step sets its time and looks again
         exposure_ms, peeks = step.exposure_ms, step.peeks
@@ -1819,8 +1872,8 @@ def generate(
             pieces=pieces,
             places=b.places,
             done_feedback=b.done_feedback,
-            read_aloud=t.read_aloud or b.read_aloud,
-            say_on_hover=t.read_aloud or b.say_on_hover,
+            read_aloud=(t.read_aloud and not unaided) or b.read_aloud,
+            say_on_hover=((t.read_aloud or t.hover) and not unaided) or b.say_on_hover,
         )
     )
 

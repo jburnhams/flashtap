@@ -37,6 +37,7 @@ MEASURES = (
     | policy.EQUATION_KINDS
     | policy.PHONICS_STEPS
     | policy.PHASE1_STEPS
+    | policy.SIZES_STEPS
     | policy.PHASE2_STEPS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
@@ -322,6 +323,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
                     Mode.TEN_FRAME,
                     Mode.NEXT_TO,
                     Mode.WHAT_NEXT,  # no wait of its own (0.58.0): the pathway holds it
+                    Mode.SORT_IN_TWO,  # likewise (0.64.0): its skill has no prerequisite, the pathway holds it
                 )
                 else SetAside.NOT_YET
             )
@@ -515,6 +517,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[30]
         | policy.SKILLS_SINCE[31]
         | policy.SKILLS_SINCE[32]
+        | policy.SKILLS_SINCE[33]
     )
     assert (
         policy.later_skills(17)
@@ -529,6 +532,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[30]
         | policy.SKILLS_SINCE[31]
         | policy.SKILLS_SINCE[32]
+        | policy.SKILLS_SINCE[33]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -866,7 +870,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1311,7 +1315,8 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@28",  # 0.58.0: no longer the current version, so it replays (the number sentence kinds came at 29)
             "utility@29",  # 0.62.0: no longer the current version, so it replays (the phonics step kinds came at 30)
             "utility@30",  # 0.63.0: no longer the current version, so it replays (the rest of Phase 1 came at 31)
-            "utility@31",  # 0.64.0: no longer the current version, so it replays (the rest of Phase 2 came at 32)
+            "utility@31",  # 0.64.0: no longer the current version, so it replays (the length and sorting kinds came at 32)
+            "utility@32",  # 0.65.0: no longer the current version, so it replays (the rest of Phase 2 and 3 came at 33)
             POLICY.id,
         }
     )
@@ -1690,6 +1695,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[30]
         | policy.SKILLS_SINCE[31]
         | policy.SKILLS_SINCE[32]
+        | policy.SKILLS_SINCE[33]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS

@@ -45,6 +45,18 @@ class Body:
 WORDS_ON_HOVER, WORDS_SAID, WORDS_SHOWN = 0, 1, 2
 
 
+SPEAKER = "noto:speaker-high-volume"  # drawn as a picture, not a glyph a font draws differently on each machine
+
+
+def heard(body: Body) -> Body:
+    """The round with its target only heard (`rounds.Level.heard`): the picture above the tiles becomes a speaker and the
+    printed prompt stops naming it, as a printed name could be matched by its letters; what is said stays. A round that
+    shows nothing (nothing to hide) is as it was."""
+    if not body.show:
+        return body
+    return replace(body, prompt="Listen, then tap the picture.", say=body.say or body.prompt, show=SPEAKER)
+
+
 def words(body: Body, level: int | None) -> Body:
     """The round's tiles with their word cues at `level` (None, a round played by hand: every cue)."""
     cue = WORDS_SHOWN if level is None else level
