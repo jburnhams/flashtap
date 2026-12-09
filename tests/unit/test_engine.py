@@ -1916,14 +1916,51 @@ def test_with_nothing_to_learn_open_new_topics_the_pacing_held_back_come_in() ->
 
     cands = shaped(**{near.value: SetAside.LATER, far.value: SetAside.LATER, enough.value: SetAside.LEARNING_ENOUGH})
     cands = [c.model_copy(update={"set_aside": SetAside.NOT_YET}) if c.mode is nope else c for c in cands]
-    out, freed = policy._variety(cands, band, 39)  # pyright: ignore[reportPrivateUsage]
+    out, freed = policy._variety(cands, band, 39, CONFIG, 0)  # pyright: ignore[reportPrivateUsage]
     assert freed == {near, enough}
     by = {c.mode: c for c in out}
     assert [by[near].set_aside, by[enough].set_aside] == [None, None]
     assert [by[far].set_aside, by[nope].set_aside] == [SetAside.LATER, SetAside.NOT_YET]
     # one to learn available: nothing is lifted
     cands = shaped(**{near.value: SetAside.LATER, enough.value: SetAside.LEARNING_ENOUGH, far.value: None})
-    assert policy._variety(cands, band, 39)[1] == frozenset()  # pyright: ignore[reportPrivateUsage]
-    # utility@38 never lifts: the decision's own candidates are what they were
-    c38 = decide(k, past(), CONFIG, "s:0", T0, policy.kept("utility@38"))
-    assert Why.VARIETY not in c38.rationale
+    assert policy._variety(cands, band, 39, CONFIG, 0)[1] == frozenset()  # pyright: ignore[reportPrivateUsage]
+    # a next-band kind the frustration guard also holds back (masked behind later_on_path) stays closed
+    cands = shaped(**{near.value: SetAside.LATER})
+    cands = [c.model_copy(update={"p_right": 0.4}) if c.mode is near else c for c in cands]
+    assert policy._variety(cands, band, 39, CONFIG, policy.GUARDED)[1] == frozenset()  # pyright: ignore[reportPrivateUsage]
+    assert policy._variety(cands, band, 39, CONFIG, 0)[1] == {near}  # pyright: ignore[reportPrivateUsage]
+
+
+def test_the_variety_override_shows_in_the_decision_and_only_from_utility_39(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Through `decide`: with the pacing holding every kind to learn back, utility@39 plays one of them and says so, in a
+    round and in each offer of a choice; utility@38 plays a known kind."""
+    known = band_skills(0, 1)
+    answered = [event(Mode.MATCHING, at=T0 - timedelta(minutes=60 - i)) for i in range(12)]
+    k = fold(answered, G, told=started(*known))
+
+    def hold_back(cands: list[policy.Candidate], *_: object) -> list[policy.Candidate]:
+        return [
+            c.model_copy(update={"set_aside": SetAside.LEARNING_ENOUGH})
+            if c.set_aside is None and c.action in policy.LEARNING
+            else c
+            for c in cands
+        ]
+
+    monkeypatch.setattr(policy, "_pathway", hold_back)
+    seen = 0
+    for n in range(8):
+        c39 = decide(k, past(), CONFIG, f"s:{n}", T0)
+        c38 = decide(k, past(), CONFIG, f"s:{n}", T0, policy.kept("utility@38"))
+        assert Why.VARIETY not in c38.rationale
+        assert c38.mode is not None
+        assert next(x for x in c38.candidates if x.mode is c38.mode).action not in policy.LEARNING
+        picked = next(x for x in c39.candidates if x.mode is c39.mode)
+        assert (Why.VARIETY in c39.rationale) is (picked.action in policy.LEARNING)
+        seen += Why.VARIETY in c39.rationale
+    assert seen
+    choosing = CONFIG.model_copy(update={"choice_every": 1})
+    c = decide(k, past(), choosing, "s:0", T0)
+    if c.offers:
+        for o in c.offers:
+            action = next(x.action for x in c.candidates if x.mode is o.mode)
+            assert (Why.VARIETY in o.rationale) is (action in policy.LEARNING)

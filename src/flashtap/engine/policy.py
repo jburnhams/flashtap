@@ -147,12 +147,19 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    introduced (`learning_enough`); and when `FAMILIAR_AFTER` of the last `FAMILIAR_WINDOW` rounds were on skills not
    yet shown, the next is one they know (`familiar_due`), so at least a third of a run is on what they can already do.
    The last two go first when nothing else is open, and a later band opens only when nothing at all can be played,
-   so a learner is never stuck. `utility@22` and before decide without any of them, so they replay.
+   so a learner is never stuck. `utility@22` and before decide without any of them, so they replay. From `utility@39`
+   a variety override lifts `learning_enough` and the next band while no kind to learn is open: see 39.
 
 25. **The bundle's bands** (from `utility@25`, `pathway.py`): each kind sits in the band its primary skill has in the
    curriculum bundle (eight bands, where the hand placement had seven), so the pathway has one description; `utility@23`
    and `@24` keep the hand placement and replay. Fourteen kinds move: Same coin, heavier, fuller, longer, halves, months and 3-D shapes move earlier,
    Day order, Missing day and Missing month sit in L1.1, and the four late clock kinds move to the final band (the owner chose to follow the bundle, 2026-12-04).
+
+39. **A variety override** (from `utility@39`, `_variety`): the owner (2026-12-09), after a learner was left with only
+   known kinds: "an overriding variety rule which always allows new ones to be shown". When every kind to learn is
+   closed or held back only by the pacing (`learning_enough`, a band after the furthest reached), the pacing is lifted
+   for those kinds, the next band only, and not for a kind the frustration guard or missing sounds also hold back. A
+   prerequisite not shown (`not_yet`), a gap and held-out kinds stay closed. Its picks say `variety_override`.
 
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
@@ -521,7 +528,7 @@ class Policy:
     # 38 (0.70.1): a skill whose every kind is closed (later on the pathway, waiting on what is not shown, or held out)
     # is no longer counted as being learnt, so skills stranded that way stop blocking every new topic (`_pathway`); 37
     # and before count it and replay.
-    # 39 (0.71.0): a variety override: when no kind to learn is open, the pacing rules that hold new topics back are
+    # 39 (0.72.0): a variety override: when no kind to learn is open, the pacing rules that hold new topics back are
     # lifted for the next band (`_variety`); 38 and before keep them and replay.
     version: int = 39
     weights: Weights = field(default_factory=Weights)
@@ -976,7 +983,15 @@ def _balance(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
     return cands
 
 
-def _variety(cands: list[Candidate], band: int, version: int) -> tuple[list[Candidate], frozenset[Mode]]:
+def _masked(c: Candidate, config: Config, misses: int) -> bool:
+    """Whether a `later_on_path` candidate would also have been set aside for a reason `_candidate` checks after it: its
+    sounds not yet voiced, or the frustration guard (`GUARDED` misses in a row and a chance of a right answer under 0.6)."""
+    return (c.mode in SAYS_SOUNDS and _unvoiced(config, c.mode)) or (misses >= GUARDED and c.p_right < 0.6)
+
+
+def _variety(
+    cands: list[Candidate], band: int, version: int, config: Config, misses: int
+) -> tuple[list[Candidate], frozenset[Mode]]:
     """utility@39's override: with no kind to learn open, lift the pacing set-asides (`PACING`) on kinds to learn, and on
     a later band only the one next after the furthest reached. Returns the candidates and the kinds it opened."""
     if not any(c.set_aside is None for c in cands):
@@ -991,7 +1006,7 @@ def _variety(cands: list[Candidate], band: int, version: int) -> tuple[list[Cand
         for c in cands
         if c.set_aside in PACING
         and c.action in LEARNING
-        and (c.set_aside is not SetAside.LATER or bands.get(c.mode, 0) <= band + 1)
+        and (c.set_aside is not SetAside.LATER or (bands.get(c.mode, 0) <= band + 1 and not _masked(c, config, misses)))
     }
     return [c.model_copy(update={"set_aside": None}) if c.mode in freed else c for c in cands], frozenset(freed)
 
@@ -1223,7 +1238,7 @@ def decide(
         cands = _pathway(cands, played, k, policy.version)
     freed: frozenset[Mode] = frozenset()
     if policy.version >= VARIETY_FROM:
-        cands, freed = _variety(cands, band, policy.version)
+        cands, freed = _variety(cands, band, policy.version, config, misses)
     open_ = [c for c in cands if c.set_aside is None]
     if (
         not open_
@@ -1251,8 +1266,6 @@ def decide(
     # The first candidate whose running total passes the draw; the last when rounding leaves the total a hair under 1.
     pick = pool[min(bisect.bisect_right(list(itertools.accumulate(c.probability for c in pool)), draw), len(pool) - 1)]
     top = max(c.utility for c in pool)
-    if pick.mode in freed:
-        extra = [*extra, Why.VARIETY]
     rate = bool(config.rate_every) and (len(played) + 1) % config.rate_every == 0
     second = None
     if config.choice_every and past.since_choice() >= config.choice_every - 1:
@@ -1265,8 +1278,10 @@ def decide(
     if second is not None:
         # The second is put forward as the best of the rest, not by chance, so it never says "exploration".
         offers = [
-            _offer(pick, config, seed, misses, top, key, not played),
-            _offer(second, config, rng.randrange(SEED_LIMIT), misses, second.utility, key, not played),
+            _offer(pick, config, seed, misses, top, key, not played, pick.mode in freed),
+            _offer(
+                second, config, rng.randrange(SEED_LIMIT), misses, second.utility, key, not played, second.mode in freed
+            ),
         ]
         return Choice(
             policy=policy.id,
@@ -1277,7 +1292,7 @@ def decide(
             offers=offers,
             rate=rate,
         )
-    o = _offer(pick, config, seed, misses, top, key, not played)
+    o = _offer(pick, config, seed, misses, top, key, not played, pick.mode in freed)
     return Choice(
         policy=policy.id,
         action=Action.ROUND,
@@ -1319,7 +1334,9 @@ def _why(c: Candidate, misses: int, top: float, probed: bool = False, first: boo
     return why
 
 
-def _offer(c: Candidate, config: Config, seed: int, misses: int, top: float, key: str, first: bool = False) -> Offer:
+def _offer(
+    c: Candidate, config: Config, seed: int, misses: int, top: float, key: str, first: bool = False, freed: bool = False
+) -> Offer:
     shape = next(s for s in SHAPES if s.mode is c.mode)
     found = _probe_seed(c.mode, c.level, c.probe, key) if c.probe is not None and c.level is not None else None
     return Offer(
@@ -1331,7 +1348,7 @@ def _offer(c: Candidate, config: Config, seed: int, misses: int, top: float, key
         level=c.level,
         probe=None if found is None else c.probe,
         skill=c.skill,
-        rationale=_why(c, misses, top, found is not None, first),
+        rationale=[*_why(c, misses, top, found is not None, first), *([Why.VARIETY] if freed else [])],
     )
 
 
