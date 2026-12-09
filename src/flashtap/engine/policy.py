@@ -147,12 +147,19 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    introduced (`learning_enough`); and when `FAMILIAR_AFTER` of the last `FAMILIAR_WINDOW` rounds were on skills not
    yet shown, the next is one they know (`familiar_due`), so at least a third of a run is on what they can already do.
    The last two go first when nothing else is open, and a later band opens only when nothing at all can be played,
-   so a learner is never stuck. `utility@22` and before decide without any of them, so they replay.
+   so a learner is never stuck. `utility@22` and before decide without any of them, so they replay. From `utility@39`
+   a variety override lifts `learning_enough` and the next band while no kind to learn is open: see 39.
 
 25. **The bundle's bands** (from `utility@25`, `pathway.py`): each kind sits in the band its primary skill has in the
    curriculum bundle (eight bands, where the hand placement had seven), so the pathway has one description; `utility@23`
    and `@24` keep the hand placement and replay. Fourteen kinds move: Same coin, heavier, fuller, longer, halves, months and 3-D shapes move earlier,
    Day order, Missing day and Missing month sit in L1.1, and the four late clock kinds move to the final band (the owner chose to follow the bundle, 2026-12-04).
+
+39. **A variety override** (from `utility@39`, `_variety`): the owner (2026-12-09), after a learner was left with only
+   known kinds: "an overriding variety rule which always allows new ones to be shown". When every kind to learn is
+   closed or held back only by the pacing (`learning_enough`, a band after the furthest reached), the pacing is lifted
+   for those kinds, the next band only, and not for a kind the frustration guard or missing sounds also hold back. A
+   prerequisite not shown (`not_yet`), a gap and held-out kinds stay closed. Its picks say `variety_override`.
 
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
@@ -232,6 +239,9 @@ class Why(StrEnum):
     LONGER = "longer_run"  # past the run's set length, as it is going better than usual (utility@11 on)
     SLOWER = "eased_after_slow"  # a step easier, as their last one of this kind took them much longer (utility@13 on)
     BREATHER = "breather"  # a step below its stair after hard ones, to balance them out (utility@13 on)
+    VARIETY = (
+        "variety_override"  # nothing to learn was open, so new topics the pacing rules held back came in (utility@39)
+    )
     WARM_UP = "warm_up"  # a step below its stair as the session's first round (utility@13 on)
 
 
@@ -518,7 +528,9 @@ class Policy:
     # 38 (0.70.1): a skill whose every kind is closed (later on the pathway, waiting on what is not shown, or held out)
     # is no longer counted as being learnt, so skills stranded that way stop blocking every new topic (`_pathway`); 37
     # and before count it and replay.
-    version: int = 38
+    # 39 (0.72.0): a variety override: when no kind to learn is open, the pacing rules that hold new topics back are
+    # lifted for the next band (`_variety`); 38 and before keep them and replay.
+    version: int = 39
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -819,6 +831,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@36": _TO_36,
     "utility@37": _ALL,
     "utility@38": _ALL,
+    "utility@39": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -917,6 +930,14 @@ LEARNING_MOST = 3
 # shown, held out) cannot be finished, so it is not "being learnt": counted, it blocks every new topic for good (the
 # learner stuck on the same few known kinds, 2026-12-09, with five such skills, one waiting on a topic the rule blocked).
 STRANDED_FROM = 38
+# utility@39: the owner (2026-12-09): "an overriding variety rule which always allows new ones to be shown instead of
+# those seen too much too recently". When no kind to learn is available (each is closed, or held back only by the
+# pacing: `learning_enough`, or a band one past the furthest reached) the pacing is lifted for those kinds, so the same
+# few known kinds are not all there is. What a learner must have shown first (`not_yet`, `prerequisite_gap`), the
+# frustration guard and held-out kinds stay.
+VARIETY_FROM = 39
+LEARNING = (Why.INTRODUCE, Why.PRACTISE, Why.PLACEMENT)
+PACING = frozenset({SetAside.LEARNING_ENOUGH, SetAside.LATER})
 CLOSED = frozenset(
     {
         SetAside.LATER,
@@ -960,6 +981,34 @@ def _balance(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
     if still_new and any(c.action not in new for c in open_) and k.counted >= PLACING:
         cands = [aside(c, SetAside.NEW_LATELY) if c.set_aside is None and c.action in new else c for c in cands]
     return cands
+
+
+def _masked(c: Candidate, config: Config, misses: int) -> bool:
+    """Whether a `later_on_path` candidate would also have been set aside for a reason `_candidate` checks after it: its
+    sounds not yet voiced, or the frustration guard (`GUARDED` misses in a row and a chance of a right answer under 0.6)."""
+    return (c.mode in SAYS_SOUNDS and _unvoiced(config, c.mode)) or (misses >= GUARDED and c.p_right < 0.6)
+
+
+def _variety(
+    cands: list[Candidate], band: int, version: int, config: Config, misses: int
+) -> tuple[list[Candidate], frozenset[Mode]]:
+    """utility@39's override: with no kind to learn open, lift the pacing set-asides (`PACING`) on kinds to learn, and on
+    a later band only the one next after the furthest reached. Returns the candidates and the kinds it opened."""
+    if not any(c.set_aside is None for c in cands):
+        return cands, frozenset()
+    # A kind to learn that is open, or only waiting a round (just played, an area's share, a mix of known rounds), is
+    # something new to come: only when each is closed or held back by the pacing does the override lift the pacing.
+    if any(c.action in LEARNING and c.set_aside not in CLOSED | PACING for c in cands):
+        return cands, frozenset()
+    bands = pathway.band_of(version)
+    freed = {
+        c.mode
+        for c in cands
+        if c.set_aside in PACING
+        and c.action in LEARNING
+        and (c.set_aside is not SetAside.LATER or (bands.get(c.mode, 0) <= band + 1 and not _masked(c, config, misses)))
+    }
+    return [c.model_copy(update={"set_aside": None}) if c.mode in freed else c for c in cands], frozenset(freed)
 
 
 def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge, version: int) -> list[Candidate]:
@@ -1187,6 +1236,9 @@ def decide(
         cands = _balance(cands, played, k)
     if policy.version >= PATH_FROM:
         cands = _pathway(cands, played, k, policy.version)
+    freed: frozenset[Mode] = frozenset()
+    if policy.version >= VARIETY_FROM:
+        cands, freed = _variety(cands, band, policy.version, config, misses)
     open_ = [c for c in cands if c.set_aside is None]
     if (
         not open_
@@ -1226,8 +1278,10 @@ def decide(
     if second is not None:
         # The second is put forward as the best of the rest, not by chance, so it never says "exploration".
         offers = [
-            _offer(pick, config, seed, misses, top, key, not played),
-            _offer(second, config, rng.randrange(SEED_LIMIT), misses, second.utility, key, not played),
+            _offer(pick, config, seed, misses, top, key, not played, pick.mode in freed),
+            _offer(
+                second, config, rng.randrange(SEED_LIMIT), misses, second.utility, key, not played, second.mode in freed
+            ),
         ]
         return Choice(
             policy=policy.id,
@@ -1238,7 +1292,7 @@ def decide(
             offers=offers,
             rate=rate,
         )
-    o = _offer(pick, config, seed, misses, top, key, not played)
+    o = _offer(pick, config, seed, misses, top, key, not played, pick.mode in freed)
     return Choice(
         policy=policy.id,
         action=Action.ROUND,
@@ -1280,7 +1334,9 @@ def _why(c: Candidate, misses: int, top: float, probed: bool = False, first: boo
     return why
 
 
-def _offer(c: Candidate, config: Config, seed: int, misses: int, top: float, key: str, first: bool = False) -> Offer:
+def _offer(
+    c: Candidate, config: Config, seed: int, misses: int, top: float, key: str, first: bool = False, freed: bool = False
+) -> Offer:
     shape = next(s for s in SHAPES if s.mode is c.mode)
     found = _probe_seed(c.mode, c.level, c.probe, key) if c.probe is not None and c.level is not None else None
     return Offer(
@@ -1292,7 +1348,7 @@ def _offer(c: Candidate, config: Config, seed: int, misses: int, top: float, key
         level=c.level,
         probe=None if found is None else c.probe,
         skill=c.skill,
-        rationale=_why(c, misses, top, found is not None, first),
+        rationale=[*_why(c, misses, top, found is not None, first), *([Why.VARIETY] if freed else [])],
     )
 
 
@@ -1589,6 +1645,7 @@ _SAY: dict[Why, str] = {
     Why.PROBE: "It offers a likely mix-up ({probe}), to tell a mix-up from a slip.",
     Why.TRANSFER: "Known in its own kind of round, so checked in a new one, to see that it carries over: {skill}.",
     Why.LONGER: "Going better than usual, so this run is longer.",
+    Why.VARIETY: "Nothing new was open, so here is something new to try.",
     Why.SLOWER: "A step easier, as the last one of these took them much longer than usual: {step}.",
     Why.BREATHER: "The last {mix} rounds were hard ones, so this one is a step easier, to balance them out: {step}.",
     Why.WARM_UP: "The first round of the session, so a step easier, to start gently: {step}.",

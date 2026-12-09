@@ -4477,7 +4477,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@38",
+      "default": "utility@39",
       "title": "Policy",
       "type": "string"
      },
@@ -6149,6 +6149,7 @@
      "longer_run",
      "eased_after_slow",
      "breather",
+     "variety_override",
      "warm_up"
     ],
     "title": "Why",
