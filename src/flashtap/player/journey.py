@@ -36,7 +36,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from flashtap import __version__, rounds, settings, talk, voice
+from flashtap import __version__, rounds, settings, soundclips, talk, voice
 from flashtap.engine import learned
 from flashtap.engine.model import Graph, Knowledge, fold
 from flashtap.engine.policy import POLICY, Candidate, Config, Past, Why, area, decide
@@ -207,12 +207,18 @@ def said(j: "Journey | Iterable[Topic]", talk_lines: Mapping[str, Sequence[str]]
     return list(out)
 
 
+def _fetched(c: voice.Clip) -> bool:
+    return c.source == "recorded" and c.voice == soundclips.VOICE
+
+
 def clips(lines: Iterable[str], m: voice.Manifest) -> Clips:
     """Each line's generated clips in the voice store's manifest `m` (its own, or a head and a tail it is said with,
     `voice.parts`, each under its own text as the player looks them up), or why it has none."""
     files: dict[str, str] = {}
     missing: dict[str, Literal["none", "recorded only"]] = {}
-    made = {line: c for line, c in m.clips.items() if c.source == "generated"}
+    # a generated clip, or a sound fetched from the shared recordings (`soundclips`, the owner's say-so 2026-12-09, for
+    # personal use); a recording made on the Sounds screen is a person's voice and is never exported
+    made = {line: c for line, c in m.clips.items() if c.source == "generated" or _fetched(c)}
     for line in lines:
         said = voice.parts(line, made)
         if said is not None:

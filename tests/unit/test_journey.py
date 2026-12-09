@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy.orm import Session
 
-from flashtap import cli, rounds, talk, voice
+from flashtap import cli, rounds, soundclips, talk, voice
 from flashtap.engine import model, policy
 from flashtap.engine.model import Knowledge
 from flashtap.engine.policy import Candidate, Config, Why
@@ -180,6 +180,11 @@ def test_every_line_needs_a_generated_clip() -> None:
     c = journey.clips(lines, m)
     assert c.missing == {lines[0]: "recorded only"}
     assert c.files[lines[1]] == "abc.wav"
+    # a sound fetched from the shared recordings goes out; one recorded on the Sounds screen never does
+    fetched = recorded.model_copy(update={"voice": soundclips.VOICE})
+    f = journey.clips(lines, voice.Manifest(clips=dict.fromkeys(lines, made) | {lines[0]: fetched}))
+    assert f.missing == {}
+    assert f.files[lines[0]] == "rec.wav"
     full = journey.clips(lines, voice.Manifest(clips=dict.fromkeys(lines, made)))
     assert full.ready
     assert make(Knowledge(G), manifest=voice.Manifest(clips=dict.fromkeys(lines, made))).clips.ready
