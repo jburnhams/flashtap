@@ -897,7 +897,7 @@ def _balance(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
     return cands
 
 
-def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> list[Candidate]:
+def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge, version: int) -> list[Candidate]:
     """utility@23's mix: while `LEARNING_MOST` skills are being learnt no other is introduced, and after
     `FAMILIAR_AFTER` of the last `FAMILIAR_WINDOW` rounds on skills not yet shown the next is on one they know. Each is
     applied only when something stays open after it, and not while placing a new learner, who knows nothing yet."""
@@ -908,7 +908,9 @@ def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
         return c.model_copy(update={"set_aside": why})
 
     new = (Why.INTRODUCE, Why.PLACEMENT)
-    learning = sum(1 for s in TAUGHT if k.state(s).own and not _shown(k, s))
+    # `maths.numerals.recognise` is taught only from utility@33 (Find the number): an older decision, remade, never counted it
+    taught = TAUGHT if version >= pathway.FIND_FROM else TAUGHT - UNASSESSED_BEFORE_33
+    learning = sum(1 for s in taught if k.state(s).own and not _shown(k, s))
     open_ = [c for c in cands if c.set_aside is None]
     if learning >= LEARNING_MOST and any(c.action not in new for c in open_):
         cands = [aside(c, SetAside.LEARNING_ENOUGH) if c.set_aside is None and c.action in new else c for c in cands]
@@ -1112,7 +1114,7 @@ def decide(
     if policy.version >= BALANCE_FROM:
         cands = _balance(cands, played, k)
     if policy.version >= PATH_FROM:
-        cands = _pathway(cands, played, k)
+        cands = _pathway(cands, played, k, policy.version)
     open_ = [c for c in cands if c.set_aside is None]
     if (
         not open_

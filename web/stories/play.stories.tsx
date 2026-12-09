@@ -18,7 +18,7 @@ type Story = StoryObj<typeof meta>
 export const Matching: Story = {}
 /** Matching from the third step: the word is only heard, so a speaker stands where its picture was (0.64.0). */
 export const MatchingHeard: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(matchingHeard) }
-/** Find the number (0.65.0): the pictures to count at the first steps, and later only a speaker. */
+/** Find the number (0.66.0): the pictures to count at the first steps, and later only a speaker. */
 export const FindTheNumber: Story = { render: () => <AppAt route="/?mode=find_number" /> }
 export const Colours: Story = { render: () => <AppAt route="/?mode=colours" /> }
 export const Shapes: Story = { render: () => <AppAt route="/?mode=shapes" /> }

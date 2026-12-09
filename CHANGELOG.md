@@ -10,6 +10,7 @@
 - `web/src/api.ts`, `web/src/screens/PlayScreen.tsx`, `web/src/mocks/fixtures.ts`, `web/src/api.generated.ts`, `web/openapi.json`, `web/stories/play.stories.tsx` (`FindTheNumber`, **new** baselines), `web/tests/integration/PlayScreen.test.tsx`: the kinds in the Play list.
 - `tests/unit/test_find_number.py` (**new**): the number is said and never printed or shown, the steps' pictures then speaker, the widening numbers, the 6-9 trap, the twin's wording. `tests/unit/test_engine.py`, `test_learners.py`, `test_server.py`, `tests/fixtures/player-journey.json`: the new version and kinds.
 - `pyproject.toml`, `uv.lock`: 0.65.0 to 0.66.0.
+- Review findings: `src/flashtap/engine/policy.py` `_pathway` counts `maths.numerals.recognise` among the skills being learnt only from utility@33 (a remade older decision never did; regression in `tests/unit/test_engine.py`); **Hear a number** shows `kinds.SPEAKER`, so the board makes it tappable to hear again (`src/flashtap/kinds/choose.py`, `web/src/mocks/fixtures.ts`); version comments say 0.66.0.
 
 **Later review findings on Put in order by length and Sort in two (0.65.1, branch `claude/project-thread-1p67tl`).** Reviews that arrived after 0.65.0 merged.
 - `web/src/api.ts`: **correction**: `order_sizes` and `sort_in_two` were missing from `MODES`, so a grown-up could not pick them and a saved default fell back to Mixed; both are in.

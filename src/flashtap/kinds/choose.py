@@ -27,7 +27,7 @@ import random
 
 from flashtap import distractors as dx
 from flashtap import lexicon
-from flashtap.kinds import Body
+from flashtap.kinds import SPEAKER, Body
 from flashtap.lexicon import Thing
 from flashtap.mechanics import InvalidRound, Option
 
@@ -185,7 +185,7 @@ def hear_number(rng: random.Random, choices: int, top: int | None = None) -> Bod
     return Body(
         prompt="Listen, then tap the number.",
         say=rng.choice(FIND_FRAMES).format(n=n),
-        show="\U0001f50a",  # speaker: the number is heard, never shown
+        show=SPEAKER,  # the number is heard, never shown; the board makes the speaker tappable to hear it again
         options=_number_options(_numerals(rng, n, 1, high, choices, 0.5), n, f"Yes! That's {n}."),
         answer=f"n{n}",
     )

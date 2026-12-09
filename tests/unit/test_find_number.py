@@ -1,4 +1,4 @@
-"""Find the number (0.65.0): hear a number, find its numeral: the one kind that practises `maths.numerals.recognise`."""
+"""Find the number (0.66.0): hear a number, find its numeral: the one kind that practises `maths.numerals.recognise`."""
 
 import re
 
@@ -6,6 +6,7 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import rounds
+from flashtap.kinds import SPEAKER
 from flashtap.mechanics import Mode
 
 SKILL = "maths.numerals.recognise"
@@ -72,4 +73,4 @@ def test_six_and_nine_are_offered_for_each_other_from_the_third_step() -> None:
 def test_hear_a_number_says_it_in_a_few_other_words_and_shows_nothing() -> None:
     said = {r.say.replace(next(o for o in r.options if o.correct).word, "N") for r in _rounds(Mode.HEAR_NUMBER, 1)}
     assert said == {"Which one is N?", "Point to N.", "Can you show me N?"}
-    assert all(r.show == "\U0001f50a" for r in _rounds(Mode.HEAR_NUMBER, 1))
+    assert all(r.show == SPEAKER for r in _rounds(Mode.HEAR_NUMBER, 1))

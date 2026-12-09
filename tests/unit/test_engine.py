@@ -1774,6 +1774,12 @@ def test_a_run_mixes_known_topics_in_and_brings_in_few_new_ones_at_once() -> Non
     assert new
     assert all(x.set_aside is not None for x in new)
     assert any(x.set_aside is SetAside.LEARNING_ENOUGH for x in new)
+    # Find the number (utility@33) is the third skill being learnt; utility@32 never counted it, remade or not
+    k = fold(answered + learnt(*two, Mode.FIND_NUMBER), G, told=started(*known))
+    for version, counted in (("utility@33", True), ("utility@32", False)):
+        c = decide(k, past(), CONFIG, "s:2", T0, policy.kept(version))
+        new = [x for x in c.candidates if x.action in (Why.INTRODUCE, Why.PLACEMENT)]
+        assert any(x.set_aside is SetAside.LEARNING_ENOUGH for x in new) is counted
     # utility@22 mixed nothing in
     old = decide(k, past(*((m, True) for m in two)), CONFIG, "s:0", T0, policy.kept("utility@22"))
     assert not any(x.set_aside in (SetAside.FAMILIAR_DUE, SetAside.LEARNING_ENOUGH) for x in old.candidates)

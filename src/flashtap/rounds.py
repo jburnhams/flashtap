@@ -313,7 +313,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.counting.objects", P), ("maths.cardinality.last_number", S), ("maths.numerals.recognise", C)),
             choose.counting, _numbers((3, 3), (4, 5), (4, 8), (6, 10)),
         ),
-        # Find the number (0.65.0, the owner's audit of aids, 2026-12-09): the one kind that asks for a numeral from its spoken
+        # Find the number (0.66.0, the owner's audit of aids, 2026-12-09): the one kind that asks for a numeral from its spoken
         # number, so the one that practises `maths.numerals.recognise`. Same number is matching; this is not. The first
         # steps show the pictures the number makes to count against, the rest only say it, and the top steps go past ten.
         Template(
