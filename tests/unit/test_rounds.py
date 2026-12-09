@@ -511,6 +511,9 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.WHICH_WORD,  # `top` is how far apart the words may be, tested in test_phonics
                 Mode.ONSET_RIME,  # `top` is which pictures sit beside it, tested in test_phonics
                 Mode.BLEND_CONTINUOUS,  # `top` is the overlap in percent, tested in test_phonics
+                Mode.SOUND_POSITION,  # `top` is which place the sound is asked at, tested in test_phonics
+                Mode.BEATS,  # answers are numbers of beats, tested in test_phonics
+                Mode.CHANGE_SOUND,  # `top` is which sound may change, tested in test_phonics
             }:
                 assert _asked(r) <= step.top
 

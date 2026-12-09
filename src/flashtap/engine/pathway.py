@@ -68,6 +68,9 @@ ORDER: tuple[Mode, ...] = (
     Mode.BLEND_CONTINUOUS,
     Mode.ONSET_RIME,
     Mode.SOUND_TALK,
+    Mode.SOUND_POSITION,
+    Mode.BEATS,
+    Mode.CHANGE_SOUND,
     Mode.COUNT_SOUNDS,
     Mode.READ_WORD,
     Mode.TRICKY_WORDS,
@@ -181,10 +184,13 @@ LEGACY_BANDS: tuple[tuple[str, tuple[Mode, ...]], ...] = (
         "Early reading and number patterns",
         (
             Mode.WHICH_WORD,
+            Mode.BEATS,
             Mode.BLEND_CONTINUOUS,
             Mode.ONSET_RIME,
             Mode.SOUND_TALK,
+            Mode.SOUND_POSITION,
             Mode.COUNT_SOUNDS,
+            Mode.CHANGE_SOUND,
             Mode.READ_WORD,
             Mode.TRICKY_WORDS,
             Mode.ODD_EVEN,
@@ -251,6 +257,17 @@ Bands = tuple[tuple[str, tuple[Mode, ...]], ...]
 BUNDLE_FROM = 25  # the first policy version whose bands are the bundle's (`BANDS`); 23 and 24 used `LEGACY_BANDS`
 
 
+PHASE1_FROM = 31  # the first policy version whose bands hold the rest of Phase 1 (`PHASE1_MODES`, 0.63.0)
+PHASE1_MODES = frozenset(
+    {
+        Mode.SOUND_POSITION,
+        Mode.BEATS,
+        Mode.CHANGE_SOUND,
+        Mode.ROBOT_END,
+        Mode.BEATS_PICTURE,
+        Mode.ROBOT_CHANGE,
+    }  # and their transfer kinds
+)
 PHONICS_FROM = 30  # the first policy version whose bands hold the Phase 1 phonics kinds (`PHONICS_MODES`)
 PHONICS_MODES = frozenset(
     {
@@ -272,23 +289,31 @@ CHART_MODES = frozenset(
 # The bundle's bands as utility@25 to @27 decided by: without the chart kinds, so a band's threshold (three of its four
 # skills shown) is the one those policies logged, and a replay reports the same candidates (a band holds only kinds).
 BANDS_BEFORE_CHARTS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in CHART_MODES | EQUATION_MODES | PHONICS_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in CHART_MODES | EQUATION_MODES | PHONICS_MODES | PHASE1_MODES))
+    for t, modes in BANDS
 )
 
 
 # The bands as utility@28 decided by: without the number sentence kinds, for the reason `BANDS_BEFORE_CHARTS` gives.
 BANDS_BEFORE_EQUATIONS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in EQUATION_MODES | PHONICS_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in EQUATION_MODES | PHONICS_MODES | PHASE1_MODES)) for t, modes in BANDS
 )
 
 # The bands as utility@29 decided by: without the Phase 1 phonics kinds.
-BANDS_BEFORE_PHONICS: Bands = tuple((t, tuple(m for m in modes if m not in PHONICS_MODES)) for t, modes in BANDS)
+BANDS_BEFORE_PHONICS: Bands = tuple(
+    (t, tuple(m for m in modes if m not in PHONICS_MODES | PHASE1_MODES)) for t, modes in BANDS
+)
+
+# The bands as utility@30 decided by: without the rest of Phase 1.
+BANDS_BEFORE_PHASE1: Bands = tuple((t, tuple(m for m in modes if m not in PHASE1_MODES)) for t, modes in BANDS)
 
 
 def bands_for(version: int) -> Bands:
     """The bands a policy version decides by."""
-    if version >= PHONICS_FROM:
+    if version >= PHASE1_FROM:
         return BANDS
+    if version >= PHONICS_FROM:
+        return BANDS_BEFORE_PHASE1
     if version >= EQUATIONS_FROM:
         return BANDS_BEFORE_PHONICS
     if version >= CHARTS_FROM:
@@ -297,17 +322,17 @@ def bands_for(version: int) -> Bands:
 
 
 @cache
-def band_of(version: int = PHONICS_FROM) -> dict[Mode, int]:
+def band_of(version: int = PHASE1_FROM) -> dict[Mode, int]:
     return {m: i for i, (_, modes) in enumerate(bands_for(version)) for m in modes}
 
 
 @cache
-def skills_of(version: int = PHONICS_FROM) -> tuple[frozenset[str], ...]:
+def skills_of(version: int = PHASE1_FROM) -> tuple[frozenset[str], ...]:
     return tuple(frozenset(SHAPE[m].primary for m in modes) for _, modes in bands_for(version))
 
 
 @cache
-def band_of_skill(version: int = PHONICS_FROM) -> dict[str, int]:
+def band_of_skill(version: int = PHASE1_FROM) -> dict[str, int]:
     """The first band a taught skill is practised in."""
     out: dict[str, int] = {}
     for i, skills in enumerate(skills_of(version)):

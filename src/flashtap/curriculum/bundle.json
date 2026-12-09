@@ -553,6 +553,19 @@
       }
     },
     {
+      "id": "english.word_reading.syllables",
+      "title": "Hear and count the syllables in a spoken word",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Clap, tap or count the beats in a spoken word (rab-bit, tel-e-phone) before splitting it into single sounds.",
+      "aliases": {
+        "flashtap": "literacy.phonological.syllables"
+      }
+    },
+    {
       "id": "maths.geometry.position.object_patterns",
       "title": "Copy and continue a repeating pattern of objects, colours or sounds",
       "strand": "maths.geometry",
@@ -849,6 +862,19 @@
       }
     },
     {
+      "id": "english.word_reading.phoneme_manipulation",
+      "title": "Add, delete and substitute phonemes in spoken single-syllable words",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Manipulate spoken phonemes by adding, deleting or substituting individual sounds in single-syllable words (e.g. changing /r/ to /f/ in 'run' to make 'fun', progressing from 3-phoneme to 4-phoneme words).",
+      "aliases": {
+        "flashtap": "literacy.phonemic.phoneme_manipulation"
+      }
+    },
+    {
       "id": "english.word_reading.read_sentences_fluently",
       "title": "Read simple sentences and decodable books aloud fluently",
       "strand": "english.word_reading",
@@ -872,6 +898,19 @@
       "description": "Split a spoken word into its constituent phonemes in order.",
       "aliases": {
         "flashtap": "literacy.phonemic.segment_oral"
+      }
+    },
+    {
+      "id": "english.word_reading.sound_positions",
+      "title": "Isolate the middle and last sounds of a spoken word",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Say which sound comes in the middle, or at the end, of a three-sound word, after hearing it first.",
+      "aliases": {
+        "flashtap": "literacy.phonemic.sound_positions"
       }
     },
     {
@@ -1818,6 +1857,12 @@
       "confidence": "medium"
     },
     {
+      "from": "english.word_reading.initial_sound",
+      "to": "english.word_reading.sound_positions",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
       "from": "english.word_reading.letters_identify",
       "to": "english.transcription.letter_formation",
       "relation": "facilitates",
@@ -1855,6 +1900,13 @@
       "rationale": "Oral phoneme segmentation is required before selecting graphemes to spell a spoken word."
     },
     {
+      "from": "english.word_reading.segment_oral",
+      "to": "english.word_reading.phoneme_manipulation",
+      "relation": "prerequisite-strong",
+      "confidence": "high",
+      "rationale": "Adding, deleting or substituting phonemes in a spoken word requires isolating and segmenting its constituent phonemes first."
+    },
+    {
       "from": "english.word_reading.sound_from_grapheme",
       "to": "english.word_reading.decode_cvc",
       "relation": "prerequisite-strong",
@@ -1871,6 +1923,18 @@
       "to": "english.word_reading.initial_letter_match",
       "relation": "prerequisite-strong",
       "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.sound_positions",
+      "to": "english.word_reading.segment_oral",
+      "relation": "facilitates",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.syllables",
+      "to": "english.word_reading.segment_oral",
+      "relation": "facilitates",
+      "confidence": "high"
     },
     {
       "from": "maths.geometry.position.directed_movement",
@@ -2841,7 +2905,8 @@
       "text": "Spell words by identifying sounds in them and representing the sounds with a letter or letters.",
       "skills": [
         "english.transcription.spell_from_phonemes",
-        "english.word_reading.segment_oral"
+        "english.word_reading.segment_oral",
+        "english.word_reading.sound_positions"
       ]
     },
     {
@@ -3301,7 +3366,8 @@
       "area": "English — Word reading",
       "text": "Read other words of more than one syllable that contain taught GPCs.",
       "skills": [
-        "english.word_reading.decode_cvc"
+        "english.word_reading.decode_cvc",
+        "english.word_reading.syllables"
       ]
     },
     {
@@ -3627,6 +3693,16 @@
       ]
     },
     {
+      "id": "AC9E1LY09_11",
+      "framework": "australia-v9-english",
+      "stage": "Year 1",
+      "area": "Literacy — Phonic and Word Knowledge (Year 1)",
+      "text": "Segment words including consonant blends (AC9E1LY09); add, delete and substitute phonemes in one-syllable words up to 4 phonemes (AC9E1LY10); decode short vowels, common long vowels, blends and digraphs (AC9E1LY11).",
+      "skills": [
+        "english.word_reading.phoneme_manipulation"
+      ]
+    },
+    {
       "id": "AC9EFLY08_14",
       "framework": "australia-v9-english",
       "stage": "Foundation",
@@ -3634,7 +3710,8 @@
       "text": "Rhyme, alliteration, syllables and phonemes (AC9EFLY09); orally blend, segment and manipulate phonemes in single-syllable words (AC9EFLY10); recognise and name upper- and lower-case letters and their most common sounds (AC9EFLY11); blend and spell CVC words (AC9EFLY12); read/write high-frequency words (AC9EFLY14); form most lower- and upper-case letters (AC9EFLY08).",
       "skills": [
         "english.word_reading.alliteration",
-        "english.word_reading.letters_case_match"
+        "english.word_reading.letters_case_match",
+        "english.word_reading.phoneme_manipulation"
       ]
     },
     {

@@ -3,7 +3,7 @@
 # parameter, so the same skill runs from Phase 2 to Phase 5 without new entries.
 
 pack = "literacy.early"
-version = 7  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
+version = 8  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
 title = "Literacy: phonological awareness, letters, GPCs, decoding, spelling, comprehension"
 status = "draft"
 
@@ -93,6 +93,26 @@ title = "Blend a first sound and the rest"
 strand = "literacy.phonemic"
 description = "Hear /k/ ... /æt/ and find the cat: a word in two bits, easier than in three."
 dimensions = { word_shape = ["cvc"] }
+
+[[skills]]
+id = "literacy.phonemic.sound_positions"
+title = "Hear the last and middle sound of a word"
+strand = "literacy.phonemic"
+description = "Hear /t/ and find the word that ends with it, or /æ/ and find the one with it in the middle."
+dimensions = { word_shape = ["cvc"], sound_position = ["medial", "final"] }
+
+[[skills]]
+id = "literacy.phonemic.phoneme_manipulation"
+title = "Change a sound in a spoken word"
+strand = "literacy.phonemic"
+description = "Hear 'cat' with the /k/ changed to /h/ and find the hat."
+dimensions = { word_shape = ["cvc"], sound_position = ["initial", "final", "medial"] }
+
+[[skills]]
+id = "literacy.phonological.syllables"
+title = "Hear and count the beats in a word"
+strand = "literacy.phonological"
+description = "Clap the beats in 'elephant' and say there are three."
 
 [[skills]]
 id = "literacy.phonemic.minimal_pairs"

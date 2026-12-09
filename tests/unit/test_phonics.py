@@ -261,3 +261,90 @@ def test_blend_continuous_asks_for_a_blend_clip_and_loosens_the_overlap_with_eac
 def test_robot_blend_is_right_only_when_the_blend_is_the_word():
     answers = {rounds.generate(Mode.ROBOT_BLEND, 2, seed).answer for seed in range(40)}
     assert answers == {"yes", "no"}
+
+
+# Phase 1 completes (0.63.0)
+
+
+def test_last_sound_asks_for_the_end_and_the_trap_starts_with_the_sound():
+    for seed in SEEDS:
+        r = ph.sound_position(random.Random(seed), 4, ph.LAST_TRAP)
+        sound = r.hear[1:-1]
+        assert r.say == f"Which word ends with {r.hear}?"
+        words = {o.id: thing(o.id) for o in r.options}
+        assert words[r.answer].sounds[-1].phoneme == sound
+        for o in r.options:
+            if not o.correct:
+                assert words[o.id].sounds[-1].phoneme != sound
+        # the first step has nothing starting with the sound, the next has one that does when the pack has such a word
+        first = ph.sound_position(random.Random(seed), 4, ph.LAST)
+        assert all(thing(o.id).sounds[0].phoneme != first.hear[1:-1] for o in first.options if not o.correct)
+
+
+def test_middle_sound_asks_of_three_sound_words_and_only_the_answer_has_it_there():
+    traps = 0
+    for seed in SEEDS:
+        r = ph.sound_position(random.Random(seed), 4, ph.MIDDLE)
+        sound = r.hear[1:-1]
+        assert "in the middle" in r.say
+        for o in r.options:
+            t = thing(o.id)
+            assert len(t.sounds) == 3
+            assert (t.sounds[1].phoneme == sound) == o.correct
+            traps += o.distractor == dx.SAME_START
+    assert traps
+
+
+def test_beats_are_written_for_every_word_asked_and_are_whole_numbers_to_four():
+    every = {t.word for t in lexicon.words().all}
+    assert set(ph.BEATS) <= every
+    assert set(ph.BEATS.values()) == {1, 2, 3, 4}
+    assert ph.BEATS["elephant"] == 3
+    assert ph.BEATS["police car"] == 3
+    for top in (ph.ONE_OR_TWO, ph.UP_TO_THREE, ph.UP_TO_FOUR):
+        for seed in range(100):
+            r = ph.beats(random.Random(seed), 4, top)
+            word = next(t for t in lexicon.words().everything if r.say.endswith(f"in {t.word}?") and t.word in r.prompt)
+            assert r.answer == f"n{ph.BEATS[word.word]}"
+            assert ph.BEATS[word.word] <= top
+            assert max(int(o.word) for o in r.options) <= top
+
+
+def test_change_a_sound_finds_the_word_made_and_the_old_word_is_a_trap():
+    seen = set()
+    for seed in SEEDS:
+        r = ph.change_sound(random.Random(seed), 4, ph.CHANGE_ANY)
+        start = next(t for t in lexicon.words().decodable if r.prompt.startswith(f"Say {t.word}."))
+        made = thing(r.answer)
+        differ = [i for i, (a, b) in enumerate(zip(ph._phonemes(start), ph._phonemes(made), strict=False)) if a != b]
+        assert len(made.sounds) == len(start.sounds)
+        assert len(differ) == 1
+        old, new = (f"/{p}/" for p in (start.sounds[differ[0]].phoneme, made.sounds[differ[0]].phoneme))
+        assert f"change the {old} to {new}" in r.say
+        seen |= {o.distractor for o in r.options}
+    assert dx.GIVEN in seen
+    first = ph.change_sound(random.Random(1), 4, ph.CHANGE_FIRST)
+    start = next(t for t in lexicon.words().decodable if first.prompt.startswith(f"Say {t.word}."))
+    assert thing(first.answer).sounds[1:] == start.sounds[1:]
+
+
+def test_the_transfer_kinds_say_it_the_other_way_round():
+    answers = {rounds.generate(Mode.ROBOT_END, 2, seed).answer for seed in range(40)}
+    assert answers == {"yes", "no"}
+    answers = {rounds.generate(Mode.ROBOT_CHANGE, 2, seed).answer for seed in range(40)}
+    assert answers == {"yes", "no"}
+    for seed in SEEDS:
+        r = rounds.generate(Mode.ROBOT_END, 2, seed)
+        word = next(
+            t for t in lexicon.words().decodable if t.word in r.prompt and r.prompt.endswith(f"about {t.word}?")
+        )
+        said = r.say.split("ends with ")[1].split(".")[0].strip("/")
+        assert (word.sounds[-1].phoneme == said) == (r.answer == "yes")
+        b = rounds.generate(Mode.BEATS_PICTURE, 4, seed)
+        n = int(b.prompt.split("has ")[1].split(" ")[0])
+        assert ph.BEATS[next(t for t in lexicon.words().everything if t.id == b.answer).word] == n
+        assert all(
+            ph.BEATS[next(t for t in lexicon.words().everything if t.id == o.id).word] != n
+            for o in b.options
+            if not o.correct
+        )

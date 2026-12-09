@@ -191,9 +191,10 @@ def test_describe_says_what_moved_and_why_it_is_served_or_not():
 def test_the_play_off_refuses_a_fit_that_teaches_simulated_learners_less():
     good = learned.make(rows(2000, size=2.0), T0)
     assert good.passed
-    # weights that pick the rounds least likely to teach: easy breathers sought over everything (unknown skills shunned
-    # and known ones sought no longer taught less once the pathway held new skills to their band, 0.62.0)
-    worse = good.model_copy(update={"weights": {**HAND_W, "breather": 100.0}})
+    # weights that teach less: a heavy pull back to the kind just played (`switch`). Easy breathers and shunning unknown
+    # skills no longer taught less once the pathway held new skills to their band (0.62.0), nor with the rest of Phase 1
+    # among the kinds (0.63.0); of every weight pushed to either extreme this is the one that still does.
+    worse = good.model_copy(update={"weights": {**HAND_W, "switch": -100.0}})
     out = simulate.guard(worse, learners=6, sessions=3)  # 3 from utility@17, whose balance slows the first two
     assert out.playoff is not None
     assert out.playoff.learned < out.playoff.hand

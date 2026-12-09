@@ -906,6 +906,27 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
+            Mode.SOUND_POSITION, 1, Mechanic.AUDIO_RESPOND, "Last and middle sound", "Hear a sound and tap the word that ends or has it in the middle",
+            (("literacy.phonemic.sound_positions", P), ("language.vocabulary.receptive", C)), phonics.sound_position,
+            _steps((2, "the last sound", phonics.LAST), (3, "the last sound, one starting with it", phonics.LAST_TRAP),
+                   (3, "the middle sound", phonics.MIDDLE), (4, "the last or the middle sound", phonics.EITHER)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.BEATS, 1, Mechanic.SELECT_ONE, "Beats", "Hear a word and tap how many beats it has",
+            (("literacy.phonological.syllables", P), ("language.vocabulary.receptive", C)), phonics.beats,
+            _steps((2, "one or two beats", phonics.ONE_OR_TWO), (3, "up to three beats", phonics.UP_TO_THREE),
+                   (3, "up to three beats", phonics.UP_TO_THREE), (4, "up to four beats", phonics.UP_TO_FOUR)),
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.CHANGE_SOUND, 1, Mechanic.AUDIO_RESPOND, "Change a sound", "Hear a word with one sound changed and tap its picture",
+            (("literacy.phonemic.phoneme_manipulation", P), ("language.vocabulary.receptive", C)), phonics.change_sound,
+            _steps((2, "the first sound changes", phonics.CHANGE_FIRST), (3, "the first sound changes", phonics.CHANGE_FIRST),
+                   (3, "any one sound changes", phonics.CHANGE_ANY), (4, "any one sound changes", phonics.CHANGE_ANY)),
+            most=phonics.MOST,
+        ),
+        Template(
             Mode.RHYME, 1, Mechanic.SELECT_ONE, "Rhyme", "Hear a word and tap the picture that rhymes with it",
             (("literacy.phonological.rhyme", P), ("language.vocabulary.receptive", C)), phonics.rhyme,
             _steps((2, "none starting the same", phonics.RHYME_APART), (3, "none starting the same", phonics.RHYME_APART),
@@ -951,6 +972,19 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.ROBOT_BLEND, 1, Mechanic.AUDIO_RESPOND, "Robot blend", "See a picture, hear a robot run its sounds together and say if it is right",
             (("literacy.phonemic.blend_continuous", P),), _plain(phonics.robot_blend), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.ROBOT_END, 1, Mechanic.AUDIO_RESPOND, "Robot ending", "See a picture, hear a robot say what its word ends with and say if it is right",
+            (("literacy.phonemic.sound_positions", P),), _plain(phonics.robot_end), _picks(2), held_out=True, most=2,
+        ),
+        Template(
+            Mode.BEATS_PICTURE, 1, Mechanic.SELECT_ONE, "Beats to picture", "Find the picture whose word has so many beats",
+            (("literacy.phonological.syllables", P),), _plain(phonics.beats_picture), _picks(2, 3, 4), held_out=True,
+            most=phonics.MOST,
+        ),
+        Template(
+            Mode.ROBOT_CHANGE, 1, Mechanic.AUDIO_RESPOND, "Robot change", "Hear a robot change a sound in a word and say if it made the right word",
+            (("literacy.phonemic.phoneme_manipulation", P),), _plain(phonics.robot_change), _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ODD_RHYME, 1, Mechanic.SELECT_ONE, "Odd one out", "Tap the picture that does not rhyme with the others",
@@ -1450,6 +1484,12 @@ PICTURES: dict[Mode, str] = {
     Mode.ONSET_RIME: "noto:parrot",
     Mode.BLEND_CONTINUOUS: "noto:parrot",
     Mode.WHICH_WORD: "noto:ear",
+    Mode.SOUND_POSITION: "noto:ear",
+    Mode.BEATS: "noto:clapping-hands",
+    Mode.CHANGE_SOUND: "noto:counterclockwise-arrows-button",
+    Mode.ROBOT_END: "noto:robot",
+    Mode.BEATS_PICTURE: "noto:clapping-hands",
+    Mode.ROBOT_CHANGE: "noto:robot",
     Mode.RHYME: "noto:musical-notes",  # musical notes
     Mode.COUNT_SOUNDS: "noto:clapping-hands",  # clapping hands: a clap for each sound
     Mode.READ_WORD: "noto:books",  # books
