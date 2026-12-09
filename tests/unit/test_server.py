@@ -302,7 +302,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@37"
+    assert s["policy"] == "utility@38"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     assert s["config"] == {
         "choices": 3,
