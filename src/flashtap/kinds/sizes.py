@@ -166,7 +166,7 @@ def next_longer(rng: random.Random, choices: int) -> Body:
     rng.shuffle(tiles)
     return Body(
         prompt="Which one comes next, a little longer?",
-        say="Look at this one. Which one comes next in a row from short to long? Not the longest, just a little longer.",
+        say="Look at this one. Which one comes next in a row from short to long? Just a little longer.",
         drawing=LengthDrawing(length=shown, max=FRAME, look=look),
         options=tiles,
         answer=f"length{right}",
@@ -195,6 +195,8 @@ def long_or_short(rng: random.Random, choices: int) -> Body:
     rng.shuffle(tiles)
     return Body(
         prompt="Is this one long or short?",
+        read_aloud=True,  # the tiles are words: a learner who cannot read yet hears them
+        say_on_hover=True,
         drawing=LengthDrawing(length=n, max=FRAME, look=look),
         options=tiles,
         answer=said,

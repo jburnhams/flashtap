@@ -3,6 +3,7 @@
 ## 2026-12-09
 
 **Review findings on Put in order by length and Sort in two (0.64.0).** Three findings from the review of the PR.
+- `src/flashtap/kinds/sizes.py`, `tests/unit/test_rounds.py`: **Long or short** reads its tiles aloud and says them on hover (they are words for a learner not yet reading); **Next longer**'s prompt no longer lists "Not the longest". Left for later: **Sort in two** by colour or shape has no non-reading cue.
 - `src/flashtap/kinds/sizes.py`, `tests/unit/test_sizes.py`: **correction**: **Next longer** answered a length two cubes longer and never offered one cube longer, which is what the last step of Put in order by length teaches; the answer is now one cube longer, and the skipped ones (two or more cubes longer) are the wrong tiles. `web/src/mocks/fixtures.ts`: the `next_longer` round remade, and the `name_place` tile id my search-and-replace had renamed is back to `in_the_middle`. `web/tests/visual/baselines/screens-play--next-longer--{light,dark}.png` rewritten.
 - `src/flashtap/distractors.py`: the unused `one_of_the_group` removed.
 

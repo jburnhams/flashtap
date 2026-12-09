@@ -1003,27 +1003,32 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
     """Hearing a tile must never give the answer away: Listen and Sounds tiles are the skill, so they are never read."""
     for mode in rounds.PLAYABLE:
         r = rounds.generate(mode, 4, 1)
-        words = mode in DATES | TIME_WORDS or mode in {
-            Mode.SAME_SOUND,
-            Mode.SORT_SOUNDS,
-            *READ_CLOCKS,
-            *NAME_FRACTIONS,
-            *SAID_WORDS,
-            Mode.RHYME,  # 0.42.0: the pictures' words are heard, which is the round
-            Mode.ODD_RHYME,
-            Mode.SOUNDS_PICTURE,
-            Mode.HOW_FULL,  # 0.44.0: words naming a glass, a coin, a shape or a turn, for a learner not yet reading
-            Mode.NAME_COIN,
-            Mode.MORE_PENCE,
-            Mode.NAME_SHAPE_3D,
-            Mode.NAME_TURN,
-            Mode.NAME_PLACE,  # 0.55.0: a picture's side said in words
-            Mode.TRUE_SENTENCE,
-            Mode.PICTOGRAM_MOST,  # 0.57.0: the rows' names, read to a learner who cannot yet read them
-            Mode.BLOCKS_FOR_NUMBER,  # drawn tiles told apart by their place ("the first")
-            Mode.LINE_FOR_NUMBER,
-            Mode.TALLY_FOR_NUMBER,
-        }
+        words = (
+            mode in DATES | TIME_WORDS
+            or mode
+            in {
+                Mode.SAME_SOUND,
+                Mode.SORT_SOUNDS,
+                *READ_CLOCKS,
+                *NAME_FRACTIONS,
+                *SAID_WORDS,
+                Mode.RHYME,  # 0.42.0: the pictures' words are heard, which is the round
+                Mode.ODD_RHYME,
+                Mode.SOUNDS_PICTURE,
+                Mode.HOW_FULL,  # 0.44.0: words naming a glass, a coin, a shape or a turn, for a learner not yet reading
+                Mode.NAME_COIN,
+                Mode.MORE_PENCE,
+                Mode.NAME_SHAPE_3D,
+                Mode.LONG_OR_SHORT,  # 0.64.1: the tiles are the words "long" and "short", read aloud for a learner not yet reading
+                Mode.NAME_TURN,
+                Mode.NAME_PLACE,  # 0.55.0: a picture's side said in words
+                Mode.TRUE_SENTENCE,
+                Mode.PICTOGRAM_MOST,  # 0.57.0: the rows' names, read to a learner who cannot yet read them
+                Mode.BLOCKS_FOR_NUMBER,  # drawn tiles told apart by their place ("the first")
+                Mode.LINE_FOR_NUMBER,
+                Mode.TALLY_FOR_NUMBER,
+            }
+        )
         assert r.read_aloud == words, mode
         assert r.say_on_hover == r.read_aloud, mode
 
