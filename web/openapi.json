@@ -1412,6 +1412,8 @@
        "change_sound",
        "robot_end",
        "beats_picture",
+       "find_number",
+       "hear_number",
        "robot_change",
        "rhyme",
        "count_sounds",
@@ -2580,6 +2582,8 @@
      "change_sound",
      "robot_end",
      "beats_picture",
+     "find_number",
+     "hear_number",
      "robot_change",
      "rhyme",
      "count_sounds",
@@ -4356,7 +4360,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@32",
+      "default": "utility@33",
       "title": "Policy",
       "type": "string"
      },

@@ -153,6 +153,44 @@ def _number_options(shown: list[tuple[int, str]], n: int, success: str) -> list[
     ]
 
 
+FIND_FRAMES = (
+    "Which one is {n}?",
+    "Point to {n}.",
+    "Can you show me {n}?",
+)  # Hear a number: the words round the number
+
+
+def find_number(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """Hear a number and find its numeral (`maths.numerals.recognise`). The group of pictures that number would make is
+    shown at the first steps, an aid to count against, and the steps that follow only say it (`rounds.Level.heard`,
+    `kinds.heard`): a round that shows the numeral it asks for is matching, and one that prints it in the prompt is too, so
+    the prompt names no number. The numerals are not read out on hover, as hearing one is the answer."""
+    high = top or NUMBERS[1]
+    thing = rng.choice(lexicon.words().countable)
+    n = rng.randint(1, high)
+    return Body(
+        prompt="Find the number.",
+        say=f"Find {n}.",
+        show=" ".join([thing.picture] * n) if n <= NUMBERS[1] else "",
+        listen="number",
+        options=_number_options(_numerals(rng, n, 1, high, choices, 0.5), n, f"Yes! That's {n}."),
+        answer=f"n{n}",
+    )
+
+
+def hear_number(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """Find the number with its sentence changed and no picture: the same skill, asked another way, held out of practice."""
+    high = top or NUMBERS[1]
+    n = rng.randint(1, high)
+    return Body(
+        prompt="Listen, then tap the number.",
+        say=rng.choice(FIND_FRAMES).format(n=n),
+        show="\U0001f50a",  # speaker: the number is heard, never shown
+        options=_number_options(_numerals(rng, n, 1, high, choices, 0.5), n, f"Yes! That's {n}."),
+        answer=f"n{n}",
+    )
+
+
 COUNT_MOST = 5  # up to five pictures in the row: enough to count, few enough to see at once
 NUMBERS = (1, 10)  # the numerals Counting and Quick look offer
 SMALL_NUMBERS = (1, 5)  # the numerals offered when the count is at most 4 (an easier step): no 9 to tap for a 3

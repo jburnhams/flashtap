@@ -164,6 +164,8 @@ export const modeLabels: Record<Mode, string> = {
   robot_blend: 'Robot blend',
   robot_end: 'Robot ending',
   beats_picture: 'Beats to picture',
+  find_number: 'Find the number',
+  hear_number: 'Hear a number',
   robot_change: 'Robot change',
   robot_bits: 'Robot bits',
   which_word: 'Which word',

@@ -48,6 +48,7 @@ ORDER: tuple[Mode, ...] = (
     Mode.COLOURS,
     Mode.SHAPES,
     Mode.COUNTING,
+    Mode.FIND_NUMBER,
     Mode.QUICK_LOOK,
     Mode.SAME_LETTER,
     Mode.MISSING,
@@ -260,6 +261,8 @@ SIZES_FROM = 32  # the first policy version whose bands hold Put in order by len
 SIZES_MODES = frozenset(
     {Mode.ORDER_SIZES, Mode.SORT_IN_TWO, Mode.NEXT_LONGER, Mode.LONG_OR_SHORT}
 )  # and their transfer kinds
+FIND_FROM = 33  # the first policy version whose bands hold Find the number (`FIND_MODES`, 0.66.0)
+FIND_MODES = frozenset({Mode.FIND_NUMBER})  # and its transfer kind, held out of the bands
 PHASE1_FROM = 31  # the first policy version whose bands hold the rest of Phase 1 (`PHASE1_MODES`, 0.63.0)
 PHASE1_MODES = frozenset(
     {
@@ -292,35 +295,50 @@ CHART_MODES = frozenset(
 # The bundle's bands as utility@25 to @27 decided by: without the chart kinds, so a band's threshold (three of its four
 # skills shown) is the one those policies logged, and a replay reports the same candidates (a band holds only kinds).
 BANDS_BEFORE_CHARTS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in CHART_MODES | EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES))
+    (
+        t,
+        tuple(
+            m
+            for m in modes
+            if m not in CHART_MODES | EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | FIND_MODES
+        ),
+    )
     for t, modes in BANDS
 )
 
 
 # The bands as utility@28 decided by: without the number sentence kinds, for the reason `BANDS_BEFORE_CHARTS` gives.
 BANDS_BEFORE_EQUATIONS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES))
+    (t, tuple(m for m in modes if m not in EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | FIND_MODES))
     for t, modes in BANDS
 )
 
 # The bands as utility@29 decided by: without the Phase 1 phonics kinds.
 BANDS_BEFORE_PHONICS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in PHONICS_MODES | PHASE1_MODES | SIZES_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in PHONICS_MODES | PHASE1_MODES | SIZES_MODES | FIND_MODES))
+    for t, modes in BANDS
 )
 
 # The bands as utility@30 decided by: without the rest of Phase 1.
 BANDS_BEFORE_PHASE1: Bands = tuple(
-    (t, tuple(m for m in modes if m not in PHASE1_MODES | SIZES_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in PHASE1_MODES | SIZES_MODES | FIND_MODES)) for t, modes in BANDS
 )
 
-# The bands as utility@31 decided by: without the length and sorting kinds.
-BANDS_BEFORE_SIZES: Bands = tuple((t, tuple(m for m in modes if m not in SIZES_MODES)) for t, modes in BANDS)
+# The bands as utility@31 decided by: without the length and sorting kinds and Find the number.
+BANDS_BEFORE_SIZES: Bands = tuple(
+    (t, tuple(m for m in modes if m not in SIZES_MODES | FIND_MODES)) for t, modes in BANDS
+)
+
+# The bands as utility@32 decided by: without Find the number.
+BANDS_BEFORE_FIND: Bands = tuple((t, tuple(m for m in modes if m not in FIND_MODES)) for t, modes in BANDS)
 
 
 def bands_for(version: int) -> Bands:
     """The bands a policy version decides by."""
-    if version >= SIZES_FROM:
+    if version >= FIND_FROM:
         return BANDS
+    if version >= SIZES_FROM:
+        return BANDS_BEFORE_FIND
     if version >= PHASE1_FROM:
         return BANDS_BEFORE_SIZES
     if version >= PHONICS_FROM:
@@ -333,17 +351,17 @@ def bands_for(version: int) -> Bands:
 
 
 @cache
-def band_of(version: int = SIZES_FROM) -> dict[Mode, int]:
+def band_of(version: int = FIND_FROM) -> dict[Mode, int]:
     return {m: i for i, (_, modes) in enumerate(bands_for(version)) for m in modes}
 
 
 @cache
-def skills_of(version: int = SIZES_FROM) -> tuple[frozenset[str], ...]:
+def skills_of(version: int = FIND_FROM) -> tuple[frozenset[str], ...]:
     return tuple(frozenset(SHAPE[m].primary for m in modes) for _, modes in bands_for(version))
 
 
 @cache
-def band_of_skill(version: int = SIZES_FROM) -> dict[str, int]:
+def band_of_skill(version: int = FIND_FROM) -> dict[str, int]:
     """The first band a taught skill is practised in."""
     out: dict[str, int] = {}
     for i, skills in enumerate(skills_of(version)):

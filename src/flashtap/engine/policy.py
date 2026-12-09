@@ -508,7 +508,9 @@ class Policy:
     # spoken-sound kinds back on (`SPOKEN`, held aside from 24 to 29 while recordings were prepared); 29 and before
     # weigh none of the new kinds and keep those six set aside. 31 (0.63.0): the rest of Phase 1. 32 (0.64.0): Put in
     # order by length, Sort in two and their transfer kinds (`kinds/sizes.py`); 31 and before weigh none of them.
-    version: int = 32
+    # 33 (0.66.0): Find the number (`kinds/choose.py`, hearing a number and finding its numeral), the first kind to assess
+    # `maths.numerals.recognise`; 32 and before weigh none of it and, in `needs`, never wait on that skill.
+    version: int = 33
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -662,6 +664,8 @@ PHONICS_STEPS = pathway.PHONICS_MODES
 PHASE1_STEPS = pathway.PHASE1_MODES
 # Put in order by length, Sort in two and their transfer kinds (0.64.0, kinds/sizes.py), the first of utility@32.
 SIZES_STEPS = pathway.SIZES_MODES
+# Find the number and its transfer kind (0.66.0), the first of utility@33.
+FIND_KINDS = frozenset({Mode.FIND_NUMBER, Mode.HEAR_NUMBER})
 STRUCTURED_KINDS = frozenset(  # a ten frame, a rekenrek and a number bond (0.53.0, kinds/structured.py)
     {Mode.TEN_FRAME, Mode.REKENREK, Mode.NUMBER_BOND}
 )
@@ -727,7 +731,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_31 = _ALL - SIZES_STEPS  # every kind utility@31 weighed
+_TO_32 = _ALL - FIND_KINDS  # every kind utility@32 weighed
+_TO_31 = _TO_32 - SIZES_STEPS  # every kind utility@31 weighed
 _TO_30 = _TO_31 - PHASE1_STEPS  # every kind utility@30 weighed
 _TO_29 = _TO_30 - PHONICS_STEPS  # every kind utility@29 weighed
 _TO_28 = _TO_29 - EQUATION_KINDS  # every kind utility@28 weighed
@@ -776,7 +781,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@29": _TO_29,
     "utility@30": _TO_30,
     "utility@31": _TO_31,
-    "utility@32": _ALL,
+    "utility@32": _TO_32,
+    "utility@33": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -929,8 +935,20 @@ UNASSESSED_BEFORE_29 = frozenset(
         "maths.cardinality.conservation",
     }
 )
+# utility@33 is the first to assess `maths.numerals.recognise`, already in the graph with the numeral misconceptions: it
+# is not "since 33". It is also never waited on (`needs`): the graph puts it before Counting and the structured kinds,
+# and waiting on it would move the order of the first steps the owner set (Same number, then Counting) for every learner,
+# so Find the number is a skill shown beside them and a later change to that order is a decision for the owner.
+UNASSESSED_BEFORE_33 = frozenset({"maths.numerals.recognise"})
+NOT_WAITED_ON = UNASSESSED_BEFORE_33
 SKILLS_SINCE: dict[int, frozenset[str]] = {
-    v: frozenset(s.primary for s in SHAPES if s.mode in added and (v != 29 or s.primary not in UNASSESSED_BEFORE_29))
+    v: frozenset(
+        s.primary
+        for s in SHAPES
+        if s.mode in added
+        and (v != 29 or s.primary not in UNASSESSED_BEFORE_29)
+        and (v != 33 or s.primary not in UNASSESSED_BEFORE_33)
+    )
     for v, added in (
         (7, _ADDED_7),
         (8, _ADDED_8),
@@ -948,6 +966,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (30, PHONICS_STEPS),
         (31, PHASE1_STEPS),
         (32, SIZES_STEPS),
+        (33, FIND_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
@@ -1419,6 +1438,7 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
         extra = {s for s in extra if where.get(s, 0) <= mine}
     need |= extra
     taught = TAUGHT if version >= EQUATIONS_FROM else TAUGHT - UNASSESSED_BEFORE_29
+    taught = taught - NOT_WAITED_ON  # Find the number is shown, never a wait: the first steps' order is the owner's
     return frozenset(need & taught) - {shape.primary}
 
 

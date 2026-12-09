@@ -313,6 +313,17 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.counting.objects", P), ("maths.cardinality.last_number", S), ("maths.numerals.recognise", C)),
             choose.counting, _numbers((3, 3), (4, 5), (4, 8), (6, 10)),
         ),
+        # Find the number (0.65.0, the owner's audit of aids, 2026-12-09): the one kind that asks for a numeral from its spoken
+        # number, so the one that practises `maths.numerals.recognise`. Same number is matching; this is not. The first
+        # steps show the pictures the number makes to count against, the rest only say it, and the top steps go past ten.
+        Template(
+            Mode.FIND_NUMBER, 1, Mechanic.SELECT_ONE, "Find the number", "Hear a number and find its numeral, with pictures to count at first",
+            (("maths.numerals.recognise", P),), choose.find_number,
+            (Level(2, "numbers to 3, 2 to pick from, the pictures shown", 3), Level(3, "numbers to 5, 3 to pick from, the pictures shown", 5),
+             Level(3, "numbers to 5, 3 to pick from, the number only heard", 5, heard=True),
+             Level(4, "numbers to 10, 4 to pick from, the number only heard", 10, heard=True),
+             Level(4, "numbers to 20, 4 to pick from, the number only heard", 20, heard=True)),
+        ),
         Template(
             Mode.MISSING, 1, Mechanic.FILL_MISSING, "Missing number", "Find the number missing from a run",
             (("maths.verbal_count.one_more", P), ("maths.verbal_count.forwards", S), ("maths.numerals.recognise", C)),
@@ -510,6 +521,10 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         # Transfer kinds (0.13.0), one per skill a practice kind assesses: the same skill in another mechanic or
         # another representation, held out of practice (spec §9, §13; docs/content.md "Transfer kinds").
+        Template(
+            Mode.HEAR_NUMBER, 1, Mechanic.SELECT_ONE, "Hear a number", "Hear a number in a short sentence, with no picture, and tap its numeral",
+            (("maths.numerals.recognise", P),), choose.hear_number, _numbers((2, 3), (3, 5), (4, 10), (4, 20)), held_out=True,
+        ),
         Template(
             Mode.HEAR_FIND, 3, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
             (("language.vocabulary.receptive", P),), choose.hear_find, _words_at((2, 0), (3, 1), (4, 2), (6, 3)), held_out=True,
@@ -1435,6 +1450,8 @@ PICTURES: dict[Mode, str] = {
     Mode.SHAPES: "noto:red-triangle-pointed-up",  # red triangle
     Mode.LETTERS: "noto:input-latin-letters",  # abc
     Mode.COUNTING: "noto:input-numbers",  # 1234
+    Mode.FIND_NUMBER: "noto:megaphone",  # a number said aloud
+    Mode.HEAR_NUMBER: "noto:loudspeaker",  # loudspeaker
     Mode.MISSING: "noto:red-question-mark",  # question mark
     Mode.QUICK_LOOK: "noto:eyes",  # eyes
     Mode.LISTEN: "noto:ear",  # ear

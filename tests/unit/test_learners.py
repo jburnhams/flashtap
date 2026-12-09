@@ -534,7 +534,7 @@ def test_transfer_evidence_needs_the_transfer_kind_as_primary_and_a_practice_kin
     assert transfer(COUNT, uses(secondary)[COUNT]) == Transfer(
         mode=Mode.WHICH_GROUP, name="Which group", tried=0, right=0, passed=False
     )
-    assert transfer("maths.numerals.recognise", []) is None  # no practice kind assesses it, so it has no transfer kind
+    assert transfer("maths.no.such_skill", []) is None  # no practice kind assesses it, so it has no transfer kind
     assert is_practice(event(right=True, mode="a_retired_kind"))
     assert not is_practice(event(right=True, mode="which_group"))
     assert [passed(r) for r in ([True], [False, True, True], [True, True, False])] == [False, True, False]
