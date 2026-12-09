@@ -5,6 +5,7 @@
 **Fetched sound clips go to the player (0.62.1, branch `claude/project-thread-u08956`).** The owner said the fetched phoneme clips may be used for personal use as here, so a journey for the Flashtap player no longer waits on them.
 - `src/flashtap/player/journey.py`: `clips` counts a clip fetched by `soundclips` (source `recorded`, voice `phoneme_audio`) as exportable; a recording made on the Sounds screen is still withheld as a person's voice.
 - `tests/unit/test_journey.py`: a fetched sound goes out, a Sounds-screen recording does not.
+- `CHANGELOG.md`: **correction** to the 0.62.0 entries that say journeys with sound rounds are withheld because fetched clips count as recorded: that no longer holds from 0.62.1.
 - `pyproject.toml`, `uv.lock`: 0.62.0 to 0.62.1.
 
 ## 2026-12-08
