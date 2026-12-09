@@ -23,7 +23,6 @@ def test_a_cluster_is_two_single_consonants_at_an_end_of_a_one_syllable_word() -
 
 
 def test_long_words_have_two_vowel_sounds_and_a_dot_between_the_syllables() -> None:
-    assert _words(phase4.long_words()) == {"chicken", "rocket", "basket", "laptop", "sunset", "trumpet"}
     parts = {t.word: phase4.apart(t) for t in phase4.long_words()}
     assert parts == {
         "chicken": "chick·en",
@@ -32,6 +31,16 @@ def test_long_words_have_two_vowel_sounds_and_a_dot_between_the_syllables() -> N
         "laptop": "lap·top",
         "sunset": "sun·set",
         "trumpet": "trum·pet",
+        # a cluster in the middle (0.71.0): between two consonants, before the last two when they open a word, else
+        # before the last (a compound's second word)
+        "cactus": "cac·tus",
+        "lobster": "lob·ster",
+        "hamster": "ham·ster",
+        "chipmunk": "chip·munk",
+        "tractor": "trac·tor",
+        "handbag": "hand·bag",
+        "printer": "prin·ter",
+        "ticket": "tick·et",
     }
 
 
