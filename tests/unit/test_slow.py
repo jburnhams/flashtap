@@ -165,7 +165,7 @@ def test_a_round_eased_after_a_slow_answer_says_so() -> None:
     else:
         pytest.fail("matching never drawn")
     assert (c.level, Why.SLOWER in c.rationale, Why.STEP_DOWN in c.rationale) == (2, True, False)
-    assert "took them much longer than usual: 4 to pick from." in explain(c, {}, CONFIG, 1)
+    assert "took them much longer than usual: 4 to pick from, the word only heard." in explain(c, {}, CONFIG, 1)
 
 
 # The rounds before: Same number, of another area than Matching, so utility@17's balance never sets Matching aside.
@@ -206,7 +206,8 @@ def test_a_breather_is_a_step_below_the_stair_and_says_why() -> None:
     assert Why.STEP_DOWN not in c.rationale
     said = explain(c, {}, CONFIG, 3)
     assert (
-        "The last two rounds were hard ones, so this one is a step easier, to balance them out: 4 to pick from." in said
+        "The last two rounds were hard ones, so this one is a step easier, to balance them out: 4 to pick from, the word only heard."
+        in said
     )
     assert "chosen by chance" not in said
     first = matching(k, past())

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { fireEvent } from '@testing-library/react'
 import { installFakeSpeech } from 'strata-react/testing'
+import { matchingHeard } from '../../src/mocks/handlers'
+import { server } from '../utils/server'
 import { openApp, screen, waitFor, within } from '../utils/render'
 
 // Tiles that are words a learner may not read yet (the days and months): their cues drawn under them, read aloud once
@@ -122,5 +124,16 @@ describe('Reading the tiles aloud', () => {
     fireEvent.pointerEnter(letter, { pointerType: 'mouse' })
     expect(speech.texts().at(-1)).toBe(first.getAttribute('aria-label')) // a letter's name is not its sound: not said
     expect(heading).toBeInTheDocument()
+  })
+
+  it('hears a word the screen no longer shows: a speaker where the picture was, which says the word again when tapped', async () => {
+    speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+    server.use(matchingHeard)
+    const { user } = openApp('/')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Listen, then tap the picture.' })).toBeInTheDocument()
+    await waitFor(() => expect(speech.texts().at(-1)).toBe('Find the cow.'))
+    speech.finish()
+    await user.click(screen.getByRole('button', { name: /hear/i }))
+    await waitFor(() => expect(speech.texts().at(-1)).toBe('Find the cow.'))
   })
 })
