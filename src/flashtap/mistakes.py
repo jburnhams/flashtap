@@ -79,7 +79,7 @@ COUNT_SLIP = 2  # a count this far out or nearer reads as an object skipped or c
 # step from its own, so none probes it yet. A b, d, p or q is in every step of the letter kinds. Tomorrow offers the
 # day on the other side of today at every step (kinds/dates.py).
 PROBES: Mapping[str, Mapping[Mode, int]] = {
-    REVERSAL_6_9: {Mode.COUNTING: 2, Mode.MISSING: 1},
+    REVERSAL_6_9: {Mode.COUNTING: 2, Mode.MISSING: 1, Mode.FIND_NUMBER: 3},
     TEEN_REVERSAL: {},
     MIRROR_LETTERS: {Mode.LETTERS: 0, Mode.LISTEN: 0, Mode.SOUNDS: 0},
     ONE_TO_ONE: {Mode.COUNTING: 0},

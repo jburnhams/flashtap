@@ -37,12 +37,12 @@ def test_modes_lists_every_mode(client):
     modes = client.get("/api/modes").json()
     assert [m["mode"] for m in modes] == [
         "same_picture", "same_colour", "same_shape", "same_letter", "same_number",
-        "matching", "colours", "shapes", "letters", "counting",
+        "matching", "colours", "shapes", "letters", "counting", "find_number",
         "missing", "quick_look", "listen", "give", "order", "capitals", "sort_sounds", "sounds",
         "days", "missing_day", "tomorrow", "months", "missing_month", "clock_hours", "clock_quarters", "clock_fives",
         "set_hours", "set_quarters", "set_fives", "clock_digits", "clock_minutes", "later", "how_long", "time_facts",
         "day_parts", "day_order", "twenty_four", "roman_clock",
-        "hear_find", "colour_box", "shape_box", "which_group", "quick_dots", "one_more", "biggest", "number_card",
+        "hear_number", "hear_find", "colour_box", "shape_box", "which_group", "quick_dots", "one_more", "biggest", "number_card",
         "small_letters", "letter_box", "same_sound", "first_sounds",
         "picture_twins", "colour_twins", "shape_twins", "letter_twins", "number_twins",
         "first_day", "day_after", "today", "first_month", "month_after", "read_hours", "read_quarters", "read_fives",
@@ -302,7 +302,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@33"
+    assert s["policy"] == "utility@34"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     assert s["config"] == {
         "choices": 3,

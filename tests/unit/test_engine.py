@@ -39,6 +39,7 @@ MEASURES = (
     | policy.PHASE1_STEPS
     | policy.SIZES_STEPS
     | policy.PHASE2_STEPS
+    | policy.FIND_KINDS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
@@ -870,7 +871,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1317,6 +1318,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@30",  # 0.63.0: no longer the current version, so it replays (the rest of Phase 1 came at 31)
             "utility@31",  # 0.64.0: no longer the current version, so it replays (the length and sorting kinds came at 32)
             "utility@32",  # 0.65.0: no longer the current version, so it replays (the rest of Phase 2 and 3 came at 33)
+            "utility@33",  # 0.67.0: no longer the current version, so it replays (Find the number came at 34)
             POLICY.id,
         }
     )
@@ -1789,6 +1791,12 @@ def test_a_run_mixes_known_topics_in_and_brings_in_few_new_ones_at_once() -> Non
     assert new
     assert all(x.set_aside is not None for x in new)
     assert any(x.set_aside is SetAside.LEARNING_ENOUGH for x in new)
+    # Find the number (utility@33) is the third skill being learnt; utility@32 never counted it, remade or not
+    k = fold(answered + learnt(*two, Mode.FIND_NUMBER), G, told=started(*known))
+    for version, counted in (("utility@34", True), ("utility@33", False)):
+        c = decide(k, past(), CONFIG, "s:2", T0, policy.kept(version))
+        new = [x for x in c.candidates if x.action in (Why.INTRODUCE, Why.PLACEMENT)]
+        assert any(x.set_aside is SetAside.LEARNING_ENOUGH for x in new) is counted
     # utility@22 mixed nothing in
     old = decide(k, past(*((m, True) for m in two)), CONFIG, "s:0", T0, policy.kept("utility@22"))
     assert not any(x.set_aside in (SetAside.FAMILIAR_DUE, SetAside.LEARNING_ENOUGH) for x in old.candidates)

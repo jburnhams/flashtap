@@ -48,6 +48,7 @@ ORDER: tuple[Mode, ...] = (
     Mode.COLOURS,
     Mode.SHAPES,
     Mode.COUNTING,
+    Mode.FIND_NUMBER,
     Mode.QUICK_LOOK,
     Mode.SAME_LETTER,
     Mode.MISSING,
@@ -298,6 +299,8 @@ PHASE2_MODES = frozenset(  # the rest of Phase 2 and Phase 3's groups, with thei
         Mode.ROBOT_TWO_SOUNDS,
     }
 )
+FIND_FROM = 34  # the first policy version whose bands hold Find the number (`FIND_MODES`, 0.67.0)
+FIND_MODES = frozenset({Mode.FIND_NUMBER})  # and its transfer kind, held out of the bands
 PHASE1_FROM = 31  # the first policy version whose bands hold the rest of Phase 1 (`PHASE1_MODES`, 0.63.0)
 PHASE1_MODES = frozenset(
     {
@@ -335,7 +338,8 @@ BANDS_BEFORE_CHARTS: Bands = tuple(
         tuple(
             m
             for m in modes
-            if m not in CHART_MODES | EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES
+            if m
+            not in CHART_MODES | EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES
         ),
     )
     for t, modes in BANDS
@@ -344,34 +348,50 @@ BANDS_BEFORE_CHARTS: Bands = tuple(
 
 # The bands as utility@28 decided by: without the number sentence kinds, for the reason `BANDS_BEFORE_CHARTS` gives.
 BANDS_BEFORE_EQUATIONS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES))
+    (
+        t,
+        tuple(
+            m
+            for m in modes
+            if m not in EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES
+        ),
+    )
     for t, modes in BANDS
 )
 
 # The bands as utility@29 decided by: without the Phase 1 phonics kinds.
 BANDS_BEFORE_PHONICS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES))
+    (t, tuple(m for m in modes if m not in PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES))
     for t, modes in BANDS
 )
 
 # The bands as utility@30 decided by: without the rest of Phase 1.
 BANDS_BEFORE_PHASE1: Bands = tuple(
-    (t, tuple(m for m in modes if m not in PHASE1_MODES | SIZES_MODES | PHASE2_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES))
+    for t, modes in BANDS
 )
 
 # The bands as utility@31 decided by: without the length and sorting kinds or the rest of Phase 2 and 3.
 BANDS_BEFORE_SIZES: Bands = tuple(
-    (t, tuple(m for m in modes if m not in SIZES_MODES | PHASE2_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in SIZES_MODES | PHASE2_MODES | FIND_MODES)) for t, modes in BANDS
 )
 
 # The bands as utility@32 decided by: without the rest of Phase 2 and 3.
-BANDS_BEFORE_PHASE2: Bands = tuple((t, tuple(m for m in modes if m not in PHASE2_MODES)) for t, modes in BANDS)
+BANDS_BEFORE_PHASE2: Bands = tuple(
+    (t, tuple(m for m in modes if m not in PHASE2_MODES | FIND_MODES)) for t, modes in BANDS
+)
+
+
+# The bands as utility@33 decided by: without Find the number.
+BANDS_BEFORE_FIND: Bands = tuple((t, tuple(m for m in modes if m not in FIND_MODES)) for t, modes in BANDS)
 
 
 def bands_for(version: int) -> Bands:
     """The bands a policy version decides by."""
-    if version >= PHASE2_FROM:
+    if version >= FIND_FROM:
         return BANDS
+    if version >= PHASE2_FROM:
+        return BANDS_BEFORE_FIND
     if version >= SIZES_FROM:
         return BANDS_BEFORE_PHASE2
     if version >= PHASE1_FROM:
@@ -386,17 +406,17 @@ def bands_for(version: int) -> Bands:
 
 
 @cache
-def band_of(version: int = PHASE2_FROM) -> dict[Mode, int]:
+def band_of(version: int = FIND_FROM) -> dict[Mode, int]:
     return {m: i for i, (_, modes) in enumerate(bands_for(version)) for m in modes}
 
 
 @cache
-def skills_of(version: int = PHASE2_FROM) -> tuple[frozenset[str], ...]:
+def skills_of(version: int = FIND_FROM) -> tuple[frozenset[str], ...]:
     return tuple(frozenset(SHAPE[m].primary for m in modes) for _, modes in bands_for(version))
 
 
 @cache
-def band_of_skill(version: int = PHASE2_FROM) -> dict[str, int]:
+def band_of_skill(version: int = FIND_FROM) -> dict[str, int]:
     """The first band a taught skill is practised in."""
     out: dict[str, int] = {}
     for i, skills in enumerate(skills_of(version)):
@@ -409,7 +429,7 @@ BAND_OF: dict[Mode, int] = band_of()
 SKILLS: tuple[frozenset[str], ...] = skills_of()
 
 
-def reached(shown: Callable[[str], bool], version: int = PHASE2_FROM) -> int:
+def reached(shown: Callable[[str], bool], version: int = FIND_FROM) -> int:
     """The furthest band open to a learner: the last band whose band before has `SHARE` of its skills `shown`, or the
     first. Each band is judged from the one before it only, so a skill forgotten far back closes no later band."""
     skills = skills_of(version)

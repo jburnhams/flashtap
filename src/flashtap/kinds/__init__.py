@@ -27,6 +27,7 @@ class Body:
     exposure_ms: int | None = None
     peeks: int = 0  # brief exposure: looks again the learner may ask for once it hides
     options: list[Option] = field(default_factory=list[Option])
+    listen: str = "picture"  # what a heard round says to tap: "Listen, then tap the picture." (`heard`)
     answer: str = ""
     pieces: list[Piece] = field(default_factory=list[Piece])
     places: list[Place] = field(default_factory=list[Place])
@@ -50,11 +51,8 @@ SPEAKER = "noto:speaker-high-volume"  # drawn as a picture, not a glyph a font d
 
 def heard(body: Body) -> Body:
     """The round with its target only heard (`rounds.Level.heard`): the picture above the tiles becomes a speaker and the
-    printed prompt stops naming it, as a printed name could be matched by its letters; what is said stays. A round that
-    shows nothing (nothing to hide) is as it was."""
-    if not body.show:
-        return body
-    return replace(body, prompt="Listen, then tap the picture.", say=body.say or body.prompt, show=SPEAKER)
+    printed prompt stops naming it, as a printed name could be matched by its letters; what is said stays."""
+    return replace(body, prompt=f"Listen, then tap the {body.listen}.", say=body.say or body.prompt, show=SPEAKER)
 
 
 def words(body: Body, level: int | None) -> Body:

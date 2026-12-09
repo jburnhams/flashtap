@@ -171,6 +171,8 @@ class Mode(StrEnum):
     CHANGE_SOUND = "change_sound"
     ROBOT_END = "robot_end"
     BEATS_PICTURE = "beats_picture"
+    FIND_NUMBER = "find_number"
+    HEAR_NUMBER = "hear_number"
     ROBOT_CHANGE = "robot_change"
     CAPITAL_SOUND = "capital_sound"
     DOUBLE_LETTERS = "double_letters"
