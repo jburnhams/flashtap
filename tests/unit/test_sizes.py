@@ -4,7 +4,7 @@ from itertools import pairwise
 
 import pytest
 
-from flashtap import rounds
+from flashtap import lexicon, rounds
 from flashtap.kinds import sizes
 from flashtap.mechanics import LengthDrawing, Mechanic, Mode, arranged_right
 
@@ -50,6 +50,11 @@ def test_sort_in_two_puts_each_piece_in_the_one_group_that_fits(level: int) -> N
             assert min(by["long"]) - max(by["short"]) >= 3  # a clear gap, never a length that is both
         else:
             assert all(p.drawing is None for p in r.pieces)
+            attr = "colour" if level == sizes.BY_COLOUR else "shape"
+            by_id = {t.id: getattr(t, attr) for t in lexicon.words().shapes}
+            groups = [{by_id[k] for k in pl.takes} for pl in r.places]
+            assert all(len(g) == 1 for g in groups)  # each group shares one colour (or shape)
+            assert groups[0] != groups[1]
 
 
 def test_sort_by_colour_and_by_shape_name_what_the_group_has_in_common() -> None:

@@ -89,6 +89,8 @@ ONE_NOT_TEN = "one_not_ten"  # one more or one less for ten more or ten less
 # Measures, money, 3-D shapes and turns (0.44.0, kinds/measures.py)
 OTHER_END = "other_end"  # the other end of the comparison: the shortest for the longest, the lighter for the heavier
 NOT_THE_MOST = "not_the_most"  # one between: longer than some, not the longest
+SHORTER = "shorter"  # a shorter one taken for the next longer (the row the wrong way)
+SKIPPED_ONE = "skipped_one"  # longer by more than one cube: one in the row skipped
 LEVEL = "level"  # "the same" when one side is down, or one thing when the balance is level
 BIGGER_LOOKS = "bigger_looks"  # the bigger, lighter thing taken for the heavier (the balloon for the stone)
 OTHER_LEVEL = "other_level"  # a glass filled to another level (a quarter full for half full)

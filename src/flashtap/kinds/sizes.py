@@ -1,4 +1,4 @@
-"""Put in order by length, and sort into two groups (0.64.0): two early skills the research places in its first bands
+"""Put in order by length, and sort into two groups (0.65.0): two early skills the research places in its first bands
 (`maths.measurement.measures.order_by_size` at L0.4, `maths.statistics.sort_by_attribute` at L0.3) that had no round. Both
 are answered by an arrangement, and both draw their pieces with strata-react's `PlaceBoard` `drawings` (2.4.0), so a
 piece is a drawn ribbon, pencil or shape the learner moves, never a word to read.
@@ -144,7 +144,7 @@ def next_longer(rng: random.Random, choices: int) -> Body:
     shown = rng.randint(2, 6)
     right = shown + 1  # the next one in a row one cube apart, as Put in order by length's last step lays it out
     # the wrong ones: shorter than the one shown (the row the wrong way), or longer by more than one cube (one skipped)
-    wrong = [(n, dx.OTHER_END) for n in range(1, shown)] + [(n, dx.NOT_THE_MOST) for n in range(right + 1, FRAME + 1)]
+    wrong = [(n, dx.SHORTER) for n in range(1, shown)] + [(n, dx.SKIPPED_ONE) for n in range(right + 1, FRAME + 1)]
     rng.shuffle(wrong)
     k = max(2, min(MOST, choices))
     tiles = [
@@ -156,7 +156,7 @@ def next_longer(rng: random.Random, choices: int) -> Body:
                 n,
                 look,
                 False,
-                "No, that one is shorter." if why == dx.OTHER_END else "No, that one is too long: one comes before it.",
+                "No, that one is shorter." if why == dx.SHORTER else "No, that one is too long: one comes before it.",
                 why,
                 "",
             )
