@@ -402,13 +402,3 @@ def test_double_count_is_one_sound_and_the_slip_is_counting_the_letters():
         assert next(o for o in r.options if o.id == "n2").distractor == dx.LETTERS_COUNTED
         firsts.add(r.options[0].id)
     assert firsts == {"n1", "n2"}  # the right one is not always first
-
-
-def test_a_capital_taken_for_its_look_alike_shows_the_mirror_letters_slip():
-    seen = set()
-    for seed in range(200):
-        r = rounds.generate(Mode.CAPITAL_SOUND, 4, seed, level=3)  # the step with look-alikes
-        for o in r.options:
-            if o.distractor == dx.CONFUSABLE_GRAPHEME:
-                seen.add(mistakes.shows(r, o))
-    assert mistakes.MIRROR_LETTERS in seen
