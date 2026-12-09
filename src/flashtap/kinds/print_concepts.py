@@ -37,7 +37,7 @@ def _tile(key: str, picture: str, word: str, right: bool, said: str, why: str = 
         correct=right,
         feedback=f"Yes! That is {said}." if right else f"No, that is not {said}.",
         distractor="" if right else why,
-        reveal="" if right else f"It was {said}.",
+        reveal=f"It was {said}." if right else "",
     )
 
 

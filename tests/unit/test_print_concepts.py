@@ -73,3 +73,11 @@ def test_the_robot_is_right_about_the_ringed_part_only_when_it_names_it():
         }
         said = r.say.removeprefix("The robot says the ringed part is ").split(". ")[0]
         assert (said == names[part]) == (r.answer == "yes")
+
+
+def test_a_missed_round_reveals_the_answer_on_the_correct_option() -> None:
+    """`web/play/turns.ts` reads the reveal from the correct option, so that is where it must be."""
+    body = pc.book_parts(random.Random(3), 3, pc.BOOK_COVER)
+    right = next(o for o in body.options if o.correct)
+    assert right.reveal.startswith("It was ")
+    assert all(not o.reveal for o in body.options if not o.correct)

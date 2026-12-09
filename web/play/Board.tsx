@@ -608,9 +608,13 @@ function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; lab
     case 'book':
       // Only to look at: its parts are buttons for a round that taps them (strata-react 2.4.2 `BookScene`), here the
       // answer is a tile, so the scene is `inert` and out of the Tab path.
+      // `inert` takes its subtree out of the accessibility tree, so the description sits on a wrapper outside it. The
+      // way-of-reading step rings nothing (an empty highlight), which BookScene would reject as a missing part.
       return (
-        <div inert className={className}>
-          <BookScene label={label as string} view={drawing.view} text={drawing.text} grain={drawing.grain} highlight={drawing.highlight} onChoose={() => undefined} />
+        <div role="img" aria-label={label} className={className}>
+          <div inert>
+            <BookScene label={label as string} view={drawing.view} text={drawing.text} grain={drawing.grain} highlight={drawing.highlight || undefined} onChoose={() => undefined} />
+          </div>
         </div>
       )
   }
