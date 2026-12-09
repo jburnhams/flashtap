@@ -906,7 +906,7 @@ TEMPLATES: dict[Mode, Template] = {
             most=phonics.MOST,
         ),
         Template(
-            Mode.SOUND_POSITION, 1, Mechanic.AUDIO_RESPOND, "Last and middle sound", "Hear a sound and tap the word that ends or has it in the middle",
+            Mode.SOUND_POSITION, 2, Mechanic.AUDIO_RESPOND, "Last and middle sound", "Hear a sound and tap the word that ends or has it in the middle",
             (("literacy.phonemic.sound_positions", P), ("language.vocabulary.receptive", C)), phonics.sound_position,
             _steps((2, "the last sound", phonics.LAST), (3, "the last sound, one starting with it", phonics.LAST_TRAP),
                    (3, "the middle sound", phonics.MIDDLE), (4, "the last or the middle sound", phonics.EITHER)),

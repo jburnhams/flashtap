@@ -267,18 +267,22 @@ def test_robot_blend_is_right_only_when_the_blend_is_the_word():
 
 
 def test_last_sound_asks_for_the_end_and_the_trap_starts_with_the_sound():
+    traps = 0
     for seed in SEEDS:
         r = ph.sound_position(random.Random(seed), 4, ph.LAST_TRAP)
         sound = r.hear[1:-1]
         assert r.say == f"Which word ends with {r.hear}?"
         words = {o.id: thing(o.id) for o in r.options}
         assert words[r.answer].sounds[-1].phoneme == sound
+        assert all(len(t.sounds) == 3 for t in words.values())
         for o in r.options:
             if not o.correct:
                 assert words[o.id].sounds[-1].phoneme != sound
+            traps += o.distractor == dx.SAME_START
         # the first step has nothing starting with the sound, the next has one that does when the pack has such a word
         first = ph.sound_position(random.Random(seed), 4, ph.LAST)
         assert all(thing(o.id).sounds[0].phoneme != first.hear[1:-1] for o in first.options if not o.correct)
+    assert traps
 
 
 def test_middle_sound_asks_of_three_sound_words_and_only_the_answer_has_it_there():
@@ -296,8 +300,9 @@ def test_middle_sound_asks_of_three_sound_words_and_only_the_answer_has_it_there
 
 
 def test_beats_are_written_for_every_word_asked_and_are_whole_numbers_to_four():
-    every = {t.word for t in lexicon.words().all}
-    assert set(ph.BEATS) <= every
+    # BEATS may also hold later levels' words; the only words it lacks are coloured shapes, never asked
+    missing = {t.word for t in lexicon.words().everything} - set(ph.BEATS)
+    assert all(w.split()[-1] in {"circle", "square", "diamond"} for w in missing)
     assert set(ph.BEATS.values()) == {1, 2, 3, 4}
     assert ph.BEATS["elephant"] == 3
     assert ph.BEATS["police car"] == 3

@@ -782,13 +782,21 @@ LAST, LAST_TRAP, MIDDLE, EITHER = 0, 1, 2, 3
 
 @cache
 def _three_sounds() -> tuple[Thing, ...]:
-    """Words with three sounds, whose middle is the one between the first and the last (cat, not chips or tree)."""
-    return tuple(t for t in _things() if len(t.sounds) == 3)
+    """Consonant, vowel, consonant words of three spoken sounds (cat, ship; not tree, which is two consonants and a
+    vowel, nor fox, whose x says two sounds)."""
+    return tuple(
+        t
+        for t in _things()
+        if len(t.sounds) == 3
+        and _vowel(t) == 1
+        and t.sounds[2].grapheme[0] not in "aeiou"
+        and "ks" not in t.sounds[2].phoneme
+    )
 
 
 @cache
 def _ending(phoneme: str) -> tuple[Thing, ...]:
-    return tuple(t for t in _things() if len(t.sounds) >= 2 and t.sounds[-1].phoneme == phoneme)
+    return tuple(t for t in _three_sounds() if t.sounds[-1].phoneme == phoneme)
 
 
 @cache
@@ -800,7 +808,7 @@ def sound_position(rng: random.Random, choices: int, top: int | None = None) -> 
     """ "Which word ends with /t/?" or "has /æ/ in the middle?": the sound is said alone and the learner finds the
     picture whose word has it at that place (`literacy.phonemic.sound_positions`, Letters and Sounds Phase 1: sounds
     in the middle and at the end). The trap is a word that starts with the sound, hearing the first sound being the
-    easier habit; the middle is asked of three-sound words only, so it is the one in between."""
+    easier habit; both places are asked of three-sound words only (the skill's cvc shape), so the middle is the one in between."""
     top = EITHER if top is None else top
     middle = top == MIDDLE or (top == EITHER and rng.random() < 0.5)
     if middle:
@@ -812,9 +820,9 @@ def sound_position(rng: random.Random, choices: int, top: int | None = None) -> 
         mates = [t for t in pool if _first(t) == _first(answer)]
         place = "in the middle"
     else:
-        sound = rng.choice(sorted({t.sounds[-1].phoneme for t in _things() if len(t.sounds) >= 2}))
+        sound = rng.choice(sorted({t.sounds[-1].phoneme for t in _three_sounds()}))
         answer = rng.choice(_ending(sound))
-        pool = [t for t in _things() if len(t.sounds) >= 2 and t.sounds[-1].phoneme != sound]
+        pool = [t for t in _three_sounds() if t.sounds[-1].phoneme != sound]
         mates = [t for t in pool if _first(t) == sound]
         place = "at the end"
     if top == LAST:  # nothing that starts with it: the end alone settles the answer
@@ -838,6 +846,7 @@ def sound_position(rng: random.Random, choices: int, top: int | None = None) -> 
     )
 
 
+# BEATS also holds words of later levels, written ahead of the lexicon.
 # How many beats a word has when clapped: its syllables, said as "beats". Written by hand because a spelling rule for
 # syllables is wrong often enough (police car, flower, lion, fire engine) to teach the wrong count.
 BEATS: dict[str, int] = {
