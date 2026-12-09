@@ -428,6 +428,19 @@
       }
     },
     {
+      "id": "english.word_reading.alphabet_order",
+      "title": "Say the letters of the alphabet in order and find a letter's place",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "statutory-core",
+      "description": "Say or sequence the letter names in alphabetical order, say which letter comes before or after one, and use the order to find a letter.",
+      "aliases": {
+        "flashtap": "literacy.letters.alphabet_order"
+      }
+    },
+    {
       "id": "english.word_reading.blend_continuous",
       "title": "Hear stretched sounds run together (mmmaaat) and say the word",
       "strand": "english.word_reading",
@@ -451,6 +464,19 @@
       "description": "Hear a word as its first sound and the rest said apart (/m/ ... at, /s/ ... un) and say or choose the whole word. Two pieces to hold before three: the step between the stretched stream and separate phonemes.",
       "aliases": {
         "flashtap": "literacy.phonemic.blend_onset_rime"
+      }
+    },
+    {
+      "id": "english.word_reading.gpc_double_letters",
+      "title": "Read ff, ll, ss, zz and ck as one sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "statutory-core",
+      "description": "Read the doubled letters ff, ll, ss and zz, and the pair ck, as the single sounds /f/ /l/ /s/ /z/ and /k/ (huff, bell, miss, buzz, duck). Phase Two set 4 and 5 and Phase Three set 7 in Letters and Sounds. The spelling side is spell_ff_ll_ss_zz_ck.",
+      "aliases": {
+        "flashtap": "literacy.gpc.double_letters"
       }
     },
     {
@@ -501,6 +527,19 @@
       }
     },
     {
+      "id": "english.word_reading.letter_names",
+      "title": "Know the names of the letters",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "official-guidance",
+      "description": "Say the name of each letter, upper and lower case, as well as its sound; letter names are what a child hears when a word is spelled aloud.",
+      "aliases": {
+        "flashtap": "literacy.letters.names"
+      }
+    },
+    {
       "id": "english.word_reading.letters_case_match",
       "title": "Match uppercase and lowercase letter pairs",
       "strand": "english.word_reading",
@@ -537,6 +576,19 @@
       "description": "Hear and identify spoken words that share the same rime ending.",
       "aliases": {
         "flashtap": "literacy.phonological.rhyme"
+      }
+    },
+    {
+      "id": "english.word_reading.sound_from_capital",
+      "title": "Say the sound for a capital letter",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "official-guidance",
+      "description": "Say the pure sound for a capital letter shown on its own. Taught once a child can match a letter's two forms, so the sound is not tied to the small shape only.",
+      "aliases": {
+        "flashtap": "literacy.gpc.sound_from_capital"
       }
     },
     {
@@ -862,6 +914,71 @@
       }
     },
     {
+      "id": "english.word_reading.gpc_centring_ear_air_ure",
+      "title": "Read ear, air and ure as one sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read the trigraphs ear (beard), air (chair) and ure (sure) as single sounds that end in a short schwa.",
+      "aliases": {
+        "flashtap": "literacy.gpc.centring_vowels"
+      }
+    },
+    {
+      "id": "english.word_reading.gpc_consonant_digraphs",
+      "title": "Read ch, sh, th and ng as one sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read the consonant digraphs ch, sh, th and ng as single sounds (chip, ship, thin, ring). Phase Three week 3.",
+      "aliases": {
+        "flashtap": "literacy.gpc.consonant_digraphs"
+      }
+    },
+    {
+      "id": "english.word_reading.gpc_diphthongs_ow_oi",
+      "title": "Read ow and oi as one gliding sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read the digraphs ow (cow) and oi (coin) as single sounds that glide from one vowel to another.",
+      "aliases": {
+        "flashtap": "literacy.gpc.diphthongs"
+      }
+    },
+    {
+      "id": "english.word_reading.gpc_r_controlled",
+      "title": "Read ar, or and ur as one sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read ar, or and ur (and er) as single vowel sounds, where the r changes the vowel and is not said on its own (car, fork, burn). Say them in British English: car has no r sound.",
+      "aliases": {
+        "flashtap": "literacy.gpc.r_controlled"
+      }
+    },
+    {
+      "id": "english.word_reading.gpc_vowel_digraphs_long",
+      "title": "Read ai, ee, igh and oa as one sound each",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read the vowel digraphs ai, ee, oa and the trigraph igh as single long vowel sounds (rain, feet, night, boat).",
+      "aliases": {
+        "flashtap": "literacy.gpc.long_vowel_digraphs"
+      }
+    },
+    {
       "id": "english.word_reading.hear_minimal_pairs",
       "title": "Tell apart spoken words that differ in one sound (pin, pen, pan)",
       "strand": "english.word_reading",
@@ -924,6 +1041,32 @@
       "description": "Say which sound comes in the middle, or at the end, of a three-sound word, after hearing it first.",
       "aliases": {
         "flashtap": "literacy.phonemic.sound_positions"
+      }
+    },
+    {
+      "id": "english.word_reading.sound_x_qu_two_sounds",
+      "title": "Say x as /ks/ and qu as /kw/",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Say x as the two sounds /k/ /s/ (box, fox) and qu as /k/ /w/ (queen, quick): one letter group, two sounds, so a word is blended with the sounds in that order.",
+      "aliases": {
+        "flashtap": "literacy.gpc.x_qu_two_sounds"
+      }
+    },
+    {
+      "id": "english.word_reading.word_with_grapheme",
+      "title": "Pick the word that has a given grapheme in it",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "official-guidance",
+      "description": "See or hear a grapheme (ch, ear, oa) and pick, from a few written or pictured words, the one that has it anywhere in it (chips, beard, boat), not only at the start. Extends initial_letter_match to every position.",
+      "aliases": {
+        "flashtap": "literacy.gpc.word_with_grapheme"
       }
     },
     {
@@ -1810,6 +1953,24 @@
       "confidence": "medium"
     },
     {
+      "from": "english.word_reading.gpc_centring_ear_air_ure",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_consonant_digraphs",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_diphthongs_ow_oi",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
       "from": "english.word_reading.gpc_phase2",
       "to": "english.transcription.spell_from_phonemes",
       "relation": "prerequisite-strong",
@@ -1830,11 +1991,77 @@
       "rationale": "Phase 2 brings in its tricky words once the first sets of letters and their sounds are known; Sounds is the evidence for them (0.42.0)."
     },
     {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_centring_ear_air_ure",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_consonant_digraphs",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_diphthongs_ow_oi",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_double_letters",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_r_controlled",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_vowel_digraphs_long",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.sound_x_qu_two_sounds",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.word_with_grapheme",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_r_controlled",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_vowel_digraphs_long",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
       "from": "english.word_reading.hear_minimal_pairs",
       "to": "english.word_reading.decode_cvc",
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "Reading through the whole word, not the first letter."
+    },
+    {
+      "from": "english.word_reading.initial_letter_match",
+      "to": "english.word_reading.word_with_grapheme",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
     },
     {
       "from": "english.word_reading.initial_letter_match",
@@ -1889,6 +2116,19 @@
       "confidence": "high"
     },
     {
+      "from": "english.word_reading.letter_names",
+      "to": "english.word_reading.alphabet_order",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.letters_case_match",
+      "to": "english.word_reading.sound_from_capital",
+      "relation": "prerequisite-strong",
+      "confidence": "medium",
+      "rationale": "The sound is attached to the capital only once the two forms are matched."
+    },
+    {
       "from": "english.word_reading.letters_identify",
       "to": "english.transcription.letter_formation",
       "relation": "facilitates",
@@ -1902,6 +2142,12 @@
     },
     {
       "from": "english.word_reading.letters_identify",
+      "to": "english.word_reading.letter_names",
+      "relation": "facilitates",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.letters_identify",
       "to": "english.word_reading.letters_case_match",
       "relation": "prerequisite-strong",
       "confidence": "medium"
@@ -1909,6 +2155,12 @@
     {
       "from": "english.word_reading.letters_identify",
       "to": "english.word_reading.sound_from_grapheme",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.letters_identify",
+      "to": "english.word_reading.word_with_grapheme",
       "relation": "prerequisite-strong",
       "confidence": "medium"
     },
@@ -1951,10 +2203,22 @@
       "confidence": "medium"
     },
     {
+      "from": "english.word_reading.sound_from_grapheme",
+      "to": "english.word_reading.sound_from_capital",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
       "from": "english.word_reading.sound_positions",
       "to": "english.word_reading.segment_oral",
       "relation": "facilitates",
       "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.sound_positions",
+      "to": "english.word_reading.word_with_grapheme",
+      "relation": "facilitates",
+      "confidence": "medium"
     },
     {
       "from": "english.word_reading.syllables",
@@ -2899,6 +3163,7 @@
       "skills": [
         "english.word_reading.gpc_phase2",
         "english.word_reading.initial_letter_match",
+        "english.word_reading.letter_names",
         "english.word_reading.letters_identify",
         "english.word_reading.letters_same",
         "english.word_reading.sound_from_grapheme"
@@ -3124,7 +3389,9 @@
       "text": "Spell words containing taught 40+ phonemes and common exception words; form lowercase/uppercase letters and digits; add regular plural suffixes -s/-es and prefix un-.",
       "skills": [
         "english.transcription.letter_formation",
-        "english.transcription.spell_from_phonemes"
+        "english.transcription.spell_from_phonemes",
+        "english.word_reading.alphabet_order",
+        "english.word_reading.letter_names"
       ]
     },
     {
@@ -3818,6 +4085,7 @@
       "area": "Phase Two",
       "text": "Set 4: ck e u r.",
       "skills": [
+        "english.word_reading.gpc_double_letters",
         "english.word_reading.gpc_phase2",
         "english.word_reading.sound_from_grapheme"
       ]
@@ -3829,6 +4097,7 @@
       "area": "Phase Two",
       "text": "Set 5: h b f ff l ll ss.",
       "skills": [
+        "english.word_reading.gpc_double_letters",
         "english.word_reading.gpc_phase2",
         "english.word_reading.sound_from_grapheme"
       ]
@@ -3846,6 +4115,50 @@
       ]
     },
     {
+      "id": "ls.p3.consonant_digraphs",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Three",
+      "area": "Phase Three",
+      "text": "Consonant digraphs ch sh th ng.",
+      "skills": [
+        "english.word_reading.gpc_consonant_digraphs"
+      ]
+    },
+    {
+      "id": "ls.p3.set6",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Three",
+      "area": "Phase Three",
+      "text": "Set 6: j v w x.",
+      "skills": [
+        "english.word_reading.sound_x_qu_two_sounds"
+      ]
+    },
+    {
+      "id": "ls.p3.set7",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Three",
+      "area": "Phase Three",
+      "text": "Set 7: y z zz qu.",
+      "skills": [
+        "english.word_reading.gpc_double_letters",
+        "english.word_reading.sound_x_qu_two_sounds"
+      ]
+    },
+    {
+      "id": "ls.p3.vowel_digraphs",
+      "framework": "england-letters-and-sounds",
+      "stage": "Phase Three",
+      "area": "Phase Three",
+      "text": "Vowel digraphs and trigraphs ai ee igh oa oo (long and short) ar or ur ow oi ear air ure er.",
+      "skills": [
+        "english.word_reading.gpc_centring_ear_air_ure",
+        "english.word_reading.gpc_diphthongs_ow_oi",
+        "english.word_reading.gpc_r_controlled",
+        "english.word_reading.gpc_vowel_digraphs_long"
+      ]
+    },
+    {
       "id": "ls.p3.words",
       "framework": "england-letters-and-sounds",
       "stage": "Phase Three",
@@ -3854,7 +4167,8 @@
       "skills": [
         "english.word_reading.decode_cvc",
         "english.word_reading.exception_words",
-        "english.word_reading.read_sentences_fluently"
+        "english.word_reading.read_sentences_fluently",
+        "english.word_reading.word_with_grapheme"
       ]
     },
     {
@@ -3915,6 +4229,16 @@
       "text": "Listen and Blend, no print: continuous, onset and rime, then three sounds; graded distractors.",
       "skills": [
         "english.word_reading.hear_minimal_pairs"
+      ]
+    },
+    {
+      "id": "ll.mode.say_sound",
+      "framework": "learn-letters",
+      "stage": "Mode",
+      "area": "Mode",
+      "text": "Say the Sound: see a letter, say its sound; a grown-up marks Got it or Not yet.",
+      "skills": [
+        "english.word_reading.sound_from_capital"
       ]
     }
   ],

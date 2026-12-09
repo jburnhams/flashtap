@@ -72,6 +72,17 @@ ORDER: tuple[Mode, ...] = (
     Mode.SOUND_POSITION,
     Mode.BEATS,
     Mode.CHANGE_SOUND,
+    Mode.CAPITAL_SOUND,
+    Mode.DOUBLE_LETTERS,
+    Mode.LETTER_NAME,
+    Mode.NEXT_LETTER,
+    Mode.DIGRAPH_SOUNDS,
+    Mode.LONG_VOWEL_SOUNDS,
+    Mode.R_VOWEL_SOUNDS,
+    Mode.DIPHTHONG_SOUNDS,
+    Mode.CENTRING_SOUNDS,
+    Mode.TWO_SOUNDS_LETTERS,
+    Mode.WORD_WITH_LETTERS,
     Mode.COUNT_SOUNDS,
     Mode.READ_WORD,
     Mode.TRICKY_WORDS,
@@ -257,11 +268,38 @@ Bands = tuple[tuple[str, tuple[Mode, ...]], ...]
 BUNDLE_FROM = 25  # the first policy version whose bands are the bundle's (`BANDS`); 23 and 24 used `LEGACY_BANDS`
 
 
-SIZES_FROM = 32  # the first policy version whose bands hold Put in order by length and Sort in two (0.64.0)
+SIZES_FROM = 32  # the first policy version whose bands hold Put in order by length and Sort in two (0.65.0)
 SIZES_MODES = frozenset(
     {Mode.ORDER_SIZES, Mode.SORT_IN_TWO, Mode.NEXT_LONGER, Mode.LONG_OR_SHORT}
 )  # and their transfer kinds
-FIND_FROM = 33  # the first policy version whose bands hold Find the number (`FIND_MODES`, 0.66.0)
+PHASE2_FROM = 33  # the first policy version whose bands hold the rest of Phase 2 and Phase 3 (`PHASE2_MODES`, 0.66.0)
+PHASE2_MODES = frozenset(  # the rest of Phase 2 and Phase 3's groups, with their transfer kinds
+    {
+        Mode.CAPITAL_SOUND,
+        Mode.DOUBLE_LETTERS,
+        Mode.ROBOT_CAPITAL,
+        Mode.DOUBLE_COUNT,
+        Mode.LETTER_NAME,
+        Mode.NEXT_LETTER,
+        Mode.ROBOT_LETTER_NAME,
+        Mode.ROBOT_ALPHABET,
+        Mode.DIGRAPH_SOUNDS,
+        Mode.LONG_VOWEL_SOUNDS,
+        Mode.R_VOWEL_SOUNDS,
+        Mode.DIPHTHONG_SOUNDS,
+        Mode.CENTRING_SOUNDS,
+        Mode.TWO_SOUNDS_LETTERS,
+        Mode.WORD_WITH_LETTERS,
+        Mode.ROBOT_DIGRAPH,
+        Mode.ROBOT_VOWEL_LETTERS,
+        Mode.ROBOT_R_LETTERS,
+        Mode.ROBOT_DIPHTHONG,
+        Mode.ROBOT_CENTRING,
+        Mode.ROBOT_WORD_WITH,
+        Mode.ROBOT_TWO_SOUNDS,
+    }
+)
+FIND_FROM = 34  # the first policy version whose bands hold Find the number (`FIND_MODES`, 0.67.0)
 FIND_MODES = frozenset({Mode.FIND_NUMBER})  # and its transfer kind, held out of the bands
 PHASE1_FROM = 31  # the first policy version whose bands hold the rest of Phase 1 (`PHASE1_MODES`, 0.63.0)
 PHASE1_MODES = frozenset(
@@ -300,7 +338,8 @@ BANDS_BEFORE_CHARTS: Bands = tuple(
         tuple(
             m
             for m in modes
-            if m not in CHART_MODES | EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | FIND_MODES
+            if m
+            not in CHART_MODES | EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES
         ),
     )
     for t, modes in BANDS
@@ -309,27 +348,41 @@ BANDS_BEFORE_CHARTS: Bands = tuple(
 
 # The bands as utility@28 decided by: without the number sentence kinds, for the reason `BANDS_BEFORE_CHARTS` gives.
 BANDS_BEFORE_EQUATIONS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | FIND_MODES))
+    (
+        t,
+        tuple(
+            m
+            for m in modes
+            if m not in EQUATION_MODES | PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES
+        ),
+    )
     for t, modes in BANDS
 )
 
 # The bands as utility@29 decided by: without the Phase 1 phonics kinds.
 BANDS_BEFORE_PHONICS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in PHONICS_MODES | PHASE1_MODES | SIZES_MODES | FIND_MODES))
+    (t, tuple(m for m in modes if m not in PHONICS_MODES | PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES))
     for t, modes in BANDS
 )
 
 # The bands as utility@30 decided by: without the rest of Phase 1.
 BANDS_BEFORE_PHASE1: Bands = tuple(
-    (t, tuple(m for m in modes if m not in PHASE1_MODES | SIZES_MODES | FIND_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES))
+    for t, modes in BANDS
 )
 
-# The bands as utility@31 decided by: without the length and sorting kinds and Find the number.
+# The bands as utility@31 decided by: without the length and sorting kinds or the rest of Phase 2 and 3.
 BANDS_BEFORE_SIZES: Bands = tuple(
-    (t, tuple(m for m in modes if m not in SIZES_MODES | FIND_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in SIZES_MODES | PHASE2_MODES | FIND_MODES)) for t, modes in BANDS
 )
 
-# The bands as utility@32 decided by: without Find the number.
+# The bands as utility@32 decided by: without the rest of Phase 2 and 3.
+BANDS_BEFORE_PHASE2: Bands = tuple(
+    (t, tuple(m for m in modes if m not in PHASE2_MODES | FIND_MODES)) for t, modes in BANDS
+)
+
+
+# The bands as utility@33 decided by: without Find the number.
 BANDS_BEFORE_FIND: Bands = tuple((t, tuple(m for m in modes if m not in FIND_MODES)) for t, modes in BANDS)
 
 
@@ -337,8 +390,10 @@ def bands_for(version: int) -> Bands:
     """The bands a policy version decides by."""
     if version >= FIND_FROM:
         return BANDS
-    if version >= SIZES_FROM:
+    if version >= PHASE2_FROM:
         return BANDS_BEFORE_FIND
+    if version >= SIZES_FROM:
+        return BANDS_BEFORE_PHASE2
     if version >= PHASE1_FROM:
         return BANDS_BEFORE_SIZES
     if version >= PHONICS_FROM:
@@ -374,7 +429,7 @@ BAND_OF: dict[Mode, int] = band_of()
 SKILLS: tuple[frozenset[str], ...] = skills_of()
 
 
-def reached(shown: Callable[[str], bool], version: int = CHARTS_FROM) -> int:
+def reached(shown: Callable[[str], bool], version: int = FIND_FROM) -> int:
     """The furthest band open to a learner: the last band whose band before has `SHARE` of its skills `shown`, or the
     first. Each band is judged from the one before it only, so a skill forgotten far back closes no later band."""
     skills = skills_of(version)

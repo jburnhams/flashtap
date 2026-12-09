@@ -353,3 +353,205 @@ def test_the_transfer_kinds_say_it_the_other_way_round():
             for o in b.options
             if not o.correct
         )
+
+
+# Phase 2 completes (0.64.0)
+
+
+def test_capital_sound_taps_the_capital_for_the_sound_and_the_look_alikes_come_in_at_the_second_step():
+    near = 0
+    for seed in SEEDS:
+        r = ph.capital_sound(random.Random(seed), 4, ph.CAPITAL_ANY)
+        sound = r.hear[1:-1]
+        assert r.say.startswith("Find the capital letter for the sound")
+        assert all(o.word.isupper() and len(o.word) == 1 for o in r.options)
+        gpcs = {g.grapheme.upper(): g.phoneme for g in ph._single_letters()}
+        assert [gpcs[o.word] == sound for o in r.options] == [o.correct for o in r.options]  # c and k are both /k/
+        assert sum(o.correct for o in r.options) == 1
+        looks = ph.capital_sound(random.Random(seed), 4, ph.CAPITAL_LOOKS)
+        near += sum(o.distractor == dx.CONFUSABLE_GRAPHEME for o in looks.options)
+        assert all(o.distractor != dx.CONFUSABLE_GRAPHEME for o in r.options)
+    assert near
+
+
+def test_double_letters_are_two_letters_for_one_sound_and_digraphs_join_the_wrong_ones_later():
+    digraphs = 0
+    for seed in SEEDS:
+        r = ph.double_letters(random.Random(seed), 4, ph.DOUBLES_ONLY)
+        assert all(o.word in ph.DOUBLES for o in r.options)
+        assert next(o for o in r.options if o.correct).word in ph.DOUBLES
+        later = ph.double_letters(random.Random(seed), 4, ph.DOUBLES_AND_DIGRAPHS)
+        digraphs += sum(o.word not in ph.DOUBLES for o in later.options)
+        sounds = {ph._grapheme(o.word).phoneme for o in later.options}
+        assert len(sounds) == len(later.options)  # no two letters make the same sound, so one answer is right
+    assert digraphs
+
+
+def test_the_robot_is_right_about_a_capital_only_when_it_says_the_letters_sound():
+    answers = {rounds.generate(Mode.ROBOT_CAPITAL, 2, seed).answer for seed in range(40)}
+    assert answers == {"yes", "no"}
+    wrong: dict[str, set[str]] = {}
+    for seed in range(300):
+        r = rounds.generate(Mode.ROBOT_CAPITAL, 2, seed)
+        sounds = {g.phoneme for g in ph._single_letters() if g.grapheme.upper() == r.show}
+        said = r.hear[1:-1]
+        assert (said in sounds) == (r.answer == "yes")
+        assert r.hear in r.say
+        if r.answer == "no":
+            wrong.setdefault(r.show, set()).add(said)
+    assert any(len(v) > 1 for v in wrong.values())  # the wrong sound is not always the same one for a letter
+
+
+def test_double_count_is_one_sound_and_the_slip_is_counting_the_letters():
+    firsts = set()
+    for seed in range(40):
+        r = rounds.generate(Mode.DOUBLE_COUNT, 2, seed)
+        assert r.answer == "n1"
+        assert len(r.show) == 2
+        assert {o.id for o in r.options} == {"n1", "n2"}
+        assert next(o for o in r.options if o.id == "n2").distractor == dx.LETTERS_COUNTED
+        firsts.add(r.options[0].id)
+    assert firsts == {"n1", "n2"}  # the right one is not always first
+
+
+# Phase 3 as skills (0.64.0)
+
+GROUP_MODES = {
+    "consonant": Mode.DIGRAPH_SOUNDS,
+    "long_vowel": Mode.LONG_VOWEL_SOUNDS,
+    "r_vowel": Mode.R_VOWEL_SOUNDS,
+    "diphthong": Mode.DIPHTHONG_SOUNDS,
+    "centring": Mode.CENTRING_SOUNDS,
+}
+
+
+@pytest.mark.parametrize("group", sorted(ph.GROUPS))
+def test_a_groups_sounds_ask_for_its_own_letters_and_one_answer_is_right(group):
+    own = set(ph.GROUPS[group])
+    for seed in SEEDS:
+        for top in (ph.GROUP_APART, ph.GROUP_OWN):
+            r = ph.group_sound(group, random.Random(seed), 4, top)
+            sound = r.hear[1:-1]
+            right = [o for o in r.options if o.correct]
+            assert len(right) == 1
+            assert right[0].word in own
+            assert [o.word for o in r.options].count(right[0].word) == 1
+            phonemes = {g.grapheme: g.phoneme for g in ph._phase3_gpcs() if g.phoneme == sound}
+            assert all(o.correct == (o.word in phonemes) for o in r.options)  # no wrong letter makes the sound
+            if top == ph.GROUP_APART:  # the first step: other groups' letters only
+                assert all(o.correct or o.word not in own for o in r.options)
+    near = sum(
+        o.word in own and not o.correct
+        for seed in SEEDS
+        for o in ph.group_sound(group, random.Random(seed), 4, ph.GROUP_OWN).options
+    )
+    assert near or len(own) == 2  # a group of three or more shows its own letters from step 1
+
+
+def test_every_group_has_its_own_practice_kind_with_its_own_skill():
+    skills = {rounds.TEMPLATES[m].skills[0][0] for m in GROUP_MODES.values()}
+    assert len(skills) == len(GROUP_MODES)
+    assert all(s.startswith("literacy.gpc.") for s in skills)
+
+
+def test_letters_in_a_word_wrong_pictures_do_not_have_the_letters_in_their_spelling():
+    for seed in SEEDS:
+        r = ph.word_with_letters(random.Random(seed), 4)
+        letters_ = r.show
+        words = {o.id: thing(o.id) for o in r.options}
+        assert sum(o.correct for o in r.options) == 1
+        for o in r.options:
+            has = any(g.grapheme == letters_ for g in words[o.id].sounds)
+            assert has == o.correct
+            if not o.correct:
+                assert letters_ not in words[o.id].word
+
+
+def test_x_and_qu_make_two_sounds_and_the_wrong_letters_make_one_of_them():
+    shown = set()
+    for seed in SEEDS:
+        r = ph.two_sounds_letters(random.Random(seed), 4)
+        right = next(o.word for o in r.options if o.correct)
+        shown.add(right)
+        assert right in ph.TWO_SOUNDS
+        first, second = ph.TWO_SOUNDS[right]
+        assert r.hear == f"/{first}/ /{second}/"
+    assert shown == {"x", "qu"}
+
+
+@pytest.mark.parametrize(
+    "mode",
+    [
+        Mode.ROBOT_DIGRAPH,
+        Mode.ROBOT_VOWEL_LETTERS,
+        Mode.ROBOT_R_LETTERS,
+        Mode.ROBOT_DIPHTHONG,
+        Mode.ROBOT_CENTRING,
+        Mode.ROBOT_WORD_WITH,
+        Mode.ROBOT_TWO_SOUNDS,
+    ],
+)
+def test_each_phase_3_robot_is_right_and_wrong_about_half_the_time(mode):
+    answers = {rounds.generate(mode, 2, seed).answer for seed in range(40)}
+    assert answers == {"yes", "no"}
+
+
+def test_letter_name_says_the_name_and_taps_the_letter_with_look_alikes_from_the_last_step():
+    for seed in range(120):
+        r = ph.letter_name(random.Random(seed), 4, ph.NAME_LOOKS)
+        right = next(o for o in r.options if o.correct)
+        assert right.word.islower() or right.word.isupper()
+        letter = right.id.removeprefix("n_")
+        assert f"letter {letter}." in r.say
+        assert len({o.id for o in r.options}) == len(r.options) == 4
+        assert all(o.distractor in ("", dx.CONFUSABLE_GRAPHEME, dx.RANDOM) for o in r.options)
+        assert ph.letter_name(random.Random(seed), 4, ph.NAME_CAPITAL).options[0].word.isupper()
+        assert ph.letter_name(random.Random(seed), 4, ph.NAME_SMALL).options[0].word.islower()
+    looks = sum(
+        o.distractor == dx.CONFUSABLE_GRAPHEME
+        for s in range(120)
+        for o in ph.letter_name(random.Random(s), 4, 2).options
+    )
+    assert looks
+
+
+def test_next_letter_asks_after_then_before_then_between_with_neighbours_as_wrong_answers():
+    seen: set[str] = set()
+    for seed in range(300):
+        r = ph.next_letter(random.Random(seed), 4, ph.ALPHA_BETWEEN)
+        seen.add(r.prompt)
+        a, b, c = r.show.split()
+        right = next(o for o in r.options if o.correct).word
+        alphabet = ph.ALPHABET
+        if c == "_":
+            assert right == alphabet[alphabet.index(b) + 1]
+        elif a == "_":
+            assert right == alphabet[alphabet.index(b) - 1] == alphabet[alphabet.index(c) - 2]
+        else:
+            assert alphabet.index(right) == alphabet.index(a) + 1 == alphabet.index(c) - 1
+        assert sum(o.correct for o in r.options) == 1
+        assert ph.next_letter(random.Random(seed), 4, ph.ALPHA_AFTER).prompt == "Which letter comes next?"
+    assert len(seen) == 3
+
+
+def test_the_robots_are_right_about_letters_only_when_they_say_the_real_name_or_order():
+    for mode in (Mode.ROBOT_LETTER_NAME, Mode.ROBOT_ALPHABET):
+        assert {rounds.generate(mode, 2, s).answer for s in range(40)} == {"yes", "no"}
+    for seed in range(300):
+        r = rounds.generate(Mode.ROBOT_LETTER_NAME, 2, seed)
+        said = r.say.removeprefix("The robot says this letter is called ").split(".")[0].split(" ")[0]
+        assert (said == r.show) == (r.answer == "yes")
+        a = rounds.generate(Mode.ROBOT_ALPHABET, 2, seed)
+        first, said = a.show.split()
+        assert (ph.ALPHABET.index(said) == ph.ALPHABET.index(first) + 1) == (a.answer == "yes")
+
+
+def test_a_robot_never_says_a_wrong_sound_that_the_shown_letters_also_make():
+    sounds: dict[str, set[str]] = {}
+    for g in ph._phase3_gpcs():
+        sounds.setdefault(g.grapheme, set()).add(g.phoneme)
+    assert len(sounds["th"]) == len(sounds["oo"]) == 2  # the two spellings with two sounds
+    for mode in (Mode.ROBOT_DIGRAPH, Mode.ROBOT_VOWEL_LETTERS):
+        for seed in range(400):
+            r = rounds.generate(mode, 2, seed)
+            assert (r.hear[1:-1] in sounds[r.show]) == (r.answer == "yes")

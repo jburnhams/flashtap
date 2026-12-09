@@ -3,7 +3,7 @@
 # parameter, so the same skill runs from Phase 2 to Phase 5 without new entries.
 
 pack = "literacy.early"
-version = 8  # 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
+version = 9  # 9 (0.64.0): letter names, alphabet order, sound from a capital, double letters, the Phase 3 groups; 2 (0.42.0): the strong edges that open sound talk, rhyme, counting sounds, reading words and tricky words in order; two misconceptions
 title = "Literacy: phonological awareness, letters, GPCs, decoding, spelling, comprehension"
 status = "draft"
 
@@ -144,6 +144,19 @@ strand = "literacy.letters"
 description = "Pair each capital with its lower-case letter."
 dimensions = { letter_case = ["lower", "upper"] }
 
+[[skills]]
+id = "literacy.letters.names"
+title = "Know the names of the letters"
+strand = "literacy.letters"
+description = "Hear a letter's name, ay, bee, cee, and find the letter: the name is what is said to spell, not the sound."
+dimensions = { letter_case = ["lower", "upper"] }
+
+[[skills]]
+id = "literacy.letters.alphabet_order"
+title = "Know the order of the alphabet"
+strand = "literacy.letters"
+description = "Say which letter comes after, before or between others: a b c, then d."
+
 # GPCs
 
 [[skills]]
@@ -161,6 +174,69 @@ description = "See a grapheme and give its phoneme: a sound for each letter, the
 dimensions = { gpc_phase = ["phase2", "phase3", "phase4", "phase5"] }
 edges = [
   { relation = "related_to", to = "literacy.gpc.grapheme_from_sound", confidence = "high", source = "src.letters_and_sounds" },
+]
+
+[[skills]]
+id = "literacy.gpc.sound_from_capital"
+title = "Say the sound for a capital letter"
+strand = "literacy.gpc"
+description = "Hear a sound already known from the small letter and find its capital: B for /b/."
+edges = [
+  { relation = "related_to", to = "literacy.gpc.sound_from_grapheme", confidence = "medium", source = "src.flashtap_judgement" },
+]
+
+[[skills]]
+id = "literacy.gpc.double_letters"
+title = "Read double letters as one sound"
+strand = "literacy.gpc"
+description = "ff, ll, ss, zz and ck are two letters and one sound: the two letters of bell and the one /l/."
+edges = [
+  { relation = "related_to", to = "literacy.gpc.grapheme_from_sound", confidence = "high", source = "src.letters_and_sounds" },
+]
+
+[[skills]]
+id = "literacy.gpc.consonant_digraphs"
+title = "Say the sound for ch, sh, th and ng"
+strand = "literacy.gpc"
+description = "Hear a sound and find the digraph that makes it: ch, sh, th, ng."
+
+[[skills]]
+id = "literacy.gpc.long_vowel_digraphs"
+title = "Say the sound for ai, ee, igh, oa and oo"
+strand = "literacy.gpc"
+description = "Hear a long vowel sound and find the letters that make it."
+
+[[skills]]
+id = "literacy.gpc.r_controlled"
+title = "Say the sound for ar, or and ur"
+strand = "literacy.gpc"
+description = "Hear the sound and find ar, or or ur."
+
+[[skills]]
+id = "literacy.gpc.diphthongs"
+title = "Say the sound for ow and oi"
+strand = "literacy.gpc"
+description = "Hear the sound and find ow or oi."
+
+[[skills]]
+id = "literacy.gpc.centring_vowels"
+title = "Say the sound for ear, air and ure"
+strand = "literacy.gpc"
+description = "Hear the sound and find ear, air or ure."
+
+[[skills]]
+id = "literacy.gpc.x_qu_two_sounds"
+title = "Know that x and qu make two sounds"
+strand = "literacy.gpc"
+description = "x says /k/ /s/ and qu says /k/ /w/: one letter, or one pair, for two sounds."
+
+[[skills]]
+id = "literacy.gpc.word_with_grapheme"
+title = "Find a word that has the letters in it"
+strand = "literacy.gpc"
+description = "See ch, ai, oo and find the word that has them anywhere in it, not only at its start."
+edges = [
+  { relation = "prerequisite_strong", from = "literacy.gpc.consonant_digraphs", confidence = "medium", source = "src.flashtap_judgement" },
 ]
 
 [[skills]]

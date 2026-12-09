@@ -123,7 +123,7 @@ def shown(k: Knowledge, skill: str) -> bool:
 
 
 def band_of(k: Knowledge) -> int:
-    return pathway.reached(lambda s: shown(k, s))
+    return pathway.reached(lambda s: shown(k, s), policy.POLICY.version)  # the bands the engine now decides by
 
 
 def _fold(db: Session, learner_id: str, g: Graph, log: Sequence[Event], at: datetime) -> Knowledge:
