@@ -460,7 +460,7 @@ def _asked(r: Round) -> int:
     if r.mechanic is Mechanic.GIVE_N:
         return r.places[0].holds
     if r.mechanic in (Mechanic.SEQUENCE, Mechanic.MATCH_PAIRS):  # Number twins: the largest numeral to pair
-        return max(int(p.word) for p in r.pieces)
+        return max(int(p.word) if p.drawing is None else 0 for p in r.pieces)
     right = next(o for o in r.options if o.correct)
     return (
         int(right.word) if right.word.isdigit() else int(right.id.removeprefix("n"))
@@ -514,6 +514,8 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.SOUND_POSITION,  # `top` is which place the sound is asked at, tested in test_phonics
                 Mode.BEATS,  # answers are numbers of beats, tested in test_phonics
                 Mode.CHANGE_SOUND,  # `top` is which sound may change, tested in test_phonics
+                Mode.ORDER_SIZES,  # `top` is the step (how close the lengths are), tested in test_sizes
+                Mode.SORT_IN_TWO,  # `top` is the attribute sorted by, tested in test_sizes
             }:
                 assert _asked(r) <= step.top
 

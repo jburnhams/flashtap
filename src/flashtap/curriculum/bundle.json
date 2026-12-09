@@ -1,7 +1,7 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "623dd99327bf",
+    "source_commit": "5c092955a120",
     "content_hash": "c4f19af5146541f4",
     "implementation": "flashtap"
   },
@@ -705,6 +705,19 @@
       }
     },
     {
+      "id": "maths.statistics.sort_by_attribute",
+      "title": "Sort objects into groups by one attribute",
+      "strand": "maths.statistics",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Put objects into groups by one attribute (colour, size or shape), say what each group has in common and how many are in each; before showing the groups in a pictogram.",
+      "aliases": {
+        "flashtap": "maths.data.sort_by_attribute"
+      }
+    },
+    {
       "id": "english.comprehension.literal",
       "title": "Answer literal questions about a story heard or read",
       "strand": "english.comprehension",
@@ -976,6 +989,19 @@
       "description": "Compare, describe and solve practical problems for mass/weight (heavy/light, heavier than, lighter than).",
       "aliases": {
         "flashtap": "maths.measures.compare_mass"
+      }
+    },
+    {
+      "id": "maths.measurement.measures.order_by_size",
+      "title": "Order three or more objects by length, height or size",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Put three or more objects in order from shortest to longest, or smallest to biggest, by comparing them in pairs and checking the line.",
+      "aliases": {
+        "flashtap": "maths.measures.order_by_size"
       }
     },
     {
@@ -1996,6 +2022,12 @@
       "rationale": "Longer and shorter is the comparison that can be seen; heavier needs a balance to show it."
     },
     {
+      "from": "maths.measurement.measures.compare_length",
+      "to": "maths.measurement.measures.order_by_size",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
       "from": "maths.measurement.money.recognise_coins",
       "to": "maths.measurement.money.compare_values",
       "relation": "prerequisite-strong",
@@ -2601,6 +2633,12 @@
       "relation": "spirals-into",
       "confidence": "medium",
       "rationale": "Sort objects and show them in a one-to-one pictogram: the early form of pictograms_tables (band L0.4); the later form stays on the old node."
+    },
+    {
+      "from": "maths.statistics.sort_by_attribute",
+      "to": "maths.statistics.one_to_one_pictogram",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
     }
   ],
   "misconceptions": [
@@ -3177,7 +3215,8 @@
       "skills": [
         "maths.measurement.measures.compare_capacity",
         "maths.measurement.measures.compare_length",
-        "maths.measurement.measures.compare_mass"
+        "maths.measurement.measures.compare_mass",
+        "maths.measurement.measures.order_by_size"
       ]
     },
     {
@@ -3189,7 +3228,8 @@
       "skills": [
         "maths.measurement.measures.compare_capacity",
         "maths.measurement.measures.compare_length",
-        "maths.measurement.measures.compare_mass"
+        "maths.measurement.measures.compare_mass",
+        "maths.measurement.measures.order_by_size"
       ]
     },
     {
@@ -3568,7 +3608,8 @@
       "area": "Mathematics — Statistics",
       "text": "Interpret and construct simple pictograms, tally charts, block diagrams and simple tables; ask and answer questions by counting, sorting, totalling and comparing categorical data.",
       "skills": [
-        "maths.statistics.pictograms_tables"
+        "maths.statistics.pictograms_tables",
+        "maths.statistics.sort_by_attribute"
       ]
     },
     {

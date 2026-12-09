@@ -1481,6 +1481,10 @@
        "coins_total",
        "opposite_of",
        "opposite_heard",
+       "order_sizes",
+       "sort_in_two",
+       "next_longer",
+       "long_or_short",
        "mixed"
       ],
       "title": "Mode",
@@ -2645,6 +2649,10 @@
      "coins_total",
      "opposite_of",
      "opposite_heard",
+     "order_sizes",
+     "sort_in_two",
+     "next_longer",
+     "long_or_short",
      "mixed"
     ],
     "title": "Mode",
@@ -3756,6 +3764,79 @@
       "title": "Caption",
       "type": "string"
      },
+     "drawing": {
+      "anyOf": [
+       {
+        "discriminator": {
+         "mapping": {
+          "balance": "#/components/schemas/BalanceDrawing",
+          "base_ten": "#/components/schemas/BaseTenDrawing",
+          "bond": "#/components/schemas/BondDrawing",
+          "fill": "#/components/schemas/FillDrawing",
+          "groups": "#/components/schemas/GroupsDrawing",
+          "length": "#/components/schemas/LengthDrawing",
+          "money": "#/components/schemas/MoneyDrawing",
+          "number_line": "#/components/schemas/NumberLineDrawing",
+          "pictogram": "#/components/schemas/PictogramDrawing",
+          "rekenrek": "#/components/schemas/RekenrekDrawing",
+          "solid": "#/components/schemas/SolidDrawing",
+          "tally": "#/components/schemas/TallyDrawing",
+          "ten_frame": "#/components/schemas/TenFrameDrawing",
+          "turn": "#/components/schemas/TurnDrawing"
+         },
+         "propertyName": "kind"
+        },
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/MoneyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/SolidDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/FillDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BalanceDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/LengthDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TurnDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TenFrameDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/RekenrekDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BondDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/TallyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/PictogramDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/BaseTenDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/NumberLineDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/GroupsDrawing"
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drawing"
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -4275,7 +4356,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@31",
+      "default": "utility@32",
       "title": "Policy",
       "type": "string"
      },

@@ -254,6 +254,11 @@ class Mode(StrEnum):
     # Opposites (0.58.0, kinds/opposites.py) and its held-out form.
     OPPOSITE_OF = "opposite_of"
     OPPOSITE_HEARD = "opposite_heard"
+    # Put in order by length and sort in two (0.64.0, kinds/sizes.py), and each one's held-out form.
+    ORDER_SIZES = "order_sizes"
+    SORT_IN_TWO = "sort_in_two"
+    NEXT_LONGER = "next_longer"
+    LONG_OR_SHORT = "long_or_short"
     MIXED = "mixed"
 
 
@@ -506,6 +511,9 @@ class Piece(BaseModel):
     picture: str
     word: str
     caption: str = ""  # as an Option's
+    # A length (or any drawing) the piece is, in place of its `picture` (0.64.0: Put in order by length, Sort in two),
+    # as an Option's: `picture` then only keeps the pieces told apart, and the board draws pieces to fill the tile.
+    drawing: Drawing | None = None
 
 
 class Place(BaseModel):
