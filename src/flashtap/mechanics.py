@@ -220,6 +220,34 @@ class Mode(StrEnum):
     GROUPS_SUM = "groups_sum"
     PICTOGRAM_COUNT = "pictogram_count"
     TALLY_FOR_NUMBER = "tally_for_number"
+    # Number sentences and ten more or less, in text and numerals (0.58.0, kinds/equations.py).
+    SIGN = "sign"
+    WHICH_TRUE = "which_true"
+    SUM_GAP = "sum_gap"
+    TEN_MORE = "ten_more"
+    # The same skills in another form, held out of practice (0.58.0).
+    SIGN_WORDS = "sign_words"
+    MAKE_BALANCE = "make_balance"
+    GAP_FILLED = "gap_filled"
+    TEN_APART = "ten_apart"
+    # Zero, two parts, five and some more, and the same number however it is laid out (0.58.0, kinds/early.py), and each
+    # one's held-out form.
+    COUNT_NONE = "count_none"
+    TWO_PARTS = "two_parts"
+    FIVE_AND = "five_and"
+    SAME_NUMBER_GROUP = "same_number_group"
+    EMPTY_FRAME = "empty_frame"
+    WHICH_BOND = "which_bond"
+    FIVE_FRAME = "five_frame"
+    SAME_OR_MORE = "same_or_more"
+    # Repeating patterns and paying with coins (0.58.0, kinds/everyday.py), and each one's held-out form.
+    WHAT_NEXT = "what_next"
+    PAY_EXACTLY = "pay_exactly"
+    MISSING_IN_PATTERN = "missing_in_pattern"
+    COINS_TOTAL = "coins_total"
+    # Opposites (0.58.0, kinds/opposites.py) and its held-out form.
+    OPPOSITE_OF = "opposite_of"
+    OPPOSITE_HEARD = "opposite_heard"
     MIXED = "mixed"
 
 

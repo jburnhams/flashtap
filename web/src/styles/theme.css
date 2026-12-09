@@ -22,3 +22,11 @@
 @utility picture-lead {
   --type-picture-size: clamp(4rem, 1.25rem + 8.75vw, 10.75rem);
 }
+
+/* A number sentence on one line (play/Board.tsx `pictureNode`): ChoiceGrid's tile is a size container, so the text is sized
+   from the tile's width and the text's length (about 0.55em a character, so 1.6 of them to the em of width), never smaller
+   than 1.25rem and never larger than a picture on a tile. At the floor a long sentence wraps rather than run out of the tile. */
+@utility fit-line {
+  font-size: clamp(1.25rem, calc(100cqi / var(--chars) * 1.6), var(--type-picture-size));
+  line-height: 1.15;
+}

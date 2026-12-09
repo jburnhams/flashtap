@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, tallyCountRound, pictogramMostRound, pictogramReadRound, tensOnesRound, numberLineRound, groupsOfRound, blocksForNumberRound, lineForNumberRound, tallyForNumberRound, roundError, roundFor, roundLoading, roundUnreachable, addGameDie, oddEvenLightBulbs } from '../src/mocks/handlers'
+import { nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, tallyCountRound, pictogramMostRound, pictogramReadRound, tensOnesRound, numberLineRound, groupsOfRound, blocksForNumberRound, lineForNumberRound, tallyForNumberRound, signRound, whichTrueRound, sumGapRound, tenMoreRound, signWordsRound, makeBalanceRound, gapFilledRound, tenApartRound, countNoneRound, twoPartsRound, fiveAndRound, sameNumberGroupRound, emptyFrameRound, whichBondRound, fiveFrameRound, sameOrMoreRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, roundError, roundFor, roundLoading, roundUnreachable, addGameDie, oddEvenLightBulbs } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
 import { LookCount } from '../play'
 import { AppAt } from './app-at'
@@ -141,6 +141,33 @@ export const GroupsOf: Story = { render: () => <AppAt route="/" />, beforeEach: 
 export const BlocksForANumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(blocksForNumberRound) }
 export const LineForANumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(lineForNumberRound) }
 export const TallyForANumber: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(tallyForNumberRound) }
+
+// Signs, equals, the missing number and ten more or less (0.58.0), and their held-out forms.
+export const WhichSign: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(signRound) }
+export const WhichIsTrue: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(whichTrueRound) }
+export const MissingInASum: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(sumGapRound) }
+export const TenMoreTenLess: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(tenMoreRound) }
+export const SignFromWords: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(signWordsRound) }
+export const MakeItBalance: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(makeBalanceRound) }
+export const FillTheGap: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(gapFilledRound) }
+export const TenApart: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(tenApartRound) }
+// The early number kinds (0.58.0): zero, two parts, five and some more, the same number laid out two ways.
+export const HowManyEvenNone: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(countNoneRound) }
+export const TwoParts: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(twoPartsRound) }
+export const FiveAndSomeMore: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(fiveAndRound) }
+export const SameNumberSpreadOut: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(sameNumberGroupRound) }
+export const FindTheEmptyOne: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(emptyFrameRound) }
+export const WhichBond: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(whichBondRound) }
+export const WhichFrame: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(fiveFrameRound) }
+export const SameOrMore: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(sameOrMoreRound) }
+// Repeating patterns and paying with coins (0.58.0).
+export const WhatComesNext: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(whatNextRound) }
+export const PayExactly: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(payExactlyRound) }
+export const MissingInAPattern: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(missingInPatternRound) }
+export const HowMuchAreTheCoins: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(coinsTotalRound) }
+// Opposites (0.58.0): a spoken word and pictures.
+export const OppositeOf: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(oppositeOfRound) }
+export const OppositeFromTheWord: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(oppositeHeardRound) }
 /** Same first sound (0.44.0): the picture named and its first sound said before the pictures to choose from show. */
 export const SameFirstSound: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(sameSound) }
 /** A learner chosen in Who is playing: each round is recorded for them. */
