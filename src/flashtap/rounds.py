@@ -315,14 +315,14 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         # Find the number (0.66.0, the owner's audit of aids, 2026-12-09): the one kind that asks for a numeral from its spoken
         # number, so the one that practises `maths.numerals.recognise`. Same number is matching; this is not. The first
-        # steps show the pictures the number makes to count against, the rest only say it, and the top steps go past ten.
+        # steps show the pictures the number makes to count against and the rest only say it; it stops at ten, the range the skill is defined over (`packs/maths-number.toml`).
         Template(
             Mode.FIND_NUMBER, 1, Mechanic.SELECT_ONE, "Find the number", "Hear a number and find its numeral, with pictures to count at first",
             (("maths.numerals.recognise", P),), choose.find_number,
             (Level(2, "numbers to 3, 2 to pick from, the pictures shown", 3), Level(3, "numbers to 5, 3 to pick from, the pictures shown", 5),
              Level(3, "numbers to 5, 3 to pick from, the number only heard", 5, heard=True),
              Level(4, "numbers to 10, 4 to pick from, the number only heard", 10, heard=True),
-             Level(4, "numbers to 20, 4 to pick from, the number only heard", 20, heard=True)),
+             Level(5, "numbers to 10, 5 to pick from, the number only heard", 10, heard=True)),
         ),
         Template(
             Mode.MISSING, 1, Mechanic.FILL_MISSING, "Missing number", "Find the number missing from a run",
@@ -523,7 +523,7 @@ TEMPLATES: dict[Mode, Template] = {
         # another representation, held out of practice (spec §9, §13; docs/content.md "Transfer kinds").
         Template(
             Mode.HEAR_NUMBER, 1, Mechanic.SELECT_ONE, "Hear a number", "Hear a number in a short sentence, with no picture, and tap its numeral",
-            (("maths.numerals.recognise", P),), choose.hear_number, _numbers((2, 3), (3, 5), (4, 10), (4, 20)), held_out=True,
+            (("maths.numerals.recognise", P),), choose.hear_number, _numbers((2, 3), (3, 5), (4, 10), (5, 10)), held_out=True,
         ),
         Template(
             Mode.HEAR_FIND, 3, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
