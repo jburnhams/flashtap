@@ -483,4 +483,7 @@ export const sameOoRound = http.get(at(paths.round), () => HttpResponse.json(rou
 export const whichGroupRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('which_group')))
 /** Read the er word and its held-out form (0.76.0). */
 export const readErRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('read_er')))
+/** Breathy or voiced th and its held-out form (0.77.0). */
+export const thSoundRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('th_sound')))
+export const sameThRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_th')))
 export const erWordForPictureRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('er_word_for_picture')))

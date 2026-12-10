@@ -32,6 +32,7 @@
 "english.word_reading.schwa_er_ending" = "literacy.gpc.schwa_er"
 "english.word_reading.gpc_initial_clusters" = "literacy.gpc.initial_clusters"
 "english.word_reading.gpc_final_clusters" = "literacy.gpc.final_clusters"
+"english.word_reading.th_voiced_unvoiced" = "literacy.gpc.th_voiced_unvoiced"
 "english.word_reading.gpc_consonant_digraphs" = "literacy.gpc.consonant_digraphs"
 "english.word_reading.gpc_vowel_digraphs_long" = "literacy.gpc.long_vowel_digraphs"
 "english.word_reading.gpc_r_controlled" = "literacy.gpc.r_controlled"

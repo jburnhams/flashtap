@@ -43,6 +43,8 @@ def test_long_words_have_two_vowel_sounds_and_a_dot_between_the_syllables() -> N
         "hammer": "ham·mer",
         "ladder": "lad·der",
         "scooter": "scoot·er",
+        "feather": "feath·er",
+        "weather": "weath·er",
         "handbag": "hand·bag",
         "printer": "prin·ter",
         "ticket": "tick·et",

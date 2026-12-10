@@ -14,7 +14,7 @@
 # Phonetic segmentations were drafted, not checked by a phonics teacher: the pack stays "draft" until they are.
 
 pack = "words"
-version = 9
+version = 10
 title = "Words and pictures"
 status = "draft"
 
@@ -185,7 +185,12 @@ words = [
   { id = "flower", word = "flower", category = "nature", picture = "noto:white-flower", onset = "f", level = 1, source = "CDI 58%; NHS 100; Dolch nouns" },
   { id = "fog", word = "fog", category = "nature", picture = "noto:fog", plural = "fog", article = "some", onset = "f", level = 1, source = "L&S p1" },
   { id = "shell", word = "shell", category = "nature", picture = "noto:spiral-shell", onset = "sh", level = 2, source = "L&S p3" },
-  { id = "feather", word = "feather", category = "nature", picture = "noto:feather", onset = "f", level = 3, source = "L&S p5" },
+  { id = "feather", word = "feather", category = "nature", picture = "noto:feather", segments = ["f", "ea:e", "th:ð", "er"], level = 3, source = "L&S p5" },
+  { id = "weather", word = "weather", category = "nature", picture = "noto:sun-behind-cloud", article = "some", plural = "weather", segments = ["w", "ea:e", "th:ð", "er"], level = 3, source = "NC App 1 (unchecked)" },
+  { id = "sloth", word = "sloth", category = "animals", picture = "noto:sloth", segments = ["s", "l", "o", "th:θ"], level = 2, source = "L&S p3 th (unchecked)" },
+  { id = "tooth", word = "tooth", category = "home", picture = "noto:tooth", plural = "teeth", segments = ["t", "oo:uː", "th:θ"], level = 2, source = "L&S p3 th (unchecked)" },
+  { id = "thumb", word = "thumb", category = "home", picture = "noto:thumbs-up", onset = "th:θ", level = 2, source = "L&S p3 th (unchecked)" },
+  { id = "thread", word = "thread", category = "home", picture = "noto:thread", plural = "thread", article = "some", onset = "th:θ", level = 3, source = "L&S p3 th (unchecked)" },
   { id = "cloud", word = "cloud", category = "nature", picture = "noto:cloud", onset = "c", level = 3, source = "L&S p5" },
   { id = "rainbow", word = "rainbow", category = "nature", picture = "noto:rainbow", onset = "r", level = 3, source = "L&S p5" },
   { id = "mountain", word = "mountain", category = "nature", picture = "noto:mountain", onset = "m", level = 3, source = "L&S p5" },

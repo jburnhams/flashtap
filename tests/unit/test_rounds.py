@@ -534,6 +534,7 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.SORT_IN_TWO,  # `top` is the attribute sorted by, tested in test_sizes
                 Mode.ODD_START,  # `top` is how close the odd start is, tested in test_start_sounds
                 Mode.OO_SOUND,  # `top` is how many pictures have an oo, tested in test_start_sounds
+                Mode.TH_SOUND,  # `top` is how many pictures have a th, tested in test_th_sounds
             }:
                 assert _asked(r) <= step.top
 
@@ -1055,6 +1056,7 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
                 Mode.ODD_START,  # 0.75.0: the pictures' words are heard, as in Odd one out
                 Mode.SAME_START,
                 Mode.SAME_OO,
+                Mode.SAME_TH,  # 0.77.0: the picture and its word are heard, as in Same oo
                 Mode.SOUNDS_PICTURE,
                 Mode.CLUSTER_SOUNDS_PICTURE,  # 0.69.0: the words are heard to count their sounds, as in Sounds to picture
                 Mode.HOW_FULL,  # 0.44.0: words naming a glass, a coin, a shape or a turn, for a learner not yet reading
