@@ -587,7 +587,7 @@ def test_counting_and_giving_reach_twenty_at_their_last_step():
     """0.73.0: the research's `count_things` scale puts 20 at its second band (L0.3); both kinds stop below it until the
     last step, and the steps before it are the rounds they always were."""
     counted = {len(rounds.at_level(Mode.COUNTING, 4, seed).show.split()) for seed in range(300)}
-    assert 10 < max(counted) <= 20
+    assert max(counted) == 20
     assert max(len(rounds.at_level(Mode.COUNTING, 3, s).show.split()) for s in range(300)) <= 10
     for seed in range(100):
         r = rounds.at_level(Mode.COUNTING, 4, seed)
@@ -599,7 +599,7 @@ def test_counting_and_giving_reach_twenty_at_their_last_step():
     assert any(len(r.show.split()) <= 10 and any(int(o.word) > 10 for o in r.options) for r in wide)
     assert all(int(o.word) <= 10 for s in range(300) for o in rounds.at_level(Mode.COUNTING, 3, s).options)
     asked = {next(p.holds for p in rounds.at_level(Mode.GIVE, 4, s).places) for s in range(300)}
-    assert 10 < max(asked) <= 20
+    assert max(asked) == 20
     assert max(next(p.holds for p in rounds.at_level(Mode.GIVE, 3, s).places) for s in range(300)) <= 10
 
 
