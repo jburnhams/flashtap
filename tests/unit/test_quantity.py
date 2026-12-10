@@ -78,6 +78,8 @@ def test_the_top_step_of_match_number_reads_nothing_out():
     levels = rounds.TEMPLATES[Mode.MATCH_NUMBER].levels
     assert levels[-1].unaided
     assert not any(lv.unaided for lv in levels[:-1])
+    for level, lv in enumerate(levels):
+        assert rounds.at_level(Mode.MATCH_NUMBER, level, 3).say_on_hover == (not lv.unaided)
 
 
 @pytest.mark.parametrize("mode", PRACTICE)
@@ -99,3 +101,9 @@ def test_held_out_kinds_are_held_out_and_never_in_a_band():
 
 def test_the_two_skills_sit_where_the_research_puts_them():
     assert pathway.band_of_skill()["maths.numerals.quantity"] < pathway.band_of_skill()["maths.composition.ten_frames"]
+
+
+@pytest.mark.parametrize("version", [30, 31, 32, 39])
+def test_replayed_policies_decide_without_the_quantity_kinds(version):
+    banded = {m for _, modes in pathway.bands_for(version) for m in modes}
+    assert not banded & set(PRACTICE)

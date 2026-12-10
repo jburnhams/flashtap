@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rounds } from '../../src/mocks/fixtures'
 import {
-  countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, matchNumberRound, howManyMoreRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, frameForNumberRound, frameNeedsRound,
+  countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, matchNumberRound, whichGroupRound, howManyMoreRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, frameForNumberRound, frameNeedsRound,
 } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
 import { openApp, screen, within } from '../utils/render'
@@ -28,6 +28,7 @@ describe('Early number rounds', () => {
     ['opposite of', oppositeOfRound, 'opposite_of'],
     ['opposite from the word', oppositeHeardRound, 'opposite_heard'],
     ['match the number', matchNumberRound, 'match_number'],
+    ['which group', whichGroupRound, 'which_group'],
     ['how many more', howManyMoreRound, 'how_many_more'],
     ['frame for this number', frameForNumberRound, 'frame_for_number'],
     ['frame that needs more', frameNeedsRound, 'frame_needs'],

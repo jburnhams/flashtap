@@ -436,7 +436,15 @@ BANDS_BEFORE_PHASE1: Bands = tuple(
             m
             for m in modes
             if m
-            not in PHASE1_MODES | SIZES_MODES | PHASE2_MODES | FIND_MODES | PRINT_MODES | PHASE4_MODES | SPELL_MODES
+            not in PHASE1_MODES
+            | SIZES_MODES
+            | PHASE2_MODES
+            | FIND_MODES
+            | PRINT_MODES
+            | PHASE4_MODES
+            | SPELL_MODES
+            | QUANTITY_MODES
+            | STARTS_MODES
         ),
     )
     for t, modes in BANDS
@@ -449,7 +457,15 @@ BANDS_BEFORE_SIZES: Bands = tuple(
         tuple(
             m
             for m in modes
-            if m not in SIZES_MODES | PHASE2_MODES | FIND_MODES | PRINT_MODES | PHASE4_MODES | SPELL_MODES
+            if m
+            not in SIZES_MODES
+            | PHASE2_MODES
+            | FIND_MODES
+            | PRINT_MODES
+            | PHASE4_MODES
+            | SPELL_MODES
+            | QUANTITY_MODES
+            | STARTS_MODES
         ),
     )
     for t, modes in BANDS

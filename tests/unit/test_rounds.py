@@ -1176,7 +1176,16 @@ HOVER = [m for m, t in TEMPLATES.items() if t.hover]
 
 
 def test_the_kinds_with_a_hover_aid_lose_it_at_their_top_steps():
-    assert {Mode.LETTERS, Mode.TURNS, Mode.BONDS_5, Mode.BONDS_10, Mode.DOUBLES, Mode.ADD, Mode.TAKE_AWAY} == set(HOVER)
+    assert {
+        Mode.LETTERS,
+        Mode.TURNS,
+        Mode.BONDS_5,
+        Mode.BONDS_10,
+        Mode.DOUBLES,
+        Mode.ADD,
+        Mode.TAKE_AWAY,
+        Mode.MATCH_NUMBER,
+    } == set(HOVER)
     for mode in [*HOVER, Mode.DAYS, Mode.MISSING_DAY, Mode.TOMORROW, Mode.MONTHS, Mode.MISSING_MONTH]:
         steps = TEMPLATES[mode].levels
         assert not steps[0].unaided, mode

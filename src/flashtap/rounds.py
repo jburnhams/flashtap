@@ -1550,7 +1550,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(2, "numbers to 3, 2 to pick from", quantity.MATCH_TO_3), Level(3, "numbers to 5, 3 to pick from", quantity.MATCH_TO_5),
              Level(4, "numbers to 5, 4 to pick from", quantity.MATCH_TO_5), Level(3, "numbers to 8, 3 to pick from", quantity.MATCH_TO_8),
              Level(4, "numbers to 10, 4 to pick from, no voice-over", quantity.MATCH_TO_10, unaided=True)),
-            most=quantity.MOST,
+            most=quantity.MOST, hover=True,  # a group's tile says "4 bananas" on hover until the top step
         ),
         Template(
             Mode.FRAMES_AND_NUMBERS, 1, Mechanic.MATCH_PAIRS, "Frames and numbers", "Put each ten frame with its number",

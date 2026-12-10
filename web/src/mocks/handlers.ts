@@ -480,3 +480,4 @@ export const oddStartRound = http.get(at(paths.round), () => HttpResponse.json(r
 export const ooSoundRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('oo_sound')))
 export const sameStartRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_start')))
 export const sameOoRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_oo')))
+export const whichGroupRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('which_group')))
