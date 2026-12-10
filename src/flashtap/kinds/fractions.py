@@ -260,28 +260,21 @@ def fair_share(rng: random.Random, choices: int, top: int | None = None) -> Body
 
 
 def _name(rng: random.Random, choices: int, parts: int) -> Body:
-    """A shape shown, the part shaded found among words: one half or one quarter, or parts that are not equal."""
+    """A shape shown, the part shaded found among words: one half or one quarter. The shape is always cut in equal parts
+    and no tile says "not halves" (the owner, 2026-12-10: only clear fractions; unequal parts are Find the half's)."""
     choices = min(choices, MOST)
     outline = rng.choice(OUTLINES)
-    equal = rng.random() < 0.6
     shown_shape = Fraction(
         shape=outline,
         parts=parts,
         shaded=[rng.randrange(parts)],
-        cut=_cut_for(rng, outline, parts, EVERY_CUT) if equal else "unequal",
+        cut=_cut_for(rng, outline, parts, EVERY_CUT),
     )
-    not_equal = f"{_NUMBER[parts]} parts, not {_PART[parts][1]}"
-    right = fraction_words(1, parts) if equal else not_equal
-    names = [fraction_words(1, 2), fraction_words(1, 4), fraction_words(1, 3), fraction_words(1, 1), not_equal]
-    others = [
-        (w, dx.UNEQUAL_PARTS if w == not_equal or w == fraction_words(1, parts) else dx.OTHER_FRACTION)
-        for w in names
-        if w != right
-    ]
-    first = [o for o in others if o[1] == dx.UNEQUAL_PARTS]  # the half for parts not equal, or the other way round
-    rest = [o for o in others if o[1] != dx.UNEQUAL_PARTS]
-    rng.shuffle(rest)
-    shown = [(right, ""), *[*first, *rest][: choices - 1]]
+    right = fraction_words(1, parts)
+    names = [fraction_words(1, 2), fraction_words(1, 4), fraction_words(1, 3), fraction_words(1, 1)]
+    others = [(w, dx.OTHER_FRACTION) for w in names if w != right]
+    rng.shuffle(others)
+    shown = [(right, ""), *others[: choices - 1]]
     rng.shuffle(shown)
     return Body(
         prompt="What part is shaded?",
@@ -289,19 +282,10 @@ def _name(rng: random.Random, choices: int, parts: int) -> Body:
         options=[
             Option(
                 id="w_" + w.replace(" ", "_").replace(",", ""),
-                # the tile says it short ("not halves"), so it fits a tile as "one quarter" does; it is read in full
-                picture=f"not {_PART[parts][1]}" if w == not_equal else w,
+                picture=w,
                 word=w,
                 correct=w == right,
-                feedback=(
-                    f"Yes! It’s {right}."
-                    if w == right
-                    else "No, its parts are all the same size."
-                    if w == not_equal
-                    else "No, its parts are not the same size."
-                    if right == not_equal
-                    else f"No, it’s not {w}."
-                ),
+                feedback=f"Yes! It’s {right}." if w == right else f"No, it’s not {w}.",
                 distractor=why,
                 reveal=f"The right one was {right}." if w == right else "",
             )

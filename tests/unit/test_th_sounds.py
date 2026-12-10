@@ -9,7 +9,7 @@ from flashtap.mechanics import Mode
 def test_both_th_sounds_have_words_and_every_one_has_a_picture():
     breathy, voiced = ts._th_words()  # pyright: ignore[reportPrivateUsage]
     assert {t.id for t in breathy} >= {"sloth", "tooth", "thumb", "thread"}
-    assert {t.id for t in voiced} == {"feather", "weather"}
+    assert {t.id for t in voiced} == {"feather", "weather", "mother", "father", "brother"}
     assert all(t.picture for t in (*breathy, *voiced))
 
 

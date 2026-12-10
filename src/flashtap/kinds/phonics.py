@@ -1207,7 +1207,7 @@ CAPITAL_ANY, CAPITAL_LOOKS = 0, 1  # `top` for Capital sound: any other capital;
 @cache
 def _single_letters() -> tuple[GPC, ...]:
     """The one-letter graphemes the pack teaches, a capital for each (c and k are both /k/, x is /ks/)."""
-    return tuple(g for g in lexicon.words().gpcs if len(g.grapheme) == 1)
+    return lexicon.words().letters  # one GPC a letter (o is /ɒ/ here, never also /ʌ/ as in mother)
 
 
 def _looks_like(letter: str) -> set[str]:

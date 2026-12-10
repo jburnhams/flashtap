@@ -762,12 +762,12 @@ TEMPLATES: dict[Mode, Template] = {
         # Halves and quarters the other way (0.35.0): a shape shown and the part shaded found among words read aloud;
         # an amount shown and half, a quarter or a fair share found among numerals.
         Template(
-            Mode.NAME_HALF, 1, Mechanic.SELECT_ONE, "What part: halves", "See a shape and say whether half of it is shaded",
+            Mode.NAME_HALF, 2, Mechanic.SELECT_ONE, "What part: halves", "See a shape and say whether half of it is shaded",
             (("maths.fractions.half_shape", P),), _plain(fractions.name_half), _picks(2, 3, 4), held_out=True, most=fractions.MOST,
             read_aloud=True,
         ),
         Template(
-            Mode.NAME_QUARTER, 1, Mechanic.SELECT_ONE, "What part: quarters", "See a shape and say whether a quarter of it is shaded",
+            Mode.NAME_QUARTER, 2, Mechanic.SELECT_ONE, "What part: quarters", "See a shape and say whether a quarter of it is shaded",
             (("maths.fractions.quarter_shape", P),), _plain(fractions.name_quarter), _picks(2, 3, 4), held_out=True,
             most=fractions.MOST, read_aloud=True,
         ),
@@ -1649,12 +1649,12 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         # Opposites (0.58.0, kinds/opposites.py): a spoken word, pictures to pick from.
         Template(
-            Mode.OPPOSITE_OF, 1, Mechanic.SELECT_ONE, "Opposite of", "Hear a word, see its picture and find the picture of its opposite",
-            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_of), _picks(2, 3, 4), most=opposites.MOST,
+            Mode.OPPOSITE_OF, 2, Mechanic.SELECT_ONE, "Opposite of", "Hear a word, see its picture and find the picture of its opposite",
+            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_of), _aided(_picks(2, 3, 4), until=2), most=opposites.MOST, hover=True,
         ),
         Template(
-            Mode.OPPOSITE_HEARD, 1, Mechanic.SELECT_ONE, "Opposite from the word", "Hear a word and find the picture of its opposite, with no picture of the word shown",
-            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_heard), _picks(2, 3, 4), held_out=True, most=opposites.MOST,
+            Mode.OPPOSITE_HEARD, 2, Mechanic.SELECT_ONE, "Opposite from the word", "Hear a word and find the picture of its opposite, with no picture of the word shown",
+            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_heard), _aided(_picks(2, 3, 4), until=2), held_out=True, most=opposites.MOST, hover=True,
         ),
         # Put in order by length and sort in two (0.64.0, kinds/sizes.py): the first rounds whose pieces are drawings
         # (strata-react 2.4.0 PlaceBoard `drawings`), each with a held-out second form.

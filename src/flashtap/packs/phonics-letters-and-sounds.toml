@@ -4,7 +4,7 @@
 # Phonemes are written in the traditional British transcription (/e/ in "bed", /r/ in "red", length marks).
 
 pack = "phonics.letters_and_sounds"
-version = 4
+version = 5
 title = "Phonics sequence: Letters and Sounds, Phases 2 and 3"
 status = "draft"
 
@@ -121,4 +121,6 @@ gpcs = [
   { grapheme = "ure", phoneme = "ʊə", example = "pure", examples = ["sure", "cure"] },
   { grapheme = "er", phoneme = "ə", example = "letter", examples = ["ladder", "sister"] },
   { grapheme = "ea", phoneme = "e", example = "head", examples = ["feather", "weather"] },
+  { grapheme = "o", phoneme = "ʌ", example = "mother", examples = ["brother", "other"] },
+  { grapheme = "a", phoneme = "ɑː", example = "father", examples = ["rather", "after"] },
 ]

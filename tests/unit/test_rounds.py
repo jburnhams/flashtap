@@ -1187,6 +1187,8 @@ def test_the_kinds_with_a_hover_aid_lose_it_at_their_top_steps():
         Mode.ADD,
         Mode.TAKE_AWAY,
         Mode.MATCH_NUMBER,
+        Mode.OPPOSITE_OF,
+        Mode.OPPOSITE_HEARD,
     } == set(HOVER)
     for mode in [*HOVER, Mode.DAYS, Mode.MISSING_DAY, Mode.TOMORROW, Mode.MONTHS, Mode.MISSING_MONTH]:
         steps = TEMPLATES[mode].levels

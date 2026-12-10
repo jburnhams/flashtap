@@ -83,25 +83,17 @@ def test_a_fair_share_is_the_same_on_each_plate_among_unfair_ones_and_shares_tha
 
 
 @pytest.mark.parametrize(("mode", "words"), [(Mode.NAME_HALF, "one half"), (Mode.NAME_QUARTER, "one quarter")])
-def test_what_part_names_the_shape_shown_or_says_its_parts_are_not_equal(mode, words):
-    answers = set()
+def test_what_part_names_the_shape_shown_and_only_ever_says_a_clear_fraction(mode, words):
     for seed in SEEDS:
         r = rounds.generate(mode, 4, seed)
         assert r.fraction is not None
         assert r.read_aloud
-        answers.add(right(r).word)
-        many = "halves" if mode is Mode.NAME_HALF else "quarters"
-        for o in r.options:  # said in full, written short enough for a tile
-            assert o.picture == (f"not {many}" if o.word.endswith(f"not {many}") else o.word)
-            # never "No, it’s not two parts, not halves."
-            assert "not two parts" not in o.feedback
-            assert "not four parts" not in o.feedback
-        if r.fraction.cut == "unequal":
-            assert right(r).word.endswith(f"not {many}")
-            assert any(o.word == words and o.distractor == dx.UNEQUAL_PARTS for o in r.options)
-        else:
-            assert right(r).word == words
-    assert len(answers) == 2  # the answer is not always the same word
+        assert r.fraction.cut != "unequal"  # the owner (2026-12-10): no "not halves" tile, only clear fractions
+        assert right(r).word == words
+        for o in r.options:
+            assert o.picture == o.word
+            assert "not" not in o.word
+            assert o.correct or o.distractor == dx.OTHER_FRACTION
 
 
 def test_how_many_kinds_offer_the_whole_and_for_a_quarter_the_half():
