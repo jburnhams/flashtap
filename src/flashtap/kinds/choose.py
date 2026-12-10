@@ -193,6 +193,7 @@ def hear_number(rng: random.Random, choices: int, top: int | None = None) -> Bod
 
 COUNT_MOST = 5  # up to five pictures in the row: enough to count, few enough to see at once
 NUMBERS = (1, 10)  # the numerals Counting and Quick look offer
+TWENTY = (1, 20)  # Counting's numerals once its pictures pass ten (0.73.0, research scale count_things, L0.3)
 SMALL_NUMBERS = (1, 5)  # the numerals offered when the count is at most 4 (an easier step): no 9 to tap for a 3
 
 
@@ -201,7 +202,7 @@ def _counted(top: int | None) -> tuple[int, tuple[int, int]]:
     made before steps rebuilds exactly), else up to `top` pictures, among numerals to 5 or to 10."""
     if top is None:
         return COUNT_MOST, NUMBERS
-    return top, (SMALL_NUMBERS if top < SMALL_NUMBERS[1] else NUMBERS)
+    return top, (SMALL_NUMBERS if top < SMALL_NUMBERS[1] else TWENTY if top > NUMBERS[1] else NUMBERS)
 
 
 def counting(rng: random.Random, choices: int, top: int | None = None) -> Body:

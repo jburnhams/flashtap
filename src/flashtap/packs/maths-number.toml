@@ -6,7 +6,7 @@
 # (kinds/counting.py), and the -teen and -ty mix-up.
 
 pack = "maths.number"
-version = 8
+version = 9
 title = "Number: counting, cardinality, subitising, numerals, comparison, composition"
 status = "draft"
 
@@ -104,7 +104,7 @@ id = "maths.counting.objects"
 title = "Count a set of things"
 strand = "maths.counting"
 description = "Count a set by saying the sequence in step with each object."
-dimensions = { number_range = [1, 10], arrangement = ["line", "scattered"], representation = ["objects", "dots"] }
+dimensions = { number_range = [1, 20], arrangement = ["line", "scattered"], representation = ["objects", "dots"] }
 
 # Cardinality
 
@@ -120,7 +120,7 @@ id = "maths.cardinality.give_n"
 title = "Give a number of things"
 strand = "maths.cardinality"
 description = "Make a set of the asked-for size and stop at that number."
-dimensions = { number_range = [1, 10], representation = ["spoken", "numerals"] }
+dimensions = { number_range = [1, 20], representation = ["spoken", "numerals"] }
 
 [[skills]]
 id = "maths.cardinality.conservation"

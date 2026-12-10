@@ -2893,7 +2893,7 @@
          "version": 1,
          "content": {
           "maths.fractions": 3,
-          "maths.number": 8,
+          "maths.number": 9,
           "phonics.letters_and_sounds": 2,
           "words": 7
          },
@@ -3015,7 +3015,7 @@
          "version": 1,
          "content": {
           "maths.fractions": 3,
-          "maths.number": 8,
+          "maths.number": 9,
           "phonics.letters_and_sounds": 2,
           "words": 7
          },
@@ -7320,7 +7320,7 @@
     "mode": "quick_look",
     "version": 2,
     "content": {
-     "maths.number": 8,
+     "maths.number": 9,
      "phonics.letters_and_sounds": 2,
      "words": 7
     },
@@ -7425,7 +7425,7 @@
     "mode": "missing",
     "version": 1,
     "content": {
-     "maths.number": 8,
+     "maths.number": 9,
      "phonics.letters_and_sounds": 2,
      "words": 7
     },
@@ -7540,7 +7540,7 @@
     "mode": "give",
     "version": 1,
     "content": {
-     "maths.number": 8,
+     "maths.number": 9,
      "phonics.letters_and_sounds": 2,
      "words": 7
     },
@@ -7853,7 +7853,7 @@
     "mode": "order",
     "version": 2,
     "content": {
-     "maths.number": 8,
+     "maths.number": 9,
      "phonics.letters_and_sounds": 2,
      "words": 7
     },
