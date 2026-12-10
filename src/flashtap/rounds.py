@@ -1061,14 +1061,14 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.spelling.build_words", P),), _plain(spelling.spelled_right), _picks(2, 3, 4), held_out=True, most=phonics.MOST,
         ),
         Template(
-            Mode.BOOK_PARTS, 1, Mechanic.SELECT_ONE, "Parts of a book", "Name the part of a book that is highlighted, and which way the words go",
+            Mode.BOOK_PARTS, 2, Mechanic.SELECT_ONE, "Parts of a book", "Name the part of a book that is highlighted, and which way the words go",
             (("literacy.letters.print_concepts", P),), print_concepts.book_parts,
             _steps((2, "the front, back and spine", print_concepts.BOOK_COVER), (3, "the front, back and spine", print_concepts.BOOK_COVER),
                    (3, "a word, a letter or a full stop", print_concepts.BOOK_TEXT), (2, "which way the words go", print_concepts.BOOK_WAY)),
             most=3,
         ),
         Template(
-            Mode.ROBOT_BOOK, 1, Mechanic.SELECT_ONE, "Robot book", "See a highlighted part of a book, hear a robot name it and say if it is right",
+            Mode.ROBOT_BOOK, 2, Mechanic.SELECT_ONE, "Robot book", "See a highlighted part of a book, hear a robot name it and say if it is right",
             (("literacy.letters.print_concepts", P),), _plain(print_concepts.robot_book), _picks(2), held_out=True, most=2,
         ),
         Template(

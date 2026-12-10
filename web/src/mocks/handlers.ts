@@ -359,7 +359,7 @@ export const whichBalance = http.get(at(paths.round), () => HttpResponse.json(ro
 /** The way-of-reading step of Parts of a book (0.68.0): the page is not highlighted, so the drawing's highlight is empty. */
 export const bookWay = http.get(at(paths.round), () => {
   const round = roundFor('book_parts')
-  return HttpResponse.json({ ...round, drawing: { kind: 'book', view: 'open', text: ['mip tob.', 'dax ful.'], grain: 'word', highlight: '', angle: 'centre' } })
+  return HttpResponse.json({ ...round, drawing: { kind: 'book', view: 'open', text: ['mip tob.', 'dax ful.'], grain: 'word', highlight: '', angle: '' } })
 })
 /** How full (0.44.0): a glass of water to name, a transfer kind. */
 export const howFull = http.get(at(paths.round), () => HttpResponse.json(roundFor('how_full')))
