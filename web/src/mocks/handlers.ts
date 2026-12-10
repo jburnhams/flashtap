@@ -475,3 +475,8 @@ export const framesAndNumbersRound = http.get(at(paths.round), () => HttpRespons
 export const howManyMoreRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('how_many_more')))
 export const frameForNumberRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('frame_for_number')))
 export const frameNeedsRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('frame_needs')))
+/** Odd one out by start, Long or short oo and their held-out forms (0.75.0). */
+export const oddStartRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('odd_start')))
+export const ooSoundRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('oo_sound')))
+export const sameStartRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_start')))
+export const sameOoRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_oo')))

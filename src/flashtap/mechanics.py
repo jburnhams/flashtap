@@ -299,6 +299,11 @@ class Mode(StrEnum):
     HOW_MANY_MORE = "how_many_more"
     FRAME_FOR_NUMBER = "frame_for_number"
     FRAME_NEEDS = "frame_needs"
+    # Words that start the same and the two sounds of oo (0.75.0, kinds/start_sounds.py), and held-out forms.
+    ODD_START = "odd_start"
+    OO_SOUND = "oo_sound"
+    SAME_START = "same_start"
+    SAME_OO = "same_oo"
     MIXED = "mixed"
 
 

@@ -14,7 +14,7 @@
 # Phonetic segmentations were drafted, not checked by a phonics teacher: the pack stays "draft" until they are.
 
 pack = "words"
-version = 7
+version = 8
 title = "Words and pictures"
 status = "draft"
 
@@ -132,7 +132,7 @@ words = [
   # clothes (level 1+: Matching, Hear and find and Listen only)
   { id = "coat", word = "coat", category = "clothes", picture = "noto:coat", onset = "c", level = 1, source = "CDI 64%; NHS 100; Dolch nouns; L&S p1; NC App 1" },
   { id = "shoe", word = "shoe", category = "clothes", picture = "noto:mans-shoe", plural = "shoes", onset = "sh", level = 1, source = "CDI 74%; NHS 100; Dolch nouns" },
-  { id = "boot", word = "boot", category = "clothes", picture = "noto:womans-boot", onset = "b", level = 2, source = "CDI 45%; L&S p3" },
+  { id = "boot", word = "boot", category = "clothes", picture = "noto:womans-boot", segments = ["b", "oo:uː", "t"], level = 2, source = "CDI 45%; L&S p3" },
   { id = "scarf", word = "scarf", category = "clothes", picture = "noto:scarf", plural = "scarves", onset = "s", level = 2, source = "L&S p4; NC App 1" },
   { id = "shorts", word = "shorts", category = "clothes", picture = "noto:shorts", plural = "shorts", article = "some", onset = "sh", level = 2, source = "CDI 25%; L&S p3" },
   { id = "dress", word = "dress", category = "clothes", picture = "noto:dress", plural = "dresses", segments = ["d", "r", "e", "ss"], level = 1, source = "CDI 32%; NHS 100; L&S p6" },
@@ -164,6 +164,8 @@ words = [
   { id = "laptop", word = "laptop", category = "home", picture = "noto:laptop", segments = ["l", "a", "p", "t", "o", "p"], level = 1, source = "L&S p2" },
   { id = "camera", word = "camera", category = "home", picture = "noto:camera", onset = "c", level = 1, source = "L&S p1" },
   { id = "key", word = "key", category = "home", picture = "noto:key", onset = "k", level = 1, source = "CDI 55%; L&S p1; NC App 1" },
+  { id = "broom", word = "broom", category = "home", picture = "noto:broom", segments = ["b", "r", "oo:uː", "m"], level = 1, source = "L&S p3 (unchecked)" },
+  { id = "hook", word = "hook", category = "home", picture = "noto:hook", segments = ["h", "oo:ʊ", "k"], level = 1, source = "L&S p3 (unchecked)" },
   { id = "spoon", word = "spoon", category = "home", picture = "noto:spoon", segments = ["s", "p", "oo:uː", "n"], level = 1, source = "CDI 60%; NHS 100; L&S p1" },
   { id = "bowl", word = "bowl", category = "home", picture = "noto:bowl-with-spoon", onset = "b", level = 1, source = "CDI 48%; L&S p1" },
   { id = "clock", word = "clock", category = "home", picture = "noto:alarm-clock", segments = ["c", "l", "o", "ck"], level = 1, source = "CDI 43%; L&S p1" },

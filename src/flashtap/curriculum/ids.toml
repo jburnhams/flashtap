@@ -28,6 +28,7 @@
 "english.word_reading.syllables" = "literacy.phonological.syllables"
 "english.word_reading.sound_from_capital" = "literacy.gpc.sound_from_capital"
 "english.word_reading.gpc_double_letters" = "literacy.gpc.double_letters"
+"english.word_reading.gpc_oo_two_sounds" = "literacy.gpc.oo_two_sounds"
 "english.word_reading.gpc_consonant_digraphs" = "literacy.gpc.consonant_digraphs"
 "english.word_reading.gpc_vowel_digraphs_long" = "literacy.gpc.long_vowel_digraphs"
 "english.word_reading.gpc_r_controlled" = "literacy.gpc.r_controlled"

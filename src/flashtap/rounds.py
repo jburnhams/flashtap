@@ -55,6 +55,7 @@ from flashtap.kinds import (
     quantity,
     sizes,
     spelling,
+    start_sounds,
     starter,
     structured,
     timekeeping,
@@ -1573,6 +1574,30 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.FRAME_NEEDS, 1, Mechanic.SELECT_ONE, "Frame that needs more", "Find the ten frame that needs so many more to make ten",
             (("maths.composition.ten_frames", P),), _plain(quantity.frame_needs), _picks(2, 3, 4), held_out=True, most=quantity.MOST,
         ),
+        # Words that start the same and the two sounds of oo (0.75.0, kinds/start_sounds.py): `alliteration` (L0.3) and
+        # `oo_two_sounds` (L0.4), heard and tapped over pictures, each with a held-out form.
+        Template(
+            Mode.ODD_START, 1, Mechanic.SELECT_ONE, "Odd one out by start", "Hear which picture starts with a different sound",
+            (("literacy.phonological.alliteration", P),), start_sounds.odd_start,
+            _steps((2, "one to compare with", None), (3, "three pictures", None), (4, "four pictures, the odd one starts with a close sound", start_sounds.SIMILAR)),
+            most=start_sounds.START_MOST,
+        ),
+        Template(
+            Mode.OO_SOUND, 1, Mechanic.AUDIO_RESPOND, "Long or short oo", "Hear the sound of oo in moon or book and tap a picture with it",
+            (("literacy.gpc.oo_two_sounds", P),), start_sounds.oo_sound,
+            _steps((2, "no other oo", start_sounds.OO_NONE), (3, "one with the other oo", start_sounds.OO_ONE),
+                   (3, "all with oo", start_sounds.OO_ALL)),
+            most=start_sounds.OO_MOST,
+        ),
+        Template(
+            Mode.SAME_START, 1, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
+            (("literacy.phonological.alliteration", P),), _plain(start_sounds.same_start), _picks(2, 3, 4), held_out=True,
+            most=start_sounds.START_MOST,
+        ),
+        Template(
+            Mode.SAME_OO, 1, Mechanic.SELECT_ONE, "Same oo", "See a picture and find the one whose oo sounds the same",
+            (("literacy.gpc.oo_two_sounds", P),), _plain(start_sounds.same_oo), _picks(2, 3), held_out=True, most=start_sounds.OO_MOST,
+        ),
         # Repeating patterns and paying with coins (0.58.0, kinds/everyday.py).
         Template(
             Mode.WHAT_NEXT, 1, Mechanic.SELECT_ONE, "What comes next", "See a row of pictures that repeats and find the picture that comes next",
@@ -1776,6 +1801,10 @@ PICTURES: dict[Mode, str] = {
     Mode.READ_LONG_WORD: "noto:books",
     Mode.LONG_WORD_FOR_PICTURE: "noto:bookmark",
     Mode.SPELL_WORD: "noto:pencil",
+    Mode.ODD_START: "noto:musical-note",  # hearing how words start
+    Mode.OO_SOUND: "noto:crescent-moon",  # moon: the long oo
+    Mode.SAME_START: "noto:ear",
+    Mode.SAME_OO: "noto:open-book",  # book: the short oo
     Mode.MATCH_NUMBER: "noto:game-die",  # a die, its dots a quantity
     Mode.FRAMES_AND_NUMBERS: "noto:admission-tickets",  # tickets to put together
     Mode.HOW_MANY_MORE: "noto:puzzle-piece",  # the piece that fills the gap

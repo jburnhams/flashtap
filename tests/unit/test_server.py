@@ -63,7 +63,7 @@ def test_modes_lists_every_mode(client):
         "blocks_for_number", "line_for_number", "groups_sum", "pictogram_count", "tally_for_number",
         "sign", "which_true", "sum_gap", "ten_more", "sign_words", "make_balance", "gap_filled", "ten_apart",
         "count_none", "two_parts", "five_and", "same_number_group", "empty_frame", "which_bond", "five_frame", "same_or_more",
-        "match_number", "frames_and_numbers", "how_many_more", "frame_for_number", "frame_needs",
+        "match_number", "frames_and_numbers", "how_many_more", "frame_for_number", "frame_needs", "odd_start", "oo_sound", "same_start", "same_oo",
         "what_next", "pay_exactly", "missing_in_pattern", "coins_total",
         "opposite_of", "opposite_heard",
         "order_sizes", "sort_in_two", "next_longer", "long_or_short",
@@ -303,7 +303,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@40"
+    assert s["policy"] == "utility@41"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     assert s["config"] == {
         "choices": 3,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rounds } from '../../src/mocks/fixtures'
 import {
-  countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, matchNumberRound, howManyMoreRound, frameForNumberRound, frameNeedsRound,
+  countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, matchNumberRound, howManyMoreRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, frameForNumberRound, frameNeedsRound,
 } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
 import { openApp, screen, within } from '../utils/render'
@@ -31,6 +31,10 @@ describe('Early number rounds', () => {
     ['how many more', howManyMoreRound, 'how_many_more'],
     ['frame for this number', frameForNumberRound, 'frame_for_number'],
     ['frame that needs more', frameNeedsRound, 'frame_needs'],
+    ['odd one out by start', oddStartRound, 'odd_start'],
+    ['long or short oo', ooSoundRound, 'oo_sound'],
+    ['same start', sameStartRound, 'same_start'],
+    ['same oo', sameOoRound, 'same_oo'],
   ] as const)('%s asks its question and takes the right tile', async (_name, handler, mode) => {
     server.use(handler)
     const { user } = openApp('/')
