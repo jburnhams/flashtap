@@ -37,9 +37,11 @@ def test_er_word_for_picture_shows_the_picture_and_written_words():
         assert all(o.picture == o.word for o in r.options)
 
 
-def test_read_a_cluster_word_also_counts_for_the_start_and_end_cluster_skills():
+def test_read_a_cluster_word_credits_no_cluster_position_skill():
+    """A round credits one set of skills to every answer, and a word has a cluster at only one end or both, so the
+    start and end cluster skills are not credited to it (CodeRabbit, PR 153)."""
     skills = {s.skill for s in rounds.generate(Mode.READ_CLUSTER, 3, 1).skills}
-    assert {"literacy.gpc.initial_clusters", "literacy.gpc.final_clusters"} <= skills
+    assert not skills & {"literacy.gpc.initial_clusters", "literacy.gpc.final_clusters"}
 
 
 def test_the_kinds_are_new_at_utility_42_and_banded():

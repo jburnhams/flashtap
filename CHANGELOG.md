@@ -4,9 +4,10 @@
 
 **Read the er word and the cluster skills (0.76.0, policy utility@42, branch `claude/project-thread-loeh7n`).** The owner (2026-12-10) asked for the schwa -er ending and the cluster skills from the earliest bands' remaining gaps, and asked whether the voice build would say new sounds (it does: it voices any `/IPA/` line, and the fetched recordings include /ə/, /θ/ and /ð/).
 - `src/flashtap/kinds/er_words.py` (**new**): Read the er word and the held-out Er word for the picture, over the segmented words that end in er. `kinds/phase4.py` (`apart`): a double letter is shared between syllables (but·ter, not butt·er).
-- `src/flashtap/rounds.py`, `mechanics.py` (two new `Mode`s), `engine/pathway.py`, `engine/policy.py`: **utility@42** weighs them; 41 and before decide without (`ER_FROM`, `ER_MODES`, `ER_KINDS`, `OFFERS`, `SKILLS_SINCE`, every older band set). Read a cluster word is also credited to the two new cluster skills as secondary.
+- `src/flashtap/rounds.py`, `mechanics.py` (two new `Mode`s), `engine/pathway.py`, `engine/policy.py`: **utility@42** weighs them; 41 and before decide without (`ER_FROM`, `ER_MODES`, `ER_KINDS`, `OFFERS`, `SKILLS_SINCE`, every older band set). The two new cluster skills have no kind yet (a round credits one set of skills to every answer, which would be wrong for a word with a cluster at one end only).
 - `src/flashtap/packs/literacy-early.toml` (version 13): **new** skills `literacy.gpc.schwa_er`, `initial_clusters`, `final_clusters`; `packs/words.toml` (version 9): scooter **new**, ladder, hammer and butter now segmented (source note "unchecked" on the new ones); `packs/phonics-letters-and-sounds.toml` (version 3): dd, mm, tt; `curriculum/ids.toml`, `curriculum/bundle.json` re-synced.
-- `web/`: labels, `api.ts`, fixtures, handlers, two stories with baselines (**new**), integration test; `openapi.json`, `api.generated.ts`. `docs/content.md`, `pyproject.toml` (0.76.0), `uv.lock`.
+- `AGENTS.md` (122 kinds of round, 113 transfer kinds).
+- `web/`: `screens/PlayScreen.tsx` (the two kinds' names), `api.ts`, fixtures, handlers, two stories with baselines (**new**), integration test; `openapi.json`, `api.generated.ts`. `docs/content.md`, `pyproject.toml` (0.76.0), `uv.lock`.
 - Tests: `tests/unit/test_er_words.py` (**new**), `test_phase4.py`, `test_engine.py`, `test_server.py`, journey fixture regenerated.
 - Not done: voiced and unvoiced th (one picture for /ð/).
 

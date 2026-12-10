@@ -1018,8 +1018,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.READ_CLUSTER, 1, Mechanic.SELECT_ONE, "Read a cluster word", "Read a word with two consonants together and tap its picture",
-            (("literacy.decoding.clusters", P), ("literacy.gpc.sound_from_grapheme", S),
-             ("literacy.gpc.initial_clusters", S), ("literacy.gpc.final_clusters", S)), phase4.read_cluster,
+            (("literacy.decoding.clusters", P), ("literacy.gpc.sound_from_grapheme", S)), phase4.read_cluster,
             _steps((2, "a cluster at the start", phase4.AT_START), (3, "a cluster at the start", phase4.AT_START),
                    (3, "a cluster at the end too", phase4.AT_START_OR_END), (4, "a cluster at the end too", phase4.AT_START_OR_END)),
             most=phonics.MOST,
