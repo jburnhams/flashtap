@@ -38,6 +38,11 @@ def test_long_words_have_two_vowel_sounds_and_a_dot_between_the_syllables() -> N
         "hamster": "ham·ster",
         "chipmunk": "chip·munk",
         "tractor": "trac·tor",
+        # words that end in er (0.76.0): a double letter is shared between the syllables
+        "butter": "but·ter",
+        "hammer": "ham·mer",
+        "ladder": "lad·der",
+        "scooter": "scoot·er",
         "handbag": "hand·bag",
         "printer": "prin·ter",
         "ticket": "tick·et",

@@ -534,7 +534,7 @@ class Policy:
     # `maths.numerals.quantity` and `maths.composition.ten_frames`; 39 and before weigh none of them.
     # 41 (0.75.0): Odd one out by start, Long or short oo and their transfer kinds (`kinds/start_sounds.py`): alliteration
     # and `literacy.gpc.oo_two_sounds`; 40 and before weigh none of them.
-    version: int = 41
+    version: int = 42
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -702,6 +702,8 @@ QUANTITY_KINDS = frozenset(
 )
 # Odd one out by start, Long or short oo and their transfer kinds (0.75.0), the first of utility@41.
 STARTS_KINDS = frozenset({Mode.ODD_START, Mode.OO_SOUND, Mode.SAME_START, Mode.SAME_OO})
+# Read the er word and its transfer kind (0.76.0), the first of utility@42.
+ER_KINDS = frozenset({Mode.READ_ER, Mode.ER_WORD_FOR_PICTURE})
 # Spell the word and its transfer kind (0.70.0), the first of utility@37.
 SPELL_KINDS = frozenset({Mode.SPELL_WORD, Mode.SPELLED_RIGHT})
 # Words with two consonants together and words of two syllables, and their transfer kinds (0.69.0), the first of utility@36.
@@ -780,7 +782,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_40 = _ALL - STARTS_KINDS  # every kind utility@40 weighed
+_TO_41 = _ALL - ER_KINDS  # every kind utility@41 weighed
+_TO_40 = _TO_41 - STARTS_KINDS  # every kind utility@40 weighed
 _TO_39 = _TO_40 - QUANTITY_KINDS  # every kind utility@37 to @39 weighed
 _TO_36 = _TO_39 - SPELL_KINDS  # every kind utility@36 weighed
 _TO_35 = _TO_36 - PHASE4_KINDS  # every kind utility@35 weighed
@@ -845,7 +848,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@38": _TO_39,
     "utility@39": _TO_39,
     "utility@40": _TO_40,
-    "utility@41": _ALL,
+    "utility@41": _TO_41,
+    "utility@42": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -1106,6 +1110,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (37, SPELL_KINDS),
         (40, QUANTITY_KINDS),
         (41, STARTS_KINDS),
+        (42, ER_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,

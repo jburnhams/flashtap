@@ -1,0 +1,53 @@
+"""Read the er word and Er word for the picture (kinds/er_words.py)."""
+
+import pytest
+
+from flashtap import rounds
+from flashtap.engine import pathway, policy
+from flashtap.kinds import er_words
+from flashtap.mechanics import Mode
+
+
+def test_the_pool_is_the_segmented_words_that_end_in_er():
+    ids = {t.id for t in er_words.er_words()}
+    assert {"hamster", "lobster", "printer", "scooter", "ladder", "hammer", "butter"} <= ids
+    assert all(t.sounds[-1].grapheme == "er" for t in er_words.er_words())
+
+
+@pytest.mark.parametrize("mode", [Mode.READ_ER, Mode.ER_WORD_FOR_PICTURE])
+def test_every_option_is_an_er_word_so_the_ending_is_no_clue(mode):
+    ids = {t.id for t in er_words.er_words()}
+    for seed in range(200):
+        r = rounds.generate(mode, 4, seed)
+        assert {o.id for o in r.options} <= ids
+        assert [o.correct for o in r.options].count(True) == 1
+
+
+def test_read_er_prints_the_word_and_never_says_it():
+    for seed in range(50):
+        r = rounds.generate(Mode.READ_ER, 3, seed)
+        assert r.show == r.answer
+        assert not r.read_aloud
+
+
+def test_er_word_for_picture_shows_the_picture_and_written_words():
+    for seed in range(50):
+        r = rounds.generate(Mode.ER_WORD_FOR_PICTURE, 3, seed)
+        assert r.show.startswith("noto:")
+        assert all(o.picture == o.word for o in r.options)
+
+
+def test_read_a_cluster_word_credits_no_cluster_position_skill():
+    """A round credits one set of skills to every answer, and a word has a cluster at only one end or both, so the
+    start and end cluster skills are not credited to it (CodeRabbit, PR 153)."""
+    skills = {s.skill for s in rounds.generate(Mode.READ_CLUSTER, 3, 1).skills}
+    assert not skills & {"literacy.gpc.initial_clusters", "literacy.gpc.final_clusters"}
+
+
+def test_the_kinds_are_new_at_utility_42_and_banded():
+    banded = {m for _, modes in pathway.bands_for(policy.POLICY.version) for m in modes}
+    assert Mode.READ_ER in banded
+    assert Mode.READ_ER not in {m for _, modes in pathway.bands_for(41) for m in modes}
+    assert Mode.ER_WORD_FOR_PICTURE not in banded
+    assert rounds.TEMPLATES[Mode.ER_WORD_FOR_PICTURE].held_out
+    assert {Mode.READ_ER, Mode.ER_WORD_FOR_PICTURE} == policy.ER_KINDS

@@ -4,7 +4,7 @@
 # Phonemes are written in the traditional British transcription (/e/ in "bed", /r/ in "red", length marks).
 
 pack = "phonics.letters_and_sounds"
-version = 2
+version = 3
 title = "Phonics sequence: Letters and Sounds, Phases 2 and 3"
 status = "draft"
 
@@ -84,6 +84,9 @@ gpcs = [
   { grapheme = "y", phoneme = "j", example = "yes", examples = ["yak", "yell"] },
   { grapheme = "z", phoneme = "z", example = "zip", examples = ["zap", "zigzag"] },
   { grapheme = "zz", phoneme = "z", example = "buzz", examples = ["fizz", "jazz"] },
+  { grapheme = "dd", phoneme = "d", example = "ladder", examples = ["add", "odd"] },
+  { grapheme = "mm", phoneme = "m", example = "hammer", examples = ["summer", "swimming"] },
+  { grapheme = "tt", phoneme = "t", example = "butter", examples = ["letter", "button"] },
   { grapheme = "qu", phoneme = "kw", example = "quiz", examples = ["queen", "quick"] },
 ]
 

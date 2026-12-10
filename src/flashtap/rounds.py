@@ -43,6 +43,7 @@ from flashtap.kinds import (
     dates,
     early,
     equations,
+    er_words,
     everyday,
     fractions,
     measures,
@@ -1589,6 +1590,17 @@ TEMPLATES: dict[Mode, Template] = {
                    (3, "all with oo", start_sounds.OO_ALL)),
             most=start_sounds.OO_MOST,
         ),
+        # Words that end in er (0.76.0, kinds/er_words.py): `schwa_er` (L0.4), with a held-out form.
+        Template(
+            Mode.READ_ER, 1, Mechanic.SELECT_ONE, "Read the er word", "Read a word that ends in er and tap its picture",
+            (("literacy.gpc.schwa_er", P), ("literacy.gpc.sound_from_grapheme", S)), _plain(er_words.read_er_word),
+            _picks(2, 3, 4), most=phonics.MOST,
+        ),
+        Template(
+            Mode.ER_WORD_FOR_PICTURE, 1, Mechanic.SELECT_ONE, "Er word for the picture", "See a picture and tap its written word, one that ends in er",
+            (("literacy.gpc.schwa_er", P),), _plain(er_words.er_word_for_picture), _picks(2, 3, 4), held_out=True,
+            most=phonics.MOST,
+        ),
         Template(
             Mode.SAME_START, 1, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
             (("literacy.phonological.alliteration", P),), _plain(start_sounds.same_start), _picks(2, 3, 4), held_out=True,
@@ -1801,6 +1813,8 @@ PICTURES: dict[Mode, str] = {
     Mode.READ_LONG_WORD: "noto:books",
     Mode.LONG_WORD_FOR_PICTURE: "noto:bookmark",
     Mode.SPELL_WORD: "noto:pencil",
+    Mode.READ_ER: "noto:straight-ruler",  # ruler
+    Mode.ER_WORD_FOR_PICTURE: "noto:kick-scooter",
     Mode.ODD_START: "noto:musical-note",  # hearing how words start
     Mode.OO_SOUND: "noto:crescent-moon",  # moon: the long oo
     Mode.SAME_START: "noto:ear",
