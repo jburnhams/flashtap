@@ -13,7 +13,7 @@
 - Tests: `tests/unit/test_th_sounds.py` (**new**), `test_engine.py`, `test_server.py`, `test_rounds.py`, `test_phase4.py` (feath·er, weath·er), journey fixture regenerated.
 - Mother, father and brother (the owner chose to write the sound on every o and a word, not a default per letter): `packs/words.toml` (version 11) writes `o:ɒ` and `a:æ` on the 30 plain o and a words and adds the three at level 3 (pictures woman, man, boy); `packs/phonics-letters-and-sounds.toml` (version 5) gains /ʌ/ for o and /ɑː/ for a. `lexicon.py` keeps one sound per letter for the letter rounds (o is /ɒ/ there). Same th now has five voiced words, not two.
 - Opposite of and Opposite from the word (version 2): each tile says its word under the picture and on hover for the first two steps (an elephant beside a rabbit named nothing). `kinds/opposites.py`, `rounds.py`.
-- What part: halves and quarters (version 2): the shape is always cut in equal parts and no tile says "not halves"; `kinds/fractions.py`, `tests/unit/test_fractions.py`.
+- What part: halves and quarters (version 2): no tile says "not halves"; "unequal parts" is the right answer on an uneven shape and a wrong tile beside every equal one (the owner's wording, 2026-12-10); `kinds/fractions.py`, `tests/unit/test_fractions.py`.
 - Not done: the story kinds, which the book-scene thread owns.
 
 **Read the er word and the cluster skills (0.76.0, policy utility@42, branch `claude/project-thread-loeh7n`).** The owner (2026-12-10) asked for the schwa -er ending and the cluster skills from the earliest bands' remaining gaps, and asked whether the voice build would say new sounds (it does: it voices any `/IPA/` line, and the fetched recordings include /ə/, /θ/ and /ð/).

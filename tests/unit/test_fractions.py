@@ -83,17 +83,30 @@ def test_a_fair_share_is_the_same_on_each_plate_among_unfair_ones_and_shares_tha
 
 
 @pytest.mark.parametrize(("mode", "words"), [(Mode.NAME_HALF, "one half"), (Mode.NAME_QUARTER, "one quarter")])
-def test_what_part_names_the_shape_shown_and_only_ever_says_a_clear_fraction(mode, words):
+def test_what_part_names_the_shape_or_says_unequal_parts_and_never_says_not_halves(mode, words):
+    answers = set()
     for seed in SEEDS:
         r = rounds.generate(mode, 4, seed)
         assert r.fraction is not None
         assert r.read_aloud
-        assert r.fraction.cut != "unequal"  # the owner (2026-12-10): no "not halves" tile, only clear fractions
-        assert right(r).word == words
+        answers.add(right(r).word)
         for o in r.options:
             assert o.picture == o.word
-            assert "not" not in o.word
-            assert o.correct or o.distractor == dx.OTHER_FRACTION
+            assert "not" not in o.word  # the owner (2026-12-10): no "not halves" tile
+            assert "not two parts" not in o.feedback
+        if r.fraction.cut == "unequal":
+            assert right(r).word == "unequal parts"
+            # the half beside an uneven shape is the trap, the other fractions are not
+            assert all(
+                o.distractor == (dx.UNEQUAL_PARTS if o.word == words else dx.OTHER_FRACTION)
+                for o in r.options
+                if not o.correct
+            )
+        else:
+            assert right(r).word == words
+            # an equal cut is never "unequal parts", and that tile is offered beside it as a wrong one
+            assert all(o.word != "unequal parts" or o.distractor == dx.UNEQUAL_PARTS for o in r.options)
+    assert answers == {words, "unequal parts"}
 
 
 def test_how_many_kinds_offer_the_whole_and_for_a_quarter_the_half():

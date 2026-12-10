@@ -26,8 +26,9 @@ describe('Fraction rounds', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'What part is shaded?' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'A shape' })).toBeInTheDocument()
     expect(tiles().map(t => t.textContent)).toContain('one half')
-    // parts not equal are said in full but written short, so the words fit a tile
-    expect(screen.getByRole('row', { name: /^two parts, not halves/ })).toHaveTextContent('not halves')
+    // an equal cut offers "unequal parts" as a wrong tile; no tile says "not halves"
+    expect(screen.getByRole('row', { name: /^unequal parts/ })).toHaveTextContent('unequal parts')
+    expect(screen.queryByText(/not halves/)).toBeNull()
   })
 
   it('draws each plate of a share on a round plate of its own', async () => {

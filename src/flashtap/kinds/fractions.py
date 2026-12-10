@@ -259,22 +259,35 @@ def fair_share(rng: random.Random, choices: int, top: int | None = None) -> Body
 # Transfer kinds
 
 
+UNEQUAL = "unequal parts"  # the tile for a shape cut into parts of different sizes; a wrong tile on every equal shape
+
+
 def _name(rng: random.Random, choices: int, parts: int) -> Body:
-    """A shape shown, the part shaded found among words: one half or one quarter. The shape is always cut in equal parts
-    and no tile says "not halves" (the owner, 2026-12-10: only clear fractions; unequal parts are Find the half's)."""
+    """A shape shown, the part shaded found among words: one half or one quarter, or "unequal parts" for an uneven cut.
+    No tile says "not halves" (the owner, 2026-12-10: it does not make sense); "unequal parts" is the right answer on an
+    uneven shape and a wrong tile beside every equal one, so a learner who calls any cut a half is caught."""
     choices = min(choices, MOST)
     outline = rng.choice(OUTLINES)
+    equal = rng.random() < 0.7
     shown_shape = Fraction(
         shape=outline,
         parts=parts,
         shaded=[rng.randrange(parts)],
-        cut=_cut_for(rng, outline, parts, EVERY_CUT),
+        cut=_cut_for(rng, outline, parts, EVERY_CUT) if equal else "unequal",
     )
-    right = fraction_words(1, parts)
-    names = [fraction_words(1, 2), fraction_words(1, 4), fraction_words(1, 3), fraction_words(1, 1)]
-    others = [(w, dx.OTHER_FRACTION) for w in names if w != right]
-    rng.shuffle(others)
-    shown = [(right, ""), *others[: choices - 1]]
+    right = fraction_words(1, parts) if equal else UNEQUAL
+    names = [fraction_words(1, 2), fraction_words(1, 4), fraction_words(1, 3), fraction_words(1, 1), UNEQUAL]
+    others = [
+        (w, dx.UNEQUAL_PARTS if w == UNEQUAL or w == fraction_words(1, parts) else dx.OTHER_FRACTION)
+        for w in names
+        if w != right
+    ]
+    first = [
+        o for o in others if o[1] == dx.UNEQUAL_PARTS
+    ]  # the fraction for an uneven shape, or "unequal parts" beside an equal one
+    rest = [o for o in others if o[1] != dx.UNEQUAL_PARTS]
+    rng.shuffle(rest)
+    shown = [(right, ""), *[*first, *rest][: choices - 1]]
     rng.shuffle(shown)
     return Body(
         prompt="What part is shaded?",
@@ -285,7 +298,17 @@ def _name(rng: random.Random, choices: int, parts: int) -> Body:
                 picture=w,
                 word=w,
                 correct=w == right,
-                feedback=f"Yes! It’s {right}." if w == right else f"No, it’s not {w}.",
+                feedback=(
+                    f"Yes! It’s {right}."
+                    if w == right and w != UNEQUAL
+                    else "Yes! The parts are not the same size."
+                    if w == right
+                    else "No, its parts are all the same size."
+                    if w == UNEQUAL
+                    else "No, its parts are not the same size."
+                    if right == UNEQUAL
+                    else f"No, it’s not {w}."
+                ),
                 distractor=why,
                 reveal=f"The right one was {right}." if w == right else "",
             )
