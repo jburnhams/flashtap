@@ -57,9 +57,9 @@ from flashtap.kinds import (
     sizes,
     spelling,
     start_sounds,
-    th_sounds,
     starter,
     structured,
+    th_sounds,
     timekeeping,
 )
 from flashtap.mechanics import (
