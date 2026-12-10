@@ -39,7 +39,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Picture, withBase, Balance, BaseTenBlocks, BookScene, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Picture, withBase, Balance, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -557,7 +557,7 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
   base_ten: 'Blocks of tens and ones',
   number_line: 'A number line with a dot on it',
   groups: 'Equal groups of dots',
-  book: 'A book with a part ringed',
+  book: 'A book with a part highlighted',
 }
 
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
@@ -606,14 +606,14 @@ function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; lab
     case 'groups':
       return <EqualGroups groups={drawing.groups} perGroup={drawing.per_group} label={label} className={className} />
     case 'book':
-      // Only to look at: its parts are buttons for a round that taps them (strata-react 2.4.2 `BookScene`), here the
+      // Only to look at: its parts are buttons for a round that taps them (strata-react 2.4.3 `BookScene`), here the
       // answer is a tile, so the scene is `inert` and out of the Tab path.
       // `inert` takes its subtree out of the accessibility tree, so the description sits on a wrapper outside it. The
       // way-of-reading step rings nothing (an empty highlight), which BookScene would reject as a missing part.
       return (
         <div role="img" aria-label={label} className={className}>
           <div inert>
-            <BookScene label={label as string} view={drawing.view} text={drawing.text} grain={drawing.grain} highlight={drawing.highlight || undefined} onChoose={() => undefined} />
+            <BookScene label={label as string} view={drawing.view} text={drawing.text} grain={drawing.grain} highlight={drawing.highlight || undefined} angle={drawing.angle || ANGLES_SHOWING[drawing.highlight as 'front']?.[0]} onChoose={() => undefined} />
           </div>
         </div>
       )
