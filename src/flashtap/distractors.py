@@ -71,6 +71,7 @@ LOOK_ALIKE = "look_alike"  # a number word that starts the same ("seven" for "si
 # Hearing and reading words (0.42.0, kinds/phonics.py)
 SAME_START = "same_start"  # a word with the same first sound, different after it (cap for cat)
 SAME_RIME = "same_rime"  # a word that rhymes with the right one, so only its first sound differs (hat for cat)
+OTHER_TH = "other_th"  # a word with the other sound of th (feather for tooth, thumb for weather)
 SAME_VOWEL = "same_vowel"  # a word with the same vowel sound that does not rhyme (map for cat)
 LETTERS_COUNTED = "letters_counted"  # the letters counted, not the sounds (4 for fish, f-i-sh)
 WRONG_SOUND = "wrong_sound"  # the robot's word with a sound changed, taken for the word (yes when it said d-o-t)

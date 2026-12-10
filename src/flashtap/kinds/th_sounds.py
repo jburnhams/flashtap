@@ -49,7 +49,7 @@ def th_sound(rng: random.Random, choices: int, top: int | None = None) -> Body:
     wanted = min(choices, MOST) - 1
     wrong: list[tuple[Thing, str]] = []
     if way >= ONE:
-        wrong += [(t, dx.SAME_VOWEL) for t in rng.sample(other_pool, min(wanted if way == ALL else 1, len(other_pool)))]
+        wrong += [(t, dx.OTHER_TH) for t in rng.sample(other_pool, min(wanted if way == ALL else 1, len(other_pool)))]
     taken = {t.id for t in (*breathy, *voiced)}
     plain = sorted((t for t in lexicon.words().decodable if t.id not in taken), key=lambda t: t.id)
     wrong += [(t, dx.RANDOM) for t in rng.sample(plain, wanted - len(wrong))]
@@ -72,7 +72,7 @@ def same_th(rng: random.Random, choices: int) -> Body:
     pool, other = (breathy, voiced) if rng.random() < 0.5 else (voiced, breathy)
     cue, answer = rng.sample(pool, 2)
     wrong = rng.sample(other, min(choices, MOST) - 1)
-    shown = [(answer, ""), *((t, dx.SAME_VOWEL) for t in wrong)]
+    shown = [(answer, ""), *((t, dx.OTHER_TH) for t in wrong)]
     rng.shuffle(shown)
     return Body(
         prompt=f"Which one has the same th as {cue.word}?",

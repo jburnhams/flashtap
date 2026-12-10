@@ -3,12 +3,14 @@
 ## 2026-12-10
 
 **Breathy or voiced th (0.77.0, policy utility@43, branch `claude/th-words`).** The owner (2026-12-10) asked for the voiced and unvoiced th with more words, drawn in the same style if no pictures exist; none needed drawing, since the Noto pictures for a tooth, a thumb, a sloth, thread, a feather and the weather were all there (the body and people pictures are in the icon set but not yet in the picture catalogue, which no round reads).
+- `src/flashtap/distractors.py`: `OTHER_TH`, the wrong picture whose word has the other th (not `same_vowel`, which the th kinds first used).
 - `src/flashtap/kinds/th_sounds.py` (**new**): Breathy or voiced th (the sound /θ/ or /ð/ alone and a picture with it; steps: no other th, one other-sound th, all th) and the held-out Same th. The sound is chosen before the word so /ð/ is as likely as /θ/.
 - `src/flashtap/rounds.py`, `mechanics.py` (two new `Mode`s), `engine/pathway.py`, `engine/policy.py`: **utility@43** weighs them; 42 and before decide without (`TH_FROM`, `TH_MODES`, `TH_KINDS`, `OFFERS`, `SKILLS_SINCE`, every older band set).
 - `src/flashtap/packs/literacy-early.toml` (version 14): **new** skill `literacy.gpc.th_voiced_unvoiced`; `packs/words.toml` (version 10): sloth, tooth, thumb, thread, weather **new**, feather now segmented; `packs/phonics-letters-and-sounds.toml` (version 4): `ea` (/e/); `curriculum/ids.toml`, `curriculum/bundle.json` re-synced. All new words carry an "unchecked" source for review.
-- `AGENTS.md` (124 kinds of round, 114 transfer kinds), `docs/content.md`, `pyproject.toml` (0.77.0), `uv.lock`.
+- `AGENTS.md` (120 kinds of round, 114 transfer kinds), `docs/content.md`, `pyproject.toml` (0.77.0), `uv.lock`.
 - `web/`: `screens/PlayScreen.tsx` (names), `api.ts`, fixtures, handlers, two stories with four baselines (**new**), integration tests; `openapi.json`, `api.generated.ts`.
 - Tests: `tests/unit/test_th_sounds.py` (**new**), `test_engine.py`, `test_server.py`, `test_rounds.py`, `test_phase4.py` (feath·er, weath·er), journey fixture regenerated.
+- Known limit: only feather and weather have /ð/, so Same th pairs them whenever the cue is voiced (CodeRabbit, major); mother, father and brother need a default sound per grapheme in the pack first.
 - Not done: mother, father and brother (their o is /ʌ/, which would make plain o ambiguous in the inventory); the story kinds, which the book-scene thread owns.
 
 **Read the er word and the cluster skills (0.76.0, policy utility@42, branch `claude/project-thread-loeh7n`).** The owner (2026-12-10) asked for the schwa -er ending and the cluster skills from the earliest bands' remaining gaps, and asked whether the voice build would say new sounds (it does: it voices any `/IPA/` line, and the fetched recordings include /ə/, /θ/ and /ð/).
