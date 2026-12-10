@@ -1,0 +1,83 @@
+"""Odd one out by start and Long or short oo, and their held-out forms (kinds/start_sounds.py)."""
+
+import pytest
+
+from flashtap import lexicon, rounds
+from flashtap.engine import pathway, policy
+from flashtap.kinds import start_sounds as ss
+from flashtap.mechanics import Mode
+
+PRACTICE = [Mode.ODD_START, Mode.OO_SOUND]
+HELD_OUT = [Mode.SAME_START, Mode.SAME_OO]
+
+
+def _onset(word_id: str) -> str:
+    t = next(t for t in lexicon.words().everything if t.id == word_id)
+    assert t.onset is not None
+    return t.onset.phoneme
+
+
+def test_odd_start_has_one_odd_picture_and_the_rest_start_alike():
+    for lvl in range(len(rounds.TEMPLATES[Mode.ODD_START].levels)):
+        for seed in range(150):
+            r = rounds.at_level(Mode.ODD_START, lvl, seed)
+            right = [o for o in r.options if o.correct]
+            assert len(right) == 1
+            rest = {_onset(o.id) for o in r.options if not o.correct}
+            assert len(rest) == 1
+            assert _onset(right[0].id) not in rest
+            assert r.read_aloud
+
+
+def test_same_start_matches_the_first_sound():
+    for seed in range(200):
+        r = rounds.generate(Mode.SAME_START, 4, seed)
+        right = next(o for o in r.options if o.correct)
+        wrong = [o for o in r.options if not o.correct]
+        assert len(wrong) == 3
+        assert all(_onset(o.id) != _onset(right.id) for o in wrong)
+
+
+def test_oo_sound_right_picture_has_the_sound_and_wrong_ones_do_not_at_step_one():
+    long, short = ss._oo_words()  # pyright: ignore[reportPrivateUsage]
+    assert long
+    assert short
+    for lvl in range(len(rounds.TEMPLATES[Mode.OO_SOUND].levels)):
+        for seed in range(150):
+            r = rounds.at_level(Mode.OO_SOUND, lvl, seed)
+            assert r.hear
+            right = next(o for o in r.options if o.correct)
+            assert right.id in {t.id for t in (*long, *short)}
+            n_oo = sum(o.id in {t.id for t in (*long, *short)} for o in r.options)
+            if lvl == 0:
+                assert n_oo == 1
+            if lvl == 2:
+                assert n_oo == len(r.options)
+
+
+def test_same_oo_wrong_pictures_have_the_other_oo():
+    long, short = ss._oo_words()  # pyright: ignore[reportPrivateUsage]
+    lids, sids = {t.id for t in long}, {t.id for t in short}
+    for seed in range(200):
+        r = rounds.generate(Mode.SAME_OO, 3, seed)
+        right = next(o for o in r.options if o.correct)
+        side = lids if right.id in lids else sids
+        other = sids if side is lids else lids
+        assert all(o.id in other for o in r.options if not o.correct)
+
+
+@pytest.mark.parametrize("mode", PRACTICE)
+def test_each_kind_is_banded_and_new_at_utility_41(mode):
+    shape = next(x for x in policy.POLICY.shapes if x.mode is mode)
+    assert shape.primary in rounds.TRANSFER
+    assert mode in {m for _, modes in pathway.bands_for(policy.POLICY.version) for m in modes}
+    assert mode in policy.STARTS_KINDS
+    assert mode not in {m for _, modes in pathway.bands_for(40) for m in modes}
+
+
+def test_held_out_kinds_are_never_in_a_band():
+    banded = {m for _, modes in pathway.bands_for(policy.POLICY.version) for m in modes}
+    for m in HELD_OUT:
+        assert rounds.TEMPLATES[m].held_out
+        assert m not in banded
+        assert m in policy.STARTS_KINDS

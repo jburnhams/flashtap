@@ -479,8 +479,8 @@ function showNode(show: string) {
 }
 
 /** Between the two kinds of thing in a More, fewer or the same picture (`WIDE * 3` in `kinds/calculation.py`). */
-/** The kinds whose tiles are groups of pictures, bunched up or spread out (More or fewer, Same number). */
-const GROUP_TILES = new Set(['more_fewer', 'same_number_group'])
+/** The kinds whose tiles are groups of pictures, bunched up or spread out (More or fewer, Same number; Which group and Match the number, whose tiles are plain groups). */
+const GROUP_TILES = new Set(['more_fewer', 'same_number_group', 'which_group', 'match_number'])
 const KINDS_GAP = '\u2003\u2003\u2003'
 
 /**

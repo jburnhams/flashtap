@@ -1,7 +1,7 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "5c092955a120",
+    "source_commit": "de34989cc3e4",
     "content_hash": "c4f19af5146541f4",
     "implementation": "flashtap"
   },
@@ -992,6 +992,19 @@
       }
     },
     {
+      "id": "english.word_reading.gpc_oo_two_sounds",
+      "title": "Read oo as long (moon) and short (book)",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read the digraph oo as the long sound in moon and the short sound in book, and know the word decides which.",
+      "aliases": {
+        "flashtap": "literacy.gpc.oo_two_sounds"
+      }
+    },
+    {
       "id": "english.word_reading.gpc_r_controlled",
       "title": "Read ar, or and ur as one sound each",
       "strand": "english.word_reading",
@@ -1243,6 +1256,19 @@
       },
       "aliases": {
         "flashtap": "maths.composition.bonds_to_10"
+      }
+    },
+    {
+      "id": "maths.number.composition.ten_frames",
+      "title": "Use five and ten frames to see, make and complete numbers",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read how many counters are on a five or ten frame without counting each one and say how many more make five or ten.",
+      "aliases": {
+        "flashtap": "maths.composition.ten_frames"
       }
     },
     {
@@ -2041,6 +2067,12 @@
       "confidence": "medium"
     },
     {
+      "from": "english.word_reading.gpc_oo_two_sounds",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
       "from": "english.word_reading.gpc_phase2",
       "to": "english.transcription.spell_from_phonemes",
       "relation": "prerequisite-strong",
@@ -2092,6 +2124,12 @@
     },
     {
       "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_oo_two_sounds",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
       "to": "english.word_reading.gpc_r_controlled",
       "relation": "prerequisite-strong",
       "confidence": "high"
@@ -2123,6 +2161,12 @@
     {
       "from": "english.word_reading.gpc_vowel_digraphs_long",
       "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_vowel_digraphs_long",
+      "to": "english.word_reading.gpc_oo_two_sounds",
       "relation": "facilitates",
       "confidence": "medium"
     },
@@ -2781,6 +2825,12 @@
       "from": "maths.number.composition.part_whole",
       "to": "maths.number.composition.doubles",
       "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.number.composition.part_whole",
+      "to": "maths.number.composition.ten_frames",
+      "relation": "prerequisite-strong",
       "confidence": "medium"
     },
     {
@@ -4100,6 +4150,7 @@
       "text": "Recalls the number sequence forwards within 0–30 and backwards from 20; identifies and orders numbers 0–20; one-to-one correspondence to 20; subitises dot patterns, five frames and ten frames; understands zero, cardinality and conservation.",
       "skills": [
         "maths.number.cardinality.one_to_one",
+        "maths.number.composition.ten_frames",
         "maths.number.subitising.conceptual"
       ]
     },
@@ -4267,6 +4318,7 @@
       "skills": [
         "english.word_reading.gpc_centring_ear_air_ure",
         "english.word_reading.gpc_diphthongs_ow_oi",
+        "english.word_reading.gpc_oo_two_sounds",
         "english.word_reading.gpc_r_controlled",
         "english.word_reading.gpc_vowel_digraphs_long"
       ]

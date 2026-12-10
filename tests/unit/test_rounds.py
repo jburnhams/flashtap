@@ -532,6 +532,8 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 Mode.SPELL_WORD,  # `top` is how many sounds the word has, tested in test_spelling
                 Mode.ORDER_SIZES,  # `top` is the step (how close the lengths are), tested in test_sizes
                 Mode.SORT_IN_TWO,  # `top` is the attribute sorted by, tested in test_sizes
+                Mode.ODD_START,  # `top` is how close the odd start is, tested in test_start_sounds
+                Mode.OO_SOUND,  # `top` is how many pictures have an oo, tested in test_start_sounds
             }:
                 assert _asked(r) <= step.top
 
@@ -1050,6 +1052,9 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
                 *SAID_WORDS,
                 Mode.RHYME,  # 0.42.0: the pictures' words are heard, which is the round
                 Mode.ODD_RHYME,
+                Mode.ODD_START,  # 0.75.0: the pictures' words are heard, as in Odd one out
+                Mode.SAME_START,
+                Mode.SAME_OO,
                 Mode.SOUNDS_PICTURE,
                 Mode.CLUSTER_SOUNDS_PICTURE,  # 0.69.0: the words are heard to count their sounds, as in Sounds to picture
                 Mode.HOW_FULL,  # 0.44.0: words naming a glass, a coin, a shape or a turn, for a learner not yet reading
@@ -1171,7 +1176,16 @@ HOVER = [m for m, t in TEMPLATES.items() if t.hover]
 
 
 def test_the_kinds_with_a_hover_aid_lose_it_at_their_top_steps():
-    assert {Mode.LETTERS, Mode.TURNS, Mode.BONDS_5, Mode.BONDS_10, Mode.DOUBLES, Mode.ADD, Mode.TAKE_AWAY} == set(HOVER)
+    assert {
+        Mode.LETTERS,
+        Mode.TURNS,
+        Mode.BONDS_5,
+        Mode.BONDS_10,
+        Mode.DOUBLES,
+        Mode.ADD,
+        Mode.TAKE_AWAY,
+        Mode.MATCH_NUMBER,
+    } == set(HOVER)
     for mode in [*HOVER, Mode.DAYS, Mode.MISSING_DAY, Mode.TOMORROW, Mode.MONTHS, Mode.MISSING_MONTH]:
         steps = TEMPLATES[mode].levels
         assert not steps[0].unaided, mode
