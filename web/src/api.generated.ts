@@ -761,9 +761,15 @@ export interface components {
         /**
          * BookDrawing
          * @description A book to look at (`BookScene`): closed (cover, back, spine) or open with invented lines of text, with the one
-         *     part the question is about ringed (`highlight`, a part id).
+         *     part the question is about marked with a yellow pen (`highlight`, a part id).
          */
         BookDrawing: {
+            /**
+             * Angle
+             * @default
+             * @enum {string}
+             */
+            angle: "" | "front" | "front-spine" | "back" | "back-spine" | "left" | "centre" | "right";
             /**
              * Grain
              * @default word

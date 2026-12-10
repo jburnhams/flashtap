@@ -381,8 +381,23 @@
     "type": "object"
    },
    "BookDrawing": {
-    "description": "A book to look at (`BookScene`): closed (cover, back, spine) or open with invented lines of text, with the one\npart the question is about ringed (`highlight`, a part id).",
+    "description": "A book to look at (`BookScene`): closed (cover, back, spine) or open with invented lines of text, with the one\npart the question is about marked with a yellow pen (`highlight`, a part id).",
     "properties": {
+     "angle": {
+      "default": "",
+      "enum": [
+       "",
+       "front",
+       "front-spine",
+       "back",
+       "back-spine",
+       "left",
+       "centre",
+       "right"
+      ],
+      "title": "Angle",
+      "type": "string"
+     },
      "grain": {
       "default": "word",
       "enum": [

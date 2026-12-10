@@ -9,7 +9,7 @@ from flashtap.mechanics import Mode
 SEEDS = range(200)
 
 
-def test_cover_step_names_the_ringed_part_of_a_closed_book():
+def test_cover_step_names_the_highlighted_part_of_a_closed_book():
     seen = set()
     for seed in SEEDS:
         r = pc.book_parts(random.Random(seed), 3, pc.BOOK_COVER)
@@ -23,7 +23,7 @@ def test_cover_step_names_the_ringed_part_of_a_closed_book():
     assert seen == {"front", "back", "spine"}
 
 
-def test_text_step_rings_a_word_a_letter_or_a_full_stop_in_invented_text():
+def test_text_step_highlights_a_word_a_letter_or_a_full_stop_in_invented_text():
     seen = set()
     for seed in SEEDS:
         r = pc.book_parts(random.Random(seed), 3, pc.BOOK_TEXT)
@@ -55,7 +55,7 @@ def test_way_step_is_left_to_right_with_the_other_way_as_the_wrong_answer():
     }  # the default is the cover
 
 
-def test_the_robot_is_right_about_the_ringed_part_only_when_it_names_it():
+def test_the_robot_is_right_about_the_highlighted_part_only_when_it_names_it():
     assert {rounds.generate(Mode.ROBOT_BOOK, 2, s).answer for s in SEEDS} == {"yes", "no"}
     for seed in SEEDS:
         r = rounds.generate(Mode.ROBOT_BOOK, 2, seed)
@@ -71,7 +71,7 @@ def test_the_robot_is_right_about_the_ringed_part_only_when_it_names_it():
             "letter": "a letter",
             "stop": "a full stop",
         }
-        said = r.say.removeprefix("The robot says the ringed part is ").split(". ")[0]
+        said = r.say.removeprefix("The robot says the highlighted part is ").split(". ")[0]
         assert (said == names[part]) == (r.answer == "yes")
 
 
@@ -81,3 +81,24 @@ def test_a_missed_round_reveals_the_answer_on_the_correct_option() -> None:
     right = next(o for o in body.options if o.correct)
     assert right.reveal.startswith("It was ")
     assert all(not o.reveal for o in body.options if not o.correct)
+
+
+def test_every_book_is_seen_from_an_angle_that_shows_what_is_highlighted():
+    covers, opens = set(), set()
+    for seed in SEEDS:
+        for r in (
+            pc.book_parts(random.Random(seed), 3, pc.BOOK_COVER),
+            pc.book_parts(random.Random(seed), 3, pc.BOOK_TEXT),
+            pc.book_parts(random.Random(seed), 2, pc.BOOK_WAY),
+            pc.robot_book(random.Random(seed), 2),
+        ):
+            d = r.drawing
+            assert d is not None
+            if d.view == "closed":
+                assert d.angle in pc.ANGLES_SHOWING[d.highlight]
+                covers.add((d.highlight, d.angle))
+            else:
+                assert d.angle in pc.OPEN_ANGLES
+                opens.add(d.angle)
+    assert {a for h, a in covers if h == "spine"} == {"front-spine", "back-spine"}
+    assert opens == set(pc.OPEN_ANGLES)
