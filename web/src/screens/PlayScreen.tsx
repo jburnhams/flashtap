@@ -174,6 +174,8 @@ export const modeLabels: Record<Mode, string> = {
   oo_sound: 'Long or short oo',
   same_start: 'Same start',
   same_oo: 'Same oo',
+  read_er: 'Read the er word',
+  er_word_for_picture: 'Er word for the picture',
   hear_number: 'Hear a number',
   robot_change: 'Robot change',
   robot_capital: 'Robot capital',

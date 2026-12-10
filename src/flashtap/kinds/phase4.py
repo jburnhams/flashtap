@@ -106,8 +106,14 @@ def apart(t: Thing) -> str:
     """The word with a dot between its syllables: bas·ket."""
     parts: list[str] = []
     start = 0
+    carry = ""
     for end in [*_cuts(t), len(t.sounds)]:
-        parts.append("".join(g.grapheme for g in t.sounds[start:end]))
+        part = carry + "".join(g.grapheme for g in t.sounds[start:end])
+        carry = ""
+        last = t.sounds[end - 1].grapheme
+        if end < len(t.sounds) and len(last) == 2 and last[0] == last[1]:  # a double letter is shared: but·ter
+            part, carry = part[:-1], last[1]
+        parts.append(part)
         start = end
     return "·".join(parts)
 

@@ -304,6 +304,8 @@ class Mode(StrEnum):
     OO_SOUND = "oo_sound"
     SAME_START = "same_start"
     SAME_OO = "same_oo"
+    READ_ER = "read_er"
+    ER_WORD_FOR_PICTURE = "er_word_for_picture"
     MIXED = "mixed"
 
 

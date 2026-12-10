@@ -992,6 +992,32 @@
       }
     },
     {
+      "id": "english.word_reading.gpc_final_clusters",
+      "title": "Read two consonants together at the end (nd, mp, nt, nk, ft)",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read adjacent consonants at the end of a word, each still said: nd mp nt nk ft sk lt lp lf lk pt xt (hand, lamp, tent, milk). CVCC words.",
+      "aliases": {
+        "flashtap": "literacy.gpc.final_clusters"
+      }
+    },
+    {
+      "id": "english.word_reading.gpc_initial_clusters",
+      "title": "Read two consonants together at the start (bl, st, tr, sp)",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read adjacent consonants at the start of a word, each still said: bl br cl cr dr fl fr gl gr pl pr sc sk sl sm sn sp st sw tr tw (blob, step, crab, twin).",
+      "aliases": {
+        "flashtap": "literacy.gpc.initial_clusters"
+      }
+    },
+    {
       "id": "english.word_reading.gpc_oo_two_sounds",
       "title": "Read oo as long (moon) and short (book)",
       "strand": "english.word_reading",
@@ -1067,6 +1093,19 @@
       "description": "Read connected decodable sentences and books aloud accurately, progressing to automatic fluent reading without overt sounding out.",
       "aliases": {
         "flashtap": "literacy.decoding.sentences"
+      }
+    },
+    {
+      "id": "english.word_reading.schwa_er_ending",
+      "title": "Read the unstressed er ending as /uh/ (ladder, rubber)",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read er at the end of a word as the weak vowel schwa (ladder, rubber, hammer), said short and unstressed.",
+      "aliases": {
+        "flashtap": "literacy.gpc.schwa_er"
       }
     },
     {
@@ -2038,6 +2077,18 @@
     },
     {
       "from": "english.word_reading.decode_cvc",
+      "to": "english.word_reading.gpc_final_clusters",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.decode_cvc",
+      "to": "english.word_reading.gpc_initial_clusters",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.decode_cvc",
       "to": "english.word_reading.read_sentences_fluently",
       "relation": "prerequisite-strong",
       "confidence": "high"
@@ -2065,6 +2116,18 @@
       "to": "english.word_reading.decode_cvc",
       "relation": "facilitates",
       "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_final_clusters",
+      "to": "english.word_reading.decode_clusters",
+      "relation": "part-of",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_initial_clusters",
+      "to": "english.word_reading.decode_clusters",
+      "relation": "part-of",
+      "confidence": "high"
     },
     {
       "from": "english.word_reading.gpc_oo_two_sounds",
@@ -2124,6 +2187,18 @@
     },
     {
       "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_final_clusters",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.gpc_initial_clusters",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
       "to": "english.word_reading.gpc_oo_two_sounds",
       "relation": "prerequisite-strong",
       "confidence": "high"
@@ -2137,6 +2212,12 @@
     {
       "from": "english.word_reading.gpc_phase2",
       "to": "english.word_reading.gpc_vowel_digraphs_long",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "english.word_reading.gpc_phase2",
+      "to": "english.word_reading.schwa_er_ending",
       "relation": "prerequisite-strong",
       "confidence": "high"
     },
@@ -2299,6 +2380,24 @@
     {
       "from": "english.word_reading.print_concepts",
       "to": "english.word_reading.letters_same",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.schwa_er_ending",
+      "to": "english.word_reading.decode_cvc",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.segment_clusters_oral",
+      "to": "english.word_reading.gpc_final_clusters",
+      "relation": "facilitates",
+      "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.segment_clusters_oral",
+      "to": "english.word_reading.gpc_initial_clusters",
       "relation": "facilitates",
       "confidence": "medium"
     },
@@ -4320,7 +4419,8 @@
         "english.word_reading.gpc_diphthongs_ow_oi",
         "english.word_reading.gpc_oo_two_sounds",
         "english.word_reading.gpc_r_controlled",
-        "english.word_reading.gpc_vowel_digraphs_long"
+        "english.word_reading.gpc_vowel_digraphs_long",
+        "english.word_reading.schwa_er_ending"
       ]
     },
     {
@@ -4343,6 +4443,8 @@
       "area": "Phase Four",
       "text": "Read and spell words with adjacent consonants, CVCC and CCVC and longer (stop, jump, strap), with no new graphemes.",
       "skills": [
+        "english.word_reading.gpc_final_clusters",
+        "english.word_reading.gpc_initial_clusters",
         "english.word_reading.segment_clusters_oral"
       ]
     },

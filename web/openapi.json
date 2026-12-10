@@ -1588,6 +1588,8 @@
        "oo_sound",
        "same_start",
        "same_oo",
+       "read_er",
+       "er_word_for_picture",
        "mixed"
       ],
       "title": "Mode",
@@ -2799,6 +2801,8 @@
      "oo_sound",
      "same_start",
      "same_oo",
+     "read_er",
+     "er_word_for_picture",
      "mixed"
     ],
     "title": "Mode",
@@ -4510,7 +4514,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@41",
+      "default": "utility@42",
       "title": "Policy",
       "type": "string"
      },
