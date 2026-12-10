@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10
+
+**Clearer prompt for Five and some more (0.72.1).** The owner found "The top row is full, that is five. How many more?" confusing (2026-12-10): it now reads "The top row is full, that is five. How many more are on the second row?"
+- `src/flashtap/kinds/early.py` (`five_and`): the prompt; the server's voice job makes the new line.
+- `pyproject.toml` (0.72.1), `uv.lock`.
+
 ## 2026-12-09
 
 **A variety override (0.72.0, policy utility@39).** The owner (2026-12-09), after the stranded-skills fix: "an overriding variety rule which always allows new ones to be shown instead of those seen too much too recently".
