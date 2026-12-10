@@ -356,10 +356,10 @@ export const missingWord = http.get(at(paths.round), () => HttpResponse.json(rou
 export const howManyCubes = http.get(at(paths.round), () => HttpResponse.json(roundFor('how_many_cubes')))
 /** Which balance (0.44.0): three balances, one showing what was said, a transfer kind. */
 export const whichBalance = http.get(at(paths.round), () => HttpResponse.json(roundFor('which_balance')))
-/** The way-of-reading step of Parts of a book (0.68.0): the page is not ringed, so the drawing's highlight is empty. */
+/** The way-of-reading step of Parts of a book (0.68.0): the page is not highlighted, so the drawing's highlight is empty. */
 export const bookWay = http.get(at(paths.round), () => {
   const round = roundFor('book_parts')
-  return HttpResponse.json({ ...round, drawing: { kind: 'book', view: 'open', text: ['mip tob.', 'dax ful.'], grain: 'word', highlight: '' } })
+  return HttpResponse.json({ ...round, drawing: { kind: 'book', view: 'open', text: ['mip tob.', 'dax ful.'], grain: 'word', highlight: '', angle: 'centre' } })
 })
 /** How full (0.44.0): a glass of water to name, a transfer kind. */
 export const howFull = http.get(at(paths.round), () => HttpResponse.json(roundFor('how_full')))

@@ -500,13 +500,17 @@ class TurnDrawing(BaseModel):
 
 class BookDrawing(BaseModel):
     """A book to look at (`BookScene`): closed (cover, back, spine) or open with invented lines of text, with the one
-    part the question is about ringed (`highlight`, a part id)."""
+    part the question is about marked with a yellow pen (`highlight`, a part id)."""
 
     kind: Literal["book"] = "book"
     view: Literal["closed", "open"]
     text: list[str] = Field(default_factory=list)
-    grain: Literal["word", "letter"] = "word"  # what the text is cut into, so a letter can be ringed
-    highlight: str = ""  # empty: nothing ringed, for the question of which way the words go
+    grain: Literal["word", "letter"] = "word"  # what the text is cut into, so a letter can be marked
+    highlight: str = ""  # empty: nothing marked, for the question of which way the words go
+    # Where the book is seen from (strata-react `BookAngle`): closed `front`, `front-spine`, `back`, `back-spine`; open
+    # `left`, `centre`, `right`. Empty: the component's own. A closed book's tappable parts, and so the one marked, are
+    # those its angle shows (`print_concepts.ANGLES_SHOWING`).
+    angle: Literal["", "front", "front-spine", "back", "back-spine", "left", "centre", "right"] = ""
 
 
 Drawing = Annotated[

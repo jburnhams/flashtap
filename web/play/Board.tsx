@@ -557,7 +557,7 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
   base_ten: 'Blocks of tens and ones',
   number_line: 'A number line with a dot on it',
   groups: 'Equal groups of dots',
-  book: 'A book with a part ringed',
+  book: 'A book with a part highlighted',
 }
 
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
@@ -613,7 +613,7 @@ function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; lab
       return (
         <div role="img" aria-label={label} className={className}>
           <div inert>
-            <BookScene label={label as string} view={drawing.view} text={drawing.text} grain={drawing.grain} highlight={drawing.highlight || undefined} onChoose={() => undefined} />
+            <BookScene label={label as string} view={drawing.view} text={drawing.text} grain={drawing.grain} highlight={drawing.highlight || undefined} angle={drawing.angle || undefined} onChoose={() => undefined} />
           </div>
         </div>
       )
