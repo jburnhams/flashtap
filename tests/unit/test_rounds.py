@@ -583,10 +583,30 @@ def test_a_round_with_no_step_is_built_as_before_steps_existed():
         assert all(1 <= int(o.word) <= 10 for o in r.options)
 
 
+def test_counting_and_giving_reach_twenty_at_their_last_step():
+    """0.73.0: the research's `count_things` scale puts 20 at its second band (L0.3); both kinds stop below it until the
+    last step, and the steps before it are the rounds they always were."""
+    counted = {len(rounds.at_level(Mode.COUNTING, 4, seed).show.split()) for seed in range(300)}
+    assert max(counted) == 20
+    assert max(len(rounds.at_level(Mode.COUNTING, 3, s).show.split()) for s in range(300)) <= 10
+    for seed in range(100):
+        r = rounds.at_level(Mode.COUNTING, 4, seed)
+        assert all(1 <= int(o.word) <= 20 for o in r.options)
+        assert len(r.options) == 6
+    # The pool itself widens, not only the answer: a small count has numerals past ten among its wrong ones, and the
+    # step before never does.
+    wide = [rounds.at_level(Mode.COUNTING, 4, s) for s in range(300)]
+    assert any(len(r.show.split()) <= 10 and any(int(o.word) > 10 for o in r.options) for r in wide)
+    assert all(int(o.word) <= 10 for s in range(300) for o in rounds.at_level(Mode.COUNTING, 3, s).options)
+    asked = {next(p.holds for p in rounds.at_level(Mode.GIVE, 4, s).places) for s in range(300)}
+    assert max(asked) == 20
+    assert max(next(p.holds for p in rounds.at_level(Mode.GIVE, 3, s).places) for s in range(300)) <= 10
+
+
 def test_a_step_out_of_range_or_with_other_choices_is_refused():
-    with pytest.raises(ValueError, match="counting has steps 0 to 3, not 4"):
-        rounds.at_level(Mode.COUNTING, 4, 1)
-    with pytest.raises(ValueError, match="counting has steps 0 to 3, not 9"):
+    with pytest.raises(ValueError, match="counting has steps 0 to 4, not 5"):
+        rounds.at_level(Mode.COUNTING, 5, 1)
+    with pytest.raises(ValueError, match="counting has steps 0 to 4, not 9"):
         rounds.generate(Mode.COUNTING, 4, 1, level=9)
     with pytest.raises(ValueError, match="counting step 0 lays out 3, not 4"):
         rounds.generate(Mode.COUNTING, 4, 1, level=0)

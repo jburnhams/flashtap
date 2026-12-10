@@ -314,7 +314,7 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.COUNTING, 1, Mechanic.SELECT_ONE, "Counting", "Count the pictures and tap the number",
             (("maths.counting.objects", P), ("maths.cardinality.last_number", S), ("maths.numerals.recognise", C)),
-            choose.counting, _numbers((3, 3), (4, 5), (4, 8), (6, 10)),
+            choose.counting, _numbers((3, 3), (4, 5), (4, 8), (6, 10), (6, 20)),
         ),
         # Find the number (0.67.0, the owner's audit of aids, 2026-12-09): the one kind that asks for a numeral from its spoken
         # number, so the one that practises `maths.numerals.recognise`. Same number is matching; this is not. The first
@@ -345,7 +345,7 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.GIVE, 1, Mechanic.GIVE_N, "Give a number", "Put the asked-for number of pictures in the basket",
             (("maths.cardinality.give_n", P), ("maths.counting.one_to_one", C)), place.give,
-            (Level(3, "up to 3", 3), Level(5, "up to 5", 5), Level(6, "up to 8", 8), Level(8, "up to 10", 10)),
+            (Level(3, "up to 3", 3), Level(5, "up to 5", 5), Level(6, "up to 8", 8), Level(8, "up to 10", 10), Level(8, "up to 20", 20)),
         ),
         Template(
             Mode.ORDER, 2, Mechanic.SEQUENCE, "Order", "Put numbers in order, smallest first",

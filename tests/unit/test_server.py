@@ -103,7 +103,7 @@ def test_a_round_at_a_step_of_difficulty(client):
     assert both.status_code == 400
     assert "level or choices, not both" in both.text
     assert client.get("/api/round", params={"mode": "mixed", "level": 0}).status_code == 400
-    assert client.get("/api/round", params={"mode": "counting", "level": 4}).status_code == 400
+    assert client.get("/api/round", params={"mode": "counting", "level": 5}).status_code == 400
 
 
 def test_an_attempt_at_a_step_is_judged_on_the_round_at_that_step(client):
