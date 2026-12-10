@@ -1564,6 +1564,11 @@
        "sort_in_two",
        "next_longer",
        "long_or_short",
+       "match_number",
+       "frames_and_numbers",
+       "how_many_more",
+       "frame_for_number",
+       "frame_needs",
        "mixed"
       ],
       "title": "Mode",
@@ -2766,6 +2771,11 @@
      "sort_in_two",
      "next_longer",
      "long_or_short",
+     "match_number",
+     "frames_and_numbers",
+     "how_many_more",
+     "frame_for_number",
+     "frame_needs",
      "mixed"
     ],
     "title": "Mode",
@@ -4477,7 +4487,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@39",
+      "default": "utility@40",
       "title": "Policy",
       "type": "string"
      },

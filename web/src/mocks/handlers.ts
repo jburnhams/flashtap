@@ -469,3 +469,9 @@ export const profileQuiet = http.get(at(`${paths.learners}/:id/profile`), () => 
 export const profileUnchecked = http.get(at(`${paths.learners}/:id/profile`), () =>
   HttpResponse.json({ ...foxProfile, misconceptions: foxProfile.misconceptions.map(m => (m.status === 'unclear' ? { ...m, checks: false } : m)) }),
 )
+/** Numerals and quantities, and the ten frame that makes five or ten, and their held-out forms (0.74.0). */
+export const matchNumberRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('match_number')))
+export const framesAndNumbersRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('frames_and_numbers')))
+export const howManyMoreRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('how_many_more')))
+export const frameForNumberRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('frame_for_number')))
+export const frameNeedsRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('frame_needs')))

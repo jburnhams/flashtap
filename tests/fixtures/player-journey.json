@@ -8,7 +8,7 @@
    "nickname": "Fox",
    "made_at": "2026-11-30T18:00:00Z",
    "app_version": "fixture",
-   "policy": "utility@39",
+   "policy": "utility@40",
    "evidence": 0,
    "choices": 4,
    "tries": 2,
@@ -2297,7 +2297,7 @@
    "nickname": "Fox",
    "made_at": "2026-11-30T18:00:00Z",
    "app_version": "fixture",
-   "policy": "utility@39",
+   "policy": "utility@40",
    "evidence": 6,
    "choices": 4,
    "tries": 2,
@@ -2893,7 +2893,7 @@
          "version": 1,
          "content": {
           "maths.fractions": 3,
-          "maths.number": 9,
+          "maths.number": 10,
           "phonics.letters_and_sounds": 2,
           "words": 7
          },
@@ -3015,7 +3015,7 @@
          "version": 1,
          "content": {
           "maths.fractions": 3,
-          "maths.number": 9,
+          "maths.number": 10,
           "phonics.letters_and_sounds": 2,
           "words": 7
          },
@@ -7320,7 +7320,7 @@
     "mode": "quick_look",
     "version": 2,
     "content": {
-     "maths.number": 9,
+     "maths.number": 10,
      "phonics.letters_and_sounds": 2,
      "words": 7
     },
@@ -7425,7 +7425,7 @@
     "mode": "missing",
     "version": 1,
     "content": {
-     "maths.number": 9,
+     "maths.number": 10,
      "phonics.letters_and_sounds": 2,
      "words": 7
     },
@@ -7540,7 +7540,7 @@
     "mode": "give",
     "version": 1,
     "content": {
-     "maths.number": 9,
+     "maths.number": 10,
      "phonics.letters_and_sounds": 2,
      "words": 7
     },
@@ -7853,7 +7853,7 @@
     "mode": "order",
     "version": 2,
     "content": {
-     "maths.number": 9,
+     "maths.number": 10,
      "phonics.letters_and_sounds": 2,
      "words": 7
     },

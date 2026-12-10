@@ -44,7 +44,7 @@ FIVE_TO_8, FIVE_TO_10 = 8, 10
 SAME_TO_5, SAME_TO_8 = 5, 8
 
 
-def _frame_tiles(rng: random.Random, right: int, wrong: list[tuple[int, str]], tiles: int, said: str) -> list[Option]:
+def frame_tiles(rng: random.Random, right: int, wrong: list[tuple[int, str]], tiles: int, said: str) -> list[Option]:
     """Ten frames to pick from: the one of `right` counters and `tiles - 1` of the `wrong` counts (named slips first)."""
     shown = [(right, ""), *dx.fill(rng, tiles - 1, wrong, range(0, 11), {right})]
     rng.shuffle(shown)
@@ -83,7 +83,7 @@ def empty_frame(rng: random.Random, choices: int) -> Body:
     wrong = [(k, dx.NEAR_NUMBER) for k in (1, 2, 3)]
     return Body(
         prompt="Which frame has no counters?",
-        options=_frame_tiles(rng, 0, wrong, min(choices, 3), "That one has none."),
+        options=frame_tiles(rng, 0, wrong, min(choices, 3), "That one has none."),
         answer="f0",
     )
 
@@ -187,7 +187,7 @@ def five_frame(rng: random.Random, choices: int) -> Body:
     wrong = [(more, dx.NEAR_NUMBER), *((k, dx.NEAR_NUMBER) for k in (n - 1, n + 1) if 6 <= k <= 10)]
     return Body(
         prompt=f"Which frame is five and {word(more)} more?",
-        options=_frame_tiles(rng, n, wrong, min(choices, MOST), f"Five and {word(more)} more make {word(n)}."),
+        options=frame_tiles(rng, n, wrong, min(choices, MOST), f"Five and {word(more)} more make {word(n)}."),
         answer=f"f{n}",
     )
 

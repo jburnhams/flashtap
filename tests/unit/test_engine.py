@@ -43,6 +43,7 @@ MEASURES = (
     | policy.PHASE4_KINDS
     | policy.SPELL_KINDS
     | policy.FIND_KINDS
+    | policy.QUANTITY_KINDS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
@@ -530,6 +531,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[35]
         | policy.SKILLS_SINCE[36]
         | policy.SKILLS_SINCE[37]
+        | policy.SKILLS_SINCE[40]
     )
     assert (
         policy.later_skills(17)
@@ -548,6 +550,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[35]
         | policy.SKILLS_SINCE[36]
         | policy.SKILLS_SINCE[37]
+        | policy.SKILLS_SINCE[40]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -885,7 +888,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1337,6 +1340,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@36",  # 0.70.0: no longer the current version, so it replays (Spell the word came at 37)
             "utility@38",  # 0.71.0: no longer the current version, so it replays (the variety override came at 39)
             "utility@37",  # 0.70.1: no longer the current version, so it replays (stranded skills stopped counting at 38)
+            "utility@39",  # 0.74.0: no longer the current version, so it replays (the numeral and ten frame kinds came at 40)
             "utility@35",  # 0.69.0: no longer the current version, so it replays (the cluster and long-word kinds came at 36)
             POLICY.id,
         }
@@ -1720,6 +1724,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[35]
         | policy.SKILLS_SINCE[36]
         | policy.SKILLS_SINCE[37]
+        | policy.SKILLS_SINCE[40]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS

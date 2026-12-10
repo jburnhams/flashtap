@@ -293,6 +293,12 @@ class Mode(StrEnum):
     SORT_IN_TWO = "sort_in_two"
     NEXT_LONGER = "next_longer"
     LONG_OR_SHORT = "long_or_short"
+    # Numerals and quantities, and the ten frame that makes five or ten (0.74.0, kinds/quantity.py), and held-out forms.
+    MATCH_NUMBER = "match_number"
+    FRAMES_AND_NUMBERS = "frames_and_numbers"
+    HOW_MANY_MORE = "how_many_more"
+    FRAME_FOR_NUMBER = "frame_for_number"
+    FRAME_NEEDS = "frame_needs"
     MIXED = "mixed"
 
 

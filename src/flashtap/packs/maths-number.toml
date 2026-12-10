@@ -6,7 +6,7 @@
 # (kinds/counting.py), and the -teen and -ty mix-up.
 
 pack = "maths.number"
-version = 9
+version = 10
 title = "Number: counting, cardinality, subitising, numerals, comparison, composition"
 status = "draft"
 
@@ -203,6 +203,13 @@ description = "Split a set into two parts and know the whole is unchanged."
 dimensions = { number_range = [2, 10] }
 edges = [
 ]
+
+[[skills]]
+id = "maths.composition.ten_frames"
+title = "Use five and ten frames to make a number"
+strand = "maths.composition"
+description = "Read a five or ten frame without counting each counter, and say how many more fill the top row (make five) or the frame (make ten)."
+dimensions = { number_range = [1, 10], representation = ["objects", "numerals"] }
 
 [[skills]]
 id = "maths.composition.bonds_to_5"

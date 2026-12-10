@@ -1,7 +1,7 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "5c092955a120",
+    "source_commit": "de34989cc3e4",
     "content_hash": "c4f19af5146541f4",
     "implementation": "flashtap"
   },
@@ -1243,6 +1243,19 @@
       },
       "aliases": {
         "flashtap": "maths.composition.bonds_to_10"
+      }
+    },
+    {
+      "id": "maths.number.composition.ten_frames",
+      "title": "Use five and ten frames to see, make and complete numbers",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Read how many counters are on a five or ten frame without counting each one and say how many more make five or ten.",
+      "aliases": {
+        "flashtap": "maths.composition.ten_frames"
       }
     },
     {
@@ -2785,6 +2798,12 @@
     },
     {
       "from": "maths.number.composition.part_whole",
+      "to": "maths.number.composition.ten_frames",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
+    {
+      "from": "maths.number.composition.part_whole",
       "to": "maths.number.multiplication.equal_groups_sharing",
       "relation": "facilitates",
       "confidence": "medium"
@@ -4100,6 +4119,7 @@
       "text": "Recalls the number sequence forwards within 0–30 and backwards from 20; identifies and orders numbers 0–20; one-to-one correspondence to 20; subitises dot patterns, five frames and ten frames; understands zero, cardinality and conservation.",
       "skills": [
         "maths.number.cardinality.one_to_one",
+        "maths.number.composition.ten_frames",
         "maths.number.subitising.conceptual"
       ]
     },

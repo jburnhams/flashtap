@@ -530,7 +530,9 @@ class Policy:
     # and before count it and replay.
     # 39 (0.72.0): a variety override: when no kind to learn is open, the pacing rules that hold new topics back are
     # lifted for the next band (`_variety`); 38 and before keep them and replay.
-    version: int = 39
+    # 40 (0.74.0): Match the number, Frames and numbers, How many more and their transfer kinds (`kinds/quantity.py`):
+    # `maths.numerals.quantity` and `maths.composition.ten_frames`; 39 and before weigh none of them.
+    version: int = 40
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -692,6 +694,10 @@ PHASE2_STEPS = pathway.PHASE2_MODES
 FIND_KINDS = frozenset({Mode.FIND_NUMBER, Mode.HEAR_NUMBER})
 # Parts of a book and its transfer kind (0.68.0), the first of utility@35.
 PRINT_KINDS = frozenset({Mode.BOOK_PARTS, Mode.ROBOT_BOOK})
+# Match the number, Frames and numbers, How many more and their transfer kinds (0.74.0), the first of utility@40.
+QUANTITY_KINDS = frozenset(
+    {Mode.MATCH_NUMBER, Mode.FRAMES_AND_NUMBERS, Mode.HOW_MANY_MORE, Mode.FRAME_FOR_NUMBER, Mode.FRAME_NEEDS}
+)
 # Spell the word and its transfer kind (0.70.0), the first of utility@37.
 SPELL_KINDS = frozenset({Mode.SPELL_WORD, Mode.SPELLED_RIGHT})
 # Words with two consonants together and words of two syllables, and their transfer kinds (0.69.0), the first of utility@36.
@@ -770,7 +776,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_36 = _ALL - SPELL_KINDS  # every kind utility@36 weighed
+_TO_39 = _ALL - QUANTITY_KINDS  # every kind utility@37 to @39 weighed
+_TO_36 = _TO_39 - SPELL_KINDS  # every kind utility@36 weighed
 _TO_35 = _TO_36 - PHASE4_KINDS  # every kind utility@35 weighed
 _TO_34 = _TO_35 - PRINT_KINDS  # every kind utility@34 weighed
 _TO_33 = _TO_34 - FIND_KINDS  # every kind utility@33 weighed
@@ -829,9 +836,10 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@34": _TO_34,
     "utility@35": _TO_35,
     "utility@36": _TO_36,
-    "utility@37": _ALL,
-    "utility@38": _ALL,
-    "utility@39": _ALL,
+    "utility@37": _TO_39,
+    "utility@38": _TO_39,
+    "utility@39": _TO_39,
+    "utility@40": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -1090,6 +1098,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (35, PRINT_KINDS),
         (36, PHASE4_KINDS),
         (37, SPELL_KINDS),
+        (40, QUANTITY_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,

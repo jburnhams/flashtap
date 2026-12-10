@@ -110,8 +110,9 @@ def test_content_list_prints_skills_by_strand(capsys):
         " played in quarter_of)\n" in out
     )
     assert (
-        "  maths.numerals.quantity  Match a numeral to a quantity  (EYFS, KS1)\n" in out
-    )  # no kind of round plays it yet
+        "  maths.numerals.quantity  Match a numeral to a quantity  (EYFS, KS1, played in frame_for_number,"
+        " played in frames_and_numbers, played in match_number)\n" in out
+    )
     assert (
         "  maths.verbal_count.decades  Count across a decade  (EYFS, KS1, played in count_on, played in next_number)\n"
         in out

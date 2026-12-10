@@ -52,6 +52,7 @@ from flashtap.kinds import (
     place,
     position,
     print_concepts,
+    quantity,
     sizes,
     spelling,
     starter,
@@ -1539,6 +1540,39 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.SAME_OR_MORE, 1, Mechanic.SELECT_ONE, "Same, or more", "See two rows and find whether one has more, or they are the same",
             (("maths.cardinality.conservation", P),), _plain(early.same_or_more), _picks(2, 3), held_out=True, most=3,
         ),
+        # Numerals and quantities, and the frame that makes five or ten (0.74.0, kinds/quantity.py): `maths.numerals.quantity`
+        # (a numeral shown, its group to find; frames to put with their numerals) and `maths.composition.ten_frames`, each
+        # with a held-out form the other way round.
+        Template(
+            Mode.MATCH_NUMBER, 1, Mechanic.SELECT_ONE, "Match the number", "See a numeral and find the group with that many",
+            (("maths.numerals.quantity", P),), quantity.match_number,
+            (Level(2, "numbers to 3, 2 to pick from", quantity.MATCH_TO_3), Level(3, "numbers to 5, 3 to pick from", quantity.MATCH_TO_5),
+             Level(4, "numbers to 5, 4 to pick from", quantity.MATCH_TO_5), Level(3, "numbers to 8, 3 to pick from", quantity.MATCH_TO_8),
+             Level(4, "numbers to 10, 4 to pick from, no voice-over", quantity.MATCH_TO_10, unaided=True)),
+            most=quantity.MOST,
+        ),
+        Template(
+            Mode.FRAMES_AND_NUMBERS, 1, Mechanic.MATCH_PAIRS, "Frames and numbers", "Put each ten frame with its number",
+            (("maths.numerals.quantity", P),), quantity.frames_and_numbers,
+            (Level(2, "2 pairs, frames to 5", quantity.MATCH_TO_5), Level(3, "3 pairs, frames to 5", quantity.MATCH_TO_5),
+             Level(3, "3 pairs, frames to 10", quantity.MATCH_TO_10), Level(4, "4 pairs, frames to 10", quantity.MATCH_TO_10)),
+            most=quantity.MOST,
+        ),
+        Template(
+            Mode.HOW_MANY_MORE, 1, Mechanic.SELECT_ONE, "How many more", "See a ten frame and find how many more make five or ten",
+            (("maths.composition.ten_frames", P),), quantity.how_many_more,
+            _steps((2, "make five", quantity.MAKE_FIVE), (3, "make five", quantity.MAKE_FIVE),
+                   (3, "make ten", quantity.MAKE_TEN), (4, "make ten", quantity.MAKE_TEN)),
+            most=quantity.MOST,
+        ),
+        Template(
+            Mode.FRAME_FOR_NUMBER, 1, Mechanic.SELECT_ONE, "Frame for this number", "See a numeral and find the ten frame with that many counters",
+            (("maths.numerals.quantity", P),), _plain(quantity.frame_for_number), _picks(2, 3, 4), held_out=True, most=quantity.MOST,
+        ),
+        Template(
+            Mode.FRAME_NEEDS, 1, Mechanic.SELECT_ONE, "Frame that needs more", "Find the ten frame that needs so many more to make ten",
+            (("maths.composition.ten_frames", P),), _plain(quantity.frame_needs), _picks(2, 3, 4), held_out=True, most=quantity.MOST,
+        ),
         # Repeating patterns and paying with coins (0.58.0, kinds/everyday.py).
         Template(
             Mode.WHAT_NEXT, 1, Mechanic.SELECT_ONE, "What comes next", "See a row of pictures that repeats and find the picture that comes next",
@@ -1742,6 +1776,11 @@ PICTURES: dict[Mode, str] = {
     Mode.READ_LONG_WORD: "noto:books",
     Mode.LONG_WORD_FOR_PICTURE: "noto:bookmark",
     Mode.SPELL_WORD: "noto:pencil",
+    Mode.MATCH_NUMBER: "noto:game-die",  # a die, its dots a quantity
+    Mode.FRAMES_AND_NUMBERS: "noto:admission-tickets",  # tickets to put together
+    Mode.HOW_MANY_MORE: "noto:puzzle-piece",  # the piece that fills the gap
+    Mode.FRAME_FOR_NUMBER: "noto:ticket",
+    Mode.FRAME_NEEDS: "noto:brick",
     Mode.SPELLED_RIGHT: "noto:label",
     Mode.BOOK_PARTS: "noto:open-book",
     Mode.ROBOT_BOOK: "noto:robot",
