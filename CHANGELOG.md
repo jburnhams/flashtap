@@ -9,6 +9,7 @@
 - `src/flashtap/packs/literacy-early.toml` (version 14): **new** skill `literacy.gpc.th_voiced_unvoiced`; `packs/words.toml` (version 10): sloth, tooth, thumb, thread, weather **new**, feather now segmented; `packs/phonics-letters-and-sounds.toml` (version 4): `ea` (/e/); `curriculum/ids.toml`, `curriculum/bundle.json` re-synced. All new words carry an "unchecked" source for review.
 - `AGENTS.md` (120 kinds of round, 114 transfer kinds), `docs/content.md`, `pyproject.toml` (0.77.0), `uv.lock`.
 - `web/`: `screens/PlayScreen.tsx` (names), `api.ts`, fixtures, handlers, two stories with four baselines (**new**), integration tests; `openapi.json`, `api.generated.ts`.
+- Review fixes: `kinds/spelling.py` `REAL_WORDS` gains slot, toot, wether (slips of sloth, tooth, weather); thread moves to level 2 like the other L&S Phase 3 th words; `docs/words.md` recounted from the pack (118 later words); the th_sound step test pins the wrong tiles' th to the other sound.
 - Tests: `tests/unit/test_th_sounds.py` (**new**), `test_engine.py`, `test_server.py`, `test_rounds.py`, `test_phase4.py` (feath·er, weath·er), journey fixture regenerated.
 - Known limit: only feather and weather have /ð/, so Same th pairs them whenever the cue is voiced (CodeRabbit, major); mother, father and brother need a default sound per grapheme in the pack first.
 - Not done: mother, father and brother (their o is /ʌ/, which would make plain o ambiguous in the inventory); the story kinds, which the book-scene thread owns.

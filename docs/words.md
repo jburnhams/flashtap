@@ -4,7 +4,7 @@ Which picture words the kinds that name a picture by ear or by look draw from, a
 
 ## How it works
 
-- A word in [`packs/words.toml`](../src/flashtap/packs/words.toml) has a `level`. **Level 0** (the 71 words that were there) is every kind's, as before, so nothing that counts, sorts, rhymes or sounds out a word changes. **Levels 1 to 3** (110 words) belong to three kinds only among the older ones: Matching, Hear and find (the held-out form of the same skill) and Listen. From 0.69.0 Phase 4's kinds also draw from them (see below).
+- A word in [`packs/words.toml`](../src/flashtap/packs/words.toml) has a `level`. **Level 0** (the 71 words that were there) is every kind's, as before, so nothing that counts, sorts, rhymes or sounds out a word changes. **Levels 1 to 3** (118 words) belong to three kinds only among the older ones: Matching, Hear and find (the held-out form of the same skill) and Listen. From 0.69.0 Phase 4's kinds also draw from them (see below).
 - Those kinds' steps carry the latest level they draw from in `Level.top`: Matching `2, 3` picks level 0, `4` level 1, `6` level 2, `8` level 3; Hear and find `2, 3, 4, 6` picks levels 0 to 3; Listen `2, 3` level 0, `4` level 1, `6` level 3. A learner climbs a step on right answers (as for every kind), so a word opens as the round gets harder, never all at once. A round made by hand (`flashtap round`, no step) draws from all levels.
 - A round stays in one category (a pear is never offered among buses). A category is offered once it has as many words as the step has tiles, so at the first steps the pools are animals, food and vehicles, as before, and at level 1 home, clothes, nature, places and play join as they grow big enough (`Lexicon.pools`).
 - Later words carry an `onset`, or from 0.69.0 `segments` when Phase 4's kinds use them (frog, tent, basket, and from 0.71.0 hamster, tractor, handbag and the other words with a cluster in the middle: `Lexicon.segmented`; the pack check wants one of the two, never both). Phase 4's kinds draw from `Lexicon.segmented` (every level that has sounds); there `top` sets where a cluster sits in the word, not which level of word. The other sound-based kinds draw from level 0 only (`Lexicon.decodable`), so none of them picks a later word; Listen uses only those whose first grapheme is one letter (chair, shell and church ask nothing in Listen). Each has a `source`, and the pack check refuses a later word without one, without a picture or with neither an onset nor segments.
@@ -26,16 +26,16 @@ Limits: the CDI figures are parents' reports and cover only the words on the inv
 
 | Category | Level 0 | up to 1 | up to 2 | up to 3 |
 | --- | --- | --- | --- | --- |
-| animals | 17 | 30 | 40 | 47 |
+| animals | 17 | 30 | 41 | 48 |
 | food | 10 | 15 | 18 | 21 |
-| vehicles | 12 | 13 | 15 | 15 |
-| home | 0 | 18 | 23 | 23 |
+| vehicles | 12 | 13 | 16 | 16 |
+| home | 0 | 20 | 28 | 28 |
 | clothes | 0 | 3 | 7 | 8 |
-| nature | 0 | 6 | 7 | 13 |
+| nature | 0 | 6 | 7 | 14 |
 | places | 0 | 7 | 9 | 10 |
 | play | 0 | 7 | 8 | 12 |
 
-Words added: 60 at level 1, 28 at level 2 and 22 at level 3 (110). A generic word that has kinds of its own in the same pool (bird beside parrot and owl, bug beside ant, shark beside fish) is left out, because a right tap on the kind would be marked wrong.
+Words added: 62 at level 1, 33 at level 2 and 23 at level 3 (118; recounted from the pack in 0.77.0, which added the th words). A generic word that has kinds of its own in the same pool (bird beside parrot and owl, bug beside ant, shark beside fish) is left out, because a right tap on the kind would be marked wrong.
 
 ## Adding more
 

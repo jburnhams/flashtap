@@ -24,6 +24,13 @@ def test_th_sound_right_picture_has_the_sound_and_the_steps_set_how_many_others_
             pool = breathy if r.hear == "/θ/" else voiced
             assert right.id in {t.id for t in pool}
             n_th = sum(o.id in ids for o in r.options)
+            other = {t.id for t in (voiced if r.hear == "/θ/" else breathy)}
+            wrong = [o for o in r.options if not o.correct]
+            if lvl >= 1:  # the steps with a th wrong picture draw it from the other th, never the asked-for one
+                assert sum(o.id in ids for o in wrong) == n_th - 1
+                assert all(o.id in other for o in wrong if o.id in ids)
+            else:
+                assert not any(o.id in ids for o in wrong)
             if lvl == 0:
                 assert n_th == 1
             if lvl == 1:

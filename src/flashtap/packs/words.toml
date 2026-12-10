@@ -190,7 +190,7 @@ words = [
   { id = "sloth", word = "sloth", category = "animals", picture = "noto:sloth", segments = ["s", "l", "o", "th:θ"], level = 2, source = "L&S p3 th (unchecked)" },
   { id = "tooth", word = "tooth", category = "home", picture = "noto:tooth", plural = "teeth", segments = ["t", "oo:uː", "th:θ"], level = 2, source = "L&S p3 th (unchecked)" },
   { id = "thumb", word = "thumb", category = "home", picture = "noto:thumbs-up", onset = "th:θ", level = 2, source = "L&S p3 th (unchecked)" },
-  { id = "thread", word = "thread", category = "home", picture = "noto:thread", plural = "thread", article = "some", onset = "th:θ", level = 3, source = "L&S p3 th (unchecked)" },
+  { id = "thread", word = "thread", category = "home", picture = "noto:thread", plural = "thread", article = "some", onset = "th:θ", level = 2, source = "L&S p3 th (unchecked)" },
   { id = "cloud", word = "cloud", category = "nature", picture = "noto:cloud", onset = "c", level = 3, source = "L&S p5" },
   { id = "rainbow", word = "rainbow", category = "nature", picture = "noto:rainbow", onset = "r", level = 3, source = "L&S p5" },
   { id = "mountain", word = "mountain", category = "nature", picture = "noto:mountain", onset = "m", level = 3, source = "L&S p5" },
