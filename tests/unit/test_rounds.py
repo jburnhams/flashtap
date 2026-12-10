@@ -593,6 +593,11 @@ def test_counting_and_giving_reach_twenty_at_their_last_step():
         r = rounds.at_level(Mode.COUNTING, 4, seed)
         assert all(1 <= int(o.word) <= 20 for o in r.options)
         assert len(r.options) == 6
+    # The pool itself widens, not only the answer: a small count has numerals past ten among its wrong ones, and the
+    # step before never does.
+    wide = [rounds.at_level(Mode.COUNTING, 4, s) for s in range(300)]
+    assert any(len(r.show.split()) <= 10 and any(int(o.word) > 10 for o in r.options) for r in wide)
+    assert all(int(o.word) <= 10 for s in range(300) for o in rounds.at_level(Mode.COUNTING, 3, s).options)
     asked = {next(p.holds for p in rounds.at_level(Mode.GIVE, 4, s).places) for s in range(300)}
     assert 10 < max(asked) <= 20
     assert max(next(p.holds for p in rounds.at_level(Mode.GIVE, 3, s).places) for s in range(300)) <= 10

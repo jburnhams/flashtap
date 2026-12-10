@@ -113,7 +113,7 @@ id = "maths.cardinality.last_number"
 title = "Know the last number counted is how many"
 strand = "maths.cardinality"
 description = "Answer 'how many?' with the last number said, without counting again."
-dimensions = { number_range = [1, 10] }
+dimensions = { number_range = [1, 20] }
 
 [[skills]]
 id = "maths.cardinality.give_n"

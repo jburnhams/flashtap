@@ -199,7 +199,7 @@ SMALL_NUMBERS = (1, 5)  # the numerals offered when the count is at most 4 (an e
 
 def _counted(top: int | None) -> tuple[int, tuple[int, int]]:
     """The most pictures shown and the numerals offered: the 0.4 constants without a step (`top` None, so a round
-    made before steps rebuilds exactly), else up to `top` pictures, among numerals to 5 or to 10."""
+    made before steps rebuilds exactly), else up to `top` pictures, among numerals to 5, to 10 or (past ten pictures) to 20."""
     if top is None:
         return COUNT_MOST, NUMBERS
     return top, (SMALL_NUMBERS if top < SMALL_NUMBERS[1] else TWENTY if top > NUMBERS[1] else NUMBERS)
