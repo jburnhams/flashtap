@@ -1,6 +1,6 @@
 # Stories
 
-Short read-aloud stories with listening questions, written and edited by models, stored with every attempt, reviewed on a Stories screen, and used as the source for many kinds of round. Design only so far: nothing here is built yet. The scoring and the loop are in strata-python (`strata_python.stories`, jburnhams/strata-python#195); the roles are strata-models' `write-story`, `judge-story` and `edit-story` (jburnhams/strata-models#310); the round catalogue and matrix are in learning-research `exercises/stories/`.
+Short read-aloud stories with listening questions, written and edited by models, stored with every attempt, reviewed on a Stories screen, and used as the source for many kinds of round. Built so far (build step 2, 0.78.0): the tables, store, run job and `flashtap stories` CLI; the API, the Stories screen and the voice sweep are not built yet. The scoring and the loop are in strata-python (`strata_python.stories`, jburnhams/strata-python#195); the roles are strata-models' `write-story`, `judge-story` and `edit-story` (jburnhams/strata-models#310); the round catalogue and matrix are in learning-research `exercises/stories/`.
 
 ## Optimisation, not convergence
 
@@ -52,7 +52,7 @@ A story is **structured**, so a round never has to parse prose. Beside `title`, 
 ## Build order
 
 1. strata-python `stories` released (PR #195); `Candidate.source` and `score_candidate` cover manual changes.
-2. This repo: tables and migration (`stories`, `story_candidates`, `story_scores`, `story_runs`), the voice build sweeping chosen stories' sentences, a store, the run job (draft, judge, edit through strata-models; the word list from `lexicon`/`words`), CLI `flashtap stories write|list|show|choose`, the API. Unit and integration tests with fake judge and editor callables.
+2. This repo (tables, store, job and CLI done in 0.78.0; the voice sweep and the API still to do): tables and migration (`stories`, `story_candidates`, `story_scores`, `story_runs`), the voice build sweeping chosen stories' sentences, a store, the run job (draft, judge, edit through strata-models; the word list from `lexicon`/`words`), CLI `flashtap stories write|list|show|choose`, the API. Unit and integration tests with fake judge and editor callables.
 3. Structured fields: extend the write and judge presets to return `sentences`, `entities` and `placeholders` (an eval in strata-models against the current presets), then `supports`.
 4. The Stories screen (strata-react components; the issues for the missing ones are #534-#544 in strata-react).
 5. Rounds built from a chosen story, one kind at a time, starting with Hear and answer, gap and sequence.

@@ -44,6 +44,7 @@ PLAYER_SYNC = "player_sync"
 VOICE_BUILD = "voice_build"
 SOUNDS_FETCH = "sounds_fetch"
 TALK_WRITE = "talk_write"
+STORY_RUN = "story_run"
 RETRY_S = 15 * 60.0  # strata-models restarts, or finishes a long batch, in minutes; no need to ask every few seconds
 RETRIES = 8  # about two hours of trying, then the next start
 
@@ -134,6 +135,23 @@ def talk_write(job: Job) -> dict[str, Any]:
     return {"added": sum(w.added.values()), "full": len(w.full), "refused": sum(map(len, w.refused.values()))}
 
 
+def story_run(job: Job) -> dict[str, Any]:
+    """Write one story and its judged edits (`stories.write`), every candidate kept for the Stories screen. The job's
+    options are the story's id, its spec and its band and how many edit rounds; a run that gave no draft (strata-models
+    away or the writer failed) is tried again later, up to the queue's retries."""
+    from flashtap import stories
+
+    a = job.options
+    engine = learner_db.open_engine()
+    try:
+        result = stories.write(stories.store(engine), a["id"], a["spec"], band=a.get("band", ""), n=int(a.get("n", 3)))
+    finally:
+        engine.dispose()
+    if result is None:
+        raise RetryLater(f"no draft for story {a['id']}", after_s=RETRY_S)
+    return {"story": a["id"], "candidates": len(result.candidates), "best": result.winner.total}
+
+
 def engine_fit(job: Job) -> dict[str, Any]:
     """`flashtap engine fit --write`, as a job: the fit's id, whether it is served, and why, as the job's result."""
     from sqlalchemy.orm import Session
@@ -220,6 +238,7 @@ HANDLERS: dict[str, Callable[[Job], Any]] = {
     VOICE_BUILD: voice_build,
     TALK_WRITE: talk_write,
     ENGINE_FIT: engine_fit,
+    STORY_RUN: story_run,
     PLAYER_SYNC: player_sync,
 }
 

@@ -9,6 +9,18 @@
 - Words are never broken to fit (the owner, 2026-12-11: breaking a word works against teaching reading): the text flows onto new lines and the size falls until the longest word fits across (`--word`, `1.5 * width / letters`); a word breaks only past the 1rem floor, where it cannot fit at all.
 - Tests: `web/tests/unit/fit.test.ts` (**new**), `PlayScreen.test.tsx` (story question); stories `StoryQuestion` and `StoryQuestionPhone` with a msw handler (**new**; baselines come from the manual baselines workflow, not from this machine). A real-browser check at 320, 390, 768 and 1440 px found every answer inside its tile with no page overflow.
 
+**Stories on the shared store (0.78.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked for the Flashtap side of stories to start on strata-python's released story modules; this is build step 2 of `docs/stories.md`, without the API and screen.
+- `pyproject.toml`: `strata-python[db]>=0.7.6,<0.8` (was `>=0.2.28,<0.3`; none of the 0.3 to 0.7 breaking lines touch Flashtap), version 0.78.0; `uv.lock`.
+- `src/flashtap/learners/models.py`: `STORY_TABLES = story_tables(Base.metadata)`, strata-python's four tables (stories, candidates, scores, runs); `migrations/20261211_658475118fa4_...` (**new**) creates them.
+- `src/flashtap/stories.py` (**new**): the store over the learner database, the known words (every pack word and its plural, a score and never given to the model), and `write`, which makes the story if new, runs `run_story` with up to n judged edits and keeps every candidate.
+- `src/flashtap/jobs.py`: `story_run` job; `src/flashtap/cli.py`: `flashtap stories write|list|show|choose`.
+- `tests/unit/test_stories.py` (**new**): the three story roles answered by the plugin's `fake_models`; run, failed writer, choice, CLI and the job.
+- Review fixes: `write` calls the idempotent `create` every time, so a changed brief or band is a `Conflict` before any model call; `stories choose` needs a candidate or `--clear`, not both or neither; `_story_store` annotated; `AGENTS.md` names the new strata-python range; `tests/integration/test_cli_end_to_end.py` runs the stories CLI against the strata-models stand-in.
+- Second review round: `docs/stories.md` says step 2 is built; the job's no-draft retry and the edit rounds are tested (the fake reading fails a key fact so the loop edits); `summary` documents `best` as a candidate id.
+- Folded in from the duplicate PR 158: `stories.best` (a person's choice, else the machine's pick), the weights name and judge role kept with each run, `n` checked, `stories show` marks the candidate in use; `stories write` says so on a changed brief instead of a traceback.
+- Third review round: a test that `stories show` marks exactly the candidate in use and follows a choice.
+- Not done yet: the `/api/stories` routes, the Stories screen (strata-react 2.4.8), and the voice build sweeping chosen stories' sentences.
+
 **Stories design (docs only, branch `claude/stories-design`).** The owner (2026-12-11) asked to treat story writing as an optimisation (a few edit attempts, keep every candidate, choose the best by a mix of computed and judged scores), to store them all with a Stories screen to review, choose another or edit by hand, and to say what metadata and placeholders a story needs to support rounds.
 - `docs/stories.md` (**new**): the optimisation framing and scores, storage (`stories`, immutable `story_candidates`, append-only `story_scores`, `story_runs`), the structured story (sentences, entities, placeholders, facts, subject, words, audio), round support as a function of structure, the Stories screen, the API and the build order. Nothing is built yet.
 - `AGENTS.md`: `docs/stories.md` listed.
