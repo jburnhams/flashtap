@@ -32,15 +32,21 @@ DRAFT: dict[str, Any] = {
             "prompt": "What did the hen have?",
             "choices": ["a seed", "a bag"],
             "key": "a seed",
-            "evidence": [],
+            "evidence": [1],
         }
     ],
 }
 READING: dict[str, Any] = {
     "answers": [{"id": "q1", "choice": "a seed", "needs_inference": False}],
     "scores": {"vocabulary": 5, "brief_fidelity": 5, "narrative": 4, "distractors": 4},
-    "key_facts": [{"id": "k1", "stated": True}],
+    "key_facts": [{"id": "k1", "stated": False}],
     "reading_level": {"fits": True},
+}
+
+EDIT: dict[str, Any] = {
+    "changes": [
+        {"where": "story", "before": "She put it in a pot.", "after": "She put it in a tin.", "because": "plainer"}
+    ]
 }
 
 
@@ -48,6 +54,7 @@ READING: dict[str, Any] = {
 def roles(fake_models):
     fake_models.results["write-story"] = {"text": "", "json": DRAFT}
     fake_models.results["judge-story"] = {"text": "", "json": READING}
+    fake_models.results["edit-story"] = {"text": "", "json": EDIT}
     return fake_models
 
 
@@ -68,8 +75,9 @@ def test_a_story_is_written_and_every_candidate_kept(roles, engine):
     result = stories.write(st, "red-hen", SPEC, band="first-words", n=2)
     assert result is not None
     stored = st.candidates("red-hen")
-    assert len(stored) == len(result.candidates) >= 1
+    assert len(stored) == len(result.candidates) == 3  # the draft and two edits, every one kept
     assert stored[0].source == "draft"
+    assert {c.source for c in stored} >= {"draft", "edit"}
     assert st.get("red-hen").band == "first-words"
     assert st.eligible_best("red-hen") == stored[result.best].id
 
@@ -143,3 +151,16 @@ def test_choose_needs_a_candidate_or_clear_but_not_both(roles):
         main(["stories", "choose", "red-hen"])
     with pytest.raises(SystemExit, match="not both"):
         main(["stories", "choose", "red-hen", "3", "--clear"])
+
+
+def test_the_job_is_tried_again_later_when_there_is_no_draft(roles):
+    roles.fail("no GPU", role="write-story")
+    app = create_app()
+    q = job_queue(app)
+    q.enqueue(jobs.STORY_RUN, {"id": "red-hen", "spec": SPEC, "n": 1})
+    done = q.step(jobs.HANDLERS)
+    assert done is not None
+    again = q.get(done.id)
+    assert again is not None
+    assert again.state != "done"
+    assert again.state != "failed"

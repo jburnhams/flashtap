@@ -53,6 +53,6 @@ def write(
 
 
 def summary(s: StoredStory, st: StoryStore) -> Json:
-    """One line's worth for lists: the story, its status and how its best candidate scored."""
+    """One line's worth for lists: the story, its status, the chosen candidate's id and the best eligible candidate's id."""
     best = st.eligible_best(s.id)
     return {"id": s.id, "band": s.band, "status": s.status, "chosen": s.chosen, "best": best}
