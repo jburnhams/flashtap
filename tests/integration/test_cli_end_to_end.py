@@ -201,6 +201,7 @@ def test_stories_are_written_listed_and_chosen_through_the_cli(cli, fake_models,
     path.write_text(json.dumps(spec), encoding="utf-8")
     assert "<- best" in cli("stories", "write", "red-hen", str(path), "--band", "first-words", "-n", "1").stdout
     assert "red-hen" in cli("stories", "list", "--band", "first-words").stdout
+    assert cli("stories", "show", "red-hen").stdout.count("draft") == 1  # every candidate is listed with its source
     first = cli("stories", "show", "red-hen").stdout.split()[0].removeprefix("#")
     assert cli("stories", "choose", "red-hen", first).stdout.startswith("chose candidate")
     assert "cleared" in cli("stories", "choose", "red-hen", "--clear").stdout

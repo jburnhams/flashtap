@@ -10,6 +10,7 @@
 - `tests/unit/test_stories.py` (**new**): the three story roles answered by the plugin's `fake_models`; run, failed writer, choice, CLI and the job.
 - Review fixes: `write` calls the idempotent `create` every time, so a changed brief or band is a `Conflict` before any model call; `stories choose` needs a candidate or `--clear`, not both or neither; `_story_store` annotated; `AGENTS.md` names the new strata-python range; `tests/integration/test_cli_end_to_end.py` runs the stories CLI against the strata-models stand-in.
 - Second review round: `docs/stories.md` says step 2 is built; the job's no-draft retry and the edit rounds are tested (the fake reading fails a key fact so the loop edits); `summary` documents `best` as a candidate id.
+- Folded in from the duplicate PR 158: `stories.best` (a person's choice, else the machine's pick), the weights name and judge role kept with each run, `n` checked, `stories show` marks the candidate in use; `stories write` says so on a changed brief instead of a traceback.
 - Not done yet: the `/api/stories` routes, the Stories screen (strata-react 2.4.8), and the voice build sweeping chosen stories' sentences.
 
 **Stories design (docs only, branch `claude/stories-design`).** The owner (2026-12-11) asked to treat story writing as an optimisation (a few edit attempts, keep every candidate, choose the best by a mix of computed and judged scores), to store them all with a Stories screen to review, choose another or edit by hand, and to say what metadata and placeholders a story needs to support rounds.

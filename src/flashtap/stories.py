@@ -13,12 +13,14 @@ from typing import Any
 from sqlalchemy.engine import Engine
 from strata_python.clients import models as models_client
 from strata_python.stories import BestOfN, Json
-from strata_python.stories.store import StoredStory, StoryStore
+from strata_python.stories.store import StoredCandidate, StoredStory, StoryStore
 
 from flashtap import lexicon
 from flashtap.learners.models import STORY_TABLES
 
 APP = "flashtap"
+WEIGHTS = "v1"  # the name scores are kept under, so a later rescore under other weights is told apart
+JUDGE_ROLE = "judge-story"
 
 
 def store(engine: Engine) -> StoryStore:
@@ -42,13 +44,13 @@ def write(
 ) -> BestOfN | None:
     """Make the story if it is new (a changed brief or band is a `Conflict`, before any model call), write it and up to `n` judged edits (every candidate kept), and record the run.
     None when the writer gave no draft (the story stays a draft with no run)."""
-    st.create(
-        story_id, dict(spec), band=band
-    )  # idempotent: the same brief and band return the row, another is a Conflict
+    if n < 0:
+        raise ValueError("n is the number of edit rounds, 0 or more")
+    st.create(story_id, dict(spec), band=band)  # idempotent: same brief and band return the row, another is a Conflict
     result = models_client.run_story(spec, APP, n=n, known=known_words(), **options)
     if result is None:
         return None
-    st.save_run(story_id, result, n=n)
+    st.save_run(story_id, result, n=n, weights=WEIGHTS, judge_role=JUDGE_ROLE)
     return result
 
 
@@ -56,3 +58,10 @@ def summary(s: StoredStory, st: StoryStore) -> Json:
     """One line's worth for lists: the story, its status, the chosen candidate's id and the best eligible candidate's id."""
     best = st.eligible_best(s.id)
     return {"id": s.id, "band": s.band, "status": s.status, "chosen": s.chosen, "best": best}
+
+
+def best(st: StoryStore, story_id: str) -> StoredCandidate | None:
+    """The candidate to use: the person's choice, else the machine's pick, else nothing."""
+    s = st.get(story_id)
+    pick = s.chosen if s.chosen is not None else s.auto
+    return next((c for c in st.candidates(story_id) if c.id == pick), None)

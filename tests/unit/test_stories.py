@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from sqlalchemy.engine import Engine
 from strata_python.db.web import database
-from strata_python.stories.store import Conflict
+from strata_python.tasks import Conflict
 
 from flashtap import jobs, stories
 from flashtap.cli import main
@@ -164,3 +164,33 @@ def test_the_job_is_tried_again_later_when_there_is_no_draft(roles):
     assert again is not None
     assert again.state != "done"
     assert again.state != "failed"
+
+
+def test_best_is_the_persons_choice_else_the_machines_pick_else_nothing(roles, engine):
+    st = stories.store(engine)
+    stories.write(st, "red-hen", SPEC, n=2)
+    machine = stories.best(st, "red-hen")
+    assert machine is not None
+    assert machine.id == st.get("red-hen").auto
+    other = next(c for c in st.candidates("red-hen") if c.id != machine.id)
+    st.choose("red-hen", other.id)
+    picked = stories.best(st, "red-hen")
+    assert picked is not None
+    assert picked.id == other.id
+    st.create("empty", {**SPEC, "id": "empty"})
+    assert stories.best(st, "empty") is None
+
+
+def test_a_negative_number_of_edit_rounds_is_refused(roles, engine):
+    with pytest.raises(ValueError, match="0 or more"):
+        stories.write(stories.store(engine), "red-hen", SPEC, n=-1)
+
+
+def test_the_cli_says_when_a_story_id_has_another_brief(roles, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(SPEC), encoding="utf-8")
+    assert main(["stories", "write", "red-hen", str(spec), "-n", "0"]) == 0
+    spec.write_text(json.dumps({**SPEC, "title": "Another"}), encoding="utf-8")
+    capsys.readouterr()
+    assert main(["stories", "write", "red-hen", str(spec), "-n", "0"]) == 1
+    assert "different brief" in capsys.readouterr().out

@@ -578,12 +578,18 @@ def _story_store() -> "StoryStore":
 def cmd_stories_write(args: argparse.Namespace) -> int:
     import json
 
+    from strata_python.tasks import Conflict
+
     from flashtap import stories
 
     _utf8()
     spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
     st = _story_store()
-    result = stories.write(st, args.id, spec, band=args.band, n=args.n)
+    try:
+        result = stories.write(st, args.id, spec, band=args.band, n=args.n)
+    except Conflict as e:
+        print(e)
+        return 1
     if result is None:
         print("no draft: is strata-models up, with the story roles?")
         return 1
@@ -605,10 +611,13 @@ def cmd_stories_list(args: argparse.Namespace) -> int:
 
 def cmd_stories_show(args: argparse.Namespace) -> int:
     _utf8()
+    from flashtap import stories
+
     st = _story_store()
+    used = stories.best(st, args.id)
     for c in st.candidates(args.id):
         score = f"{c.score.total:.3f}" if c.score else "unjudged"
-        print(f"#{c.id}  round {c.round}  {c.source}  {score}")
+        print(f"#{c.id}  round {c.round}  {c.source}  {score}{'  <- in use' if used and used.id == c.id else ''}")
     return 0
 
 
