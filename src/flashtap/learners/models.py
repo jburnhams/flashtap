@@ -35,6 +35,7 @@ from typing import Any, ClassVar
 from sqlalchemy import JSON, DateTime, ForeignKey, Index, MetaData, String, UniqueConstraint, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, MappedAsDataclass, mapped_column
 from strata_python.db import NAMING_CONVENTION
+from strata_python.stories.store import story_tables
 from strata_python.tasks.queue import jobs_table
 
 ID_LENGTH = 36  # a UUID as text, the longest id the browser sends; ours are 32 hex digits
@@ -221,3 +222,9 @@ class PlayerEvent(Base):
 # it and it lives where the records do (SQLite in a checkout, the shared Postgres when deployed). It holds what the
 # server does on its own, such as making the voice's clips, and nothing about a learner.
 JOBS = jobs_table(Base.metadata)
+
+
+# Stories (docs/stories.md): strata-python's tables for a story, its candidates, their scores and the runs that made
+# them, declared here so this schema's migrations create them. Nothing in them names a learner or an age: `band` is a
+# pathway band. `flashtap.stories` is the one place that opens a store over them.
+STORY_TABLES = story_tables(Base.metadata)
