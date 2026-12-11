@@ -194,3 +194,22 @@ def test_the_cli_says_when_a_story_id_has_another_brief(roles, tmp_path: Path, c
     capsys.readouterr()
     assert main(["stories", "write", "red-hen", str(spec), "-n", "0"]) == 1
     assert "different brief" in capsys.readouterr().out
+
+
+def test_show_marks_the_candidate_in_use_and_follows_a_choice(
+    roles, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(SPEC), encoding="utf-8")
+    assert main(["stories", "write", "red-hen", str(spec), "-n", "2"]) == 0
+    capsys.readouterr()
+    main(["stories", "show", "red-hen"])
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 3  # the draft and two edits, each listed with its source
+    assert sum("<- in use" in x for x in lines) == 1
+    other = next(x for x in lines if "<- in use" not in x).split()[0].removeprefix("#")
+    main(["stories", "choose", "red-hen", other])
+    capsys.readouterr()
+    main(["stories", "show", "red-hen"])
+    marked = [x for x in capsys.readouterr().out.splitlines() if "<- in use" in x]
+    assert [x.split()[0].removeprefix("#") for x in marked] == [other]
