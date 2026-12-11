@@ -567,6 +567,58 @@ def cmd_talk_strike(args: argparse.Namespace) -> int:
     return 0
 
 
+def _story_store():
+    from flashtap import stories
+    from flashtap.learners import db as learner_db
+
+    return stories.store(learner_db.open_engine())
+
+
+def cmd_stories_write(args: argparse.Namespace) -> int:
+    import json
+
+    from flashtap import stories
+
+    _utf8()
+    spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+    st = _story_store()
+    result = stories.write(st, args.id, spec, band=args.band, n=args.n)
+    if result is None:
+        print("no draft: is strata-models up, with the story roles?")
+        return 1
+    for c in result.candidates:
+        print(f"round {c.round}  {c.source:9}  total {c.total:.3f}{'  <- best' if c is result.winner else ''}")
+    return 0
+
+
+def cmd_stories_list(args: argparse.Namespace) -> int:
+    from flashtap import stories
+
+    _utf8()
+    st = _story_store()
+    for s in st.find(status=args.status or None, band=args.band or None):
+        row = stories.summary(s, st)
+        print(f"{row['id']}  {row['status']}  band {row['band'] or '-'}  chosen {row['chosen']}  best {row['best']}")
+    return 0
+
+
+def cmd_stories_show(args: argparse.Namespace) -> int:
+    _utf8()
+    st = _story_store()
+    for c in st.candidates(args.id):
+        score = f"{c.score.total:.3f}" if c.score else "unjudged"
+        print(f"#{c.id}  round {c.round}  {c.source}  {score}")
+    return 0
+
+
+def cmd_stories_choose(args: argparse.Namespace) -> int:
+    _utf8()
+    st = _story_store()
+    st.choose(args.id, None if args.clear else args.candidate)
+    print("choice cleared; the best candidate is used" if args.clear else f"chose candidate {args.candidate}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="flashtap")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -696,6 +748,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     ts = tsub.add_parser("strike", help="never say a written line again")
     ts.add_argument("line", help="the line as written, with {name} where the nickname goes")
     ts.set_defaults(fn=cmd_talk_strike)
+    sy = sub.add_parser("stories", help="stories: write one with strata-models, list, show and choose a candidate")
+    ssub = sy.add_subparsers(dest="stories_cmd", required=True)
+    sw = ssub.add_parser(
+        "write", help="write a story from a spec file and up to N judged edits, keeping every candidate"
+    )
+    sw.add_argument("id")
+    sw.add_argument("spec", help="the story's spec (JSON)")
+    sw.add_argument("--band", default="", help="the pathway band it is for")
+    sw.add_argument("-n", type=int, default=3, help="edit rounds")
+    sw.set_defaults(fn=cmd_stories_write)
+    sl = ssub.add_parser("list", help="the stories and how they stand")
+    sl.add_argument("--status")
+    sl.add_argument("--band")
+    sl.set_defaults(fn=cmd_stories_list)
+    ss = ssub.add_parser("show", help="a story's candidates and their totals")
+    ss.add_argument("id")
+    ss.set_defaults(fn=cmd_stories_show)
+    sc = ssub.add_parser("choose", help="choose a candidate (a person's pick beats the best score)")
+    sc.add_argument("id")
+    sc.add_argument("candidate", type=int, nargs="?")
+    sc.add_argument("--clear", action="store_true")
+    sc.set_defaults(fn=cmd_stories_choose)
     wd = sub.add_parser("words", help="the picture words")
     wsub = wd.add_subparsers(dest="words_cmd", required=True)
     ws = wsub.add_parser(

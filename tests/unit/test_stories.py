@@ -1,0 +1,126 @@
+"""Stories (flashtap.stories, the `stories` CLI, the story_run job) on a real SQLite store, with strata-models' three
+story roles answered by the plugin's `fake_models` stand-in (the true external edge)."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from sqlalchemy.engine import Engine
+from strata_python.db.web import database
+
+from flashtap import jobs, stories
+from flashtap.cli import main
+from flashtap.server.app import create_app, job_queue
+
+SPEC: dict[str, Any] = {
+    "id": "red-hen",
+    "title": "The Red Hen",
+    "level": {"id": "start", "name": "listening only, short sentences, early words"},
+    "language": "en-GB",
+    "key_facts": [{"id": "k1", "text": "The hen has a seed.", "must_say": ["seed"]}],
+}
+DRAFT: dict[str, Any] = {
+    "title": "The Red Hen",
+    "paragraphs": ["The hen had a seed. She put it in a pot."],
+    "questions": [
+        {
+            "id": "q1",
+            "kind": "detail",
+            "skill": "detail",
+            "prompt": "What did the hen have?",
+            "choices": ["a seed", "a bag"],
+            "key": "a seed",
+            "evidence": [],
+        }
+    ],
+}
+READING: dict[str, Any] = {
+    "answers": [{"id": "q1", "choice": "a seed", "needs_inference": False}],
+    "scores": {"vocabulary": 5, "brief_fidelity": 5, "narrative": 4, "distractors": 4},
+    "key_facts": [{"id": "k1", "stated": True}],
+    "reading_level": {"fits": True},
+}
+
+
+@pytest.fixture
+def roles(fake_models):
+    fake_models.results["write-story"] = {"text": "", "json": DRAFT}
+    fake_models.results["judge-story"] = {"text": "", "json": READING}
+    return fake_models
+
+
+@pytest.fixture
+def engine(tmp_path: Path) -> Engine:
+    app = create_app()
+    return database(app).engine()
+
+
+def test_known_words_are_the_packs_words_and_their_plurals():
+    known = stories.known_words()
+    assert "hen" in known or "cat" in known
+    assert all(w == w.lower() for w in known)
+
+
+def test_a_story_is_written_and_every_candidate_kept(roles, engine):
+    st = stories.store(engine)
+    result = stories.write(st, "red-hen", SPEC, band="first-words", n=2)
+    assert result is not None
+    stored = st.candidates("red-hen")
+    assert len(stored) == len(result.candidates) >= 1
+    assert stored[0].source == "draft"
+    assert st.get("red-hen").band == "first-words"
+    assert st.eligible_best("red-hen") == stored[result.best].id
+
+
+def test_a_failed_writer_leaves_a_draft_story_and_no_run(roles, engine):
+    roles.fail("no GPU", role="write-story")
+    st = stories.store(engine)
+    assert stories.write(st, "red-hen", SPEC) is None
+    assert st.get("red-hen").status == "draft"
+    assert st.candidates("red-hen") == []
+
+
+def test_a_person_chooses_a_candidate_and_clears_it(roles, engine):
+    st = stories.store(engine)
+    stories.write(st, "red-hen", SPEC)
+    first = st.candidates("red-hen")[0].id
+    st.choose("red-hen", first)
+    assert st.get("red-hen").chosen == first
+    st.choose("red-hen", None)
+    assert st.get("red-hen").chosen is None
+
+
+def test_the_cli_writes_lists_shows_and_chooses(roles, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(SPEC), encoding="utf-8")
+    assert main(["stories", "write", "red-hen", str(spec), "--band", "first-words", "-n", "1"]) == 0
+    assert "<- best" in capsys.readouterr().out
+    assert main(["stories", "list"]) == 0
+    assert "red-hen" in capsys.readouterr().out
+    assert main(["stories", "show", "red-hen"]) == 0
+    first = capsys.readouterr().out.split()[0].removeprefix("#")
+    assert main(["stories", "choose", "red-hen", first]) == 0
+    assert main(["stories", "choose", "red-hen", "--clear"]) == 0
+
+
+def test_the_cli_says_when_there_is_no_draft(roles, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    roles.fail("no GPU", role="write-story")
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(SPEC), encoding="utf-8")
+    assert main(["stories", "write", "red-hen", str(spec)]) == 1
+    assert "no draft" in capsys.readouterr().out
+
+
+def test_the_job_writes_a_story_on_the_queue(roles):
+    app = create_app()
+    q = job_queue(app)
+    q.enqueue(jobs.STORY_RUN, {"id": "red-hen", "spec": SPEC, "band": "first-words", "n": 1})
+    done = q.step(jobs.HANDLERS)
+    assert done is not None
+    finished = q.get(done.id)
+    assert finished is not None
+    assert finished.state == "done"
+    assert finished.result is not None
+    assert finished.result["story"] == "red-hen"
+    assert stories.store(database(app).engine()).candidates("red-hen")
