@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+**Stories API (0.79.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked to carry on down the build order after the store: this is the API half of step 2 in `docs/stories.md`; the voice sweep and the screen are still to do.
+- `src/flashtap/stories_api.py` (**new**): the typed shapes (`StoryRow`, `StoryDetail` with every candidate and its latest score, `Started`) and the functions behind the routes. `needs_review` is true when there is no pick of a person's or it is not the best candidate.
+- `src/flashtap/server/app.py`: `add_story_routes`: `GET /api/v1/stories` (filters `status`, `band`), `POST /api/v1/stories` (202, queues the `story_run` job; a changed brief or band is 409), `GET /api/v1/stories/{id}`, `POST .../runs` (more attempts, a fresh draft and `n` edits, queued), `POST .../candidates` (a hand edit kept as a `manual` candidate, code checks scored at once), `POST .../candidates/{cid}/judge` (the judge reads it again, a new score row; 503 when strata-models gives no reading), `PUT .../chosen` and `PUT .../status`. Not yet: a run "from" a chosen candidate, `GET .../rounds/{kind}` and the rescore route, which wait for the structured fields and the round kinds.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated.
+- `tests/unit/test_stories_api.py` (**new**): the routes on a real SQLite store with the job stepped by the test and the three roles answered by `fake_models`.
+
 **Stories on the shared store (0.78.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked for the Flashtap side of stories to start on strata-python's released story modules; this is build step 2 of `docs/stories.md`, without the API and screen.
 - `pyproject.toml`: `strata-python[db]>=0.7.6,<0.8` (was `>=0.2.28,<0.3`; none of the 0.3 to 0.7 breaking lines touch Flashtap), version 0.78.0; `uv.lock`.
 - `src/flashtap/learners/models.py`: `STORY_TABLES = story_tables(Base.metadata)`, strata-python's four tables (stories, candidates, scores, runs); `migrations/20261211_658475118fa4_...` (**new**) creates them.

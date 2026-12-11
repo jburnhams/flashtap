@@ -1,0 +1,144 @@
+"""The stories API (flashtap.stories_api, /api/v1/stories) on a real SQLite store: a run is a queued job stepped by the
+test, the three story roles are answered by the plugin's `fake_models` stand-in (the true external edge)."""
+
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from flashtap import jobs
+from flashtap.server.app import create_app, job_queue
+
+SPEC: dict[str, Any] = {
+    "id": "red-hen",
+    "title": "The Red Hen",
+    "level": {"id": "start", "name": "listening only, short sentences, early words"},
+    "language": "en-GB",
+    "key_facts": [{"id": "k1", "text": "The hen has a seed.", "must_say": ["seed"]}],
+}
+DRAFT: dict[str, Any] = {
+    "title": "The Red Hen",
+    "paragraphs": ["The hen had a seed. She put it in a pot."],
+    "questions": [
+        {
+            "id": "q1",
+            "kind": "detail",
+            "skill": "detail",
+            "prompt": "What did the hen have?",
+            "choices": ["a seed", "a bag"],
+            "key": "a seed",
+            "evidence": [1],
+        }
+    ],
+}
+READING: dict[str, Any] = {
+    "answers": [{"id": "q1", "choice": "a seed", "needs_inference": False}],
+    "scores": {"vocabulary": 5, "brief_fidelity": 5, "narrative": 4, "distractors": 4},
+    "key_facts": [{"id": "k1", "stated": False}],
+    "reading_level": {"fits": True},
+}
+
+EDIT: dict[str, Any] = {
+    "changes": [
+        {"where": "story", "before": "She put it in a pot.", "after": "She put it in a tin.", "because": "plainer"}
+    ]
+}
+
+
+@pytest.fixture
+def roles(fake_models):
+    fake_models.results["write-story"] = {"text": "", "json": DRAFT}
+    fake_models.results["judge-story"] = {"text": "", "json": READING}
+    fake_models.results["edit-story"] = {"text": "", "json": EDIT}
+    return fake_models
+
+
+BODY: dict[str, Any] = {"id": "red-hen", "spec": SPEC, "band": "first-words", "n": 1}
+
+
+@pytest.fixture
+def api():
+    app = create_app()
+    return TestClient(app), job_queue(app)
+
+
+def run_one(q) -> None:
+    done = q.step(jobs.HANDLERS)
+    assert done is not None
+    assert q.get(done.id).state == "done"
+
+
+def test_a_story_is_queued_run_and_listed_with_its_candidates(roles, api):
+    c, q = api
+    r = c.post("/api/v1/stories", json=BODY)
+    assert r.status_code == 202
+    assert r.json()["story"] == "red-hen"
+    run_one(q)
+    rows = c.get("/api/v1/stories").json()
+    assert [x["id"] for x in rows] == ["red-hen"]
+    assert rows[0]["candidates"] == 2
+    assert rows[0]["needs_review"] is True  # no person's pick yet
+    one = c.get("/api/v1/stories/red-hen").json()
+    assert one["spec"]["title"] == "The Red Hen"
+    assert one["candidate_list"][0]["source"] == "draft"
+    assert one["candidate_list"][0]["score"]["total"] > 0
+    assert len(one["runs"]) == 1
+    assert c.get("/api/v1/stories", params={"band": "other"}).json() == []
+
+
+def test_a_changed_brief_is_a_conflict_and_a_missing_story_is_not_found(roles, api):
+    c, _ = api
+    c.post("/api/v1/stories", json=BODY)
+    assert c.post("/api/v1/stories", json={**BODY, "band": "later"}).status_code == 409
+    assert c.get("/api/v1/stories/nope").status_code == 404
+    assert c.post("/api/v1/stories", json={**BODY, "id": "Bad Id"}).status_code == 422
+
+
+def test_a_person_chooses_clears_and_sets_a_status(roles, api):
+    c, q = api
+    c.post("/api/v1/stories", json=BODY)
+    run_one(q)
+    first = c.get("/api/v1/stories/red-hen").json()["candidate_list"][0]["id"]
+    chosen = c.put("/api/v1/stories/red-hen/chosen", json={"candidate_id": first}).json()
+    assert chosen["chosen"] == first
+    assert c.put("/api/v1/stories/red-hen/chosen", json={"candidate_id": None}).json()["chosen"] is None
+    assert c.put("/api/v1/stories/red-hen/chosen", json={"candidate_id": 9999}).status_code == 404
+    assert c.put("/api/v1/stories/red-hen/status", json={"status": "approved"}).json()["status"] == "approved"
+    assert c.put("/api/v1/stories/red-hen/status", json={"status": "nonsense"}).status_code == 400
+
+
+def test_more_attempts_queue_another_run(roles, api):
+    c, q = api
+    c.post("/api/v1/stories", json=BODY)
+    run_one(q)
+    r = c.post("/api/v1/stories/red-hen/runs", json={"n": 0})
+    assert r.status_code == 202
+    run_one(q)
+    assert len(c.get("/api/v1/stories/red-hen").json()["runs"]) == 2
+
+
+def test_a_hand_edit_is_kept_as_a_manual_candidate_and_judged_on_demand(roles, api):
+    c, q = api
+    c.post("/api/v1/stories", json=BODY)
+    run_one(q)
+    parent = c.get("/api/v1/stories/red-hen").json()["candidate_list"][0]["id"]
+    edited = {**DRAFT, "paragraphs": ["The hen had a seed. She put it in a bag."]}
+    made = c.post("/api/v1/stories/red-hen/candidates", json={"story": edited, "parent": parent})
+    assert made.status_code == 201
+    cand = made.json()
+    assert cand["source"] == "manual"
+    assert cand["parent"] == parent
+    assert cand["score"]["judged_ok"] is False  # the code checks score at once; the judge reads it on demand
+    judged = c.post(f"/api/v1/stories/red-hen/candidates/{cand['id']}/judge")
+    assert judged.status_code == 200
+    assert judged.json()["score"]["judged_ok"] is True
+
+
+def test_the_judge_being_away_is_a_503(roles, api):
+    c, q = api
+    c.post("/api/v1/stories", json=BODY)
+    run_one(q)
+    first = c.get("/api/v1/stories/red-hen").json()["candidate_list"][0]["id"]
+    roles.fail("no GPU", role="judge-story")
+    assert c.post(f"/api/v1/stories/red-hen/candidates/{first}/judge").status_code == 503
+    assert c.post("/api/v1/stories/red-hen/candidates/9999/judge").status_code == 404
