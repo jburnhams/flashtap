@@ -302,10 +302,13 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
 
 /** The length that sizes every wrapped answer of a round: the longest, so the tiles of one question share one size (a short answer
  * is not blown up beside a long one). Undefined when no answer wraps. */
-function longest(options: readonly Option[]): number | undefined {
-  const n = options.filter(o => tileText(o.picture) === 'wrapped').map(o => o.picture.length)
-  return n.length ? Math.max(...n) : undefined
+function longest(options: readonly Option[]): Fit | undefined {
+  const w = options.filter(o => tileText(o.picture) === 'wrapped').map(o => o.picture)
+  return w.length ? { chars: Math.max(...w.map(p => p.length)), word: Math.max(...w.flatMap(p => p.split(/\s+/).map(x => x.length))) } : undefined
 }
+
+/** What sizes a question's wrapped answers: the longest text and the longest word in any, so no word has to be broken. */
+type Fit = { chars: number; word: number }
 
 /**
  * A tile's picture: its clock where it has one (Find the clock, 0.33.0), drawn by strata-react's Clock to fill the
@@ -314,11 +317,11 @@ function longest(options: readonly Option[]): number | undefined {
  * beside the clocks"), so every clock answered is also seen written; not before, where the digits would read the
  * clock for the learner.
  */
-function tilePicture(o: Option, over = false, chars?: number) {
+function tilePicture(o: Option, over = false, fit?: Fit) {
   if (o.fraction) return <span aria-hidden className="block w-full"><FractionView fraction={o.fraction} /></span>
   if (o.drawing) return <span aria-hidden className="block w-full"><DrawingView drawing={o.drawing} /></span>
   if (o.picture.includes(SHARE_GAP)) return <ShareView picture={o.picture} />
-  if (!o.clock) return pictureNode(o.picture, undefined, chars)
+  if (!o.clock) return pictureNode(o.picture, undefined, fit)
   return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
 }
 
@@ -332,11 +335,11 @@ function tilePicture(o: Option, over = false, chars?: number) {
  * "specify one line and auto size to fit"), a story's answer wrapped and sized to its tile, or the text as it is. The sizes are
  * CSS that reads the tile (ChoiceGrid's tile is a size container) and `--chars`: no measuring in script, so it renders the same twice.
  */
-export function pictureNode(picture: string, className = 'mx-auto h-full w-full object-contain', chars = picture.length) {
+export function pictureNode(picture: string, className = 'mx-auto h-full w-full object-contain', fit: Fit = { chars: picture.length, word: Math.max(...picture.split(/\s+/).map(x => x.length)) }) {
   const kind = tileText(picture)
   if (kind === 'sentence') return <span className="fit-line text-center" style={{ '--chars': picture.length } as CSSProperties}>{picture}</span>
   // A story's answer is words, not a numeral: it wraps, and its size follows its length and the tile's width (`fit-text`).
-  if (kind === 'wrapped') return <span className="fit-text" style={{ '--chars': chars } as CSSProperties}>{picture}</span>
+  if (kind === 'wrapped') return <span className="fit-text" style={{ '--chars': fit.chars, '--word': fit.word } as CSSProperties}>{picture}</span>
   if (kind === 'plain') return picture
   return <Picture name={picture} label="" className={className} />
 }

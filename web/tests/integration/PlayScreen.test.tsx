@@ -1039,6 +1039,7 @@ describe('Play: a story\'s question (sentences, not words)', () => {
     expect(answers.every(a => a !== null)).toBe(true)
     // The size is CSS from the tile's width and the text's length: what script hands it is the longest answer's length, so the tiles share a size.
     expect(answers.map(a => a?.textContent)).toEqual(['The table was still', 'Goldilocks put a napkin under the short leg of the table', 'The spoon was heavy and sat in the middle'])
+    expect(answers.map(a => a?.style.getPropertyValue('--word'))).toEqual(['10', '10', '10']) // the longest word, so none is broken
     expect(answers.map(a => a?.style.getPropertyValue('--chars'))).toEqual(['56', '56', '56']) // the longest answer's, so the tiles of one question share a size
   })
 

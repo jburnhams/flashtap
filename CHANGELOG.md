@@ -6,6 +6,7 @@
 - `web/play/fit.ts` (**new**): `tileText` (picture, sentence, wrapped, plain) and `promptSize` (normal up to 45 characters, long to 90, longer above).
 - `web/play/Board.tsx`: a multi-word answer of 12 or more characters wraps in `fit-text`, sized from the tile's width and the longest answer of the question (so the tiles of one question share a size); a long prompt carries `data-prompt`.
 - `web/src/styles/theme.css`: `fit-text` (container-query units, `--chars`, `clamp`, no script measuring) and the smaller prompt sizes.
+- Words are never broken to fit (the owner, 2026-12-11: breaking a word works against teaching reading): the text flows onto new lines and the size falls until the longest word fits across (`--word`, `1.5 * width / letters`); a word breaks only past the 1rem floor, where it cannot fit at all.
 - Tests: `web/tests/unit/fit.test.ts` (**new**), `PlayScreen.test.tsx` (story question); stories `StoryQuestion` and `StoryQuestionPhone` with a msw handler (**new**; baselines come from the manual baselines workflow, not from this machine). A real-browser check at 320, 390, 768 and 1440 px found every answer inside its tile with no page overflow.
 
 **Stories design (docs only, branch `claude/stories-design`).** The owner (2026-12-11) asked to treat story writing as an optimisation (a few edit attempts, keep every candidate, choose the best by a mix of computed and judged scores), to store them all with a Stories screen to review, choose another or edit by hand, and to say what metadata and placeholders a story needs to support rounds.
