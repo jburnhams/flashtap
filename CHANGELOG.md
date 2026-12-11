@@ -2,6 +2,11 @@
 
 ## 2026-12-11
 
+**Stories API (branch `claude/stories-api`).** The owner (2026-12-11): "start work on still to build in order". The next piece of `docs/stories.md`'s build order after the tables, store, job and CLI (#157) is the API the Stories screen reads.
+- `src/flashtap/server/stories_api.py` (**new**): `GET /api/v1/stories` (`status`, `band`), `POST /api/v1/stories` (lists a draft at once, queues `story_run`, `n` edit rounds up to 6), `GET /api/v1/stories/{id}` (spec, candidates with their latest score, runs), `PUT .../chosen`, `PUT .../status`, `POST .../candidates` (a hand edit, code-scored until judged). Typed models; a missing story or candidate is 404, a bad status 422.
+- `src/flashtap/server/app.py`, `web/openapi.json`, `web/src/api.generated.ts`: wired and regenerated. `tests/unit/test_stories_api.py` (**new**): five tests on the real app and store, roles answered by `fake_models`.
+- Not yet: `POST .../runs`, `.../judge`, `/rescore`, `.../rounds/{kind}`, and the voice build sweeping chosen stories' sentences. `docs/stories.md` and `AGENTS.md` say so.
+
 **Stories on the shared store (0.78.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked for the Flashtap side of stories to start on strata-python's released story modules; this is build step 2 of `docs/stories.md`, without the API and screen.
 - `pyproject.toml`: `strata-python[db]>=0.7.6,<0.8` (was `>=0.2.28,<0.3`; none of the 0.3 to 0.7 breaking lines touch Flashtap), version 0.78.0; `uv.lock`.
 - `src/flashtap/learners/models.py`: `STORY_TABLES = story_tables(Base.metadata)`, strata-python's four tables (stories, candidates, scores, runs); `migrations/20261211_658475118fa4_...` (**new**) creates them.

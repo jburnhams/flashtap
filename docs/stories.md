@@ -49,6 +49,10 @@ A story is **structured**, so a round never has to parse prose. Beside `title`, 
 
 `GET /stories` (list, filters), `POST /stories` (brief, band, subject, key facts: starts a run), `GET /stories/{id}` (story, candidates, runs), `POST /stories/{id}/runs` (more attempts: `from` candidate, `n`), `POST /stories/{id}/candidates` (a manual change: `parent`, edited story), `POST /stories/{id}/candidates/{cid}/judge` (adds a `story_scores` row), `PUT /stories/{id}/chosen` (`candidate_id`), `PUT /stories/{id}/status`, `GET /stories/{id}/rounds/{kind}` (a built round or why not), `POST /stories/rescore` (new `weights_version`, new `story_scores` rows). Runs go on the job queue (a story run is minutes of model calls) and report progress per candidate.
 
+### Built (2026-12-11)
+
+`src/flashtap/server/stories_api.py`: `GET /api/v1/stories` (filters `status`, `band`), `POST /api/v1/stories` (a brief: lists a draft at once and queues the run), `GET /api/v1/stories/{id}` (spec, candidates with their latest score, runs), `PUT .../chosen`, `PUT .../status`, `POST .../candidates` (a hand edit, scored by code only until a judge pass). Not built: `POST .../runs`, `.../judge`, `/rescore` and `.../rounds/{kind}`.
+
 ## Build order
 
 1. strata-python `stories` released (PR #195); `Candidate.source` and `score_candidate` cover manual changes.

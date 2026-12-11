@@ -58,6 +58,7 @@ from flashtap.learners import store
 from flashtap.learners.evidence import Told
 from flashtap.learners.report import EvidenceRow, SkillInfo, evidence_rows
 from flashtap.player import activity, journey, sync
+from flashtap.server.stories_api import add_story_routes
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -146,6 +147,7 @@ def create_app() -> FastAPI:
         [SkillInfo(id=s.id, title=s.title, domain=s.domain, strand=s.strand) for s in summary.skills],
     )
     add_voice_routes(app, voice.Store(voice.home()))
+    add_story_routes(app, lambda: job_queue(app))
     add_jobs(app, lambda: job_queue(app))
 
     # The pictures are folders under static/ (noto/, lucide/), which add_web does not serve: mount them first. Only
