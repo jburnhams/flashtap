@@ -54,6 +54,7 @@ def _opposite(rng: random.Random, choices: int, shown: bool) -> Body:
                 id=f"o{i}",
                 picture=p,
                 word=w,
+                caption=w,  # the word under its picture, said on hover: a picture alone (an elephant, a rabbit) names no word
                 correct=p == other_picture,
                 feedback=f"Yes! {said}" if p == other_picture else f"No, that is {w}.",
                 distractor=why,

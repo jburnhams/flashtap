@@ -83,25 +83,30 @@ def test_a_fair_share_is_the_same_on_each_plate_among_unfair_ones_and_shares_tha
 
 
 @pytest.mark.parametrize(("mode", "words"), [(Mode.NAME_HALF, "one half"), (Mode.NAME_QUARTER, "one quarter")])
-def test_what_part_names_the_shape_shown_or_says_its_parts_are_not_equal(mode, words):
+def test_what_part_names_the_shape_or_says_unequal_parts_and_never_says_not_halves(mode, words):
     answers = set()
     for seed in SEEDS:
         r = rounds.generate(mode, 4, seed)
         assert r.fraction is not None
         assert r.read_aloud
         answers.add(right(r).word)
-        many = "halves" if mode is Mode.NAME_HALF else "quarters"
-        for o in r.options:  # said in full, written short enough for a tile
-            assert o.picture == (f"not {many}" if o.word.endswith(f"not {many}") else o.word)
-            # never "No, it’s not two parts, not halves."
+        for o in r.options:
+            assert o.picture == o.word
+            assert "not" not in o.word  # the owner (2026-12-10): no "not halves" tile
             assert "not two parts" not in o.feedback
-            assert "not four parts" not in o.feedback
         if r.fraction.cut == "unequal":
-            assert right(r).word.endswith(f"not {many}")
-            assert any(o.word == words and o.distractor == dx.UNEQUAL_PARTS for o in r.options)
+            assert right(r).word == "unequal parts"
+            # the half beside an uneven shape is the trap, the other fractions are not
+            assert all(
+                o.distractor == (dx.UNEQUAL_PARTS if o.word == words else dx.OTHER_FRACTION)
+                for o in r.options
+                if not o.correct
+            )
         else:
             assert right(r).word == words
-    assert len(answers) == 2  # the answer is not always the same word
+            # an equal cut is never "unequal parts", and that tile is offered beside it as a wrong one
+            assert all(o.word != "unequal parts" or o.distractor == dx.UNEQUAL_PARTS for o in r.options)
+    assert answers == {words, "unequal parts"}
 
 
 def test_how_many_kinds_offer_the_whole_and_for_a_quarter_the_half():

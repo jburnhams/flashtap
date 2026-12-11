@@ -178,6 +178,7 @@ def words() -> Lexicon:
     return Lexicon(
         tuple(t for t in things if t.level == 0),
         tuple(t for t in things if t.level > 0),
-        tuple(g for g in r.gpcs() if len(g.grapheme) == 1),
+        # a letter once, with its first sound (o is /ɒ/, not also /ʌ/ as in mother): a letter round offers one tile a letter
+        tuple({g.grapheme: g for g in reversed(r.gpcs()) if len(g.grapheme) == 1}.values())[::-1],
         tuple(r.gpcs()),
     )

@@ -59,6 +59,7 @@ from flashtap.kinds import (
     start_sounds,
     starter,
     structured,
+    th_sounds,
     timekeeping,
 )
 from flashtap.mechanics import (
@@ -761,12 +762,12 @@ TEMPLATES: dict[Mode, Template] = {
         # Halves and quarters the other way (0.35.0): a shape shown and the part shaded found among words read aloud;
         # an amount shown and half, a quarter or a fair share found among numerals.
         Template(
-            Mode.NAME_HALF, 1, Mechanic.SELECT_ONE, "What part: halves", "See a shape and say whether half of it is shaded",
+            Mode.NAME_HALF, 2, Mechanic.SELECT_ONE, "What part: halves", "See a shape and say whether half of it is shaded",
             (("maths.fractions.half_shape", P),), _plain(fractions.name_half), _picks(2, 3, 4), held_out=True, most=fractions.MOST,
             read_aloud=True,
         ),
         Template(
-            Mode.NAME_QUARTER, 1, Mechanic.SELECT_ONE, "What part: quarters", "See a shape and say whether a quarter of it is shaded",
+            Mode.NAME_QUARTER, 2, Mechanic.SELECT_ONE, "What part: quarters", "See a shape and say whether a quarter of it is shaded",
             (("maths.fractions.quarter_shape", P),), _plain(fractions.name_quarter), _picks(2, 3, 4), held_out=True,
             most=fractions.MOST, read_aloud=True,
         ),
@@ -1601,6 +1602,19 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.gpc.schwa_er", P),), _plain(er_words.er_word_for_picture), _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
+        # The two sounds of th (0.77.0, kinds/th_sounds.py): `th_voiced_unvoiced` (L0.4), with a held-out form.
+        Template(
+            Mode.TH_SOUND, 1, Mechanic.AUDIO_RESPOND, "Breathy or voiced th", "Hear the sound of th in thumb or feather and tap a picture with it",
+            (("literacy.gpc.th_voiced_unvoiced", P),), th_sounds.th_sound,
+            _steps((2, "no other th", th_sounds.NONE), (3, "one with the other th", th_sounds.ONE),
+                   (3, "all with th", th_sounds.ALL)),
+            most=th_sounds.MOST,
+        ),
+        Template(
+            Mode.SAME_TH, 1, Mechanic.SELECT_ONE, "Same th", "See a picture and find the one whose th sounds the same",
+            (("literacy.gpc.th_voiced_unvoiced", P),), _plain(th_sounds.same_th), _picks(2, 3), held_out=True,
+            most=th_sounds.MOST,
+        ),
         Template(
             Mode.SAME_START, 1, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
             (("literacy.phonological.alliteration", P),), _plain(start_sounds.same_start), _picks(2, 3, 4), held_out=True,
@@ -1635,12 +1649,12 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         # Opposites (0.58.0, kinds/opposites.py): a spoken word, pictures to pick from.
         Template(
-            Mode.OPPOSITE_OF, 1, Mechanic.SELECT_ONE, "Opposite of", "Hear a word, see its picture and find the picture of its opposite",
-            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_of), _picks(2, 3, 4), most=opposites.MOST,
+            Mode.OPPOSITE_OF, 2, Mechanic.SELECT_ONE, "Opposite of", "Hear a word, see its picture and find the picture of its opposite",
+            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_of), _aided(_picks(2, 3, 4), until=2), most=opposites.MOST, hover=True,
         ),
         Template(
-            Mode.OPPOSITE_HEARD, 1, Mechanic.SELECT_ONE, "Opposite from the word", "Hear a word and find the picture of its opposite, with no picture of the word shown",
-            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_heard), _picks(2, 3, 4), held_out=True, most=opposites.MOST,
+            Mode.OPPOSITE_HEARD, 2, Mechanic.SELECT_ONE, "Opposite from the word", "Hear a word and find the picture of its opposite, with no picture of the word shown",
+            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_heard), _aided(_picks(2, 3, 4), until=2), held_out=True, most=opposites.MOST, hover=True,
         ),
         # Put in order by length and sort in two (0.64.0, kinds/sizes.py): the first rounds whose pieces are drawings
         # (strata-react 2.4.0 PlaceBoard `drawings`), each with a held-out second form.
@@ -1815,6 +1829,8 @@ PICTURES: dict[Mode, str] = {
     Mode.SPELL_WORD: "noto:pencil",
     Mode.READ_ER: "noto:straight-ruler",  # ruler
     Mode.ER_WORD_FOR_PICTURE: "noto:kick-scooter",
+    Mode.TH_SOUND: "noto:tooth",
+    Mode.SAME_TH: "noto:thumbs-up",
     Mode.ODD_START: "noto:musical-note",  # hearing how words start
     Mode.OO_SOUND: "noto:crescent-moon",  # moon: the long oo
     Mode.SAME_START: "noto:ear",

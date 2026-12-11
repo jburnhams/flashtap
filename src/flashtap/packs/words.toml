@@ -14,7 +14,7 @@
 # Phonetic segmentations were drafted, not checked by a phonics teacher: the pack stays "draft" until they are.
 
 pack = "words"
-version = 9
+version = 11
 title = "Words and pictures"
 status = "draft"
 
@@ -25,8 +25,8 @@ words = [
   { id = "pig", word = "pig", category = "animals", picture = "noto:pig", segments = ["p", "i", "g"] },
   { id = "horse", word = "horse", category = "animals", picture = "noto:horse", onset = "h" },
   { id = "chicken", word = "chicken", category = "animals", picture = "noto:rooster", segments = ["ch", "i", "ck", "e", "n"] },
-  { id = "dog", word = "dog", category = "animals", picture = "noto:dog", segments = ["d", "o", "g"] },
-  { id = "cat", word = "cat", category = "animals", picture = "noto:cat", segments = ["c", "a", "t"] },
+  { id = "dog", word = "dog", category = "animals", picture = "noto:dog", segments = ["d", "o:ɒ", "g"] },
+  { id = "cat", word = "cat", category = "animals", picture = "noto:cat", segments = ["c", "a:æ", "t"] },
   { id = "duck", word = "duck", category = "animals", picture = "noto:duck", segments = ["d", "u", "ck"] },
   { id = "lion", word = "lion", category = "animals", picture = "noto:lion", onset = "l" },
   { id = "tiger", word = "tiger", category = "animals", picture = "noto:tiger", onset = "t" },
@@ -34,7 +34,7 @@ words = [
   { id = "monkey", word = "monkey", category = "animals", picture = "noto:monkey", onset = "m" },
 
   # Food
-  { id = "apple", word = "apple", category = "food", picture = "noto:red-apple", onset = "a" },
+  { id = "apple", word = "apple", category = "food", picture = "noto:red-apple", onset = "a:æ" },
   { id = "banana", word = "banana", category = "food", picture = "noto:banana", onset = "b" },
   { id = "grapes", word = "grapes", category = "food", picture = "noto:grapes", plural = "grapes", article = "some", onset = "g" },
   { id = "watermelon", word = "watermelon", category = "food", picture = "noto:watermelon", onset = "w" },
@@ -48,11 +48,11 @@ words = [
   { id = "taxi", word = "taxi", category = "vehicles", picture = "noto:taxi", onset = "t" },
   { id = "bus", word = "bus", category = "vehicles", picture = "noto:bus", plural = "buses", segments = ["b", "u", "s"] },
   { id = "police", word = "police car", category = "vehicles", picture = "noto:police-car", onset = "p" },
-  { id = "ambulance", word = "ambulance", category = "vehicles", picture = "noto:ambulance", onset = "a" },
+  { id = "ambulance", word = "ambulance", category = "vehicles", picture = "noto:ambulance", onset = "a:æ" },
   { id = "fire", word = "fire engine", category = "vehicles", picture = "noto:fire-engine", onset = "f" },
   { id = "bicycle", word = "bicycle", category = "vehicles", picture = "noto:bicycle", onset = "b" },
   { id = "aeroplane", word = "aeroplane", category = "vehicles", picture = "noto:airplane" },  # UK English; "ae" is outside Phase 2-3
-  { id = "rocket", word = "rocket", category = "vehicles", picture = "noto:rocket", segments = ["r", "o", "ck", "e", "t"] },
+  { id = "rocket", word = "rocket", category = "vehicles", picture = "noto:rocket", segments = ["r", "o:ɒ", "ck", "e", "t"] },
 
   # Shapes (Colours, Shapes)
   { id = "red_circle", word = "red circle", category = "shapes", picture = "noto:red-circle", colour = "red", shape = "circle" },
@@ -69,22 +69,22 @@ words = [
 
   # Decodable things: pictures for reading rounds (plan PR 3), every grapheme in Phase 2 or 3
   { id = "sun", word = "sun", category = "things", picture = "noto:sun", segments = ["s", "u", "n"] },
-  { id = "hat", word = "hat", category = "things", picture = "noto:top-hat", segments = ["h", "a", "t"] },
+  { id = "hat", word = "hat", category = "things", picture = "noto:top-hat", segments = ["h", "a:æ", "t"] },
   { id = "pen", word = "pen", category = "things", picture = "noto:pen", segments = ["p", "e", "n"] },
   { id = "bed", word = "bed", category = "things", picture = "noto:bed", segments = ["b", "e", "d"] },
-  { id = "map", word = "map", category = "things", picture = "noto:world-map", segments = ["m", "a", "p"] },
-  { id = "cap", word = "cap", category = "things", picture = "noto:billed-cap", segments = ["c", "a", "p"] },
-  { id = "bat", word = "bat", category = "animals", picture = "noto:bat", segments = ["b", "a", "t"] },
-  { id = "rat", word = "rat", category = "animals", picture = "noto:rat", segments = ["r", "a", "t"] },
+  { id = "map", word = "map", category = "things", picture = "noto:world-map", segments = ["m", "a:æ", "p"] },
+  { id = "cap", word = "cap", category = "things", picture = "noto:billed-cap", segments = ["c", "a:æ", "p"] },
+  { id = "bat", word = "bat", category = "animals", picture = "noto:bat", segments = ["b", "a:æ", "t"] },
+  { id = "rat", word = "rat", category = "animals", picture = "noto:rat", segments = ["r", "a:æ", "t"] },
   { id = "ten", word = "ten", category = "things", picture = "noto:keycap-10", segments = ["t", "e", "n"] },
   { id = "nut", word = "nut", category = "food", picture = "noto:peanuts", segments = ["n", "u", "t"] },
-  { id = "sock", word = "sock", category = "things", picture = "noto:socks", segments = ["s", "o", "ck"] },
+  { id = "sock", word = "sock", category = "things", picture = "noto:socks", segments = ["s", "o:ɒ", "ck"] },
   { id = "bell", word = "bell", category = "things", picture = "noto:bell", segments = ["b", "e", "ll"] },
-  { id = "log", word = "log", category = "things", picture = "noto:wood", segments = ["l", "o", "g"] },
-  { id = "fox", word = "fox", category = "animals", picture = "noto:fox", plural = "foxes", segments = ["f", "o", "x"] },
-  { id = "box", word = "box", category = "things", picture = "noto:package", plural = "boxes", segments = ["b", "o", "x"] },
+  { id = "log", word = "log", category = "things", picture = "noto:wood", segments = ["l", "o:ɒ", "g"] },
+  { id = "fox", word = "fox", category = "animals", picture = "noto:fox", plural = "foxes", segments = ["f", "o:ɒ", "x"] },
+  { id = "box", word = "box", category = "things", picture = "noto:package", plural = "boxes", segments = ["b", "o:ɒ", "x"] },
   { id = "web", word = "web", category = "things", picture = "noto:spider-web", segments = ["w", "e", "b"] },
-  { id = "van", word = "van", category = "vehicles", picture = "noto:minibus", segments = ["v", "a", "n"] },
+  { id = "van", word = "van", category = "vehicles", picture = "noto:minibus", segments = ["v", "a:æ", "n"] },
   { id = "fish", word = "fish", category = "animals", picture = "noto:fish", plural = "fish", segments = ["f", "i", "sh"] },
   { id = "ship", word = "ship", category = "vehicles", picture = "noto:ship", segments = ["sh", "i", "p"] },
   { id = "chips", word = "chips", category = "food", picture = "noto:french-fries", plural = "chips", article = "some", segments = ["ch", "i", "p", "s"] },
@@ -102,7 +102,7 @@ words = [
 
   # animals (level 1+: Matching, Hear and find and Listen only)
   { id = "bear", word = "bear", category = "animals", picture = "noto:bear", onset = "b", level = 1, source = "CDI 48%; NHS 100; Dolch nouns; L&S p1; NC App 1" },
-  { id = "frog", word = "frog", category = "animals", picture = "noto:frog", segments = ["f", "r", "o", "g"], level = 1, source = "CDI 48%; L&S p1" },
+  { id = "frog", word = "frog", category = "animals", picture = "noto:frog", segments = ["f", "r", "o:ɒ", "g"], level = 1, source = "CDI 48%; L&S p1" },
   { id = "snake", word = "snake", category = "animals", picture = "noto:snake", onset = "s", level = 1, source = "L&S p1" },
   { id = "spider", word = "spider", category = "animals", picture = "noto:spider", onset = "s", level = 1, source = "CDI 49%; L&S p1" },
   { id = "mouse", word = "mouse", category = "animals", picture = "noto:mouse", plural = "mice", onset = "m", level = 1, source = "CDI 50%; L&S p1" },
@@ -113,13 +113,13 @@ words = [
   { id = "parrot", word = "parrot", category = "animals", picture = "noto:parrot", onset = "p", level = 1, source = "L&S p1" },
   { id = "lizard", word = "lizard", category = "animals", picture = "noto:lizard", onset = "l", level = 1, source = "L&S p1" },
   { id = "leopard", word = "leopard", category = "animals", picture = "noto:leopard", onset = "l", level = 1, source = "L&S p1" },
-  { id = "lobster", word = "lobster", category = "animals", picture = "noto:lobster", plural = "lobsters", segments = ["l", "o", "b", "s", "t", "er"], level = 1, source = "L&S p1" },
+  { id = "lobster", word = "lobster", category = "animals", picture = "noto:lobster", plural = "lobsters", segments = ["l", "o:ɒ", "b", "s", "t", "er"], level = 1, source = "L&S p1" },
   { id = "goat", word = "goat", category = "animals", picture = "noto:goat", onset = "g", level = 2, source = "L&S p3" },
   { id = "owl", word = "owl", category = "animals", picture = "noto:owl", onset = "ow", level = 2, source = "CDI 44%; L&S p3" },
   { id = "zebra", word = "zebra", category = "animals", picture = "noto:zebra", onset = "z", level = 2, source = "L&S p3" },
   { id = "camel", word = "camel", category = "animals", picture = "noto:camel", onset = "c", level = 2, source = "L&S p3; NC App 1" },
   { id = "snail", word = "snail", category = "animals", picture = "noto:snail", segments = ["s", "n", "ai", "l"], level = 2, source = "L&S p4" },
-  { id = "crab", word = "crab", category = "animals", picture = "noto:crab", segments = ["c", "r", "a", "b"], level = 2, source = "L&S p4" },
+  { id = "crab", word = "crab", category = "animals", picture = "noto:crab", segments = ["c", "r", "a:æ", "b"], level = 2, source = "L&S p4" },
   { id = "chick", word = "chick", category = "animals", picture = "noto:front-facing-baby-chick", onset = "ch", level = 2, source = "L&S p3" },
   { id = "crocodile", word = "crocodile", category = "animals", picture = "noto:crocodile", onset = "c", level = 3, source = "L&S p5" },
   { id = "dolphin", word = "dolphin", category = "animals", picture = "noto:dolphin", onset = "d", level = 3, source = "L&S p5; NC App 1" },
@@ -127,7 +127,7 @@ words = [
   { id = "turkey", word = "turkey", category = "animals", picture = "noto:turkey", onset = "t", level = 3, source = "CDI 12%; L&S p5" },
   { id = "worm", word = "worm", category = "animals", picture = "noto:worm", onset = "w", level = 3, source = "L&S p5; NC App 1" },
   { id = "deer", word = "deer", category = "animals", picture = "noto:deer", plural = "deer", onset = "d", level = 3, source = "CDI 15%; L&S p5" },
-  { id = "ant", word = "ant", category = "animals", picture = "noto:ant", onset = "a", level = 3, source = "L&S p6; NC App 1" },
+  { id = "ant", word = "ant", category = "animals", picture = "noto:ant", onset = "a:æ", level = 3, source = "L&S p6; NC App 1" },
 
   # clothes (level 1+: Matching, Hear and find and Listen only)
   { id = "coat", word = "coat", category = "clothes", picture = "noto:coat", onset = "c", level = 1, source = "CDI 64%; NHS 100; Dolch nouns; L&S p1; NC App 1" },
@@ -156,23 +156,23 @@ words = [
   { id = "door", word = "door", category = "home", picture = "noto:door", onset = "d", level = 1, source = "CDI 68%; Dolch nouns; L&S p1; NC App 1" },
   { id = "window", word = "window", category = "home", picture = "noto:window", onset = "w", level = 1, source = "CDI 53%; Dolch nouns; L&S p5" },
   { id = "bucket", word = "bucket", category = "home", picture = "noto:bucket", onset = "b", level = 1, source = "CDI 34%; L&S p2" },
-  { id = "basket", word = "basket", category = "home", picture = "noto:basket", segments = ["b", "a", "s", "k", "e", "t"], level = 1, source = "L&S p2" },
+  { id = "basket", word = "basket", category = "home", picture = "noto:basket", segments = ["b", "a:æ", "s", "k", "e", "t"], level = 1, source = "L&S p2" },
   { id = "candle", word = "candle", category = "home", picture = "noto:candle", onset = "c", level = 1, source = "L&S p1" },
   { id = "mirror", word = "mirror", category = "home", picture = "noto:mirror", onset = "m", level = 1, source = "L&S p1" },
   { id = "soap", word = "soap", category = "home", picture = "noto:soap", plural = "soap", article = "some", onset = "s", level = 1, source = "CDI 30%; NHS 100; L&S p1" },
   { id = "telephone", word = "telephone", category = "home", picture = "noto:telephone", onset = "t", level = 1, source = "CDI 62%; L&S p1" },
-  { id = "laptop", word = "laptop", category = "home", picture = "noto:laptop", segments = ["l", "a", "p", "t", "o", "p"], level = 1, source = "L&S p2" },
+  { id = "laptop", word = "laptop", category = "home", picture = "noto:laptop", segments = ["l", "a:æ", "p", "t", "o:ɒ", "p"], level = 1, source = "L&S p2" },
   { id = "camera", word = "camera", category = "home", picture = "noto:camera", onset = "c", level = 1, source = "L&S p1" },
   { id = "key", word = "key", category = "home", picture = "noto:key", onset = "k", level = 1, source = "CDI 55%; L&S p1; NC App 1" },
   { id = "broom", word = "broom", category = "home", picture = "noto:broom", segments = ["b", "r", "oo:uː", "m"], level = 1, source = "L&S p3 (unchecked)" },
   { id = "hook", word = "hook", category = "home", picture = "noto:hook", segments = ["h", "oo:ʊ", "k"], level = 1, source = "L&S p3 (unchecked)" },
   { id = "spoon", word = "spoon", category = "home", picture = "noto:spoon", segments = ["s", "p", "oo:uː", "n"], level = 1, source = "CDI 60%; NHS 100; L&S p1" },
   { id = "bowl", word = "bowl", category = "home", picture = "noto:bowl-with-spoon", onset = "b", level = 1, source = "CDI 48%; L&S p1" },
-  { id = "clock", word = "clock", category = "home", picture = "noto:alarm-clock", segments = ["c", "l", "o", "ck"], level = 1, source = "CDI 43%; L&S p1" },
+  { id = "clock", word = "clock", category = "home", picture = "noto:alarm-clock", segments = ["c", "l", "o:ɒ", "ck"], level = 1, source = "CDI 43%; L&S p1" },
   { id = "umbrella", word = "umbrella", category = "home", picture = "noto:umbrella", onset = "u", level = 1, source = "L&S p1" },
   { id = "jar", word = "jar", category = "home", picture = "noto:jar", plural = "jars", onset = "j", level = 2, source = "L&S p3; NC App 1" },
-  { id = "ladder", word = "ladder", category = "home", picture = "noto:ladder", segments = ["l", "a", "dd", "er"], level = 2, source = "L&S p3" },
-  { id = "hammer", word = "hammer", category = "home", picture = "noto:hammer", plural = "hammers", segments = ["h", "a", "mm", "er"], level = 2, source = "CDI 20%; L&S p3" },
+  { id = "ladder", word = "ladder", category = "home", picture = "noto:ladder", segments = ["l", "a:æ", "dd", "er"], level = 2, source = "L&S p3" },
+  { id = "hammer", word = "hammer", category = "home", picture = "noto:hammer", plural = "hammers", segments = ["h", "a:æ", "mm", "er"], level = 2, source = "CDI 20%; L&S p3" },
   { id = "television", word = "television", category = "home", picture = "noto:television", onset = "t", level = 1, source = "CDI 61%; L&S p5; NC App 1" },
   { id = "bottle", word = "bottle", category = "home", picture = "noto:bottle-with-popping-cork", onset = "b", level = 1, source = "CDI 70%; NC App 1" },
   { id = "scissors", word = "scissors", category = "home", picture = "noto:scissors", plural = "scissors", article = "some", onset = "s", level = 2, source = "CDI 27%; L&S p5" },
@@ -185,11 +185,19 @@ words = [
   { id = "flower", word = "flower", category = "nature", picture = "noto:white-flower", onset = "f", level = 1, source = "CDI 58%; NHS 100; Dolch nouns" },
   { id = "fog", word = "fog", category = "nature", picture = "noto:fog", plural = "fog", article = "some", onset = "f", level = 1, source = "L&S p1" },
   { id = "shell", word = "shell", category = "nature", picture = "noto:spiral-shell", onset = "sh", level = 2, source = "L&S p3" },
-  { id = "feather", word = "feather", category = "nature", picture = "noto:feather", onset = "f", level = 3, source = "L&S p5" },
+  { id = "feather", word = "feather", category = "nature", picture = "noto:feather", segments = ["f", "ea:e", "th:ð", "er"], level = 3, source = "L&S p5" },
+  { id = "weather", word = "weather", category = "nature", picture = "noto:sun-behind-cloud", article = "some", plural = "weather", segments = ["w", "ea:e", "th:ð", "er"], level = 3, source = "NC App 1 (unchecked)" },
+  { id = "sloth", word = "sloth", category = "animals", picture = "noto:sloth", segments = ["s", "l", "o:ɒ", "th:θ"], level = 2, source = "L&S p3 th (unchecked)" },
+  { id = "tooth", word = "tooth", category = "home", picture = "noto:tooth", plural = "teeth", segments = ["t", "oo:uː", "th:θ"], level = 2, source = "L&S p3 th (unchecked)" },
+  { id = "thumb", word = "thumb", category = "home", picture = "noto:thumbs-up", onset = "th:θ", level = 2, source = "L&S p3 th (unchecked)" },
+  { id = "thread", word = "thread", category = "home", picture = "noto:thread", plural = "thread", article = "some", onset = "th:θ", level = 2, source = "L&S p3 th (unchecked)" },
+  { id = "mother", word = "mother", category = "home", picture = "noto:woman", segments = ["m", "o:ʌ", "th:ð", "er"], level = 3, source = "NC App 1 (unchecked)" },
+  { id = "father", word = "father", category = "home", picture = "noto:man", segments = ["f", "a:ɑː", "th:ð", "er"], level = 3, source = "NC App 1 (unchecked)" },
+  { id = "brother", word = "brother", category = "home", picture = "noto:boy", segments = ["b", "r", "o:ʌ", "th:ð", "er"], level = 3, source = "NC App 1 (unchecked)" },
   { id = "cloud", word = "cloud", category = "nature", picture = "noto:cloud", onset = "c", level = 3, source = "L&S p5" },
   { id = "rainbow", word = "rainbow", category = "nature", picture = "noto:rainbow", onset = "r", level = 3, source = "L&S p5" },
   { id = "mountain", word = "mountain", category = "nature", picture = "noto:mountain", onset = "m", level = 3, source = "L&S p5" },
-  { id = "cactus", word = "cactus", category = "nature", picture = "noto:cactus", plural = "cacti", segments = ["c", "a", "c", "t", "u", "s"], level = 3, source = "L&S p5" },
+  { id = "cactus", word = "cactus", category = "nature", picture = "noto:cactus", plural = "cacti", segments = ["c", "a:æ", "c", "t", "u", "s"], level = 3, source = "L&S p5" },
   { id = "desert", word = "desert", category = "nature", picture = "noto:desert", onset = "d", level = 3, source = "NC App 1" },
 
   # places (level 1+: Matching, Hear and find and Listen only)
@@ -223,12 +231,12 @@ words = [
 
   # Phase 4: a cluster of consonants in the middle of a word, or three together at the end (0.71.0; segmented, so
   # Phase 4's kinds draw them from the first step and Matching, Hear and find and Listen from their level)
-  { id = "hamster", word = "hamster", category = "animals", picture = "noto:hamster", segments = ["h", "a", "m", "s", "t", "er"], level = 2, source = "L&S p4" },
+  { id = "hamster", word = "hamster", category = "animals", picture = "noto:hamster", segments = ["h", "a:æ", "m", "s", "t", "er"], level = 2, source = "L&S p4" },
   { id = "scooter", word = "scooter", category = "vehicles", picture = "noto:kick-scooter", segments = ["s", "c", "oo:uː", "t", "er"], level = 2, source = "L&S p3 er (unchecked)" },
   { id = "chipmunk", word = "chipmunk", category = "animals", picture = "noto:chipmunk", segments = ["ch", "i", "p", "m", "u", "n", "k"], level = 2, source = "L&S p4" },
   { id = "shrimp", word = "shrimp", category = "animals", picture = "noto:shrimp", segments = ["sh", "r", "i", "m", "p"], level = 2, source = "L&S p4" },
-  { id = "tractor", word = "tractor", category = "vehicles", picture = "noto:tractor", segments = ["t", "r", "a", "c", "t", "or"], level = 2, source = "L&S p4" },
-  { id = "handbag", word = "handbag", category = "clothes", picture = "noto:handbag", segments = ["h", "a", "n", "d", "b", "a", "g"], level = 2, source = "L&S p4" },
+  { id = "tractor", word = "tractor", category = "vehicles", picture = "noto:tractor", segments = ["t", "r", "a:æ", "c", "t", "or"], level = 2, source = "L&S p4" },
+  { id = "handbag", word = "handbag", category = "clothes", picture = "noto:handbag", segments = ["h", "a:æ", "n", "d", "b", "a:æ", "g"], level = 2, source = "L&S p4" },
   { id = "printer", word = "printer", category = "home", picture = "noto:printer", segments = ["p", "r", "i", "n", "t", "er"], level = 2, source = "L&S p4" },
   { id = "ticket", word = "ticket", category = "play", picture = "noto:ticket", segments = ["t", "i", "ck", "e", "t"], level = 2, source = "L&S p4" },
 ]

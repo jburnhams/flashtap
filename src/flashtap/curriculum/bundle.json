@@ -1161,6 +1161,19 @@
       }
     },
     {
+      "id": "english.word_reading.th_voiced_unvoiced",
+      "title": "Say th as /th/ in thin and as /dh/ in this",
+      "strand": "english.word_reading",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Say the two sounds the digraph th makes: the breathy sound in thin, thumb and the voiced sound in this, that. Two phonemes, one spelling.",
+      "aliases": {
+        "flashtap": "literacy.gpc.th_voiced_unvoiced"
+      }
+    },
+    {
       "id": "english.word_reading.word_with_grapheme",
       "title": "Pick the word that has a given grapheme in it",
       "strand": "english.word_reading",
@@ -2110,6 +2123,12 @@
       "to": "english.word_reading.decode_cvc",
       "relation": "facilitates",
       "confidence": "medium"
+    },
+    {
+      "from": "english.word_reading.gpc_consonant_digraphs",
+      "to": "english.word_reading.th_voiced_unvoiced",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
     },
     {
       "from": "english.word_reading.gpc_diphthongs_ow_oi",
@@ -4384,7 +4403,8 @@
       "area": "Phase Three",
       "text": "Consonant digraphs ch sh th ng.",
       "skills": [
-        "english.word_reading.gpc_consonant_digraphs"
+        "english.word_reading.gpc_consonant_digraphs",
+        "english.word_reading.th_voiced_unvoiced"
       ]
     },
     {
