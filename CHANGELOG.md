@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11
+
+**Stories design (docs only, branch `claude/stories-design`).** The owner (2026-12-11) asked to treat story writing as an optimisation (a few edit attempts, keep every candidate, choose the best by a mix of computed and judged scores), to store them all with a Stories screen to review, choose another or edit by hand, and to say what metadata and placeholders a story needs to support rounds.
+- `docs/stories.md` (**new**): the optimisation framing and scores, storage (`stories`, immutable `story_candidates`, append-only `story_scores`, `story_runs`), the structured story (sentences, entities, placeholders, facts, subject, words, audio), round support as a function of structure, the Stories screen, the API and the build order. Nothing is built yet.
+- `AGENTS.md`: `docs/stories.md` listed.
+
 ## 2026-12-10
 
 **Breathy or voiced th (0.77.0, policy utility@43, branch `claude/th-words`).** The owner (2026-12-10) asked for the voiced and unvoiced th with more words, drawn in the same style if no pictures exist; none needed drawing, since the Noto pictures for a tooth, a thumb, a sloth, thread, a feather and the weather were all there (the body and people pictures are in the icon set but not yet in the picture catalogue, which no round reads).
