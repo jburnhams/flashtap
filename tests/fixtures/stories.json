@@ -1,0 +1,77 @@
+{
+ "spec": {
+  "brief": "A hen finds a seed and puts it in a pot.",
+  "key_facts": [
+   {
+    "id": "f1",
+    "text": "Hen found a seed.",
+    "must_say": [
+     "found"
+    ]
+   }
+  ],
+  "reading_level": "Reception",
+  "english": "british",
+  "limits": {
+   "max_words_per_sentence": 8,
+   "max_sentences": 10,
+   "max_words_per_choice": 4
+  },
+  "item_types": {},
+  "question_mix": {}
+ },
+ "story": {
+  "title": "Hen",
+  "paragraphs": [
+   "Hen found a seed. She put it in a pot."
+  ],
+  "questions": [
+   {
+    "id": "q1",
+    "kind": "detail",
+    "skill": "detail",
+    "prompt": "What did Hen find?",
+    "choices": [
+     "a seed",
+     "a pot"
+    ],
+    "key": "a seed",
+    "evidence": [
+     1
+    ]
+   }
+  ]
+ },
+ "judge": {
+  "answers": [
+   {
+    "id": "q1",
+    "choice": "a seed",
+    "sentence": 1,
+    "needs_inference": false
+   }
+  ],
+  "key_facts": [
+   {
+    "id": "f1",
+    "stated": true,
+    "sentence": 1
+   }
+  ],
+  "reading_level": {
+   "estimate": "reception",
+   "fits": true
+  },
+  "scores": {
+   "answerable": 5,
+   "distractors": 4,
+   "vocabulary": 5,
+   "brevity": 5,
+   "listening_only": 5,
+   "brief_fidelity": 5,
+   "narrative": 4,
+   "subject_hook": null
+  },
+  "issues": []
+ }
+}

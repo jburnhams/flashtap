@@ -2,6 +2,14 @@
 
 ## 2026-12-11
 
+**Stories backend, first slice (0.78.0, strata-python 0.7.6, branch `claude/stories-backend`).** The owner (2026-12-11) said the strata-react requests were done and some of strata-python was, and asked for a start using them. This is build step 2 of `docs/stories.md`: write a story from a brief, keep every candidate with its scores, let the machine pick and a person choose.
+- `pyproject.toml`, `uv.lock`: strata-python `>=0.7.6,<0.8` (from 0.2; `scripts/check` and the 12,669 unit tests pass unchanged), version 0.78.0.
+- `src/flashtap/learners/models.py`: `STORIES = story_tables(Base.metadata)`, strata-python's `story_stories`, `story_candidates` (immutable), `story_scores` (append-only) and `story_runs`; **new** migration `20261211_8934a8409ba1_...` makes them. Story text only, nothing about a learner.
+- `src/flashtap/stories.py` (**new**): `write` (create the story, `strata_python.clients.models.run_story` over the three roles, `save_run` keeps every candidate and re-picks the machine's choice; a second run on the same brief adds candidates, another brief is a `Conflict`), `choose` (a person's pick wins; 0/None clears it), `best`, `known_words` (the picture words and plurals, a score only, never sent to the model).
+- `src/flashtap/cli.py`: `flashtap stories write SPEC.json --id ID [--n 3] [--band B]`, `list`, `show ID [--text]`, `choose ID CANDIDATE`.
+- `tests/unit/test_stories.py`, `tests/fixtures/stories.json`, `tests/integration/test_cli_end_to_end.py`: the roles answered by the plugin's `fake_models`, a real SQLite database, the CLI in process and as a subprocess.
+- `docs/stories.md`: build order step 2 marked part done. Left: the voice build sweeping chosen stories' sentences, the API (`/api/stories`), the run as a background job, then the Stories screen on the new strata-react components.
+
 **Stories design (docs only, branch `claude/stories-design`).** The owner (2026-12-11) asked to treat story writing as an optimisation (a few edit attempts, keep every candidate, choose the best by a mix of computed and judged scores), to store them all with a Stories screen to review, choose another or edit by hand, and to say what metadata and placeholders a story needs to support rounds.
 - `docs/stories.md` (**new**): the optimisation framing and scores, storage (`stories`, immutable `story_candidates`, append-only `story_scores`, `story_runs`), the structured story (sentences, entities, placeholders, facts, subject, words, audio), round support as a function of structure, the Stories screen, the API and the build order. Nothing is built yet.
 - `AGENTS.md`: `docs/stories.md` listed.

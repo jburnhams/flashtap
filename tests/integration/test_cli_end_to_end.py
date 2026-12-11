@@ -162,3 +162,20 @@ def test_a_journey_made_as_a_process_plays_back_into_the_log(cli_subprocess, cli
     assert cli_subprocess("player", "import", str(activity)).code == 0
     export = client.get(f"/api/learners/{fox}/export").json()
     assert [(e["mode"], e["level"], e["first_correct"]) for e in export["events"]] == [(r["mode"], r["level"], True)]
+
+
+def test_stories_written_through_strata_models_are_kept_and_listed_as_a_process(
+    cli, cli_subprocess, fake_models, tmp_path
+):
+    """`flashtap stories write` calls the three story roles, keeps the candidates in the database, and another process reads them back."""
+    from pathlib import Path
+
+    fixture = json.loads(
+        (Path(__file__).resolve().parents[1] / "fixtures" / "stories.json").read_text(encoding="utf-8")
+    )
+    for role, key in (("write-story", "story"), ("judge-story", "judge")):
+        fake_models.results[role] = {"text": json.dumps(fixture[key]), "json": fixture[key], "model": "fake"}
+    spec = tmp_path / "spec.json"
+    spec.write_text(json.dumps(fixture["spec"]), encoding="utf-8")
+    assert "1 candidate(s)" in cli("stories", "write", str(spec), "--id", "hen-seed", "--n", "0").stdout
+    assert "hen-seed  draft" in cli_subprocess("stories", "list").stdout

@@ -52,7 +52,7 @@ A story is **structured**, so a round never has to parse prose. Beside `title`, 
 ## Build order
 
 1. strata-python `stories` released (PR #195); `Candidate.source` and `score_candidate` cover manual changes.
-2. This repo: tables and migration (`stories`, `story_candidates`, `story_scores`, `story_runs`), the voice build sweeping chosen stories' sentences, a store, the run job (draft, judge, edit through strata-models; the word list from `lexicon`/`words`), CLI `flashtap stories write|list|show|choose`, the API. Unit and integration tests with fake judge and editor callables.
+2. This repo (**part done, 0.78.0**: the tables and migration, `flashtap.stories` (`write`, `choose`, `best`) over strata-python's `StoryStore` and `run_story`, and the CLI `flashtap stories write|list|show|choose`; left: the voice build, the run as a job, the API): tables and migration (`stories`, `story_candidates`, `story_scores`, `story_runs`), the voice build sweeping chosen stories' sentences, a store, the run job (draft, judge, edit through strata-models; the word list from `lexicon`/`words`), CLI `flashtap stories write|list|show|choose`, the API. Unit and integration tests with fake judge and editor callables.
 3. Structured fields: extend the write and judge presets to return `sentences`, `entities` and `placeholders` (an eval in strata-models against the current presets), then `supports`.
 4. The Stories screen (strata-react components; the issues for the missing ones are #534-#544 in strata-react).
 5. Rounds built from a chosen story, one kind at a time, starting with Hear and answer, gap and sequence.

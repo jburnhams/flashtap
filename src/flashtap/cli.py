@@ -6,6 +6,7 @@ source of the web app's types), `set` shows or changes a setting, `serve` starts
 
 import argparse
 import io
+import json
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -544,6 +545,75 @@ def cmd_words_sentences(args: argparse.Namespace) -> int:
     return 1 if w.failed else 0
 
 
+def cmd_stories_write(args: argparse.Namespace) -> int:
+    from flashtap import stories
+    from flashtap.learners import db
+
+    _utf8()
+    with open(args.spec, encoding="utf-8") as f:
+        spec = json.load(f)
+    engine = db.open_engine()
+    try:
+        w = stories.write(stories.store(engine), args.id, spec, n=args.n, band=args.band)
+    finally:
+        engine.dispose()
+    print(f"{w.story}: {len(w.candidates)} candidate(s), the machine's pick is {w.auto}")
+    return 0
+
+
+def cmd_stories_list(args: argparse.Namespace) -> int:
+    from flashtap import stories
+    from flashtap.learners import db
+
+    _utf8()
+    engine = db.open_engine()
+    try:
+        st = stories.store(engine)
+        for s in st.find(status=args.status, band=args.band):
+            print(
+                f"{s.id}  {s.status}  band {s.band or '-'}  {len(st.candidates(s.id))} candidate(s)  chosen {s.chosen}  auto {s.auto}"
+            )
+    finally:
+        engine.dispose()
+    return 0
+
+
+def cmd_stories_show(args: argparse.Namespace) -> int:
+    from flashtap import stories
+    from flashtap.learners import db
+
+    _utf8()
+    engine = db.open_engine()
+    try:
+        st = stories.store(engine)
+        s = st.get(args.id)
+        print(f"{s.id}  {s.status}  chosen {s.chosen}  auto {s.auto}")
+        for c in st.candidates(args.id):
+            sc = c.score
+            total = f"{sc.total:.3f}" if sc else "unscored"
+            mark = "*" if c.id == (s.chosen if s.chosen is not None else s.auto) else " "
+            print(f"{mark} {c.id}  {c.source:8}  round {c.round}  total {total}")
+            if args.text:
+                print("    " + " ".join(c.story.get("paragraphs", [])))
+    finally:
+        engine.dispose()
+    return 0
+
+
+def cmd_stories_choose(args: argparse.Namespace) -> int:
+    from flashtap import stories
+    from flashtap.learners import db
+
+    _utf8()
+    engine = db.open_engine()
+    try:
+        s = stories.choose(stories.store(engine), args.id, None if args.candidate == 0 else args.candidate)
+    finally:
+        engine.dispose()
+    print(f"{s.id}: chosen {s.chosen}, the machine's pick {s.auto}")
+    return 0
+
+
 def cmd_talk_list(args: argparse.Namespace) -> int:
     from flashtap import talk, voice
 
@@ -696,6 +766,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     ts = tsub.add_parser("strike", help="never say a written line again")
     ts.add_argument("line", help="the line as written, with {name} where the nickname goes")
     ts.set_defaults(fn=cmd_talk_strike)
+    so = sub.add_parser(
+        "stories", help="short read-aloud stories with questions, written by strata-models (docs/stories.md)"
+    )
+    ssub = so.add_subparsers(dest="stories_cmd", required=True)
+    sw = ssub.add_parser("write", help="write a story from a brief (a JSON spec) and keep every candidate")
+    sw.add_argument("spec", help="the brief: a JSON file with brief, key_facts, reading_level, limits ...")
+    sw.add_argument("--id", required=True, help="the story's name (the same id with the same brief adds another run)")
+    sw.add_argument("--n", type=int, default=3, help="edit rounds after the draft (default %(default)s)")
+    sw.add_argument("--band", default="", help="a label for where it sits (free text)")
+    sw.set_defaults(fn=cmd_stories_write)
+    sl = ssub.add_parser("list", help="the stories, with how many candidates each has")
+    sl.add_argument("--status", choices=("draft", "review", "approved", "retired"), default=None)
+    sl.add_argument("--band", default=None)
+    sl.set_defaults(fn=cmd_stories_list)
+    ss = ssub.add_parser("show", help="a story's candidates and totals (* is the one in use)")
+    ss.add_argument("id")
+    ss.add_argument("--text", action="store_true", help="print each candidate's text")
+    ss.set_defaults(fn=cmd_stories_show)
+    sc = ssub.add_parser("choose", help="use this candidate instead of the machine's pick (0 clears the choice)")
+    sc.add_argument("id")
+    sc.add_argument("candidate", type=int)
+    sc.set_defaults(fn=cmd_stories_choose)
     wd = sub.add_parser("words", help="the picture words")
     wsub = wd.add_subparsers(dest="words_cmd", required=True)
     ws = wsub.add_parser(
