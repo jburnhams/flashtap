@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+**Stories in the voice build (0.80.0, branch `claude/stories-voice-*`).** The owner (2026-12-11) asked to carry on down the build order: the voice build now sweeps chosen stories' sentences (build step 2 in `docs/stories.md`), so a round that reads a story aloud has its clips.
+- `src/flashtap/stories.py`: `spoken(store)`, the paragraphs, questions and answers of the candidate in use (`best`) in every story not retired; a story with no candidate in use yet adds nothing.
+- `src/flashtap/voice.py`: `wanted(..., spoken=)` cuts that text into lines like talk and prompts.
+- `src/flashtap/jobs.py`, `src/flashtap/cli.py`: `story_lines()`; the `voice_build` job and `flashtap voice build` pass it.
+- `tests/unit/test_stories.py`: what is spoken, retired and empty stories, the job's lines.
+
 **Stories on the shared store (0.78.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked for the Flashtap side of stories to start on strata-python's released story modules; this is build step 2 of `docs/stories.md`, without the API and screen.
 - `pyproject.toml`: `strata-python[db]>=0.7.6,<0.8` (was `>=0.2.28,<0.3`; none of the 0.3 to 0.7 breaking lines touch Flashtap), version 0.78.0; `uv.lock`.
 - `src/flashtap/learners/models.py`: `STORY_TABLES = story_tables(Base.metadata)`, strata-python's four tables (stories, candidates, scores, runs); `migrations/20261211_658475118fa4_...` (**new**) creates them.

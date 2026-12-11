@@ -422,13 +422,18 @@ def kept_or_made(path: Path, key: str, make: Callable[[], Swept]) -> Swept:
     return said
 
 
-def wanted(nicknames: Iterable[str | None] = (), modes: Iterable[rounds.Mode] | None = None) -> list[str]:
+def wanted(
+    nicknames: Iterable[str | None] = (), modes: Iterable[rounds.Mode] | None = None, spoken: Iterable[str] = ()
+) -> list[str]:
     """What the voice build makes: `lines()` (or `lines_for(modes)`), then every line of talk (`talk.py`) for no
     learner and for each of `nicknames`, cut into lines the same way, so "Brilliant, Fox! There are 5 ducks." finds
-    both of its clips."""
+    both of its clips, then the text of `spoken` (chosen stories' sentences, questions and answers: `stories.spoken`),
+    cut the same way."""
     out = dict.fromkeys(lines() if modes is None else lines_for(modes))
     for said in talk.said(talk.Store(home()).read(), nicknames):
         out.update(dict.fromkeys(segments(said)))
+    for text in spoken:
+        out.update(dict.fromkeys(segments(text)))
     return list(out)
 
 

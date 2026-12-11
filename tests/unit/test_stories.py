@@ -213,3 +213,34 @@ def test_show_marks_the_candidate_in_use_and_follows_a_choice(
     main(["stories", "show", "red-hen"])
     marked = [x for x in capsys.readouterr().out.splitlines() if "<- in use" in x]
     assert [x.split()[0].removeprefix("#") for x in marked] == [other]
+
+
+def test_a_story_in_use_is_spoken_and_the_voice_build_wants_its_lines(roles, engine):
+    st = stories.store(engine)
+    assert stories.spoken(st) == []  # nothing written yet
+    stories.write(st, "red-hen", SPEC, n=0)
+    said = stories.spoken(st)
+    assert "The hen had a seed." in said or "The hen had a seed. She put it in a pot." in said
+    assert "What did the hen have?" in said
+    assert "a seed" in said
+    assert "a bag" in said
+    assert len(said) == len(set(said))
+    from flashtap import voice
+
+    wanted = voice.wanted(spoken=said)
+    assert "What did the hen have?" in wanted
+    assert "The hen had a seed." in wanted  # a paragraph is cut into sentences, each its own clip
+
+
+def test_a_retired_story_and_one_with_no_candidate_are_not_voiced(roles, engine):
+    st = stories.store(engine)
+    stories.write(st, "red-hen", SPEC, n=0)
+    st.create("empty", {**SPEC, "id": "empty"})  # no run yet: nothing in use
+    assert stories.spoken(st) != []
+    st.set_status("red-hen", "retired")
+    assert stories.spoken(st) == []
+
+
+def test_the_voice_build_job_and_cli_read_the_stories_lines(roles, engine):
+    stories.write(stories.store(engine), "red-hen", SPEC, n=0)
+    assert "What did the hen have?" in jobs.story_lines()
