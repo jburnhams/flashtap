@@ -2,6 +2,11 @@
 
 ## 2026-12-11
 
+**The rating faces are strata-react's `FaceScale` (strata-react 2.4.8, branch `claude/face-scale`).** The owner (2026-12-11) said the strata-react requests were done and asked for a start on using them. strata-react #531 (`FaceScale`, built on `FeelingFace`) was written from Flashtap's own rating faces, so the app drops the emoji.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.4.8`.
+- `web/play/Board.tsx`: `HowWasIt` is a `FaceScale` over the same three steps (`1` "Liked it", `0` "It was all right", `-1` "Did not like it"), one tap stores, same optional "How was that one?" question; the `ChoiceGrid` of Noto emoji tiles and its `FACES` list are gone. The faces on the Learner screen's counts stay emoji pictures for now.
+- `web/tests/integration/PlayScreen.test.tsx`: the faces are radios now (`getByRole('radio', ...)`), not grid rows.
+
 **Stories design (docs only, branch `claude/stories-design`).** The owner (2026-12-11) asked to treat story writing as an optimisation (a few edit attempts, keep every candidate, choose the best by a mix of computed and judged scores), to store them all with a Stories screen to review, choose another or edit by hand, and to say what metadata and placeholders a story needs to support rounds.
 - `docs/stories.md` (**new**): the optimisation framing and scores, storage (`stories`, immutable `story_candidates`, append-only `story_scores`, `story_runs`), the structured story (sentences, entities, placeholders, facts, subject, words, audio), round support as a function of structure, the Stories screen, the API and the build order. Nothing is built yet.
 - `AGENTS.md`: `docs/stories.md` listed.
