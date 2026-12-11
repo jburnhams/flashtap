@@ -423,6 +423,19 @@ export const nextLongerRound = http.get(at(paths.round), () => HttpResponse.json
 export const longOrShortRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('long_or_short')))
 /** Same first sound (0.44.0): a question set out in two steps before its pictures show, a transfer kind. */
 export const sameSound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_sound')))
+/** A story's question (docs/stories.md): a sentence or two for the prompt and a sentence on each tile, not a word or a picture, to
+ * check that the text is sized to its tile and the prompt to the screen. */
+export const storyQuestionRound = http.get(at(paths.round), () => {
+  const base = roundFor('matching')
+  const choice = (id: string, text: string, correct: boolean) => ({ ...base.options[0]!, id, picture: text, word: text, caption: '', correct, feedback: correct ? 'Yes! That is what the story says.' : 'No, that is not what the story says.', distractor: correct ? '' : 'random', reveal: '' })
+  return HttpResponse.json({
+    ...base, mode: 'matching', choices: 3, show: '', hear: '',
+    prompt: 'Why did the spoon stay on the table this time, when it fell off before?',
+    say: 'Why did the spoon stay on the table this time, when it fell off before?',
+    options: [choice('o0', 'The table was still', false), choice('o1', 'Goldilocks put a napkin under the short leg of the table', true), choice('o2', 'The spoon was heavy and sat in the middle', false)],
+    answer: 'o1',
+  })
+})
 /** Matching at a step that only says the word (0.64.0): a select-one round whose target is a speaker, not the picture. */
 export const matchingHeard = http.get(at(paths.round), () =>
   HttpResponse.json({ ...roundFor('matching'), prompt: 'Listen, then tap the picture.', say: 'Find the cow.', show: 'noto:speaker-high-volume', level: 2 }))

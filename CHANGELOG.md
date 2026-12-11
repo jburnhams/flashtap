@@ -2,6 +2,12 @@
 
 ## 2026-12-11
 
+**Long story text fits its tile and the screen (branch `claude/long-text-fit`).** The owner (2026-12-11) asked that story rounds with more text in the question and the answers size to fit the components and the viewport, with unit and visual tests.
+- `web/play/fit.ts` (**new**): `tileText` (picture, sentence, wrapped, plain) and `promptSize` (normal up to 45 characters, long to 90, longer above).
+- `web/play/Board.tsx`: a multi-word answer of 12 or more characters wraps in `fit-text`, sized from the tile's width and the longest answer of the question (so the tiles of one question share a size); a long prompt carries `data-prompt`.
+- `web/src/styles/theme.css`: `fit-text` (container-query units, `--chars`, `clamp`, no script measuring) and the smaller prompt sizes.
+- Tests: `web/tests/unit/fit.test.ts` (**new**), `PlayScreen.test.tsx` (story question); stories `StoryQuestion` and `StoryQuestionPhone` with a msw handler (**new**; baselines come from the manual baselines workflow, not from this machine). A real-browser check at 320, 390, 768 and 1440 px found every answer inside its tile with no page overflow.
+
 **Stories design (docs only, branch `claude/stories-design`).** The owner (2026-12-11) asked to treat story writing as an optimisation (a few edit attempts, keep every candidate, choose the best by a mix of computed and judged scores), to store them all with a Stories screen to review, choose another or edit by hand, and to say what metadata and placeholders a story needs to support rounds.
 - `docs/stories.md` (**new**): the optimisation framing and scores, storage (`stories`, immutable `story_candidates`, append-only `story_scores`, `story_runs`), the structured story (sentences, entities, placeholders, facts, subject, words, audio), round support as a function of structure, the Stories screen, the API and the build order. Nothing is built yet.
 - `AGENTS.md`: `docs/stories.md` listed.

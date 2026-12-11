@@ -41,6 +41,7 @@ import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Picture, withBase, Balance, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
+import { PICTURE_NAME, promptSize, tileText } from './fit'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
 import { dropQueued, LANG, useVoice } from './voice'
@@ -215,7 +216,7 @@ function RoundHeader({ round, over, onNext, onward = true, title = round.prompt 
   const speaking = useSpeaking()
   const left = useCountdown(over !== null && onward, useContext(NextAfter), onNext, undefined, { hold: speaking })
   return (
-    <>
+    <div className="grid gap-4" data-prompt={promptSize(title)}>
       <PageHeader
         title={title}
         actions={<Say text={round.say} verb="Say again" />}
@@ -226,7 +227,7 @@ function RoundHeader({ round, over, onNext, onward = true, title = round.prompt 
         finding={{ text: over === 'missed' ? 'The answer is shown below.' : 'That’s right.', hidden: over === null, action: <Button key={over ?? 'playing'} variant="default" onClick={onNext} autoFocus={over !== null}>Next{left !== null && <span aria-hidden className="tabular-nums" data-countdown>{` ${left}`}</span>}</Button> }}
       />
       <p id="prompt" className="sr-only">{round.prompt}</p>
-    </>
+    </div>
   )
 }
 
@@ -283,7 +284,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => (GROUP_TILES.has(round.mode) ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : tilePicture(o, done))}
+        renderPicture={o => (GROUP_TILES.has(round.mode) ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : tilePicture(o, done, longest(round.options)))}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -299,6 +300,13 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   )
 }
 
+/** The length that sizes every wrapped answer of a round: the longest, so the tiles of one question share one size (a short answer
+ * is not blown up beside a long one). Undefined when no answer wraps. */
+function longest(options: readonly Option[]): number | undefined {
+  const n = options.filter(o => tileText(o.picture) === 'wrapped').map(o => o.picture.length)
+  return n.length ? Math.max(...n) : undefined
+}
+
 /**
  * A tile's picture: its clock where it has one (Find the clock, 0.33.0), drawn by strata-react's Clock to fill the
  * tile in the round's face, hidden from a screen reader as the tile is already named with the time; else the picture
@@ -306,11 +314,11 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
  * beside the clocks"), so every clock answered is also seen written; not before, where the digits would read the
  * clock for the learner.
  */
-function tilePicture(o: Option, over = false) {
+function tilePicture(o: Option, over = false, chars?: number) {
   if (o.fraction) return <span aria-hidden className="block w-full"><FractionView fraction={o.fraction} /></span>
   if (o.drawing) return <span aria-hidden className="block w-full"><DrawingView drawing={o.drawing} /></span>
   if (o.picture.includes(SHARE_GAP)) return <ShareView picture={o.picture} />
-  if (!o.clock) return pictureNode(o.picture)
+  if (!o.clock) return pictureNode(o.picture, undefined, chars)
   return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
 }
 
@@ -319,18 +327,17 @@ function tilePicture(o: Option, over = false) {
  * emoji not yet switched, a numeral, a word) is drawn as it is. The tile is already named by its word, so the drawing
  * is hidden from a screen reader.
  */
-const PICTURE_NAME = /^(noto|lucide):[a-z0-9-]+$/
 /**
- * A number sentence on a tile ("4 + 2 = 6 + 0", "34 and 44"): numerals and a space, never a picture name. At the picture's
- * own size it wrapped onto two lines (0.58.0, the owner: "specify one line and auto size to fit"), so it is one line whose
- * size follows its length: ChoiceGrid's tile is already a size container (`@container`), and `fit-line` (styles/theme.css)
- * sets the size from the tile's width and `--chars`, between a floor and the picture's size. No measuring in script, so it renders the same twice.
+ * What a tile's picture string is drawn as (`tileText`): a catalogue picture, a number sentence on one line (0.58.0, the owner:
+ * "specify one line and auto size to fit"), a story's answer wrapped and sized to its tile, or the text as it is. The sizes are
+ * CSS that reads the tile (ChoiceGrid's tile is a size container) and `--chars`: no measuring in script, so it renders the same twice.
  */
-const SENTENCE = /^(?=.*\d)(?=.* )[\d?+\u2212=<> a-z]+$/
-export function pictureNode(picture: string, className = 'mx-auto h-full w-full object-contain') {
-  if (SENTENCE.test(picture) && picture.length > 5)
-    return <span className="fit-line text-center" style={{ '--chars': picture.length } as CSSProperties}>{picture}</span>
-  if (!PICTURE_NAME.test(picture)) return picture
+export function pictureNode(picture: string, className = 'mx-auto h-full w-full object-contain', chars = picture.length) {
+  const kind = tileText(picture)
+  if (kind === 'sentence') return <span className="fit-line text-center" style={{ '--chars': picture.length } as CSSProperties}>{picture}</span>
+  // A story's answer is words, not a numeral: it wraps, and its size follows its length and the tile's width (`fit-text`).
+  if (kind === 'wrapped') return <span className="fit-text" style={{ '--chars': chars } as CSSProperties}>{picture}</span>
+  if (kind === 'plain') return picture
   return <Picture name={picture} label="" className={className} />
 }
 
