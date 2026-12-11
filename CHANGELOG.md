@@ -6,6 +6,9 @@
 - `src/flashtap/stories_api.py` (**new**): the typed shapes (`StoryRow`, `StoryDetail` with every candidate and its latest score, `Started`) and the functions behind the routes. `needs_review` is true when there is no pick of a person's or it is not the best candidate.
 - `src/flashtap/server/app.py`: `add_story_routes`: `GET /api/v1/stories` (filters `status`, `band`), `POST /api/v1/stories` (202, queues the `story_run` job; a changed brief or band is 409), `GET /api/v1/stories/{id}`, `POST .../runs` (more attempts, a fresh draft and `n` edits, queued), `POST .../candidates` (a hand edit kept as a `manual` candidate, code checks scored at once), `POST .../candidates/{cid}/judge` (the judge reads it again, a new score row; 503 when strata-models gives no reading), `PUT .../chosen` and `PUT .../status`. Not yet: a run "from" a chosen candidate, `GET .../rounds/{kind}` and the rescore route, which wait for the structured fields and the round kinds.
 - `web/openapi.json`, `web/src/api.generated.ts`: regenerated.
+- `docs/stories.md`: the API section says what is built (a run `from` a candidate, the rounds route and rescore are deferred; `POST .../runs` takes only `n`).
+- `pyproject.toml`, `uv.lock`: version 0.79.0.
+- Review fixes: a hand edit with the wrong shape (paragraphs not strings, questions not objects with an id) is a 422, not a server error; the judge call gives up after 180 s (503) instead of holding a worker.
 - `tests/unit/test_stories_api.py` (**new**): the routes on a real SQLite store with the job stepped by the test and the three roles answered by `fake_models`.
 
 **Stories on the shared store (0.78.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked for the Flashtap side of stories to start on strata-python's released story modules; this is build step 2 of `docs/stories.md`, without the API and screen.

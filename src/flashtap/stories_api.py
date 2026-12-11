@@ -7,7 +7,7 @@ Typed models so the web app's types come from the schema, not by hand. Everythin
 from collections.abc import Mapping
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 from strata_python.client import Unavailable
 from strata_python.clients import models as models_client
@@ -96,9 +96,23 @@ class StatusIn(BaseModel):
     status: str
 
 
+JUDGE_WAIT_S = 180.0  # one judge reading; the request gives up (503) rather than hold a worker for a queued model job
+
+
 class ManualIn(BaseModel):
     story: Json  # the edited story, in the shape a draft has
     parent: int | None = None
+
+    @field_validator("story")
+    @classmethod
+    def _shape(cls, v: Json) -> Json:
+        """Only the shape the checks read: bad wording is a scored issue, a wrong type would be an unhandled error (422 here)."""
+        paragraphs, questions = v.get("paragraphs"), v.get("questions")
+        if not isinstance(paragraphs, list) or not all(isinstance(p, str) for p in paragraphs):  # pyright: ignore[reportUnknownVariableType]
+            raise ValueError("paragraphs is a list of strings")
+        if not isinstance(questions, list) or not all(isinstance(q, dict) and "id" in q for q in questions):  # pyright: ignore[reportUnknownVariableType]
+            raise ValueError("questions is a list of objects, each with an id")
+        return v
 
 
 def score_out(sc: StoredScore) -> ScoreOut:
@@ -218,7 +232,7 @@ def judge(s: Session, story_id: str, candidate_id: int) -> CandidateOut:
     cand = next((c for c in st.candidates(story_id) if c.id == candidate_id), None)
     if cand is None:
         raise KeyError(f"story {story_id!r} has no candidate {candidate_id}")
-    reading = models_client.judge_story(spec, cand.story, stories.APP)
+    reading = models_client.judge_story(spec, cand.story, stories.APP, timeout=JUDGE_WAIT_S)
     if reading is None:
         raise Unavailable("the judge gave no reading (strata-models is away or failed); try again later")
     st.rejudge(

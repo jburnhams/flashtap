@@ -45,9 +45,9 @@ A story is **structured**, so a round never has to parse prose. Beside `title`, 
 - **Round preview:** pick a round kind and see the round built from the chosen candidate, with the picture or voice it would use, or why it is not supported.
 - **Weights:** the weights and gate in use, with a button to rescore everything under changed weights (new `weights_version`; old totals stay on their rows).
 
-## API (typed pydantic models, `/api/v1/stories`; built except rounds and rescore)
+## API (typed pydantic models, `/api/v1/stories`; built except runs from a chosen candidate, rounds and rescore)
 
-`GET /stories` (list, filters), `POST /stories` (brief, band, subject, key facts: starts a run), `GET /stories/{id}` (story, candidates, runs), `POST /stories/{id}/runs` (more attempts: `from` candidate, `n`), `POST /stories/{id}/candidates` (a manual change: `parent`, edited story), `POST /stories/{id}/candidates/{cid}/judge` (adds a `story_scores` row), `PUT /stories/{id}/chosen` (`candidate_id`), `PUT /stories/{id}/status`, `GET /stories/{id}/rounds/{kind}` (a built round or why not), `POST /stories/rescore` (new `weights_version`, new `story_scores` rows). Runs go on the job queue (a story run is minutes of model calls) and report progress per candidate.
+`GET /stories` (list, filters), `POST /stories` (brief, band, subject, key facts: starts a run), `GET /stories/{id}` (story, candidates, runs), `POST /stories/{id}/runs` (more attempts: `n`; the body takes only `n` and starts a fresh draft and edits from the stored brief; a run `from` a chosen candidate is deferred), `POST /stories/{id}/candidates` (a manual change: `parent`, edited story), `POST /stories/{id}/candidates/{cid}/judge` (adds a `story_scores` row), `PUT /stories/{id}/chosen` (`candidate_id`), `PUT /stories/{id}/status`, `GET /stories/{id}/rounds/{kind}` (a built round or why not), `POST /stories/rescore` (new `weights_version`, new `story_scores` rows). Runs go on the job queue (a story run is minutes of model calls) and report progress per candidate.
 
 ## Build order
 

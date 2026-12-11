@@ -142,3 +142,20 @@ def test_the_judge_being_away_is_a_503(roles, api):
     roles.fail("no GPU", role="judge-story")
     assert c.post(f"/api/v1/stories/red-hen/candidates/{first}/judge").status_code == 503
     assert c.post("/api/v1/stories/red-hen/candidates/9999/judge").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"paragraphs": "one string", "questions": []},
+        {"paragraphs": ["ok"], "questions": None},
+        {"paragraphs": ["ok"], "questions": ["not an object"]},
+        {"paragraphs": ["ok"], "questions": [{"no": "id"}]},
+        {"paragraphs": [1], "questions": []},
+    ],
+)
+def test_a_hand_edit_with_the_wrong_shape_is_a_422_not_a_server_error(roles, api, bad):
+    c, q = api
+    c.post("/api/v1/stories", json=BODY)
+    run_one(q)
+    assert c.post("/api/v1/stories/red-hen/candidates", json={"story": bad}).status_code == 422
