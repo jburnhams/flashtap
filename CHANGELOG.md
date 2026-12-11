@@ -8,6 +8,7 @@
 - `src/flashtap/stories.py` (**new**): the store over the learner database, the known words (every pack word and its plural, a score and never given to the model), and `write`, which makes the story if new, runs `run_story` with up to n judged edits and keeps every candidate.
 - `src/flashtap/jobs.py`: `story_run` job; `src/flashtap/cli.py`: `flashtap stories write|list|show|choose`.
 - `tests/unit/test_stories.py` (**new**): the three story roles answered by the plugin's `fake_models`; run, failed writer, choice, CLI and the job.
+- Review fixes: `write` calls the idempotent `create` every time, so a changed brief or band is a `Conflict` before any model call; `stories choose` needs a candidate or `--clear`, not both or neither; `_story_store` annotated; `AGENTS.md` names the new strata-python range; `tests/integration/test_cli_end_to_end.py` runs the stories CLI against the strata-models stand-in.
 - Not done yet: the `/api/stories` routes, the Stories screen (strata-react 2.4.8), and the voice build sweeping chosen stories' sentences.
 
 **Stories design (docs only, branch `claude/stories-design`).** The owner (2026-12-11) asked to treat story writing as an optimisation (a few edit attempts, keep every candidate, choose the best by a mix of computed and judged scores), to store them all with a Stories screen to review, choose another or edit by hand, and to say what metadata and placeholders a story needs to support rounds.

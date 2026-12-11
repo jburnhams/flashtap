@@ -162,3 +162,52 @@ def test_a_journey_made_as_a_process_plays_back_into_the_log(cli_subprocess, cli
     assert cli_subprocess("player", "import", str(activity)).code == 0
     export = client.get(f"/api/learners/{fox}/export").json()
     assert [(e["mode"], e["level"], e["first_correct"]) for e in export["events"]] == [(r["mode"], r["level"], True)]
+
+
+def test_stories_are_written_listed_and_chosen_through_the_cli(cli, fake_models, tmp_path):
+    """`flashtap stories` against the strata-models stand-in over real HTTP and the real database: write keeps every
+    candidate, list and show read them back, choose and clear move the pick, a writer that fails says so."""
+    spec = {
+        "id": "red-hen",
+        "title": "The Red Hen",
+        "level": {"id": "start", "name": "listening only, short sentences"},
+        "language": "en-GB",
+        "key_facts": [{"id": "k1", "text": "The hen has a seed.", "must_say": ["seed"]}],
+    }
+    draft = {
+        "title": "The Red Hen",
+        "paragraphs": ["The hen had a seed. She put it in a pot."],
+        "questions": [
+            {
+                "id": "q1",
+                "kind": "detail",
+                "skill": "detail",
+                "prompt": "What did the hen have?",
+                "choices": ["a seed", "a bag"],
+                "key": "a seed",
+                "evidence": [],
+            }
+        ],
+    }
+    reading = {
+        "answers": [{"id": "q1", "choice": "a seed", "needs_inference": False}],
+        "scores": {"vocabulary": 5, "brief_fidelity": 5, "narrative": 4, "distractors": 4},
+        "key_facts": [{"id": "k1", "stated": True}],
+        "reading_level": {"fits": True},
+    }
+    fake_models.results["write-story"] = {"text": "", "json": draft}
+    fake_models.results["judge-story"] = {"text": "", "json": reading}
+    path = tmp_path / "spec.json"
+    path.write_text(json.dumps(spec), encoding="utf-8")
+    assert "<- best" in cli("stories", "write", "red-hen", str(path), "--band", "first-words", "-n", "1").stdout
+    assert "red-hen" in cli("stories", "list", "--band", "first-words").stdout
+    first = cli("stories", "show", "red-hen").stdout.split()[0].removeprefix("#")
+    assert cli("stories", "choose", "red-hen", first).stdout.startswith("chose candidate")
+    assert "cleared" in cli("stories", "choose", "red-hen", "--clear").stdout
+    assert cli("stories", "choose", "red-hen", check=False).code != 0
+    fake_models.fail("no GPU", role="write-story")
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps({**spec, "id": "blue-hen"}), encoding="utf-8")
+    failed = cli("stories", "write", "blue-hen", str(other), check=False)
+    assert failed.code == 1
+    assert "no draft" in failed.stdout

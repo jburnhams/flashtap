@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from sqlalchemy.engine import Engine
 from strata_python.db.web import database
+from strata_python.stories.store import Conflict
 
 from flashtap import jobs, stories
 from flashtap.cli import main
@@ -124,3 +125,21 @@ def test_the_job_writes_a_story_on_the_queue(roles):
     assert finished.result is not None
     assert finished.result["story"] == "red-hen"
     assert stories.store(database(app).engine()).candidates("red-hen")
+
+
+def test_a_changed_brief_or_band_is_refused_before_any_model_call(roles, engine):
+    st = stories.store(engine)
+    stories.write(st, "red-hen", SPEC, band="first-words", n=1)
+    asked = len(roles.jobs)
+    with pytest.raises(Conflict):
+        stories.write(st, "red-hen", {**SPEC, "title": "Another"}, band="first-words", n=1)
+    with pytest.raises(Conflict):
+        stories.write(st, "red-hen", SPEC, band="later", n=1)
+    assert len(roles.jobs) == asked
+
+
+def test_choose_needs_a_candidate_or_clear_but_not_both(roles):
+    with pytest.raises(SystemExit, match=r"candidate or --clear$"):
+        main(["stories", "choose", "red-hen"])
+    with pytest.raises(SystemExit, match="not both"):
+        main(["stories", "choose", "red-hen", "3", "--clear"])

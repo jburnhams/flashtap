@@ -40,12 +40,11 @@ def known_words() -> frozenset[str]:
 def write(
     st: StoryStore, story_id: str, spec: Mapping[str, Any], *, band: str = "", n: int = 3, **options: Any
 ) -> BestOfN | None:
-    """Make the story if it is new, write it and up to `n` judged edits (every candidate kept), and record the run.
+    """Make the story if it is new (a changed brief or band is a `Conflict`, before any model call), write it and up to `n` judged edits (every candidate kept), and record the run.
     None when the writer gave no draft (the story stays a draft with no run)."""
-    try:
-        st.get(story_id)
-    except KeyError:
-        st.create(story_id, dict(spec), band=band)
+    st.create(
+        story_id, dict(spec), band=band
+    )  # idempotent: the same brief and band return the row, another is a Conflict
     result = models_client.run_story(spec, APP, n=n, known=known_words(), **options)
     if result is None:
         return None

@@ -21,6 +21,7 @@ from flashtap.server.app import PORT
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+    from strata_python.stories.store import StoryStore
 
     from flashtap.learners import store
 
@@ -567,7 +568,7 @@ def cmd_talk_strike(args: argparse.Namespace) -> int:
     return 0
 
 
-def _story_store():
+def _story_store() -> "StoryStore":
     from flashtap import stories
     from flashtap.learners import db as learner_db
 
@@ -613,6 +614,10 @@ def cmd_stories_show(args: argparse.Namespace) -> int:
 
 def cmd_stories_choose(args: argparse.Namespace) -> int:
     _utf8()
+    if args.clear and args.candidate is not None:
+        raise SystemExit("choose: give a candidate or --clear, not both")
+    if not args.clear and args.candidate is None:
+        raise SystemExit("choose: give a candidate or --clear")
     st = _story_store()
     st.choose(args.id, None if args.clear else args.candidate)
     print("choice cleared; the best candidate is used" if args.clear else f"chose candidate {args.candidate}")
