@@ -9,6 +9,7 @@
 - `tests/integration/test_cli_end_to_end.py`: import, list, show and a second import over the real database.
 - `tests/unit/test_stories.py`, `tests/unit/test_stories_api.py`: the pack's text and keys, import once, the CLI on a folder and a file, and the title fallback.
 - `docs/stories.md`, `pyproject.toml`, `uv.lock`: the importer is listed as built; version 0.84.0.
+
 **The rating faces are strata-react's `FaceScale` (0.83.0, strata-react 2.4.8, branch `claude/face-scale`).** The owner (2026-12-11) said the strata-react requests were done and asked for a start on using them. strata-react #531 (`FaceScale`, built on `FeelingFace`) was written from Flashtap's own rating faces, so the app drops the emoji.
 - `web/package.json`, `web/package-lock.json`: strata-react `^2.4.8`.
 - `web/play/Board.tsx`: `HowWasIt` is a `FaceScale` over the same three steps (`1` "Liked it", `0` "It was all right", `-1` "Did not like it"), one tap stores, same optional "How was that one?" question; the `ChoiceGrid` of Noto emoji tiles and its `FACES` list are gone. The faces on the Learner screen's counts stay emoji pictures for now.
