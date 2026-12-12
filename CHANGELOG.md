@@ -9,6 +9,11 @@
 - `tests/integration/test_cli_end_to_end.py`: import, list, show and a second import over the real database.
 - `tests/unit/test_stories.py`, `tests/unit/test_stories_api.py`: the pack's text and keys, import once, the CLI on a folder and a file, and the title fallback.
 - `docs/stories.md`, `pyproject.toml`, `uv.lock`: the importer is listed as built; version 0.84.0.
+**The rating faces are strata-react's `FaceScale` (0.83.0, strata-react 2.4.8, branch `claude/face-scale`).** The owner (2026-12-11) said the strata-react requests were done and asked for a start on using them. strata-react #531 (`FaceScale`, built on `FeelingFace`) was written from Flashtap's own rating faces, so the app drops the emoji.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.4.8`.
+- `web/play/Board.tsx`: `HowWasIt` is a `FaceScale` over the same three steps (`1` "Liked it", `0` "It was all right", `-1` "Did not like it"), one tap stores, same optional "How was that one?" question; the `ChoiceGrid` of Noto emoji tiles and its `FACES` list are gone. The faces on the Learner screen's counts stay emoji pictures for now.
+- `web/tests/integration/PlayScreen.test.tsx`: the faces are radios now (`getByRole('radio', ...)`), not grid rows.
+- `docs/implementation-plan.md`, `docs/progress.md`, `pyproject.toml`, `uv.lock`: the faces are no longer listed as ChoiceGrid tiles; version 0.83.0. Review fixes: a test that the sad face stores -1, `pickMarks`' comment no longer names a face, the `rated` faces baselines rewritten.
 
 **The Stories screen, first part (0.81.0, branch `claude/stories-screen-*`).** The owner (2026-12-12) asked to start on the Stories screen while the voice sweep waited for review: this is the list and one story's attempts, build step 4 in `docs/stories.md`; editing by hand, comparing, round preview and weights are still to do.
 - `web/src/screens/StoriesScreen.tsx` (**new**): `/stories`, the finding (how many need a look), a status filter in the URL (`?show=`), a sortable table of stories with the band, status, the attempt in use and whether it needs a look; an empty state that names `flashtap stories write`.
