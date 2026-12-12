@@ -21,7 +21,8 @@ def test_a_round_says_a_packs_story_then_its_question_and_has_one_right_answer()
         assert {o.word for o in r.options} <= set(q.choices)
         assert len(r.options) == min(3, len(q.choices))
         assert r.show not in story.paragraphs[0]  # the story is heard, never printed
-        assert r.read_aloud
+        assert r.say_on_hover
+        assert not r.read_aloud  # the story is long: reading the answers in turn would cut it short
 
 
 def test_the_first_step_offers_two_answers_and_the_same_seed_gives_the_same_round():

@@ -59,6 +59,7 @@ def hear_story(rng: random.Random, choices: int) -> Body:
             for i, text in enumerate(shown)
         ],
         answer=f"c{shown.index(q.key)}",
+        say_on_hover=True,  # a phrase says itself when a mouse is over it; not read in turn, which would cut the story short
     )
 
 
@@ -72,7 +73,7 @@ def heard_in_story(rng: random.Random, choices: int) -> Body:
     mine = _sentences(story)
     answer = rng.choice(mine)
     others = sorted({x for s in stories if s is not story for x in _sentences(s)} - set(mine))
-    shown = [answer, *rng.sample(others, min(choices, MOST) - 1)]
+    shown = [answer, *rng.sample(others, min(choices, MOST, len(others) + 1) - 1)]
     rng.shuffle(shown)
     return Body(
         prompt="Listen to the story, then tap what was in it.",
@@ -91,4 +92,5 @@ def heard_in_story(rng: random.Random, choices: int) -> Body:
             for i, text in enumerate(shown)
         ],
         answer=f"c{shown.index(answer)}",
+        say_on_hover=True,
     )

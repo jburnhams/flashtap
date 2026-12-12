@@ -205,4 +205,11 @@ def check_pack(text: str) -> list[str]:
         pack = Pack.model_validate(tomllib.loads(text))
     except (tomllib.TOMLDecodeError, ValidationError) as e:
         return [f"the pack cannot be read back: {e}"]
-    return [f"{p.where}: {p.message}" for p in check_stories(Registry([pack]))]
+    problems = [f"{p.where}: {p.message}" for p in check_stories(Registry([pack]))]
+    # What the two round kinds need to make a round at all (CodeRabbit on #168): a detail question to ask, and sentences from a
+    # second story to offer as the ones that were not in the first.
+    if not any(q.kind == "detail" for s in pack.stories for q in s.questions):
+        problems.append("the rounds need at least one story with a detail question")
+    if len(pack.stories) < 2:
+        problems.append("the rounds need at least two stories (Heard in the story offers sentences from another)")
+    return problems

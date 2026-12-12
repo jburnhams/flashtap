@@ -1619,12 +1619,14 @@ TEMPLATES: dict[Mode, Template] = {
         # Stories (0.88.0, kinds/story_rounds.py): `language.listening.story` (L0.2), over the pack `stories-heard.toml`.
         Template(
             Mode.STORY_ANSWER, 1, Mechanic.AUDIO_RESPOND, "Hear a story and answer", "Hear a short story and a question about it, and tap the answer",
-            (("language.listening.story", P),), _plain(story_rounds.hear_story), _picks(2, 3), most=story_rounds.MOST, read_aloud=True,
+            (("language.listening.story", P),), _plain(story_rounds.hear_story), _picks(2, 3), most=story_rounds.MOST,
+        # No read_aloud: a story and its question take longer to say than the board's prompt wait (`PROMPT_AT_MOST`, 20 s), and
+        # reading the answers once the wait ran out would cut the story short (CodeRabbit on #168).
         ),
         Template(
             Mode.STORY_HEARD, 1, Mechanic.AUDIO_RESPOND, "Heard in the story", "Hear a short story and tap which sentence was in it",
             (("language.listening.story", P),), _plain(story_rounds.heard_in_story), _picks(2, 3), held_out=True,
-            most=story_rounds.MOST, read_aloud=True,
+            most=story_rounds.MOST,
         ),
         Template(
             Mode.SAME_START, 1, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
@@ -1966,9 +1968,10 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
     # The sentences are the exception: only Hear and find says one, and counting them for every kind would refuse
     # every other kind's rebuild each time a sentence is written.
     says = mode is Mode.HEAR_FIND
-    stories = (
-        mode is Mode.STORY_ANSWER
-    )  # the pack of stories is read by this kind only, as the sentences are by Hear and find
+    stories = mode in (
+        Mode.STORY_ANSWER,
+        Mode.STORY_HEARD,
+    )  # the pack of stories is read by these kinds only, as the sentences are by Hear and find
     return tuple(
         sorted(
             (p.pack, p.version)
