@@ -550,6 +550,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Stories */
+        get: operations["get_stories_api_v1_stories_get"];
+        put?: never;
+        /** Post Story */
+        post: operations["post_story_api_v1_stories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{story_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Story */
+        get: operations["get_story_api_v1_stories__story_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{story_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Story Candidate */
+        post: operations["post_story_candidate_api_v1_stories__story_id__candidates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{story_id}/candidates/{candidate_id}/judge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Story Judge */
+        post: operations["post_story_judge_api_v1_stories__story_id__candidates__candidate_id__judge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{story_id}/chosen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Story Chosen */
+        put: operations["put_story_chosen_api_v1_stories__story_id__chosen_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{story_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Story Run */
+        post: operations["post_story_run_api_v1_stories__story_id__runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stories/{story_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Story Status */
+        put: operations["put_story_status_api_v1_stories__story_id__status_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/voice": {
         parameters: {
             query?: never;
@@ -852,6 +972,37 @@ export interface components {
             stepped: number;
             /** Utility */
             utility: number;
+        };
+        /** CandidateOut */
+        CandidateOut: {
+            /** At */
+            at: number;
+            /** Id */
+            id: number;
+            /** Parent */
+            parent: number | null;
+            /** Patch */
+            patch: {
+                [key: string]: unknown;
+            } | null;
+            /** Patch Errors */
+            patch_errors: string[];
+            /** Round */
+            round: number;
+            /** Run */
+            run: number | null;
+            score: components["schemas"]["ScoreOut"] | null;
+            /** Source */
+            source: string;
+            /** Story */
+            story: {
+                [key: string]: unknown;
+            };
+        };
+        /** ChosenIn */
+        ChosenIn: {
+            /** Candidate Id */
+            candidate_id: number | null;
         };
         /**
          * Clips
@@ -1513,6 +1664,15 @@ export interface components {
             skill?: string | null;
             /** Version */
             version?: number | null;
+        };
+        /** ManualIn */
+        ManualIn: {
+            /** Parent */
+            parent?: number | null;
+            /** Story */
+            story: {
+                [key: string]: unknown;
+            };
         };
         /** Mark */
         Mark: {
@@ -2349,6 +2509,27 @@ export interface components {
              */
             up_after: number;
         };
+        /** RunIn */
+        RunIn: {
+            /**
+             * N
+             * @default 3
+             */
+            n: number;
+        };
+        /** RunOut */
+        RunOut: {
+            /** At */
+            at: number;
+            /** Cost */
+            cost: number;
+            /** Id */
+            id: number;
+            /** N */
+            n: number;
+            /** Status */
+            status: string;
+        };
         /**
          * RunningScore
          * @description `GET /api/learners/{id}/score`: every round the learner has answered, ever, by whether the first answer was
@@ -2373,6 +2554,37 @@ export interface components {
             log_loss: number;
             /** Model */
             model: string;
+        };
+        /** ScoreOut */
+        ScoreOut: {
+            /** At */
+            at: number;
+            /** Computed */
+            computed: {
+                [key: string]: number | null;
+            };
+            /** Id */
+            id: number;
+            /** Issues */
+            issues: {
+                [key: string]: unknown;
+            }[];
+            /** Judge Role */
+            judge_role: string;
+            /** Judged */
+            judged: {
+                [key: string]: number | null;
+            };
+            /** Judged Ok */
+            judged_ok: boolean;
+            /** Parts */
+            parts: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+            /** Weights */
+            weights: string;
         };
         /**
          * Seen
@@ -2610,11 +2822,23 @@ export interface components {
             /** Week */
             week: number;
         };
+        /** Started */
+        Started: {
+            /** Job */
+            job: number;
+            /** Story */
+            story: string;
+        };
         /**
          * State
          * @enum {string}
          */
         State: "unobserved" | "introduced" | "emerging" | "independent" | "generalised" | "retained";
+        /** StatusIn */
+        StatusIn: {
+            /** Status */
+            status: string;
+        };
         /**
          * Stop
          * @description One practice kind on the pathway.
@@ -2637,6 +2861,79 @@ export interface components {
             steps: components["schemas"]["flashtap__engine__outline__Step"][];
             /** Title */
             title: string;
+        };
+        /** StoryDetail */
+        StoryDetail: {
+            /** At */
+            at: number;
+            /** Auto */
+            auto: number | null;
+            /** Band */
+            band: string;
+            /** Best */
+            best: number | null;
+            /** Candidate List */
+            candidate_list: components["schemas"]["CandidateOut"][];
+            /** Candidates */
+            candidates: number;
+            /** Chosen */
+            chosen: number | null;
+            /** Id */
+            id: string;
+            /** Needs Review */
+            needs_review: boolean;
+            /** Runs */
+            runs: components["schemas"]["RunOut"][];
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+            /** Status */
+            status: string;
+            /** Updated */
+            updated: number;
+        };
+        /** StoryIn */
+        StoryIn: {
+            /**
+             * Band
+             * @default
+             */
+            band: string;
+            /** Id */
+            id: string;
+            /**
+             * N
+             * @default 3
+             */
+            n: number;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+        };
+        /** StoryRow */
+        StoryRow: {
+            /** At */
+            at: number;
+            /** Auto */
+            auto: number | null;
+            /** Band */
+            band: string;
+            /** Best */
+            best: number | null;
+            /** Candidates */
+            candidates: number;
+            /** Chosen */
+            chosen: number | null;
+            /** Id */
+            id: string;
+            /** Needs Review */
+            needs_review: boolean;
+            /** Status */
+            status: string;
+            /** Updated */
+            updated: number;
         };
         /** StrikeIn */
         StrikeIn: {
@@ -3910,6 +4207,274 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Next"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_stories_api_v1_stories_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                band?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_story_api_v1_stories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Started"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_story_api_v1_stories__story_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_story_candidate_api_v1_stories__story_id__candidates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_story_judge_api_v1_stories__story_id__candidates__candidate_id__judge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+                candidate_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_story_chosen_api_v1_stories__story_id__chosen_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChosenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_story_run_api_v1_stories__story_id__runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Started"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_story_status_api_v1_stories__story_id__status_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryDetail"];
                 };
             };
             /** @description Validation Error */

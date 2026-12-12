@@ -574,6 +574,116 @@
     "title": "Candidate",
     "type": "object"
    },
+   "CandidateOut": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "parent": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent"
+     },
+     "patch": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "patch_errors": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Patch Errors",
+      "type": "array"
+     },
+     "round": {
+      "title": "Round",
+      "type": "integer"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScoreOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "story": {
+      "additionalProperties": true,
+      "title": "Story",
+      "type": "object"
+     }
+    },
+    "required": [
+     "id",
+     "run",
+     "round",
+     "parent",
+     "source",
+     "story",
+     "patch",
+     "patch_errors",
+     "at",
+     "score"
+    ],
+    "title": "CandidateOut",
+    "type": "object"
+   },
+   "ChosenIn": {
+    "properties": {
+     "candidate_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Candidate Id"
+     }
+    },
+    "required": [
+     "candidate_id"
+    ],
+    "title": "ChosenIn",
+    "type": "object"
+   },
    "Clips": {
     "description": "Every line the journey may say: its generated clip's file name (`<hash>.wav`, as the voice store names it and\nR2 will), or the reason it has none.",
     "properties": {
@@ -2442,6 +2552,31 @@
      "at"
     ],
     "title": "Logged",
+    "type": "object"
+   },
+   "ManualIn": {
+    "properties": {
+     "parent": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent"
+     },
+     "story": {
+      "additionalProperties": true,
+      "title": "Story",
+      "type": "object"
+     }
+    },
+    "required": [
+     "story"
+    ],
+    "title": "ManualIn",
     "type": "object"
    },
    "Mark": {
@@ -4946,6 +5081,52 @@
     "title": "Rule",
     "type": "object"
    },
+   "RunIn": {
+    "properties": {
+     "n": {
+      "default": 3,
+      "maximum": 6.0,
+      "minimum": 0.0,
+      "title": "N",
+      "type": "integer"
+     }
+    },
+    "title": "RunIn",
+    "type": "object"
+   },
+   "RunOut": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "number"
+     },
+     "cost": {
+      "title": "Cost",
+      "type": "number"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "n",
+     "status",
+     "cost",
+     "at"
+    ],
+    "title": "RunOut",
+    "type": "object"
+   },
    "RunningScore": {
     "description": "`GET /api/learners/{id}/score`: every round the learner has answered, ever, by whether the first answer was\nright. All time, not per session: the number a child sees grow. Struck rounds are left out (a grown-up said they\nwere not the learner's answer), and so are rounds never answered, which are never recorded.",
     "properties": {
@@ -4996,6 +5177,91 @@
      "brier"
     ],
     "title": "Score",
+    "type": "object"
+   },
+   "ScoreOut": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "number"
+     },
+     "computed": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Computed",
+      "type": "object"
+     },
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "issues": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Issues",
+      "type": "array"
+     },
+     "judge_role": {
+      "title": "Judge Role",
+      "type": "string"
+     },
+     "judged": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Judged",
+      "type": "object"
+     },
+     "judged_ok": {
+      "title": "Judged Ok",
+      "type": "boolean"
+     },
+     "parts": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Parts",
+      "type": "object"
+     },
+     "total": {
+      "title": "Total",
+      "type": "number"
+     },
+     "weights": {
+      "title": "Weights",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "weights",
+     "judge_role",
+     "judged_ok",
+     "total",
+     "parts",
+     "computed",
+     "judged",
+     "issues",
+     "at"
+    ],
+    "title": "ScoreOut",
     "type": "object"
    },
    "Seen": {
@@ -5634,6 +5900,24 @@
     "title": "Standing",
     "type": "object"
    },
+   "Started": {
+    "properties": {
+     "job": {
+      "title": "Job",
+      "type": "integer"
+     },
+     "story": {
+      "title": "Story",
+      "type": "string"
+     }
+    },
+    "required": [
+     "story",
+     "job"
+    ],
+    "title": "Started",
+    "type": "object"
+   },
    "State": {
     "enum": [
      "unobserved",
@@ -5645,6 +5929,19 @@
     ],
     "title": "State",
     "type": "string"
+   },
+   "StatusIn": {
+    "properties": {
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "StatusIn",
+    "type": "object"
    },
    "Stop": {
     "description": "One practice kind on the pathway.",
@@ -5720,6 +6017,220 @@
      "check_name"
     ],
     "title": "Stop",
+    "type": "object"
+   },
+   "StoryDetail": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "number"
+     },
+     "auto": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto"
+     },
+     "band": {
+      "title": "Band",
+      "type": "string"
+     },
+     "best": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Best"
+     },
+     "candidate_list": {
+      "items": {
+       "$ref": "#/components/schemas/CandidateOut"
+      },
+      "title": "Candidate List",
+      "type": "array"
+     },
+     "candidates": {
+      "title": "Candidates",
+      "type": "integer"
+     },
+     "chosen": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chosen"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "needs_review": {
+      "title": "Needs Review",
+      "type": "boolean"
+     },
+     "runs": {
+      "items": {
+       "$ref": "#/components/schemas/RunOut"
+      },
+      "title": "Runs",
+      "type": "array"
+     },
+     "spec": {
+      "additionalProperties": true,
+      "title": "Spec",
+      "type": "object"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "updated": {
+      "title": "Updated",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "band",
+     "status",
+     "chosen",
+     "auto",
+     "best",
+     "candidates",
+     "needs_review",
+     "at",
+     "updated",
+     "spec",
+     "candidate_list",
+     "runs"
+    ],
+    "title": "StoryDetail",
+    "type": "object"
+   },
+   "StoryIn": {
+    "properties": {
+     "band": {
+      "default": "",
+      "title": "Band",
+      "type": "string"
+     },
+     "id": {
+      "maxLength": 80,
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "title": "Id",
+      "type": "string"
+     },
+     "n": {
+      "default": 3,
+      "maximum": 6.0,
+      "minimum": 0.0,
+      "title": "N",
+      "type": "integer"
+     },
+     "spec": {
+      "additionalProperties": true,
+      "title": "Spec",
+      "type": "object"
+     }
+    },
+    "required": [
+     "id",
+     "spec"
+    ],
+    "title": "StoryIn",
+    "type": "object"
+   },
+   "StoryRow": {
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "number"
+     },
+     "auto": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Auto"
+     },
+     "band": {
+      "title": "Band",
+      "type": "string"
+     },
+     "best": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Best"
+     },
+     "candidates": {
+      "title": "Candidates",
+      "type": "integer"
+     },
+     "chosen": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chosen"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "needs_review": {
+      "title": "Needs Review",
+      "type": "boolean"
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "updated": {
+      "title": "Updated",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "band",
+     "status",
+     "chosen",
+     "auto",
+     "best",
+     "candidates",
+     "needs_review",
+     "at",
+     "updated"
+    ],
+    "title": "StoryRow",
     "type": "object"
    },
    "StrikeIn": {
@@ -7774,6 +8285,391 @@
      }
     },
     "summary": "Post Next"
+   }
+  },
+  "/api/v1/stories": {
+   "get": {
+    "operationId": "get_stories_api_v1_stories_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "band",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Band"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/StoryRow"
+         },
+         "title": "Response Get Stories Api V1 Stories Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Stories"
+   },
+   "post": {
+    "operationId": "post_story_api_v1_stories_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StoryIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Started"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Story"
+   }
+  },
+  "/api/v1/stories/{story_id}": {
+   "get": {
+    "operationId": "get_story_api_v1_stories__story_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "story_id",
+      "required": true,
+      "schema": {
+       "title": "Story Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoryDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Story"
+   }
+  },
+  "/api/v1/stories/{story_id}/candidates": {
+   "post": {
+    "operationId": "post_story_candidate_api_v1_stories__story_id__candidates_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "story_id",
+      "required": true,
+      "schema": {
+       "title": "Story Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ManualIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidateOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Story Candidate"
+   }
+  },
+  "/api/v1/stories/{story_id}/candidates/{candidate_id}/judge": {
+   "post": {
+    "operationId": "post_story_judge_api_v1_stories__story_id__candidates__candidate_id__judge_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "story_id",
+      "required": true,
+      "schema": {
+       "title": "Story Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "candidate_id",
+      "required": true,
+      "schema": {
+       "title": "Candidate Id",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidateOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Story Judge"
+   }
+  },
+  "/api/v1/stories/{story_id}/chosen": {
+   "put": {
+    "operationId": "put_story_chosen_api_v1_stories__story_id__chosen_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "story_id",
+      "required": true,
+      "schema": {
+       "title": "Story Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChosenIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoryDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Story Chosen"
+   }
+  },
+  "/api/v1/stories/{story_id}/runs": {
+   "post": {
+    "operationId": "post_story_run_api_v1_stories__story_id__runs_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "story_id",
+      "required": true,
+      "schema": {
+       "title": "Story Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RunIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Started"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Story Run"
+   }
+  },
+  "/api/v1/stories/{story_id}/status": {
+   "put": {
+    "operationId": "put_story_status_api_v1_stories__story_id__status_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "story_id",
+      "required": true,
+      "schema": {
+       "title": "Story Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StatusIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoryDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Story Status"
    }
   },
   "/api/v1/voice": {
