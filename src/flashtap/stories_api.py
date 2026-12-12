@@ -1,0 +1,246 @@
+"""The stories API's shapes and the functions behind its routes (docs/stories.md "API"; the routes are in server/app.py).
+
+Typed models so the web app's types come from the schema, not by hand. Everything reads and writes the store in
+`flashtap.stories`; a run is a job (minutes of model calls), so a route that starts one answers with the job's id.
+"""
+
+from collections.abc import Mapping
+from typing import Any
+
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy.orm import Session
+from strata_python.client import Unavailable
+from strata_python.clients import models as models_client
+from strata_python.stories.store import STATUSES, StoredCandidate, StoredRun, StoredScore, StoredStory, StoryStore
+from strata_python.tasks.queue import Queue
+
+from flashtap import jobs, stories
+
+Json = dict[str, Any]
+
+
+class ScoreOut(BaseModel):
+    id: int
+    weights: str
+    judge_role: str
+    judged_ok: bool  # a judge's reading was scored, so the judged half of the total is real
+    total: float
+    parts: dict[str, float]  # each category's weighted share, for the small bars on a card
+    computed: dict[str, float | None]
+    judged: dict[str, float | None]
+    issues: list[Json]
+    at: float
+
+
+class CandidateOut(BaseModel):
+    id: int
+    run: int | None
+    round: int
+    parent: int | None
+    source: str  # draft | edit | manual | rejected
+    story: Json
+    patch: Json | None
+    patch_errors: list[str]
+    at: float
+    score: ScoreOut | None  # the latest
+
+
+class RunOut(BaseModel):
+    id: int
+    n: int
+    status: str
+    cost: float
+    at: float
+
+
+class StoryRow(BaseModel):
+    id: str
+    band: str  # a pathway band, never an age
+    status: str
+    chosen: int | None  # a person's pick
+    auto: int | None  # the machine's pick
+    best: int | None  # the best eligible candidate now (what `auto` would be)
+    candidates: int
+    needs_review: bool  # no pick yet, or the pick is not the best
+    at: float
+    updated: float
+
+
+class StoryDetail(StoryRow):
+    spec: Json
+    candidate_list: list[CandidateOut]
+    runs: list[RunOut]
+
+
+class StoryIn(BaseModel):
+    id: str = Field(min_length=1, max_length=80, pattern=r"^[a-z0-9][a-z0-9_-]*$")
+    spec: Json
+    band: str = ""
+    n: int = Field(default=3, ge=0, le=6)  # edit rounds; every candidate is kept
+
+
+class RunIn(BaseModel):
+    n: int = Field(default=3, ge=0, le=6)
+
+
+class Started(BaseModel):
+    story: str
+    job: int
+
+
+class ChosenIn(BaseModel):
+    candidate_id: int | None  # None clears the person's pick
+
+
+class StatusIn(BaseModel):
+    status: str
+
+
+JUDGE_WAIT_S = 180.0  # one judge reading; the request gives up (503) rather than hold a worker for a queued model job
+
+
+class ManualIn(BaseModel):
+    story: Json  # the edited story, in the shape a draft has
+    parent: int | None = None
+
+    @field_validator("story")
+    @classmethod
+    def _shape(cls, v: Json) -> Json:
+        """Only the shape the checks read: bad wording is a scored issue, a wrong type would be an unhandled error (422 here)."""
+        paragraphs, questions = v.get("paragraphs"), v.get("questions")
+        if not isinstance(paragraphs, list) or not all(isinstance(p, str) for p in paragraphs):  # pyright: ignore[reportUnknownVariableType]
+            raise ValueError("paragraphs is a list of strings")
+        if not isinstance(questions, list) or not all(isinstance(q, dict) and "id" in q for q in questions):  # pyright: ignore[reportUnknownVariableType]
+            raise ValueError("questions is a list of objects, each with an id")
+        return v
+
+
+def score_out(sc: StoredScore) -> ScoreOut:
+    return ScoreOut(
+        id=sc.id,
+        weights=sc.weights,
+        judge_role=sc.judge_role,
+        judged_ok=sc.judged_ok,
+        total=sc.total,
+        parts=sc.parts,
+        computed=sc.computed,
+        judged=sc.judged,
+        issues=sc.issues,
+        at=sc.at,
+    )
+
+
+def candidate_out(c: StoredCandidate) -> CandidateOut:
+    return CandidateOut(
+        id=c.id,
+        run=c.run,
+        round=c.round,
+        parent=c.parent,
+        source=c.source,
+        story=c.story,
+        patch=c.patch,
+        patch_errors=c.patch_errors,
+        at=c.at,
+        score=None if c.score is None else score_out(c.score),
+    )
+
+
+def run_out(r: StoredRun) -> RunOut:
+    return RunOut(id=r.id, n=r.n, status=r.status, cost=r.cost, at=r.at)
+
+
+def row(st: StoryStore, s: StoredStory, count: int) -> StoryRow:
+    best = st.eligible_best(s.id)
+    return StoryRow(
+        id=s.id,
+        band=s.band,
+        status=s.status,
+        chosen=s.chosen,
+        auto=s.auto,
+        best=best,
+        candidates=count,
+        needs_review=count > 0 and (s.chosen is None or (best is not None and s.chosen != best)),
+        at=s.at,
+        updated=s.updated,
+    )
+
+
+def store_of(s: Session) -> StoryStore:
+    return stories.store(s.get_bind().engine)  # the session may be on a connection (tests): its engine either way
+
+
+def listing(s: Session, *, status: str | None, band: str | None) -> list[StoryRow]:
+    st = store_of(s)
+    return [row(st, x, len(st.candidates(x.id))) for x in st.find(status=status, band=band)]
+
+
+def detail(s: Session, story_id: str) -> StoryDetail:
+    st = store_of(s)
+    x = st.get(story_id)
+    cands = st.candidates(story_id)
+    return StoryDetail(
+        **row(st, x, len(cands)).model_dump(),
+        spec=x.spec,
+        candidate_list=[candidate_out(c) for c in cands],
+        runs=[run_out(r) for r in st.runs(story_id)],
+    )
+
+
+def start(s: Session, q: Queue, story_id: str, spec: Mapping[str, Any], band: str, n: int) -> Started:
+    """Make the story (a changed brief or band is a `Conflict`, 409) and queue its run: draft, judge, edits."""
+    st = store_of(s)
+    st.create(story_id, dict(spec), band=band)
+    return queue_run(q, story_id, spec, band, n)
+
+
+def queue_run(q: Queue, story_id: str, spec: Mapping[str, Any], band: str, n: int) -> Started:
+    # one run of a story at a time (dedupe on its options); the models service is the shared resource it waits on
+    job = q.enqueue(
+        jobs.STORY_RUN, {"id": story_id, "spec": dict(spec), "band": band, "n": n}, dedupe=True, resources=["models"]
+    )
+    return Started(story=story_id, job=job)
+
+
+def more(s: Session, q: Queue, story_id: str, n: int) -> Started:
+    x = store_of(s).get(story_id)
+    return queue_run(q, story_id, x.spec, x.band, n)
+
+
+def choose(s: Session, story_id: str, candidate_id: int | None) -> StoryDetail:
+    store_of(s).choose(story_id, candidate_id)
+    return detail(s, story_id)
+
+
+def set_status(s: Session, story_id: str, status: str) -> StoryDetail:
+    if status not in STATUSES:
+        raise ValueError(f"status is one of {', '.join(STATUSES)}")
+    store_of(s).set_status(story_id, status)
+    return detail(s, story_id)
+
+
+def add_manual(s: Session, story_id: str, body: ManualIn) -> CandidateOut:
+    """A person's edit, kept as a `manual` candidate: the code checks score at once; the judge reads it on demand."""
+    st = store_of(s)
+    cid = st.add_manual(story_id, body.story, parent=body.parent, known=stories.known_words(), weights=stories.WEIGHTS)
+    return candidate_out(next(c for c in st.candidates(story_id) if c.id == cid))
+
+
+def judge(s: Session, story_id: str, candidate_id: int) -> CandidateOut:
+    """Ask the judge to read one candidate again and add that as its newest score (earlier scores stay)."""
+    st = store_of(s)
+    spec = st.get(story_id).spec
+    cand = next((c for c in st.candidates(story_id) if c.id == candidate_id), None)
+    if cand is None:
+        raise KeyError(f"story {story_id!r} has no candidate {candidate_id}")
+    reading = models_client.judge_story(spec, cand.story, stories.APP, timeout=JUDGE_WAIT_S)
+    if reading is None:
+        raise Unavailable("the judge gave no reading (strata-models is away or failed); try again later")
+    st.rejudge(
+        story_id,
+        candidate_id,
+        reading,
+        known=stories.known_words(),
+        weights=stories.WEIGHTS,
+        judge_role=stories.JUDGE_ROLE,
+    )
+    return candidate_out(next(c for c in st.candidates(story_id) if c.id == candidate_id))

@@ -50,7 +50,7 @@ from strata_python.tasks.queue import Queue
 from strata_python.tasks.ticker import Ticker
 from strata_python.tasks.web import add_jobs
 
-from flashtap import __version__, content, jobs, rounds, settings, talk, voice
+from flashtap import __version__, content, jobs, rounds, settings, stories_api, talk, voice
 from flashtap.engine import appraisal, learned, model, outline, sessions
 from flashtap.engine.policy import Config
 from flashtap.learners import db as learner_db
@@ -145,6 +145,7 @@ def create_app() -> FastAPI:
         model.graph(registry),
         [SkillInfo(id=s.id, title=s.title, domain=s.domain, strand=s.strand) for s in summary.skills],
     )
+    add_story_routes(app)
     add_voice_routes(app, voice.Store(voice.home()))
     add_jobs(app, lambda: job_queue(app))
 
@@ -290,6 +291,49 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
     @app.post("/api/v1/evaluations/replay", response_model=sessions.ReplayOut)
     def post_replay(body: sessions.ReplayIn, s: Db) -> sessions.ReplayOut:  # pyright: ignore[reportUnusedFunction]
         return sessions.evaluate(s, body, g)
+
+
+def add_story_routes(app: FastAPI) -> None:
+    """The stories API (docs/stories.md "API", flashtap.stories_api): the Stories screen's list, one story with every
+    candidate and score, a person's pick, status and hand edit, and runs, which are jobs."""
+
+    @app.get("/api/v1/stories", response_model=list[stories_api.StoryRow])
+    def get_stories(  # pyright: ignore[reportUnusedFunction]
+        s: Db, status: str | None = None, band: str | None = None
+    ) -> list[stories_api.StoryRow]:
+        return stories_api.listing(s, status=status, band=band)
+
+    @app.post("/api/v1/stories", response_model=stories_api.Started, status_code=202)
+    def post_story(body: stories_api.StoryIn, s: Db) -> stories_api.Started:  # pyright: ignore[reportUnusedFunction]
+        return stories_api.start(s, job_queue(app), body.id, body.spec, body.band, body.n)
+
+    @app.get("/api/v1/stories/{story_id}", response_model=stories_api.StoryDetail)
+    def get_story(story_id: str, s: Db) -> stories_api.StoryDetail:  # pyright: ignore[reportUnusedFunction]
+        return stories_api.detail(s, story_id)
+
+    @app.post("/api/v1/stories/{story_id}/runs", response_model=stories_api.Started, status_code=202)
+    def post_story_run(story_id: str, body: stories_api.RunIn, s: Db) -> stories_api.Started:  # pyright: ignore[reportUnusedFunction]
+        return stories_api.more(s, job_queue(app), story_id, body.n)
+
+    @app.post("/api/v1/stories/{story_id}/candidates", response_model=stories_api.CandidateOut, status_code=201)
+    def post_story_candidate(  # pyright: ignore[reportUnusedFunction]
+        story_id: str, body: stories_api.ManualIn, s: Db
+    ) -> stories_api.CandidateOut:
+        return stories_api.add_manual(s, story_id, body)
+
+    @app.post("/api/v1/stories/{story_id}/candidates/{candidate_id}/judge", response_model=stories_api.CandidateOut)
+    def post_story_judge(  # pyright: ignore[reportUnusedFunction]
+        story_id: str, candidate_id: int, s: Db
+    ) -> stories_api.CandidateOut:
+        return stories_api.judge(s, story_id, candidate_id)
+
+    @app.put("/api/v1/stories/{story_id}/chosen", response_model=stories_api.StoryDetail)
+    def put_story_chosen(story_id: str, body: stories_api.ChosenIn, s: Db) -> stories_api.StoryDetail:  # pyright: ignore[reportUnusedFunction]
+        return stories_api.choose(s, story_id, body.candidate_id)
+
+    @app.put("/api/v1/stories/{story_id}/status", response_model=stories_api.StoryDetail)
+    def put_story_status(story_id: str, body: stories_api.StatusIn, s: Db) -> stories_api.StoryDetail:  # pyright: ignore[reportUnusedFunction]
+        return stories_api.set_status(s, story_id, body.status)
 
 
 def add_teacher_routes(app: FastAPI, g: model.Graph, skills: list[SkillInfo]) -> None:
