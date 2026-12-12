@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import { promptSize, tileText, WRAPS_FROM } from '../../play/fit'
+
+describe('tileText: what a tile string is drawn as', () => {
+  it.each([
+    ['noto:cat', 'picture'],
+    ['lucide:ear', 'picture'],
+    ['4 + 2 = 6 + 0', 'sentence'],
+    ['34 and 44', 'sentence'],
+    ['7', 'plain'],
+    ['Wednesday', 'plain'],
+    ['police car', 'plain'],
+    ['noto:banana noto:banana noto:banana', 'plain'], // a run of pictures is a group, drawn by its own view
+    ['The glue held it', 'wrapped'],
+    ['Goldilocks put a napkin under the short leg of the table', 'wrapped'],
+  ])('%s is %s', (text, kind) => {
+    expect(tileText(text)).toBe(kind)
+  })
+
+  it('starts wrapping at the length where a phrase stops fitting a tile at the picture size', () => {
+    const phrase = (n: number) => `${'a'.repeat(Math.floor((n - 1) / 2))} ${'b'.repeat(Math.ceil((n - 1) / 2))}` // n characters with one space
+    expect(phrase(WRAPS_FROM - 1)).toHaveLength(WRAPS_FROM - 1)
+    expect(tileText(phrase(WRAPS_FROM - 1))).toBe('plain')
+    expect(tileText(phrase(WRAPS_FROM))).toBe('wrapped')
+  })
+})
+
+describe('promptSize: a prompt steps its title down with its length', () => {
+  it('keeps a short question at the normal size and steps a sentence or two down', () => {
+    expect(promptSize('Which one is a cat?')).toBe('normal')
+    expect(promptSize('Why did the spoon stay on the table this time?')).toBe('long')
+    expect(promptSize('Why did the spoon stay on the table this time, when it fell off before and nobody knew why it fell?')).toBe('longer')
+  })
+
+  it('has its boundaries at 45 and 90 characters', () => {
+    expect(promptSize('a'.repeat(45))).toBe('normal')
+    expect(promptSize('a'.repeat(46))).toBe('long')
+    expect(promptSize('a'.repeat(90))).toBe('long')
+    expect(promptSize('a'.repeat(91))).toBe('longer')
+  })
+})

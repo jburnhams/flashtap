@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AttemptIn } from '../../src/api'
 import { rounds } from '../../src/mocks/fixtures'
-import { attemptRefused, attemptUnreachable, decisionFor, handlers, learnersError, nextChoice, nextError, nextUnreachable, pickFails, quickLookGoes, ratingRefused, roundError, roundUnreachable, scoreError, scoreLoading, SESSION, sessionError, talkError, talkWritten, voiceLoading } from '../../src/mocks/handlers'
+import { storyQuestionRound, attemptRefused, attemptUnreachable, decisionFor, handlers, learnersError, nextChoice, nextError, nextUnreachable, pickFails, quickLookGoes, ratingRefused, roundError, roundUnreachable, scoreError, scoreLoading, SESSION, sessionError, talkError, talkWritten, voiceLoading } from '../../src/mocks/handlers'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 import { PROMPT_AT_MOST } from '../../play/Board'
@@ -1034,5 +1034,22 @@ describe('Play, a sound on its own', () => {
     openApp('/?mode=sounds')
     expect(await screen.findByRole('heading', { level: 1, name: 'Listen, then tap the letters that make the sound.' })).toBeInTheDocument()
     expect(speech.said).toEqual([])
+  })
+})
+
+describe('Play: a story\'s question (sentences, not words)', () => {
+  it('sizes each answer to its tile by its length, and steps a long prompt down', async () => {
+    server.use(storyQuestionRound)
+    openApp('/')
+    const heading = await screen.findByRole('heading', { level: 1, name: /^Why did the spoon stay/ })
+    expect(heading.closest('[data-prompt]')).toHaveAttribute('data-prompt', 'long')
+    // The answers are text on their tiles, whole, and ChoiceGrid's `fitText` sizes them to one size from the longest (its own tests cover the sizing).
+    expect(tiles().map(t => t.textContent)).toEqual(['The table was still', 'Goldilocks put a napkin under the short leg of the table', 'The spoon was heavy and sat in the middle'])
+  })
+
+  it('keeps a short question at the normal size and a word on its tile as it is', async () => {
+    openApp('/')
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Find the cow.' })
+    expect(heading.closest('[data-prompt]')).toHaveAttribute('data-prompt', 'normal')
   })
 })

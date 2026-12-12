@@ -2,6 +2,14 @@
 
 ## 2026-12-12
 
+**Long story text fits its tile and the screen (0.85.0, branch `claude/long-text-fit`).** The owner (2026-12-11) asked that story rounds with more text in the question and the answers size to fit the components and the viewport, with unit and visual tests. strata-react released `fitText` for this (2.4.9, its PR 556), so the stand-in this PR first carried is gone.
+- `web/play/fit.ts` (**new**): `tileText` (picture, sentence, wrapped, plain) and `promptSize` (normal up to 45 characters, long to 90, longer above).
+- `web/play/Board.tsx`: a multi-word answer of 12 or more characters is drawn as text and the grid gets ChoiceGrid's `fitText` when any answer is one: the longest answer sets every tile's size, a word is never broken (the owner, 2026-12-11: breaking a word works against teaching reading), a tile grows taller rather than truncate. A long prompt carries `data-prompt`.
+- `web/src/styles/theme.css`: the smaller prompt sizes (a heading is the app's, not a component's).
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.4.9`.
+- Tests: `web/tests/unit/fit.test.ts` (**new**), `PlayScreen.test.tsx` (story question: whole answers, prompt step), stories `StoryQuestion` and `StoryQuestionPhone` with a msw handler (**new**), their baselines, and every baseline that moved because main added a Stories entry to the sidebar since this branch began.
+- `pyproject.toml`, `uv.lock`: version 0.85.0.
+
 **Keep research story packs as stories, and a title for stories kept without one (0.84.0, branch `claude/stories-import-*`).** The owner (2026-12-12) asked why the Stories screen was empty when the research had thirteen finished stories: this is the importer, and a fix for the list showing each id where a title should be.
 - `src/flashtap/stories.py`: `from_pack` turns a learning-research pack (`exercises/stories/packs/*.json`: numbered sentences, choice ids, a sequence's key as a list) into the brief and the text the store keeps; `import_pack` keeps it as one `manual` attempt scored by the code checks only, never the automatic best until the judge has read it. Running it twice adds nothing (a check then insert, not one transaction: two imports of the same pack at the same moment could both add an attempt; strata-python's `add_manual` would need an only-if-empty option to close that).
 - `src/flashtap/cli.py`: `flashtap stories import <files or folders> [--band]`; the band is given, never read from the pack (a pack's reading level is a school-year label, not a pathway band), so by default the story is kept unbanded.
