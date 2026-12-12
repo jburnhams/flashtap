@@ -612,6 +612,26 @@ def cmd_stories_import(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_stories_export(args: argparse.Namespace) -> int:
+    import tomllib
+
+    from flashtap import stories
+
+    _utf8()
+    out = Path(args.out) if args.out else Path(content.__file__).parent.parent / "packs" / stories.PACK_FILE
+    try:
+        found = stories.export_stories(_story_store(), status=args.status, ids=args.ids)
+    except ValueError as e:
+        raise SystemExit(f"export: {e}") from e
+    old = tomllib.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
+    version = int(old.get("version", 1))
+    if out.exists() and out.read_text(encoding="utf-8") != stories.render_pack(found, version):
+        version += 1  # a pack's version rises with every change to its content, so a round names what it was built from
+    out.write_text(stories.render_pack(found, version), encoding="utf-8")
+    print(f"{len(found)} stories written to {out} (version {version})")
+    return 0
+
+
 def cmd_stories_list(args: argparse.Namespace) -> int:
     from flashtap import stories
 
@@ -794,6 +814,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--band", default="", help="the pathway band (default: none; a pack's reading level is not a pathway band)"
     )
     si.set_defaults(fn=cmd_stories_import)
+    se = ssub.add_parser(
+        "export", help="keep the approved stories (or the ones named) in packs/stories-heard.toml for rounds to use"
+    )
+    se.add_argument("ids", nargs="*", help="story ids to export whatever their status (default: every approved story)")
+    se.add_argument("--status", default="approved")
+    se.add_argument("--out", help="the pack file to write (default: the packs folder)")
+    se.set_defaults(fn=cmd_stories_export)
     sl = ssub.add_parser("list", help="the stories and how they stand")
     sl.add_argument("--status")
     sl.add_argument("--band")

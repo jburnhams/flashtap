@@ -51,6 +51,10 @@ Built so far (`web/src/screens/StoriesScreen.tsx` and `StoryScreen.tsx`, routes 
 
 `GET /stories` (list, filters), `POST /stories` (brief, band, subject, key facts: starts a run), `GET /stories/{id}` (story, candidates, runs), `POST /stories/{id}/runs` (more attempts: `n`; the body takes only `n` and starts a fresh draft and edits from the stored brief; a run `from` a chosen candidate is deferred), `POST /stories/{id}/candidates` (a manual change: `parent`, edited story), `POST /stories/{id}/candidates/{cid}/judge` (adds a `story_scores` row), `PUT /stories/{id}/chosen` (`candidate_id`), `PUT /stories/{id}/status`, `GET /stories/{id}/rounds/{kind}` (a built round or why not), `POST /stories/rescore` (new `weights_version`, new `story_scores` rows). Runs go on the job queue (a story run is minutes of model calls) and report progress per candidate.
 
+## The pack rounds read
+
+Rounds get their stories from `packs/stories-heard.toml`, not the live database (the owner, 2026-12-12): the pack is reviewed, versioned and committed, so a round is a pure function of the pack's version and replays, and the offline player can carry it. `flashtap stories export [ids]` writes it from the approved stories, each as its candidate in use has it, and raises the version only when the text changed; `content check` and server start check every question (key among the choices, a sequence's key in order, evidence a real sentence). The repository is public: only fictional stories go in, and a story names no learner and no age.
+
 ## Build order
 
 1. strata-python `stories` released (PR #195); `Candidate.source` and `score_candidate` cover manual changes.

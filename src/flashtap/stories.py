@@ -6,16 +6,19 @@ this module only says which database, which app name and which words count as kn
 given to the model (the owner, 2026-12-08): a story that strays from it loses points, it is not refused.
 """
 
-from collections.abc import Mapping
+import json
+from collections.abc import Mapping, Sequence
 from functools import cache
 from typing import Any
 
+from pydantic import ValidationError
 from sqlalchemy.engine import Engine
 from strata_python.clients import models as models_client
 from strata_python.stories import BestOfN, Json
 from strata_python.stories.store import StoredCandidate, StoredStory, StoryStore
 
 from flashtap import lexicon
+from flashtap.content.model import PackStory, StoryQuestion
 from flashtap.learners.models import STORY_TABLES
 
 APP = "flashtap"
@@ -131,3 +134,63 @@ def import_pack(st: StoryStore, pack: Mapping[str, Any], *, band: str = "") -> i
     if st.candidates(spec["id"]):
         return None
     return st.add_manual(spec["id"], story, known=known_words(), weights=WEIGHTS)
+
+
+PACK_ID = "stories.heard"
+PACK_FILE = "stories-heard.toml"
+
+
+def export_stories(st: StoryStore, *, status: str = "approved", ids: Sequence[str] = ()) -> list[PackStory]:
+    """The stories to keep in the pack: those with the given status (or exactly `ids`, whatever their status), each as
+    the candidate in use (`best`) has it. A story with no candidate in use, or text a pack cannot hold, is an error naming
+    it, never skipped: an export that quietly drops a story would leave a round without it."""
+    stories = [s for s in st.find() if (s.id in ids if ids else s.status == status)]
+    missing = sorted(set(ids) - {s.id for s in stories})
+    if missing:
+        raise ValueError(f"no such story: {', '.join(missing)}")
+    out: list[PackStory] = []
+    for s in stories:
+        c = best(st, s.id)
+        if c is None:
+            raise ValueError(f"{s.id} has no candidate in use to export")
+        try:
+            out.append(
+                PackStory(
+                    id=s.id,
+                    title=str(c.story.get("title") or s.id),
+                    band=s.band or "",
+                    paragraphs=tuple(str(p) for p in c.story.get("paragraphs", [])),
+                    questions=tuple(StoryQuestion.model_validate(q) for q in c.story.get("questions", [])),
+                )
+            )
+        except ValidationError as e:
+            raise ValueError(f"{s.id} cannot be kept in a pack: {e.errors()[0]['msg']}") from e
+    return sorted(out, key=lambda x: x.id)
+
+
+def _q(text: str) -> str:
+    """A TOML basic string: JSON's escapes are TOML's."""
+    return json.dumps(text, ensure_ascii=False)
+
+
+def render_pack(stories: Sequence[PackStory], version: int) -> str:
+    """`packs/stories-heard.toml`: one `[[stories]]` table per story, its questions as `[[stories.questions]]`. Ordered by id
+    so a later export differs only where a story did."""
+    out = [
+        "# Stories kept from the Stories screen (docs/stories.md), the text a person approved; `flashtap stories export`",
+        "# writes it. Rounds read their stories from here, never from the live database, so a round replays.",
+        "# Raise `version` with every change: a round records it. Fictional stories only: this repository is public.",
+        "",
+        f"pack = {_q(PACK_ID)}",
+        f"version = {version}",
+        'title = "Stories to hear"',
+        'status = "draft"',
+    ]
+    for s in stories:
+        out += ["", "[[stories]]", f"id = {_q(s.id)}", f"title = {_q(s.title)}", f"band = {_q(s.band)}"]
+        out.append("paragraphs = [" + ", ".join(_q(p) for p in s.paragraphs) + "]")
+        for q in s.questions:
+            out += ["", "[[stories.questions]]", f"id = {_q(q.id)}", f"kind = {_q(q.kind)}", f"skill = {_q(q.skill)}"]
+            out += [f"prompt = {_q(q.prompt)}", "choices = [" + ", ".join(_q(c) for c in q.choices) + "]"]
+            out += [f"key = {_q(q.key)}", "evidence = [" + ", ".join(str(e) for e in q.evidence) + "]"]
+    return "\n".join(out) + "\n"

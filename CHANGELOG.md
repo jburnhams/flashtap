@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+**Stories can be kept in a content pack (0.87.0).** The owner (2026-12-12) asked to build out the rest of the story work: the stories are data, and rounds should get theirs from a reviewed pack, not the live database, so a round replays and the offline player can have it. This is the data half; the round that uses it follows.
+- `src/flashtap/content/model.py`: `StoryQuestion` and `PackStory` (**new**) and `Pack.stories`; a story's id is a slug that may hold hyphens, so it is not an `Id` and stays out of the global id space.
+- `src/flashtap/content/registry.py`: `Registry.stories` and `_stories`, run by `content check` and at server start: a key must be one of the choices, a sequence's key must put every choice in order, a question needs two different choices, evidence must point at a sentence of the story.
+- `src/flashtap/stories.py`: `export_stories` (the approved stories, or the ids named, as the candidate in use has them; one with no candidate in use is an error, never skipped) and `render_pack`; `src/flashtap/cli.py`: `flashtap stories export [ids] [--status] [--out]` writes `packs/stories-heard.toml` and raises its version only when the text changed.
+- `tests/unit/test_stories.py`: export, read-back through the content checks, the broken-key and evidence checks, the CLI version rule, the no-candidate error.
+- `docs/content.md`, `docs/stories.md`: the pack and the export step. `pyproject.toml`: version 0.87.0.
+
 **Story judging uses strata-python 0.7.17's v5 judge preset (0.86.0).** The owner asked to deploy judge v5. strata-models made it its judge (it caught more held-out faults than v1 on three judge models and flagged no more clean stories than v1), and strata-python 0.7.17 sends it from `judge_story`/`run_story`, so Flashtap only needed the newer library.
 - `uv.lock`: strata-python 0.7.6 to 0.7.17 and the floor in `pyproject.toml` and `AGENTS.md` is now `>=0.7.17,<0.8`, so a wheel upgrade cannot keep an older library that still judges with v1.
 - `src/flashtap/migrations/20261212_f240192479bb_story_marks_table_and_candidates_.py` (**new**): 0.7.17's story tables also declare a `story_marks` table (review marks) and a nullable `deleted` column on candidates, so the models changed; the revision adds both (nothing existing is rewritten, and the deploy migrates the live database at start). The job test failed without it, which is how it showed.
