@@ -13,6 +13,7 @@ import { appraisals, outline, overlayOf } from './pathway'
 import { defaultSettings, modes, rounds } from './fixtures'
 import { countingEvidence, foxProfile, FOX, learners, owlProfile } from './learners'
 import { voice } from './voice'
+import { storyDetail, storyRows } from './stories'
 
 /** A round of a kind, a choice between two kinds (`pick:a/b`), a break or the end. `+rate` asks for the faces after it. */
 type Plan = Round['mode'] | `${Round['mode']}+rate` | `pick:${Round['mode']}/${Round['mode']}` | 'break' | 'end'
@@ -75,6 +76,9 @@ export const mock = {
   voice: structuredClone(voice),
   /** Recordings kept, in order: the sound and the WAV's size. */
   recordings: [] as { line: string; bytes: number }[],
+  /** Stories as the server holds them: a pick, a status and the runs asked for are kept, so the next read shows them. */
+  stories: structuredClone(storyRows),
+  storyRuns: [] as { id: string; n: number }[],
   /** The talk pools for every learner: the server's with nothing written yet, the fixed lines alone. */
   talk: structuredClone(talkFixed) as TalkOut,
 }
@@ -99,6 +103,8 @@ export function resetMock() {
   mock.withdrawn = []
   mock.voice = structuredClone(voice)
   mock.recordings = []
+  mock.stories = structuredClone(storyRows)
+  mock.storyRuns = []
   mock.talk = structuredClone(talkFixed)
 }
 
@@ -157,7 +163,43 @@ export function roundFor(mode: string | null): Round {
   return { ...rounds[m === 'mixed' ? 'matching' : m], tries }
 }
 
+/** The story rows as a read of the list or one story sees them: a pick of the machine's own best is not a person's. */
+const storyNow = (id: string) => {
+  const base = storyDetail(id)
+  const row = mock.stories.find(r => r.id === id)
+  return base && row && { ...base, ...row }
+}
+
+export const storiesEmpty = http.get(at(paths.stories), () => HttpResponse.json([]))
+export const storiesLoading = http.get(at(paths.stories), async () => { await delay('infinite'); return HttpResponse.json([]) })
+export const storiesError = http.get(at(paths.stories), () => HttpResponse.json({ detail: 'The story store is down' }, { status: 503 }))
+
 export const handlers = [
+  http.get(at(paths.stories), ({ request }) => {
+    const status = new URL(request.url).searchParams.get('status')
+    return HttpResponse.json(mock.stories.filter(r => !status || r.status === status))
+  }),
+  http.get(at(`${paths.stories}/:id`), ({ params }) => {
+    const story = storyNow(String(params.id))
+    return story ? HttpResponse.json(story) : HttpResponse.json({ detail: `no story ${params.id}` }, { status: 404 })
+  }),
+  http.put(at(`${paths.stories}/:id/chosen`), async ({ params, request }) => {
+    const row = mock.stories.find(r => r.id === params.id)
+    if (!row) return HttpResponse.json({ detail: 'no such story' }, { status: 404 })
+    const { candidate_id } = (await request.json()) as { candidate_id: number | null }
+    Object.assign(row, { chosen: candidate_id, needs_review: candidate_id === null || candidate_id !== row.best })
+    return HttpResponse.json(row)
+  }),
+  http.put(at(`${paths.stories}/:id/status`), async ({ params, request }) => {
+    const row = mock.stories.find(r => r.id === params.id)
+    if (!row) return HttpResponse.json({ detail: 'no such story' }, { status: 404 })
+    Object.assign(row, { status: ((await request.json()) as { status: string }).status })
+    return HttpResponse.json(row)
+  }),
+  http.post(at(`${paths.stories}/:id/runs`), async ({ params, request }) => {
+    mock.storyRuns.push({ id: String(params.id), n: ((await request.json()) as { n: number }).n })
+    return HttpResponse.json({ job: mock.storyRuns.length, story: params.id }, { status: 202 })
+  }),
   http.get(at(paths.voice), () => HttpResponse.json(mock.voice)),
   http.get(at(`${paths.voice}/clips/:name`), () => new HttpResponse(silentWav(), { headers: { 'Content-Type': 'audio/wav' } })),
   http.put(at(`${paths.voice}/recordings`), async ({ request }) => {

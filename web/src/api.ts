@@ -33,6 +33,9 @@ export type ModeInfo = Schema<'ModeInfo'>
 export type EdgeRow = Schema<'EdgeRow'>
 /** A skill from the content packs. `stages` are curriculum labels only: nothing is gated on them. */
 export type SkillRow = Schema<'SkillRow'>
+export type StoryRow = Schema<'StoryRow'>
+export type StoryDetail = Schema<'StoryDetail'>
+export type CandidateOut = Schema<'CandidateOut'>
 /** A curriculum statement from the bundle, with the titles of the skills it maps to. */
 export type ObjectiveRow = Schema<'ObjectiveRow'>
 export type PhonicsSetRow = Schema<'PhonicsSetRow'>
@@ -119,6 +122,7 @@ export const paths = {
   overrides: '/api/v1/learners',
   voice: '/api/v1/voice',
   pathway: '/api/v1/pathway',
+  stories: '/api/v1/stories',
 } as const
 
 /** The query keys the screens share, so a write can invalidate every read it changes. */
@@ -143,6 +147,8 @@ export const keys = {
   // Under ['learners'], so every answer sent refreshes it with the other reports.
   appraisal: (id: string) => ['learners', id, 'appraisal'],
   talk: (id: string) => ['learners', id, 'talk'],
+  stories: (status: string) => ['stories', status],
+  story: (id: string) => ['stories', 'story', id],
 } as const
 
 // Every request goes through strata-react's typed client over the generated `paths`: it puts the app's base
@@ -182,6 +188,13 @@ export const api = {
   pick: (sessionId: string, seq: number, offer: number) => http.post('/api/v1/sessions/{session_id}/decisions/{seq}/pick', { path: { session_id: sessionId, seq }, json: { offer } }) as Promise<Next>,
   tell: (learnerId: string, body: OverrideIn) => http.post('/api/v1/learners/{learner_id}/overrides', { path: { learner_id: learnerId }, json: body }),
   withdraw: (learnerId: string, overrideId: string) => http.post('/api/v1/learners/{learner_id}/overrides/{override_id}/withdraw', { path: { learner_id: learnerId, override_id: overrideId } }),
+  stories: (status: string) => http.get('/api/v1/stories', { query: status ? { status } : {} }),
+  story: (id: string) => http.get('/api/v1/stories/{story_id}', { path: { story_id: id } }),
+  /** A person's pick of the candidate rounds will use; null clears it, and the machine's pick stands. */
+  chooseCandidate: (id: string, candidate: number | null) => http.put('/api/v1/stories/{story_id}/chosen', { path: { story_id: id }, json: { candidate_id: candidate } }),
+  setStoryStatus: (id: string, status: string) => http.put('/api/v1/stories/{story_id}/status', { path: { story_id: id }, json: { status } }),
+  /** More attempts from the story's best candidate: queued, so the candidates arrive as the run finishes. */
+  moreAttempts: (id: string, n: number) => http.post('/api/v1/stories/{story_id}/runs', { path: { story_id: id }, json: { n } }),
   strike: (eventId: string, reason: string) => http.post('/api/attempts/{event_id}/strike', { path: { event_id: eventId }, json: { reason } }),
 }
 

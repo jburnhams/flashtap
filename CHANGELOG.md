@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-12
+
+**Stories screen, first slice (branch `claude/stories-screen`).** The owner (2026-12-12): "start on story screen while you wait". Step 4 of `docs/stories.md`'s build order, over the API merged in #160.
+- `web/src/screens/StoriesScreen.tsx` (**new**, `/stories`): the stories with band, status, candidate count and what needs a pick; the finding counts the stories that do; the status filter is in the URL (`?status=`), the table's sort too.
+- `web/src/screens/StoryScreen.tsx` (**new**, `/stories/:id`): every candidate with its score, whether it was judged, its issues and which is in use (your pick or the machine's); a row opens in place (`?open=`) to read it with numbered sentences, the questions with keys and the issues; **Use this one** (a person's pick), **Clear my pick**, the status, and **More attempts** (2, queued).
+- `src/flashtap/stories_api.py`: `StoryRow.title` (the spec's), so the list says what each story is; `web/openapi.json`, `web/src/api.generated.ts`. `web/src/api.ts`, `routes.tsx`, `Layout.tsx` (a Stories entry); `web/src/mocks/stories.ts` (**new**, two invented stories) and `handlers.ts` (list, read, pick, status, runs, and `storiesEmpty`/`storiesLoading`/`storiesError`).
+- `web/tests/integration/StoriesScreen.test.tsx` (**new**, 8 tests), `web/stories/stories.stories.tsx` (**new**, seven stories; baselines come from the baselines workflow).
+- Not yet: editing by hand, comparing two candidates, judging again, the round preview and the weights (`docs/stories.md`).
+
 ## 2026-12-11
 
 **Stories API (0.79.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked to carry on down the build order after the store: this is the API half of step 2 in `docs/stories.md`; the voice sweep and the screen are still to do.

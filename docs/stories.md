@@ -39,6 +39,8 @@ A story is **structured**, so a round never has to parse prose. Beside `title`, 
 
 ## The Stories screen
 
+*Built (2026-12-12, first slice): the list (`/stories`, status filter) and a story's page (`/stories/:id`: candidates with scores, read one, use this one, clear the pick, status, more attempts). Not built: edit by hand, compare, judge again, the round preview, the weights.*
+
 - **List:** brief, band, subject, status, best total, chosen total, number of candidates, and the round kinds it supports; filter by band, subject, status and "needs review" (chosen differs from best, or no pick yet).
 - **A story:** the candidates as a row of scored cards (total and a small bar per category, source, round, parent); click one to read it with the numbered sentences, questions and keys, its issues, the judge's reading and the diff against its parent. Buttons: **use this one** (sets `chosen_candidate_id`), **edit by hand** (a text editor on the story JSON fields with live code checks and score; saved as a `manual` candidate, judged on demand), **more attempts** (a run from this candidate, up to N), **judge again**, **set status**.
 - **Compare:** two candidates side by side with a per-category score table and a word-level diff.
