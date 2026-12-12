@@ -38,11 +38,15 @@ function StorySkeleton() {
 const inUse = (s: StoryDetail) => s.chosen ?? s.auto
 
 /** An attempt's total, worded; an attempt always has one once its code checks have run, which is before it is stored. */
-const totalOf = (s: StoryDetail, id: number | null) => scoreWords(s.candidate_list.find(c => c.id === id)!.score!.total)
+const totalOf = (s: StoryDetail, id: number | null) => {
+  const found = s.candidate_list.find(c => c.id === id)
+  // The list and the pick are read together, but a rerun between two reads could leave an id the list lacks: show a dash, not a crash.
+  return found ? scoreWords(found.score!.total) : format.missing
+}
 
 function finding(s: StoryDetail) {
   const using = inUse(s)
-  if (using === null) return 'No attempt yet: the run is queued or has failed.'
+  if (using === null) return s.candidates === 0 ? 'No attempt yet: the run is queued or has failed.' : `${format.count(s.candidates, 'attempt')}, but none can be used automatically yet: pick one.`
   const now = `attempt ${using} (${totalOf(s, using)})`
   if (s.chosen === null) return `Nobody has picked, so the best is in use: ${now}.`
   return s.needs_review ? `You picked ${now}; the best is attempt ${s.best} (${totalOf(s, s.best)}).` : `You picked ${now}, the best of ${format.count(s.candidates, 'attempt')}.`
@@ -55,6 +59,7 @@ function Story({ story }: { story: StoryDetail }) {
   const current = inUse(story)
   const more = useAsyncAction(async () => { await api.moreAttempts(story.id, 3); await refresh() })
   const clear = useAsyncAction(async () => { await api.chooseCandidate(story.id, null); await refresh() })
+  const reload = useAsyncAction(refresh)
   const status = useAsyncAction(async (next: string) => { await api.setStoryStatus(story.id, next); await refresh() })
   const columns: Column<CandidateOut>[] = [
     { key: 'id', header: 'Attempt', numeric: true, value: c => c.id, cell: c => `#${c.id}` },
@@ -70,10 +75,16 @@ function Story({ story }: { story: StoryDetail }) {
         title={story.title}
         scope={`Band: ${story.band}`}
         finding={{ text: finding(story) }}
-        actions={<AsyncButton variant="outline" phase={more.phase} labels={{ idle: 'More attempts', pending: 'Queueing…', done: 'Queued' }} error={more.error} onPress={() => void more.run()} />}
+        actions={
+          <div className="flex flex-wrap gap-3">
+            <AsyncButton variant="outline" phase={more.phase} labels={{ idle: 'More attempts', pending: 'Queueing…', done: 'Queued' }} error={more.error} onPress={() => void more.run()} />
+            {/* A run takes a while after it is queued, so the list this loaded is not the end of it: read again when asked. */}
+            <AsyncButton variant="outline" phase={reload.phase} labels={{ idle: 'Refresh', pending: 'Reading…', done: 'Refreshed' }} error={reload.error} onPress={() => void reload.run()} />
+          </div>
+        }
       />
       <div className="flex flex-wrap items-end gap-4">
-        <Field label="Status" hint="Retired stories are no longer voiced or used.">
+        <Field label="Status" error={status.phase === 'error' ? status.error : undefined} hint="Retired stories are no longer voiced or used.">
           <NativeSelect value={story.status} onChange={e => void status.run(e.target.value)}>
             {Object.entries(storyStatus).map(([value, s]) => <option key={value} value={value}>{s.word}</option>)}
           </NativeSelect>
@@ -111,7 +122,7 @@ function Marks({ c, current, best }: { c: CandidateOut; current: number | null; 
 }
 
 /** What the server keeps of a story (strata_python.stories): validated on the way in, so the shape is relied on here. */
-type Text = { title: string; paragraphs: string[]; questions: { id: string; prompt: string; choices: string[]; key: string }[] }
+type Text = { title: string; paragraphs: string[]; questions: { id: string; prompt: string; choices?: string[]; key: string }[] }
 
 /** One attempt, read: its text and questions, the scores by category, what the checks found, and the actions. */
 function Attempt({ story, c, current, onChange }: { story: StoryDetail; c: CandidateOut; current: number | null; onChange: () => Promise<unknown> }) {
@@ -128,16 +139,17 @@ function Attempt({ story, c, current, onChange }: { story: StoryDetail; c: Candi
         {questions.map(q => (
           <div key={q.id} className="grid gap-1">
             <p className="type-label">{q.prompt}</p>
-            <ul className="pl-6">{q.choices.map(choice => <li key={choice} className="list-disc">{choice === q.key ? `${choice} (the answer)` : choice}</li>)}</ul>
+            <ul className="pl-6">{(q.choices ?? []).map(choice => <li key={choice} className="list-disc">{choice === q.key ? `${choice} (the answer)` : choice}</li>)}</ul>
+            {q.key.includes('>') && <p className="type-caption text-muted-foreground">Right order: {q.key.split('>').join(', then ')}</p>}
           </div>
         ))}
       </div>
       <div className="grid content-start gap-4">
         <p className="type-body">Score {scoreWords(score.total)} under weights {score.weights}.</p>
         <div className="grid gap-2">{marks.map(m => <Meter key={m.label} label={m.label} value={m.v} valueText={scoreWords(m.v)} thresholds={[{ at: 0.5, tone: 'warning', label: 'Low' }]} worseWhen="lower" />)}</div>
-        <ul className="pl-6 type-caption text-muted-foreground">{score.issues.map((issue, i) => <li key={i} className="list-disc">{String(issue.kind)}</li>)}</ul>
+        <ul className="pl-6 type-caption text-muted-foreground">{score.issues.map((issue, i) => <li key={i} className="list-disc">{`${String(issue.where)}: ${String(issue.note)} (${String(issue.type)}, ${String(issue.severity)})`}</li>)}</ul>
         <div className="flex flex-wrap gap-3">
-          <AsyncButton variant="default" phase={choose.phase} labels={{ idle: 'Use this one', pending: 'Choosing…', done: 'In use' }} error={choose.error} disabled={c.id === current} onPress={() => void choose.run()} />
+          <AsyncButton variant="outline" phase={choose.phase} labels={{ idle: 'Use this one', pending: 'Choosing…', done: 'In use' }} error={choose.error} disabled={c.id === current} onPress={() => void choose.run()} />
           <AsyncButton variant="outline" phase={judge.phase} labels={{ idle: 'Judge again', pending: 'Judging…', done: 'Judged' }} error={judge.error} onPress={() => void judge.run()} />
         </div>
       </div>

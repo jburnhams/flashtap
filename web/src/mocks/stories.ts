@@ -16,7 +16,7 @@ const score = (id: number, total: number, computed: Record<string, number | null
   computed,
   judged,
   parts: {},
-  issues: total < 0.8 ? [{ kind: 'answer_stated_outright', question: 'q1' }] : [],
+  issues: total < 0.8 ? [{ where: 'q1', severity: 'minor', type: 'answer_stated_outright', note: 'The text gives the answer away.' }] : [],
 })
 
 const text = (title: string, paragraphs: string[]) => ({

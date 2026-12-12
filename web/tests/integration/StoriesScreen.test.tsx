@@ -1,3 +1,4 @@
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { mock, storiesError, storiesNone, storyError } from '../../src/mocks/handlers'
 import { openApp, screen, waitFor, within } from '../utils/render'
@@ -76,8 +77,34 @@ describe('A story', () => {
 
   it('names what the checks found, and does not offer to pick the attempt already in use', async () => {
     openApp('/stories/red-hen?open=1')
-    expect(await screen.findByText('answer_stated_outright')).toBeInTheDocument()
+    expect(await screen.findByText('q1: The text gives the answer away. (answer_stated_outright, minor)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Use this one' })).toBeDisabled()
+  })
+
+  it('says what to do when attempts exist but none can be used automatically', async () => {
+    mock.stories['lost-bag'].auto = null
+    mock.stories['lost-bag'].best = null
+    openApp('/stories/lost-bag')
+    expect(await screen.findByText('1 attempt, but none can be used automatically yet: pick one.')).toBeInTheDocument()
+  })
+
+  it('shows a dash for a score the list lacks, and copes with a question without choices and a sequence', async () => {
+    const hen = mock.stories['red-hen']
+    hen.best = 99
+    hen.candidate_list[0].story = { ...hen.candidate_list[0].story, questions: [{ id: 'q1', prompt: 'Put it in order', key: 'first>last' }] }
+    openApp('/stories/red-hen?open=1')
+    expect(await screen.findByText('You picked attempt 1 (0.74); the best is attempt 99 (–).')).toBeInTheDocument()
+    expect(screen.getByText('Put it in order')).toBeInTheDocument()
+    expect(screen.getByText('Right order: first, then last')).toBeInTheDocument()
+  })
+
+  it('refreshes on request, and says when the status could not be set', async () => {
+    const { user } = openApp('/stories/red-hen')
+    await user.click(await screen.findByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByRole('button', { name: 'Refreshed' })).toBeInTheDocument()
+    server.use(http.put('*/api/v1/stories/:id/status', () => HttpResponse.json({ detail: 'no' }, { status: 400 })))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'approved')
+    expect(await screen.findByText('The request was refused: no.')).toBeInTheDocument()
   })
 
   it('says the best is in use when nobody has picked', async () => {
