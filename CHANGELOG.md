@@ -2,6 +2,12 @@
 
 ## 2026-12-12
 
+**The rating faces are strata-react's `FaceScale` (0.83.0, strata-react 2.4.8, branch `claude/face-scale`).** The owner (2026-12-11) said the strata-react requests were done and asked for a start on using them. strata-react #531 (`FaceScale`, built on `FeelingFace`) was written from Flashtap's own rating faces, so the app drops the emoji.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.4.8`.
+- `web/play/Board.tsx`: `HowWasIt` is a `FaceScale` over the same three steps (`1` "Liked it", `0` "It was all right", `-1` "Did not like it"), one tap stores, same optional "How was that one?" question; the `ChoiceGrid` of Noto emoji tiles and its `FACES` list are gone. The faces on the Learner screen's counts stay emoji pictures for now.
+- `web/tests/integration/PlayScreen.test.tsx`: the faces are radios now (`getByRole('radio', ...)`), not grid rows.
+- `docs/implementation-plan.md`, `docs/progress.md`, `pyproject.toml`, `uv.lock`: the faces are no longer listed as ChoiceGrid tiles; version 0.83.0. Review fixes: a test that the sad face stores -1, `pickMarks`' comment no longer names a face, the `rated` faces baselines rewritten.
+
 **The Stories screen, first part (0.81.0, branch `claude/stories-screen-*`).** The owner (2026-12-12) asked to start on the Stories screen while the voice sweep waited for review: this is the list and one story's attempts, build step 4 in `docs/stories.md`; editing by hand, comparing, round preview and weights are still to do.
 - `web/src/screens/StoriesScreen.tsx` (**new**): `/stories`, the finding (how many need a look), a status filter in the URL (`?show=`), a sortable table of stories with the band, status, the attempt in use and whether it needs a look; an empty state that names `flashtap stories write`.
 - `web/src/screens/StoryScreen.tsx` (**new**): `/stories/:id`, the pick against the best (`chosen`, `auto` and `best` are attempt ids, found in the attempt list), every attempt best first with marks (in use, best, not judged), each row opening to the numbered text, questions and keys, a meter per score category and the checks' issues; **Use this one**, **Judge again**, **More attempts** and the status select, each an `AsyncButton` or action with its failure shown.
@@ -16,10 +22,13 @@
 
 ## 2026-12-11
 
-**The rating faces are strata-react's `FaceScale` (strata-react 2.4.8, branch `claude/face-scale`).** The owner (2026-12-11) said the strata-react requests were done and asked for a start on using them. strata-react #531 (`FaceScale`, built on `FeelingFace`) was written from Flashtap's own rating faces, so the app drops the emoji.
-- `web/package.json`, `web/package-lock.json`: strata-react `^2.4.8`.
-- `web/play/Board.tsx`: `HowWasIt` is a `FaceScale` over the same three steps (`1` "Liked it", `0` "It was all right", `-1` "Did not like it"), one tap stores, same optional "How was that one?" question; the `ChoiceGrid` of Noto emoji tiles and its `FACES` list are gone. The faces on the Learner screen's counts stay emoji pictures for now.
-- `web/tests/integration/PlayScreen.test.tsx`: the faces are radios now (`getByRole('radio', ...)`), not grid rows.
+**Stories in the voice build (0.82.0, branch `claude/stories-voice-*`).** The owner (2026-12-11) asked to carry on down the build order: the voice build now sweeps chosen stories' sentences (build step 2 in `docs/stories.md`), so a round that reads a story aloud has its clips.
+- `src/flashtap/stories.py`: `spoken(store)`, the paragraphs, questions and answers of the candidate in use (`best`) in every story not retired; a story with no candidate in use yet adds nothing.
+- `src/flashtap/voice.py`: `wanted(..., spoken=)` cuts that text into lines like talk and prompts.
+- `src/flashtap/jobs.py`, `src/flashtap/cli.py`: `story_lines()`; the `voice_build` job and `flashtap voice build` pass it.
+- `tests/unit/test_stories.py`: what is spoken, retired and empty stories, the job's lines.
+- `docs/stories.md`, `pyproject.toml`, `uv.lock`: the voice sweep is listed as built; version 0.82.0.
+
 **Stories API (0.79.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked to carry on down the build order after the store: this is the API half of step 2 in `docs/stories.md`; the voice sweep and the screen are still to do.
 - `src/flashtap/stories_api.py` (**new**): the typed shapes (`StoryRow`, `StoryDetail` with every candidate and its latest score, `Started`) and the functions behind the routes. `needs_review` is true when there is no pick of a person's or it is not the best candidate.
 - `src/flashtap/server/app.py`: `add_story_routes`: `GET /api/v1/stories` (filters `status`, `band`), `POST /api/v1/stories` (202, queues the `story_run` job; a changed brief or band is 409), `GET /api/v1/stories/{id}`, `POST .../runs` (more attempts, a fresh draft and `n` edits, queued), `POST .../candidates` (a hand edit kept as a `manual` candidate, code checks scored at once), `POST .../candidates/{cid}/judge` (the judge reads it again, a new score row; 503 when strata-models gives no reading), `PUT .../chosen` and `PUT .../status`. Not yet: a run "from" a chosen candidate, `GET .../rounds/{kind}` and the rescore route, which wait for the structured fields and the round kinds.

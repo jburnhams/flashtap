@@ -459,7 +459,7 @@ def cmd_voice_build(args: argparse.Namespace) -> int:
     from flashtap import jobs
 
     store = voice.Store(voice.home())
-    wanted = voice.wanted(jobs.nicknames())
+    wanted = voice.wanted(jobs.nicknames(), None, jobs.story_lines())
     if args.only == "sounds":
         wanted = [x for x in wanted if voice.phoneme_of(x) is not None]
         wanted.sort(

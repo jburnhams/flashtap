@@ -65,3 +65,24 @@ def best(st: StoryStore, story_id: str) -> StoredCandidate | None:
     s = st.get(story_id)
     pick = s.chosen if s.chosen is not None else s.auto
     return next((c for c in st.candidates(story_id) if c.id == pick), None)
+
+
+def spoken(st: StoryStore) -> list[str]:
+    """What a story's rounds say aloud, for the voice build: every sentence of the story to listen to, each question and
+    each answer to it, of the candidate in use (`best`) in every story not retired. A story with no candidate in use
+    yet, or whose rounds are retired, adds nothing, so only stories somebody will hear are voiced (docs/stories.md:
+    the voice build did not sweep story sentences before this)."""
+    out: dict[str, None] = {}
+    for s in st.find():
+        if s.status == "retired":
+            continue
+        c = best(st, s.id)
+        if c is None:
+            continue
+        for p in c.story.get("paragraphs", []):
+            out[str(p)] = None
+        for q in c.story.get("questions", []):
+            out[str(q.get("prompt", ""))] = None
+            for choice in q.get("choices", []):
+                out[str(choice)] = None
+    return [t for t in out if t.strip()]
