@@ -159,7 +159,12 @@ def story_run(job: Job) -> dict[str, Any]:
     a = job.options
     engine = learner_db.open_engine()
     try:
-        result = stories.write(stories.store(engine), a["id"], a["spec"], band=a.get("band", ""), n=int(a.get("n", 3)))
+        st = stories.store(engine)
+        result = stories.write(st, a["id"], a["spec"], band=a.get("band", ""), n=int(a.get("n", 3)))
+        if result is not None:
+            stories.describe(
+                engine, st, a["id"]
+            )  # the structure reading of the candidate in use; none is not a failed run
     finally:
         engine.dispose()
     if result is None:

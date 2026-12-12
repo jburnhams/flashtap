@@ -6258,6 +6258,51 @@
     "title": "StrikeIn",
     "type": "object"
    },
+   "StructureOut": {
+    "description": "A reading of one candidate's structure: how much of it the text bears out and which round kinds it can feed.",
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "number"
+     },
+     "candidate": {
+      "title": "Candidate",
+      "type": "integer"
+     },
+     "problems": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Problems",
+      "type": "array"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     },
+     "supports": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "title": "Supports",
+      "type": "object"
+     }
+    },
+    "required": [
+     "candidate",
+     "score",
+     "supports",
+     "problems",
+     "role",
+     "at"
+    ],
+    "title": "StructureOut",
+    "type": "object"
+   },
    "TalkOut": {
     "properties": {
      "lines": {
@@ -8684,6 +8729,114 @@
      }
     },
     "summary": "Put Story Status"
+   }
+  },
+  "/api/v1/stories/{story_id}/structure": {
+   "get": {
+    "operationId": "get_story_structure_api_v1_stories__story_id__structure_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "story_id",
+      "required": true,
+      "schema": {
+       "title": "Story Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "candidate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Candidate"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StructureOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Story Structure"
+   },
+   "post": {
+    "operationId": "post_story_structure_api_v1_stories__story_id__structure_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "story_id",
+      "required": true,
+      "schema": {
+       "title": "Story Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "candidate",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Candidate"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StructureOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Story Structure"
    }
   },
   "/api/v1/voice": {

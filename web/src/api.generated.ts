@@ -670,6 +670,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stories/{story_id}/structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Story Structure */
+        get: operations["get_story_structure_api_v1_stories__story_id__structure_get"];
+        put?: never;
+        /** Post Story Structure */
+        post: operations["post_story_structure_api_v1_stories__story_id__structure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/voice": {
         parameters: {
             query?: never;
@@ -2947,6 +2965,26 @@ export interface components {
              */
             reason: string;
         };
+        /**
+         * StructureOut
+         * @description A reading of one candidate's structure: how much of it the text bears out and which round kinds it can feed.
+         */
+        StructureOut: {
+            /** At */
+            at: number;
+            /** Candidate */
+            candidate: number;
+            /** Problems */
+            problems: string[];
+            /** Role */
+            role: string;
+            /** Score */
+            score: number;
+            /** Supports */
+            supports: {
+                [key: string]: boolean;
+            };
+        };
         /** TalkOut */
         TalkOut: {
             /** Lines */
@@ -4479,6 +4517,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_story_structure_api_v1_stories__story_id__structure_get: {
+        parameters: {
+            query?: {
+                candidate?: number | null;
+            };
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_story_structure_api_v1_stories__story_id__structure_post: {
+        parameters: {
+            query?: {
+                candidate?: number | null;
+            };
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureOut"];
                 };
             };
             /** @description Validation Error */

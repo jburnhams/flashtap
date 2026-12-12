@@ -456,3 +456,79 @@ def test_a_pack_the_round_kinds_cannot_use_is_refused():
     assert any("at least two stories" in m for m in one)
     no_detail = [s.model_copy(update={"questions": [q for q in s.questions if q.kind != "detail"]}) for s in everything]
     assert any("detail question" in m for m in stories.check_pack(stories.render_pack(no_detail, 1)))
+
+
+STRUCTURE: dict[str, Any] = {
+    "entities": [
+        {"id": "hen", "kind": "character", "name": "hen", "plural": None},
+        {"id": "seed", "kind": "object", "name": "seed", "plural": None},
+        {"id": "pot", "kind": "object", "name": "pot", "plural": None},
+    ],
+    "events": [
+        {
+            "id": "e1",
+            "action": "had",
+            "sentence": "s1",
+            "actor": "hen",
+            "object": "seed",
+            "place": None,
+            "caption": None,
+        },
+        {
+            "id": "e2",
+            "action": "put",
+            "sentence": "s2",
+            "actor": "hen",
+            "object": "seed",
+            "place": "pot",
+            "caption": None,
+        },
+    ],
+    "facts": [],
+    "quantities": [],
+    "relations": [],
+    "seeds": [],
+}
+
+
+def test_a_structure_reading_is_kept_checked_and_the_newest_is_in_use(roles, engine):
+    roles.results["describe-story"] = {"text": "", "json": STRUCTURE}
+    st = stories.store(engine)
+    stories.write(st, "red-hen", SPEC, n=1)
+    assert stories.structure(engine, "red-hen") is None  # nothing read yet
+    first = stories.describe(engine, st, "red-hen")
+    assert first is not None
+    assert 0 < first.score <= 1
+    assert first.supports["order"] is False  # two events are not an order to put right
+    assert first.role == stories.DESCRIBE_ROLE
+    best = stories.best(st, "red-hen")
+    assert best is not None
+    assert first.candidate == best.id
+    again = stories.describe(engine, st, "red-hen")
+    assert again is not None
+    assert again.id != first.id  # append-only
+    newest = stories.structure(engine, "red-hen")
+    assert newest is not None
+    assert newest.id == again.id
+
+
+def test_no_reading_when_the_model_gives_none_or_there_is_no_candidate(roles, engine):
+    st = stories.store(engine)
+    st.create("red-hen", SPEC)
+    assert stories.describe(engine, st, "red-hen") is None  # no candidate yet
+    stories.write(st, "red-hen", SPEC, n=0)
+    roles.fail("no GPU", role="describe-story")
+    assert stories.describe(engine, st, "red-hen") is None
+    assert stories.describe(engine, st, "red-hen", 9999) is None  # a candidate that is not there
+
+
+def test_the_story_job_keeps_a_reading_and_the_cli_says_what_it_supports(roles, capsys: pytest.CaptureFixture[str]):
+    roles.results["describe-story"] = {"text": "", "json": STRUCTURE}
+    app = create_app()
+    q = job_queue(app)
+    q.enqueue(jobs.STORY_RUN, {"id": "red-hen", "spec": SPEC, "n": 0})
+    assert q.step(jobs.HANDLERS) is not None
+    assert stories.structure(database(app).engine(), "red-hen") is not None
+    assert main(["stories", "describe", "red-hen"]) == 0
+    assert "supports:" in capsys.readouterr().out
+    assert main(["stories", "describe", "nobody"]) == 1
