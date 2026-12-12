@@ -257,6 +257,33 @@ class Sentence(Strict):
     text: str
 
 
+class StoryQuestion(Strict):
+    """One question about a story, as the Stories screen keeps it (docs/stories.md). `kind` is `detail` (tap the answer to
+    a question), `gap` (a sentence with a blank), `order` or `sequence` (the events in order, the key written `a > b > c`).
+    `evidence` counts the story's sentences from 1 that show the answer."""
+
+    id: str
+    kind: Literal["detail", "gap", "order", "sequence"]
+    skill: str  # the research's own label for what the question asks (detail, cause, inference, missing-word, order)
+    prompt: str
+    choices: tuple[str, ...]
+    key: str
+    evidence: tuple[int, ...] = ()
+
+
+class PackStory(Strict):
+    """A story kept in a pack: the text a reviewed attempt had when it was exported from the Stories screen, so a round
+    built from it is a pure function of the pack's version and stays replayable (and the offline player can have it).
+    Stories name no learner and no age: `band` is a pathway band (empty when not placed yet). The id is the story's id in
+    the store, a slug that may hold hyphens (so it is not an `Id`)."""
+
+    id: str
+    title: str
+    band: str = ""
+    paragraphs: tuple[str, ...] = Field(min_length=1)
+    questions: tuple[StoryQuestion, ...] = ()
+
+
 class Pack(Strict):
     """One TOML file under `packs/`. Every section is optional; ids are global across all packs."""
 
@@ -273,3 +300,4 @@ class Pack(Strict):
     phonics: tuple[Phonics, ...] = ()
     words: tuple[Word, ...] = ()
     sentences: tuple[Sentence, ...] = ()
+    stories: tuple[PackStory, ...] = ()
