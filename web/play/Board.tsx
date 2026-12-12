@@ -39,7 +39,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Picture, withBase, Balance, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Picture, withBase, Balance, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -58,14 +58,15 @@ export const NextAfter = createContext(0)
 /** Seconds a quick look counts down before each look (3); a story sets 0 so its screenshot holds still. */
 export const LookCount = createContext(3)
 
-/** Marks for a tile that is neither right nor wrong (a face, a pick between two): whichever is tapped is picked. */
+/** Marks for a tile that is neither right nor wrong (a pick between two offers): whichever is tapped is picked. */
 export const pickMarks = { wrong: 'Not this one', right: 'Picked', answer: 'Picked' }
 
-const FACES: { value: Face; picture: string; word: string }[] = [
-  { value: 1, picture: 'noto:grinning-face', word: 'Liked it' },
-  { value: 0, picture: 'noto:neutral-face', word: 'It was all right' },
-  { value: -1, picture: 'noto:slightly-frowning-face', word: 'Did not like it' },
-]
+/** The three steps of the rating, happiest first, each with the number the app stores (never an answer: no step is right or wrong). */
+const FACE_STEPS = [
+  { value: 1, word: 'Liked it' },
+  { value: 0, word: 'It was all right' },
+  { value: -1, word: 'Did not like it' },
+] as const
 
 /** The three faces after a round. Optional: Next stays the filled button, and a face can be left untapped. */
 export function HowWasIt({ onRated }: { onRated: (v: Face) => Promise<unknown> }) {
@@ -81,7 +82,7 @@ export function HowWasIt({ onRated }: { onRated: (v: Face) => Promise<unknown> }
         <h2 id="how" className="type-heading">How was that one?</h2>
         <Say text="How was that one?" verb="Say" />
       </div>
-      <ChoiceGrid label="How was that one?" items={FACES} itemKey={f => String(f.value)} itemLabel={f => f.word} renderPicture={f => pictureNode(f.picture)} state={() => 'open'} marks={pickMarks} onChoose={f => rate(f.value)} stretch />
+      <FaceScale label="How was that one?" steps={FACE_STEPS} value={null} onChange={v => rate(v as Face)} />
       {said === 'failed' && <p role="status" className="type-caption text-muted-foreground">That face was not saved.</p>}
     </section>
   )
