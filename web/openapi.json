@@ -1702,6 +1702,8 @@
        "er_word_for_picture",
        "th_sound",
        "same_th",
+       "story_answer",
+       "story_heard",
        "mixed"
       ],
       "title": "Mode",
@@ -2942,6 +2944,8 @@
      "er_word_for_picture",
      "th_sound",
      "same_th",
+     "story_answer",
+     "story_heard",
      "mixed"
     ],
     "title": "Mode",
@@ -4653,7 +4657,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@43",
+      "default": "utility@44",
       "title": "Policy",
       "type": "string"
      },

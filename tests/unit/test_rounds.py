@@ -1075,7 +1075,11 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
             }
         )
         assert r.read_aloud == words, mode
-        assert r.say_on_hover == (r.read_aloud or TEMPLATES[mode].hover), (
+        story = mode in (
+            Mode.STORY_ANSWER,
+            Mode.STORY_HEARD,
+        )  # 0.88.0: the phrases say themselves on hover, never read in turn
+        assert r.say_on_hover == (r.read_aloud or TEMPLATES[mode].hover or story), (
             mode
         )  # 0.64.0: a hover-only kind says on hover
 

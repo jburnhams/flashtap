@@ -308,6 +308,8 @@ class Mode(StrEnum):
     ER_WORD_FOR_PICTURE = "er_word_for_picture"
     TH_SOUND = "th_sound"
     SAME_TH = "same_th"
+    STORY_ANSWER = "story_answer"
+    STORY_HEARD = "story_heard"
     MIXED = "mixed"
 
 

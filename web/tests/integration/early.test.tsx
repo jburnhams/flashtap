@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rounds } from '../../src/mocks/fixtures'
 import {
-  thSoundRound, sameThRound, countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, matchNumberRound, whichGroupRound, howManyMoreRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, frameForNumberRound, frameNeedsRound,
+  storyAnswerRound, storyHeardRound, thSoundRound, sameThRound, countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, matchNumberRound, whichGroupRound, howManyMoreRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, frameForNumberRound, frameNeedsRound,
 } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
 import { openApp, screen, within } from '../utils/render'
@@ -38,6 +38,8 @@ describe('Early number rounds', () => {
     ['same oo', sameOoRound, 'same_oo'],
     ['breathy or voiced th', thSoundRound, 'th_sound'],
     ['same th', sameThRound, 'same_th'],
+    ['hear a story and answer', storyAnswerRound, 'story_answer'],
+    ['heard in the story', storyHeardRound, 'story_heard'],
   ] as const)('%s asks its question and takes the right tile', async (_name, handler, mode) => {
     server.use(handler)
     const { user } = openApp('/')
@@ -45,7 +47,7 @@ describe('Early number rounds', () => {
     expect(tiles()).toHaveLength(rounds[mode].options.length)
     const right = rounds[mode].options.find(o => o.correct)!
     // the shortest match: "2p" is also the start of "2p and 1p"
-    const row = () => screen.getAllByRole('row', { name: new RegExp(`^${right.word.replace(/[+?]/g, '\\$&')}\\b`) }).sort((a, b) => a.textContent!.length - b.textContent!.length)[0]!
+    const row = () => screen.getAllByRole('row', { name: new RegExp(`^${right.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${/\w$/.test(right.word) ? '\\b' : ''}`) }).sort((a, b) => a.textContent!.length - b.textContent!.length)[0]!
     await user.click(row())
     expect(within(row()).getByText('Right')).toBeInTheDocument()
   })

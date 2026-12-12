@@ -178,6 +178,8 @@ export const modeLabels: Record<Mode, string> = {
   er_word_for_picture: 'Er word for the picture',
   th_sound: 'Breathy or voiced th',
   same_th: 'Same th',
+  story_answer: 'Hear a story and answer',
+  story_heard: 'Heard in the story',
   hear_number: 'Hear a number',
   robot_change: 'Robot change',
   robot_capital: 'Robot capital',

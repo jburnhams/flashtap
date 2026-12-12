@@ -374,10 +374,11 @@ def test_the_cli_exports_and_raises_the_version_only_when_the_text_changed(
     engine, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
     st = _approved(engine)
+    _approved(engine, "owl")  # two at least: Heard in the story takes its wrong sentences from another story
     out = tmp_path / "stories-heard.toml"
     assert main(["stories", "export", "--out", str(out)]) == 0
     first = capsys.readouterr().out
-    assert "1 stories written" in first
+    assert "2 stories written" in first
     assert "version 1" in first
     assert main(["stories", "export", "--out", str(out)]) == 0
     assert "version 1" in capsys.readouterr().out  # nothing changed
@@ -387,7 +388,7 @@ def test_the_cli_exports_and_raises_the_version_only_when_the_text_changed(
     st.choose("pea", st.candidates("pea")[0].id)
     st.set_status("pea", "approved")
     assert main(["stories", "export", "--out", str(out)]) == 0
-    assert "2 stories written" in capsys.readouterr().out
+    assert "3 stories written" in capsys.readouterr().out
     assert "version = 2" in out.read_text(encoding="utf-8")
 
 
@@ -403,6 +404,7 @@ def test_a_bad_export_is_refused_and_leaves_the_pack_as_it_was(
     engine, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
     st = _approved(engine)
+    _approved(engine, "owl")
     out = tmp_path / "stories-heard.toml"
     assert main(["stories", "export", "--out", str(out)]) == 0
     before = out.read_text(encoding="utf-8")
@@ -434,4 +436,23 @@ def test_text_survives_the_pack_whatever_it_holds(engine):
     st.add_manual("quoted", story, known=stories.known_words(), weights=stories.WEIGHTS)
     st.choose("quoted", st.candidates("quoted")[0].id)
     st.set_status("quoted", "approved")
-    assert stories.check_pack(stories.render_pack(stories.export_stories(st), 1)) == []
+    # sound as a story, but one story alone cannot make a Heard in the story round
+    assert [
+        m for m in stories.check_pack(stories.render_pack(stories.export_stories(st), 1)) if "rounds need" not in m
+    ] == []
+
+
+def test_a_pack_the_round_kinds_cannot_use_is_refused():
+    """Heard in the story needs a second story to take wrong sentences from, and Hear a story and answer a detail question
+    (CodeRabbit on #168): an export that left either out would make every such round fail, so it is refused up front."""
+    import tomllib
+
+    from flashtap.content.model import Pack
+
+    text = (Path(__file__).parents[2] / "src/flashtap/packs/stories-heard.toml").read_text()
+    assert stories.check_pack(text) == []
+    everything = list(Pack.model_validate(tomllib.loads(text)).stories)
+    one = stories.check_pack(stories.render_pack(everything[:1], 1))
+    assert any("at least two stories" in m for m in one)
+    no_detail = [s.model_copy(update={"questions": [q for q in s.questions if q.kind != "detail"]}) for s in everything]
+    assert any("detail question" in m for m in stories.check_pack(stories.render_pack(no_detail, 1)))

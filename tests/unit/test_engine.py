@@ -47,6 +47,7 @@ MEASURES = (
     | policy.STARTS_KINDS
     | policy.ER_KINDS
     | policy.TH_KINDS
+    | policy.STORY_KINDS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
@@ -332,6 +333,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
                     Mode.NEXT_TO,
                     Mode.WHAT_NEXT,  # no wait of its own (0.58.0): the pathway holds it
                     Mode.SORT_IN_TWO,  # likewise (0.64.0): its skill has no prerequisite, the pathway holds it
+                    Mode.STORY_ANSWER,  # likewise (0.88.0): listening to a story has no prerequisite
                 )
                 else SetAside.NOT_YET
             )
@@ -542,6 +544,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[41]
         | policy.SKILLS_SINCE[42]
         | policy.SKILLS_SINCE[43]
+        | policy.SKILLS_SINCE[44]
     )
     assert (
         policy.later_skills(17)
@@ -564,6 +567,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[41]
         | policy.SKILLS_SINCE[42]
         | policy.SKILLS_SINCE[43]
+        | policy.SKILLS_SINCE[44]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -901,7 +905,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1209,7 +1213,7 @@ def test_what_a_learner_likes_nudges_the_kinds_offered(db_session: Session, fox:
     assert liked[Mode.COUNTING].enjoyment == pytest.approx(plain[Mode.COUNTING].enjoyment + POLICY.weights.liked)
     assert liked[Mode.COUNTING].probability > plain[Mode.COUNTING].probability
     assert liked[Mode.LISTEN].liked == 0.0
-    picks = [decide(k, past(), CONFIG, f"s:{i}", T0, likes={"counting": 1.0}) for i in range(80)]
+    picks = [decide(k, past(), CONFIG, f"s:{i}", T0, likes={"counting": 1.0}) for i in range(200)]
     assert any(Why.LIKED in c.rationale for c in picks if c.mode is Mode.COUNTING)
     assert all(Why.LIKED not in c.rationale for c in picks if c.mode is not Mode.COUNTING)
     assert explain(next(c for c in picks if Why.LIKED in c.rationale), {}, CONFIG, 0).count("They have liked") == 1
@@ -1355,6 +1359,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@37",  # 0.70.1: no longer the current version, so it replays (stranded skills stopped counting at 38)
             "utility@42",  # 0.77.0: no longer the current version, so it replays (Breathy or voiced th came at 43)
             "utility@41",  # 0.76.0: no longer the current version, so it replays (Read the er word came at 42)
+            "utility@43",  # 0.88.0: no longer the current version, so it replays (Hear a story and answer came at 44)
             "utility@40",  # 0.75.0: no longer the current version, so it replays (Odd one out by start and Long or short oo came at 41)
             "utility@39",  # 0.74.0: no longer the current version, so it replays (the numeral and ten frame kinds came at 40)
             "utility@35",  # 0.69.0: no longer the current version, so it replays (the cluster and long-word kinds came at 36)
@@ -1744,6 +1749,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[41]
         | policy.SKILLS_SINCE[42]
         | policy.SKILLS_SINCE[43]
+        | policy.SKILLS_SINCE[44]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS

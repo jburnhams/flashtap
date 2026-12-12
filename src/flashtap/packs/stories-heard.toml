@@ -1,0 +1,671 @@
+# Stories kept from the Stories screen (docs/stories.md), the text a person approved; `flashtap stories export`
+# writes it. Rounds read their stories from here, never from the live database, so a round replays.
+# Raise `version` with every change: a round records it. Fictional stories only: this repository is public.
+
+pack = "stories.heard"
+version = 1
+title = "Stories to hear"
+status = "draft"
+
+[[stories]]
+id = "button-bed"
+title = "Button's Bed"
+band = ""
+paragraphs = ["Jo had a toy mouse, Button. She made a bed for him. The bed was a shoebox.", "A sock was the blanket. Jo tucked Button in.", "Then Jo heard a squeak. Jo sat on his cheese. It squeaked."]
+
+[[stories.questions]]
+id = "q1"
+kind = "detail"
+skill = "detail"
+prompt = "What was the bed made from?"
+choices = ["a shoebox", "a bag", "a tin"]
+key = "a shoebox"
+evidence = [3]
+
+[[stories.questions]]
+id = "q2"
+kind = "gap"
+skill = "missing-word"
+prompt = "A blank was the blanket."
+choices = ["sock", "hat", "coat"]
+key = "sock"
+evidence = [4]
+
+[[stories.questions]]
+id = "q3"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["Jo tucked him in", "Jo sat on cheese"]
+key = "Jo tucked him in"
+evidence = [5]
+
+[[stories.questions]]
+id = "q4"
+kind = "detail"
+skill = "cause"
+prompt = "What made the squeak?"
+choices = ["Jo sat on cheese", "Jo hit the box", "Jo dropped a cup"]
+key = "Jo sat on cheese"
+evidence = [7, 8]
+
+[[stories.questions]]
+id = "q5"
+kind = "sequence"
+skill = "sequence"
+prompt = "Put the cards in order."
+choices = ["Jo made a bed", "Jo tucked Button in", "A squeak came"]
+key = "Jo made a bed > Jo tucked Button in > A squeak came"
+evidence = [2, 5, 6]
+
+[[stories]]
+id = "gingerbread-prints"
+title = "The Gingerbread Man Hides"
+band = ""
+paragraphs = ["The Gingerbread Man ran through the flour. The flour made his footprints white. He ran over the dark floor.", "He hid behind a sack. He was very still.", "Mouse saw white footprints. Mouse followed the footprints. Mouse tapped him on the shoulder."]
+
+[[stories.questions]]
+id = "q1"
+kind = "gap"
+skill = "missing-word"
+prompt = "Mouse saw blank footprints."
+choices = ["white", "red", "big"]
+key = "white"
+evidence = [6]
+
+[[stories.questions]]
+id = "q2"
+kind = "detail"
+skill = "cause"
+prompt = "Why were the footprints white?"
+choices = ["Flour was on them", "Milk was on them", "Snow was on them"]
+key = "Flour was on them"
+evidence = [2]
+
+[[stories.questions]]
+id = "q3"
+kind = "detail"
+skill = "detail"
+prompt = "Where did he hide?"
+choices = ["behind a sack", "under a bed", "in a box"]
+key = "behind a sack"
+evidence = [4]
+
+[[stories.questions]]
+id = "q4"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["He ran through flour", "He hid away"]
+key = "He ran through flour"
+evidence = [1, 4]
+
+[[stories.questions]]
+id = "q5"
+kind = "sequence"
+skill = "sequence"
+prompt = "Tap the cards in order."
+choices = ["He ran through flour", "He hid away", "Mouse tapped his shoulder"]
+key = "He ran through flour > He hid away > Mouse tapped his shoulder"
+evidence = [1, 4, 8]
+
+[[stories]]
+id = "goldilocks"
+title = "Baby Bear's Wobbly Table"
+band = ""
+paragraphs = ["Baby Bear's spoon slid off the table. The table wobbled. Goldilocks saw the short leg.", "Goldilocks put a napkin under the leg. The napkin was folded.", "Baby Bear put his spoon back. Now the table was still. So this time, the spoon stayed."]
+
+[[stories.questions]]
+id = "q1"
+kind = "detail"
+skill = "detail"
+prompt = "What went under the short leg?"
+choices = ["a napkin", "a book", "a plate"]
+key = "a napkin"
+evidence = [4]
+
+[[stories.questions]]
+id = "q2"
+kind = "detail"
+skill = "cause"
+prompt = "Why did the spoon stay this time?"
+choices = ["The table was still", "The glue held it", "The spoon was heavy"]
+key = "The table was still"
+evidence = [7, 8]
+
+[[stories.questions]]
+id = "q3"
+kind = "gap"
+skill = "missing-word"
+prompt = "The blank was folded."
+choices = ["napkin", "spoon", "table"]
+key = "napkin"
+evidence = [5]
+
+[[stories.questions]]
+id = "q4"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["The spoon slid off", "The napkin went under"]
+key = "The spoon slid off"
+evidence = [1, 4]
+
+[[stories.questions]]
+id = "q5"
+kind = "sequence"
+skill = "sequence"
+prompt = "Put the cards in order."
+choices = ["Spoon slid off", "Napkin went under", "Spoon stayed"]
+key = "Spoon slid off > Napkin went under > Spoon stayed"
+evidence = [1, 4, 8]
+
+[[stories]]
+id = "hat-reception"
+title = "Pip and the Red Hat"
+band = ""
+paragraphs = ["Pip is a fox. He found a red hat. He found it beside a pond.", "The hat jumped. Pip lifted the hat. A frog hopped out of the hat. The frog slipped into the pond.", "Pip finally got to wear the hat."]
+
+[[stories.questions]]
+id = "q1"
+kind = "detail"
+skill = "detail"
+prompt = "Where did Pip find the hat?"
+choices = ["beside a pond", "in a box", "on a hill"]
+key = "beside a pond"
+evidence = [3]
+
+[[stories.questions]]
+id = "q2"
+kind = "gap"
+skill = "missing-word"
+prompt = "The frog slipped into the blank."
+choices = ["pond", "hat", "bag"]
+key = "pond"
+evidence = [7]
+
+[[stories.questions]]
+id = "q3"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["Pip found the hat", "Pip wore the hat"]
+key = "Pip found the hat"
+evidence = [2, 8]
+
+[[stories.questions]]
+id = "q4"
+kind = "sequence"
+skill = "sequence"
+prompt = "Put the cards in order."
+choices = ["The hat jumped", "Pip lifted the hat", "A frog hopped out"]
+key = "The hat jumped > Pip lifted the hat > A frog hopped out"
+evidence = [4, 5, 6]
+
+[[stories.questions]]
+id = "q5"
+kind = "detail"
+skill = "detail"
+prompt = "Who hopped out of the hat?"
+choices = ["a frog", "a duck", "a hen"]
+key = "a frog"
+evidence = [6]
+
+[[stories]]
+id = "hat-year1"
+title = "Pip and the Jumping Hat"
+band = ""
+paragraphs = ["Pip was a fox. One day, he found a red hat beside a pond. The hat began to jump!", "Pip lifted the hat. A frog hopped out of the hat. The frog slipped into the pond.", "Pip waved goodbye to the frog. Finally, Pip got to wear the hat."]
+
+[[stories.questions]]
+id = "q1"
+kind = "detail"
+skill = "detail"
+prompt = "What colour was the hat?"
+choices = ["a red hat", "a blue hat", "a green hat"]
+key = "a red hat"
+evidence = [2]
+
+[[stories.questions]]
+id = "q2"
+kind = "gap"
+skill = "missing-word"
+prompt = "The frog slipped into the blank."
+choices = ["pond", "hat", "bag"]
+key = "pond"
+evidence = [6]
+
+[[stories.questions]]
+id = "q3"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["The hat began to jump", "The fox lifted the hat"]
+key = "The hat began to jump"
+evidence = [3, 4]
+
+[[stories.questions]]
+id = "q4"
+kind = "sequence"
+skill = "sequence"
+prompt = "Put the story in order."
+choices = ["Pip wore the hat", "A frog hopped out", "Pip waved goodbye", "Pip lifted the hat"]
+key = "Pip lifted the hat > A frog hopped out > Pip waved goodbye > Pip wore the hat"
+evidence = [4, 5, 7, 8]
+
+[[stories.questions]]
+id = "q5"
+kind = "detail"
+skill = "inference"
+prompt = "What hopped out of the hat?"
+choices = ["a frog", "a bird", "a fish"]
+key = "a frog"
+evidence = [5]
+
+[[stories]]
+id = "hen-seed"
+title = "Hen and the Seed"
+band = ""
+paragraphs = ["Hen put a seed in a pot. Duck got some water. Duck watered the seed.", "Then a green shoot poked up. Hen wanted Duck to see it.", "Hen did call Duck over to see."]
+
+[[stories.questions]]
+id = "q1"
+kind = "detail"
+skill = "detail"
+prompt = "Who watered the seed?"
+choices = ["Duck", "Hen"]
+key = "Duck"
+evidence = [3]
+
+[[stories.questions]]
+id = "q2"
+kind = "detail"
+skill = "cause"
+prompt = "Why did Hen call Duck?"
+choices = ["To see the shoot", "To get water", "To sit down"]
+key = "To see the shoot"
+evidence = [5]
+
+[[stories.questions]]
+id = "q3"
+kind = "gap"
+skill = "missing-word"
+prompt = "Hen put a seed in a blank."
+choices = ["pot", "box", "bag"]
+key = "pot"
+evidence = [1]
+
+[[stories.questions]]
+id = "q4"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["The seed got water", "The shoot poked up"]
+key = "The seed got water"
+evidence = [3, 4]
+
+[[stories.questions]]
+id = "q5"
+kind = "sequence"
+skill = "sequence"
+prompt = "Put these in order."
+choices = ["Hen put seed in", "Duck watered the seed", "A shoot poked up"]
+key = "Hen put seed in > Duck watered the seed > A shoot poked up"
+evidence = [1, 3, 4]
+
+[[stories]]
+id = "jack-sneeze"
+title = "Jack and the Giant"
+band = ""
+paragraphs = ["Jack went up the beanstalk. He saw a giant. The giant had a pepper pot.", "The pepper made the giant sneeze. The giant sneezed. Jack wore a cap.", "The cap flew off. It flew into a bowl of soup. Splash!"]
+
+[[stories.questions]]
+id = "q1"
+kind = "detail"
+skill = "detail"
+prompt = "Where did the cap go?"
+choices = ["in the soup", "in a bin", "in a pond"]
+key = "in the soup"
+evidence = [8]
+
+[[stories.questions]]
+id = "q2"
+kind = "detail"
+skill = "cause"
+prompt = "Why did the giant sneeze?"
+choices = ["the pepper", "the soup", "the wind"]
+key = "the pepper"
+evidence = [4]
+
+[[stories.questions]]
+id = "q3"
+kind = "gap"
+skill = "missing-word"
+prompt = "Jack went up the blank."
+choices = ["beanstalk", "hill", "tree"]
+key = "beanstalk"
+evidence = [1]
+
+[[stories.questions]]
+id = "q4"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["The giant sneezed", "The cap flew off"]
+key = "The giant sneezed"
+evidence = [5, 7]
+
+[[stories.questions]]
+id = "q5"
+kind = "sequence"
+skill = "sequence"
+prompt = "Put these in order."
+choices = ["The cap flew off", "Jack went up", "The giant sneezed"]
+key = "Jack went up > The giant sneezed > The cap flew off"
+evidence = [1, 5, 7]
+
+[[stories]]
+id = "parcel-gate"
+title = "Nell and the Bell"
+band = ""
+paragraphs = ["Nell put a parcel on the bench. Duck took a bag to the gate.", "Nell came back. Nell did open the parcel. Nell took out a bell.", "Duck ran back to Nell. Duck rang the bell."]
+
+[[stories.questions]]
+id = "q1"
+kind = "detail"
+skill = "inference"
+prompt = "What was in the parcel?"
+choices = ["a bell", "a bag", "a cup"]
+key = "a bell"
+evidence = [5]
+
+[[stories.questions]]
+id = "q2"
+kind = "detail"
+skill = "detail"
+prompt = "Where did Duck take the bag?"
+choices = ["to the gate", "to the bench", "to the door"]
+key = "to the gate"
+evidence = [2]
+
+[[stories.questions]]
+id = "q3"
+kind = "gap"
+skill = "missing-word"
+prompt = "Duck blank the bell."
+choices = ["rang", "took", "hid"]
+key = "rang"
+evidence = [7]
+
+[[stories.questions]]
+id = "q4"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["Nell opened the parcel", "Duck rang the bell"]
+key = "Nell opened the parcel"
+evidence = [4, 7]
+
+[[stories.questions]]
+id = "q5"
+kind = "sequence"
+skill = "sequence"
+prompt = "Tap the cards in order."
+choices = ["Duck took a bag", "Nell opened the parcel", "Duck rang the bell"]
+key = "Duck took a bag > Nell opened the parcel > Duck rang the bell"
+evidence = [2, 4, 7]
+
+[[stories]]
+id = "pea-run"
+title = "The Pea and the Dish"
+band = ""
+paragraphs = ["Ada sat at the table. A pea rolled off her plate. It bounced off her shoe.", "The dog had a dish. The dish was empty. The pea dropped into the dish.", "The dog sniffed the pea. Then he walked away."]
+
+[[stories.questions]]
+id = "q1"
+kind = "sequence"
+skill = "sequence"
+prompt = "Tap what the pea did in order."
+choices = ["The pea rolled", "The pea bounced", "The pea dropped"]
+key = "The pea rolled > The pea bounced > The pea dropped"
+evidence = [2, 3, 6]
+
+[[stories.questions]]
+id = "q2"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["The pea rolled", "The pea dropped"]
+key = "The pea rolled"
+evidence = [2, 6]
+
+[[stories.questions]]
+id = "q3"
+kind = "detail"
+skill = "detail"
+prompt = "Where did the pea end up?"
+choices = ["In the dish", "In the bin", "In a cup"]
+key = "In the dish"
+evidence = [6]
+
+[[stories.questions]]
+id = "q4"
+kind = "detail"
+skill = "detail"
+prompt = "What did the dog do to the pea?"
+choices = ["He sniffed it", "He picked it up"]
+key = "He sniffed it"
+evidence = [7]
+
+[[stories.questions]]
+id = "q5"
+kind = "gap"
+skill = "missing-word"
+prompt = "The dish was blank."
+choices = ["empty", "wet", "hot"]
+key = "empty"
+evidence = [5]
+
+[[stories]]
+id = "pigs-washing"
+title = "Three Pigs and a Cap"
+band = ""
+paragraphs = ["The first pig hung a sheet. The second pig hung a sock.", "The third pig looked. He reached into the empty basket.", "The wind blew his cap off. He pegged the cap up too."]
+
+[[stories.questions]]
+id = "q1"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["the sheet went up", "the sock went up"]
+key = "the sheet went up"
+evidence = [1, 2]
+
+[[stories.questions]]
+id = "q2"
+kind = "detail"
+skill = "detail"
+prompt = "What was the basket like?"
+choices = ["empty", "wet", "red"]
+key = "empty"
+evidence = [4]
+
+[[stories.questions]]
+id = "q3"
+kind = "detail"
+skill = "cause"
+prompt = "Why did the cap come off?"
+choices = ["the wind blew it", "the pig hit it", "the rain hit it"]
+key = "the wind blew it"
+evidence = [5]
+
+[[stories.questions]]
+id = "q4"
+kind = "gap"
+skill = "missing-word"
+prompt = "He pegged the blank up too."
+choices = ["cap", "sock", "sheet"]
+key = "cap"
+evidence = [6]
+
+[[stories.questions]]
+id = "q5"
+kind = "sequence"
+skill = "sequence"
+prompt = "Put the cards in order."
+choices = ["a sheet", "a sock", "a cap"]
+key = "a sheet > a sock > a cap"
+evidence = [1, 2, 6]
+
+[[stories]]
+id = "rain-inside"
+title = "Plink, Plink!"
+band = ""
+paragraphs = ["The rain stops outside. Inside, a bowl goes plink, plink.", "Dev looks up. He finds his wet coat. The coat hangs above the bowl.", "Drips fall from the coat. So the bowl goes plink. Dev moves the coat over the bath."]
+
+[[stories.questions]]
+id = "q1"
+kind = "detail"
+skill = "detail"
+prompt = "Where did the coat hang?"
+choices = ["above the bowl", "above the bed", "above the bin"]
+key = "above the bowl"
+evidence = [5]
+
+[[stories.questions]]
+id = "q2"
+kind = "detail"
+skill = "cause"
+prompt = "What made the bowl go plink?"
+choices = ["the drips", "the cat", "the spoon"]
+key = "the drips"
+evidence = [6, 7]
+
+[[stories.questions]]
+id = "q3"
+kind = "gap"
+skill = "missing-word"
+prompt = "Dev moves the coat over the blank. Which word?"
+choices = ["bath", "chair", "door"]
+key = "bath"
+evidence = [8]
+
+[[stories.questions]]
+id = "q4"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["The bowl went plink", "The coat was moved"]
+key = "The bowl went plink"
+evidence = [2, 8]
+
+[[stories.questions]]
+id = "q5"
+kind = "sequence"
+skill = "sequence"
+prompt = "Put the cards in order."
+choices = ["hear the bowl", "find the coat", "move the coat"]
+key = "hear the bowl > find the coat > move the coat"
+evidence = [2, 4, 8]
+
+[[stories]]
+id = "red-hood-basket"
+title = "Red and the Spoons"
+band = ""
+paragraphs = ["Red walked to Gran. Something rattled in the basket.", "Red lifted the lid. Two spoons were knocking together. The spoons made the noise.", "Red wrapped the spoons in her scarf. She walked on in silence."]
+
+[[stories.questions]]
+id = "q1"
+kind = "detail"
+skill = "cause"
+prompt = "What made the noise in the basket?"
+choices = ["the spoons", "the bell", "the cup"]
+key = "the spoons"
+evidence = [5]
+
+[[stories.questions]]
+id = "q2"
+kind = "detail"
+skill = "detail"
+prompt = "How many spoons were in the basket?"
+choices = ["two", "three", "four"]
+key = "two"
+evidence = [4]
+
+[[stories.questions]]
+id = "q3"
+kind = "gap"
+skill = "missing-word"
+prompt = "Red wrapped the spoons in her blank."
+choices = ["scarf", "hat", "coat"]
+key = "scarf"
+evidence = [6]
+
+[[stories.questions]]
+id = "q4"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["she lifted the lid", "she wrapped the spoons"]
+key = "she lifted the lid"
+evidence = [3, 6]
+
+[[stories.questions]]
+id = "q5"
+kind = "sequence"
+skill = "sequence"
+prompt = "Put these in order."
+choices = ["Red lifted the lid", "Red wrapped the spoons", "Red walked on"]
+key = "Red lifted the lid > Red wrapped the spoons > Red walked on"
+evidence = [3, 6, 7]
+
+[[stories]]
+id = "ticket-two"
+title = "Mo's Chair Bus"
+band = ""
+paragraphs = ["Mo makes a bus from two chairs. He sits at the front. Nan gets on the bus.", "Nan pays with a leaf. Mo says, \"Thank you!\" The bus goes far.", "Then Nan gets off. Mo turns the chairs round. Mo turns them for the ride home."]
+
+[[stories.questions]]
+id = "q1"
+kind = "detail"
+skill = "detail"
+prompt = "What does Nan pay with?"
+choices = ["a leaf", "a coin", "a stick"]
+key = "a leaf"
+evidence = [4]
+
+[[stories.questions]]
+id = "q2"
+kind = "detail"
+skill = "cause"
+prompt = "Why did Mo turn the chairs round?"
+choices = ["to go home", "to get a ticket", "to take a nap"]
+key = "to go home"
+evidence = [8, 9]
+
+[[stories.questions]]
+id = "q3"
+kind = "gap"
+skill = "missing-word"
+prompt = "Mo makes a bus from two blank."
+choices = ["chairs", "boxes", "hats"]
+key = "chairs"
+evidence = [1]
+
+[[stories.questions]]
+id = "q4"
+kind = "order"
+skill = "order"
+prompt = "Which happened first?"
+choices = ["Nan got on", "Mo turned them round"]
+key = "Nan got on"
+evidence = [3, 8]
+
+[[stories.questions]]
+id = "q5"
+kind = "sequence"
+skill = "sequence"
+prompt = "Put these in order."
+choices = ["Mo makes a bus", "Nan gives a leaf", "Nan gets off"]
+key = "Mo makes a bus > Nan gives a leaf > Nan gets off"
+evidence = [1, 4, 7]
