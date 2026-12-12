@@ -739,7 +739,7 @@ describe('Play, chosen for them', () => {
       expect(mock.attempts[0]).toMatchObject({ decision_id: 'd0'.padEnd(32, '0'), mode: 'listen', seed: 2 })
       expect(screen.getByRole('heading', { name: 'How was that one?' })).toBeInTheDocument()
       expectOneFilledButton() // Next stays the one filled button: the faces are optional
-      await user.click(screen.getByRole('row', { name: 'Liked it' }))
+      await user.click(screen.getByRole('radio', { name: 'Liked it' }))
       expect(await screen.findByText('Thank you.')).toBeInTheDocument()
       await vi.waitFor(() => expect(mock.ratings).toEqual([{ event_id: mock.attempts[0].event_id, value: 1 }]))
       await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -758,8 +758,16 @@ describe('Play, chosen for them', () => {
       }), ratingRefused)
       await user.click(screen.getByRole('row', { name: 'Counting' }))
       await user.click(await screen.findByRole('row', { name: tile('3') }))
-      await user.click(screen.getByRole('row', { name: 'Did not like it' }))
+      await user.click(screen.getByRole('radio', { name: 'Did not like it' }))
       expect(await screen.findByText('That face was not saved.')).toBeInTheDocument()
+    })
+
+    it('stores the sad face as -1', async () => {
+      mock.settings = { ...mock.settings, rate_every: 1 }
+      const { user } = openApp(`/?mode=mixed&learner=${FOX}`)
+      await user.click(await screen.findByRole('row', { name: tile('cow') }))
+      await user.click(await screen.findByRole('radio', { name: 'Did not like it' }))
+      await vi.waitFor(() => expect(mock.ratings).toEqual([{ event_id: mock.attempts[0].event_id, value: -1 }]))
     })
 
     it('asks how it was every few rounds when the grown-up picks the kind, only for a recorded learner', async () => {
@@ -769,7 +777,7 @@ describe('Play, chosen for them', () => {
       expect(screen.queryByRole('heading', { name: 'How was that one?' })).not.toBeInTheDocument() // round 1 of 2
       await user.click(screen.getByRole('button', { name: 'Next' }))
       await user.click(await screen.findByRole('row', { name: tile('cow') }))
-      await user.click(await screen.findByRole('row', { name: 'It was all right' }))
+      await user.click(await screen.findByRole('radio', { name: 'It was all right' }))
       await vi.waitFor(() => expect(mock.ratings).toEqual([{ event_id: mock.attempts[1].event_id, value: 0 }]))
 
       mock.settings = { ...mock.settings, rate_every: 1 }
@@ -787,7 +795,7 @@ describe('Play, chosen for them', () => {
       }
       expect(screen.queryByRole('heading', { name: 'How was that one?' })).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Check' }))
-      await user.click(await screen.findByRole('row', { name: 'Liked it' }))
+      await user.click(await screen.findByRole('radio', { name: 'Liked it' }))
       await vi.waitFor(() => expect(mock.ratings).toHaveLength(1))
     })
 
@@ -796,7 +804,7 @@ describe('Play, chosen for them', () => {
       server.use(attemptUnreachable)
       const { user } = openApp(`/?mode=mixed&learner=${FOX}`)
       await user.click(await screen.findByRole('row', { name: tile('cow') }))
-      await user.click(screen.getByRole('row', { name: 'Liked it' }))
+      await user.click(screen.getByRole('radio', { name: 'Liked it' }))
       expect(await screen.findByText('Thank you.')).toBeInTheDocument()
       expect(await screen.findByText(/^2\sanswers kept on this device/)).toBeInTheDocument()
       server.resetHandlers(...handlers)
@@ -810,7 +818,7 @@ describe('Play, chosen for them', () => {
       server.use(attemptRefused)
       const { user } = openApp(`/?mode=mixed&learner=${FOX}`)
       await user.click(await screen.findByRole('row', { name: tile('cow') }))
-      await user.click(screen.getByRole('row', { name: 'Liked it' }))
+      await user.click(screen.getByRole('radio', { name: 'Liked it' }))
       expect(await screen.findByText('That face was not saved.')).toBeInTheDocument()
       expect(mock.ratings).toEqual([])
       expect(within(refusedList()).getAllByRole('listitem').map(li => li.textContent)).toEqual([
@@ -959,7 +967,7 @@ describe('Play, on to the next round by itself', () => {
     await new Promise(r => setTimeout(r, 1200))
     expect(screen.getByRole('heading', { name: 'How was that one?' })).toBeInTheDocument() // not taken away
     const asked = mock.roundRequests
-    await user.click(screen.getByRole('row', { name: 'Liked it' }))
+    await user.click(screen.getByRole('radio', { name: 'Liked it' }))
     expect(countdown()).toBe('1')
     await vi.waitFor(() => expect(mock.roundRequests).toBe(asked + 1), { timeout: 2000 })
   })

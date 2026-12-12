@@ -55,7 +55,11 @@ def voice_build(job: Job) -> dict[str, Any]:
     # Only the kinds some learner can reach soon (the owner, 2026-12-01: "made on an as needed basis"), unless asked
     # for every line (`all`, as `flashtap voice build` does): about 4,000 of 33,000 lines for a learner at the start.
     modes = None if job.options.get("all") else reachable()
-    wanted = voice.wanted(nicknames(), modes) if job.options.get("talk", True) else voice.lines_for(modes or [])
+    wanted = (
+        voice.wanted(nicknames(), modes, story_lines())
+        if job.options.get("talk", True)
+        else voice.lines_for(modes or [])
+    )
     limit = job.options.get("limit")
     if isinstance(limit, int) and limit > 0:
         wanted = wanted[:limit]
@@ -109,6 +113,17 @@ def nicknames() -> list[str]:
 
     with Session(learner_db.open_engine()) as s:
         return [x.nickname for x in store.list_learners(s)]
+
+
+def story_lines() -> list[str]:
+    """What chosen stories say aloud (`stories.spoken`), from the records, for the voice build."""
+    from flashtap import stories
+
+    engine = learner_db.open_engine()
+    try:
+        return stories.spoken(stories.store(engine))
+    finally:
+        engine.dispose()
 
 
 def talk_write(job: Job) -> dict[str, Any]:

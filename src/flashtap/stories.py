@@ -65,3 +65,69 @@ def best(st: StoryStore, story_id: str) -> StoredCandidate | None:
     s = st.get(story_id)
     pick = s.chosen if s.chosen is not None else s.auto
     return next((c for c in st.candidates(story_id) if c.id == pick), None)
+
+
+def spoken(st: StoryStore) -> list[str]:
+    """What a story's rounds say aloud, for the voice build: every sentence of the story to listen to, each question and
+    each answer to it, of the candidate in use (`best`) in every story not retired. A story with no candidate in use
+    yet, or whose rounds are retired, adds nothing, so only stories somebody will hear are voiced (docs/stories.md:
+    the voice build did not sweep story sentences before this)."""
+    out: dict[str, None] = {}
+    for s in st.find():
+        if s.status == "retired":
+            continue
+        c = best(st, s.id)
+        if c is None:
+            continue
+        for p in c.story.get("paragraphs", []):
+            out[str(p)] = None
+        for q in c.story.get("questions", []):
+            out[str(q.get("prompt", ""))] = None
+            for choice in q.get("choices", []):
+                out[str(choice)] = None
+    return [t for t in out if t.strip()]
+
+
+def from_pack(pack: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """(spec, story) from a research story pack (learning-research `exercises/stories/packs/*.json`): the brief the checks
+    score against, and the text as the store keeps it. Sentences are joined into their paragraphs, each question's choice
+    ids become the wording the store compares, and a sequence's key (a list of choice ids) becomes the order `a > b > c`."""
+    paras: dict[int, list[str]] = {}
+    for sent in pack["sentences"]:
+        paras.setdefault(int(sent["paragraph"]), []).append(str(sent["text"]))
+    questions: list[dict[str, Any]] = []
+    for q in pack["questions"]:
+        words = {c["id"]: str(c["text"]) for c in q["choices"]}
+        keys = [words[k] for k in q["key"]]
+        questions.append(
+            {
+                "id": q["id"],
+                "kind": q["kind"],
+                "skill": q["skill"],
+                "prompt": q["prompt"],
+                "choices": list(words.values()),
+                "key": " > ".join(keys) if q["kind"] == "sequence" else keys[0],
+                "evidence": [int(str(e).lstrip("s")) for e in q.get("evidence", [])],
+            }
+        )
+    spec = {
+        "id": pack["id"],
+        "title": pack["title"],
+        "level": pack["level"],
+        "language": pack.get("language", "en-GB"),
+        "key_facts": [{"id": f["id"], "text": f["text"], "must_say": f["must_say"]} for f in pack["key_facts"]],
+    }
+    story = {"title": pack["title"], "paragraphs": [" ".join(paras[n]) for n in sorted(paras)], "questions": questions}
+    return spec, story
+
+
+def import_pack(st: StoryStore, pack: Mapping[str, Any], *, band: str = "") -> int | None:
+    """Keep a research pack as a story with one `manual` attempt, scored by the code checks only (no model call, so never the
+    automatic best until the judge has read it). The id of the new attempt, or None when the story already has attempts: running
+    it twice adds nothing. The band is a pathway band and is given, never read from the pack: a pack's reading level is a school
+    year's label, which the pathway does not use, so without one the story is kept unbanded."""
+    spec, story = from_pack(pack)
+    st.create(spec["id"], spec, band=band)
+    if st.candidates(spec["id"]):
+        return None
+    return st.add_manual(spec["id"], story, known=known_words(), weights=WEIGHTS)

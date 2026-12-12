@@ -213,3 +213,107 @@ def test_show_marks_the_candidate_in_use_and_follows_a_choice(
     main(["stories", "show", "red-hen"])
     marked = [x for x in capsys.readouterr().out.splitlines() if "<- in use" in x]
     assert [x.split()[0].removeprefix("#") for x in marked] == [other]
+
+
+def test_a_story_in_use_is_spoken_and_the_voice_build_wants_its_lines(roles, engine, voice_lines):
+    st = stories.store(engine)
+    assert stories.spoken(st) == []  # nothing written yet
+    stories.write(st, "red-hen", SPEC, n=0)
+    said = stories.spoken(st)
+    assert "The hen had a seed." in said or "The hen had a seed. She put it in a pot." in said
+    assert "What did the hen have?" in said
+    assert "a seed" in said
+    assert "a bag" in said
+    assert len(said) == len(set(said))
+    from flashtap import voice
+
+    wanted = voice.wanted(spoken=said)
+    assert "What did the hen have?" in wanted
+    assert "The hen had a seed." in wanted  # a paragraph is cut into sentences, each its own clip
+
+
+def test_a_retired_story_and_one_with_no_candidate_are_not_voiced(roles, engine):
+    st = stories.store(engine)
+    stories.write(st, "red-hen", SPEC, n=0)
+    st.create("empty", {**SPEC, "id": "empty"})  # no run yet: nothing in use
+    assert stories.spoken(st) != []
+    st.set_status("red-hen", "retired")
+    assert stories.spoken(st) == []
+
+
+def test_the_voice_build_job_and_cli_read_the_stories_lines(roles, engine):
+    stories.write(stories.store(engine), "red-hen", SPEC, n=0)
+    assert "What did the hen have?" in jobs.story_lines()
+
+
+# A research pack in miniature (learning-research `exercises/stories/packs/*.json`): two paragraphs, a detail question and a sequence.
+PACK: dict[str, Any] = {
+    "id": "red-hen-pack",
+    "title": "The Red Hen",
+    "level": {"id": "reception", "name": "listening only, short sentences"},
+    "language": "en-GB",
+    "key_facts": [{"id": "k1", "text": "The hen has a seed.", "must_say": ["seed"], "sentence": "s1"}],
+    "sentences": [
+        {"id": "s1", "paragraph": 1, "text": "The hen had a seed."},
+        {"id": "s2", "paragraph": 1, "text": "She put it in a pot."},
+        {"id": "s3", "paragraph": 2, "text": "Then she ate it."},
+    ],
+    "questions": [
+        {
+            "id": "q1",
+            "kind": "detail",
+            "skill": "detail",
+            "prompt": "What did the hen have?",
+            "choices": [{"id": "q1c1", "text": "a seed"}, {"id": "q1c2", "text": "a bag"}],
+            "key": ["q1c1"],
+            "evidence": ["s1"],
+        },
+        {
+            "id": "q2",
+            "kind": "sequence",
+            "skill": "order",
+            "prompt": "Put these in order.",
+            "choices": [{"id": "q2c1", "text": "She put it in a pot"}, {"id": "q2c2", "text": "She ate it"}],
+            "key": ["q2c1", "q2c2"],
+            "evidence": ["s2", "s3"],
+        },
+    ],
+    "status": "draft",
+}
+
+
+def test_a_pack_becomes_the_brief_and_the_text_the_store_keeps():
+    spec, story = stories.from_pack(PACK)
+    assert spec["key_facts"] == [{"id": "k1", "text": "The hen has a seed.", "must_say": ["seed"]}]
+    assert story["paragraphs"] == ["The hen had a seed. She put it in a pot.", "Then she ate it."]
+    detail, order = story["questions"]
+    assert (detail["choices"], detail["key"], detail["evidence"]) == (["a seed", "a bag"], "a seed", [1])
+    assert order["key"] == "She put it in a pot > She ate it"
+
+
+def test_a_pack_is_kept_once_as_a_code_scored_attempt_that_is_never_the_automatic_best(engine):
+    st = stories.store(engine)
+    cid = stories.import_pack(st, PACK)
+    assert cid is not None
+    assert stories.import_pack(st, PACK) is None  # a second run adds nothing
+    row = st.get("red-hen-pack")
+    assert (row.band, row.status) == ("", "draft")  # the pack's school-year level is not a pathway band
+    [cand] = st.candidates("red-hen-pack")
+    assert (cand.source, cand.id) == ("manual", cid)
+    assert st.eligible_best("red-hen-pack") is None  # nobody has judged it
+    assert stories.import_pack(st, {**PACK, "id": "other"}, band="first-words") is not None
+    assert st.get("other").band == "first-words"
+
+
+def test_the_cli_imports_a_folder_and_a_file_and_says_what_it_skipped(
+    engine, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    folder = tmp_path / "packs"
+    folder.mkdir()
+    (folder / "one.json").write_text(json.dumps(PACK), encoding="utf-8")
+    assert main(["stories", "import", str(folder)]) == 0
+    assert "one: kept as attempt" in capsys.readouterr().out
+    assert main(["stories", "import", str(folder / "one.json")]) == 0
+    assert "one: already has attempts" in capsys.readouterr().out
+    assert main(["stories", "list"]) == 0
+    assert "red-hen-pack" in capsys.readouterr().out

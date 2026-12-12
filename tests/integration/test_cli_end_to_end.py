@@ -212,3 +212,33 @@ def test_stories_are_written_listed_and_chosen_through_the_cli(cli, fake_models,
     failed = cli("stories", "write", "blue-hen", str(other), check=False)
     assert failed.code == 1
     assert "no draft" in failed.stdout
+
+
+def test_a_research_pack_is_imported_once_and_read_back_through_the_cli(cli, tmp_path):
+    """`flashtap stories import` on the real database: a pack becomes one code-scored attempt that list and show read
+    back, and a second import says so and adds nothing."""
+    pack = {
+        "id": "red-hen-pack",
+        "title": "The Red Hen",
+        "level": {"id": "reception", "name": "listening only"},
+        "key_facts": [{"id": "k1", "text": "The hen has a seed.", "must_say": ["seed"]}],
+        "sentences": [{"id": "s1", "paragraph": 1, "text": "The hen had a seed."}],
+        "questions": [
+            {
+                "id": "q1",
+                "kind": "detail",
+                "skill": "detail",
+                "prompt": "What did the hen have?",
+                "choices": [{"id": "c1", "text": "a seed"}, {"id": "c2", "text": "a bag"}],
+                "key": ["c1"],
+                "evidence": ["s1"],
+            }
+        ],
+    }
+    path = tmp_path / "hen.json"
+    path.write_text(json.dumps(pack), encoding="utf-8")
+    assert "kept as attempt" in cli("stories", "import", str(path)).stdout
+    assert "red-hen-pack" in cli("stories", "list").stdout
+    assert cli("stories", "show", "red-hen-pack").stdout.count("manual") == 1
+    assert "already has attempts" in cli("stories", "import", str(path)).stdout
+    assert cli("stories", "show", "red-hen-pack").stdout.count("manual") == 1

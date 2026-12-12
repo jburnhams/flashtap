@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-12
+
+**Keep research story packs as stories, and a title for stories kept without one (0.84.0, branch `claude/stories-import-*`).** The owner (2026-12-12) asked why the Stories screen was empty when the research had thirteen finished stories: this is the importer, and a fix for the list showing each id where a title should be.
+- `src/flashtap/stories.py`: `from_pack` turns a learning-research pack (`exercises/stories/packs/*.json`: numbered sentences, choice ids, a sequence's key as a list) into the brief and the text the store keeps; `import_pack` keeps it as one `manual` attempt scored by the code checks only, never the automatic best until the judge has read it. Running it twice adds nothing (a check then insert, not one transaction: two imports of the same pack at the same moment could both add an attempt; strata-python's `add_manual` would need an only-if-empty option to close that).
+- `src/flashtap/cli.py`: `flashtap stories import <files or folders> [--band]`; the band is given, never read from the pack (a pack's reading level is a school-year label, not a pathway band), so by default the story is kept unbanded.
+- `src/flashtap/stories_api.py`: `title_of`: a story whose brief has no title (the first import's shape; a brief cannot change once made) shows its newest attempt's title, then its id, so those stories need no delete and re-import.
+- `tests/integration/test_cli_end_to_end.py`: import, list, show and a second import over the real database.
+- `tests/unit/test_stories.py`, `tests/unit/test_stories_api.py`: the pack's text and keys, import once, the CLI on a folder and a file, and the title fallback.
+- `docs/stories.md`, `pyproject.toml`, `uv.lock`: the importer is listed as built; version 0.84.0.
+
+**The rating faces are strata-react's `FaceScale` (0.83.0, strata-react 2.4.8, branch `claude/face-scale`).** The owner (2026-12-11) said the strata-react requests were done and asked for a start on using them. strata-react #531 (`FaceScale`, built on `FeelingFace`) was written from Flashtap's own rating faces, so the app drops the emoji.
+- `web/package.json`, `web/package-lock.json`: strata-react `^2.4.8`.
+- `web/play/Board.tsx`: `HowWasIt` is a `FaceScale` over the same three steps (`1` "Liked it", `0` "It was all right", `-1` "Did not like it"), one tap stores, same optional "How was that one?" question; the `ChoiceGrid` of Noto emoji tiles and its `FACES` list are gone. The faces on the Learner screen's counts stay emoji pictures for now.
+- `web/tests/integration/PlayScreen.test.tsx`: the faces are radios now (`getByRole('radio', ...)`), not grid rows.
+- `docs/implementation-plan.md`, `docs/progress.md`, `pyproject.toml`, `uv.lock`: the faces are no longer listed as ChoiceGrid tiles; version 0.83.0. Review fixes: a test that the sad face stores -1, `pickMarks`' comment no longer names a face, the `rated` faces baselines rewritten.
+
+**The Stories screen, first part (0.81.0, branch `claude/stories-screen-*`).** The owner (2026-12-12) asked to start on the Stories screen while the voice sweep waited for review: this is the list and one story's attempts, build step 4 in `docs/stories.md`; editing by hand, comparing, round preview and weights are still to do.
+- `web/src/screens/StoriesScreen.tsx` (**new**): `/stories`, the finding (how many need a look), a status filter in the URL (`?show=`), a sortable table of stories with the band, status, the attempt in use and whether it needs a look; an empty state that names `flashtap stories write`.
+- `web/src/screens/StoryScreen.tsx` (**new**): `/stories/:id`, the pick against the best (`chosen`, `auto` and `best` are attempt ids, found in the attempt list), every attempt best first with marks (in use, best, not judged), each row opening to the numbered text, questions and keys, a meter per score category and the checks' issues; **Use this one**, **Judge again**, **More attempts** and the status select, each an `AsyncButton` or action with its failure shown.
+- `web/src/api.ts`: the story types and calls (`stories`, `story`, `chooseCandidate`, `setStoryStatus`, `moreAttempts`, `judgeAgain`) and their query keys; `web/src/routes.tsx`, `web/src/screens/Layout.tsx`: the routes and a Stories entry in the navigation.
+- `web/src/mocks/stories.ts` (**new**), `web/src/mocks/handlers.ts`: invented stories (a hen with three attempts and a pick that is not the best, a duck's bag with none picked, a boat approved, and a walk whose run has made nothing), handlers for every story route that change what the server holds, and named loading, error and empty states.
+- `web/tests/integration/StoriesScreen.test.tsx` (**new**): seventeen tests over the real routes: the finding and rows, the filter in the URL, empty and error states, the navigation entry, reading and choosing an attempt, what the checks found, a story with no attempt yet or none usable automatically, a missing score, a question without choices and an ordering question, judging again, a refresh, more attempts, status, a missing story.
+- `web/stories/stories.stories.tsx` (**new**), `web/strata-visual.config.ts`, `web/tests/visual/baselines/` (**new** baselines for the stories and the route states, light and dark; every other page's baseline moved because the sidebar gained a Stories entry, a change of one row in the navigation and nothing else, looked at on a sample): written locally with the machine's Chromium, since the pinned one is not installed here.
+- `src/flashtap/stories_api.py`, `tests/unit/test_stories_api.py`, `web/openapi.json`, `web/src/api.generated.ts`: `StoryRow.title`, the spec's title, so the list and the story page say what each story is (from the parallel build of this screen, #164, folded in at the owner's request). The page also has **Clear my pick**, which hands the choice back to the best attempt.
+- `web/package-lock.json`: strata-react 2.4.3 to 2.4.8 within its `^2.4.3` range (the newest release, with the story components and the text fit).
+- `docs/stories.md`, `AGENTS.md`, `pyproject.toml`, `uv.lock`: what is built (the Stories bullet in `AGENTS.md` now names the two screens), version 0.81.0.
+- Review fixes (CodeRabbit): a pick whose attempt is missing from the list shows a dash instead of crashing; attempts exist but none usable automatically is told apart from no attempts; a question without choices is read; an ordering question shows its right order; issues are read from `where`, `note`, `type` and `severity`; a failed status change is shown beside the select; **Use this one** is outline (one filled button per view); a **Refresh** button reads again while a queued run is still going.
+
 ## 2026-12-11
 
 **Long story text fits its tile and the screen (branch `claude/long-text-fit`).** The owner (2026-12-11) asked that story rounds with more text in the question and the answers size to fit the components and the viewport, with unit and visual tests.
@@ -8,6 +36,22 @@
 - `web/src/styles/theme.css`: `fit-text` (container-query units, `--chars`, `clamp`, no script measuring) and the smaller prompt sizes.
 - Words are never broken to fit (the owner, 2026-12-11: breaking a word works against teaching reading): the text flows onto new lines and the size falls until the longest word fits across (`--word`, `1.5 * width / letters`); a word breaks only past the 1rem floor, where it cannot fit at all.
 - Tests: `web/tests/unit/fit.test.ts` (**new**), `PlayScreen.test.tsx` (story question); stories `StoryQuestion` and `StoryQuestionPhone` with a msw handler (**new**; baselines come from the manual baselines workflow, not from this machine). A real-browser check at 320, 390, 768 and 1440 px found every answer inside its tile with no page overflow.
+
+**Stories in the voice build (0.82.0, branch `claude/stories-voice-*`).** The owner (2026-12-11) asked to carry on down the build order: the voice build now sweeps chosen stories' sentences (build step 2 in `docs/stories.md`), so a round that reads a story aloud has its clips.
+- `src/flashtap/stories.py`: `spoken(store)`, the paragraphs, questions and answers of the candidate in use (`best`) in every story not retired; a story with no candidate in use yet adds nothing.
+- `src/flashtap/voice.py`: `wanted(..., spoken=)` cuts that text into lines like talk and prompts.
+- `src/flashtap/jobs.py`, `src/flashtap/cli.py`: `story_lines()`; the `voice_build` job and `flashtap voice build` pass it.
+- `tests/unit/test_stories.py`: what is spoken, retired and empty stories, the job's lines.
+- `docs/stories.md`, `pyproject.toml`, `uv.lock`: the voice sweep is listed as built; version 0.82.0.
+
+**Stories API (0.79.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked to carry on down the build order after the store: this is the API half of step 2 in `docs/stories.md`; the voice sweep and the screen are still to do.
+- `src/flashtap/stories_api.py` (**new**): the typed shapes (`StoryRow`, `StoryDetail` with every candidate and its latest score, `Started`) and the functions behind the routes. `needs_review` is true when there is no pick of a person's or it is not the best candidate.
+- `src/flashtap/server/app.py`: `add_story_routes`: `GET /api/v1/stories` (filters `status`, `band`), `POST /api/v1/stories` (202, queues the `story_run` job; a changed brief or band is 409), `GET /api/v1/stories/{id}`, `POST .../runs` (more attempts, a fresh draft and `n` edits, queued), `POST .../candidates` (a hand edit kept as a `manual` candidate, code checks scored at once), `POST .../candidates/{cid}/judge` (the judge reads it again, a new score row; 503 when strata-models gives no reading), `PUT .../chosen` and `PUT .../status`. Not yet: a run "from" a chosen candidate, `GET .../rounds/{kind}` and the rescore route, which wait for the structured fields and the round kinds.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated.
+- `docs/stories.md`: the API section says what is built (a run `from` a candidate, the rounds route and rescore are deferred; `POST .../runs` takes only `n`).
+- `pyproject.toml`, `uv.lock`: version 0.79.0.
+- Review fixes: a hand edit with the wrong shape (paragraphs not strings, questions not objects with an id) is a 422, not a server error; the judge call gives up after 180 s (503) instead of holding a worker.
+- `tests/unit/test_stories_api.py` (**new**): the routes on a real SQLite store with the job stepped by the test and the three roles answered by `fake_models`.
 
 **Stories on the shared store (0.78.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked for the Flashtap side of stories to start on strata-python's released story modules; this is build step 2 of `docs/stories.md`, without the API and screen.
 - `pyproject.toml`: `strata-python[db]>=0.7.6,<0.8` (was `>=0.2.28,<0.3`; none of the 0.3 to 0.7 breaking lines touch Flashtap), version 0.78.0; `uv.lock`.
