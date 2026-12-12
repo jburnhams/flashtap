@@ -160,3 +160,18 @@ def test_a_hand_edit_with_the_wrong_shape_is_a_422_not_a_server_error(roles, api
     c.post("/api/v1/stories", json=BODY)
     run_one(q)
     assert c.post("/api/v1/stories/red-hen/candidates", json={"story": bad}).status_code == 422
+
+
+def test_a_story_kept_without_a_title_says_its_newest_attempts_title_then_its_id(api):
+    from strata_python.db.web import database
+
+    from flashtap import stories
+
+    c, _ = api
+    st = stories.store(database(c.app).engine())
+    st.create("untitled", {"id": "untitled", "key_facts": []})  # the first import's shape: a brief with no title
+    assert c.get("/api/v1/stories/untitled").json()["title"] == "untitled"  # nothing else to say yet
+    story = {"title": "The Newest", "paragraphs": ["A hen."], "questions": []}
+    st.add_manual("untitled", story, known=stories.known_words(), weights=stories.WEIGHTS)
+    assert c.get("/api/v1/stories/untitled").json()["title"] == "The Newest"
+    assert [r["title"] for r in c.get("/api/v1/stories").json()] == ["The Newest"]

@@ -4,7 +4,7 @@ Typed models so the web app's types come from the schema, not by hand. Everythin
 `flashtap.stories`; a run is a job (minutes of model calls), so a route that starts one answers with the job's id.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
@@ -150,11 +150,24 @@ def run_out(r: StoredRun) -> RunOut:
     return RunOut(id=r.id, n=r.n, status=r.status, cost=r.cost, at=r.at)
 
 
-def row(st: StoryStore, s: StoredStory, count: int) -> StoryRow:
+def title_of(s: StoredStory, cands: Sequence[StoredCandidate]) -> str:
+    """The spec's title; a story kept without one (a pack imported before its brief carried a title) says what its newest
+    attempt says, and only then its id."""
+    spec_title = s.spec.get("title")
+    if spec_title:
+        return str(spec_title)
+    for c in reversed(cands):
+        if c.story.get("title"):
+            return str(c.story["title"])
+    return s.id
+
+
+def row(st: StoryStore, s: StoredStory, cands: Sequence[StoredCandidate]) -> StoryRow:
+    count = len(cands)
     best = st.eligible_best(s.id)
     return StoryRow(
         id=s.id,
-        title=str(s.spec.get("title") or s.id),
+        title=title_of(s, cands),
         band=s.band,
         status=s.status,
         chosen=s.chosen,
@@ -173,7 +186,7 @@ def store_of(s: Session) -> StoryStore:
 
 def listing(s: Session, *, status: str | None, band: str | None) -> list[StoryRow]:
     st = store_of(s)
-    return [row(st, x, len(st.candidates(x.id))) for x in st.find(status=status, band=band)]
+    return [row(st, x, st.candidates(x.id)) for x in st.find(status=status, band=band)]
 
 
 def detail(s: Session, story_id: str) -> StoryDetail:
@@ -181,7 +194,7 @@ def detail(s: Session, story_id: str) -> StoryDetail:
     x = st.get(story_id)
     cands = st.candidates(story_id)
     return StoryDetail(
-        **row(st, x, len(cands)).model_dump(),
+        **row(st, x, cands).model_dump(),
         spec=x.spec,
         candidate_list=[candidate_out(c) for c in cands],
         runs=[run_out(r) for r in st.runs(story_id)],

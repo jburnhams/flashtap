@@ -2,6 +2,14 @@
 
 ## 2026-12-12
 
+**Keep research story packs as stories, and a title for stories kept without one (0.84.0, branch `claude/stories-import-*`).** The owner (2026-12-12) asked why the Stories screen was empty when the research had thirteen finished stories: this is the importer, and a fix for the list showing each id where a title should be.
+- `src/flashtap/stories.py`: `from_pack` turns a learning-research pack (`exercises/stories/packs/*.json`: numbered sentences, choice ids, a sequence's key as a list) into the brief and the text the store keeps; `import_pack` keeps it as one `manual` attempt scored by the code checks only, never the automatic best until the judge has read it. Running it twice adds nothing (a check then insert, not one transaction: two imports of the same pack at the same moment could both add an attempt; strata-python's `add_manual` would need an only-if-empty option to close that).
+- `src/flashtap/cli.py`: `flashtap stories import <files or folders> [--band]`; the band is given, never read from the pack (a pack's reading level is a school-year label, not a pathway band), so by default the story is kept unbanded.
+- `src/flashtap/stories_api.py`: `title_of`: a story whose brief has no title (the first import's shape; a brief cannot change once made) shows its newest attempt's title, then its id, so those stories need no delete and re-import.
+- `tests/integration/test_cli_end_to_end.py`: import, list, show and a second import over the real database.
+- `tests/unit/test_stories.py`, `tests/unit/test_stories_api.py`: the pack's text and keys, import once, the CLI on a folder and a file, and the title fallback.
+- `docs/stories.md`, `pyproject.toml`, `uv.lock`: the importer is listed as built; version 0.84.0.
+
 **The rating faces are strata-react's `FaceScale` (0.83.0, strata-react 2.4.8, branch `claude/face-scale`).** The owner (2026-12-11) said the strata-react requests were done and asked for a start on using them. strata-react #531 (`FaceScale`, built on `FeelingFace`) was written from Flashtap's own rating faces, so the app drops the emoji.
 - `web/package.json`, `web/package-lock.json`: strata-react `^2.4.8`.
 - `web/play/Board.tsx`: `HowWasIt` is a `FaceScale` over the same three steps (`1` "Liked it", `0` "It was all right", `-1` "Did not like it"), one tap stores, same optional "How was that one?" question; the `ChoiceGrid` of Noto emoji tiles and its `FACES` list are gone. The faces on the Learner screen's counts stay emoji pictures for now.

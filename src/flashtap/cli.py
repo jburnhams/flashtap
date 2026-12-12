@@ -598,6 +598,20 @@ def cmd_stories_write(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_stories_import(args: argparse.Namespace) -> int:
+    import json
+
+    from flashtap import stories
+
+    _utf8()
+    files = sorted(f for p in args.packs for f in ([*Path(p).glob("*.json")] if Path(p).is_dir() else [Path(p)]))
+    st = _story_store()
+    for f in files:
+        cid = stories.import_pack(st, json.loads(f.read_text(encoding="utf-8")), band=args.band)
+        print(f"{f.stem}: {'already has attempts' if cid is None else f'kept as attempt {cid}'}")
+    return 0
+
+
 def cmd_stories_list(args: argparse.Namespace) -> int:
     from flashtap import stories
 
@@ -772,6 +786,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     sw.add_argument("--band", default="", help="the pathway band it is for")
     sw.add_argument("-n", type=int, default=3, help="edit rounds")
     sw.set_defaults(fn=cmd_stories_write)
+    si = ssub.add_parser(
+        "import", help="keep research story packs (JSON files or folders) as stories, scored by code only"
+    )
+    si.add_argument("packs", nargs="+")
+    si.add_argument(
+        "--band", default="", help="the pathway band (default: none; a pack's reading level is not a pathway band)"
+    )
+    si.set_defaults(fn=cmd_stories_import)
     sl = ssub.add_parser("list", help="the stories and how they stand")
     sl.add_argument("--status")
     sl.add_argument("--band")
