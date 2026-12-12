@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-12
+
+**The Stories screen, first part (0.81.0, branch `claude/stories-screen-*`).** The owner (2026-12-12) asked to start on the Stories screen while the voice sweep waited for review: this is the list and one story's attempts, build step 4 in `docs/stories.md`; editing by hand, comparing, round preview and weights are still to do.
+- `web/src/screens/StoriesScreen.tsx` (**new**): `/stories`, the finding (how many need a look), a status filter in the URL (`?show=`), a sortable table of stories with the band, status, the attempt in use, the best score and whether it needs a look; an empty state that names `flashtap stories write`.
+- `web/src/screens/StoryScreen.tsx` (**new**): `/stories/:id`, the pick against the best (`chosen`, `auto` and `best` are attempt ids, found in the attempt list), every attempt best first with marks (in use, best, not judged), each row opening to the numbered text, questions and keys, a meter per score category and the checks' issues; **Use this one**, **Judge again**, **More attempts** and the status select, each an `AsyncButton` or action with its failure shown.
+- `web/src/api.ts`: the story types and calls (`stories`, `story`, `chooseCandidate`, `setStoryStatus`, `moreAttempts`, `judgeAgain`) and their query keys; `web/src/routes.tsx`, `web/src/screens/Layout.tsx`: the routes and a Stories entry in the navigation.
+- `web/src/mocks/stories.ts` (**new**), `web/src/mocks/handlers.ts`: invented stories (a hen with three attempts and a pick that is not the best, a duck's bag with none picked, a boat approved, and a walk whose run has made nothing), handlers for every story route that change what the server holds, and named loading, error and empty states.
+- `web/tests/integration/StoriesScreen.test.tsx` (**new**): thirteen tests over the real routes: the finding and rows, the filter in the URL, empty and error states, the navigation entry, reading and choosing an attempt, what the checks found, a story with no attempt yet, judging again, more attempts, status, a missing story.
+- `web/stories/stories.stories.tsx` (**new**), `web/strata-visual.config.ts`, `web/tests/visual/baselines/` (**new** baselines for the stories and the route states, light and dark): written locally with the machine's Chromium, since only these shots are new.
+- `web/package-lock.json`: strata-react 2.4.3 to 2.4.8 within its `^2.4.3` range (the newest release, with the story components and the text fit).
+- `docs/stories.md`, `pyproject.toml`, `uv.lock`: what is built, version 0.81.0.
+
 ## 2026-12-11
 
 **Stories API (0.79.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked to carry on down the build order after the store: this is the API half of step 2 in `docs/stories.md`; the voice sweep and the screen are still to do.

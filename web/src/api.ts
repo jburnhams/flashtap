@@ -99,6 +99,13 @@ export type Appraisal = Schema<'Appraisal'>
 export type AppraisalItem = Schema<'Item'>
 export type Seen = Schema<'Seen'>
 
+/** A story in the list (src/flashtap/stories_api.py): its band, status and best and chosen totals. */
+export type StoryRow = Schema<'StoryRow'>
+/** One story with every candidate and its latest score. */
+export type StoryDetail = Schema<'StoryDetail'>
+export type CandidateOut = Schema<'CandidateOut'>
+export type StoryScore = Schema<'ScoreOut'>
+
 /** A random 32-hex-digit id for an event or a session. Not `crypto.randomUUID`: that needs a secure context, and the
  * app is often served over plain http on a home network; `getRandomValues` works anywhere. */
 export function newId(): string {
@@ -119,6 +126,7 @@ export const paths = {
   overrides: '/api/v1/learners',
   voice: '/api/v1/voice',
   pathway: '/api/v1/pathway',
+  stories: '/api/v1/stories',
 } as const
 
 /** The query keys the screens share, so a write can invalidate every read it changes. */
@@ -143,6 +151,8 @@ export const keys = {
   // Under ['learners'], so every answer sent refreshes it with the other reports.
   appraisal: (id: string) => ['learners', id, 'appraisal'],
   talk: (id: string) => ['learners', id, 'talk'],
+  stories: ['stories'],
+  story: (id: string) => ['stories', id],
 } as const
 
 // Every request goes through strata-react's typed client over the generated `paths`: it puts the app's base
@@ -166,6 +176,12 @@ export const api = {
   /** A round of a kind at a step of its difficulty, for a grown-up to see (the same round the engine would make). */
   example: (mode: Mode, level: number, seed: number, signal?: AbortSignal) => http.get('/api/round', { query: { mode, level, seed }, signal }) as Promise<Round>,
   voice: () => http.get('/api/v1/voice'),
+  stories: () => http.get('/api/v1/stories'),
+  story: (id: string) => http.get('/api/v1/stories/{story_id}', { path: { story_id: id } }),
+  chooseCandidate: (id: string, candidate: number | null) => http.put('/api/v1/stories/{story_id}/chosen', { path: { story_id: id }, json: { candidate_id: candidate } }),
+  setStoryStatus: (id: string, status: string) => http.put('/api/v1/stories/{story_id}/status', { path: { story_id: id }, json: { status } }),
+  moreAttempts: (id: string, n: number) => http.post('/api/v1/stories/{story_id}/runs', { path: { story_id: id }, json: { n } }),
+  judgeAgain: (id: string, candidate: number) => http.post('/api/v1/stories/{story_id}/candidates/{candidate_id}/judge', { path: { story_id: id, candidate_id: candidate } }),
   talk: (id: string) => http.get('/api/v1/learners/{learner_id}/talk', { path: { learner_id: id } }),
   // A recording is a WAV body, not JSON, which the typed client only sends: fetchJson with the same base and errors.
   keepRecording: (line: string, wav: Blob) =>

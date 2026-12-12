@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest'
+import { mock, storiesError, storiesNone, storyError } from '../../src/mocks/handlers'
+import { openApp, screen, waitFor, within } from '../utils/render'
+import { server } from '../utils/server'
+
+describe('Stories', () => {
+  it('leads with how many stories need a look and lists each with where it stands', async () => {
+    openApp('/stories')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stories' })).toBeInTheDocument()
+    expect(screen.getByText('4 stories: 2 to look at, 1 approved.')).toBeInTheDocument()
+    const table = screen.getByRole('grid', { name: 'Stories' })
+    const row = (id: string) => within(table).getAllByRole('row').find(r => r.textContent?.includes(id))!
+    expect(row('red-hen')).toHaveTextContent('In review')
+    expect(row('red-hen')).toHaveTextContent('Yours: attempt 1') // a person's pick, not the best
+    expect(row('red-hen')).toHaveTextContent('Needs a look')
+    expect(row('lost-bag')).toHaveTextContent('Best so far: attempt 4') // nobody has picked
+    expect(row('long-walk')).not.toHaveTextContent('attempt') // nothing written yet
+    expect(row('blue-boat')).toHaveTextContent('Approved')
+    expect(row('blue-boat')).not.toHaveTextContent('Needs a look')
+    expect(within(table).getByRole('link', { name: 'lost-bag' })).toHaveAttribute('href', expect.stringContaining('/stories/lost-bag'))
+  })
+
+  it('filters by what needs a look or by status, kept in the URL', async () => {
+    const { user, router } = openApp('/stories')
+    await screen.findByRole('grid', { name: 'Stories' })
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'review')
+    expect(router.state.location.search).toBe('?show=review')
+    const table = screen.getByRole('grid', { name: 'Stories' })
+    expect(within(table).queryByRole('link', { name: 'lost-bag' })).toBeNull()
+    expect(within(table).getByRole('link', { name: 'red-hen' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'needs_review')
+    expect(within(screen.getByRole('grid', { name: 'Stories' })).queryByRole('link', { name: 'blue-boat' })).toBeNull()
+    expect(within(screen.getByRole('grid', { name: 'Stories' })).getByRole('link', { name: 'lost-bag' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'retired')
+    expect(await screen.findByText('None of these')).toBeInTheDocument()
+  })
+
+  it('teaches the next step when nothing is written', async () => {
+    server.use(storiesNone)
+    openApp('/stories')
+    expect(await screen.findByText('No stories yet')).toBeInTheDocument()
+  })
+
+  it('says the read failed with a way to try again', async () => {
+    server.use(storiesError)
+    openApp('/stories')
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
+  })
+
+  it('is in the navigation', async () => {
+    const { user } = openApp('/')
+    await user.click((await screen.findAllByRole('link', { name: 'Stories' }))[0])
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stories' })).toBeInTheDocument()
+  })
+})
+
+describe('A story', () => {
+  it('shows the pick against the best and every attempt, best first', async () => {
+    openApp('/stories/red-hen')
+    expect(await screen.findByRole('heading', { level: 1, name: 'red-hen' })).toBeInTheDocument()
+    expect(screen.getByText('You picked attempt 1 (0.74); the best is attempt 2 (0.88).')).toBeInTheDocument()
+    const rows = within(screen.getByRole('grid', { name: 'Attempts' })).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toHaveTextContent('#2')
+    expect(rows[0]).toHaveTextContent('Best')
+    expect(rows[1]).toHaveTextContent('Hand change')
+    expect(rows[1]).toHaveTextContent('Not judged')
+    expect(rows[2]).toHaveTextContent('In use')
+  })
+
+  it('says so when a run has made nothing yet', async () => {
+    openApp('/stories/long-walk')
+    expect(await screen.findByText('No attempt yet: the run is queued or has failed.')).toBeInTheDocument()
+    expect(screen.getByText('No attempts yet')).toBeInTheDocument()
+  })
+
+  it('names what the checks found, and does not offer to pick the attempt already in use', async () => {
+    openApp('/stories/red-hen?open=1')
+    expect(await screen.findByText('answer_stated_outright')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use this one' })).toBeDisabled()
+  })
+
+  it('says the best is in use when nobody has picked', async () => {
+    openApp('/stories/lost-bag')
+    expect(await screen.findByText('Nobody has picked, so the best is in use: attempt 4 (0.7).')).toBeInTheDocument()
+  })
+
+  it('opens an attempt to read it and use it, which moves the pick', async () => {
+    const { user, router } = openApp('/stories/red-hen')
+    await screen.findByRole('grid', { name: 'Attempts' })
+    await user.click(screen.getByRole('button', { name: 'Read attempt 2' }))
+    expect(router.state.location.search).toContain('open=2')
+    expect(await screen.findByText('The pot was red.')).toBeInTheDocument()
+    expect(screen.getByText('What did the hen have?')).toBeInTheDocument()
+    expect(screen.getByText(/a seed \(the answer\)/)).toBeInTheDocument()
+    expect(screen.getByRole('meter', { name: 'Judged: level fit' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Use this one' }))
+    await waitFor(() => expect(mock.storyWrites).toEqual(['chosen red-hen 2']))
+    expect(await screen.findByText('You picked attempt 2 (0.88), the best of 3 attempts.')).toBeInTheDocument()
+  })
+
+  it('judges an attempt again and queues more attempts', async () => {
+    const { user } = openApp('/stories/red-hen?open=3')
+    await user.click(await screen.findByRole('button', { name: 'Judge again' }))
+    await waitFor(() => expect(mock.storyWrites).toEqual(['judge red-hen 3']))
+    await user.click(screen.getByRole('button', { name: 'More attempts' }))
+    await waitFor(() => expect(mock.storyWrites).toEqual(['judge red-hen 3', 'runs red-hen 3']))
+  })
+
+  it('sets the status', async () => {
+    const { user } = openApp('/stories/red-hen')
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Status' }), 'approved')
+    await waitFor(() => expect(mock.storyWrites).toEqual(['status red-hen approved']))
+  })
+
+  it('says so when the story is not there', async () => {
+    server.use(storyError)
+    openApp('/stories/missing')
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
+  })
+})
