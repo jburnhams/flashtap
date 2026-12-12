@@ -2,6 +2,12 @@
 
 ## 2026-12-12
 
+**Story judging uses strata-python 0.7.17's v5 judge preset (0.86.0).** The owner asked to deploy judge v5. strata-models made it its judge (it caught more held-out faults than v1 on three judge models and flagged no more clean stories than v1), and strata-python 0.7.17 sends it from `judge_story`/`run_story`, so Flashtap only needed the newer library.
+- `uv.lock`: strata-python 0.7.6 to 0.7.17 and the floor in `pyproject.toml` and `AGENTS.md` is now `>=0.7.17,<0.8`, so a wheel upgrade cannot keep an older library that still judges with v1.
+- `src/flashtap/migrations/20261212_f240192479bb_story_marks_table_and_candidates_.py` (**new**): 0.7.17's story tables also declare a `story_marks` table (review marks) and a nullable `deleted` column on candidates, so the models changed; the revision adds both (nothing existing is rewritten, and the deploy migrates the live database at start). The job test failed without it, which is how it showed.
+- `pyproject.toml`: version 0.86.0.
+- Stories already judged keep their v1 readings, and the Stories screen's "Judge again" reads one attempt with v5. A story's automatic best compares totals across all its attempts, so a story with some attempts read by v1 and one by v5 compares unlike readings: judge all of a story's attempts again (the live stories are re-judged together after this is deployed) until strata-python's store compares only readings of the same preset (filed as a library issue).
+
 **Long story text fits its tile and the screen (0.85.0, branch `claude/long-text-fit`).** The owner (2026-12-11) asked that story rounds with more text in the question and the answers size to fit the components and the viewport, with unit and visual tests. strata-react released `fitText` for this (2.4.9, its PR 556), so the stand-in this PR first carried is gone.
 - `web/play/fit.ts` (**new**): `tileText` (picture, sentence, wrapped, plain) and `promptSize` (normal up to 45 characters, long to 90, longer above).
 - `web/play/Board.tsx`: a multi-word answer of 12 or more characters is drawn as text and the grid gets ChoiceGrid's `fitText` when any answer is one: the longest answer sets every tile's size, a word is never broken (the owner, 2026-12-11: breaking a word works against teaching reading), a tile grows taller rather than truncate. A long prompt carries `data-prompt`.
