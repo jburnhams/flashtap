@@ -1,8 +1,8 @@
 /**
  * How a tile's text and a round's prompt are sized (docs/stories.md: a story's questions and answers are sentences, not a
  * word or a picture). Pure, so the choice is unit tested; the sizes themselves are CSS (`styles/theme.css`: `fit-line`,
- * `fit-text`, `prompt-long`), which reads the tile's own width and the text's length, so the same text renders the same
- * twice and needs no measuring in script.
+ * `prompt-long`), which reads the tile's own width and the text's length, so the same text renders the same twice and
+ * needs no measuring in script. A story's wrapped answer is sized by strata-react's ChoiceGrid `fitText` (2.4.9), not here.
  */
 
 /** A picture name from the server's catalogue (`noto:cat`, `lucide:ear`). */
@@ -15,7 +15,7 @@ export const WRAPS_FROM = 12
 export type TileText =
   | 'picture' // a name from the catalogue, drawn by Picture
   | 'sentence' // a number sentence, one line sized to the tile
-  | 'wrapped' // a phrase or sentence of words, wrapped and sized to the tile by its length
+  | 'wrapped' // a phrase or sentence of words: drawn as text, ChoiceGrid's `fitText` wraps and sizes it
   | 'plain' // a numeral, a letter, a word: drawn as it is, at the picture's size
 
 /** What a tile's `picture` string is, which decides how it is drawn. */

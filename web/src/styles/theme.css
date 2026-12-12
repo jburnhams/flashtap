@@ -31,21 +31,6 @@
   line-height: 1.15;
 }
 
-/* A story's answer on a tile (play/fit.ts `tileText` 'wrapped'): words, so they wrap, and the size follows the text's
-   length and the tile's width, not a fixed step. A tile is about square, so a text of n characters at size s needs about
-   n * 0.5s * 1.2s of area against the tile's width squared: s = 1.3 * width / sqrt(n). Never smaller than 1rem (a child still
-   has to read it: past the floor it keeps wrapping, balanced, and breaks a long word only then, never earlier: the size also falls until the longest word fits across, 1.5 * width / letters) and never
-   larger than a picture on a tile. */
-@utility fit-text {
-  display: block; /* its own block, so the tile's tall line height (a picture's) is not the strut under every line */
-  inline-size: 100%;
-  text-align: center;
-  font-size: clamp(1rem, min(calc(100cqi * 1.3 / sqrt(var(--chars))), calc(100cqi * 1.5 / var(--word))), var(--type-picture-size));
-  line-height: 1.2;
-  text-wrap: balance;
-  overflow-wrap: break-word; /* only past the floor, where a word still cannot fit: words are what a child is learning to read */
-}
-
 /* A round's prompt of a sentence or two (a story's question): the title steps down with its length so it fits a phone
    without filling the screen (play/fit.ts `promptSize`). Strata's `type-title` reads these two variables. */
 [data-prompt='long'] {
