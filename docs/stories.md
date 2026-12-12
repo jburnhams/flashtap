@@ -54,7 +54,7 @@ Built so far (`web/src/screens/StoriesScreen.tsx` and `StoryScreen.tsx`, routes 
 ## Build order
 
 1. strata-python `stories` released (PR #195); `Candidate.source` and `score_candidate` cover manual changes.
-2. This repo (tables, store, job and CLI done in 0.78.0; the API in 0.79.0, the voice sweep in 0.82.0): tables and migration (`stories`, `story_candidates`, `story_scores`, `story_runs`), the voice build sweeping chosen stories' sentences, a store, the run job (draft, judge, edit through strata-models; the word list from `lexicon`/`words`), CLI `flashtap stories write|list|show|choose`, the API. Unit and integration tests with fake judge and editor callables.
+2. This repo (tables, store, job and CLI done in 0.78.0; the API in 0.79.0, the voice sweep in 0.82.0, `flashtap stories import` for research packs in 0.84.0): tables and migration (`stories`, `story_candidates`, `story_scores`, `story_runs`), the voice build sweeping chosen stories' sentences, a store, the run job (draft, judge, edit through strata-models; the word list from `lexicon`/`words`), CLI `flashtap stories write|list|show|choose`, the API. Unit and integration tests with fake judge and editor callables.
 3. Structured fields: extend the write and judge presets to return `sentences`, `entities` and `placeholders` (an eval in strata-models against the current presets), then `supports`.
 4. The Stories screen (strata-react components; the issues for the missing ones are #534-#544 in strata-react). The list and story pages are done (0.81.0); edit by hand, compare, round preview and weights remain.
 5. Rounds built from a chosen story, one kind at a time, starting with Hear and answer, gap and sequence.

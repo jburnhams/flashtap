@@ -2,6 +2,13 @@
 
 ## 2026-12-12
 
+**Keep research story packs as stories, and a title for stories kept without one (0.84.0, branch `claude/stories-import-*`).** The owner (2026-12-12) asked why the Stories screen was empty when the research had thirteen finished stories: this is the importer, and a fix for the list showing each id where a title should be.
+- `src/flashtap/stories.py`: `from_pack` turns a learning-research pack (`exercises/stories/packs/*.json`: numbered sentences, choice ids, a sequence's key as a list) into the brief and the text the store keeps; `import_pack` keeps it as one `manual` attempt scored by the code checks only, never the automatic best until the judge has read it. Running it twice adds nothing.
+- `src/flashtap/cli.py`: `flashtap stories import <files or folders> [--band]`.
+- `src/flashtap/stories_api.py`: `title_of`: a story whose brief has no title (the first import's shape; a brief cannot change once made) shows its newest attempt's title, then its id, so those stories need no delete and re-import.
+- `tests/unit/test_stories.py`, `tests/unit/test_stories_api.py`: the pack's text and keys, import once, the CLI on a folder and a file, and the title fallback.
+- `docs/stories.md`, `pyproject.toml`, `uv.lock`: the importer is listed as built; version 0.84.0.
+
 **The Stories screen, first part (0.81.0, branch `claude/stories-screen-*`).** The owner (2026-12-12) asked to start on the Stories screen while the voice sweep waited for review: this is the list and one story's attempts, build step 4 in `docs/stories.md`; editing by hand, comparing, round preview and weights are still to do.
 - `web/src/screens/StoriesScreen.tsx` (**new**): `/stories`, the finding (how many need a look), a status filter in the URL (`?show=`), a sortable table of stories with the band, status, the attempt in use and whether it needs a look; an empty state that names `flashtap stories write`.
 - `web/src/screens/StoryScreen.tsx` (**new**): `/stories/:id`, the pick against the best (`chosen`, `auto` and `best` are attempt ids, found in the attempt list), every attempt best first with marks (in use, best, not judged), each row opening to the numbered text, questions and keys, a meter per score category and the checks' issues; **Use this one**, **Judge again**, **More attempts** and the status select, each an `AsyncButton` or action with its failure shown.
