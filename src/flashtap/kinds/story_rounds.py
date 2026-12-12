@@ -45,7 +45,7 @@ def hear_story(rng: random.Random, choices: int) -> Body:
     return Body(
         prompt="Listen to the story, then tap the answer.",  # printed: the story is only heard
         say=f"{' '.join(story.paragraphs)} {q.prompt}",
-        show="\U0001f50a",  # speaker: the story is heard, never shown
+        show="noto:speaker-high-volume",  # speaker: the story is heard, never shown
         options=[
             Option(
                 id=f"c{i}",
@@ -77,7 +77,7 @@ def heard_in_story(rng: random.Random, choices: int) -> Body:
     return Body(
         prompt="Listen to the story, then tap what was in it.",
         say=f"{' '.join(story.paragraphs)} Which of these was in the story?",
-        show="\U0001f50a",
+        show="noto:speaker-high-volume",
         options=[
             Option(
                 id=f"c{i}",
