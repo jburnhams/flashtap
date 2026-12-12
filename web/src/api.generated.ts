@@ -2890,6 +2890,8 @@ export interface components {
             };
             /** Status */
             status: string;
+            /** Title */
+            title: string;
             /** Updated */
             updated: number;
         };
@@ -2932,6 +2934,8 @@ export interface components {
             needs_review: boolean;
             /** Status */
             status: string;
+            /** Title */
+            title: string;
             /** Updated */
             updated: number;
         };

@@ -55,6 +55,7 @@ class RunOut(BaseModel):
 
 class StoryRow(BaseModel):
     id: str
+    title: str  # the spec's title, so a list says what each story is about
     band: str  # a pathway band, never an age
     status: str
     chosen: int | None  # a person's pick
@@ -153,6 +154,7 @@ def row(st: StoryStore, s: StoredStory, count: int) -> StoryRow:
     best = st.eligible_best(s.id)
     return StoryRow(
         id=s.id,
+        title=str(s.spec.get("title") or s.id),
         band=s.band,
         status=s.status,
         chosen=s.chosen,

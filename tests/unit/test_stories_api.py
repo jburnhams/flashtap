@@ -78,6 +78,7 @@ def test_a_story_is_queued_run_and_listed_with_its_candidates(roles, api):
     assert [x["id"] for x in rows] == ["red-hen"]
     assert rows[0]["candidates"] == 2
     assert rows[0]["needs_review"] is True  # no person's pick yet
+    assert rows[0]["title"] == "The Red Hen"  # the spec's title, so the list says what each story is
     one = c.get("/api/v1/stories/red-hen").json()
     assert one["spec"]["title"] == "The Red Hen"
     assert one["candidate_list"][0]["source"] == "draft"
