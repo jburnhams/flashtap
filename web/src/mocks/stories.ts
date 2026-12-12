@@ -40,6 +40,7 @@ const detail = (id: string, band: string, status: string, list: CandidateOut[], 
   const best = list.reduce((a, c) => (c.score!.total > a.score!.total ? c : a)).id
   return {
     id,
+    title: list[0].story.title as string,
     spec: { id },
     band,
     status,
@@ -56,7 +57,7 @@ const detail = (id: string, band: string, status: string, list: CandidateOut[], 
 }
 
 /** A story whose run has produced nothing yet (queued, or failed). */
-const waiting: StoryDetail = { ...detail('long-walk', 'first_sentences', 'draft', bag, null), chosen: null, auto: null, best: null, candidates: 0, needs_review: false, candidate_list: [], runs: [] }
+const waiting: StoryDetail = { ...detail('long-walk', 'first_sentences', 'draft', bag, null), title: 'The Long Walk', chosen: null, auto: null, best: null, candidates: 0, needs_review: false, candidate_list: [], runs: [] }
 
 export const storyDetails: Record<string, StoryDetail> = {
   'red-hen': detail('red-hen', 'early_words', 'review', hen, 1),

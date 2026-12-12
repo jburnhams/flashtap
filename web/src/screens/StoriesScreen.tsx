@@ -68,7 +68,7 @@ function finding(rows: StoryRow[]) {
 const pick = (x: StoryRow) => (x.chosen !== null ? `Yours: attempt ${x.chosen}` : x.auto !== null ? `Best so far: attempt ${x.auto}` : format.missing)
 
 const columns: Column<StoryRow>[] = [
-  { key: 'id', header: 'Story', value: x => x.id, cell: x => <TextLink to={`/stories/${encodeURIComponent(x.id)}`}>{x.id}</TextLink> },
+  { key: 'title', header: 'Story', value: x => x.title, cell: x => <TextLink to={`/stories/${encodeURIComponent(x.id)}`}>{x.title}</TextLink> },
   { key: 'band', header: 'Band', value: x => x.band, cell: x => x.band },
   { key: 'status', header: 'Status', value: x => x.status, cell: x => <Status tone={storyStatus[x.status].tone}>{storyStatus[x.status].word}</Status> },
   { key: 'pick', header: 'In use', value: pick, cell: pick },
@@ -91,7 +91,7 @@ function StoriesTable({ rows }: { rows: StoryRow[] }) {
       {shown.length === 0 ? (
         <EmptyState title="None of these">No story matches this filter. Choose All stories to see the rest.</EmptyState>
       ) : (
-        <DataTable caption="Stories" columns={columns} rows={shown} rowKey={x => x.id} sortParam="sort" initialSort={{ key: 'id', dir: 'ascending' }} />
+        <DataTable caption="Stories" columns={columns} rows={shown} rowKey={x => x.id} sortParam="sort" initialSort={{ key: 'title', dir: 'ascending' }} />
       )}
     </div>
   )

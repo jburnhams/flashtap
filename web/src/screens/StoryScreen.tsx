@@ -3,7 +3,7 @@
 // and listed with its total; a row opens to read the story, its questions and keys, the scores by category and what the
 // checks found. Three things are done here: "Use this one" sets the pick (a person's pick wins over the best-scoring
 // one), "Judge again" has the judge read an attempt again (a hand change is judged on demand), and "More attempts" queues
-// a fresh run from the stored brief. Setting the story's status is a select. Not yet: editing by hand, comparing two
+// a fresh run from the stored brief. Setting the story's status is a select, and "Clear my pick" hands the choice back to the best attempt. Not yet: editing by hand, comparing two
 // attempts and previewing rounds (docs/stories.md, "The Stories screen").
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
@@ -54,6 +54,7 @@ function Story({ story }: { story: StoryDetail }) {
   const open = useExpanded({ param: 'open' })
   const current = inUse(story)
   const more = useAsyncAction(async () => { await api.moreAttempts(story.id, 3); await refresh() })
+  const clear = useAsyncAction(async () => { await api.chooseCandidate(story.id, null); await refresh() })
   const status = useAsyncAction(async (next: string) => { await api.setStoryStatus(story.id, next); await refresh() })
   const columns: Column<CandidateOut>[] = [
     { key: 'id', header: 'Attempt', numeric: true, value: c => c.id, cell: c => `#${c.id}` },
@@ -66,7 +67,7 @@ function Story({ story }: { story: StoryDetail }) {
   return (
     <>
       <PageHeader
-        title={story.id}
+        title={story.title}
         scope={`Band: ${story.band}`}
         finding={{ text: finding(story) }}
         actions={<AsyncButton variant="outline" phase={more.phase} labels={{ idle: 'More attempts', pending: 'Queueing…', done: 'Queued' }} error={more.error} onPress={() => void more.run()} />}
@@ -77,6 +78,7 @@ function Story({ story }: { story: StoryDetail }) {
             {Object.entries(storyStatus).map(([value, s]) => <option key={value} value={value}>{s.word}</option>)}
           </NativeSelect>
         </Field>
+        {story.chosen !== null && <AsyncButton variant="outline" phase={clear.phase} labels={{ idle: 'Clear my pick', pending: 'Clearing…', done: 'Cleared' }} error={clear.error} onPress={() => void clear.run()} />}
         <TextLink to="/stories">All stories</TextLink>
       </div>
       {story.candidates === 0 ? (

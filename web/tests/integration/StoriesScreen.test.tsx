@@ -10,14 +10,14 @@ describe('Stories', () => {
     expect(screen.getByText('4 stories: 2 to look at, 1 approved.')).toBeInTheDocument()
     const table = screen.getByRole('grid', { name: 'Stories' })
     const row = (id: string) => within(table).getAllByRole('row').find(r => r.textContent?.includes(id))!
-    expect(row('red-hen')).toHaveTextContent('In review')
-    expect(row('red-hen')).toHaveTextContent('Yours: attempt 1') // a person's pick, not the best
-    expect(row('red-hen')).toHaveTextContent('Needs a look')
-    expect(row('lost-bag')).toHaveTextContent('Best so far: attempt 4') // nobody has picked
-    expect(row('long-walk')).not.toHaveTextContent('attempt') // nothing written yet
-    expect(row('blue-boat')).toHaveTextContent('Approved')
-    expect(row('blue-boat')).not.toHaveTextContent('Needs a look')
-    expect(within(table).getByRole('link', { name: 'lost-bag' })).toHaveAttribute('href', expect.stringContaining('/stories/lost-bag'))
+    expect(row('The Red Hen')).toHaveTextContent('In review')
+    expect(row('The Red Hen')).toHaveTextContent('Yours: attempt 1') // a person's pick, not the best
+    expect(row('The Red Hen')).toHaveTextContent('Needs a look')
+    expect(row('The Lost Bag')).toHaveTextContent('Best so far: attempt 4') // nobody has picked
+    expect(row('The Long Walk')).not.toHaveTextContent('attempt') // nothing written yet
+    expect(row('The Blue Boat')).toHaveTextContent('Approved')
+    expect(row('The Blue Boat')).not.toHaveTextContent('Needs a look')
+    expect(within(table).getByRole('link', { name: 'The Lost Bag' })).toHaveAttribute('href', expect.stringContaining('/stories/lost-bag'))
   })
 
   it('filters by what needs a look or by status, kept in the URL', async () => {
@@ -26,11 +26,11 @@ describe('Stories', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'review')
     expect(router.state.location.search).toBe('?show=review')
     const table = screen.getByRole('grid', { name: 'Stories' })
-    expect(within(table).queryByRole('link', { name: 'lost-bag' })).toBeNull()
-    expect(within(table).getByRole('link', { name: 'red-hen' })).toBeInTheDocument()
+    expect(within(table).queryByRole('link', { name: 'The Lost Bag' })).toBeNull()
+    expect(within(table).getByRole('link', { name: 'The Red Hen' })).toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'needs_review')
-    expect(within(screen.getByRole('grid', { name: 'Stories' })).queryByRole('link', { name: 'blue-boat' })).toBeNull()
-    expect(within(screen.getByRole('grid', { name: 'Stories' })).getByRole('link', { name: 'lost-bag' })).toBeInTheDocument()
+    expect(within(screen.getByRole('grid', { name: 'Stories' })).queryByRole('link', { name: 'The Blue Boat' })).toBeNull()
+    expect(within(screen.getByRole('grid', { name: 'Stories' })).getByRole('link', { name: 'The Lost Bag' })).toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'retired')
     expect(await screen.findByText('None of these')).toBeInTheDocument()
   })
@@ -57,7 +57,7 @@ describe('Stories', () => {
 describe('A story', () => {
   it('shows the pick against the best and every attempt, best first', async () => {
     openApp('/stories/red-hen')
-    expect(await screen.findByRole('heading', { level: 1, name: 'red-hen' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Red Hen' })).toBeInTheDocument()
     expect(screen.getByText('You picked attempt 1 (0.74); the best is attempt 2 (0.88).')).toBeInTheDocument()
     const rows = within(screen.getByRole('grid', { name: 'Attempts' })).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(3)
@@ -105,6 +105,14 @@ describe('A story', () => {
     await waitFor(() => expect(mock.storyWrites).toEqual(['judge red-hen 3']))
     await user.click(screen.getByRole('button', { name: 'More attempts' }))
     await waitFor(() => expect(mock.storyWrites).toEqual(['judge red-hen 3', 'runs red-hen 3']))
+  })
+
+  it('clears a person\'s pick, so the best is in use again', async () => {
+    const { user } = openApp('/stories/red-hen')
+    await user.click(await screen.findByRole('button', { name: 'Clear my pick' }))
+    await waitFor(() => expect(mock.storyWrites).toEqual(['chosen red-hen null']))
+    expect(await screen.findByText('Nobody has picked, so the best is in use: attempt 2 (0.88).')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear my pick' })).toBeNull()
   })
 
   it('sets the status', async () => {
