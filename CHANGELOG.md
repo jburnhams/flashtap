@@ -16,6 +16,13 @@
 
 ## 2026-12-11
 
+**Stories in the voice build (0.82.0, branch `claude/stories-voice-*`).** The owner (2026-12-11) asked to carry on down the build order: the voice build now sweeps chosen stories' sentences (build step 2 in `docs/stories.md`), so a round that reads a story aloud has its clips.
+- `src/flashtap/stories.py`: `spoken(store)`, the paragraphs, questions and answers of the candidate in use (`best`) in every story not retired; a story with no candidate in use yet adds nothing.
+- `src/flashtap/voice.py`: `wanted(..., spoken=)` cuts that text into lines like talk and prompts.
+- `src/flashtap/jobs.py`, `src/flashtap/cli.py`: `story_lines()`; the `voice_build` job and `flashtap voice build` pass it.
+- `tests/unit/test_stories.py`: what is spoken, retired and empty stories, the job's lines.
+- `docs/stories.md`, `pyproject.toml`, `uv.lock`: the voice sweep is listed as built; version 0.82.0.
+
 **Stories API (0.79.0, branch `claude/project-thread-bdlcvn`).** The owner (2026-12-11) asked to carry on down the build order after the store: this is the API half of step 2 in `docs/stories.md`; the voice sweep and the screen are still to do.
 - `src/flashtap/stories_api.py` (**new**): the typed shapes (`StoryRow`, `StoryDetail` with every candidate and its latest score, `Started`) and the functions behind the routes. `needs_review` is true when there is no pick of a person's or it is not the best candidate.
 - `src/flashtap/server/app.py`: `add_story_routes`: `GET /api/v1/stories` (filters `status`, `band`), `POST /api/v1/stories` (202, queues the `story_run` job; a changed brief or band is 409), `GET /api/v1/stories/{id}`, `POST .../runs` (more attempts, a fresh draft and `n` edits, queued), `POST .../candidates` (a hand edit kept as a `manual` candidate, code checks scored at once), `POST .../candidates/{cid}/judge` (the judge reads it again, a new score row; 503 when strata-models gives no reading), `PUT .../chosen` and `PUT .../status`. Not yet: a run "from" a chosen candidate, `GET .../rounds/{kind}` and the rescore route, which wait for the structured fields and the round kinds.
