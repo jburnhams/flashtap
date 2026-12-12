@@ -12,6 +12,7 @@ import { content } from './content'
 import { appraisals, outline, overlayOf } from './pathway'
 import { defaultSettings, modes, rounds } from './fixtures'
 import { countingEvidence, foxProfile, FOX, learners, owlProfile } from './learners'
+import { storyDetails } from './stories'
 import { voice } from './voice'
 
 /** A round of a kind, a choice between two kinds (`pick:a/b`), a break or the end. `+rate` asks for the faces after it. */
@@ -56,6 +57,10 @@ export const mock = {
   examples: [] as { mode: string; level: number; seed: number }[],
   /** The learners laid over the pathway, as asked for (their ids), in order. */
   overlays: [] as string[][],
+  /** The stories as the server holds them (src/mocks/stories.ts). Writes change them. */
+  stories: structuredClone(storyDetails) as typeof storyDetails,
+  /** Runs and re-judgements asked for on the Stories screen, in order. */
+  storyWrites: [] as string[],
   /** Attempts the app sent, in order: a test reads what Play reported. */
   attempts: [] as AttemptIn[],
   /** Event ids struck out, with the reason. */
@@ -88,6 +93,8 @@ export function resetMock() {
   mock.examples = []
   mock.overlays = []
   mock.learners = [...learners]
+  mock.stories = structuredClone(storyDetails)
+  mock.storyWrites = []
   mock.scores = { ...scores }
   mock.attempts = []
   mock.struck = []
@@ -158,6 +165,38 @@ export function roundFor(mode: string | null): Round {
 }
 
 export const handlers = [
+  http.get(at(paths.stories), ({ request }) => {
+    const q = new URL(request.url).searchParams
+    const rows = Object.values(mock.stories).map(({ candidate_list: _c, runs: _r, ...row }) => row)
+    return HttpResponse.json(rows.filter(r => (!q.get('status') || r.status === q.get('status')) && (!q.get('band') || r.band === q.get('band'))))
+  }),
+  http.get(at(`${paths.stories}/:id`), ({ params }) => {
+    const story = mock.stories[String(params.id)]
+    return story ? HttpResponse.json(story) : HttpResponse.json({ detail: 'no such story' }, { status: 404 })
+  }),
+  http.put(at(`${paths.stories}/:id/chosen`), async ({ params, request }) => {
+    const story = mock.stories[String(params.id)]
+    const { candidate_id } = (await request.json()) as { candidate_id: number | null }
+    story.chosen = candidate_id
+    story.needs_review = candidate_id !== story.best
+    mock.storyWrites.push(`chosen ${params.id} ${candidate_id}`)
+    return HttpResponse.json(story)
+  }),
+  http.put(at(`${paths.stories}/:id/status`), async ({ params, request }) => {
+    const story = mock.stories[String(params.id)]
+    story.status = ((await request.json()) as { status: string }).status
+    mock.storyWrites.push(`status ${params.id} ${story.status}`)
+    return HttpResponse.json(story)
+  }),
+  http.post(at(`${paths.stories}/:id/runs`), async ({ params, request }) => {
+    mock.storyWrites.push(`runs ${params.id} ${((await request.json()) as { n: number }).n}`)
+    return HttpResponse.json({ job: 7, story: params.id }, { status: 202 })
+  }),
+  http.post(at(`${paths.stories}/:id/candidates/:cid/judge`), ({ params }) => {
+    const story = mock.stories[String(params.id)]
+    mock.storyWrites.push(`judge ${params.id} ${params.cid}`)
+    return HttpResponse.json(story.candidate_list.find(c => String(c.id) === params.cid))
+  }),
   http.get(at(paths.voice), () => HttpResponse.json(mock.voice)),
   http.get(at(`${paths.voice}/clips/:name`), () => new HttpResponse(silentWav(), { headers: { 'Content-Type': 'audio/wav' } })),
   http.put(at(`${paths.voice}/recordings`), async ({ request }) => {
@@ -302,6 +341,11 @@ export const modesFew = http.get(at(paths.modes), () => HttpResponse.json(modes.
 export const modesError = http.get(at(paths.modes), down)
 export const modesLoading = http.get(at(paths.modes), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const contentLoading = http.get(at(paths.content), async () => { await delay('infinite'); return HttpResponse.json(null) })
+export const storiesNone = http.get(at(paths.stories), () => HttpResponse.json([]))
+export const storiesLoading = http.get(at(paths.stories), async () => { await delay('infinite'); return HttpResponse.json(null) })
+export const storiesError = http.get(at(paths.stories), down)
+export const storyError = http.get(at(`${paths.stories}/:id`), down)
+export const storyLoading = http.get(at(`${paths.stories}/:id`), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const contentError = http.get(at(paths.content), down)
 export const pathwayLoading = http.get(at(paths.pathway), async () => { await delay('infinite'); return HttpResponse.json(null) })
 /** A server with no kinds to lay out. */

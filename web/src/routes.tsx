@@ -14,6 +14,8 @@ import { PathwayScreen } from './screens/PathwayScreen'
 import { PlayScreen } from './screens/PlayScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SoundsScreen } from './screens/SoundsScreen'
+import { StoriesScreen } from './screens/StoriesScreen'
+import { StoryScreen } from './screens/StoryScreen'
 
 export const routes: RouteObject[] = [
   // Play inside another app's frame (a video player's break): no nav, ends by telling the parent page.
@@ -27,6 +29,8 @@ export const routes: RouteObject[] = [
       { path: 'pathway', element: <PathwayScreen /> },
       { path: 'content', element: <ContentScreen /> },
       { path: 'sounds', element: <SoundsScreen /> },
+      { path: 'stories', element: <StoriesScreen /> },
+      { path: 'stories/:id', element: <StoryScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
       { path: '*', element: <NotFoundScreen /> },
     ],

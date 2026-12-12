@@ -58,7 +58,7 @@ export const NextAfter = createContext(0)
 /** Seconds a quick look counts down before each look (3); a story sets 0 so its screenshot holds still. */
 export const LookCount = createContext(3)
 
-/** Marks for a tile that is neither right nor wrong (a face, a pick between two): whichever is tapped is picked. */
+/** Marks for a tile that is neither right nor wrong (a pick between two offers): whichever is tapped is picked. */
 export const pickMarks = { wrong: 'Not this one', right: 'Picked', answer: 'Picked' }
 
 /** The three steps of the rating, happiest first, each with the number the app stores (never an answer: no step is right or wrong). */

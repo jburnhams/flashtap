@@ -9,7 +9,7 @@
 // The grown-up's screens keep to a reading width; Play takes the whole main region and centres itself in it (the
 // owner, 2026-11-27: "grow with viewport to fill ... centre content"), since a round is pictures, not lines to read.
 import { useQueryClient } from '@tanstack/react-query'
-import { AudioLines, Gamepad2, Library, Route, Settings, Users } from 'lucide-react'
+import { AudioLines, BookOpen, Gamepad2, Library, Route, Settings, Users } from 'lucide-react'
 import { useEffect } from 'react'
 import { Outlet, useMatch } from 'react-router'
 import { AppShell, cn, OutboxStatus, useOutboxStarted, type NavItem } from 'strata-react'
@@ -22,6 +22,7 @@ export const nav: NavItem[] = [
   { to: '/pathway', label: 'Pathway', icon: Route },
   { to: '/content', label: 'Content', icon: Library },
   { to: '/sounds', label: 'Sounds', icon: AudioLines },
+  { to: '/stories', label: 'Stories', icon: BookOpen },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
 

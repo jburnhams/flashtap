@@ -228,7 +228,7 @@ wheels = [
 
 [[package]]
 name = "flashtap"
-version = "0.77.0"
+version = "0.81.0"
 source = { editable = "." }
 dependencies = [
     { name = "strata-python", extra = ["db"] },
@@ -241,7 +241,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=0.2.28,<0.3" }]
+requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=0.7.6,<0.8" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1027,7 +1027,7 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "0.2.29"
+version = "0.7.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -1036,9 +1036,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/cd/86/1a898e0cd86312f5acdc19b17e50f9ce5c19a2e4c9f489936c5c1ebd8b9e/strata_python-0.2.29.tar.gz", hash = "sha256:777152896c4a03f32751e7003068455bec26368057b4a6f86f235de948e51d5d", size = 353959, upload-time = "2026-11-28T21:20:04.795Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/51/4b/5108d2b530509a483f4f1abf01c8d83e01d2a769ee6542546fa936318020/strata_python-0.7.6.tar.gz", hash = "sha256:662868b22e1e5abc6f1c2b930e8fe099a2cb0babaadeef607926092f9906f8b8", size = 655685, upload-time = "2026-12-11T20:12:05.591Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8d/17/d3674979893f3940c3033ec5e0a63ec7ed86770a3f792df5cd27259925c6/strata_python-0.2.29-py3-none-any.whl", hash = "sha256:e0f192bd1fcc16116cce702479eb57adae94558c6510250183707c441c2a2577", size = 247334, upload-time = "2026-11-28T21:20:03.349Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/96/2dd229a7c9ad72e1ba40816b37965b4d67bceb005e577a5f63e7b9ae18e8/strata_python-0.7.6-py3-none-any.whl", hash = "sha256:e0208e83a3eb30352a6784d6a5aa74761932898d3d302c62e98ee4f515598d00", size = 447336, upload-time = "2026-12-11T20:12:04.211Z" },
 ]
 
 [package.optional-dependencies]

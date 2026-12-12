@@ -762,6 +762,14 @@ describe('Play, chosen for them', () => {
       expect(await screen.findByText('That face was not saved.')).toBeInTheDocument()
     })
 
+    it('stores the sad face as -1', async () => {
+      mock.settings = { ...mock.settings, rate_every: 1 }
+      const { user } = openApp(`/?mode=mixed&learner=${FOX}`)
+      await user.click(await screen.findByRole('row', { name: tile('cow') }))
+      await user.click(await screen.findByRole('radio', { name: 'Did not like it' }))
+      await vi.waitFor(() => expect(mock.ratings).toEqual([{ event_id: mock.attempts[0].event_id, value: -1 }]))
+    })
+
     it('asks how it was every few rounds when the grown-up picks the kind, only for a recorded learner', async () => {
       mock.settings = { ...mock.settings, rate_every: 2 }
       const { user } = openApp(`/?mode=mixed&learner=${FOX}`)
