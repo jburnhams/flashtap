@@ -215,7 +215,7 @@ def test_show_marks_the_candidate_in_use_and_follows_a_choice(
     assert [x.split()[0].removeprefix("#") for x in marked] == [other]
 
 
-def test_a_story_in_use_is_spoken_and_the_voice_build_wants_its_lines(roles, engine):
+def test_a_story_in_use_is_spoken_and_the_voice_build_wants_its_lines(roles, engine, voice_lines):
     st = stories.store(engine)
     assert stories.spoken(st) == []  # nothing written yet
     stories.write(st, "red-hen", SPEC, n=0)
