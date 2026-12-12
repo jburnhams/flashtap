@@ -22,6 +22,7 @@ The queue's table is in the learner records' schema (`learners.models.JOBS`); th
 """
 
 import json
+import logging
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -162,9 +163,10 @@ def story_run(job: Job) -> dict[str, Any]:
         st = stories.store(engine)
         result = stories.write(st, a["id"], a["spec"], band=a.get("band", ""), n=int(a.get("n", 3)))
         if result is not None:
-            stories.describe(
-                engine, st, a["id"]
-            )  # the structure reading of the candidate in use; none is not a failed run
+            try:
+                stories.describe(engine, st, a["id"])  # the structure reading of the candidate in use
+            except Exception:  # a failed reading must not fail (and so retry) a run whose candidates are already kept
+                logging.getLogger(__name__).exception("no structure reading for story %s", a["id"])
     finally:
         engine.dispose()
     if result is None:

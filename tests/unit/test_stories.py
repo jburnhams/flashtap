@@ -519,7 +519,8 @@ def test_no_reading_when_the_model_gives_none_or_there_is_no_candidate(roles, en
     stories.write(st, "red-hen", SPEC, n=0)
     roles.fail("no GPU", role="describe-story")
     assert stories.describe(engine, st, "red-hen") is None
-    assert stories.describe(engine, st, "red-hen", 9999) is None  # a candidate that is not there
+    with pytest.raises(KeyError, match="no candidate 9999"):
+        stories.describe(engine, st, "red-hen", 9999)  # a candidate that is not there is not a service outage
 
 
 def test_the_story_job_keeps_a_reading_and_the_cli_says_what_it_supports(roles, capsys: pytest.CaptureFixture[str]):
@@ -532,3 +533,19 @@ def test_the_story_job_keeps_a_reading_and_the_cli_says_what_it_supports(roles, 
     assert main(["stories", "describe", "red-hen"]) == 0
     assert "supports:" in capsys.readouterr().out
     assert main(["stories", "describe", "nobody"]) == 1
+
+
+def test_a_reading_that_raises_does_not_fail_or_repeat_the_run(roles, monkeypatch: pytest.MonkeyPatch):
+    def boom(*_a: Any, **_k: Any) -> None:
+        raise RuntimeError("reading broke")
+
+    monkeypatch.setattr(stories, "describe", boom)
+    app = create_app()
+    q = job_queue(app)
+    q.enqueue(jobs.STORY_RUN, {"id": "red-hen", "spec": SPEC, "n": 0})
+    done = q.step(jobs.HANDLERS)
+    assert done is not None
+    finished = q.get(done.id)
+    assert finished is not None
+    assert finished.state == "done"
+    assert len(stories.store(database(app).engine()).candidates("red-hen")) == 1  # written once, not again

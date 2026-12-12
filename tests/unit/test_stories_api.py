@@ -198,3 +198,4 @@ def test_a_structure_reading_is_asked_for_and_read_back(roles, api):
     assert got["candidate"] == made.json()["candidate"]
     assert set(got["supports"]) == {"order", "scene", "feelings", "cause", "maths", "retell"}
     assert c.get("/api/v1/stories/nobody/structure").status_code == 404
+    assert c.post("/api/v1/stories/red-hen/structure", params={"candidate": 9999}).status_code == 404

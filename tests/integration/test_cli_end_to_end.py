@@ -206,12 +206,43 @@ def test_stories_are_written_listed_and_chosen_through_the_cli(cli, fake_models,
     assert cli("stories", "choose", "red-hen", first).stdout.startswith("chose candidate")
     assert "cleared" in cli("stories", "choose", "red-hen", "--clear").stdout
     assert cli("stories", "choose", "red-hen", check=False).code != 0
+    fake_models.results["describe-story"] = {
+        "text": "",
+        "json": {"entities": [], "events": [], "facts": [], "quantities": [], "relations": [], "seeds": []},
+    }
+    assert "structure" in cli("stories", "describe", "red-hen").stdout  # a reading of the candidate in use, kept
+    assert cli("stories", "describe", "nobody", check=False).code == 1
     fake_models.fail("no GPU", role="write-story")
     other = tmp_path / "other.json"
     other.write_text(json.dumps({**spec, "id": "blue-hen"}), encoding="utf-8")
     failed = cli("stories", "write", "blue-hen", str(other), check=False)
     assert failed.code == 1
     assert "no draft" in failed.stdout
+
+
+def test_a_structure_reading_is_made_and_read_back_over_http(cli, client, fake_models, tmp_path):
+    """The structure routes over the real database: a story the CLI wrote is read by the stand-in's `describe-story`,
+    the reading is kept with its candidate, and GET returns the same one; a candidate that is not there is a 404."""
+    spec = {
+        "id": "red-hen",
+        "title": "The Red Hen",
+        "level": {"id": "start", "name": "listening only"},
+        "language": "en-GB",
+    }
+    draft = {"title": "The Red Hen", "paragraphs": ["The hen had a seed."], "questions": []}
+    fake_models.results["write-story"] = {"text": "", "json": draft}
+    fake_models.results["judge-story"] = {"text": "", "json": {"answers": [], "scores": {}, "key_facts": []}}
+    path = tmp_path / "spec.json"
+    path.write_text(json.dumps(spec), encoding="utf-8")
+    cli("stories", "write", "red-hen", str(path), "-n", "0")
+    empty = {"entities": [], "events": [], "facts": [], "quantities": [], "relations": [], "seeds": []}
+    fake_models.results["describe-story"] = {"text": "", "json": empty}
+    made = client.post("/api/v1/stories/red-hen/structure")
+    assert made.status_code == 200
+    got = client.get("/api/v1/stories/red-hen/structure").json()
+    assert got == made.json()
+    assert got["role"] == "describe-story/story-structure-v2"
+    assert client.post("/api/v1/stories/red-hen/structure", params={"candidate": 9999}).status_code == 404
 
 
 def test_a_research_pack_is_imported_once_and_read_back_through_the_cli(cli, tmp_path):

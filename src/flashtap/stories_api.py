@@ -292,7 +292,7 @@ def read_structure(s: Session, story_id: str, candidate_id: int | None) -> Struc
     """Ask strata-models to read the structure now and keep it (a new reading each time)."""
     engine = s.get_bind().engine
     store_of(s).get(story_id)
-    row = stories.describe(engine, stories.store(engine), story_id, candidate_id)
+    row = stories.describe(engine, stories.store(engine), story_id, candidate_id, timeout=JUDGE_WAIT_S)
     if row is None:
         raise Unavailable("no structure reading (no candidate, or strata-models is away or failed); try again later")
     return structure_out(row)

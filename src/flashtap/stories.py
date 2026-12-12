@@ -63,15 +63,22 @@ def write(
     return result
 
 
-def describe(engine: Engine, st: StoryStore, story_id: str, candidate_id: int | None = None) -> StoryStructure | None:
+def describe(
+    engine: Engine, st: StoryStore, story_id: str, candidate_id: int | None = None, *, timeout: float | None = None
+) -> StoryStructure | None:
     """Ask strata-models to read the structure of a candidate (the one in use unless one is named), hold the reading to
     the text and keep it. Append-only: a re-reading is a new row, the newest is the one in use (`structure`).
-    None when there is no candidate or the model gave no reading (strata-models away or failed)."""
-    cands = st.candidates(story_id)
-    cand = next((c for c in cands if c.id == candidate_id), None) if candidate_id is not None else best(st, story_id)
+    None when the story has no candidate yet or the model gave no reading (strata-models away or failed); a candidate
+    that is named and not there is a KeyError. `timeout` bounds the wait on the model (None: as long as it takes)."""
+    if candidate_id is not None:
+        cand = next((c for c in st.candidates(story_id) if c.id == candidate_id), None)
+        if cand is None:
+            raise KeyError(f"story {story_id!r} has no candidate {candidate_id}")
+    else:
+        cand = best(st, story_id)
     if cand is None:
         return None
-    reading = models_client.describe_story(cand.story, APP)
+    reading = models_client.describe_story(cand.story, APP, timeout=timeout)
     if reading is None:
         return None
     _, problems = structure_checks(cand.story, reading)
