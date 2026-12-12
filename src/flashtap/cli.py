@@ -658,6 +658,31 @@ def cmd_stories_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_stories_describe(args: argparse.Namespace) -> int:
+    """Read a story's structure with strata-models (the candidate in use unless one is named) and say what it can feed."""
+    _utf8()
+    from flashtap import stories
+    from flashtap.learners import db as learner_db
+
+    engine = learner_db.open_engine()
+    try:
+        row = stories.describe(engine, stories.store(engine), args.id, args.candidate)
+    except KeyError as e:
+        print(f"{args.id}: {e.args[0]}")
+        return 1
+    finally:
+        engine.dispose()
+    if row is None:
+        print(f"{args.id}: no reading (no candidate, or strata-models is away or failed)")
+        return 1
+    print(
+        f"#{row.candidate}  structure {row.score:.2f}  supports: {', '.join(k for k, v in row.supports.items() if v) or 'nothing'}"
+    )
+    for p in row.problems:
+        print(f"  - {p}")
+    return 0
+
+
 def cmd_stories_choose(args: argparse.Namespace) -> int:
     _utf8()
     if args.clear and args.candidate is not None:
@@ -809,6 +834,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     sw.add_argument("--band", default="", help="the pathway band it is for")
     sw.add_argument("-n", type=int, default=3, help="edit rounds")
     sw.set_defaults(fn=cmd_stories_write)
+    sd = ssub.add_parser("describe", help="read a story's structure with strata-models and keep the reading")
+    sd.add_argument("id")
+    sd.add_argument("candidate", nargs="?", type=int, default=None, help="a candidate id (default: the one in use)")
+    sd.set_defaults(fn=cmd_stories_describe)
     si = ssub.add_parser(
         "import", help="keep research story packs (JSON files or folders) as stories, scored by code only"
     )

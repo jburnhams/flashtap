@@ -15,6 +15,7 @@ from strata_python.stories.store import STATUSES, StoredCandidate, StoredRun, St
 from strata_python.tasks.queue import Queue
 
 from flashtap import jobs, stories
+from flashtap.learners.models import StoryStructure
 
 Json = dict[str, Any]
 
@@ -71,6 +72,17 @@ class StoryDetail(StoryRow):
     spec: Json
     candidate_list: list[CandidateOut]
     runs: list[RunOut]
+
+
+class StructureOut(BaseModel):
+    """A reading of one candidate's structure: how much of it the text bears out and which round kinds it can feed."""
+
+    candidate: int
+    score: float  # the share of checks passed, 0..1
+    supports: dict[str, bool]  # order, scene, feelings, cause, maths, retell
+    problems: list[str]
+    role: str
+    at: float
 
 
 class StoryIn(BaseModel):
@@ -259,3 +271,28 @@ def judge(s: Session, story_id: str, candidate_id: int) -> CandidateOut:
         judge_role=stories.JUDGE_ROLE,
     )
     return candidate_out(next(c for c in st.candidates(story_id) if c.id == candidate_id))
+
+
+def structure_out(row: StoryStructure) -> StructureOut:
+    return StructureOut(
+        candidate=row.candidate, score=row.score, supports=row.supports, problems=row.problems, role=row.role, at=row.at
+    )
+
+
+def structure(s: Session, story_id: str, candidate_id: int | None) -> StructureOut:
+    """The newest reading of the candidate in use (or the one named); KeyError (404) when there is none yet."""
+    store_of(s).get(story_id)
+    row = stories.structure(s.get_bind().engine, story_id, candidate_id)
+    if row is None:
+        raise KeyError(f"story {story_id!r} has no structure reading yet")
+    return structure_out(row)
+
+
+def read_structure(s: Session, story_id: str, candidate_id: int | None) -> StructureOut:
+    """Ask strata-models to read the structure now and keep it (a new reading each time)."""
+    engine = s.get_bind().engine
+    store_of(s).get(story_id)
+    row = stories.describe(engine, stories.store(engine), story_id, candidate_id, timeout=JUDGE_WAIT_S)
+    if row is None:
+        raise Unavailable("no structure reading (no candidate, or strata-models is away or failed); try again later")
+    return structure_out(row)

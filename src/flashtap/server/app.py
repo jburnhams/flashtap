@@ -311,6 +311,18 @@ def add_story_routes(app: FastAPI) -> None:
     def get_story(story_id: str, s: Db) -> stories_api.StoryDetail:  # pyright: ignore[reportUnusedFunction]
         return stories_api.detail(s, story_id)
 
+    @app.get("/api/v1/stories/{story_id}/structure", response_model=stories_api.StructureOut)
+    def get_story_structure(  # pyright: ignore[reportUnusedFunction]
+        story_id: str, s: Db, candidate: int | None = None
+    ) -> stories_api.StructureOut:
+        return stories_api.structure(s, story_id, candidate)
+
+    @app.post("/api/v1/stories/{story_id}/structure", response_model=stories_api.StructureOut)
+    def post_story_structure(  # pyright: ignore[reportUnusedFunction]
+        story_id: str, s: Db, candidate: int | None = None
+    ) -> stories_api.StructureOut:
+        return stories_api.read_structure(s, story_id, candidate)
+
     @app.post("/api/v1/stories/{story_id}/runs", response_model=stories_api.Started, status_code=202)
     def post_story_run(story_id: str, body: stories_api.RunIn, s: Db) -> stories_api.Started:  # pyright: ignore[reportUnusedFunction]
         return stories_api.more(s, job_queue(app), story_id, body.n)

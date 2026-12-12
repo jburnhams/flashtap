@@ -7,25 +7,29 @@ given to the model (the owner, 2026-12-08): a story that strays from it loses po
 """
 
 import json
+import time
 import tomllib
 from collections.abc import Mapping, Sequence
 from functools import cache
 from typing import Any
 
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 from strata_python.clients import models as models_client
-from strata_python.stories import BestOfN, Json
+from strata_python.stories import BestOfN, Json, structure_checks, structure_score, structure_supports
 from strata_python.stories.store import StoredCandidate, StoredStory, StoryStore
 
 from flashtap import lexicon
 from flashtap.content.model import Pack, PackStory, StoryQuestion
 from flashtap.content.registry import Registry, check_stories
-from flashtap.learners.models import STORY_TABLES
+from flashtap.learners.models import STORY_TABLES, StoryStructure
 
 APP = "flashtap"
 WEIGHTS = "v1"  # the name scores are kept under, so a later rescore under other weights is told apart
 JUDGE_ROLE = "judge-story"
+DESCRIBE_ROLE = "describe-story/story-structure-v2"  # who read the structure, kept with each reading
 
 
 def store(engine: Engine) -> StoryStore:
@@ -57,6 +61,63 @@ def write(
         return None
     st.save_run(story_id, result, n=n, weights=WEIGHTS, judge_role=JUDGE_ROLE)
     return result
+
+
+def describe(
+    engine: Engine, st: StoryStore, story_id: str, candidate_id: int | None = None, *, timeout: float | None = None
+) -> StoryStructure | None:
+    """Ask strata-models to read the structure of a candidate (the one in use unless one is named), hold the reading to
+    the text and keep it. Append-only: a re-reading is a new row, the newest is the one in use (`structure`).
+    None when the story has no candidate yet or the model gave no reading (strata-models away or failed); a candidate
+    that is named and not there is a KeyError. `timeout` bounds the wait on the model (None: as long as it takes)."""
+    if candidate_id is not None:
+        cand = next((c for c in st.candidates(story_id) if c.id == candidate_id), None)
+        if cand is None:
+            raise KeyError(f"story {story_id!r} has no candidate {candidate_id}")
+    else:
+        cand = best(st, story_id)
+    if cand is None:
+        return None
+    reading = models_client.describe_story(cand.story, APP, timeout=timeout)
+    if reading is None:
+        return None
+    _, problems = structure_checks(cand.story, reading)
+    row = StoryStructure(
+        story=story_id,
+        candidate=cand.id,
+        reading=dict(reading),
+        score=structure_score(cand.story, reading),
+        supports=structure_supports(reading),
+        problems=list(problems),
+        role=DESCRIBE_ROLE,
+        at=time.time(),
+    )
+    with Session(engine) as s:
+        s.add(row)
+        s.commit()
+        s.refresh(row)
+        s.expunge(row)
+    return row
+
+
+def structure(engine: Engine, story_id: str, candidate_id: int | None = None) -> StoryStructure | None:
+    """The newest reading of a story's candidate (the one in use unless one is named), None when it has none yet."""
+    st = store(engine)
+    if candidate_id is None:
+        used = best(st, story_id)
+        if used is None:
+            return None
+        candidate_id = used.id
+    with Session(engine) as s:
+        row = s.scalars(
+            select(StoryStructure)
+            .where(StoryStructure.story == story_id, StoryStructure.candidate == candidate_id)
+            .order_by(StoryStructure.id.desc())
+            .limit(1)
+        ).first()
+        if row is not None:
+            s.expunge(row)
+        return row
 
 
 def summary(s: StoredStory, st: StoryStore) -> Json:

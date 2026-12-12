@@ -175,3 +175,27 @@ def test_a_story_kept_without_a_title_says_its_newest_attempts_title_then_its_id
     st.add_manual("untitled", story, known=stories.known_words(), weights=stories.WEIGHTS)
     assert c.get("/api/v1/stories/untitled").json()["title"] == "The Newest"
     assert [r["title"] for r in c.get("/api/v1/stories").json()] == ["The Newest"]
+
+
+def test_a_structure_reading_is_asked_for_and_read_back(roles, api):
+    structure = {
+        "entities": [{"id": "hen", "kind": "character", "name": "hen", "plural": None}],
+        "events": [],
+        "facts": [],
+        "quantities": [],
+        "relations": [],
+        "seeds": [],
+    }
+    c, q = api
+    c.post("/api/v1/stories", json=BODY)
+    run_one(q)
+    assert c.get("/api/v1/stories/red-hen/structure").status_code == 404  # none yet: no describe-story result
+    assert c.post("/api/v1/stories/red-hen/structure").status_code == 503  # the model gave none
+    roles.results["describe-story"] = {"text": "", "json": structure}
+    made = c.post("/api/v1/stories/red-hen/structure")
+    assert made.status_code == 200
+    got = c.get("/api/v1/stories/red-hen/structure").json()
+    assert got["candidate"] == made.json()["candidate"]
+    assert set(got["supports"]) == {"order", "scene", "feelings", "cause", "maths", "retell"}
+    assert c.get("/api/v1/stories/nobody/structure").status_code == 404
+    assert c.post("/api/v1/stories/red-hen/structure", params={"candidate": 9999}).status_code == 404

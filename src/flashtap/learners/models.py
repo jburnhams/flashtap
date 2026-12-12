@@ -32,7 +32,7 @@ event log by construction, which is the PR's exit criterion.
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, MetaData, String, UniqueConstraint, false
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, MetaData, String, UniqueConstraint, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, MappedAsDataclass, mapped_column
 from strata_python.db import NAMING_CONVENTION
 from strata_python.stories.store import story_tables
@@ -228,3 +228,23 @@ JOBS = jobs_table(Base.metadata)
 # them, declared here so this schema's migrations create them. Nothing in them names a learner or an age: `band` is a
 # pathway band. `flashtap.stories` is the one place that opens a store over them.
 STORY_TABLES = story_tables(Base.metadata)
+
+
+class StoryStructure(Base):
+    """One reading of a story candidate's structure (docs/stories.md "Structure readings"): who is in it, what happens in
+    which sentence, causes, counts and wrong answers, as strata-models' `describe-story` role gave it, held to the text
+    by `strata_python.stories.structure_checks`. Append-only, so a re-reading keeps the earlier ones and the newest per
+    candidate is the one in use. Not part of strata-python's story tables, which it does not own: a candidate id and a
+    story id point into them without a foreign key, as their tables are declared apart. Nothing here names a learner."""
+
+    __tablename__ = "story_structures"
+    id: Mapped[int] = mapped_column(primary_key=True, init=False, autoincrement=True)
+    story: Mapped[str] = mapped_column(String(120))
+    candidate: Mapped[int]
+    reading: Mapped[dict[str, Any]] = mapped_column(JSON)  # the model's JSON, as given
+    score: Mapped[float] = mapped_column(Float)  # the share of checks passed, 0..1
+    supports: Mapped[dict[str, bool]] = mapped_column(JSON)  # which round kinds the reading can feed
+    problems: Mapped[list[str]] = mapped_column(JSON)  # the checks that failed, in words
+    role: Mapped[str] = mapped_column(String(200))  # the role and preset that read it
+    at: Mapped[float] = mapped_column(Float)
+    __table_args__ = (Index("ix_story_structures_candidate", "story", "candidate", "id"),)
