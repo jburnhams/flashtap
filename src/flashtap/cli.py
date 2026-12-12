@@ -790,7 +790,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "import", help="keep research story packs (JSON files or folders) as stories, scored by code only"
     )
     si.add_argument("packs", nargs="+")
-    si.add_argument("--band", default="", help="the pathway band (default: the pack's reading level)")
+    si.add_argument(
+        "--band", default="", help="the pathway band (default: none; a pack's reading level is not a pathway band)"
+    )
     si.set_defaults(fn=cmd_stories_import)
     sl = ssub.add_parser("list", help="the stories and how they stand")
     sl.add_argument("--status")

@@ -124,9 +124,10 @@ def from_pack(pack: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
 def import_pack(st: StoryStore, pack: Mapping[str, Any], *, band: str = "") -> int | None:
     """Keep a research pack as a story with one `manual` attempt, scored by the code checks only (no model call, so never the
     automatic best until the judge has read it). The id of the new attempt, or None when the story already has attempts: running
-    it twice adds nothing. The band is the pack's reading level id unless one is given."""
+    it twice adds nothing. The band is a pathway band and is given, never read from the pack: a pack's reading level is a school
+    year's label, which the pathway does not use, so without one the story is kept unbanded."""
     spec, story = from_pack(pack)
-    st.create(spec["id"], spec, band=band or str(spec["level"]["id"]))
+    st.create(spec["id"], spec, band=band)
     if st.candidates(spec["id"]):
         return None
     return st.add_manual(spec["id"], story, known=known_words(), weights=WEIGHTS)

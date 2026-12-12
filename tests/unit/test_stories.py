@@ -297,7 +297,7 @@ def test_a_pack_is_kept_once_as_a_code_scored_attempt_that_is_never_the_automati
     assert cid is not None
     assert stories.import_pack(st, PACK) is None  # a second run adds nothing
     row = st.get("red-hen-pack")
-    assert (row.band, row.status) == ("reception", "draft")
+    assert (row.band, row.status) == ("", "draft")  # the pack's school-year level is not a pathway band
     [cand] = st.candidates("red-hen-pack")
     assert (cand.source, cand.id) == ("manual", cid)
     assert st.eligible_best("red-hen-pack") is None  # nobody has judged it
