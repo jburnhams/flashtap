@@ -397,3 +397,41 @@ def test_a_story_with_no_candidate_in_use_cannot_be_exported(engine):
     st.set_status("empty", "approved")
     with pytest.raises(ValueError, match="no candidate in use"):
         stories.export_stories(st)
+
+
+def test_a_bad_export_is_refused_and_leaves_the_pack_as_it_was(
+    engine, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    st = _approved(engine)
+    out = tmp_path / "stories-heard.toml"
+    assert main(["stories", "export", "--out", str(out)]) == 0
+    before = out.read_text(encoding="utf-8")
+    spec, story = stories.from_pack({**PACK, "id": "bad"})
+    story["questions"][0]["key"] = "a moon"  # scoring notes it, but nothing stops a person approving it
+    st.create("bad", spec)
+    st.add_manual("bad", story, known=stories.known_words(), weights=stories.WEIGHTS)
+    st.choose("bad", st.candidates("bad")[0].id)
+    st.set_status("bad", "approved")
+    with pytest.raises(SystemExit, match="bad q1: key 'a moon' is not one of the choices"):
+        main(["stories", "export", "--out", str(out)])
+    assert out.read_text(encoding="utf-8") == before
+
+
+def test_text_survives_the_pack_whatever_it_holds(engine):
+    import tomllib
+
+    tricky = 'Fox said, "Go." Then he ran.\x7f'
+    assert tomllib.loads(f"t = {stories._q(tricky)}")["t"] == tricky  # pyright: ignore[reportPrivateUsage]
+    quoted = {
+        **PACK,
+        "id": "quoted",
+        "sentences": [{"paragraph": 1, "text": 'Fox said, "Go."'}, {"paragraph": 1, "text": "Then he ran."}],
+    }
+    quoted["questions"] = [{**PACK["questions"][0], "evidence": ["s2"]}]
+    spec, story = stories.from_pack(quoted)
+    st = stories.store(engine)
+    st.create("quoted", spec)
+    st.add_manual("quoted", story, known=stories.known_words(), weights=stories.WEIGHTS)
+    st.choose("quoted", st.candidates("quoted")[0].id)
+    st.set_status("quoted", "approved")
+    assert stories.check_pack(stories.render_pack(stories.export_stories(st), 1)) == []

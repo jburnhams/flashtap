@@ -6,6 +6,7 @@
 - `src/flashtap/content/model.py`: `StoryQuestion` and `PackStory` (**new**) and `Pack.stories`; a story's id is a slug that may hold hyphens, so it is not an `Id` and stays out of the global id space.
 - `src/flashtap/content/registry.py`: `Registry.stories` and `_stories`, run by `content check` and at server start: a key must be one of the choices, a sequence's key must put every choice in order, a question needs two different choices, evidence must point at a sentence of the story.
 - `src/flashtap/stories.py`: `export_stories` (the approved stories, or the ids named, as the candidate in use has them; one with no candidate in use is an error, never skipped) and `render_pack`; `src/flashtap/cli.py`: `flashtap stories export [ids] [--status] [--out]` writes `packs/stories-heard.toml` and raises its version only when the text changed.
+- The export reads the pack back as the server will (`stories.check_pack`) and refuses to replace the file when a story would stop it loading; a sentence that ends inside a quote still counts; U+007F is escaped.
 - `tests/unit/test_stories.py`: export, read-back through the content checks, the broken-key and evidence checks, the CLI version rule, the no-candidate error.
 - `docs/content.md`, `docs/stories.md`: the pack and the export step. `pyproject.toml`: version 0.87.0.
 

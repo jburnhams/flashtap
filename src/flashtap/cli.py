@@ -627,7 +627,10 @@ def cmd_stories_export(args: argparse.Namespace) -> int:
     version = int(old.get("version", 1))
     if out.exists() and out.read_text(encoding="utf-8") != stories.render_pack(found, version):
         version += 1  # a pack's version rises with every change to its content, so a round names what it was built from
-    out.write_text(stories.render_pack(found, version), encoding="utf-8")
+    text = stories.render_pack(found, version)
+    if problems := stories.check_pack(text):
+        raise SystemExit("export: the pack would not load, so the file is left as it was:\n  " + "\n  ".join(problems))
+    out.write_text(text, encoding="utf-8")
     print(f"{len(found)} stories written to {out} (version {version})")
     return 0
 

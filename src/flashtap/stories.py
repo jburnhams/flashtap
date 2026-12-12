@@ -7,6 +7,7 @@ given to the model (the owner, 2026-12-08): a story that strays from it loses po
 """
 
 import json
+import tomllib
 from collections.abc import Mapping, Sequence
 from functools import cache
 from typing import Any
@@ -18,7 +19,8 @@ from strata_python.stories import BestOfN, Json
 from strata_python.stories.store import StoredCandidate, StoredStory, StoryStore
 
 from flashtap import lexicon
-from flashtap.content.model import PackStory, StoryQuestion
+from flashtap.content.model import Pack, PackStory, StoryQuestion
+from flashtap.content.registry import Registry, check_stories
 from flashtap.learners.models import STORY_TABLES
 
 APP = "flashtap"
@@ -169,8 +171,8 @@ def export_stories(st: StoryStore, *, status: str = "approved", ids: Sequence[st
 
 
 def _q(text: str) -> str:
-    """A TOML basic string: JSON's escapes are TOML's."""
-    return json.dumps(text, ensure_ascii=False)
+    """A TOML basic string: JSON's escapes are TOML's, except that TOML also refuses U+007F unescaped."""
+    return json.dumps(text, ensure_ascii=False).replace("\x7f", "\\u007f")
 
 
 def render_pack(stories: Sequence[PackStory], version: int) -> str:
@@ -194,3 +196,13 @@ def render_pack(stories: Sequence[PackStory], version: int) -> str:
             out += [f"prompt = {_q(q.prompt)}", "choices = [" + ", ".join(_q(c) for c in q.choices) + "]"]
             out += [f"key = {_q(q.key)}", "evidence = [" + ", ".join(str(e) for e in q.evidence) + "]"]
     return "\n".join(out) + "\n"
+
+
+def check_pack(text: str) -> list[str]:
+    """What is wrong with a rendered pack, read back as the server will read it (the pack model, then the story checks), so an
+    export that would stop the server starting is refused before it replaces the file. Empty when it is sound."""
+    try:
+        pack = Pack.model_validate(tomllib.loads(text))
+    except (tomllib.TOMLDecodeError, ValidationError) as e:
+        return [f"the pack cannot be read back: {e}"]
+    return [f"{p.where}: {p.message}" for p in check_stories(Registry([pack]))]
