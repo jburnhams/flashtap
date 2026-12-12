@@ -58,6 +58,7 @@ from flashtap.kinds import (
     spelling,
     start_sounds,
     starter,
+    story_rounds,
     structured,
     th_sounds,
     timekeeping,
@@ -1615,6 +1616,16 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.gpc.th_voiced_unvoiced", P),), _plain(th_sounds.same_th), _picks(2, 3), held_out=True,
             most=th_sounds.MOST,
         ),
+        # Stories (0.88.0, kinds/story_rounds.py): `language.listening.story` (L0.2), over the pack `stories-heard.toml`.
+        Template(
+            Mode.STORY_ANSWER, 1, Mechanic.AUDIO_RESPOND, "Hear a story and answer", "Hear a short story and a question about it, and tap the answer",
+            (("language.listening.story", P),), _plain(story_rounds.hear_story), _picks(2, 3), most=story_rounds.MOST, read_aloud=True,
+        ),
+        Template(
+            Mode.STORY_HEARD, 1, Mechanic.AUDIO_RESPOND, "Heard in the story", "Hear a short story and tap which sentence was in it",
+            (("language.listening.story", P),), _plain(story_rounds.heard_in_story), _picks(2, 3), held_out=True,
+            most=story_rounds.MOST, read_aloud=True,
+        ),
         Template(
             Mode.SAME_START, 1, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
             (("literacy.phonological.alliteration", P),), _plain(start_sounds.same_start), _picks(2, 3, 4), held_out=True,
@@ -1831,6 +1842,8 @@ PICTURES: dict[Mode, str] = {
     Mode.ER_WORD_FOR_PICTURE: "noto:kick-scooter",
     Mode.TH_SOUND: "noto:tooth",
     Mode.SAME_TH: "noto:thumbs-up",
+    Mode.STORY_ANSWER: "noto:open-book",  # a story told aloud
+    Mode.STORY_HEARD: "noto:speaker-high-volume",  # what was heard
     Mode.ODD_START: "noto:musical-note",  # hearing how words start
     Mode.OO_SOUND: "noto:crescent-moon",  # moon: the long oo
     Mode.SAME_START: "noto:ear",
@@ -1953,11 +1966,18 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
     # The sentences are the exception: only Hear and find says one, and counting them for every kind would refuse
     # every other kind's rebuild each time a sentence is written.
     says = mode is Mode.HEAR_FIND
+    stories = (
+        mode is Mode.STORY_ANSWER
+    )  # the pack of stories is read by this kind only, as the sentences are by Hear and find
     return tuple(
         sorted(
             (p.pack, p.version)
             for p in content.load().packs
-            if p.words or p.phonics or (says and p.sentences) or any(s.id in named for s in p.skills)
+            if p.words
+            or p.phonics
+            or (says and p.sentences)
+            or (stories and p.stories)
+            or any(s.id in named for s in p.skills)
         )
     )
 

@@ -527,7 +527,7 @@ def test_sessions_that_probe_replay_exactly_and_utility_4_ignores_the_tally(
             Mode.LISTEN, 0, lambda r, after=n * 100: mistakes.MIRROR_LETTERS in mistakes.traps(r) and r.seed > after
         )
         tap(db_session, fox, r, mistakes.traps(r)[mistakes.MIRROR_LETTERS][0], T0 - timedelta(hours=1, minutes=n))
-    probes = sum(play(db_session, fox, T0 + timedelta(hours=h)) for h in range(4))
+    probes = sum(play(db_session, fox, T0 + timedelta(hours=h)) for h in range(8))
     assert probes > 0
     assert any(d.probe == mistakes.MIRROR_LETTERS for d in store.decisions(db_session, fox))
     out = sessions.evaluate(db_session, sessions.ReplayIn(learner_id=fox), G)

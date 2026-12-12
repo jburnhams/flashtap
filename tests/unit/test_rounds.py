@@ -1057,6 +1057,8 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
                 Mode.SAME_START,
                 Mode.SAME_OO,
                 Mode.SAME_TH,  # 0.77.0: the picture and its word are heard, as in Same oo
+                Mode.STORY_ANSWER,  # 0.88.0: the answers are phrases, read aloud once; the story is the skill, not the phrases
+                Mode.STORY_HEARD,
                 Mode.SOUNDS_PICTURE,
                 Mode.CLUSTER_SOUNDS_PICTURE,  # 0.69.0: the words are heard to count their sounds, as in Sounds to picture
                 Mode.HOW_FULL,  # 0.44.0: words naming a glass, a coin, a shape or a turn, for a learner not yet reading

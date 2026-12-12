@@ -55,6 +55,10 @@ Built so far (`web/src/screens/StoriesScreen.tsx` and `StoryScreen.tsx`, routes 
 
 Rounds get their stories from `packs/stories-heard.toml`, not the live database (the owner, 2026-12-12): the pack is reviewed, versioned and committed, so a round is a pure function of the pack's version and replays, and the offline player can carry it. `flashtap stories export [ids]` writes it from the approved stories, each as its candidate in use has it, and raises the version only when the text changed; `content check` and server start check every question (key among the choices, a sequence's key in order, evidence a real sentence). The repository is public: only fictional stories go in, and a story names no learner and no age.
 
+### The first round kinds
+
+**Hear a story and answer** (`story_answer`, `kinds/story_rounds.py`): a pack story is said, then one of its `detail` questions, and the learner taps the answer among two or three phrases (read aloud once, so a learner who cannot read yet can play). **Heard in the story** (`story_heard`) is its held-out form: the story and "Which of these was in the story?", with one of its sentences among sentences of other stories. Both credit `language.listening.story`; neither needs the other kinds' skills. The gap, order and sequence questions need their own mechanics and wait for the structured fields (`strata_python.stories.rounds`). The story text and its questions are in the voice build's lines (`stories.spoken` reads the database, so a pack story is voiced when the build sweeps its rounds).
+
 ## Build order
 
 1. strata-python `stories` released (PR #195); `Candidate.source` and `score_candidate` cover manual changes.

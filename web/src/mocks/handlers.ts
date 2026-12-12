@@ -543,4 +543,7 @@ export const readErRound = http.get(at(paths.round), () => HttpResponse.json(rou
 /** Breathy or voiced th and its held-out form (0.77.0). */
 export const thSoundRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('th_sound')))
 export const sameThRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('same_th')))
+/** Hear a story and answer and its held-out form (0.88.0). */
+export const storyAnswerRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_answer')))
+export const storyHeardRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_heard')))
 export const erWordForPictureRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('er_word_for_picture')))
