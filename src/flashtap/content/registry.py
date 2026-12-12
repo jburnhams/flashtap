@@ -10,6 +10,7 @@ TOML, not YAML: `tomllib` is in the standard library (no new dependency, no impl
 and pydantic checks every table.
 """
 
+import re
 import tomllib
 from collections import defaultdict
 from collections.abc import Callable, Mapping
@@ -28,6 +29,7 @@ from flashtap.content.model import (
     Misconception,
     Objective,
     Pack,
+    PackStory,
     Phonics,
     Relation,
     Skill,
@@ -132,6 +134,15 @@ class Registry:
             for x in p.sentences:
                 out[x.word].append(x.text)
         return {k: tuple(v) for k, v in out.items()}
+
+    @property
+    def stories(self) -> dict[str, PackStory]:
+        """Story id -> the story, from every pack's `stories` (checked by `_stories`; the first of a repeated id wins)."""
+        out: dict[str, PackStory] = {}
+        for p in self.packs:
+            for x in p.stories:
+                out.setdefault(x.id, x)
+        return out
 
     @property
     def edges(self) -> list[Edge]:
@@ -244,6 +255,7 @@ def check(r: Registry) -> list[Problem]:
         problems.extend(Problem(ph.id, f"{k} taught twice") for k in sorted({k for k in keys if keys.count(k) > 1}))
     problems.extend(_words(r))
     problems.extend(_sentences(r))
+    problems.extend(_stories(r))
     for o in r.objectives.values():
         if o.framework not in r.frameworks:
             problems.append(Problem(o.id, f"framework {o.framework!r} has no title in ids.toml [frameworks]"))
@@ -306,6 +318,40 @@ def _sentences(r: Registry) -> list[Problem]:
             why = check(w.word, many[wid], t, everything)
             if why is not None:
                 problems.append(Problem(wid, f"sentence {t!r}: {why}"))
+    return problems
+
+
+def _stories(r: Registry) -> list[Problem]:
+    """A story's questions must be answerable from what the pack says: a key among the choices, no choice twice, the
+    events of a sequence all offered, evidence that points at a sentence. Text is checked by the Stories screen's own
+    scores before export; this only keeps a hand edit of the pack from breaking a round."""
+    problems: list[Problem] = []
+    seen: set[str] = set()
+    for p in r.packs:
+        for s in p.stories:
+            if s.id in seen:
+                problems.append(Problem(s.id, "story id used twice"))
+            seen.add(s.id)
+            sentences = sum(len(re.findall(r"[.!?]+(?:\s|$)", para)) or 1 for para in s.paragraphs)
+            ids: set[str] = set()
+            for q in s.questions:
+                where = f"{s.id} {q.id}"
+                if q.id in ids:
+                    problems.append(Problem(where, "question id used twice"))
+                ids.add(q.id)
+                if len(set(q.choices)) != len(q.choices) or len(q.choices) < 2:
+                    problems.append(Problem(where, "needs two or more different choices"))
+                keys = [k.strip() for k in q.key.split(">")] if q.kind == "sequence" else [q.key]
+                problems.extend(
+                    Problem(where, f"key {k!r} is not one of the choices") for k in keys if k not in q.choices
+                )
+                if q.kind == "sequence" and sorted(keys) != sorted(q.choices):
+                    problems.append(Problem(where, "a sequence's key must put every choice in order"))
+                problems.extend(
+                    Problem(where, f"evidence {e} is not a sentence of the story")
+                    for e in q.evidence
+                    if not 1 <= e <= sentences
+                )
     return problems
 
 

@@ -317,3 +317,83 @@ def test_the_cli_imports_a_folder_and_a_file_and_says_what_it_skipped(
     assert "one: already has attempts" in capsys.readouterr().out
     assert main(["stories", "list"]) == 0
     assert "red-hen-pack" in capsys.readouterr().out
+
+
+def _approved(engine: Engine, story_id: str = "red-hen") -> Any:
+    st = stories.store(engine)
+    spec, story = stories.from_pack({**PACK, "id": story_id})
+    st.create(story_id, spec, band="first-words")
+    st.add_manual(story_id, story, known=stories.known_words(), weights=stories.WEIGHTS)
+    st.choose(story_id, st.candidates(story_id)[0].id)
+    st.set_status(story_id, "approved")
+    return st
+
+
+def test_export_keeps_the_approved_stories_as_the_text_in_use(engine):
+    st = _approved(engine)
+    cid = stories.import_pack(st, PACK)  # a draft story is left out
+    st.choose("red-hen-pack", cid)
+    [s] = stories.export_stories(st)
+    assert (s.id, s.band, s.title) == ("red-hen", "first-words", "The Red Hen")
+    assert s.questions[0].choices == ("a seed", "a bag")
+    assert s.questions[1].key == "She put it in a pot > She ate it"
+    [d] = stories.export_stories(st, ids=["red-hen-pack"])  # named stories go whatever their status
+    assert d.id == "red-hen-pack"
+    with pytest.raises(ValueError, match="no such story: nope"):
+        stories.export_stories(st, ids=["nope"])
+
+
+def test_an_exported_pack_reads_back_and_passes_the_content_checks(engine, tmp_path: Path):
+    import tomllib
+
+    from flashtap.content.model import Pack
+    from flashtap.content.registry import Registry, check
+
+    exported = stories.export_stories(_approved(engine))
+    text = stories.render_pack(exported, 3)
+    pack = Pack.model_validate(tomllib.loads(text))
+    assert (pack.pack, pack.version, pack.stories) == (stories.PACK_ID, 3, tuple(exported))
+    assert not [p for p in check(Registry([pack])) if p.where.startswith("red-hen")]
+    broken = pack.model_copy(
+        update={
+            "stories": (
+                exported[0].model_copy(
+                    update={
+                        "questions": (exported[0].questions[0].model_copy(update={"key": "a moon", "evidence": (9,)}),)
+                    }
+                ),
+            )
+        }
+    )
+    why = [p.message for p in check(Registry([broken])) if p.where.startswith("red-hen")]
+    assert any("not one of the choices" in m for m in why)
+    assert any("not a sentence" in m for m in why)
+
+
+def test_the_cli_exports_and_raises_the_version_only_when_the_text_changed(
+    engine, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    st = _approved(engine)
+    out = tmp_path / "stories-heard.toml"
+    assert main(["stories", "export", "--out", str(out)]) == 0
+    first = capsys.readouterr().out
+    assert "1 stories written" in first
+    assert "version 1" in first
+    assert main(["stories", "export", "--out", str(out)]) == 0
+    assert "version 1" in capsys.readouterr().out  # nothing changed
+    spec, story = stories.from_pack({**PACK, "id": "pea"})
+    st.create("pea", spec)
+    st.add_manual("pea", story, known=stories.known_words(), weights=stories.WEIGHTS)
+    st.choose("pea", st.candidates("pea")[0].id)
+    st.set_status("pea", "approved")
+    assert main(["stories", "export", "--out", str(out)]) == 0
+    assert "2 stories written" in capsys.readouterr().out
+    assert "version = 2" in out.read_text(encoding="utf-8")
+
+
+def test_a_story_with_no_candidate_in_use_cannot_be_exported(engine):
+    st = stories.store(engine)
+    st.create("empty", {"id": "empty", "title": "E", "level": {"id": "x", "name": "x"}, "key_facts": []})
+    st.set_status("empty", "approved")
+    with pytest.raises(ValueError, match="no candidate in use"):
+        stories.export_stories(st)
