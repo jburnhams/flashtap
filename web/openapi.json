@@ -1728,6 +1728,10 @@
        "story_who",
        "story_cause",
        "story_truefalse",
+       "story_gap",
+       "story_fix",
+       "story_clue",
+       "story_ordinal",
        "mixed"
       ],
       "title": "Mode",
@@ -2979,6 +2983,10 @@
      "story_who",
      "story_cause",
      "story_truefalse",
+     "story_gap",
+     "story_fix",
+     "story_clue",
+     "story_ordinal",
      "mixed"
     ],
     "title": "Mode",
@@ -4690,7 +4698,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@45",
+      "default": "utility@46",
       "title": "Policy",
       "type": "string"
      },

@@ -560,4 +560,9 @@ export const storyTrueFalseRound = http.get(at(paths.round), () => HttpResponse.
 export const storyCountRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_count')))
 export const storyOrderRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_order')))
 export const storyRouteRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_route')))
+/** The four text kinds from a story's reading (0.95.0). */
+export const storyGapRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_gap')))
+export const storyFixRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_fix')))
+export const storyClueRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_clue')))
+export const storyOrdinalRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_ordinal')))
 export const erWordForPictureRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('er_word_for_picture')))

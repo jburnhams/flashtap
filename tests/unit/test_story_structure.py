@@ -16,6 +16,7 @@ from flashtap.kinds import story_structure
 from flashtap.mechanics import Mechanic, Mode
 
 BUILT = [Mode(f"story_{k}") for k in ("first", "who", "truefalse", "count", "order", "route")]
+TEXT = [Mode(f"story_{k}") for k in ("gap", "fix", "clue", "ordinal")]  # the four text kinds (0.95.0)
 UNBUILT = [Mode(f"story_{k}") for k in ("scene", "compare", "cause")]
 
 
@@ -24,7 +25,44 @@ def test_every_pack_story_carries_a_reading_that_loads_over_its_text():
     assert {t.pack.id for t in story_structure.told()} == set(packed)
 
 
-@pytest.mark.parametrize("mode", BUILT)
+def test_the_text_kinds_have_stories_and_open_with_utility_46():
+    for mode in TEXT:
+        assert not story_structure.without_stories() & {mode}
+        assert ("language.listening.story", "primary") in rounds.TEMPLATES[mode].skills
+        assert mode in policy.STORY3_KINDS
+        assert mode in pathway.STORY3_MODES
+    assert not policy.STORY3_KINDS & policy.OFFERS["utility@45"]
+    assert policy.OFFERS["utility@46"] >= policy.STORY3_KINDS
+    assert policy.OFFERS["utility@45"] >= policy.STORY_MORE_KINDS
+
+
+def test_gap_blanks_one_word_the_story_said_and_fix_changes_one():
+    gap = rounds.generate(Mode.STORY_GAP, 3, 1)
+    assert "beep" in gap.say.split("Which word was missing?")[1]
+    right = next(o for o in gap.options if o.correct)
+    assert right.word
+    assert right.word.lower() in gap.say.split("Which word was missing?")[0].lower()
+    fix = rounds.generate(Mode.STORY_FIX, 3, 1)
+    wrong = next(o for o in fix.options if o.correct)
+    assert wrong.word in fix.say  # the changed sentence is in the telling
+    assert (
+        fix.say.count("Now listen again.") == 1
+    )  # the story is told whole first, so the change has something to stand against
+    assert fix.say.index("Now listen again.") > 0
+    assert all(not o.feedback.endswith("..") for o in fix.options)  # a card that is a whole sentence ends once
+    for o in fix.options:
+        if not o.correct:
+            assert o.word != wrong.word
+
+
+def test_ordinal_asks_second_or_third_and_clue_gives_a_sentence_of_the_story():
+    asked = {rounds.generate(Mode.STORY_ORDINAL, 3, s).say.rsplit("What happened ", 1)[1] for s in range(60)}
+    assert asked <= {"second?", "third?"}
+    clue = rounds.generate(Mode.STORY_CLUE, 3, 2)
+    assert next(o for o in clue.options if o.correct).word in clue.say
+
+
+@pytest.mark.parametrize("mode", [*BUILT, *TEXT])
 def test_a_built_kind_says_the_story_and_has_one_right_answer(mode):
     for seed in range(150):
         r = rounds.generate(mode, 3, seed)
@@ -117,10 +155,11 @@ def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
         story_structure._route(story_structure.told()[0].story, random.Random(1), 4)
 
 
-def test_every_policy_version_has_bands_and_only_utility_45_holds_the_story_kinds():
-    for version in range(1, 46):
+def test_every_policy_version_has_bands_and_only_the_newest_hold_the_story_kinds():
+    for version in range(1, 47):
         modes = {m for _, ms in pathway.bands_for(version) for m in ms}
         assert (modes >= pathway.STORY_MORE_MODES) == (version >= 45)
+        assert (modes >= pathway.STORY3_MODES) == (version >= 46)
         assert (modes >= pathway.STORY_MODES) == (version >= 44)
 
 

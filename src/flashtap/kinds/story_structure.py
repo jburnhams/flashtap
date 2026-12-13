@@ -32,10 +32,14 @@ from strata_python.stories.rounds import (
     Card,
     Item,
     cause_item,
+    clue_item,
     compare_item,
     count_item,
     first_item,
+    fix_item,
+    gap_item,
     order_item,
+    ordinal_item,
     route_item,
     scene_item,
 )
@@ -155,6 +159,22 @@ def _truefalse(story: Story, rng: random.Random, n: int) -> Item:
     return Item("truefalse", true if truth else false, (Card("true", "True"), Card("false", "False")), truth, evidence)
 
 
+def _gap(story: Story, rng: random.Random, n: int) -> Item:
+    return gap_item(story, seed=rng.randrange(1 << 30))
+
+
+def _fix(story: Story, rng: random.Random, n: int) -> Item:
+    return fix_item(story, seed=rng.randrange(1 << 30))
+
+
+def _clue(story: Story, rng: random.Random, n: int) -> Item:
+    return clue_item(story, seed=rng.randrange(1 << 30))
+
+
+def _ordinal(story: Story, rng: random.Random, n: int) -> Item:
+    return ordinal_item(story, seed=rng.randrange(1 << 30))
+
+
 DERIVE: dict[str, Derive] = {
     "order": _order,
     "first": _first,
@@ -165,6 +185,10 @@ DERIVE: dict[str, Derive] = {
     "who": _who,
     "cause": _cause,
     "truefalse": _truefalse,
+    "gap": _gap,
+    "fix": _fix,
+    "clue": _clue,
+    "ordinal": _ordinal,
 }
 
 
@@ -205,6 +229,9 @@ def _key_ids(item: Item) -> set[str]:
 
 
 def _said(t: Told, item: Item) -> str:
+    if item.round == "fix":  # the story, then again with one sentence changed (the item carries that second telling):
+        # without the first the learner has nothing to hold the change against and can only guess
+        return f"{' '.join(t.pack.paragraphs)} Now listen again. {item.prompt}"
     return f"{' '.join(t.pack.paragraphs)} {item.prompt}"
 
 
@@ -219,6 +246,7 @@ def _tap(kind: str, rng: random.Random, choices: int, listen: str) -> Body:
     shown = [answers[0], *wrong[: max(1, min(choices, PICK_MOST, len(item.cards)) - 1)]]
     rng.shuffle(shown)
     said = answers[0].text
+    spoken = said.rstrip(".")  # "No, it was X." must not end in two stops when the card is a whole sentence
     return Body(
         prompt=f"Listen to the story, then {listen}.",
         say=_said(t, item),
@@ -229,7 +257,7 @@ def _tap(kind: str, rng: random.Random, choices: int, listen: str) -> Body:
                 picture=c.text,
                 word=c.text,
                 correct=c.id in right,
-                feedback="Yes!" if c.id in right else f"No, it was {said}.",
+                feedback="Yes!" if c.id in right else f"No, it was {spoken}.",
                 distractor="" if c.id in right else "story_wrong_answer",
                 reveal=said,
             )
@@ -258,6 +286,22 @@ def compare(rng: random.Random, choices: int) -> Body:
 
 def truefalse(rng: random.Random, choices: int) -> Body:
     return _tap("truefalse", rng, 2, "tap true or false")
+
+
+def gap(rng: random.Random, choices: int) -> Body:
+    return _tap("gap", rng, 2, "tap the missing word")
+
+
+def fix(rng: random.Random, choices: int) -> Body:
+    return _tap("fix", rng, 2, "tap the sentence that is wrong")
+
+
+def clue(rng: random.Random, choices: int) -> Body:
+    return _tap("clue", rng, min(choices, 3), "tap the sentence that says it")
+
+
+def ordinal(rng: random.Random, choices: int) -> Body:
+    return _tap("ordinal", rng, 2, "tap what happened")
 
 
 def _piece(c: Card) -> Piece:
