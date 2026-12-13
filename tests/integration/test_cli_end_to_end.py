@@ -1,6 +1,7 @@
 """The CLI end-to-end: in this process and as a real `python -m flashtap` process."""
 
 import json
+import re
 
 
 def test_entry_point_runs_as_a_module(cli_subprocess):
@@ -75,7 +76,7 @@ def test_voice_build_says_which_lines_failed(cli, fake_models, voice_lines):
     r = cli("voice", "build", "--only", "sentences", "--limit", "2", check=False)
     # the first job fails; the next "succeeds" with the stand-in's default answer, a WAV path that is not there
     assert r.code == 1
-    assert "FAILED 0: CUDA out of memory" in r.stdout
+    assert re.search(r"FAILED .*: CUDA out of memory", r.stdout)  # the first sorted line varies with the pack stories
     assert "No such file" in r.stdout
     assert "made 0, kept 0, failed 2" in r.stdout
 
