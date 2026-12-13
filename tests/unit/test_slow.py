@@ -189,7 +189,7 @@ def test_a_breather_comes_first_and_after_every_two_stretches() -> None:
 
 
 def matching(k: Knowledge, p: Past, policy_: Policy = policy.POLICY) -> policy.Choice:
-    for i in range(400):
+    for i in range(4000):  # more kinds on the path share the draw, so it takes more tries to hit this one
         c = decide(k, p, CONFIG, f"s:{i}", T0 + timedelta(minutes=10), policy=policy_)
         if c.mode is M:
             return c

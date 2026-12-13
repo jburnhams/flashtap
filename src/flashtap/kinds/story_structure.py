@@ -32,10 +32,14 @@ from strata_python.stories.rounds import (
     Card,
     Item,
     cause_item,
+    clue_item,
     compare_item,
     count_item,
     first_item,
+    fix_item,
+    gap_item,
     order_item,
+    ordinal_item,
     route_item,
     scene_item,
 )
@@ -155,6 +159,22 @@ def _truefalse(story: Story, rng: random.Random, n: int) -> Item:
     return Item("truefalse", true if truth else false, (Card("true", "True"), Card("false", "False")), truth, evidence)
 
 
+def _gap(story: Story, rng: random.Random, n: int) -> Item:
+    return gap_item(story, seed=rng.randrange(1 << 30))
+
+
+def _fix(story: Story, rng: random.Random, n: int) -> Item:
+    return fix_item(story, seed=rng.randrange(1 << 30))
+
+
+def _clue(story: Story, rng: random.Random, n: int) -> Item:
+    return clue_item(story, seed=rng.randrange(1 << 30))
+
+
+def _ordinal(story: Story, rng: random.Random, n: int) -> Item:
+    return ordinal_item(story, seed=rng.randrange(1 << 30))
+
+
 DERIVE: dict[str, Derive] = {
     "order": _order,
     "first": _first,
@@ -165,6 +185,10 @@ DERIVE: dict[str, Derive] = {
     "who": _who,
     "cause": _cause,
     "truefalse": _truefalse,
+    "gap": _gap,
+    "fix": _fix,
+    "clue": _clue,
+    "ordinal": _ordinal,
 }
 
 
@@ -205,6 +229,8 @@ def _key_ids(item: Item) -> set[str]:
 
 
 def _said(t: Told, item: Item) -> str:
+    if item.round == "fix":  # the story is told with one sentence changed, so the item carries the whole telling
+        return item.prompt
     return f"{' '.join(t.pack.paragraphs)} {item.prompt}"
 
 
@@ -258,6 +284,22 @@ def compare(rng: random.Random, choices: int) -> Body:
 
 def truefalse(rng: random.Random, choices: int) -> Body:
     return _tap("truefalse", rng, 2, "tap true or false")
+
+
+def gap(rng: random.Random, choices: int) -> Body:
+    return _tap("gap", rng, 2, "tap the missing word")
+
+
+def fix(rng: random.Random, choices: int) -> Body:
+    return _tap("fix", rng, 2, "tap the sentence that is wrong")
+
+
+def clue(rng: random.Random, choices: int) -> Body:
+    return _tap("clue", rng, min(choices, 3), "tap the sentence that says it")
+
+
+def ordinal(rng: random.Random, choices: int) -> Body:
+    return _tap("ordinal", rng, 2, "tap what happened")
 
 
 def _piece(c: Card) -> Piece:

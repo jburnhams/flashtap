@@ -1643,6 +1643,23 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.STORY_TRUEFALSE, 1, Mechanic.AUDIO_RESPOND, "True or false story", "Hear a story and a sentence, and tap true or false",
             (("language.listening.story", P),), _plain(story_structure.truefalse), _picks(2), most=2,
         ),
+        # Four text kinds from the same readings (0.95.0, utility@46), items from strata-python's `stories.rounds`.
+        Template(
+            Mode.STORY_GAP, 1, Mechanic.AUDIO_RESPOND, "Fill the story gap", "Hear a story and a sentence with a word missing, and tap the word",
+            (("language.listening.story", P),), _plain(story_structure.gap), _picks(2), most=2,
+        ),
+        Template(
+            Mode.STORY_FIX, 1, Mechanic.AUDIO_RESPOND, "Fix the story", "Hear a story with one sentence changed, and tap the sentence that is wrong",
+            (("language.listening.story", P),), _plain(story_structure.fix), _picks(2), most=2,
+        ),
+        Template(
+            Mode.STORY_CLUE, 1, Mechanic.AUDIO_RESPOND, "Which sentence said it", "Hear a story, then tap the sentence that says a thing",
+            (("language.listening.story", P),), _plain(story_structure.clue), _picks(2, 3), most=3,
+        ),
+        Template(
+            Mode.STORY_ORDINAL, 1, Mechanic.AUDIO_RESPOND, "Second or third", "Hear a story and tap what happened second or third",
+            (("language.listening.story", P),), _plain(story_structure.ordinal), _picks(2), most=2,
+        ),
         Template(
             Mode.STORY_COUNT, 1, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",
             (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(story_structure.count),
@@ -1899,6 +1916,10 @@ PICTURES: dict[Mode, str] = {
     Mode.STORY_WHO: "noto:speech-balloon",
     Mode.STORY_CAUSE: "noto:link",
     Mode.STORY_TRUEFALSE: "noto:check-mark-button",
+    Mode.STORY_GAP: "noto:puzzle-piece",
+    Mode.STORY_FIX: "noto:hammer-and-wrench",
+    Mode.STORY_CLUE: "noto:magnifying-glass-tilted-left",
+    Mode.STORY_ORDINAL: "noto:3rd-place-medal",
     Mode.ODD_START: "noto:musical-note",  # hearing how words start
     Mode.OO_SOUND: "noto:crescent-moon",  # moon: the long oo
     Mode.SAME_START: "noto:ear",

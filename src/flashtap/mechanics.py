@@ -319,6 +319,10 @@ class Mode(StrEnum):
     STORY_WHO = "story_who"
     STORY_CAUSE = "story_cause"
     STORY_TRUEFALSE = "story_truefalse"
+    STORY_GAP = "story_gap"
+    STORY_FIX = "story_fix"
+    STORY_CLUE = "story_clue"
+    STORY_ORDINAL = "story_ordinal"
     MIXED = "mixed"
 
 
