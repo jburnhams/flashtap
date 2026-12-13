@@ -5,6 +5,7 @@
 // the Stories list when none is left, so there is no page of state to keep: the server's statuses are the queue. A story
 // with an edit asked for is `review` ("Edit requested"), not a draft, so the queue skips it until the edit is made.
 import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Navigate } from 'react-router'
 import { AsyncButton, DataView, EmptyState, format, PageHeader, Skeleton, TextLink, useAsyncAction, useLoad } from 'strata-react'
 import { api, keys, type StoryDetail } from '../api'
@@ -57,6 +58,8 @@ function Review({ story, left }: { story: StoryDetail; left: number }) {
   // One action each, so pressing one never shows the other's words.
   const approve = useAsyncAction(decide('approved'))
   const reject = useAsyncAction(decide('retired'))
+  const [asking, setAsking] = useState(false) // an edit is being asked for: nothing else is decided meanwhile
+  const busy = asking || approve.phase === 'pending' || reject.phase === 'pending'
   const using = inUse(story)
   const attempt = story.candidate_list.find(c => c.id === using)
   return (
@@ -67,8 +70,8 @@ function Review({ story, left }: { story: StoryDetail; left: number }) {
         finding={{ text: `${format.count(left, 'story', 'stories')} to decide, including this one.${attempt ? ` Attempt ${attempt.id} is in use, scoring ${scoreWords(attempt.score!.total)}.` : ''}` }}
         actions={
           <div className="flex flex-wrap gap-3">
-            <AsyncButton variant="outline" phase={reject.phase} labels={{ idle: 'Reject', pending: 'Rejecting…', done: 'Rejected' }} error={reject.error} disabled={approve.phase === 'pending'} onPress={() => void reject.run()} />
-            <AsyncButton variant="default" phase={approve.phase} labels={{ idle: 'Approve', pending: 'Approving…', done: 'Approved' }} error={approve.error} disabled={!attempt || reject.phase === 'pending'} onPress={() => void approve.run()} />
+            <AsyncButton variant="outline" phase={reject.phase} labels={{ idle: 'Reject', pending: 'Rejecting…', done: 'Rejected' }} error={reject.error} disabled={busy} onPress={() => void reject.run()} />
+            <AsyncButton variant="default" phase={approve.phase} labels={{ idle: 'Approve', pending: 'Approving…', done: 'Approved' }} error={approve.error} disabled={!attempt || busy} onPress={() => void approve.run()} />
           </div>
         }
       />
@@ -77,7 +80,7 @@ function Review({ story, left }: { story: StoryDetail; left: number }) {
       ) : (
         <EmptyState title="No attempt to read">This story has produced nothing yet, so it can be rejected but not approved. Its page can queue more attempts.</EmptyState>
       )}
-      <SuggestEdit id={story.id} status={story.status} />
+      <SuggestEdit id={story.id} status={story.status} locked={approve.phase === 'pending' || reject.phase === 'pending'} onBusy={setAsking} />
       <div className="flex gap-4">
         <TextLink to={`/stories/${encodeURIComponent(story.id)}`}>All attempts</TextLink>
         <TextLink to="/stories">All stories</TextLink>

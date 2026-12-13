@@ -87,7 +87,8 @@ function Story({ story }: { story: StoryDetail }) {
       <div className="flex flex-wrap items-end gap-4">
         <Field label="Status" error={status.phase === 'error' ? status.error : undefined} hint="Retired stories are no longer voiced or used.">
           <NativeSelect value={story.status} onChange={e => void status.run(e.target.value)}>
-            {Object.entries(storyStatus).map(([value, s]) => <option key={value} value={value}>{s.word}</option>)}
+            {/* "Edit requested" is set by asking for an edit, never by hand: nothing would end it. It shows only while it is the story's status. */}
+            {Object.entries(storyStatus).filter(([value]) => value !== 'review' || story.status === 'review').map(([value, s]) => <option key={value} value={value}>{s.word}</option>)}
           </NativeSelect>
         </Field>
         {story.chosen !== null && <AsyncButton variant="outline" phase={clear.phase} labels={{ idle: 'Clear my pick', pending: 'Clearing…', done: 'Cleared' }} error={clear.error} onPress={() => void clear.run()} />}

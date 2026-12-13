@@ -238,6 +238,12 @@ describe('Review', () => {
     expect(screen.getByRole('textbox', { name: 'Suggest an edit' })).toBeDisabled()
   })
 
+  it('does not offer Edit requested as a status to pick by hand, unless the story is already in it', async () => {
+    openApp('/stories/lost-bag')
+    const select = await screen.findByRole('combobox', { name: 'Status' })
+    expect(within(select).queryByRole('option', { name: 'Edit requested' })).toBeNull()
+  })
+
   it('offers another go, keeping the words, when an edit cannot be queued', async () => {
     server.use(http.post('*/api/v1/stories/:id/edit', () => HttpResponse.json({ detail: 'an edit is already waiting for this story' }, { status: 400 })))
     const { user } = openApp('/stories/lost-bag')

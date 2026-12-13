@@ -118,7 +118,7 @@ def suggest(
     """Have the editor change the candidate in use as a person asked (`prompt`, a few words of what to change), keep the
     result as a new candidate that remembers its parent, and judge it. The request goes to `edit-story` as one more issue
     on the story, so the same checks hold the edit as hold a model's own (exact replacements, key facts kept, few new
-    words). Returns the new candidate's id and no problems; or None and what went wrong (no answer, or the patch refused),
+    words). Returns the new candidate's id and no problems; or None and what went wrong (no answer, the patch refused, or no judge reading),
     nothing kept. A person's pick is not moved: the new attempt is read on the Stories screen like any other."""
     cand = best(st, story_id)
     if cand is None:
@@ -132,6 +132,8 @@ def suggest(
     if errors:
         return None, errors
     reading = models_client.judge_story(spec, new, APP, timeout=timeout)
+    if reading is None:  # keep nothing rather than an edit nobody has read: the person can ask again
+        return None, ["the judge gave no reading of the edit"]
     cid = st.add_manual(
         story_id,
         new,

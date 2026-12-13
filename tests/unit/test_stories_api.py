@@ -264,3 +264,38 @@ def test_an_editor_that_is_away_hands_the_story_back_too(roles, api):
     assert done is not None
     assert q.get(done.id).result["problems"] == ["the editor gave no answer"]
     assert c.get("/api/v1/stories/red-hen").json()["status"] == "draft"
+
+
+def test_spaces_are_not_words_in_a_suggestion(roles, api):
+    c, q = api
+    c.post("/api/v1/stories", json=BODY)
+    run_one(q)
+    assert c.post("/api/v1/stories/red-hen/edit", json={"prompt": "     "}).status_code == 422
+    assert c.get("/api/v1/stories/red-hen").json()["status"] == "draft"
+
+
+def test_a_cancelled_edit_does_not_strand_the_story(roles, api):
+    c, q = api
+    c.post("/api/v1/stories", json=BODY)
+    run_one(q)
+    job = c.post("/api/v1/stories/red-hen/edit", json={"prompt": "make the pot a tin"}).json()["job"]
+    assert q.cancel(job) is not None  # cancelled before it ran: the job's own cleanup never happens
+    assert c.get("/api/v1/stories/red-hen").json()["status"] == "review"
+    assert (
+        c.post("/api/v1/stories/red-hen/edit", json={"prompt": "make the pot a tin"}).status_code == 202
+    )  # claimed again
+
+
+def test_an_edit_the_judge_could_not_read_is_not_kept(roles, api):
+    c, q = api
+    c.post("/api/v1/stories", json=BODY)
+    run_one(q)
+    before = len(c.get("/api/v1/stories/red-hen").json()["candidate_list"])
+    roles.fail("no GPU", role="judge-story")
+    c.post("/api/v1/stories/red-hen/edit", json={"prompt": "make the pot a tin"})
+    done = q.step(jobs.HANDLERS)
+    assert done is not None
+    assert q.get(done.id).result["problems"] == ["the judge gave no reading of the edit"]
+    after = c.get("/api/v1/stories/red-hen").json()
+    assert after["status"] == "draft"
+    assert len(after["candidate_list"]) == before

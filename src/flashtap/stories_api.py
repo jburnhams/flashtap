@@ -5,9 +5,10 @@ Typed models so the web app's types come from the schema, not by hand. Everythin
 """
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 from strata_python.client import Unavailable
 from strata_python.clients import models as models_client
@@ -97,9 +98,8 @@ class RunIn(BaseModel):
 
 
 class EditIn(BaseModel):
-    prompt: str = Field(
-        min_length=3, max_length=500
-    )  # a few words of what to change, sent to the editor with the story
+    # a few words of what to change, sent to the editor with the story; trimmed first, so spaces do not count as words
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 
 
 class Started(BaseModel):
@@ -239,17 +239,36 @@ def more(s: Session, q: Queue, story_id: str, n: int) -> Started:
     return queue_run(q, story_id, x.spec, x.band, n)
 
 
+def _edit_waiting(q: Queue, story_id: str) -> bool:
+    """Whether a `story_edit` job for the story is still queued or running (a cancelled or lost one is not)."""
+    return bool(q.page(state=["queued", "running"], kind=jobs.STORY_EDIT, domain=story_id, limit=1).items)
+
+
 def suggest(s: Session, q: Queue, story_id: str, prompt: str) -> Started:
     """Queue the edit a person asked for and mark the story `review` (an edit requested) so the Review queue skips it
-    until the edit has been made; the job puts it back to `draft`."""
+    until the edit has been made; the job puts it back to `draft`. The story is claimed first, in one conditional update
+    (`draft` to `review`), so two requests cannot both queue and the job can never finish before the story is marked;
+    a story left in `review` with no job queued or running (one cancelled from the jobs page) is not waiting for
+    anything, so it is claimed again. The claim is given back if the job cannot be queued."""
     st = store_of(s)
     x = st.get(story_id)
-    if x.status == "review":
-        raise ValueError("an edit is already waiting for this story")
     if x.status in ("approved", "retired"):
         raise ValueError(f"a {x.status} story is not edited: set it to draft first")
-    job = q.enqueue(jobs.STORY_EDIT, {"id": story_id, "prompt": prompt.strip()}, resources=["models"])
-    st.set_status(story_id, "review")
+    if x.status == "review" and _edit_waiting(q, story_id):
+        raise ValueError("an edit is already waiting for this story")
+    t = st.t.stories
+    # Conditional on the status read above, in one statement: of two requests at once only one changes a row.
+    with st.engine.begin() as c:
+        claimed = c.execute(
+            update(t).where(t.c.id == story_id, t.c.status == x.status).values(status="review")
+        ).rowcount
+    if claimed != 1:
+        raise ValueError("an edit is already waiting for this story")
+    try:
+        job = q.enqueue(jobs.STORY_EDIT, {"id": story_id, "prompt": prompt}, domain=story_id, resources=["models"])
+    except Exception:
+        st.set_status(story_id, x.status)
+        raise
     return Started(story=story_id, job=job)
 
 
