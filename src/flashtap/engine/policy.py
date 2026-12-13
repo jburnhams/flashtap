@@ -539,7 +539,8 @@ class Policy:
     # 44 (0.88.0): Hear a story and answer (`kinds/story_rounds.py`): `language.listening.story`, over `stories-heard.toml`.
     # 45 (0.90.0): the nine kinds built from a story's structured reading (`kinds/story_structure.py`).
     # 46 (0.95.0): four more from it: fill the gap, fix the story, which sentence said it, what happened second or third.
-    version: int = 46
+    # 47 (0.96.0): the sum a story's counts make (`story_sum`), credited with the story skill and adding.
+    version: int = 47
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -729,6 +730,8 @@ STORY_MORE_KINDS = frozenset(
 )
 # The four text kinds from a story's reading (0.95.0), the first of utility@46; they credit the story skill.
 STORY3_KINDS = frozenset({Mode.STORY_GAP, Mode.STORY_FIX, Mode.STORY_CLUE, Mode.STORY_ORDINAL})
+# The sum a story's counts make (0.96.0), the first of utility@47; it credits the story skill and adding.
+STORY4_KINDS = frozenset({Mode.STORY_SUM})
 # Spell the word and its transfer kind (0.70.0), the first of utility@37.
 SPELL_KINDS = frozenset({Mode.SPELL_WORD, Mode.SPELLED_RIGHT})
 # Words with two consonants together and words of two syllables, and their transfer kinds (0.69.0), the first of utility@36.
@@ -807,7 +810,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_45 = _ALL - STORY3_KINDS  # every kind utility@45 weighed
+_TO_46 = _ALL - STORY4_KINDS  # every kind utility@46 weighed
+_TO_45 = _TO_46 - STORY3_KINDS  # every kind utility@45 weighed
 _TO_44 = _TO_45 - STORY_MORE_KINDS  # every kind utility@44 weighed
 _TO_43 = _TO_44 - STORY_KINDS  # every kind utility@43 weighed
 _TO_42 = _TO_43 - TH_KINDS  # every kind utility@42 weighed
@@ -882,7 +886,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@43": _TO_43,
     "utility@44": _TO_44,
     "utility@45": _TO_45,
-    "utility@46": _ALL,
+    "utility@46": _TO_46,
+    "utility@47": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions

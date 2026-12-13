@@ -32,7 +32,7 @@ from strata_python.stories.store import StoredCandidate, StoredStory, StoryStore
 
 from flashtap import lexicon
 from flashtap.content.model import Pack, PackStory, StoryQuestion
-from flashtap.content.registry import Registry, check_stories
+from flashtap.content.registry import Registry, check_stories, load
 from flashtap.learners.models import STORY_TABLES, StoryStructure
 
 APP = "flashtap"
@@ -332,7 +332,11 @@ def check_pack(text: str) -> list[str]:
         pack = Pack.model_validate(tomllib.loads(text))
     except (tomllib.TOMLDecodeError, ValidationError) as e:
         return [f"the pack cannot be read back: {e}"]
-    problems = [f"{p.where}: {p.message}" for p in check_stories(Registry([pack]))]
+    registry = Registry([pack])
+    registry.skills = dict(
+        load().skills
+    )  # a hook's skill ids are checked against the packs' skills, not this pack's alone
+    problems = [f"{p.where}: {p.message}" for p in check_stories(registry)]
     # What the two round kinds need to make a round at all (CodeRabbit on #168): a detail question to ask, and sentences from a
     # second story to offer as the ones that were not in the first.
     if not any(q.kind == "detail" for s in pack.stories for q in s.questions):

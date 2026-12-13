@@ -42,6 +42,7 @@ from strata_python.stories.rounds import (
     ordinal_item,
     route_item,
     scene_item,
+    sum_item,
 )
 
 from flashtap import content
@@ -175,6 +176,10 @@ def _ordinal(story: Story, rng: random.Random, n: int) -> Item:
     return ordinal_item(story, seed=rng.randrange(1 << 30))
 
 
+def _sum(story: Story, rng: random.Random, n: int) -> Item:
+    return sum_item(story, seed=rng.randrange(1 << 30))
+
+
 DERIVE: dict[str, Derive] = {
     "order": _order,
     "first": _first,
@@ -189,6 +194,7 @@ DERIVE: dict[str, Derive] = {
     "fix": _fix,
     "clue": _clue,
     "ordinal": _ordinal,
+    "sum": _sum,
 }
 
 
@@ -298,6 +304,10 @@ def fix(rng: random.Random, choices: int) -> Body:
 
 def clue(rng: random.Random, choices: int) -> Body:
     return _tap("clue", rng, min(choices, 3), "tap the sentence that says it")
+
+
+def altogether(rng: random.Random, choices: int) -> Body:
+    return _tap("sum", rng, choices, "tap how many altogether")
 
 
 def ordinal(rng: random.Random, choices: int) -> Body:

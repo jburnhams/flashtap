@@ -50,6 +50,7 @@ MEASURES = (
     | policy.STORY_KINDS
     | policy.STORY_MORE_KINDS
     | policy.STORY3_KINDS
+    | policy.STORY4_KINDS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
@@ -911,7 +912,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1365,6 +1366,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@37",  # 0.70.1: no longer the current version, so it replays (stranded skills stopped counting at 38)
             "utility@42",  # 0.77.0: no longer the current version, so it replays (Breathy or voiced th came at 43)
             "utility@41",  # 0.76.0: no longer the current version, so it replays (Read the er word came at 42)
+            "utility@46",  # 0.96.0: no longer the current version, so it replays (the sum a story's counts make came at 47)
             "utility@45",  # 0.95.0: no longer the current version, so it replays (the four text story kinds came at 46)
             "utility@44",  # 0.90.0: no longer the current version, so it replays (the story-structure kinds came at 45)
             "utility@43",  # 0.88.0: no longer the current version, so it replays (Hear a story and answer came at 44)
