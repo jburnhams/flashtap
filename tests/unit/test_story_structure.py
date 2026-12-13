@@ -233,7 +233,7 @@ def test_scene_counts_a_contains_link_by_the_thing_it_places(monkeypatch):
 
     t = _richer("goldilocks")
     base = [r for r in t.story.relations if r.kind not in ("position", "contains")]
-    napkin, spoon = (r for r in t.story.relations if r.kind == "position")
+    napkin = next(r for r in t.story.relations if r.kind == "position")
     held_a = dataclasses.replace(napkin, id="c1", kind="contains", a="napkin", b="table", detail=None)
     held_b = dataclasses.replace(napkin, id="c2", kind="contains", a="spoon", b="table", detail=None)
     again = dataclasses.replace(napkin, id="c3", kind="contains", a="spoon", b="leg", detail=None)
