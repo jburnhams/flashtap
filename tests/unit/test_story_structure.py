@@ -203,9 +203,8 @@ def test_a_story_that_fails_every_probe_says_so(monkeypatch):
         story_structure._pick("first", random.Random(1), 2)
 
 
-def test_scene_leaves_out_a_thing_the_story_placed_twice():
+def test_scene_leaves_out_a_thing_the_story_placed_twice(monkeypatch):
     import dataclasses
-    import random
 
     t = _richer("goldilocks")
     positions = [r for r in t.story.relations if r.kind in ("position", "contains")]
@@ -213,11 +212,15 @@ def test_scene_leaves_out_a_thing_the_story_placed_twice():
     napkin, spoon = positions
     third = dataclasses.replace(spoon, id="r5", a="bear", b="table")  # a third thing, placed once
     moved = dataclasses.replace(napkin, id="r6", b="table")  # the napkin goes under the leg, then on the table
-    scene = story_structure._scene(
-        dataclasses.replace(t.story, relations=(*base, napkin, spoon, third, moved)), random.Random(1), 3
-    )
-    assert {c.id for c in scene.cards} == {"spoon", "bear"}  # the napkin moved, so it is not asked about
+
+    def told(*relations):
+        return story_structure.Told(t.pack, dataclasses.replace(t.story, relations=(*base, *relations)))
+
+    monkeypatch.setattr(story_structure, "pool", lambda k: (told(napkin, spoon, third, moved),))
+    r = rounds.generate(Mode.STORY_SCENE, 3, 1)
+    assert {p.id for p in r.pieces} == {"spoon", "bear"}  # the napkin moved, so it is not asked about
+    assert sorted(pl.id for pl in r.places) == ["table"]
+    assert sorted(r.places[0].takes) == ["bear", "spoon"]
+    monkeypatch.setattr(story_structure, "pool", lambda k: (told(napkin, spoon, moved),))
     with pytest.raises(CannotBuild):
-        story_structure._scene(
-            dataclasses.replace(t.story, relations=(*base, napkin, spoon, moved)), random.Random(1), 3
-        )
+        rounds.generate(Mode.STORY_SCENE, 3, 1)  # one thing left is not a board
