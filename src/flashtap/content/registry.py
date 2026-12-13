@@ -10,6 +10,7 @@ TOML, not YAML: `tomllib` is in the standard library (no new dependency, no impl
 and pydantic checks every table.
 """
 
+import json
 import re
 import tomllib
 from collections import defaultdict
@@ -17,9 +18,10 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from pydantic import ValidationError
+from strata_python.stories import StoryError, structure_story
 
 from flashtap.content.model import (
     GPC,
@@ -321,6 +323,21 @@ def _sentences(r: Registry) -> list[Problem]:
     return problems
 
 
+def _structure_problems(s: PackStory) -> list[Problem]:
+    """A story's reading must be JSON that loads as a `Story` over its text, or a hand edit breaks the rounds built from it."""
+    try:
+        reading = json.loads(s.structure)
+    except ValueError as e:
+        return [Problem(s.id, f"structure is not JSON: {e}")]
+    if not isinstance(reading, dict):
+        return [Problem(s.id, "structure must be a JSON object")]
+    try:
+        structure_story({"title": s.title, "paragraphs": list(s.paragraphs)}, cast("dict[str, Any]", reading), id=s.id)
+    except StoryError as e:
+        return [Problem(s.id, f"structure does not fit the story: {e}")]
+    return []
+
+
 def check_stories(r: Registry) -> list[Problem]:
     """A story's questions must be answerable from what the pack says: a key among the choices, no choice twice, the
     events of a sequence all offered, evidence that points at a sentence. Text is checked by the Stories screen's own
@@ -332,6 +349,8 @@ def check_stories(r: Registry) -> list[Problem]:
             if s.id in seen:
                 problems.append(Problem(s.id, "story id used twice"))
             seen.add(s.id)
+            if s.structure:
+                problems.extend(_structure_problems(s))
             sentences = sum(len(re.findall(r"[.!?]+[\"'”’)]*(?:\s|$)", para)) or 1 for para in s.paragraphs)
             ids: set[str] = set()
             for q in s.questions:
