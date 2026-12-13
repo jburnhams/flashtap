@@ -370,7 +370,11 @@ def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
     with each kind's own sentences. Fewer seeds make a small sweep with the same shape, which is how the tests check
     everything but its reach."""
     kinds = sweep_kinds(range(seeds), range(step_seeds))
-    said = set[str]().union(*kinds.values()) | set(APP_LINES) | choices_of_two(rounds.PLAYABLE)
+    said = (
+        set[str]().union(*kinds.values())
+        | set(APP_LINES)
+        | choices_of_two(m for m in rounds.PLAYABLE if m not in rounds.DISABLED)
+    )
     sounds: list[str] = []
     for g in lexicon.words().gpcs:
         token = f"/{g.phoneme}/"

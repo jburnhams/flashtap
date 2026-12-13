@@ -1119,7 +1119,7 @@ def test_first_sound_pictures_lose_their_printed_word_first_and_their_speech_las
     assert all(t.caption == t.word for t in [*by_hand.options, *by_hand.pieces])
 
 
-def test_mixed_never_picks_disabled_modes_while_direct_generation_still_rebuilds_them():
+def test_mixed_never_picks_disabled_modes_and_unbuildable_story_kinds_say_so():
     picked = {rounds.generate(Mode.MIXED, 4, seed).mode for seed in range(500)}
     assert not (picked & rounds.DISABLED)
     for m in rounds.DISABLED:  # only story kinds no story in the pack can build yet: they say so instead

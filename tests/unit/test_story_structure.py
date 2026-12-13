@@ -111,7 +111,7 @@ def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
 
     from strata_python.stories import rounds as library
 
-    long = library.Item("route", "p", (), tuple(f"p{i}" for i in range(story_structure.MOST + 6)), (), ())
+    long = library.Item("route", "p", (), tuple(f"p{i}" for i in range(len(story_structure.ORDINALS) + 1)), (), ())
     monkeypatch.setattr(story_structure, "route_item", lambda story, seed: long)
     with pytest.raises(CannotBuild):
         story_structure._route(story_structure.told()[0].story, random.Random(1), 4)
@@ -127,3 +127,77 @@ def test_every_policy_version_has_bands_and_only_utility_45_holds_the_story_kind
 def test_a_file_that_is_not_a_pack_is_refused_with_the_reason():
     [message] = stories.check_pack("this is = not [toml")
     assert message.startswith("the pack cannot be read back")
+
+
+def test_a_true_or_false_statement_is_a_fact_or_one_wrong_answer_never_both_spliced_together():
+    for t in story_structure.told():
+        facts = {f.text for f in t.story.facts}
+        for kind_seed in range(60):
+            try:
+                item = story_structure._truefalse(t.story, __import__("random").Random(kind_seed), 4)
+            except CannotBuild:
+                break
+            if item.key:
+                assert item.prompt in facts
+            else:
+                assert item.prompt not in facts
+                assert not any(f in item.prompt and f != item.prompt for f in facts)  # no fact inside another statement
+
+
+def test_who_asks_for_the_actor_of_an_event_in_its_own_words():
+    import random
+
+    t = next(t for t in story_structure.told() if t.pack.id == "parcel-gate")
+    item = story_structure._who(t.story, random.Random(1), 4)
+    assert item.prompt.startswith("Who ")
+    assert item.prompt.endswith("?")
+    assert {c.text for c in item.cards} == {"Nell", "Duck"}
+    assert item.key[0] in {c.id for c in item.cards}
+    solo = next(t for t in story_structure.told() if t.pack.id == "rain-inside")
+    with pytest.raises(CannotBuild):
+        story_structure._who(solo.story, random.Random(1), 4)
+
+
+def test_a_tap_round_needs_a_wrong_card_and_a_cause_pair_set_needs_two_different_pairs(monkeypatch):
+    import random
+
+    from strata_python.stories.rounds import Card, Item
+
+    t = story_structure.told()[0]
+    lone = Item("first", "p", (Card("a", "a"),), ("a",), ())
+    monkeypatch.setattr(story_structure, "_pick", lambda kind, rng, n: (t, lone))
+    with pytest.raises(CannotBuild):
+        story_structure.first(random.Random(1), 2)
+    shared = Item("cause", "p", (Card("c1", "x"), Card("c2", "y")), (("c1", "e"), ("c2", "e")), (), (Card("e", "z"),))
+    monkeypatch.setattr(story_structure, "_pick", lambda kind, rng, n: (t, shared))
+    with pytest.raises(CannotBuild):
+        story_structure.cause(random.Random(1), 2)  # two causes of one effect are one place, not two pairs
+
+
+def test_who_and_true_or_false_say_so_when_the_story_gives_them_nothing(monkeypatch):
+    import dataclasses
+    import random
+
+    t = next(t for t in story_structure.told() if t.pack.id == "parcel-gate")
+    blind = dataclasses.replace(
+        t.story, events=tuple(dataclasses.replace(e, caption="Someone does it") for e in t.story.events)
+    )
+    with pytest.raises(CannotBuild):
+        story_structure._who(blind, random.Random(1), 4)
+    bare = dataclasses.replace(t.story, facts=())
+    with pytest.raises(CannotBuild):
+        story_structure._truefalse(bare, random.Random(1), 4)
+
+
+def test_a_story_that_fails_every_probe_says_so(monkeypatch):
+    import random
+
+    t = story_structure.told()[0]
+    monkeypatch.setattr(story_structure, "pool", lambda k: (t,))
+
+    def refuse(story: object, rng: object, n: int) -> object:
+        raise CannotBuild("no")
+
+    monkeypatch.setitem(story_structure.DERIVE, "first", refuse)
+    with pytest.raises(CannotBuild):
+        story_structure._pick("first", random.Random(1), 2)

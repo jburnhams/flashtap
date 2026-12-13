@@ -1658,7 +1658,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.STORY_ROUTE, 1, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
-            (("language.listening.story", P),), _plain(story_structure.route), tuple(Level(n, f"{n} places") for n in (3, 4, 5)),
+            (("language.listening.story", P),), _plain(story_structure.route), tuple(Level(n, f"{n} places") for n in (3,)),  # the library gives every place the story visits: the shipped stories visit three
         ),
         Template(
             Mode.STORY_CAUSE, 1, Mechanic.MATCH_PAIRS, "Cause and effect", "Hear a story and match each cause to what it made happen",
@@ -1734,13 +1734,15 @@ TEMPLATES: dict[Mode, Template] = {
     )
 }  # fmt: skip
 
-# Kinds set aside (never opened, never picked by Mixed). Empty since 0.60.0: the spoken-sound kinds (Sounds, Sound talk,
+# Kinds set aside (never opened, never picked by Mixed). Held the spoken-sound kinds until 0.60.0: the spoken-sound kinds (Sounds, Sound talk,
 # Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture) were held back while the
 # phonics recordings were prepared, and the phoneme_audio clips (`soundclips.py`) are those recordings. A kind put
 # here again is set aside from utility@24 (`policy.DISABLED_FROM`).
-DISABLED: frozenset[Mode] = frozenset(story_structure.without_stories())
-# (0.90.0) The story-structure kinds whose pack has no story that can build them yet (a scene needs two position
-# relations, a cause two cause relations, a comparison two counts): set aside until the owner exports one that can.
+DISABLED: frozenset[Mode] = frozenset({Mode.STORY_SCENE, Mode.STORY_COMPARE, Mode.STORY_CAUSE})
+# (0.90.0) The story kinds no story in the pack can build yet (a scene needs two position relations, a cause two cause
+# relations, a comparison two counts): set aside until the owner exports one that can. A literal, not read from the pack,
+# so importing `rounds` never loads content (a broken pack must still let `content check` start);
+# tests/unit/test_story_structure.py checks it against `story_structure.without_stories()`.
 
 PLAYABLE = tuple(TEMPLATES)
 PRACTICE = tuple(m for m, t in TEMPLATES.items() if not t.held_out)  # every non-transfer kind

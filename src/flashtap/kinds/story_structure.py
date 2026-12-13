@@ -36,8 +36,6 @@ from strata_python.stories.rounds import (
     order_item,
     route_item,
     scene_item,
-    true_false_item,
-    who_item,
 )
 
 from flashtap import content
@@ -100,15 +98,55 @@ def _compare(story: Story, rng: random.Random, n: int) -> Item:
 
 
 def _who(story: Story, rng: random.Random, n: int) -> Item:
-    return who_item(story)
+    """Who did it: an event's caption with its actor's name taken out ("Nell puts a parcel on the bench" is "Who puts a
+    parcel on the bench?"). The library's own prompt joins the action to the object, which reads badly aloud
+    ("Who puts down parcel?")."""
+    people = [e for e in story.entities if e.kind == "character"]
+    if len(people) < 2:
+        raise CannotBuild("needs two characters")
+    by_id = {e.id: e for e in people}
+    options: list[tuple[str, str, str]] = []
+    for ev in story.events:
+        who = by_id.get(ev.actor or "")
+        caption = ev.caption or ""
+        if who and caption.lower().startswith(who.name.lower() + " ") and len(caption) > len(who.name) + 1:
+            options.append((who.id, "Who " + caption[len(who.name) + 1 :] + "?", ev.sentence))
+    if not options:
+        raise CannotBuild("needs an event whose caption begins with its character")
+    actor, prompt, sentence = rng.choice(options)
+    return Item("who", prompt, tuple(Card(e.id, e.name) for e in people), (actor,), (sentence,))
 
 
 def _cause(story: Story, rng: random.Random, n: int) -> Item:
     return cause_item(story, seed=rng.randrange(1 << 30))
 
 
+def _statements(story: Story) -> list[tuple[str, str, tuple[str, ...]]]:
+    """(true sentence, false sentence, evidence) for each fact that has a wrong answer. A wrong answer that is a whole
+    sentence is the false statement itself; a phrase replaces the fact's first `must_say` phrase. (The library's own
+    composition swaps the phrase for the seed, which doubles the words when the seed is a whole sentence.)"""
+    seeds = {x.fact: x for x in story.seeds}
+    out: list[tuple[str, str, tuple[str, ...]]] = []
+    for f in story.facts:
+        seed = seeds.get(f.id)
+        if not (seed and seed.wrong):
+            continue
+        n = len(f.text.split())
+        for w in seed.wrong:
+            if len(w.split()) >= n - 1 and w[:1].isupper():
+                out.append((f.text, w, tuple(f.evidence)))
+            elif f.must_say and f.must_say[0] in f.text:
+                out.append((f.text, f.text.replace(f.must_say[0], w, 1), tuple(f.evidence)))
+    return out
+
+
 def _truefalse(story: Story, rng: random.Random, n: int) -> Item:
-    return true_false_item(story, truth=rng.random() < 0.5)
+    options = _statements(story)
+    if not options:
+        raise CannotBuild("needs a fact with a wrong answer to say")
+    true, false, evidence = rng.choice(options)
+    truth = rng.random() < 0.5
+    return Item("truefalse", true if truth else false, (Card("true", "True"), Card("false", "False")), truth, evidence)
 
 
 DERIVE: dict[str, Derive] = {
@@ -141,8 +179,14 @@ def _pick(kind: str, rng: random.Random, n: int) -> tuple[Told, Item]:
     stories = pool(kind)
     if not stories:
         raise CannotBuild(f"no story in the pack can build a {kind} round: describe and export some")
-    t = rng.choice(stories)
-    return t, DERIVE[kind](t.story, rng, n)
+    order = list(stories)
+    rng.shuffle(order)
+    for t in order:  # the probe in `pool` is one seed: a story that fails this one gives way to the next
+        try:
+            return t, DERIVE[kind](t.story, rng, n)
+        except CannotBuild:
+            continue
+    raise CannotBuild(f"no story in the pack could build this {kind} round")
 
 
 def _key_ids(item: Item) -> set[str]:
@@ -163,6 +207,8 @@ def _tap(kind: str, rng: random.Random, choices: int, listen: str) -> Body:
     right = _key_ids(item)
     answers = [c for c in item.cards if c.id in right]
     wrong = [c for c in item.cards if c.id not in right]
+    if not answers or not wrong:
+        raise CannotBuild(f"a {kind} round needs an answer and a wrong card")
     rng.shuffle(wrong)
     shown = [answers[0], *wrong[: max(1, min(choices, PICK_MOST, len(item.cards)) - 1)]]
     rng.shuffle(shown)
@@ -247,7 +293,13 @@ def route(rng: random.Random, choices: int) -> Body:
 
 def cause(rng: random.Random, choices: int) -> Body:
     t, item = _pick("cause", rng, 4)
-    pairs = [(str(a), str(b)) for a, b in item.key][: max(2, min(choices, len(item.key)))]
+    pairs: list[tuple[str, str]] = []
+    for a, b in item.key:  # a place and a piece are each one id: a cause or an effect shared by two pairs is used once
+        if all(str(a) != x and str(b) != y for x, y in pairs):
+            pairs.append((str(a), str(b)))
+    if len(pairs) < 2:
+        raise CannotBuild("needs two cause and effect pairs with different causes and effects")
+    pairs = pairs[: max(2, min(choices, len(pairs)))]
     causes = {c.id: c for c in item.cards}
     effects = {c.id: c for c in item.targets}
     pieces = [_piece(causes[a]) for a, _ in pairs]
@@ -279,7 +331,7 @@ def scene(rng: random.Random, choices: int) -> Body:
                 id=g.id,
                 picture=g.text,
                 word=g.text,
-                takes=[i for i in keep if key[i] == g.id],
+                takes=[c.id for c in things if key[c.id] == g.id],
                 holds=sum(key[i] == g.id for i in keep),
             )
             for g in targets

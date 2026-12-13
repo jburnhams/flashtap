@@ -552,16 +552,30 @@ def test_a_reading_that_raises_does_not_fail_or_repeat_the_run(roles, monkeypatc
 
 
 def test_export_carries_the_newest_good_reading_and_leaves_out_a_weak_one(roles, engine):
-    roles.results["describe-story"] = {"text": "", "json": STRUCTURE}
     st = stories.store(engine)
     stories.write(st, "red-hen", SPEC, n=1)
     [none] = stories.export_stories(st, ids=["red-hen"])
     assert none.structure == ""  # nothing read yet
-    reading = stories.describe(engine, st, "red-hen")
-    assert reading is not None
+    facts = [
+        {"id": f"f{i}", "kind": "what", "text": "The hen had a seed.", "must_say": ["zebra"], "evidence": ["s1"]}
+        for i in range(1, 9)
+    ]
+    ungrounded = {**STRUCTURE, "facts": facts}
+    roles.results["describe-story"] = {"text": "", "json": ungrounded}
+    weak = stories.describe(engine, st, "red-hen")
+    assert weak is not None
+    assert weak.score < stories.STRUCTURE_AT_LEAST  # a fact that says what the story does not
+    [left] = stories.export_stories(st, ids=["red-hen"])
+    assert left.structure == ""  # a weak reading is not exported
+    best = stories.best(st, "red-hen")
+    assert best is not None
+    roles.results["describe-story"] = {"text": "", "json": STRUCTURE}
+    newest = stories.describe(engine, st, "red-hen")
+    assert newest is not None
+    assert newest.score >= stories.STRUCTURE_AT_LEAST
     [kept] = stories.export_stories(st, ids=["red-hen"])
-    assert bool(kept.structure) == (reading.score >= stories.STRUCTURE_AT_LEAST)
-    assert "\n" not in kept.structure  # compact, one line in the pack
+    assert json.loads(kept.structure) == newest.reading  # the newest reading, whole
+    assert "\n" not in kept.structure
 
 
 def test_a_reading_that_no_longer_fits_the_text_in_use_is_left_out_of_the_export(roles, engine):
