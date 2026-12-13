@@ -103,20 +103,22 @@ def left_right(rng: random.Random, choices: int, top: int | None = None) -> Body
         wrong = [(row[other], dx.OTHER_SIDE)] if 0 <= other < n else []
         prompt = f"Which one is next to {named[1]} on the {side}?"
         exclude = (named[1],)
+        where = f"next to {named[1]} on the {side}"
     else:
         side = rng.choice(("left", "right"))
         answer = row[0] if side == "left" else row[-1]
         wrong = [(row[-1] if side == "left" else row[0], dx.OTHER_SIDE)]
         prompt = f"Which one is on the {side}?"
         exclude = ()
+        where = f"on the {side}"
     tiles = _tiles(
         rng,
         row,
         answer,
-        f"Yes! {answer[1].capitalize()} is on the {side}.",
+        f"Yes! {answer[1].capitalize()} is {where}.",
         wrong,
         choices,
-        f"It was {answer[1]}, on the {side}.",
+        f"It was {answer[1]}, {where}.",
         exclude,
     )
     return Body(prompt=prompt, show=_show(row), options=tiles, answer=answer[1].removeprefix("the "))
