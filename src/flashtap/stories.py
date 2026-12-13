@@ -18,7 +18,15 @@ from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from strata_python.clients import models as models_client
-from strata_python.stories import BestOfN, Json, structure_checks, structure_score, structure_supports
+from strata_python.stories import (
+    BestOfN,
+    Json,
+    StoryError,
+    structure_checks,
+    structure_score,
+    structure_story,
+    structure_supports,
+)
 from strata_python.stories.store import StoredCandidate, StoredStory, StoryStore
 
 from flashtap import lexicon
@@ -203,6 +211,23 @@ PACK_ID = "stories.heard"
 PACK_FILE = "stories-heard.toml"
 
 
+STRUCTURE_AT_LEAST = 0.9  # the share of a reading's checks that must pass for the pack to keep it
+
+
+def _structure_text(engine: Engine, story_id: str, candidate: int, story: Mapping[str, Any]) -> str:
+    """The newest reading of the candidate in use as compact JSON, when it passes the checks well enough to feed rounds
+    and loads as a `Story`; empty otherwise (the story keeps its question rounds, and `flashtap stories describe` can
+    read it again)."""
+    row = structure(engine, story_id, candidate)
+    if row is None or row.score < STRUCTURE_AT_LEAST:
+        return ""
+    try:
+        structure_story(story, row.reading, id=story_id)
+    except StoryError:
+        return ""
+    return json.dumps(row.reading, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+
+
 def export_stories(st: StoryStore, *, status: str = "approved", ids: Sequence[str] = ()) -> list[PackStory]:
     """The stories to keep in the pack: those with the given status (or exactly `ids`, whatever their status), each as
     the candidate in use (`best`) has it. A story with no candidate in use, or text a pack cannot hold, is an error naming
@@ -224,6 +249,7 @@ def export_stories(st: StoryStore, *, status: str = "approved", ids: Sequence[st
                     band=s.band or "",
                     paragraphs=tuple(str(p) for p in c.story.get("paragraphs", [])),
                     questions=tuple(StoryQuestion.model_validate(q) for q in c.story.get("questions", [])),
+                    structure=_structure_text(st.engine, s.id, c.id, c.story),
                 )
             )
         except ValidationError as e:
@@ -252,6 +278,8 @@ def render_pack(stories: Sequence[PackStory], version: int) -> str:
     for s in stories:
         out += ["", "[[stories]]", f"id = {_q(s.id)}", f"title = {_q(s.title)}", f"band = {_q(s.band)}"]
         out.append("paragraphs = [" + ", ".join(_q(p) for p in s.paragraphs) + "]")
+        if s.structure:
+            out.append(f"structure = {_q(s.structure)}")
         for q in s.questions:
             out += ["", "[[stories.questions]]", f"id = {_q(q.id)}", f"kind = {_q(q.kind)}", f"skill = {_q(q.skill)}"]
             out += [f"prompt = {_q(q.prompt)}", "choices = [" + ", ".join(_q(c) for c in q.choices) + "]"]

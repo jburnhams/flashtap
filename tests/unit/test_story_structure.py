@@ -1,0 +1,203 @@
+"""Rounds built from a story's structured reading (kinds/story_structure.py): each type has one right answer, and a type no
+story in the pack can build yet is set aside instead of failing."""
+
+import json
+import tomllib
+from pathlib import Path
+
+import pytest
+from strata_python.stories import structure_story
+from strata_python.stories.rounds import CannotBuild
+
+from flashtap import content, rounds, stories
+from flashtap.content.model import Pack
+from flashtap.engine import pathway, policy
+from flashtap.kinds import story_structure
+from flashtap.mechanics import Mechanic, Mode
+
+BUILT = [Mode(f"story_{k}") for k in ("first", "who", "truefalse", "count", "order", "route")]
+UNBUILT = [Mode(f"story_{k}") for k in ("scene", "compare", "cause")]
+
+
+def test_every_pack_story_carries_a_reading_that_loads_over_its_text():
+    packed = content.load().stories
+    assert {t.pack.id for t in story_structure.told()} == set(packed)
+
+
+@pytest.mark.parametrize("mode", BUILT)
+def test_a_built_kind_says_the_story_and_has_one_right_answer(mode):
+    for seed in range(150):
+        r = rounds.generate(mode, 3, seed)
+        assert r.say
+        assert r.say_on_hover
+        assert not r.read_aloud  # the story is long: reading the answers in turn would cut it short
+        if r.mechanic is Mechanic.SEQUENCE:
+            assert len(r.pieces) == len(r.places) >= 3
+        else:
+            assert sum(o.correct for o in r.options) == 1
+            assert r.answer == next(o.id for o in r.options if o.correct)
+        assert rounds.generate(mode, 3, seed) == r
+
+
+@pytest.mark.parametrize("mode", UNBUILT)
+def test_a_kind_no_story_can_build_is_set_aside_and_says_so(mode):
+    assert mode in rounds.DISABLED
+    with pytest.raises(CannotBuild):
+        rounds.generate(mode, 3, 1)
+
+
+def test_the_set_aside_kinds_are_exactly_those_with_no_story_able():
+    assert {Mode(f"story_{k}") for k in story_structure.DERIVE if not story_structure.pool(k)} == rounds.DISABLED
+    assert not set(BUILT) & rounds.DISABLED
+
+
+def test_the_kinds_open_with_utility_45_and_credit_listening_to_a_story():
+    for mode in [*BUILT, *UNBUILT]:
+        assert ("language.listening.story", "primary") in rounds.TEMPLATES[mode].skills
+        assert mode in policy.STORY_MORE_KINDS
+        assert mode in pathway.STORY_MORE_MODES
+    assert not policy.STORY_MORE_KINDS & policy.OFFERS["utility@44"]
+    assert policy.OFFERS["utility@45"] >= policy.STORY_MORE_KINDS
+    assert not pathway.STORY_MORE_MODES & {m for _, ms in pathway.bands_for(44) for m in ms}
+
+
+def test_a_stories_reading_that_does_not_fit_its_text_is_refused_by_the_content_checks():
+    text = (Path(__file__).parents[2] / "src/flashtap/packs/stories-heard.toml").read_text()
+    assert stories.check_pack(text) == []
+    packed = list(Pack.model_validate(tomllib.loads(text)).stories)
+    broken = packed[0].model_copy(update={"structure": "not json"})
+    assert any("not JSON" in m for m in stories.check_pack(stories.render_pack([broken, *packed[1:]], 1)))
+    reading = json.loads(packed[0].structure)
+    reading["events"][0]["actor"] = "nobody"  # an event by someone the reading never named
+    wrong = packed[0].model_copy(update={"structure": json.dumps(reading)})
+    assert any("structure" in m for m in stories.check_pack(stories.render_pack([wrong, *packed[1:]], 1)))
+    arr = packed[0].model_copy(update={"structure": "[1]"})
+    assert any("JSON object" in m for m in stories.check_pack(stories.render_pack([arr, *packed[1:]], 1)))
+    plain = [s.model_copy(update={"structure": ""}) for s in packed]
+    assert stories.check_pack(stories.render_pack(plain, 1)) == []  # a pack with no readings is still a pack
+
+
+def _richer(story_id: str):
+    """A pack story whose reading also names two positions and two causes: what Where things were and Cause and effect need
+    (none of the 13 real stories has them yet, so these kinds are set aside; the builders are checked on this one)."""
+    t = next(t for t in story_structure.told() if t.pack.id == story_id)
+    reading = json.loads(t.pack.structure)
+    reading["relations"] = [
+        {"id": "r1", "kind": "position", "a": "napkin", "b": "leg", "detail": "under"},
+        {"id": "r2", "kind": "position", "a": "spoon", "b": "table", "detail": "on"},
+        {"id": "r3", "kind": "cause", "a": "e1", "b": "e2", "detail": None},
+        {"id": "r4", "kind": "cause", "a": "e4", "b": "e6", "detail": None},
+    ]
+    return story_structure.Told(
+        t.pack, structure_story({"title": t.pack.title, "paragraphs": list(t.pack.paragraphs)}, reading, id=story_id)
+    )
+
+
+@pytest.mark.parametrize("kind", ["cause", "scene"])
+def test_the_matching_kinds_build_once_a_story_has_the_relations(kind, monkeypatch):
+    rich = _richer("goldilocks")
+    monkeypatch.setattr(story_structure, "pool", lambda k: (rich,))
+    for seed in range(40):
+        r = rounds.generate(Mode(f"story_{kind}"), 3, seed)
+        assert r.mechanic is (Mechanic.MATCH_PAIRS if kind == "cause" else Mechanic.SORT)
+        assert r.pieces
+        assert r.places
+        assert all(p.takes for p in r.places)
+        assert r.say
+
+
+def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
+    import random
+
+    from strata_python.stories import rounds as library
+
+    long = library.Item("route", "p", (), tuple(f"p{i}" for i in range(len(story_structure.ORDINALS) + 1)), (), ())
+    monkeypatch.setattr(story_structure, "route_item", lambda story, seed: long)
+    with pytest.raises(CannotBuild):
+        story_structure._route(story_structure.told()[0].story, random.Random(1), 4)
+
+
+def test_every_policy_version_has_bands_and_only_utility_45_holds_the_story_kinds():
+    for version in range(1, 46):
+        modes = {m for _, ms in pathway.bands_for(version) for m in ms}
+        assert (modes >= pathway.STORY_MORE_MODES) == (version >= 45)
+        assert (modes >= pathway.STORY_MODES) == (version >= 44)
+
+
+def test_a_file_that_is_not_a_pack_is_refused_with_the_reason():
+    [message] = stories.check_pack("this is = not [toml")
+    assert message.startswith("the pack cannot be read back")
+
+
+def test_a_true_or_false_statement_is_a_fact_or_one_wrong_answer_never_both_spliced_together():
+    for t in story_structure.told():
+        facts = {f.text for f in t.story.facts}
+        for kind_seed in range(60):
+            try:
+                item = story_structure._truefalse(t.story, __import__("random").Random(kind_seed), 4)
+            except CannotBuild:
+                break
+            if item.key:
+                assert item.prompt in facts
+            else:
+                assert item.prompt not in facts
+                assert not any(f in item.prompt and f != item.prompt for f in facts)  # no fact inside another statement
+
+
+def test_who_asks_for_the_actor_of_an_event_in_its_own_words():
+    import random
+
+    t = next(t for t in story_structure.told() if t.pack.id == "parcel-gate")
+    item = story_structure._who(t.story, random.Random(1), 4)
+    assert item.prompt.startswith("Who ")
+    assert item.prompt.endswith("?")
+    assert {c.text for c in item.cards} == {"Nell", "Duck"}
+    assert item.key[0] in {c.id for c in item.cards}
+    solo = next(t for t in story_structure.told() if t.pack.id == "rain-inside")
+    with pytest.raises(CannotBuild):
+        story_structure._who(solo.story, random.Random(1), 4)
+
+
+def test_a_tap_round_needs_a_wrong_card_and_a_cause_pair_set_needs_two_different_pairs(monkeypatch):
+    import random
+
+    from strata_python.stories.rounds import Card, Item
+
+    t = story_structure.told()[0]
+    lone = Item("first", "p", (Card("a", "a"),), ("a",), ())
+    monkeypatch.setattr(story_structure, "_pick", lambda kind, rng, n: (t, lone))
+    with pytest.raises(CannotBuild):
+        story_structure.first(random.Random(1), 2)
+    shared = Item("cause", "p", (Card("c1", "x"), Card("c2", "y")), (("c1", "e"), ("c2", "e")), (), (Card("e", "z"),))
+    monkeypatch.setattr(story_structure, "_pick", lambda kind, rng, n: (t, shared))
+    with pytest.raises(CannotBuild):
+        story_structure.cause(random.Random(1), 2)  # two causes of one effect are one place, not two pairs
+
+
+def test_who_and_true_or_false_say_so_when_the_story_gives_them_nothing(monkeypatch):
+    import dataclasses
+    import random
+
+    t = next(t for t in story_structure.told() if t.pack.id == "parcel-gate")
+    blind = dataclasses.replace(
+        t.story, events=tuple(dataclasses.replace(e, caption="Someone does it") for e in t.story.events)
+    )
+    with pytest.raises(CannotBuild):
+        story_structure._who(blind, random.Random(1), 4)
+    bare = dataclasses.replace(t.story, facts=())
+    with pytest.raises(CannotBuild):
+        story_structure._truefalse(bare, random.Random(1), 4)
+
+
+def test_a_story_that_fails_every_probe_says_so(monkeypatch):
+    import random
+
+    t = story_structure.told()[0]
+    monkeypatch.setattr(story_structure, "pool", lambda k: (t,))
+
+    def refuse(story: object, rng: object, n: int) -> object:
+        raise CannotBuild("no")
+
+    monkeypatch.setitem(story_structure.DERIVE, "first", refuse)
+    with pytest.raises(CannotBuild):
+        story_structure._pick("first", random.Random(1), 2)

@@ -546,4 +546,11 @@ export const sameThRound = http.get(at(paths.round), () => HttpResponse.json(rou
 /** Hear a story and answer and its held-out form (0.88.0). */
 export const storyAnswerRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_answer')))
 export const storyHeardRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_heard')))
+/** The story-structure kinds (0.90.0). */
+export const storyFirstRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_first')))
+export const storyWhoRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_who')))
+export const storyTrueFalseRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_truefalse')))
+export const storyCountRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_count')))
+export const storyOrderRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_order')))
+export const storyRouteRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_route')))
 export const erWordForPictureRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('er_word_for_picture')))

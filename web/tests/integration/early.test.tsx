@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rounds } from '../../src/mocks/fixtures'
 import {
-  storyAnswerRound, storyHeardRound, thSoundRound, sameThRound, countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, matchNumberRound, whichGroupRound, howManyMoreRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, frameForNumberRound, frameNeedsRound,
+  storyAnswerRound, storyHeardRound, storyFirstRound, storyWhoRound, storyTrueFalseRound, storyCountRound, thSoundRound, sameThRound, countNoneRound, emptyFrameRound, fiveAndRound, fiveFrameRound, sameNumberGroupRound, sameOrMoreRound, twoPartsRound, whichBondRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, matchNumberRound, whichGroupRound, howManyMoreRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, frameForNumberRound, frameNeedsRound,
 } from '../../src/mocks/handlers'
 import { server } from '../utils/server'
 import { openApp, screen, within } from '../utils/render'
@@ -40,6 +40,10 @@ describe('Early number rounds', () => {
     ['same th', sameThRound, 'same_th'],
     ['hear a story and answer', storyAnswerRound, 'story_answer'],
     ['heard in the story', storyHeardRound, 'story_heard'],
+    ['which came first', storyFirstRound, 'story_first'],
+    ['who did it', storyWhoRound, 'story_who'],
+    ['true or false story', storyTrueFalseRound, 'story_truefalse'],
+    ['how many in the story', storyCountRound, 'story_count'],
   ] as const)('%s asks its question and takes the right tile', async (_name, handler, mode) => {
     server.use(handler)
     const { user } = openApp('/')

@@ -63,6 +63,10 @@ Rounds get their stories from `packs/stories-heard.toml`, not the live database 
 
 **Hear a story and answer** (`story_answer`, `kinds/story_rounds.py`): a pack story is said, then one of its `detail` questions, and the learner taps the answer among two or three phrases (read aloud once, so a learner who cannot read yet can play). **Heard in the story** (`story_heard`) is its held-out form: the story and "Which of these was in the story?", with one of its sentences among sentences of other stories. Both credit `language.listening.story`; neither needs the other kinds' skills. The gap, order and sequence questions need their own mechanics and wait for the structured fields (`strata_python.stories.rounds`). The story text and its questions are in the voice build's lines (`stories.spoken` reads the database, so a pack story is voiced when the build sweeps its rounds).
 
+### Kinds from a story's structure (0.90.0)
+
+A pack story that carries a `structure` reading (`flashtap stories describe`, kept in `story_structures`, exported when it scores 0.9 or more) can build the nine round types in `strata_python.stories.rounds`: Which came first (`story_first`), Who did it (`story_who`), True or false story (`story_truefalse`), How many in the story (`story_count`), More in the story (`story_compare`), Story in order (`story_order`), Where the story went (`story_route`), Where things were (`story_scene`) and Cause and effect (`story_cause`). They are practice kinds of `language.listening.story`, the story said aloud and never printed. A kind no pack story can build yet is in `rounds.DISABLED` until one can: today that is Where things were, More in the story and Cause and effect, which need stories with two position relations, two counts of different things and two cause relations. Writing those stories (the write presets ask for the relations) is the next content step; the pack's version is raised when they land.
+
 ## Build order
 
 1. strata-python `stories` released (PR #195); `Candidate.source` and `score_candidate` cover manual changes.

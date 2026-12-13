@@ -282,6 +282,12 @@ class PackStory(Strict):
     band: str = ""
     paragraphs: tuple[str, ...] = Field(min_length=1)
     questions: tuple[StoryQuestion, ...] = ()
+    # A reading of the story's structure (strata-models' `describe-story`, held to the text by
+    # `strata_python.stories.structure_checks`), as the JSON it came as: entities, events, facts, quantities, relations
+    # and seeds. Empty: not read yet, so only the question rounds use the story. Kept as text because the pack is TOML
+    # and the reading is a tree of lists; `content/registry.py` `check_stories` loads it as a `Story` and refuses one a
+    # round cannot use.
+    structure: str = ""
 
 
 class Pack(Strict):

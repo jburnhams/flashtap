@@ -59,6 +59,7 @@ from flashtap.kinds import (
     start_sounds,
     starter,
     story_rounds,
+    story_structure,
     structured,
     th_sounds,
     timekeeping,
@@ -1628,6 +1629,45 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _plain(story_rounds.heard_in_story), _picks(2, 3), held_out=True,
             most=story_rounds.MOST,
         ),
+        # Rounds from a story's structure (0.90.0, kinds/story_structure.py): the nine round types strata-python derives from a
+        # read story, over the stories of `stories-heard.toml` that carry a reading, crediting the one story-listening skill.
+        Template(
+            Mode.STORY_FIRST, 1, Mechanic.AUDIO_RESPOND, "Which came first", "Hear a story and tap what happened first",
+            (("language.listening.story", P),), _plain(story_structure.first), _picks(2), most=2,
+        ),
+        Template(
+            Mode.STORY_WHO, 1, Mechanic.AUDIO_RESPOND, "Who did it", "Hear a story and tap who did something in it",
+            (("language.listening.story", P),), _plain(story_structure.who), _picks(2), most=2,
+        ),
+        Template(
+            Mode.STORY_TRUEFALSE, 1, Mechanic.AUDIO_RESPOND, "True or false story", "Hear a story and a sentence, and tap true or false",
+            (("language.listening.story", P),), _plain(story_structure.truefalse), _picks(2), most=2,
+        ),
+        Template(
+            Mode.STORY_COUNT, 1, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",
+            (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(story_structure.count),
+            _picks(2, 3, 4), most=story_structure.PICK_MOST,
+        ),
+        Template(
+            Mode.STORY_COMPARE, 1, Mechanic.AUDIO_RESPOND, "More in the story", "Hear a story and tap which there were more of",
+            (("language.listening.story", P),), _plain(story_structure.compare), _picks(2), most=2,
+        ),
+        Template(
+            Mode.STORY_ORDER, 1, Mechanic.SEQUENCE, "Story in order", "Hear a story and put what happened in order",
+            (("language.listening.story", P),), _plain(story_structure.order), tuple(Level(n, f"{n} events") for n in (3, 4, 5)),
+        ),
+        Template(
+            Mode.STORY_ROUTE, 1, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
+            (("language.listening.story", P),), _plain(story_structure.route), tuple(Level(n, f"{n} places") for n in (3,)),  # the library gives every place the story visits: the shipped stories visit three
+        ),
+        Template(
+            Mode.STORY_CAUSE, 1, Mechanic.MATCH_PAIRS, "Cause and effect", "Hear a story and match each cause to what it made happen",
+            (("language.listening.story", P),), _plain(story_structure.cause), tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)),
+        ),
+        Template(
+            Mode.STORY_SCENE, 1, Mechanic.SORT, "Where things were", "Hear a story and put each thing where the story put it",
+            (("language.listening.story", P),), _plain(story_structure.scene), tuple(Level(n, f"{n} things") for n in (2, 3, 4)),
+        ),
         Template(
             Mode.SAME_START, 1, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
             (("literacy.phonological.alliteration", P),), _plain(start_sounds.same_start), _picks(2, 3, 4), held_out=True,
@@ -1694,11 +1734,15 @@ TEMPLATES: dict[Mode, Template] = {
     )
 }  # fmt: skip
 
-# Kinds set aside (never opened, never picked by Mixed). Empty since 0.60.0: the spoken-sound kinds (Sounds, Sound talk,
+# Kinds set aside (never opened, never picked by Mixed). Held the spoken-sound kinds until 0.60.0: the spoken-sound kinds (Sounds, Sound talk,
 # Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture) were held back while the
 # phonics recordings were prepared, and the phoneme_audio clips (`soundclips.py`) are those recordings. A kind put
 # here again is set aside from utility@24 (`policy.DISABLED_FROM`).
-DISABLED: frozenset[Mode] = frozenset()
+DISABLED: frozenset[Mode] = frozenset({Mode.STORY_SCENE, Mode.STORY_COMPARE, Mode.STORY_CAUSE})
+# (0.90.0) The story kinds no story in the pack can build yet (a scene needs two position relations, a cause two cause
+# relations, a comparison two counts): set aside until the owner exports one that can. A literal, not read from the pack,
+# so importing `rounds` never loads content (a broken pack must still let `content check` start);
+# tests/unit/test_story_structure.py checks it against `story_structure.without_stories()`.
 
 PLAYABLE = tuple(TEMPLATES)
 PRACTICE = tuple(m for m, t in TEMPLATES.items() if not t.held_out)  # every non-transfer kind
@@ -1846,6 +1890,15 @@ PICTURES: dict[Mode, str] = {
     Mode.SAME_TH: "noto:thumbs-up",
     Mode.STORY_ANSWER: "noto:open-book",  # a story told aloud
     Mode.STORY_HEARD: "noto:speaker-high-volume",  # what was heard
+    Mode.STORY_ORDER: "noto:input-numbers",
+    Mode.STORY_FIRST: "noto:1st-place-medal",
+    Mode.STORY_ROUTE: "noto:world-map",
+    Mode.STORY_SCENE: "noto:framed-picture",
+    Mode.STORY_COUNT: "noto:input-numbers",
+    Mode.STORY_COMPARE: "noto:balance-scale",
+    Mode.STORY_WHO: "noto:speech-balloon",
+    Mode.STORY_CAUSE: "noto:link",
+    Mode.STORY_TRUEFALSE: "noto:check-mark-button",
     Mode.ODD_START: "noto:musical-note",  # hearing how words start
     Mode.OO_SOUND: "noto:crescent-moon",  # moon: the long oo
     Mode.SAME_START: "noto:ear",
@@ -1968,9 +2021,8 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
     # The sentences are the exception: only Hear and find says one, and counting them for every kind would refuse
     # every other kind's rebuild each time a sentence is written.
     says = mode is Mode.HEAR_FIND
-    stories = mode in (
-        Mode.STORY_ANSWER,
-        Mode.STORY_HEARD,
+    stories = mode.value.startswith(
+        "story_"
     )  # the pack of stories is read by these kinds only, as the sentences are by Hear and find
     return tuple(
         sorted(

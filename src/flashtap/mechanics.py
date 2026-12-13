@@ -310,6 +310,15 @@ class Mode(StrEnum):
     SAME_TH = "same_th"
     STORY_ANSWER = "story_answer"
     STORY_HEARD = "story_heard"
+    STORY_ORDER = "story_order"
+    STORY_FIRST = "story_first"
+    STORY_ROUTE = "story_route"
+    STORY_SCENE = "story_scene"
+    STORY_COUNT = "story_count"
+    STORY_COMPARE = "story_compare"
+    STORY_WHO = "story_who"
+    STORY_CAUSE = "story_cause"
+    STORY_TRUEFALSE = "story_truefalse"
     MIXED = "mixed"
 
 

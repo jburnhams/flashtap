@@ -3,6 +3,7 @@ import random
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from strata_python.stories.rounds import CannotBuild
 
 from flashtap import distractors as dx
 from flashtap import kinds, lexicon, mistakes, rounds, voice
@@ -24,14 +25,14 @@ from flashtap.mechanics import (
 )
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, TEMPLATES
 
-modes = st.sampled_from(list(Mode))
+modes = st.sampled_from([m for m in Mode if m not in rounds.DISABLED])
 choice_counts = st.integers(MIN_CHOICES, MAX_CHOICES)
 seeds = st.integers(0, rounds.SEED_LIMIT - 1)
 
 
 # The plan's exit for the mechanics (PR 3): every template, 1,000 seeds, every choice count, no ambiguous key. generate()
 # runs mechanics.check on each; the loop restates the rules that matter from the outside.
-@pytest.mark.parametrize("mode", rounds.PLAYABLE)
+@pytest.mark.parametrize("mode", [m for m in rounds.PLAYABLE if m not in rounds.DISABLED])
 def test_a_thousand_seeds_of_every_template_give_one_unmistakable_answer(mode):
     for seed in range(1000):
         choices = MIN_CHOICES + seed % (MAX_CHOICES - MIN_CHOICES + 1)
@@ -412,7 +413,9 @@ def test_unsolved_leaves_a_fine_pile_and_its_generator_alone_and_reshuffles_one_
     assert [p.id for p in mx.unsolved(random.Random(1), [_pc("a"), _pc("b")], two)] == ["b", "a"]
 
 
-@pytest.mark.parametrize("mode", [m for m in rounds.PLAYABLE if TEMPLATES[m].mechanic in PLACE])
+@pytest.mark.parametrize(
+    "mode", [m for m in rounds.PLAYABLE if TEMPLATES[m].mechanic in PLACE and m not in rounds.DISABLED]
+)
 def test_no_step_of_a_placing_kind_lays_its_pile_out_in_the_answers_order(mode):
     # The owner (2026-11-28): "put X on its twin" and "put in the right order" must never start in the answer's order.
     # Two pairs used to start solved half the time; every step, many seeds, since a small step is where it bit.
@@ -470,7 +473,7 @@ def _asked(r: Round) -> int:
 WORD_LEVELS = {Mode.MATCHING, Mode.HEAR_FIND, Mode.LISTEN}  # `top` is a word level (packs/words.toml `level`)
 
 
-@pytest.mark.parametrize("mode", rounds.PLAYABLE)
+@pytest.mark.parametrize("mode", [m for m in rounds.PLAYABLE if m not in rounds.DISABLED])
 def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
     t = TEMPLATES[mode]
     assert t.levels, "every template has steps"
@@ -1040,7 +1043,7 @@ SAID_WORDS = {Mode.ODD_EVEN, Mode.MORE_OR_SAME}  # "odd", "even", "more apples",
 
 def test_only_word_and_first_sound_tiles_are_read_aloud():
     """Hearing a tile must never give the answer away: Listen and Sounds tiles are the skill, so they are never read."""
-    for mode in rounds.PLAYABLE:
+    for mode in (m for m in rounds.PLAYABLE if m not in rounds.DISABLED):
         r = rounds.generate(mode, 4, 1)
         words = (
             mode in DATES | TIME_WORDS
@@ -1075,10 +1078,7 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
             }
         )
         assert r.read_aloud == words, mode
-        story = mode in (
-            Mode.STORY_ANSWER,
-            Mode.STORY_HEARD,
-        )  # 0.88.0: the phrases say themselves on hover, never read in turn
+        story = mode.value.startswith("story_")  # 0.88.0: the phrases say themselves on hover, never read in turn
         assert r.say_on_hover == (r.read_aloud or TEMPLATES[mode].hover or story), (
             mode
         )  # 0.64.0: a hover-only kind says on hover
@@ -1119,12 +1119,13 @@ def test_first_sound_pictures_lose_their_printed_word_first_and_their_speech_las
     assert all(t.caption == t.word for t in [*by_hand.options, *by_hand.pieces])
 
 
-def test_mixed_never_picks_disabled_modes_while_direct_generation_still_rebuilds_them():
+def test_mixed_never_picks_disabled_modes_and_unbuildable_story_kinds_say_so():
     picked = {rounds.generate(Mode.MIXED, 4, seed).mode for seed in range(500)}
     assert not (picked & rounds.DISABLED)
-    for m in rounds.DISABLED:
-        r = rounds.generate(m, 2, 1)
-        assert r.mode is m
+    for m in rounds.DISABLED:  # only story kinds no story in the pack can build yet: they say so instead
+        with pytest.raises(CannotBuild):
+            rounds.generate(m, 2, 1)
+        assert m.value.startswith("story_")
 
 
 def test_a_later_word_is_met_only_by_the_kinds_that_name_it_and_only_from_its_step():

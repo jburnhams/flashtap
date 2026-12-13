@@ -177,7 +177,7 @@ def test_every_step_of_difficulty_is_in_the_lines(full_sweep: set[str]):
     said = full_sweep
     assert any(re.fullmatch(r"Put 10 \w+ in the basket\.", line) for line in said)
     assert {"19", "20"} <= said  # a number in a list of numbers is a line of its own
-    for mode in rounds.PLAYABLE:
+    for mode in (m for m in rounds.PLAYABLE if m not in rounds.DISABLED):
         for level in range(len(rounds.TEMPLATES[mode].levels)):
             for seed in range(10**6, 10**6 + 40):
                 assert set(voice.segments(rounds.at_level(mode, level, seed).say)) <= said
