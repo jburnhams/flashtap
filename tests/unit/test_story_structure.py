@@ -201,3 +201,23 @@ def test_a_story_that_fails_every_probe_says_so(monkeypatch):
     monkeypatch.setitem(story_structure.DERIVE, "first", refuse)
     with pytest.raises(CannotBuild):
         story_structure._pick("first", random.Random(1), 2)
+
+
+def test_scene_leaves_out_a_thing_the_story_placed_twice():
+    import dataclasses
+    import random
+
+    t = _richer("goldilocks")
+    positions = [r for r in t.story.relations if r.kind in ("position", "contains")]
+    base = [r for r in t.story.relations if r.kind not in ("position", "contains")]
+    napkin, spoon = positions
+    third = dataclasses.replace(spoon, id="r5", a="bear", b="table")  # a third thing, placed once
+    moved = dataclasses.replace(napkin, id="r6", b="table")  # the napkin goes under the leg, then on the table
+    scene = story_structure._scene(
+        dataclasses.replace(t.story, relations=(*base, napkin, spoon, third, moved)), random.Random(1), 3
+    )
+    assert {c.id for c in scene.cards} == {"spoon", "bear"}  # the napkin moved, so it is not asked about
+    with pytest.raises(CannotBuild):
+        story_structure._scene(
+            dataclasses.replace(t.story, relations=(*base, napkin, spoon, moved)), random.Random(1), 3
+        )
