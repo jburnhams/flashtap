@@ -164,10 +164,11 @@ def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
 
 
 def test_every_policy_version_has_bands_and_only_the_newest_hold_the_story_kinds():
-    for version in range(1, 47):
+    for version in range(1, 48):
         modes = {m for _, ms in pathway.bands_for(version) for m in ms}
         assert (modes >= pathway.STORY_MORE_MODES) == (version >= 45)
         assert (modes >= pathway.STORY3_MODES) == (version >= 46)
+        assert (modes >= pathway.STORY4_MODES) == (version >= 47)
         assert (modes >= pathway.STORY_MODES) == (version >= 44)
 
 
@@ -314,3 +315,22 @@ def test_the_sum_opens_with_utility_47_waits_on_adding_and_is_set_aside_until_a_
     assert not pathway.STORY4_MODES & {m for _, ms in pathway.bands_for(46) for m in ms}
     assert Mode.STORY_SUM in rounds.DISABLED  # no story in the pack counts yet (its reading has no quantities)
     assert Mode.STORY_SUM in story_structure.without_stories()
+
+
+def test_the_sum_builds_once_a_story_counts_one_thing_twice(monkeypatch):
+    t = story_structure.told()[0]
+    reading = json.loads(t.pack.structure)
+    entity = reading["entities"][-1]["id"]
+    reading["quantities"] = [
+        {"id": "q1", "kind": "count", "entity": entity, "value": 2, "sentence": "s1"},
+        {"id": "q2", "kind": "count", "entity": entity, "value": 3, "sentence": "s2"},
+    ]
+    counted = story_structure.Told(
+        t.pack, structure_story({"title": t.pack.title, "paragraphs": list(t.pack.paragraphs)}, reading, id=t.pack.id)
+    )
+    monkeypatch.setattr(story_structure, "pool", lambda k: (counted,))
+    for seed in range(30):
+        r = rounds.generate(Mode.STORY_SUM, 3, seed)
+        assert r.say.endswith("altogether?")
+        assert [o.word for o in r.options if o.correct] == ["5"]
+        assert len(r.options) >= 2

@@ -245,7 +245,6 @@ export const modes: ModeInfo[] = [
   { mode: 'story_fix', name: "Fix the story", description: "Hear a story with one sentence changed, and tap the sentence that is wrong", mechanic: 'audio_respond' },
   { mode: 'story_clue', name: "Which sentence said it", description: "Hear a story, then tap the sentence that says a thing", mechanic: 'audio_respond' },
   { mode: 'story_ordinal', name: "Second or third", description: "Hear a story and tap what happened second or third", mechanic: 'audio_respond' },
-  { mode: 'story_sum', name: "How many altogether", description: "Hear a story and add up what it counted", mechanic: 'audio_respond' },
   { mode: 'story_count', name: "How many in the story", description: "Hear a story and tap how many there were", mechanic: 'audio_respond' },
   { mode: 'story_order', name: "Story in order", description: "Hear a story and put what happened in order", mechanic: 'sequence' },
   { mode: 'story_route', name: "Where the story went", description: "Hear a story and put the places in the order they went", mechanic: 'sequence' },
