@@ -961,6 +961,21 @@
     "title": "EdgeRow",
     "type": "object"
    },
+   "EditIn": {
+    "properties": {
+     "prompt": {
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Prompt",
+      "type": "string"
+     }
+    },
+    "required": [
+     "prompt"
+    ],
+    "title": "EditIn",
+    "type": "object"
+   },
    "Engagement": {
     "properties": {
      "hypotheses": {
@@ -8649,6 +8664,55 @@
      }
     },
     "summary": "Put Story Chosen"
+   }
+  },
+  "/api/v1/stories/{story_id}/edit": {
+   "post": {
+    "operationId": "post_story_edit_api_v1_stories__story_id__edit_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "story_id",
+      "required": true,
+      "schema": {
+       "title": "Story Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Started"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Story Edit"
    }
   },
   "/api/v1/stories/{story_id}/runs": {

@@ -5,9 +5,10 @@ Typed models so the web app's types come from the schema, not by hand. Everythin
 """
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 from strata_python.client import Unavailable
 from strata_python.clients import models as models_client
@@ -94,6 +95,11 @@ class StoryIn(BaseModel):
 
 class RunIn(BaseModel):
     n: int = Field(default=3, ge=0, le=6)
+
+
+class EditIn(BaseModel):
+    # a few words of what to change, sent to the editor with the story; trimmed first, so spaces do not count as words
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 
 
 class Started(BaseModel):
@@ -233,6 +239,48 @@ def more(s: Session, q: Queue, story_id: str, n: int) -> Started:
     return queue_run(q, story_id, x.spec, x.band, n)
 
 
+def _edit_waiting(q: Queue, story_id: str) -> bool:
+    """Whether a `story_edit` job for the story is still queued or running (a cancelled or lost one is not)."""
+    return bool(q.page(state=["queued", "running"], kind=jobs.STORY_EDIT, domain=story_id, limit=1).items)
+
+
+def suggest(s: Session, q: Queue, story_id: str, prompt: str) -> Started:
+    """Queue the edit a person asked for and mark the story `review` (an edit requested) so the Review queue skips it
+    until the edit has been made; the job puts it back to `draft`. The story is claimed first, in one conditional update
+    (`draft` to `review`), so two requests cannot both queue and the job can never finish before the story is marked;
+    a story left in `review` with no job queued or running (one cancelled from the jobs page) is not waiting for
+    anything, so it is claimed again. The claim is given back if the job cannot be queued."""
+    st = store_of(s)
+    x = st.get(story_id)
+    if x.status in ("approved", "retired"):
+        raise ValueError(f"a {x.status} story is not edited: set it to draft first")
+    if x.status == "review" and _edit_waiting(q, story_id):
+        raise ValueError("an edit is already waiting for this story")
+    t = st.t.stories
+
+    def move(frm: str, to: str) -> bool:
+        # One conditional update: of two requests at once, only one changes the row.
+        with st.engine.begin() as c:
+            return c.execute(update(t).where(t.c.id == story_id, t.c.status == frm).values(status=to)).rowcount == 1
+
+    if x.status == "review":
+        # A reclaim is review to draft first (a review to review update would match for both requests), then the claim
+        # below; the check is made again once the story is ours, in case a request that got in first has queued its job.
+        if not move("review", "draft"):
+            raise ValueError("an edit is already waiting for this story")
+        if _edit_waiting(q, story_id):
+            move("draft", "review")  # it was waiting after all: put it back as it was
+            raise ValueError("an edit is already waiting for this story")
+    if not move("draft", "review"):
+        raise ValueError("an edit is already waiting for this story")
+    try:
+        job = q.enqueue(jobs.STORY_EDIT, {"id": story_id, "prompt": prompt}, domain=story_id, resources=["models"])
+    except Exception:
+        st.set_status(story_id, "draft")
+        raise
+    return Started(story=story_id, job=job)
+
+
 def choose(s: Session, story_id: str, candidate_id: int | None) -> StoryDetail:
     store_of(s).choose(story_id, candidate_id)
     return detail(s, story_id)
@@ -241,6 +289,8 @@ def choose(s: Session, story_id: str, candidate_id: int | None) -> StoryDetail:
 def set_status(s: Session, story_id: str, status: str) -> StoryDetail:
     if status not in STATUSES:
         raise ValueError(f"status is one of {', '.join(STATUSES)}")
+    if status == "review":  # "edit requested" is set by asking for an edit (`suggest`): nothing would end it by hand
+        raise ValueError("a story is set to review by asking for an edit, not by hand")
     store_of(s).set_status(story_id, status)
     return detail(s, story_id)
 

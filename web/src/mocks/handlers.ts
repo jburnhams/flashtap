@@ -188,6 +188,13 @@ export const handlers = [
     mock.storyWrites.push(`status ${params.id} ${story.status}`)
     return HttpResponse.json(story)
   }),
+  http.post(at(`${paths.stories}/:id/edit`), async ({ params, request }) => {
+    const story = mock.stories[String(params.id)]
+    if (story.status === 'review') return HttpResponse.json({ detail: 'an edit is already waiting for this story' }, { status: 400 })
+    story.status = 'review' // the server's job puts it back to draft when the edit is made
+    mock.storyWrites.push(`edit ${params.id} ${((await request.json()) as { prompt: string }).prompt}`)
+    return HttpResponse.json({ story: params.id, job: 8 }, { status: 202 })
+  }),
   http.post(at(`${paths.stories}/:id/runs`), async ({ params, request }) => {
     mock.storyWrites.push(`runs ${params.id} ${((await request.json()) as { n: number }).n}`)
     return HttpResponse.json({ job: 7, story: params.id }, { status: 202 })

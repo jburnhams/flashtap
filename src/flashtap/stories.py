@@ -22,6 +22,7 @@ from strata_python.stories import (
     BestOfN,
     Json,
     StoryError,
+    apply_patch,
     structure_checks,
     structure_score,
     structure_story,
@@ -106,6 +107,43 @@ def describe(
         s.refresh(row)
         s.expunge(row)
     return row
+
+
+SUGGESTED = "owner_request"  # the issue type a person's suggestion goes to the editor under
+
+
+def suggest(
+    st: StoryStore, story_id: str, prompt: str, *, timeout: float | None = None
+) -> tuple[int | None, list[str]]:
+    """Have the editor change the candidate in use as a person asked (`prompt`, a few words of what to change), keep the
+    result as a new candidate that remembers its parent, and judge it. The request goes to `edit-story` as one more issue
+    on the story, so the same checks hold the edit as hold a model's own (exact replacements, key facts kept, few new
+    words). Returns the new candidate's id and no problems; or None and what went wrong (no answer, the patch refused, or no judge reading),
+    nothing kept. A person's pick is not moved: the new attempt is read on the Stories screen like any other."""
+    cand = best(st, story_id)
+    if cand is None:
+        return None, ["the story has no attempt to edit yet"]
+    spec = st.get(story_id).spec
+    issues: list[Json] = [{"where": "story", "severity": "blocker", "type": SUGGESTED, "note": prompt}]
+    patch = models_client.edit_story(spec, cand.story, issues, [], APP, timeout=timeout)
+    if patch is None:
+        return None, ["the editor gave no answer"]
+    new, errors = apply_patch(spec, cand.story, patch, issues)
+    if errors:
+        return None, errors
+    reading = models_client.judge_story(spec, new, APP, timeout=timeout)
+    if reading is None:  # keep nothing rather than an edit nobody has read: the person can ask again
+        return None, ["the judge gave no reading of the edit"]
+    cid = st.add_manual(
+        story_id,
+        new,
+        judge_reading=reading,
+        parent=cand.id,
+        known=known_words(),
+        weights=WEIGHTS,
+        judge_role=JUDGE_ROLE,
+    )
+    return cid, []
 
 
 def structure(engine: Engine, story_id: str, candidate_id: int | None = None) -> StoryStructure | None:

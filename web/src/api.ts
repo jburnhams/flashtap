@@ -181,6 +181,7 @@ export const api = {
   chooseCandidate: (id: string, candidate: number | null) => http.put('/api/v1/stories/{story_id}/chosen', { path: { story_id: id }, json: { candidate_id: candidate } }),
   setStoryStatus: (id: string, status: string) => http.put('/api/v1/stories/{story_id}/status', { path: { story_id: id }, json: { status } }),
   moreAttempts: (id: string, n: number) => http.post('/api/v1/stories/{story_id}/runs', { path: { story_id: id }, json: { n } }),
+  suggestEdit: (id: string, prompt: string) => http.post('/api/v1/stories/{story_id}/edit', { path: { story_id: id }, json: { prompt } }),
   judgeAgain: (id: string, candidate: number) => http.post('/api/v1/stories/{story_id}/candidates/{candidate_id}/judge', { path: { story_id: id, candidate_id: candidate } }),
   talk: (id: string) => http.get('/api/v1/learners/{learner_id}/talk', { path: { learner_id: id } }),
   // A recording is a WAV body, not JSON, which the typed client only sends: fetchJson with the same base and errors.

@@ -3,13 +3,14 @@
 // and listed with its total; a row opens to read the story, its questions and keys, the scores by category and what the
 // checks found. Three things are done here: "Use this one" sets the pick (a person's pick wins over the best-scoring
 // one), "Judge again" has the judge read an attempt again (a hand change is judged on demand), and "More attempts" queues
-// a fresh run from the stored brief. Setting the story's status is a select, and "Clear my pick" hands the choice back to the best attempt. Not yet: editing by hand, comparing two
+// a fresh run from the stored brief. Setting the story's status is a select, and "Clear my pick" hands the choice back to the best attempt. Suggest an edit (a few words to the editor model, which makes it as a new attempt) is here too. Not yet: editing by hand, comparing two
 // attempts and previewing rounds (docs/stories.md, "The Stories screen").
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { AsyncButton, DataTable, DataView, EmptyState, Field, format, Meter, NativeSelect, PageHeader, Skeleton, Status, TableSkeleton, TextLink, useAsyncAction, useExpanded, useLoad, type Column } from 'strata-react'
 import { api, keys, type CandidateOut, type StoryDetail } from '../api'
 import { scoreWords, storyStatus } from './StoriesScreen'
+import { SuggestEdit } from './SuggestEdit'
 
 export function StoryScreen() {
   const { id = '' } = useParams()
@@ -86,12 +87,14 @@ function Story({ story }: { story: StoryDetail }) {
       <div className="flex flex-wrap items-end gap-4">
         <Field label="Status" error={status.phase === 'error' ? status.error : undefined} hint="Retired stories are no longer voiced or used.">
           <NativeSelect value={story.status} onChange={e => void status.run(e.target.value)}>
-            {Object.entries(storyStatus).map(([value, s]) => <option key={value} value={value}>{s.word}</option>)}
+            {/* "Edit requested" is set by asking for an edit, never by hand: nothing would end it. It shows only while it is the story's status. */}
+            {Object.entries(storyStatus).filter(([value]) => value !== 'review' || story.status === 'review').map(([value, s]) => <option key={value} value={value}>{s.word}</option>)}
           </NativeSelect>
         </Field>
         {story.chosen !== null && <AsyncButton variant="outline" phase={clear.phase} labels={{ idle: 'Clear my pick', pending: 'Clearing…', done: 'Cleared' }} error={clear.error} onPress={() => void clear.run()} />}
         <TextLink to="/stories">All stories</TextLink>
       </div>
+      <SuggestEdit id={story.id} status={story.status} />
       {story.candidates === 0 ? (
         <EmptyState title="No attempts yet">The run for this story has not produced a candidate. More attempts queues another.</EmptyState>
       ) : (

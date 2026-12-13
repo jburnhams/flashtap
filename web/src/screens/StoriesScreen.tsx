@@ -10,7 +10,7 @@ import { api, keys, type StoryRow } from '../api'
 /** The status words a story goes through, and the tone each is drawn in. */
 export const storyStatus: Record<string, { word: string; tone: Tone }> = {
   draft: { word: 'Draft', tone: 'neutral' },
-  review: { word: 'In review', tone: 'info' },
+  review: { word: 'Edit requested', tone: 'info' }, // an edit asked for and not made yet: Review skips it
   approved: { word: 'Approved', tone: 'success' },
   retired: { word: 'Retired', tone: 'warning' },
 }
@@ -19,7 +19,7 @@ const SHOWS = [
   { value: 'all', label: 'All stories' },
   { value: 'needs_review', label: 'Needing a look' },
   { value: 'draft', label: 'Drafts' },
-  { value: 'review', label: 'In review' },
+  { value: 'review', label: 'Edit requested' },
   { value: 'approved', label: 'Approved' },
   { value: 'retired', label: 'Retired' },
 ]
@@ -27,8 +27,8 @@ const SHOWS = [
 /** A score between 0 and 1 as the judge and the code checks give it: two digits, so 0.88 and 0.8 are told apart. */
 export const scoreWords = (x: number) => format.significant(x, 2)
 
-/** A story still waiting for a yes or a no: not approved and not retired. */
-export const needsDecision = (r: Pick<StoryRow, 'status'>) => r.status !== 'approved' && r.status !== 'retired'
+/** A story still waiting for a yes or a no: a draft (not approved, not retired, and not waiting on an edit someone asked for). */
+export const needsDecision = (r: Pick<StoryRow, 'status'>) => r.status === 'draft'
 
 export function StoriesScreen() {
   const stories = useLoad({ queryKey: keys.stories, queryFn: api.stories })
