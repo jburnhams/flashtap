@@ -245,6 +245,10 @@ def test_scene_counts_a_contains_link_by_the_thing_it_places(monkeypatch):
     r = rounds.generate(Mode.STORY_SCENE, 3, 1)
     assert {p.id for p in r.pieces} == {"napkin", "spoon"}  # one table holding two things keeps both
     assert sorted(r.places[0].takes) == ["napkin", "spoon"]
+    held_c = dataclasses.replace(held_a, id="c4", a="bear", b="table")  # a third thing, held once
+    monkeypatch.setattr(story_structure, "pool", lambda k: (told(held_a, held_b, held_c, again),))
+    r = rounds.generate(Mode.STORY_SCENE, 3, 1)
+    assert {p.id for p in r.pieces} == {"napkin", "bear"}  # the spoon is in two containers, so it is left out
     monkeypatch.setattr(story_structure, "pool", lambda k: (told(held_a, held_b, again),))
     with pytest.raises(CannotBuild):
-        rounds.generate(Mode.STORY_SCENE, 3, 1)  # the spoon is in two containers, so only the napkin is left
+        rounds.generate(Mode.STORY_SCENE, 3, 1)  # without the spoon only the napkin is left, which is not a board
