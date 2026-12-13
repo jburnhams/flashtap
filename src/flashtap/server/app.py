@@ -327,6 +327,10 @@ def add_story_routes(app: FastAPI) -> None:
     def post_story_run(story_id: str, body: stories_api.RunIn, s: Db) -> stories_api.Started:  # pyright: ignore[reportUnusedFunction]
         return stories_api.more(s, job_queue(app), story_id, body.n)
 
+    @app.post("/api/v1/stories/{story_id}/edit", response_model=stories_api.Started, status_code=202)
+    def post_story_edit(story_id: str, body: stories_api.EditIn, s: Db) -> stories_api.Started:  # pyright: ignore[reportUnusedFunction]
+        return stories_api.suggest(s, job_queue(app), story_id, body.prompt)
+
     @app.post("/api/v1/stories/{story_id}/candidates", response_model=stories_api.CandidateOut, status_code=201)
     def post_story_candidate(  # pyright: ignore[reportUnusedFunction]
         story_id: str, body: stories_api.ManualIn, s: Db

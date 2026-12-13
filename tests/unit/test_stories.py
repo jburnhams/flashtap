@@ -587,3 +587,9 @@ def test_a_reading_that_no_longer_fits_the_text_in_use_is_left_out_of_the_export
     assert best is not None
     other = {**best.story, "paragraphs": ["The text moved under the reading."]}
     assert stories._structure_text(engine, "red-hen", best.id, other) == ""
+
+
+def test_a_suggestion_with_no_attempt_yet_says_so(roles, engine):
+    st = stories.store(engine)
+    st.create("red-hen", SPEC)
+    assert stories.suggest(st, "red-hen", "shorter") == (None, ["the story has no attempt to edit yet"])

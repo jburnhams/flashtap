@@ -96,6 +96,12 @@ class RunIn(BaseModel):
     n: int = Field(default=3, ge=0, le=6)
 
 
+class EditIn(BaseModel):
+    prompt: str = Field(
+        min_length=3, max_length=500
+    )  # a few words of what to change, sent to the editor with the story
+
+
 class Started(BaseModel):
     story: str
     job: int
@@ -231,6 +237,20 @@ def queue_run(q: Queue, story_id: str, spec: Mapping[str, Any], band: str, n: in
 def more(s: Session, q: Queue, story_id: str, n: int) -> Started:
     x = store_of(s).get(story_id)
     return queue_run(q, story_id, x.spec, x.band, n)
+
+
+def suggest(s: Session, q: Queue, story_id: str, prompt: str) -> Started:
+    """Queue the edit a person asked for and mark the story `review` (an edit requested) so the Review queue skips it
+    until the edit has been made; the job puts it back to `draft`."""
+    st = store_of(s)
+    x = st.get(story_id)
+    if x.status == "review":
+        raise ValueError("an edit is already waiting for this story")
+    if x.status in ("approved", "retired"):
+        raise ValueError(f"a {x.status} story is not edited: set it to draft first")
+    job = q.enqueue(jobs.STORY_EDIT, {"id": story_id, "prompt": prompt.strip()}, resources=["models"])
+    st.set_status(story_id, "review")
+    return Started(story=story_id, job=job)
 
 
 def choose(s: Session, story_id: str, candidate_id: int | None) -> StoryDetail:

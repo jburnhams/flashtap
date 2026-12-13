@@ -1,13 +1,15 @@
-// The grown-up's question: "Is this story good enough to use, yes or no?" One story at a time: the first (by title) that is
-// neither approved nor retired, shown as it would be read, with Approve and Reject. A story's status is the only thing
-// changed here: Approve makes it `approved`, Reject makes it `retired` (no longer voiced or used; it can be put back from
+// The grown-up's question: "Is this story good enough to use, yes or no?" One story at a time: the first (by title) draft,
+// shown as it would be read, with Approve and Reject. A story's status is the only thing
+// // changed here: Approve makes it `approved`, Reject makes it `retired` (no longer voiced or used; it can be put back from
 // the story's own page). After either, the list is read again and the screen shows the next story waiting, or goes back to
-// the Stories list when none is left, so there is no page of state to keep: the server's statuses are the queue.
+// the Stories list when none is left, so there is no page of state to keep: the server's statuses are the queue. A story
+// with an edit asked for is `review` ("Edit requested"), not a draft, so the queue skips it until the edit is made.
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate } from 'react-router'
 import { AsyncButton, DataView, EmptyState, format, PageHeader, Skeleton, TextLink, useAsyncAction, useLoad } from 'strata-react'
 import { api, keys, type StoryDetail } from '../api'
 import { needsDecision, scoreWords } from './StoriesScreen'
+import { SuggestEdit } from './SuggestEdit'
 import { inUse, StoryReading, type Text } from './StoryScreen'
 
 export function StoryReviewScreen() {
@@ -75,6 +77,7 @@ function Review({ story, left }: { story: StoryDetail; left: number }) {
       ) : (
         <EmptyState title="No attempt to read">This story has produced nothing yet, so it can be rejected but not approved. Its page can queue more attempts.</EmptyState>
       )}
+      <SuggestEdit id={story.id} status={story.status} />
       <div className="flex gap-4">
         <TextLink to={`/stories/${encodeURIComponent(story.id)}`}>All attempts</TextLink>
         <TextLink to="/stories">All stories</TextLink>

@@ -46,6 +46,7 @@ VOICE_BUILD = "voice_build"
 SOUNDS_FETCH = "sounds_fetch"
 TALK_WRITE = "talk_write"
 STORY_RUN = "story_run"
+STORY_EDIT = "story_edit"
 RETRY_S = 15 * 60.0  # strata-models restarts, or finishes a long batch, in minutes; no need to ask every few seconds
 RETRIES = 8  # about two hours of trying, then the next start
 
@@ -174,6 +175,38 @@ def story_run(job: Job) -> dict[str, Any]:
     return {"story": a["id"], "candidates": len(result.candidates), "best": result.winner.total}
 
 
+def story_edit(job: Job) -> dict[str, Any]:
+    """Make the edit a person asked for (`stories.suggest`) and hand the story back to the Review queue. Its status was
+    set to `review` ("edit requested") when the request was queued so Review skips it; it goes back to `draft` however
+    this ends, with the reason in the result, so a failed edit never strands a story. No retry: the person asked in
+    words and can ask again."""
+    from flashtap import stories
+
+    a = job.options
+    engine = learner_db.open_engine()
+    try:
+        st = stories.store(engine)
+        cid: int | None = None
+        try:
+            cid, problems = stories.suggest(st, a["id"], a["prompt"])
+            if cid is not None:
+                try:
+                    stories.describe(engine, st, a["id"])  # the structure reading of the candidate now in use
+                except Exception:  # as in story_run: the edit is kept, the reading can be asked for again
+                    logging.getLogger(__name__).exception("no structure reading for story %s", a["id"])
+        except (
+            Exception
+        ) as e:  # a model service that is away or a store error: say so in the result, never retry a request in words
+            logging.getLogger(__name__).exception("no edit for story %s", a["id"])
+            problems = [str(e)]
+        finally:
+            if st.get(a["id"]).status == "review":
+                st.set_status(a["id"], "draft")
+    finally:
+        engine.dispose()
+    return {"story": a["id"], "candidate": cid, "problems": problems}
+
+
 def engine_fit(job: Job) -> dict[str, Any]:
     """`flashtap engine fit --write`, as a job: the fit's id, whether it is served, and why, as the job's result."""
     from sqlalchemy.orm import Session
@@ -261,6 +294,7 @@ HANDLERS: dict[str, Callable[[Job], Any]] = {
     TALK_WRITE: talk_write,
     ENGINE_FIT: engine_fit,
     STORY_RUN: story_run,
+    STORY_EDIT: story_edit,
     PLAYER_SYNC: player_sync,
 }
 

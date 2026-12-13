@@ -11,7 +11,7 @@ describe('Stories', () => {
     expect(screen.getByText('4 stories: 2 to look at, 1 approved.')).toBeInTheDocument()
     const table = screen.getByRole('grid', { name: 'Stories' })
     const row = (id: string) => within(table).getAllByRole('row').find(r => r.textContent?.includes(id))!
-    expect(row('The Red Hen')).toHaveTextContent('In review')
+    expect(row('The Red Hen')).toHaveTextContent('Edit requested')
     expect(row('The Red Hen')).toHaveTextContent('Yours: attempt 1') // a person's pick, not the best
     expect(row('The Red Hen')).toHaveTextContent('Needs a look')
     expect(row('The Lost Bag')).toHaveTextContent('Best so far: attempt 4') // nobody has picked
@@ -169,16 +169,15 @@ describe('Review', () => {
     mock.storyWrites.length = 0
     const { user, router } = openApp('/stories/review')
     expect(await screen.findByRole('heading', { level: 1, name: 'The Long Walk' })).toBeInTheDocument()
-    expect(screen.getByText(/3 stories to decide/)).toBeInTheDocument()
+    expect(screen.getByText(/2 stories to decide/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Reject' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'The Lost Bag' })).toBeInTheDocument()
     expect(screen.getByText('The duck lost a bag.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Approve' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'The Red Hen' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Approve' }))
+    // The Red Hen has an edit asked for, so it is not asked about: the queue is empty and the list is next.
     expect(await screen.findByRole('heading', { level: 1, name: 'Stories' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/stories')
-    expect(mock.storyWrites).toEqual(['status long-walk retired', 'status lost-bag approved', 'status red-hen approved'])
+    expect(mock.storyWrites).toEqual(['status long-walk retired', 'status lost-bag approved'])
     expect(screen.queryByRole('link', { name: 'Review' })).toBeNull()
   })
 
@@ -217,5 +216,34 @@ describe('Review', () => {
     server.use(storiesError)
     openApp('/stories/review')
     expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
+  })
+
+  it('sends a suggested edit to the editor and moves on, skipping the story until the edit is made', async () => {
+    mock.storyWrites.length = 0
+    mock.stories['long-walk'].status = 'approved' // leave The Lost Bag as the one waiting
+    const { user, router } = openApp('/stories/review')
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Lost Bag' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ask for an edit' })).toBeDisabled() // nothing typed yet
+    await user.type(screen.getByRole('textbox', { name: 'Suggest an edit' }), 'make the duck a hen')
+    await user.click(screen.getByRole('button', { name: 'Ask for an edit' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stories' })).toBeInTheDocument() // nothing else to decide
+    expect(router.state.location.pathname).toBe('/stories')
+    expect(mock.storyWrites).toEqual(['edit lost-bag make the duck a hen'])
+    expect(within(screen.getByRole('grid', { name: 'Stories' })).getAllByRole('row').find(r => r.textContent?.includes('The Lost Bag'))).toHaveTextContent('Edit requested')
+  })
+
+  it('shows the story page box, and says why a story that is not a draft cannot be sent', async () => {
+    openApp('/stories/red-hen') // an edit is already waiting
+    expect(await screen.findByText('An edit is already waiting for this story.')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Suggest an edit' })).toBeDisabled()
+  })
+
+  it('offers another go, keeping the words, when an edit cannot be queued', async () => {
+    server.use(http.post('*/api/v1/stories/:id/edit', () => HttpResponse.json({ detail: 'an edit is already waiting for this story' }, { status: 400 })))
+    const { user } = openApp('/stories/lost-bag')
+    await user.type(await screen.findByRole('textbox', { name: 'Suggest an edit' }), 'shorter please')
+    await user.click(screen.getByRole('button', { name: 'Ask for an edit' }))
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Suggest an edit' })).toHaveValue('shorter please') // kept, to send again
   })
 })
