@@ -281,7 +281,7 @@ def sweep_kinds(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -
     seeds, so the kinds are shared out and their lines joined; spawned, not forked, so every OS runs it the same way."""
     every = list(seeds)
     stepped = every if step_seeds is None else list(step_seeds)
-    kinds = list(rounds.PLAYABLE)
+    kinds = [m for m in rounds.PLAYABLE if m not in rounds.DISABLED]  # a kind no story can build has no lines yet
     workers = min(len(kinds), os.cpu_count() or 1)
     if workers < 2:
         return {mode: _sweep_kind(mode, every, stepped) for mode in kinds}

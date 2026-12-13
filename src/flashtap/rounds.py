@@ -1637,7 +1637,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.STORY_WHO, 1, Mechanic.AUDIO_RESPOND, "Who did it", "Hear a story and tap who did something in it",
-            (("language.listening.story", P),), _plain(story_structure.who), _picks(2, 3, 4), most=story_structure.PICK_MOST,
+            (("language.listening.story", P),), _plain(story_structure.who), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_TRUEFALSE, 1, Mechanic.AUDIO_RESPOND, "True or false story", "Hear a story and a sentence, and tap true or false",
@@ -1738,7 +1738,9 @@ TEMPLATES: dict[Mode, Template] = {
 # Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture) were held back while the
 # phonics recordings were prepared, and the phoneme_audio clips (`soundclips.py`) are those recordings. A kind put
 # here again is set aside from utility@24 (`policy.DISABLED_FROM`).
-DISABLED: frozenset[Mode] = frozenset()
+DISABLED: frozenset[Mode] = frozenset(story_structure.without_stories())
+# (0.90.0) The story-structure kinds whose pack has no story that can build them yet (a scene needs two position
+# relations, a cause two cause relations, a comparison two counts): set aside until the owner exports one that can.
 
 PLAYABLE = tuple(TEMPLATES)
 PRACTICE = tuple(m for m, t in TEMPLATES.items() if not t.held_out)  # every non-transfer kind

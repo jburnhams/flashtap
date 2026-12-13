@@ -43,7 +43,7 @@ from strata_python.stories.rounds import (
 from flashtap import content
 from flashtap.content.model import PackStory
 from flashtap.kinds import Body
-from flashtap.mechanics import Option, Piece, Place
+from flashtap.mechanics import Mode, Option, Piece, Place
 
 MOST = 3  # the most answers to tap among, as Hear a story and answer offers
 ORDINALS = ("first", "second", "third", "fourth", "fifth")
@@ -193,7 +193,7 @@ def first(rng: random.Random, choices: int) -> Body:
 
 
 def who(rng: random.Random, choices: int) -> Body:
-    return _tap("who", rng, choices, "tap who it was")
+    return _tap("who", rng, min(choices, 2), "tap who it was")
 
 
 def count(rng: random.Random, choices: int) -> Body:
@@ -287,3 +287,8 @@ def scene(rng: random.Random, choices: int) -> Body:
         pieces,
         "Yes! Every thing is where the story put it.",
     )
+
+
+def without_stories() -> frozenset[Mode]:
+    """The story-structure kinds no story in the pack can build yet, so Mixed and the engine never reach them."""
+    return frozenset(Mode(f"story_{kind}") for kind in DERIVE if not pool(kind))

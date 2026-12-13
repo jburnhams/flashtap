@@ -356,7 +356,7 @@ def _player_fixture() -> dict[str, object]:
     )
     by_mechanic: dict[str, rounds.Round] = {}
     for mode in Mode:
-        if mode is not Mode.MIXED:
+        if mode is not Mode.MIXED and mode not in rounds.DISABLED:
             r = rounds.at_level(mode, 0, 1)
             by_mechanic.setdefault(r.mechanic.value, r)
     return {

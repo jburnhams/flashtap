@@ -3,7 +3,7 @@
 # Raise `version` with every change: a round records it. Fictional stories only: this repository is public.
 
 pack = "stories.heard"
-version = 1
+version = 2
 title = "Stories to hear"
 status = "draft"
 

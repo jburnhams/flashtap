@@ -549,3 +549,16 @@ def test_a_reading_that_raises_does_not_fail_or_repeat_the_run(roles, monkeypatc
     assert finished is not None
     assert finished.state == "done"
     assert len(stories.store(database(app).engine()).candidates("red-hen")) == 1  # written once, not again
+
+
+def test_export_carries_the_newest_good_reading_and_leaves_out_a_weak_one(roles, engine):
+    roles.results["describe-story"] = {"text": "", "json": STRUCTURE}
+    st = stories.store(engine)
+    stories.write(st, "red-hen", SPEC, n=1)
+    [none] = stories.export_stories(st, ids=["red-hen"])
+    assert none.structure == ""  # nothing read yet
+    reading = stories.describe(engine, st, "red-hen")
+    assert reading is not None
+    [kept] = stories.export_stories(st, ids=["red-hen"])
+    assert bool(kept.structure) == (reading.score >= stories.STRUCTURE_AT_LEAST)
+    assert "\n" not in kept.structure  # compact, one line in the pack

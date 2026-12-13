@@ -1704,6 +1704,15 @@
        "same_th",
        "story_answer",
        "story_heard",
+       "story_order",
+       "story_first",
+       "story_route",
+       "story_scene",
+       "story_count",
+       "story_compare",
+       "story_who",
+       "story_cause",
+       "story_truefalse",
        "mixed"
       ],
       "title": "Mode",
@@ -2946,6 +2955,15 @@
      "same_th",
      "story_answer",
      "story_heard",
+     "story_order",
+     "story_first",
+     "story_route",
+     "story_scene",
+     "story_count",
+     "story_compare",
+     "story_who",
+     "story_cause",
+     "story_truefalse",
      "mixed"
     ],
     "title": "Mode",
@@ -4657,7 +4675,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@44",
+      "default": "utility@45",
       "title": "Policy",
       "type": "string"
      },
