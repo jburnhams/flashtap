@@ -557,21 +557,31 @@ BANDS_BEFORE_STORY: Bands = tuple(
 )
 
 # The bands as utility@42 decided by: without Breathy or voiced th and Hear a story and answer.
-BANDS_BEFORE_TH: Bands = tuple((t, tuple(m for m in modes if m not in TH_MODES | STORY_MODES)) for t, modes in BANDS)
+BANDS_BEFORE_TH: Bands = tuple(
+    (t, tuple(m for m in modes if m not in TH_MODES | STORY_MODES | STORY_MORE_MODES)) for t, modes in BANDS
+)
 
 # The bands as utility@41 decided by: without Read the er word and Breathy or voiced th.
 BANDS_BEFORE_ER: Bands = tuple(
-    (t, tuple(m for m in modes if m not in ER_MODES | TH_MODES | STORY_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in ER_MODES | TH_MODES | STORY_MODES | STORY_MORE_MODES)) for t, modes in BANDS
 )
 
 # The bands as utility@40 decided by: without Odd one out by start, Long or short oo and Read the er word.
 BANDS_BEFORE_STARTS: Bands = tuple(
-    (t, tuple(m for m in modes if m not in STARTS_MODES | ER_MODES | TH_MODES | STORY_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in STARTS_MODES | ER_MODES | TH_MODES | STORY_MODES | STORY_MORE_MODES))
+    for t, modes in BANDS
 )
 
 # The bands as utility@39 decided by: without the numeral, quantity and ten frame kinds.
 BANDS_BEFORE_QUANTITY: Bands = tuple(
-    (t, tuple(m for m in modes if m not in QUANTITY_MODES | STARTS_MODES | ER_MODES | TH_MODES | STORY_MODES))
+    (
+        t,
+        tuple(
+            m
+            for m in modes
+            if m not in QUANTITY_MODES | STARTS_MODES | ER_MODES | TH_MODES | STORY_MODES | STORY_MORE_MODES
+        ),
+    )
     for t, modes in BANDS
 )
 

@@ -115,3 +115,15 @@ def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
     monkeypatch.setattr(story_structure, "route_item", lambda story, seed: long)
     with pytest.raises(CannotBuild):
         story_structure._route(story_structure.told()[0].story, random.Random(1), 4)
+
+
+def test_every_policy_version_has_bands_and_only_utility_45_holds_the_story_kinds():
+    for version in range(1, 46):
+        modes = {m for _, ms in pathway.bands_for(version) for m in ms}
+        assert (modes >= pathway.STORY_MORE_MODES) == (version >= 45)
+        assert (modes >= pathway.STORY_MODES) == (version >= 44)
+
+
+def test_a_file_that_is_not_a_pack_is_refused_with_the_reason():
+    [message] = stories.check_pack("this is = not [toml")
+    assert message.startswith("the pack cannot be read back")
