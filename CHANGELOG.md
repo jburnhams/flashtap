@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+**Where things were skips a thing the story moved (0.92.0).** strata-python refuses a scene when any thing is placed in two places, which is why three of the six newest stories could not build it. A thing that moves has no one place to put it, so the board now leaves it out and keeps the things placed once (two are still needed).
+- `kinds/story_structure.py`: `_scene` drops position and contains relations of a thing that has more than one. `tests/unit/test_story_structure.py`: a moved thing is left out, and too few remaining still cannot build. `pyproject.toml`, `uv.lock`: 0.92.0.
+
 **Next to on a side: "next to X on the left" (0.91.0).** The owner noticed "Which one is on the left of X?" has many pictures to its left, so it has no one answer. The two prompts that name a side of a named picture now ask "Which one is next to X on the left?" (and right), and the "Yes!" and miss messages name the neighbour and the side too.
 - `kinds/position.py`: Left and right's named-neighbour step and Next to's side step reword their prompt and "Yes!" line. `rounds.py`: both templates are version 2, so a stored version-1 round is refused rather than rebuilt with different words. `tests/unit/test_position.py` reads the new wording. The server's voice job makes the new lines.
 - `pyproject.toml`, `uv.lock`: version 0.91.0.

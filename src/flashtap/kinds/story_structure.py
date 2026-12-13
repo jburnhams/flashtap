@@ -17,8 +17,10 @@ of that kind's pool, and a pack with no story for a kind means the kind cannot b
 so before a round fails).
 """
 
+import dataclasses
 import json
 import random
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
@@ -86,7 +88,11 @@ def _route(story: Story, rng: random.Random, n: int) -> Item:
 
 
 def _scene(story: Story, rng: random.Random, n: int) -> Item:
-    return scene_item(story)
+    """The library refuses a story in which a thing is placed in two places (a mouse that moves from the chair to the
+    bed). Such a thing has no one answer, so the board leaves it out and keeps the things the story placed once."""
+    count = Counter(r.a for r in story.relations if r.kind in ("position", "contains"))
+    once = tuple(r for r in story.relations if r.kind not in ("position", "contains") or count[r.a] == 1)
+    return scene_item(dataclasses.replace(story, relations=once))
 
 
 def _count(story: Story, rng: random.Random, n: int) -> Item:
