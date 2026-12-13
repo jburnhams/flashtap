@@ -1346,14 +1346,14 @@ TEMPLATES: dict[Mode, Template] = {
         # Position and direction on a row of pictures (0.55.0, kinds/position.py): where a thing is, left and right, and
         # a frog's hops. The row is the big picture; the tiles are its pictures.
         Template(
-            Mode.NEXT_TO, 1, Mechanic.SELECT_ONE, "Next to", "See a row of pictures and find the one between or next to another",
+            Mode.NEXT_TO, 2, Mechanic.SELECT_ONE, "Next to", "See a row of pictures and find the one between or next to another",
             (("maths.geometry.position_words", P),), position.next_to,
             _steps((2, "between two", position.BETWEEN), (3, "between two", position.BETWEEN),
                    (3, "next to one of four", position.NEXT_TO), (4, "just left or right of one", position.NEXT_ON_SIDE)),
             most=position.MOST,
         ),
         Template(
-            Mode.LEFT_RIGHT, 1, Mechanic.SELECT_ONE, "Left and right", "See a row of pictures and find the one on the left or the right",
+            Mode.LEFT_RIGHT, 2, Mechanic.SELECT_ONE, "Left and right", "See a row of pictures and find the one on the left or the right",
             (("maths.geometry.left_right", P), ("maths.geometry.position_words", S)), position.left_right,
             _steps((2, "the ends of three", position.ENDS_OF_THREE), (3, "the ends of three", position.ENDS_OF_THREE),
                    (4, "the ends of four", position.ENDS_OF_FOUR), (4, "left or right of a named one", position.BESIDE_NAMED)),
