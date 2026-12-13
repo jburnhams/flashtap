@@ -257,17 +257,26 @@ def suggest(s: Session, q: Queue, story_id: str, prompt: str) -> Started:
     if x.status == "review" and _edit_waiting(q, story_id):
         raise ValueError("an edit is already waiting for this story")
     t = st.t.stories
-    # Conditional on the status read above, in one statement: of two requests at once only one changes a row.
-    with st.engine.begin() as c:
-        claimed = c.execute(
-            update(t).where(t.c.id == story_id, t.c.status == x.status).values(status="review")
-        ).rowcount
-    if claimed != 1:
+
+    def move(frm: str, to: str) -> bool:
+        # One conditional update: of two requests at once, only one changes the row.
+        with st.engine.begin() as c:
+            return c.execute(update(t).where(t.c.id == story_id, t.c.status == frm).values(status=to)).rowcount == 1
+
+    if x.status == "review":
+        # A reclaim is review to draft first (a review to review update would match for both requests), then the claim
+        # below; the check is made again once the story is ours, in case a request that got in first has queued its job.
+        if not move("review", "draft"):
+            raise ValueError("an edit is already waiting for this story")
+        if _edit_waiting(q, story_id):
+            move("draft", "review")  # it was waiting after all: put it back as it was
+            raise ValueError("an edit is already waiting for this story")
+    if not move("draft", "review"):
         raise ValueError("an edit is already waiting for this story")
     try:
         job = q.enqueue(jobs.STORY_EDIT, {"id": story_id, "prompt": prompt}, domain=story_id, resources=["models"])
     except Exception:
-        st.set_status(story_id, x.status)
+        st.set_status(story_id, "draft")
         raise
     return Started(story=story_id, job=job)
 
