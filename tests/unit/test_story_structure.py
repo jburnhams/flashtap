@@ -6,6 +6,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from strata_python.stories import structure_story
 from strata_python.stories.rounds import CannotBuild
 
 from flashtap import content, rounds, stories
@@ -70,5 +71,47 @@ def test_a_stories_reading_that_does_not_fit_its_text_is_refused_by_the_content_
     reading["events"][0]["actor"] = "nobody"  # an event by someone the reading never named
     wrong = packed[0].model_copy(update={"structure": json.dumps(reading)})
     assert any("structure" in m for m in stories.check_pack(stories.render_pack([wrong, *packed[1:]], 1)))
+    arr = packed[0].model_copy(update={"structure": "[1]"})
+    assert any("JSON object" in m for m in stories.check_pack(stories.render_pack([arr, *packed[1:]], 1)))
     plain = [s.model_copy(update={"structure": ""}) for s in packed]
     assert stories.check_pack(stories.render_pack(plain, 1)) == []  # a pack with no readings is still a pack
+
+
+def _richer(story_id: str):
+    """A pack story whose reading also names two positions and two causes: what Where things were and Cause and effect need
+    (none of the 13 real stories has them yet, so these kinds are set aside; the builders are checked on this one)."""
+    t = next(t for t in story_structure.told() if t.pack.id == story_id)
+    reading = json.loads(t.pack.structure)
+    reading["relations"] = [
+        {"id": "r1", "kind": "position", "a": "napkin", "b": "leg", "detail": "under"},
+        {"id": "r2", "kind": "position", "a": "spoon", "b": "table", "detail": "on"},
+        {"id": "r3", "kind": "cause", "a": "e1", "b": "e2", "detail": None},
+        {"id": "r4", "kind": "cause", "a": "e4", "b": "e6", "detail": None},
+    ]
+    return story_structure.Told(
+        t.pack, structure_story({"title": t.pack.title, "paragraphs": list(t.pack.paragraphs)}, reading, id=story_id)
+    )
+
+
+@pytest.mark.parametrize("kind", ["cause", "scene"])
+def test_the_matching_kinds_build_once_a_story_has_the_relations(kind, monkeypatch):
+    rich = _richer("goldilocks")
+    monkeypatch.setattr(story_structure, "pool", lambda k: (rich,))
+    for seed in range(40):
+        r = rounds.generate(Mode(f"story_{kind}"), 3, seed)
+        assert r.mechanic is (Mechanic.MATCH_PAIRS if kind == "cause" else Mechanic.SORT)
+        assert r.pieces
+        assert r.places
+        assert all(p.takes for p in r.places)
+        assert r.say
+
+
+def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
+    import random
+
+    from strata_python.stories import rounds as library
+
+    long = library.Item("route", "p", (), tuple(f"p{i}" for i in range(story_structure.MOST + 6)), (), ())
+    monkeypatch.setattr(story_structure, "route_item", lambda story, seed: long)
+    with pytest.raises(CannotBuild):
+        story_structure._route(story_structure.told()[0].story, random.Random(1), 4)

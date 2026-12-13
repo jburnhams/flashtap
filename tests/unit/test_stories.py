@@ -562,3 +562,14 @@ def test_export_carries_the_newest_good_reading_and_leaves_out_a_weak_one(roles,
     [kept] = stories.export_stories(st, ids=["red-hen"])
     assert bool(kept.structure) == (reading.score >= stories.STRUCTURE_AT_LEAST)
     assert "\n" not in kept.structure  # compact, one line in the pack
+
+
+def test_a_reading_that_no_longer_fits_the_text_in_use_is_left_out_of_the_export(roles, engine):
+    roles.results["describe-story"] = {"text": "", "json": STRUCTURE}
+    st = stories.store(engine)
+    stories.write(st, "red-hen", SPEC, n=1)
+    assert stories.describe(engine, st, "red-hen") is not None
+    best = stories.best(st, "red-hen")
+    assert best is not None
+    other = {**best.story, "paragraphs": ["The text moved under the reading."]}
+    assert stories._structure_text(engine, "red-hen", best.id, other) == ""
