@@ -2,6 +2,9 @@
 
 ## 2026-12-13
 
+**Test: a `contains` link in the moved-thing scene (no release).** strata-agent's review of PR 172 (read after it merged) asked whether `contains` is counted by the thing it places. The library's `scene_item` keys every position and contains link by `a` (the thing) to `b` (where it is), so the filter matches it; the test now says so.
+- `tests/unit/test_story_structure.py`: a container holding two things keeps both, and a thing in two containers is left out.
+
 **Where things were skips a thing the story moved (0.92.0).** strata-python refuses a scene when any thing is placed in two places, which is why three of the six newest stories could not build it. A thing that moves has no one place to put it, so the board now leaves it out and keeps the things placed once (two are still needed).
 - `kinds/story_structure.py`: `_scene` drops position and contains relations of a thing that has more than one. `tests/unit/test_story_structure.py`: a moved thing is left out, and too few remaining still cannot build. `pyproject.toml`, `uv.lock`: 0.92.0.
 

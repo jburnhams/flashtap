@@ -224,3 +224,31 @@ def test_scene_leaves_out_a_thing_the_story_placed_twice(monkeypatch):
     monkeypatch.setattr(story_structure, "pool", lambda k: (told(napkin, spoon, moved),))
     with pytest.raises(CannotBuild):
         rounds.generate(Mode.STORY_SCENE, 3, 1)  # one thing left is not a board
+
+
+def test_scene_counts_a_contains_link_by_the_thing_it_places(monkeypatch):
+    """`contains` is read as the library reads it (thing first, container second): a container holding two things keeps
+    both, and a thing in two containers is left out."""
+    import dataclasses
+
+    t = _richer("goldilocks")
+    base = [r for r in t.story.relations if r.kind not in ("position", "contains")]
+    napkin = next(r for r in t.story.relations if r.kind == "position")
+    held_a = dataclasses.replace(napkin, id="c1", kind="contains", a="napkin", b="table", detail=None)
+    held_b = dataclasses.replace(napkin, id="c2", kind="contains", a="spoon", b="table", detail=None)
+    again = dataclasses.replace(napkin, id="c3", kind="contains", a="spoon", b="leg", detail=None)
+
+    def told(*relations):
+        return story_structure.Told(t.pack, dataclasses.replace(t.story, relations=(*base, *relations)))
+
+    monkeypatch.setattr(story_structure, "pool", lambda k: (told(held_a, held_b),))
+    r = rounds.generate(Mode.STORY_SCENE, 3, 1)
+    assert {p.id for p in r.pieces} == {"napkin", "spoon"}  # one table holding two things keeps both
+    assert sorted(r.places[0].takes) == ["napkin", "spoon"]
+    held_c = dataclasses.replace(held_a, id="c4", a="bear", b="table")  # a third thing, held once
+    monkeypatch.setattr(story_structure, "pool", lambda k: (told(held_a, held_b, held_c, again),))
+    r = rounds.generate(Mode.STORY_SCENE, 3, 1)
+    assert {p.id for p in r.pieces} == {"napkin", "bear"}  # the spoon is in two containers, so it is left out
+    monkeypatch.setattr(story_structure, "pool", lambda k: (told(held_a, held_b, again),))
+    with pytest.raises(CannotBuild):
+        rounds.generate(Mode.STORY_SCENE, 3, 1)  # without the spoon only the napkin is left, which is not a board
