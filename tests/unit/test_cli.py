@@ -251,7 +251,7 @@ def test_voice_lines_status_and_a_build_with_no_service(capsys, monkeypatch, voi
     monkeypatch.setenv("STRATA_MODELS_URL", "http://127.0.0.1:9")  # the discard port: nothing answers
     assert cli.main(["voice", "build", "--only", "sentences", "--limit", "1"]) == 1
     out = capsys.readouterr().out
-    assert out.startswith("FAILED ")  # the first line sorted: which one it is changes as kinds and stories are added
+    assert out.startswith(f"FAILED {voice.lines()[0]}: ")  # the first line sorted, whichever kinds and stories exist
     assert "strata-models is not reachable" in out
     assert cli.main(["voice", "build", "--only", "sounds", "--limit", "1"]) == 1  # /s/: made too, so it fails here
     assert "made 0, kept 0, failed 1" in capsys.readouterr().out

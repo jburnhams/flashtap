@@ -1,7 +1,6 @@
 """The CLI end-to-end: in this process and as a real `python -m flashtap` process."""
 
 import json
-import re
 
 
 def test_entry_point_runs_as_a_module(cli_subprocess):
@@ -72,11 +71,14 @@ def test_voice_build_makes_clips_through_strata_models_and_the_app_serves_them(
 
 
 def test_voice_build_says_which_lines_failed(cli, fake_models, voice_lines):
+    from flashtap import voice
+
     fake_models.fail("CUDA out of memory", role="speak")
     r = cli("voice", "build", "--only", "sentences", "--limit", "2", check=False)
     # the first job fails; the next "succeeds" with the stand-in's default answer, a WAV path that is not there
     assert r.code == 1
-    assert re.search(r"FAILED .*: CUDA out of memory", r.stdout)  # the first sorted line varies with the pack stories
+    first = voice.lines()[0]  # the first line sorted: which it is changes as kinds and stories are added
+    assert f"FAILED {first}: CUDA out of memory" in r.stdout
     assert "No such file" in r.stdout
     assert "made 0, kept 0, failed 2" in r.stdout
 

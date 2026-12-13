@@ -45,6 +45,11 @@ def test_gap_blanks_one_word_the_story_said_and_fix_changes_one():
     fix = rounds.generate(Mode.STORY_FIX, 3, 1)
     wrong = next(o for o in fix.options if o.correct)
     assert wrong.word in fix.say  # the changed sentence is in the telling
+    assert (
+        fix.say.count("Now listen again.") == 1
+    )  # the story is told whole first, so the change has something to stand against
+    assert fix.say.index("Now listen again.") > 0
+    assert all(not o.feedback.endswith("..") for o in fix.options)  # a card that is a whole sentence ends once
     for o in fix.options:
         if not o.correct:
             assert o.word != wrong.word

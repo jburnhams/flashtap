@@ -229,8 +229,9 @@ def _key_ids(item: Item) -> set[str]:
 
 
 def _said(t: Told, item: Item) -> str:
-    if item.round == "fix":  # the story is told with one sentence changed, so the item carries the whole telling
-        return item.prompt
+    if item.round == "fix":  # the story, then again with one sentence changed (the item carries that second telling):
+        # without the first the learner has nothing to hold the change against and can only guess
+        return f"{' '.join(t.pack.paragraphs)} Now listen again. {item.prompt}"
     return f"{' '.join(t.pack.paragraphs)} {item.prompt}"
 
 
@@ -245,6 +246,7 @@ def _tap(kind: str, rng: random.Random, choices: int, listen: str) -> Body:
     shown = [answers[0], *wrong[: max(1, min(choices, PICK_MOST, len(item.cards)) - 1)]]
     rng.shuffle(shown)
     said = answers[0].text
+    spoken = said.rstrip(".")  # "No, it was X." must not end in two stops when the card is a whole sentence
     return Body(
         prompt=f"Listen to the story, then {listen}.",
         say=_said(t, item),
@@ -255,7 +257,7 @@ def _tap(kind: str, rng: random.Random, choices: int, listen: str) -> Body:
                 picture=c.text,
                 word=c.text,
                 correct=c.id in right,
-                feedback="Yes!" if c.id in right else f"No, it was {said}.",
+                feedback="Yes!" if c.id in right else f"No, it was {spoken}.",
                 distractor="" if c.id in right else "story_wrong_answer",
                 reveal=said,
             )
