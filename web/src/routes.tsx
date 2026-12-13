@@ -15,6 +15,7 @@ import { PlayScreen } from './screens/PlayScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SoundsScreen } from './screens/SoundsScreen'
 import { StoriesScreen } from './screens/StoriesScreen'
+import { StoryReviewScreen } from './screens/StoryReviewScreen'
 import { StoryScreen } from './screens/StoryScreen'
 
 export const routes: RouteObject[] = [
@@ -30,6 +31,7 @@ export const routes: RouteObject[] = [
       { path: 'content', element: <ContentScreen /> },
       { path: 'sounds', element: <SoundsScreen /> },
       { path: 'stories', element: <StoriesScreen /> },
+      { path: 'stories/review', element: <StoryReviewScreen /> },
       { path: 'stories/:id', element: <StoryScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
       { path: '*', element: <NotFoundScreen /> },

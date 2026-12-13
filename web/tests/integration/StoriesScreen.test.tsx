@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { mock, storiesError, storiesNone, storyError } from '../../src/mocks/handlers'
+import { mock, storiesError, storiesLoading, storiesNone, storyError } from '../../src/mocks/handlers'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { server } from '../utils/server'
 
@@ -151,6 +151,71 @@ describe('A story', () => {
   it('says so when the story is not there', async () => {
     server.use(storyError)
     openApp('/stories/missing')
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
+  })
+})
+
+describe('Review', () => {
+  it('offers Review on the list, and shows the first story waiting for a decision', async () => {
+    const { user, router } = openApp('/stories')
+    await user.click(await screen.findByRole('link', { name: 'Review' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Long Walk' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/stories/review')
+    expect(screen.getByText('No attempt to read')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled() // nothing written to approve
+  })
+
+  it('approves or rejects, moves on to the next story, and returns to the list when none is left', async () => {
+    mock.storyWrites.length = 0
+    const { user, router } = openApp('/stories/review')
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Long Walk' })).toBeInTheDocument()
+    expect(screen.getByText(/3 stories to decide/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reject' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Lost Bag' })).toBeInTheDocument()
+    expect(screen.getByText('The duck lost a bag.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Red Hen' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stories' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/stories')
+    expect(mock.storyWrites).toEqual(['status long-walk retired', 'status lost-bag approved', 'status red-hen approved'])
+    expect(screen.queryByRole('link', { name: 'Review' })).toBeNull()
+  })
+
+  it('goes straight back to the list when every story is decided', async () => {
+    for (const s of Object.values(mock.stories)) s.status = 'approved'
+    const { router } = openApp('/stories/review')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stories' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/stories')
+  })
+
+  it('keeps the same story when a decision fails, and moves on only after a retry works', async () => {
+    mock.storyWrites.length = 0
+    let fail = true
+    server.use(http.put('*/api/v1/stories/:id/status', async ({ params, request }) => {
+      if (fail) return HttpResponse.json({ detail: 'down' }, { status: 503 })
+      const story = mock.stories[String(params.id)]
+      story.status = ((await request.json()) as { status: string }).status
+      return HttpResponse.json(story)
+    }))
+    const { user } = openApp('/stories/review')
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Long Walk' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reject' }))
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'The Long Walk' })).toBeInTheDocument()
+    fail = false
+    await user.click(screen.getByRole('button', { name: /try again/i }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Lost Bag' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull() // the next story starts clean
+  })
+
+  it('shows a way to try again when the list cannot be read, and nothing while it loads', async () => {
+    server.use(storiesLoading)
+    const first = openApp('/stories/review')
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+    first.unmount()
+    server.use(storiesError)
+    openApp('/stories/review')
     expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
   })
 })
