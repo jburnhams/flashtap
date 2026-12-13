@@ -32,7 +32,7 @@ from strata_python.stories.store import StoredCandidate, StoredStory, StoryStore
 
 from flashtap import lexicon
 from flashtap.content.model import Pack, PackStory, StoryQuestion
-from flashtap.content.registry import Registry, check_stories, load
+from flashtap.content.registry import PACKS, Registry, build, check_stories
 from flashtap.learners.models import STORY_TABLES, StoryStructure
 
 APP = "flashtap"
@@ -333,9 +333,9 @@ def check_pack(text: str) -> list[str]:
     except (tomllib.TOMLDecodeError, ValidationError) as e:
         return [f"the pack cannot be read back: {e}"]
     registry = Registry([pack])
-    registry.skills = dict(
-        load().skills
-    )  # a hook's skill ids are checked against the packs' skills, not this pack's alone
+    # A hook's skill ids are checked against the packs' skills, not this pack's alone. `build` reports the packaged story
+    # file's own problems instead of raising, so an export can still replace a packaged file that fails to load.
+    registry.skills = dict(build(PACKS)[0].skills)
     problems = [f"{p.where}: {p.message}" for p in check_stories(registry)]
     # What the two round kinds need to make a round at all (CodeRabbit on #168): a detail question to ask, and sentences from a
     # second story to offer as the ones that were not in the first.
