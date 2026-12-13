@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { mock, storiesError, storiesNone, storyError } from '../../src/mocks/handlers'
+import { mock, storiesError, storiesLoading, storiesNone, storyError } from '../../src/mocks/handlers'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { server } from '../utils/server'
 
@@ -187,5 +187,35 @@ describe('Review', () => {
     const { router } = openApp('/stories/review')
     expect(await screen.findByRole('heading', { level: 1, name: 'Stories' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/stories')
+  })
+
+  it('keeps the same story when a decision fails, and moves on only after a retry works', async () => {
+    mock.storyWrites.length = 0
+    let fail = true
+    server.use(http.put('*/api/v1/stories/:id/status', async ({ params, request }) => {
+      if (fail) return HttpResponse.json({ detail: 'down' }, { status: 503 })
+      const story = mock.stories[String(params.id)]
+      story.status = ((await request.json()) as { status: string }).status
+      return HttpResponse.json(story)
+    }))
+    const { user } = openApp('/stories/review')
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Long Walk' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reject' }))
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'The Long Walk' })).toBeInTheDocument()
+    fail = false
+    await user.click(screen.getByRole('button', { name: /try again/i }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Lost Bag' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull() // the next story starts clean
+  })
+
+  it('shows a way to try again when the list cannot be read, and nothing while it loads', async () => {
+    server.use(storiesLoading)
+    const first = openApp('/stories/review')
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+    first.unmount()
+    server.use(storiesError)
+    openApp('/stories/review')
+    expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
   })
 })

@@ -39,7 +39,7 @@ function Reviewing({ id, left }: { id: string; left: number }) {
   const story = useLoad({ queryKey: keys.story(id), queryFn: () => api.story(id) })
   return (
     <DataView state={story} isEmpty={() => false} skeleton={<ReviewSkeleton />} empty={null}>
-      {s => <Review story={s} left={left} />}
+      {s => <Review key={s.id} story={s} left={left} />}
     </DataView>
   )
 }
@@ -51,6 +51,7 @@ function Review({ story, left }: { story: StoryDetail; left: number }) {
     // The list is the queue: reading it again moves this screen on to the next story, or back to the list when it is empty.
     await Promise.all([queryClient.invalidateQueries({ queryKey: keys.story(story.id) }), queryClient.invalidateQueries({ queryKey: keys.stories })])
   }
+  // A story gets one decision at a time: while either is being written the other is off (two writes could land in either order).
   // One action each, so pressing one never shows the other's words.
   const approve = useAsyncAction(decide('approved'))
   const reject = useAsyncAction(decide('retired'))
@@ -64,8 +65,8 @@ function Review({ story, left }: { story: StoryDetail; left: number }) {
         finding={{ text: `${format.count(left, 'story', 'stories')} to decide, including this one.${attempt ? ` Attempt ${attempt.id} is in use, scoring ${scoreWords(attempt.score!.total)}.` : ''}` }}
         actions={
           <div className="flex flex-wrap gap-3">
-            <AsyncButton variant="outline" phase={reject.phase} labels={{ idle: 'Reject', pending: 'Rejecting…', done: 'Rejected' }} error={reject.error} onPress={() => void reject.run()} />
-            <AsyncButton variant="default" phase={approve.phase} labels={{ idle: 'Approve', pending: 'Approving…', done: 'Approved' }} error={approve.error} disabled={!attempt} onPress={() => void approve.run()} />
+            <AsyncButton variant="outline" phase={reject.phase} labels={{ idle: 'Reject', pending: 'Rejecting…', done: 'Rejected' }} error={reject.error} disabled={approve.phase === 'pending'} onPress={() => void reject.run()} />
+            <AsyncButton variant="default" phase={approve.phase} labels={{ idle: 'Approve', pending: 'Approving…', done: 'Approved' }} error={approve.error} disabled={!attempt || reject.phase === 'pending'} onPress={() => void approve.run()} />
           </div>
         }
       />

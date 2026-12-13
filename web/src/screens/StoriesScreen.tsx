@@ -1,8 +1,9 @@
 // The grown-up's question: "Which stories are ready to use, and which need a look from me?" The finding is how many stories
 // have no pick of a person's or a pick that is not the best-scoring attempt (`needs_review`); each row says where a
 // story stands and opens that story's page (src/screens/StoryScreen.tsx), where its candidates are read and chosen.
-// "Review" opens the first story waiting for a decision (src/screens/StoryReviewScreen.tsx). Stories name no learner and no age: a band is a place on the pathway. Showing only some stories is `?show=` in the URL
+// Stories name no learner and no age: a band is a place on the pathway. Showing only some stories is `?show=` in the URL
 // so a link keeps the filter; the whole list is read once and filtered here, since a grown-up's stories are dozens, not thousands. A row's scores are not in the list (only which attempt is in use), so they wait for the story's own page.
+// The Review button opens the first story waiting for a yes or a no (src/screens/StoryReviewScreen.tsx).
 import { ButtonLink, DataTable, DataView, EmptyState, Field, format, NativeSelect, PageHeader, Skeleton, Status, TableSkeleton, TextLink, useLoad, useSearchParam, type Column, type Tone } from 'strata-react'
 import { api, keys, type StoryRow } from '../api'
 

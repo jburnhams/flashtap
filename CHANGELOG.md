@@ -4,7 +4,7 @@
 
 **Review button: approve or reject stories one after another (0.93.0).** The owner asked for an easier way to decide on stories. The Stories list has a Review button (shown while any story is neither approved nor retired) that opens the first such story by title, with its text, questions and keys. Approve sets `approved`, Reject sets `retired`; the screen then moves to the next story waiting, or back to the list when none is left.
 - `web/src/screens/StoryReviewScreen.tsx` **new**, route `stories/review` in `web/src/routes.tsx`. `StoriesScreen.tsx`: the Review button and `needsDecision`. `StoryScreen.tsx`: the text and questions are now the exported `StoryReading`, shared with the review page.
-- `web/tests/integration/StoriesScreen.test.tsx`: Review flow tests; `web/stories/stories.stories.tsx`: Reviewing story and its visual baselines. `docs/stories.md`: the Review flow. `pyproject.toml`, `uv.lock`: 0.93.0.
+- `web/tests/integration/StoriesScreen.test.tsx`: Review flow tests; `web/stories/stories.stories.tsx`: Reviewing story. `web/tests/visual/baselines/screens-stories--reviewing--light.png` and `--dark.png` **new**; the Stories list and phone baselines change for the Review button. `docs/stories.md`: the Review flow. `pyproject.toml`, `uv.lock`: 0.93.0.
 
 **Test: a `contains` link in the moved-thing scene (no release).** strata-agent's review of PR 172 (read after it merged) asked whether `contains` is counted by the thing it places. The library's `scene_item` keys every position and contains link by `a` (the thing) to `b` (where it is), so the filter matches it; the test now says so.
 - `tests/unit/test_story_structure.py`: a container holding two things keeps both, and a thing in two containers is left out.
