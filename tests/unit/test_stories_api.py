@@ -299,3 +299,11 @@ def test_an_edit_the_judge_could_not_read_is_not_kept(roles, api):
     after = c.get("/api/v1/stories/red-hen").json()
     assert after["status"] == "draft"
     assert len(after["candidate_list"]) == before
+
+
+def test_edit_requested_is_not_a_status_to_set_by_hand(roles, api):
+    c, q = api
+    c.post("/api/v1/stories", json=BODY)
+    run_one(q)
+    assert c.put("/api/v1/stories/red-hen/status", json={"status": "review"}).status_code == 400
+    assert c.get("/api/v1/stories/red-hen").json()["status"] == "draft"

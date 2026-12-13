@@ -280,6 +280,8 @@ def choose(s: Session, story_id: str, candidate_id: int | None) -> StoryDetail:
 def set_status(s: Session, story_id: str, status: str) -> StoryDetail:
     if status not in STATUSES:
         raise ValueError(f"status is one of {', '.join(STATUSES)}")
+    if status == "review":  # "edit requested" is set by asking for an edit (`suggest`): nothing would end it by hand
+        raise ValueError("a story is set to review by asking for an edit, not by hand")
     store_of(s).set_status(story_id, status)
     return detail(s, story_id)
 
