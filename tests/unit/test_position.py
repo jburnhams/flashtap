@@ -29,8 +29,8 @@ def test_left_and_right_answer_is_the_picture_on_the_asked_side(top: int, seed: 
     right = next(o for o in b.options if o.correct)
     assert len(set(row)) == len(row)
     if top == position.BESIDE_NAMED:
-        side = "left" if " on the left of " in f" {b.prompt[10:]}" else "right"
-        named = next(p for p, w in position.THINGS if f"of {w}?" in b.prompt)
+        side = "left" if b.prompt.endswith(" on the left?") else "right"
+        named = next(p for p, w in position.THINGS if f"next to {w} on the" in b.prompt)
         at = row.index(named)
         assert row.index(right.picture) == at + (-1 if side == "left" else 1)
         assert named not in {o.picture for o in b.options}
@@ -50,7 +50,7 @@ def test_next_to_has_one_right_picture_and_never_offers_the_other_neighbour(top:
         named = [p for p, w in position.THINGS if w in b.prompt]
         assert sorted(row.index(p) for p in named) == [i - 1, i + 1]
     else:
-        named = next(p for p, w in position.THINGS if f"of {w}?" in b.prompt or f"to {w}?" in b.prompt)
+        named = next(p for p, w in position.THINGS if f"to {w}?" in b.prompt or f"to {w} on the" in b.prompt)
         assert abs(row.index(named) - i) == 1
         near = {row[k] for k in (row.index(named) - 1, row.index(named) + 1) if 0 <= k < len(row)}
         if top == position.NEXT_ON_SIDE and len(near) == 2:  # the other side's neighbour is the slip it offers

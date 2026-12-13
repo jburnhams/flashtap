@@ -7,7 +7,7 @@ front, the way the learner sees it, so left and right are the learner's own (`ma
 same row from another person's side is the later skill (`left_right_other`), not asked here.
 
 - **Left and right** (`select_one`): "Which one is on the left?" The two ends of three pictures first, then of four,
-  then a picture named by its neighbour ("Which is on the right of the cat?"), the probe for swapped sides.
+  then a picture named by its neighbour ("Which one is next to the cat on the right?"), the probe for swapped sides.
 - **Next to** (`select_one`): "Which is between the cat and the dog?", then next to, then the one beside a named
   picture on a given side's other side, in a row of four.
 - **Hop** (`select_one`): a frog stands in a row; "It hops 2 to the right. What does it land on?" One hop, then two,
@@ -101,22 +101,24 @@ def left_right(rng: random.Random, choices: int, top: int | None = None) -> Body
         # the thing on the other side of the named one (when there is one) is the swapped-sides slip
         other = i + 1 if side == "left" else i - 1
         wrong = [(row[other], dx.OTHER_SIDE)] if 0 <= other < n else []
-        prompt = f"Which one is on the {side} of {named[1]}?"
+        prompt = f"Which one is next to {named[1]} on the {side}?"
         exclude = (named[1],)
+        where = f"next to {named[1]} on the {side}"
     else:
         side = rng.choice(("left", "right"))
         answer = row[0] if side == "left" else row[-1]
         wrong = [(row[-1] if side == "left" else row[0], dx.OTHER_SIDE)]
         prompt = f"Which one is on the {side}?"
         exclude = ()
+        where = f"on the {side}"
     tiles = _tiles(
         rng,
         row,
         answer,
-        f"Yes! {answer[1].capitalize()} is on the {side}.",
+        f"Yes! {answer[1].capitalize()} is {where}.",
         wrong,
         choices,
-        f"It was {answer[1]}, on the {side}.",
+        f"It was {answer[1]}, {where}.",
         exclude,
     )
     return Body(prompt=prompt, show=_show(row), options=tiles, answer=answer[1].removeprefix("the "))
@@ -147,8 +149,8 @@ def next_to(rng: random.Random, choices: int, top: int | None = None) -> Body:
         if step == NEXT_ON_SIDE and len(nbrs) == 2:
             # both neighbours would be right: name the side to keep one answer
             side = "left" if j < i else "right"
-            prompt = f"Which one is just on the {side} of {named[1]}?"
-            feedback = f"Yes! {answer[1].capitalize()} is just on the {side} of {named[1]}."
+            prompt = f"Which one is next to {named[1]} on the {side}?"
+            feedback = f"Yes! {answer[1].capitalize()} is next to {named[1]} on the {side}."
             wrong.insert(
                 0, (row[nbrs[0] if nbrs[1] == j else nbrs[1]], dx.OTHER_SIDE)
             )  # the neighbour on the other side
