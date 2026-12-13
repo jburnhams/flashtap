@@ -154,3 +154,38 @@ describe('A story', () => {
     expect(await screen.findByRole('button', { name: /try again/i })).toBeInTheDocument()
   })
 })
+
+describe('Review', () => {
+  it('offers Review on the list, and shows the first story waiting for a decision', async () => {
+    const { user, router } = openApp('/stories')
+    await user.click(await screen.findByRole('link', { name: 'Review' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Long Walk' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/stories/review')
+    expect(screen.getByText('No attempt to read')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled() // nothing written to approve
+  })
+
+  it('approves or rejects, moves on to the next story, and returns to the list when none is left', async () => {
+    mock.storyWrites.length = 0
+    const { user, router } = openApp('/stories/review')
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Long Walk' })).toBeInTheDocument()
+    expect(screen.getByText(/3 stories to decide/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reject' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Lost Bag' })).toBeInTheDocument()
+    expect(screen.getByText('The duck lost a bag.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'The Red Hen' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Approve' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stories' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/stories')
+    expect(mock.storyWrites).toEqual(['status long-walk retired', 'status lost-bag approved', 'status red-hen approved'])
+    expect(screen.queryByRole('link', { name: 'Review' })).toBeNull()
+  })
+
+  it('goes straight back to the list when every story is decided', async () => {
+    for (const s of Object.values(mock.stories)) s.status = 'approved'
+    const { router } = openApp('/stories/review')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Stories' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/stories')
+  })
+})

@@ -35,7 +35,7 @@ function StorySkeleton() {
 }
 
 /** The attempt in use: a person's pick, else the machine's best. Both are attempt ids, as the server sends them. */
-const inUse = (s: StoryDetail) => s.chosen ?? s.auto
+export const inUse = (s: StoryDetail) => s.chosen ?? s.auto
 
 /** An attempt's total, worded; an attempt always has one once its code checks have run, which is before it is stored. */
 const totalOf = (s: StoryDetail, id: number | null) => {
@@ -122,28 +122,34 @@ function Marks({ c, current, best }: { c: CandidateOut; current: number | null; 
 }
 
 /** What the server keeps of a story (strata_python.stories): validated on the way in, so the shape is relied on here. */
-type Text = { title: string; paragraphs: string[]; questions: { id: string; prompt: string; choices?: string[]; key: string }[] }
+export type Text = { title: string; paragraphs: string[]; questions: { id: string; prompt: string; choices?: string[]; key: string }[] }
+
+/** A story's text and its questions with the keys, as a grown-up reads them (also the review page's body). */
+export function StoryReading({ text: { title, paragraphs, questions } }: { text: Text }) {
+  return (
+    <div className="grid content-start gap-4">
+      <h3 className="type-heading">{title}</h3>
+      <ol className="grid list-decimal gap-1 pl-6 type-body">{paragraphs.map(p => <li key={p}>{p}</li>)}</ol>
+      {questions.map(q => (
+        <div key={q.id} className="grid gap-1">
+          <p className="type-label">{q.prompt}</p>
+          <ul className="pl-6">{(q.choices ?? []).map(choice => <li key={choice} className="list-disc">{choice === q.key ? `${choice} (the answer)` : choice}</li>)}</ul>
+          {q.key.includes('>') && <p className="type-caption text-muted-foreground">Right order: {q.key.split('>').join(', then ')}</p>}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 /** One attempt, read: its text and questions, the scores by category, what the checks found, and the actions. */
 function Attempt({ story, c, current, onChange }: { story: StoryDetail; c: CandidateOut; current: number | null; onChange: () => Promise<unknown> }) {
   const choose = useAsyncAction(async () => { await api.chooseCandidate(story.id, c.id); await onChange() })
   const judge = useAsyncAction(async () => { await api.judgeAgain(story.id, c.id); await onChange() })
-  const { title, paragraphs, questions } = c.story as Text
   const score = c.score!
   const marks = [...Object.entries(score.computed).map(([k, v]) => ['Checked', k, v] as const), ...Object.entries(score.judged).map(([k, v]) => ['Judged', k, v] as const)].flatMap(([kind, key, v]) => (v === null ? [] : [{ label: `${kind}: ${key.replaceAll('_', ' ')}`, v }]))
   return (
     <div className="grid gap-6 py-2 md:grid-cols-2">
-      <div className="grid content-start gap-4">
-        <h3 className="type-heading">{title}</h3>
-        <ol className="grid list-decimal gap-1 pl-6 type-body">{paragraphs.map(p => <li key={p}>{p}</li>)}</ol>
-        {questions.map(q => (
-          <div key={q.id} className="grid gap-1">
-            <p className="type-label">{q.prompt}</p>
-            <ul className="pl-6">{(q.choices ?? []).map(choice => <li key={choice} className="list-disc">{choice === q.key ? `${choice} (the answer)` : choice}</li>)}</ul>
-            {q.key.includes('>') && <p className="type-caption text-muted-foreground">Right order: {q.key.split('>').join(', then ')}</p>}
-          </div>
-        ))}
-      </div>
+      <StoryReading text={c.story as Text} />
       <div className="grid content-start gap-4">
         <p className="type-body">Score {scoreWords(score.total)} under weights {score.weights}.</p>
         <div className="grid gap-2">{marks.map(m => <Meter key={m.label} label={m.label} value={m.v} valueText={scoreWords(m.v)} thresholds={[{ at: 0.5, tone: 'warning', label: 'Low' }]} worseWhen="lower" />)}</div>

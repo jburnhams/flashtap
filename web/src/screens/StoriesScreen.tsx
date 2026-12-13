@@ -1,9 +1,9 @@
 // The grown-up's question: "Which stories are ready to use, and which need a look from me?" The finding is how many stories
 // have no pick of a person's or a pick that is not the best-scoring attempt (`needs_review`); each row says where a
 // story stands and opens that story's page (src/screens/StoryScreen.tsx), where its candidates are read and chosen.
-// Stories name no learner and no age: a band is a place on the pathway. Showing only some stories is `?show=` in the URL
+// "Review" opens the first story waiting for a decision (src/screens/StoryReviewScreen.tsx). Stories name no learner and no age: a band is a place on the pathway. Showing only some stories is `?show=` in the URL
 // so a link keeps the filter; the whole list is read once and filtered here, since a grown-up's stories are dozens, not thousands. A row's scores are not in the list (only which attempt is in use), so they wait for the story's own page.
-import { DataTable, DataView, EmptyState, Field, format, NativeSelect, PageHeader, Skeleton, Status, TableSkeleton, TextLink, useLoad, useSearchParam, type Column, type Tone } from 'strata-react'
+import { ButtonLink, DataTable, DataView, EmptyState, Field, format, NativeSelect, PageHeader, Skeleton, Status, TableSkeleton, TextLink, useLoad, useSearchParam, type Column, type Tone } from 'strata-react'
 import { api, keys, type StoryRow } from '../api'
 
 /** The status words a story goes through, and the tone each is drawn in. */
@@ -26,13 +26,16 @@ const SHOWS = [
 /** A score between 0 and 1 as the judge and the code checks give it: two digits, so 0.88 and 0.8 are told apart. */
 export const scoreWords = (x: number) => format.significant(x, 2)
 
+/** A story still waiting for a yes or a no: not approved and not retired. */
+export const needsDecision = (r: Pick<StoryRow, 'status'>) => r.status !== 'approved' && r.status !== 'retired'
+
 export function StoriesScreen() {
   const stories = useLoad({ queryKey: keys.stories, queryFn: api.stories })
   return (
     <DataView state={stories} isEmpty={() => false} skeleton={<StoriesSkeleton />} empty={null}>
       {rows => (
         <>
-          <PageHeader title="Stories" scope="Short read-aloud stories, each with every attempt kept" finding={{ text: finding(rows) }} />
+          <PageHeader title="Stories" scope="Short read-aloud stories, each with every attempt kept" finding={{ text: finding(rows) }} actions={rows.some(needsDecision) ? <ButtonLink to="/stories/review" variant="default">Review</ButtonLink> : undefined} />
           {rows.length === 0 ? (
             <EmptyState title="No stories yet">Stories are written from a brief: `flashtap stories write` on the server starts one, and it appears here with every attempt scored.</EmptyState>
           ) : (

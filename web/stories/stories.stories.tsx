@@ -22,3 +22,6 @@ export const OneStory: Story = { render: () => <AppAt route="/stories/red-hen" /
 export const AnAttemptOpen: Story = { render: () => <AppAt route="/stories/red-hen?open=2" /> }
 export const AStoryLoading: Story = { render: () => <AppAt route="/stories/red-hen" />, beforeEach: ({ msw }) => msw.use(storyLoading) }
 export const AStoryError: Story = { render: () => <AppAt route="/stories/red-hen" />, beforeEach: ({ msw }) => msw.use(storyError) }
+
+/** The first story waiting for a yes or a no, with its text and questions. */
+export const Reviewing: Story = { render: () => <AppAt route="/stories/review" /> }
