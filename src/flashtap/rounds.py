@@ -1687,6 +1687,20 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.calculation.subtract", P), ("language.listening.story", S)), _plain(story_structure.how_many_more),
             _picks(2, 3, 4), most=story_structure.PICK_MOST,
         ),
+        # Three more kinds from the same readings (0.103.0, utility@55), composed here from the reading (no library item): how a
+        # character felt, which thing the story never named, and what happened right after an event.
+        Template(
+            Mode.STORY_FEELINGS, 1, Mechanic.AUDIO_RESPOND, "How do they feel", "Hear a story and tap how a character felt",
+            (("language.listening.story", P),), _plain(story_structure.feelings), _picks(2, 3), most=3,
+        ),
+        Template(
+            Mode.STORY_NOTIN, 1, Mechanic.AUDIO_RESPOND, "Not in the story", "Hear a story and tap the one thing it never named",
+            (("language.listening.story", P),), _plain(story_structure.notin), _picks(2, 3), most=3,
+        ),
+        Template(
+            Mode.STORY_NEXT, 1, Mechanic.AUDIO_RESPOND, "What happens next", "Hear a story and tap what happened right after something",
+            (("language.listening.story", P),), _plain(story_structure.next_event), _picks(2, 3), most=3,
+        ),
         # Find it on the map (0.98.0, kinds/maps.py): one step each, since every region of the map is in play; the steps'
         # `choices` are the maps' region counts (the tests hold them to the pack).
         Template(
@@ -2127,6 +2141,9 @@ PICTURES: dict[Mode, str] = {
     Mode.STORY_ORDINAL: "noto:3rd-place-medal",
     Mode.STORY_SUM: "noto:heavy-plus-sign",
     Mode.STORY_DIFFERENCE: "noto:heavy-minus-sign",
+    Mode.STORY_FEELINGS: "noto:slightly-smiling-face",
+    Mode.STORY_NOTIN: "noto:magnifying-glass-tilted-right",
+    Mode.STORY_NEXT: "noto:right-arrow",
     Mode.FIND_COUNTRY: "noto:world-map",
     Mode.FIND_CONTINENT: "noto:globe-showing-europe-africa",
     Mode.SEASONS_RING: "noto:fallen-leaf",

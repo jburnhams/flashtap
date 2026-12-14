@@ -176,6 +176,9 @@ ORDER: tuple[Mode, ...] = (
     Mode.STORY_ORDINAL,
     Mode.STORY_SUM,
     Mode.STORY_DIFFERENCE,
+    Mode.STORY_FEELINGS,
+    Mode.STORY_NOTIN,
+    Mode.STORY_NEXT,
     Mode.FIND_COUNTRY,
     Mode.FIND_CONTINENT,
     Mode.SEASONS_RING,
@@ -382,6 +385,10 @@ MUSIC_FROM = 54  # the first policy version whose bands hold the beat, pitch, lo
 MUSIC_MODES = frozenset(
     {Mode.TAP_BEAT, Mode.HEAR_HIGHER, Mode.HEAR_LOUDER, Mode.COPY_RHYTHM}
 )  # practice kinds only; their held-out forms are out of the bands
+STORY6_FROM = (
+    55  # the first policy version whose bands hold how they feel, not in the story and what happens next (0.103.0)
+)
+STORY6_MODES = frozenset({Mode.STORY_FEELINGS, Mode.STORY_NOTIN, Mode.STORY_NEXT})  # practice kinds only
 BUILD_FROM = (
     51  # the first policy version whose bands hold the two chart-building kinds, a tally and a pictogram (0.100.0)
 )
@@ -464,6 +471,7 @@ BANDS_BEFORE_CHARTS: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -501,6 +509,7 @@ BANDS_BEFORE_EQUATIONS: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -536,6 +545,7 @@ BANDS_BEFORE_PHONICS: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -570,6 +580,7 @@ BANDS_BEFORE_PHASE1: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -603,6 +614,7 @@ BANDS_BEFORE_SIZES: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -635,34 +647,48 @@ BANDS_BEFORE_PHASE2: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
 )
 
 
+# The bands as utility@54 decided by: without how they feel, not in the story and what happens next.
+BANDS_BEFORE_STORY6: Bands = tuple((t, tuple(m for m in modes if m not in STORY6_MODES)) for t, modes in BANDS)
+
 # The bands as utility@52 decided by: without the beat, pitch, loudness and rhythm kinds.
-BANDS_BEFORE_MUSIC: Bands = tuple((t, tuple(m for m in modes if m not in MUSIC_MODES)) for t, modes in BANDS)
+BANDS_BEFORE_MUSIC: Bands = tuple(
+    (t, tuple(m for m in modes if m not in MUSIC_MODES | STORY6_MODES)) for t, modes in BANDS
+)
 
 # The bands as utility@51 decided by: without the robot, mirror, paint and float kinds.
 BANDS_BEFORE_EXPLORE: Bands = tuple(
-    (t, tuple(m for m in modes if m not in EXPLORE_MODES | MUSIC_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in EXPLORE_MODES | MUSIC_MODES | STORY6_MODES)) for t, modes in BANDS
 )
 
 # The bands as utility@50 decided by: without the two chart-building kinds.
 BANDS_BEFORE_BUILD: Bands = tuple(
-    (t, tuple(m for m in modes if m not in BUILD_MODES | EXPLORE_MODES | MUSIC_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in BUILD_MODES | EXPLORE_MODES | MUSIC_MODES | STORY6_MODES))
+    for t, modes in BANDS
 )
 
 # The bands as utility@49 decided by: without the two ring kinds.
 BANDS_BEFORE_RING: Bands = tuple(
-    (t, tuple(m for m in modes if m not in RING_MODES | BUILD_MODES | EXPLORE_MODES | MUSIC_MODES))
+    (t, tuple(m for m in modes if m not in RING_MODES | BUILD_MODES | EXPLORE_MODES | MUSIC_MODES | STORY6_MODES))
     for t, modes in BANDS
 )
 
 # The bands as utility@48 decided by: without the two map kinds.
 BANDS_BEFORE_MAP: Bands = tuple(
-    (t, tuple(m for m in modes if m not in MAP_MODES | RING_MODES | BUILD_MODES | EXPLORE_MODES | MUSIC_MODES))
+    (
+        t,
+        tuple(
+            m
+            for m in modes
+            if m not in MAP_MODES | RING_MODES | BUILD_MODES | EXPLORE_MODES | MUSIC_MODES | STORY6_MODES
+        ),
+    )
     for t, modes in BANDS
 )
 
@@ -673,7 +699,7 @@ BANDS_BEFORE_STORY5: Bands = tuple(
         tuple(
             m
             for m in modes
-            if m not in STORY5_MODES | MAP_MODES | RING_MODES | BUILD_MODES | EXPLORE_MODES | MUSIC_MODES
+            if m not in STORY5_MODES | MAP_MODES | RING_MODES | BUILD_MODES | EXPLORE_MODES | MUSIC_MODES | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -686,7 +712,15 @@ BANDS_BEFORE_STORY4: Bands = tuple(
         tuple(
             m
             for m in modes
-            if m not in STORY4_MODES | STORY5_MODES | MAP_MODES | RING_MODES | BUILD_MODES | EXPLORE_MODES | MUSIC_MODES
+            if m
+            not in STORY4_MODES
+            | STORY5_MODES
+            | MAP_MODES
+            | RING_MODES
+            | BUILD_MODES
+            | EXPLORE_MODES
+            | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -708,6 +742,7 @@ BANDS_BEFORE_STORY3: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -730,6 +765,7 @@ BANDS_BEFORE_STORY2: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -753,6 +789,7 @@ BANDS_BEFORE_STORY: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -777,6 +814,7 @@ BANDS_BEFORE_TH: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -802,6 +840,7 @@ BANDS_BEFORE_ER: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -828,6 +867,7 @@ BANDS_BEFORE_STARTS: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -855,6 +895,7 @@ BANDS_BEFORE_QUANTITY: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -883,6 +924,7 @@ BANDS_BEFORE_SPELL: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -912,6 +954,7 @@ BANDS_BEFORE_PHASE4: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -942,6 +985,7 @@ BANDS_BEFORE_PRINT: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -973,6 +1017,7 @@ BANDS_BEFORE_FIND: Bands = tuple(
             | BUILD_MODES
             | EXPLORE_MODES
             | MUSIC_MODES
+            | STORY6_MODES
         ),
     )
     for t, modes in BANDS
@@ -981,8 +1026,10 @@ BANDS_BEFORE_FIND: Bands = tuple(
 
 def bands_for(version: int) -> Bands:
     """The bands a policy version decides by."""
-    if version >= MUSIC_FROM:
+    if version >= STORY6_FROM:
         return BANDS
+    if version >= MUSIC_FROM:
+        return BANDS_BEFORE_STORY6
     if version >= EXPLORE_FROM:
         return BANDS_BEFORE_MUSIC
     if version >= BUILD_FROM:
@@ -1033,17 +1080,17 @@ def bands_for(version: int) -> Bands:
 
 
 @cache
-def band_of(version: int = MUSIC_FROM) -> dict[Mode, int]:
+def band_of(version: int = STORY6_FROM) -> dict[Mode, int]:
     return {m: i for i, (_, modes) in enumerate(bands_for(version)) for m in modes}
 
 
 @cache
-def skills_of(version: int = MUSIC_FROM) -> tuple[frozenset[str], ...]:
+def skills_of(version: int = STORY6_FROM) -> tuple[frozenset[str], ...]:
     return tuple(frozenset(SHAPE[m].primary for m in modes) for _, modes in bands_for(version))
 
 
 @cache
-def band_of_skill(version: int = MUSIC_FROM) -> dict[str, int]:
+def band_of_skill(version: int = STORY6_FROM) -> dict[str, int]:
     """The first band a taught skill is practised in."""
     out: dict[str, int] = {}
     for i, skills in enumerate(skills_of(version)):
@@ -1056,7 +1103,7 @@ BAND_OF: dict[Mode, int] = band_of()
 SKILLS: tuple[frozenset[str], ...] = skills_of()
 
 
-def reached(shown: Callable[[str], bool], version: int = MUSIC_FROM) -> int:
+def reached(shown: Callable[[str], bool], version: int = STORY6_FROM) -> int:
     """The furthest band open to a learner: the last band whose band before has `SHARE` of its skills `shown`, or the
     first. Each band is judged from the one before it only, so a skill forgotten far back closes no later band."""
     skills = skills_of(version)

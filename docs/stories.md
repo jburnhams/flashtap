@@ -76,6 +76,14 @@ A pack story that carries a `structure` reading (`flashtap stories describe`, ke
 
 **How many more** (`story_difference`, over strata-python's `difference_item`): two counts of different things in one story, how many more of the larger (the smaller count alone is a wrong answer). Subtracting is its primary skill and listening to a story its secondary, so it opens with utility@48 in subtracting's band. It is set aside until a story's reading carries `quantities` of two different things with the same owner, like the sum.
 
+### How they feel, not in the story, what happens next (0.103.0)
+
+Three kinds composed in Flashtap from a story's reading (`kinds/story_structure.py`; the library has no item for them), each crediting the one story-listening skill, so they open with utility@55:
+
+- **How do they feel** (`story_feelings`): the reading's `feeling` relation from a character to an event, for a character with just one feeling in the story ("How does Bo feel?"). The wrong cards are feelings of other families (`FEELING_FAMILIES`: glad is not a wrong answer for happy). Only the stories whose reading carries a feeling build it (4 of the 45 in pack version 5), so a story aimed at it says how a character felt in its own sentence.
+- **Not in the story** (`story_notin`): one thing or character that the story never names, among ones it says; the odd one comes from another story of the pack, of the same kind, and none of its words is said in this one.
+- **What happens next** (`story_next`): the caption of the event that followed the one asked about, among captions of the story's other events.
+
 ### Four text kinds from the same readings (0.95.0)
 
 Built from the same readings with words alone, over strata-python's `gap_item`, `fix_item`, `clue_item` and `ordinal_item`: **Fill the story gap** (`story_gap`: a sentence of the story said with one word as "beep", and the words a fact's wrong answers use), **Fix the story** (`story_fix`: the story told with one sentence changed to a wrong answer's words, tap the changed sentence among true ones), **Which sentence said it** (`story_clue`: a fact, and the sentence that states it among others) and **Second or third** (`story_ordinal`: what happened second or third, only when each event before it is alone in its sentence). All credit `language.listening.story` and open with utility@46. The gap and fix need a fact whose wrong answer differs from it by one or two words that the fact's evidence sentence has, so a story written with `seeds` of that kind feeds them; `matrix` in strata-python says which stories can.

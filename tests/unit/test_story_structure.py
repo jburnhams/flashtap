@@ -17,6 +17,9 @@ from flashtap.mechanics import Mechanic, Mode, check
 
 BUILT = [Mode(f"story_{k}") for k in ("first", "who", "truefalse", "count", "order", "route")]
 TEXT = [Mode(f"story_{k}") for k in ("gap", "fix", "clue", "ordinal")]  # the four text kinds (0.95.0)
+STORY6 = [
+    Mode(f"story_{k}") for k in ("feelings", "notin", "next")
+]  # how they feel, not in the story, what happens next (0.103.0)
 UNBUILT = [Mode(f"story_{k}") for k in ("scene", "compare", "cause")]
 
 
@@ -62,7 +65,7 @@ def test_ordinal_asks_second_or_third_and_clue_gives_a_sentence_of_the_story():
     assert next(o for o in clue.options if o.correct).word in clue.say
 
 
-@pytest.mark.parametrize("mode", [*BUILT, *TEXT])
+@pytest.mark.parametrize("mode", [*BUILT, *TEXT, *STORY6])
 def test_a_built_kind_says_the_story_and_has_one_right_answer(mode):
     for seed in range(150):
         r = rounds.generate(mode, 3, seed)
@@ -176,8 +179,9 @@ def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
 
 
 def test_every_policy_version_has_bands_and_only_the_newest_hold_the_story_kinds():
-    for version in range(1, 50):
+    for version in range(1, 56):
         modes = {m for _, ms in pathway.bands_for(version) for m in ms}
+        assert (modes >= pathway.STORY6_MODES) == (version >= 55)
         assert (modes >= pathway.STORY_MORE_MODES) == (version >= 45)
         assert (modes >= pathway.STORY3_MODES) == (version >= 46)
         assert (modes >= pathway.STORY4_MODES) == (version >= 47)
@@ -387,3 +391,57 @@ def test_the_difference_builds_once_a_story_counts_two_different_things(monkeypa
         assert "how many more" in r.say.lower()
         assert [o.word for o in r.options if o.correct] == ["3"]
         assert len(r.options) >= 2
+
+
+def test_how_they_feel_asks_for_the_one_feeling_a_character_has_and_offers_other_families():
+    import random
+
+    built = 0
+    for t in story_structure.pool("feelings"):
+        item = story_structure._feelings(t.story, random.Random(1), 4)
+        right = next(c.text for c in item.cards if c.id == "right")
+        family = next((f for f in story_structure.FEELING_FAMILIES if right in f), {right})
+        assert item.prompt.startswith("How does ")
+        assert item.prompt.endswith(" feel?")
+        assert len(item.cards) >= 2
+        assert not {c.text for c in item.cards if c.id != "right"} & family
+        assert item.evidence
+        built += 1
+    assert built >= 3  # the pack's stories that tie a feeling to one character
+
+
+def test_not_in_the_story_puts_one_thing_the_story_never_names_among_ones_it_does():
+    import random
+
+    for t in story_structure.pool("notin")[:12]:
+        item = story_structure._notin(t.story, random.Random(2), 4)
+        said = story_structure._words(" ".join(s.text for s in t.story.sentences))
+        odd = next(c.text for c in item.cards if c.id == "right")
+        assert not story_structure._words(odd) & said
+        text = " ".join(s.text for s in t.story.sentences).lower()
+        assert all(c.text.lower() in text for c in item.cards if c.id != "right")
+        assert len(item.cards) >= 3
+
+
+def test_what_happens_next_names_the_event_that_followed_the_one_asked_about():
+    import random
+
+    for t in story_structure.pool("next")[:12]:
+        for seed in range(6):
+            item = story_structure._next(t.story, random.Random(seed), 4)
+            events = [e for e in t.story.events if e.caption]
+            asked = next(e for e in events if item.prompt.endswith(f"this: {e.caption}?"))
+            after = events[events.index(asked) + 1]
+            assert next(c.text for c in item.cards if c.id == "right") == after.caption
+            assert all(c.text != asked.caption for c in item.cards)
+
+
+def test_the_three_kinds_open_with_utility_55_and_credit_the_story_skill():
+    for mode in STORY6:
+        assert rounds.TEMPLATES[mode].skills == (("language.listening.story", rounds.P),)
+        assert mode in policy.STORY6_KINDS
+        assert mode in pathway.STORY6_MODES
+        assert mode not in rounds.DISABLED
+    assert not policy.STORY6_KINDS & policy.OFFERS["utility@54"]
+    assert policy.OFFERS["utility@55"] >= policy.STORY6_KINDS
+    assert not pathway.STORY6_MODES & {m for _, ms in pathway.bands_for(54) for m in ms}

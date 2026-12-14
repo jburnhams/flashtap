@@ -549,7 +549,8 @@ class Policy:
     # 53 (0.101.1): the draw is made by the shared engine (`strata_python.recommend`, `_engine_draw`): the same chances,
     # so a session plays alike, but a different draw for a given key; 52 and before keep their own and replay.
     # 54 (0.102.0): tap a beat, hear which sound is higher or louder and switch on a rhythm (`kinds/beats.py`, `tones.py`, `rhythm.py`), each with a held-out form.
-    version: int = 54
+    # 55 (0.103.0): how a character felt, the thing a story never named and what happened right after an event (`story_feelings`, `story_notin`, `story_next`), each credited with the story skill.
+    version: int = 55
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -766,6 +767,8 @@ EXPLORE_KINDS = frozenset(
         Mode.WHICH_FLOATS,
     }
 )
+# How a character felt, what the story never named and what happened next (0.103.0), the first of utility@55; they credit the story skill.
+STORY6_KINDS = frozenset({Mode.STORY_FEELINGS, Mode.STORY_NOTIN, Mode.STORY_NEXT})
 # Music (0.102.0), the first of utility@54: a beat to tap, the higher and the louder sound and a rhythm to copy, each with a
 # held-out form. Their four skills joined the graph with them (`SKILLS_SINCE[54]`).
 MUSIC_KINDS = frozenset(
@@ -858,7 +861,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_53 = _ALL - MUSIC_KINDS  # every kind utility@52 and 53 weighed
+_TO_54 = _ALL - STORY6_KINDS  # every kind utility@54 weighed
+_TO_53 = _TO_54 - MUSIC_KINDS  # every kind utility@52 and 53 weighed
 _TO_51 = _TO_53 - EXPLORE_KINDS  # every kind utility@51 weighed
 _TO_50 = _TO_51 - BUILD_KINDS  # every kind utility@50 weighed
 _TO_49 = _TO_50 - RING_KINDS  # every kind utility@49 weighed
@@ -948,7 +952,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@51": _TO_51,
     "utility@52": _TO_53,
     "utility@53": _TO_53,
-    "utility@54": _ALL,
+    "utility@54": _TO_54,
+    "utility@55": _ALL,
 }
 ENGINE_FROM = 53  # the first version whose draw is the shared engine's
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
