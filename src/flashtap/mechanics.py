@@ -329,6 +329,10 @@ class Mode(StrEnum):
     FIND_CONTINENT = "find_continent"
     WHICH_COUNTRY = "which_country"
     WHICH_CONTINENT = "which_continent"
+    SEASONS_RING = "seasons_ring"
+    LIFE_RING = "life_ring"
+    SEASON_AFTER = "season_after"
+    STAGE_AFTER = "stage_after"
     MIXED = "mixed"
 
 
@@ -627,6 +631,16 @@ class MapPicture(ApiModel):
     regions: list[MapRegion]
 
 
+class RingPicture(ApiModel):
+    """A ring of cards, as strata-react's `CycleWheel` draws it (0.99.0: the seasons, a life cycle): `anchor` is the card
+    fixed in the first slot, at the top, and the round's `places` are the other slots in the order round the ring, so the
+    arrangement is judged as any sequence is. `slots` counts the anchor's slot too."""
+
+    title: str  # "The seasons", for a screen reader
+    anchor: str  # the card fixed at the top, by its name
+    slots: int = Field(ge=3, le=12)
+
+
 class Round(ApiModel):  # every field is always sent, so the schema (and the web app's generated type) needs no `?`
     mode: Mode  # the kind actually played (never MIXED)
     version: int = Field(ge=1)  # the template's version: with mode, choices and seed it rebuilds the round exactly
@@ -655,6 +669,8 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     drawing: Drawing | None = None  # a coin, shape, glass, balance, length or arrow as the big picture (0.44.0)
     # A map whose regions are tapped in place of the tiles (0.98.0); each region is one of `options`, by id. None: tiles.
     map: MapPicture | None = None
+    # A ring the places are drawn round, in place of the board's piles and positions (0.99.0); only on a sequence.
+    ring: RingPicture | None = None
     # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
     # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
     # `show` is one picture, not a run.
@@ -698,6 +714,8 @@ def check(r: Round) -> Round:
             raise InvalidRound(f"{where}: a map's regions must be the options, in order")
     else:
         _check_place(r, where)
+        if r.ring is not None and (r.mechanic is not Mechanic.SEQUENCE or r.ring.slots != len(r.places) + 1):
+            raise InvalidRound(f"{where}: a ring is a sequence with a slot for each place and one for its anchor")
     if r.mechanic is Mechanic.BRIEF_EXPOSURE and not (r.exposure_ms and r.show):
         raise InvalidRound(f"{where}: a brief exposure needs something to show and how long")
     if r.mechanic is not Mechanic.BRIEF_EXPOSURE and r.exposure_ms is not None:

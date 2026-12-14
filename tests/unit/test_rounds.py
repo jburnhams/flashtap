@@ -1076,6 +1076,8 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
                 Mode.LINE_FOR_NUMBER,
                 Mode.TALLY_FOR_NUMBER,
                 Mode.WHICH_COUNTRY,  # 0.98.0: the place names are words, read to a learner not yet reading them
+                Mode.SEASON_AFTER,  # 0.99.0: the season names are words, read to a learner not yet reading them
+                Mode.STAGE_AFTER,
                 Mode.WHICH_CONTINENT,
             }
         )

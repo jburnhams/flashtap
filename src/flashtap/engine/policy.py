@@ -542,7 +542,8 @@ class Policy:
     # 47 (0.96.0): the sum a story's counts make (`story_sum`), credited with the story skill and adding.
     # 48 (0.97.0): the difference between a story's counts (`story_difference`), credited with the story skill and subtracting.
     # 49 (0.98.0): find a country or a continent on a map (`find_country`, `find_continent`), the first kinds of geography.
-    version: int = 49
+    # 50 (0.99.0): put seasons or a life cycle in order round a ring (`seasons_ring`, `life_ring`), the first science kinds.
+    version: int = 50
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -738,6 +739,8 @@ STORY4_KINDS = frozenset({Mode.STORY_SUM})
 STORY5_KINDS = frozenset({Mode.STORY_DIFFERENCE})
 # Find a country or a continent on a map (0.98.0), the first of utility@49; they credit the geography location skills (each with its held-out word-sort form).
 MAP_KINDS = frozenset({Mode.FIND_COUNTRY, Mode.FIND_CONTINENT, Mode.WHICH_COUNTRY, Mode.WHICH_CONTINENT})
+# Seasons and life cycles round a ring (0.99.0), the first of utility@50; each with a held-out what-comes-next form.
+RING_KINDS = frozenset({Mode.SEASONS_RING, Mode.LIFE_RING, Mode.SEASON_AFTER, Mode.STAGE_AFTER})
 # Spell the word and its transfer kind (0.70.0), the first of utility@37.
 SPELL_KINDS = frozenset({Mode.SPELL_WORD, Mode.SPELLED_RIGHT})
 # Words with two consonants together and words of two syllables, and their transfer kinds (0.69.0), the first of utility@36.
@@ -816,7 +819,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_48 = _ALL - MAP_KINDS  # every kind utility@48 weighed
+_TO_49 = _ALL - RING_KINDS  # every kind utility@49 weighed
+_TO_48 = _TO_49 - MAP_KINDS  # every kind utility@48 weighed
 _TO_47 = _TO_48 - STORY5_KINDS  # every kind utility@47 weighed
 _TO_46 = _TO_47 - STORY4_KINDS  # every kind utility@46 weighed
 _TO_45 = _TO_46 - STORY3_KINDS  # every kind utility@45 weighed
@@ -897,7 +901,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@46": _TO_46,
     "utility@47": _TO_47,
     "utility@48": _TO_48,
-    "utility@49": _ALL,
+    "utility@49": _TO_49,
+    "utility@50": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -1162,6 +1167,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (43, TH_KINDS),
         (44, STORY_KINDS),
         (49, MAP_KINDS),
+        (50, RING_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,

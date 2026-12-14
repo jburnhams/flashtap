@@ -1,0 +1,60 @@
+# Things that go round (0.99.0): the order of the seasons and of a living thing's life. The skills are the research graph's
+# (learning-research, `science.earth.seasonal_changes` and `science.biology.life_cycles_and_survival`, synced into
+# src/flashtap/curriculum/bundle.json), so they sit in the band the research puts them in. A cycle (`[[cycles]]`) is a ring
+# of cards: the first is the one a round fixes in place at the top (the wheel starts there) and the learner puts the others
+# in the order they follow, round a circle (kinds/cycles.py, strata-react's `CycleWheel`). A cycle with `rotates` can start
+# at any of its cards (the seasons have no first); the others start where the life starts. For a teacher to check with the
+# rest (docs/content.md).
+
+pack = "science.cycles"
+version = 1
+title = "Cycles: the seasons and life cycles"
+status = "draft"
+
+[[strands]]
+id = "science.cycles"
+domain = "science"
+title = "Cycles in nature"
+
+[[skills]]
+id = "science.earth.seasons"
+title = "Put the four seasons in order and say what follows each"
+strand = "science.cycles"
+description = "Say the seasons in order round the year (spring, summer, autumn, winter) and which follows which; the weather and day length of each are later steps."
+
+[[skills]]
+id = "science.biology.life_cycles"
+title = "Put the stages of a life cycle in order"
+strand = "science.cycles"
+description = "Put the stages of the life of a plant or an animal (egg, tadpole, froglet, frog) in the order they follow, round a ring, and say which stage comes next."
+
+[[cycles]]
+id = "cycle.seasons"
+title = "The seasons"
+skill = "science.earth.seasons"
+rotates = true
+items = ["spring", "summer", "autumn", "winter"]
+
+[[cycles]]
+id = "cycle.frog"
+title = "The life of a frog"
+skill = "science.biology.life_cycles"
+items = ["egg", "tadpole", "froglet", "frog"]
+
+[[cycles]]
+id = "cycle.butterfly"
+title = "The life of a butterfly"
+skill = "science.biology.life_cycles"
+items = ["egg", "caterpillar", "chrysalis", "butterfly"]
+
+[[cycles]]
+id = "cycle.plant"
+title = "The life of a plant"
+skill = "science.biology.life_cycles"
+items = ["seed", "shoot", "plant", "flower"]
+
+[[cycles]]
+id = "cycle.chicken"
+title = "The life of a chicken"
+skill = "science.biology.life_cycles"
+items = ["egg", "chick", "hen"]

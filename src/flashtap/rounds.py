@@ -40,6 +40,7 @@ from flashtap.kinds import (
     choose,
     clocks,
     counting,
+    cycles,
     dates,
     early,
     equations,
@@ -272,7 +273,8 @@ class Template:
 
 TEMPLATES: dict[Mode, Template] = {
     t.mode: t
-    for t in (
+    # A list, not a tuple: pyright infers no tuple of more than 256 entries, and the templates passed that (0.99.0).
+    for t in [
         # First steps (0.14.0, packs/starter.toml): the easiest rounds, first in every list, where a new learner
         # begins. Two tiles at the first step, never more than four: the engine opens the other kinds only once these
         # are shown (engine/policy.py, "Opening rounds by success").
@@ -1691,6 +1693,24 @@ TEMPLATES: dict[Mode, Template] = {
             (("geography.location.continents", P),), _plain(maps.which_continent), _picks(2, 3, 4), held_out=True, most=4,
             read_aloud=True,
         ),
+        # Things that go round (0.99.0, kinds/cycles.py): the seasons and a life cycle as a ring, over a pack's cycles, and
+        # their held-out forms, which ask what follows what as a word pick with no ring.
+        Template(
+            Mode.SEASONS_RING, 1, Mechanic.SEQUENCE, "Seasons in a ring", "Put the four seasons in order round a ring",
+            (("science.earth.seasons", P),), _plain(cycles.seasons_ring), (Level(4, "the four seasons round a ring"),),
+        ),
+        Template(
+            Mode.LIFE_RING, 1, Mechanic.SEQUENCE, "Life cycles", "Put the stages of a life in order round a ring",
+            (("science.biology.life_cycles", P),), _plain(cycles.life_ring), (Level(4, "the stages of a life round a ring"),),
+        ),
+        Template(
+            Mode.SEASON_AFTER, 1, Mechanic.SELECT_ONE, "Which season comes next", "Pick the season that comes after another",
+            (("science.earth.seasons", P),), _plain(cycles.season_after), _picks(2, 3), held_out=True, most=3, read_aloud=True,
+        ),
+        Template(
+            Mode.STAGE_AFTER, 1, Mechanic.SELECT_ONE, "Which stage comes next", "Pick the stage of a life that comes after another",
+            (("science.biology.life_cycles", P),), _plain(cycles.stage_after), _picks(2, 3, 4), held_out=True, most=4, read_aloud=True,
+        ),
         Template(
             Mode.STORY_COUNT, 1, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",
             (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(story_structure.count),
@@ -1779,7 +1799,7 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.LONG_OR_SHORT, 1, Mechanic.SELECT_ONE, "Long or short", "See one length and say whether it is long or short",
             (("maths.data.sort_by_attribute", P),), _plain(sizes.long_or_short), _picks(2), held_out=True, most=2,
         ),
-    )
+    ]
 }  # fmt: skip
 
 # Kinds set aside (never opened, never picked by Mixed). Held the spoken-sound kinds until 0.60.0: the spoken-sound kinds (Sounds, Sound talk,
@@ -1957,6 +1977,10 @@ PICTURES: dict[Mode, str] = {
     Mode.STORY_DIFFERENCE: "noto:heavy-minus-sign",
     Mode.FIND_COUNTRY: "noto:world-map",
     Mode.FIND_CONTINENT: "noto:globe-showing-europe-africa",
+    Mode.SEASONS_RING: "noto:fallen-leaf",
+    Mode.LIFE_RING: "noto:frog",
+    Mode.SEASON_AFTER: "noto:fallen-leaf",
+    Mode.STAGE_AFTER: "noto:frog",
     Mode.WHICH_COUNTRY: "noto:world-map",
     Mode.WHICH_CONTINENT: "noto:globe-showing-europe-africa",
     Mode.ODD_START: "noto:musical-note",  # hearing how words start
@@ -2093,6 +2117,7 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
             or (says and p.sentences)
             or (stories and p.stories)
             or (mode in maps.MODES and p.maps)  # a pack that only supplies the maps still changes a seeded round
+            or (mode in cycles.MODES and p.cycles)  # likewise the cycles
             or any(s.id in named for s in p.skills)
         )
     )
@@ -2187,6 +2212,7 @@ def generate(
             fraction=b.fraction,
             drawing=b.drawing,
             map=b.map,
+            ring=b.ring,
             run=b.run,
             exposure_ms=exposure_ms,
             peeks=peeks,

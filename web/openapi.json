@@ -1738,6 +1738,10 @@
        "find_continent",
        "which_country",
        "which_continent",
+       "seasons_ring",
+       "life_ring",
+       "season_after",
+       "stage_after",
        "mixed"
       ],
       "title": "Mode",
@@ -3063,6 +3067,10 @@
      "find_continent",
      "which_country",
      "which_continent",
+     "seasons_ring",
+     "life_ring",
+     "season_after",
+     "stage_after",
      "mixed"
     ],
     "title": "Mode",
@@ -4774,7 +4782,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@49",
+      "default": "utility@50",
       "title": "Policy",
       "type": "string"
      },
@@ -4845,6 +4853,32 @@
      "simulation"
     ],
     "title": "ReplayOut",
+    "type": "object"
+   },
+   "RingPicture": {
+    "description": "A ring of cards, as strata-react's `CycleWheel` draws it (0.99.0: the seasons, a life cycle): `anchor` is the card\nfixed in the first slot, at the top, and the round's `places` are the other slots in the order round the ring, so the\narrangement is judged as any sequence is. `slots` counts the anchor's slot too.",
+    "properties": {
+     "anchor": {
+      "title": "Anchor",
+      "type": "string"
+     },
+     "slots": {
+      "maximum": 12.0,
+      "minimum": 3.0,
+      "title": "Slots",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "anchor",
+     "slots"
+    ],
+    "title": "RingPicture",
     "type": "object"
    },
    "Round": {
@@ -5053,6 +5087,16 @@
       "title": "Read Aloud",
       "type": "boolean"
      },
+     "ring": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RingPicture"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "run": {
       "items": {
        "type": "string"
@@ -5133,6 +5177,7 @@
      "fraction",
      "drawing",
      "map",
+     "ring",
      "run",
      "exposure_ms",
      "peeks",

@@ -1,7 +1,7 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "39abda640e12",
+    "source_commit": "6e63e49a3ef2",
     "content_hash": "36e9dcc4d820b077",
     "implementation": "flashtap"
   },
@@ -70,6 +70,11 @@
       "id": "maths",
       "title": "Mathematics",
       "inclusion_role": "statutory-core"
+    },
+    {
+      "id": "science",
+      "title": "Sciences",
+      "inclusion_role": "statutory-core"
     }
   ],
   "strands": [
@@ -117,6 +122,16 @@
       "id": "maths.statistics",
       "subject": "maths",
       "title": "Statistics"
+    },
+    {
+      "id": "science.earth_and_seasons",
+      "subject": "science",
+      "title": "Seasons, weather and Earth in space"
+    },
+    {
+      "id": "science.living_things",
+      "subject": "science",
+      "title": "Living things, plants, animals and habitats"
     }
   ],
   "skills": [
@@ -1639,6 +1654,19 @@
       }
     },
     {
+      "id": "science.earth.seasonal_changes",
+      "title": "Observe seasonal changes and variation in day length",
+      "strand": "science.earth_and_seasons",
+      "subject": "science",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Observe and describe changes across the four seasons and relate how day length and amount of daylight vary across the year.",
+      "aliases": {
+        "flashtap": "science.earth.seasons"
+      }
+    },
+    {
       "id": "geography.location.continents_oceans",
       "title": "Name and locate the world's seven continents",
       "strand": "geography.locational_knowledge",
@@ -1941,6 +1969,19 @@
       "description": "Read and construct pictograms where one picture stands for 2, 5 or 10; tally charts, block diagrams and tables are separate skills.",
       "aliases": {
         "flashtap": "maths.data.pictogram_scaled"
+      }
+    },
+    {
+      "id": "science.biology.life_cycles_and_survival",
+      "title": "Describe animal offspring and life cycles",
+      "strand": "science.living_things",
+      "subject": "science",
+      "level": "L1",
+      "band": "L1.3",
+      "inclusion_role": "statutory-core",
+      "description": "Notice that animals including humans have offspring that grow into adults and describe simple plant and animal life cycles.",
+      "aliases": {
+        "flashtap": "science.biology.life_cycles"
       }
     },
     {
@@ -3993,6 +4034,16 @@
       ]
     },
     {
+      "id": "uk_ks1.y1.science.seasonal_changes",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Science — Seasonal changes",
+      "text": "Observe changes across the four seasons; observe and describe weather associated with the seasons and how day length varies.",
+      "skills": [
+        "science.earth.seasonal_changes"
+      ]
+    },
+    {
       "id": "uk_ks1.y1_y2.geography",
       "framework": "england-nc-2013-ks1",
       "stage": "KS1",
@@ -4193,6 +4244,16 @@
       "text": "Use place value and number facts to solve problems.",
       "skills": [
         "maths.number.place_value.to_100"
+      ]
+    },
+    {
+      "id": "uk_ks1.y2.science.animals_survival_health",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Science — Animals, including humans",
+      "text": "Notice that animals, including humans, have offspring which grow into adults; describe basic survival needs (water, food, air) and importance of exercise, balanced food and hygiene.",
+      "skills": [
+        "science.biology.life_cycles_and_survival"
       ]
     },
     {

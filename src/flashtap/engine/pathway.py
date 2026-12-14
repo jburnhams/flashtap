@@ -178,6 +178,8 @@ ORDER: tuple[Mode, ...] = (
     Mode.STORY_DIFFERENCE,
     Mode.FIND_COUNTRY,
     Mode.FIND_CONTINENT,
+    Mode.SEASONS_RING,
+    Mode.LIFE_RING,
 )
 
 
@@ -361,6 +363,8 @@ STORY4_FROM = 47  # the first policy version whose bands hold the sum a story's 
 STORY4_MODES = frozenset({Mode.STORY_SUM})  # practice kind only
 STORY5_FROM = 48  # the first policy version whose bands hold the difference between a story's counts (0.97.0)
 STORY5_MODES = frozenset({Mode.STORY_DIFFERENCE})  # practice kind only
+RING_FROM = 50  # the first policy version whose bands hold the two ring kinds, seasons and life cycles (0.99.0)
+RING_MODES = frozenset({Mode.SEASONS_RING, Mode.LIFE_RING})  # practice kinds only
 MAP_FROM = 49  # the first policy version whose bands hold Find the country and Find the continent (0.98.0)
 MAP_MODES = frozenset({Mode.FIND_COUNTRY, Mode.FIND_CONTINENT})  # practice kinds only
 SPELL_FROM = 37  # the first policy version whose bands hold Spell the word (`SPELL_MODES`, 0.70.0)
@@ -431,6 +435,7 @@ BANDS_BEFORE_CHARTS: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -464,6 +469,7 @@ BANDS_BEFORE_EQUATIONS: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -495,6 +501,7 @@ BANDS_BEFORE_PHONICS: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -525,6 +532,7 @@ BANDS_BEFORE_PHASE1: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -554,6 +562,7 @@ BANDS_BEFORE_SIZES: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -582,34 +591,45 @@ BANDS_BEFORE_PHASE2: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
 )
 
 
+# The bands as utility@49 decided by: without the two ring kinds.
+BANDS_BEFORE_RING: Bands = tuple((t, tuple(m for m in modes if m not in RING_MODES)) for t, modes in BANDS)
+
 # The bands as utility@48 decided by: without the two map kinds.
-BANDS_BEFORE_MAP: Bands = tuple((t, tuple(m for m in modes if m not in MAP_MODES)) for t, modes in BANDS)
+BANDS_BEFORE_MAP: Bands = tuple((t, tuple(m for m in modes if m not in MAP_MODES | RING_MODES)) for t, modes in BANDS)
 
 # The bands as utility@47 decided by: without the difference between a story's counts.
 BANDS_BEFORE_STORY5: Bands = tuple(
-    (t, tuple(m for m in modes if m not in STORY5_MODES | MAP_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in STORY5_MODES | MAP_MODES | RING_MODES)) for t, modes in BANDS
 )
 
 # The bands as utility@46 decided by: without the sum a story's counts make.
 BANDS_BEFORE_STORY4: Bands = tuple(
-    (t, tuple(m for m in modes if m not in STORY4_MODES | STORY5_MODES | MAP_MODES)) for t, modes in BANDS
+    (t, tuple(m for m in modes if m not in STORY4_MODES | STORY5_MODES | MAP_MODES | RING_MODES)) for t, modes in BANDS
 )
 
 # The bands as utility@45 decided by: without the four text kinds from a story's reading.
 BANDS_BEFORE_STORY3: Bands = tuple(
-    (t, tuple(m for m in modes if m not in STORY3_MODES | STORY4_MODES | STORY5_MODES | MAP_MODES))
+    (t, tuple(m for m in modes if m not in STORY3_MODES | STORY4_MODES | STORY5_MODES | MAP_MODES | RING_MODES))
     for t, modes in BANDS
 )
 
 # The bands as utility@44 decided by: without the story-structure kinds.
 BANDS_BEFORE_STORY2: Bands = tuple(
-    (t, tuple(m for m in modes if m not in STORY_MORE_MODES | STORY3_MODES | STORY4_MODES | STORY5_MODES | MAP_MODES))
+    (
+        t,
+        tuple(
+            m
+            for m in modes
+            if m not in STORY_MORE_MODES | STORY3_MODES | STORY4_MODES | STORY5_MODES | MAP_MODES | RING_MODES
+        ),
+    )
     for t, modes in BANDS
 )
 
@@ -620,7 +640,8 @@ BANDS_BEFORE_STORY: Bands = tuple(
         tuple(
             m
             for m in modes
-            if m not in STORY_MODES | STORY_MORE_MODES | STORY3_MODES | STORY4_MODES | STORY5_MODES | MAP_MODES
+            if m
+            not in STORY_MODES | STORY_MORE_MODES | STORY3_MODES | STORY4_MODES | STORY5_MODES | MAP_MODES | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -634,7 +655,14 @@ BANDS_BEFORE_TH: Bands = tuple(
             m
             for m in modes
             if m
-            not in TH_MODES | STORY_MODES | STORY_MORE_MODES | STORY3_MODES | STORY4_MODES | STORY5_MODES | MAP_MODES
+            not in TH_MODES
+            | STORY_MODES
+            | STORY_MORE_MODES
+            | STORY3_MODES
+            | STORY4_MODES
+            | STORY5_MODES
+            | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -656,6 +684,7 @@ BANDS_BEFORE_ER: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -678,6 +707,7 @@ BANDS_BEFORE_STARTS: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -701,6 +731,7 @@ BANDS_BEFORE_QUANTITY: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -725,6 +756,7 @@ BANDS_BEFORE_SPELL: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -750,6 +782,7 @@ BANDS_BEFORE_PHASE4: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -776,6 +809,7 @@ BANDS_BEFORE_PRINT: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -803,6 +837,7 @@ BANDS_BEFORE_FIND: Bands = tuple(
             | STORY4_MODES
             | STORY5_MODES
             | MAP_MODES
+            | RING_MODES
         ),
     )
     for t, modes in BANDS
@@ -811,8 +846,10 @@ BANDS_BEFORE_FIND: Bands = tuple(
 
 def bands_for(version: int) -> Bands:
     """The bands a policy version decides by."""
-    if version >= MAP_FROM:
+    if version >= RING_FROM:
         return BANDS
+    if version >= MAP_FROM:
+        return BANDS_BEFORE_RING
     if version >= STORY5_FROM:
         return BANDS_BEFORE_MAP
     if version >= STORY4_FROM:
@@ -855,17 +892,17 @@ def bands_for(version: int) -> Bands:
 
 
 @cache
-def band_of(version: int = MAP_FROM) -> dict[Mode, int]:
+def band_of(version: int = RING_FROM) -> dict[Mode, int]:
     return {m: i for i, (_, modes) in enumerate(bands_for(version)) for m in modes}
 
 
 @cache
-def skills_of(version: int = MAP_FROM) -> tuple[frozenset[str], ...]:
+def skills_of(version: int = RING_FROM) -> tuple[frozenset[str], ...]:
     return tuple(frozenset(SHAPE[m].primary for m in modes) for _, modes in bands_for(version))
 
 
 @cache
-def band_of_skill(version: int = MAP_FROM) -> dict[str, int]:
+def band_of_skill(version: int = RING_FROM) -> dict[str, int]:
     """The first band a taught skill is practised in."""
     out: dict[str, int] = {}
     for i, skills in enumerate(skills_of(version)):
@@ -878,7 +915,7 @@ BAND_OF: dict[Mode, int] = band_of()
 SKILLS: tuple[frozenset[str], ...] = skills_of()
 
 
-def reached(shown: Callable[[str], bool], version: int = MAP_FROM) -> int:
+def reached(shown: Callable[[str], bool], version: int = RING_FROM) -> int:
     """The furthest band open to a learner: the last band whose band before has `SHARE` of its skills `shown`, or the
     first. Each band is judged from the one before it only, so a skill forgotten far back closes no later band."""
     skills = skills_of(version)

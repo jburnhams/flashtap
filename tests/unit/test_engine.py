@@ -53,6 +53,7 @@ MEASURES = (
     | policy.STORY4_KINDS
     | policy.STORY5_KINDS
     | policy.MAP_KINDS
+    | policy.RING_KINDS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
@@ -344,6 +345,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
                     ),  # likewise (0.90.0): the same skill; a count also waits on numerals
                     *policy.STORY3_KINDS,  # likewise (0.95.0): the same skill
                     *policy.MAP_KINDS,  # likewise (0.98.0): the geography skills have no prerequisite
+                    *policy.RING_KINDS,  # likewise (0.99.0): the science cycle skills have no prerequisite
                 )
                 else SetAside.NOT_YET
             )
@@ -556,6 +558,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[43]
         | policy.SKILLS_SINCE[44]
         | policy.SKILLS_SINCE[49]
+        | policy.SKILLS_SINCE[50]
     )
     assert (
         policy.later_skills(17)
@@ -580,6 +583,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[43]
         | policy.SKILLS_SINCE[44]
         | policy.SKILLS_SINCE[49]
+        | policy.SKILLS_SINCE[50]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -917,7 +921,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1371,6 +1375,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@37",  # 0.70.1: no longer the current version, so it replays (stranded skills stopped counting at 38)
             "utility@42",  # 0.77.0: no longer the current version, so it replays (Breathy or voiced th came at 43)
             "utility@41",  # 0.76.0: no longer the current version, so it replays (Read the er word came at 42)
+            "utility@49",  # 0.99.0: no longer the current version, so it replays (the ring kinds came at 50)
             "utility@48",  # 0.98.0: no longer the current version, so it replays (find a country or a continent on a map came at 49)
             "utility@47",  # 0.97.0: no longer the current version, so it replays (the difference between a story's counts came at 48)
             "utility@46",  # 0.96.0: no longer the current version, so it replays (the sum a story's counts make came at 47)
@@ -1664,6 +1669,7 @@ def test_every_kind_belongs_to_one_of_six_areas() -> None:
         "letters and sounds",
         "words",
         "geography",
+        "science",
     }
 
 
@@ -1776,6 +1782,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[43]
         | policy.SKILLS_SINCE[44]
         | policy.SKILLS_SINCE[49]
+        | policy.SKILLS_SINCE[50]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS

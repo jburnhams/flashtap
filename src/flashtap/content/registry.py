@@ -31,6 +31,7 @@ from flashtap.content.model import (
     Misconception,
     Objective,
     Pack,
+    PackCycle,
     PackMap,
     PackStory,
     Phonics,
@@ -39,6 +40,7 @@ from flashtap.content.model import (
     Source,
     Strand,
     Word,
+    card_id,
 )
 
 PACKS = Path(__file__).resolve().parent.parent / "packs"
@@ -128,6 +130,8 @@ class Registry:
                     add("phonics set", {}, gs.id, gs, p.pack)
             for w in p.words:
                 add("word", self.words, w.id, w, p.pack)
+            for cy in p.cycles:
+                add("cycle", {}, cy.id, cy, p.pack)
             for mp in p.maps:
                 add("map", {}, mp.id, mp, p.pack)  # a map shares the one id space; its regions' ids are its own
 
@@ -139,6 +143,15 @@ class Registry:
             for x in p.sentences:
                 out[x.word].append(x.text)
         return {k: tuple(v) for k, v in out.items()}
+
+    @property
+    def cycles(self) -> dict[str, PackCycle]:
+        """Cycle id -> the cycle, from every pack's `cycles` (checked by `check_cycles`; the first of a repeated id wins)."""
+        out: dict[str, PackCycle] = {}
+        for p in self.packs:
+            for x in p.cycles:
+                out.setdefault(x.id, x)
+        return out
 
     @property
     def maps(self) -> dict[str, PackMap]:
@@ -271,6 +284,7 @@ def check(r: Registry) -> list[Problem]:
     problems.extend(_sentences(r))
     problems.extend(check_stories(r))
     problems.extend(check_maps(r))
+    problems.extend(check_cycles(r))
     for o in r.objectives.values():
         if o.framework not in r.frameworks:
             problems.append(Problem(o.id, f"framework {o.framework!r} has no title in ids.toml [frameworks]"))
@@ -363,6 +377,21 @@ def _structure_problems(s: PackStory, skills: Collection[str]) -> list[Problem]:
 def _area(points: Sequence[tuple[float, float]]) -> float:
     """A polygon's area by the shoelace sum (zero for a line, however long)."""
     return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, [*points[1:], points[0]], strict=True))) / 2
+
+
+def check_cycles(r: Registry) -> list[Problem]:
+    """A cycle a round can use: its skill is a skill and no two cards share a name (a card is told apart by its name, and
+    a held-out round asks which follows which, so a repeated name would have two answers)."""
+    problems: list[Problem] = []
+    for p in r.packs:
+        for c in p.cycles:
+            if c.skill not in r.skills:
+                problems.append(Problem(c.id, f"skill {c.skill!r} does not exist"))
+            names = [card_id(i) for i in c.items]
+            problems.extend(
+                Problem(c.id, f"card {v!r} used twice") for v in sorted({v for v in names if names.count(v) > 1})
+            )
+    return problems
 
 
 def check_maps(r: Registry) -> list[Problem]:
