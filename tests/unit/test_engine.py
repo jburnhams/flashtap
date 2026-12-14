@@ -236,6 +236,21 @@ def test_breaks_are_offered_after_misses_and_every_few_rounds_never_twice_runnin
     assert missed.misses() == 3
 
 
+def test_the_shared_engines_draw_gives_every_candidate_the_chance_the_earlier_formula_did() -> None:
+    """utility@53 hands the draw to strata_python.recommend; the chances, which the offline check and a replay read, are
+    those of utility@52's softmax and area-balanced uniform share, so a session plays alike."""
+    k = Knowledge(G)
+    for step in range(3):
+        old = decide(k, past(), CONFIG, f"s:{step}", T0, policy.Policy(version=52))
+        new = decide(k, past(), CONFIG, f"s:{step}", T0, policy.Policy(version=53))
+        assert [(c.mode, c.set_aside) for c in new.candidates] == [(c.mode, c.set_aside) for c in old.candidates]
+        assert [c.probability for c in new.candidates] == pytest.approx([c.probability for c in old.candidates])
+        assert new.probability == next(c.probability for c in new.candidates if c.mode is new.mode)
+        assert new.seed is not None
+    a = decide(k, past(), CONFIG, "s:9", T0)
+    assert a == decide(k, past(), CONFIG, "s:9", T0)  # the same key draws alike
+
+
 def test_every_eligible_candidate_has_a_logged_chance_and_the_draw_is_seeded() -> None:
     k = Knowledge(G)
     c = decide(k, past(), CONFIG, "s:0", T0)
@@ -254,7 +269,7 @@ def test_every_eligible_candidate_has_a_logged_chance_and_the_draw_is_seeded() -
     assert c.choices == rounds.TEMPLATES[c.mode].levels[0].choices
     assert c.seed is not None
     assert decide(k, past(), CONFIG, "s:0", T0) == c
-    picks = {decide(k, past(), CONFIG, f"s:{i}", T0).mode for i in range(60)}
+    picks = {decide(k, past(), CONFIG, f"s:{i}", T0).mode for i in range(300)}
     assert len(picks) > 3  # exploration: more than the top pick comes up
 
 
@@ -567,7 +582,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[49]
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
-        | policy.SKILLS_SINCE[53]
+        | policy.SKILLS_SINCE[54]
     )
     assert (
         policy.later_skills(17)
@@ -594,7 +609,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[49]
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
-        | policy.SKILLS_SINCE[53]
+        | policy.SKILLS_SINCE[54]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -932,7 +947,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1386,7 +1401,8 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@37",  # 0.70.1: no longer the current version, so it replays (stranded skills stopped counting at 38)
             "utility@42",  # 0.77.0: no longer the current version, so it replays (Breathy or voiced th came at 43)
             "utility@41",  # 0.76.0: no longer the current version, so it replays (Read the er word came at 42)
-            "utility@52",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 53)
+            "utility@52",  # 0.101.0: no longer the current version, so it replays (the shared engine's draw came at 53)
+            \"utility@53\",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 54)
             "utility@51",  # 0.101.0: no longer the current version, so it replays (the robot, mirror, paint and float kinds came at 52)
             "utility@50",  # 0.100.0: no longer the current version, so it replays (the chart-building kinds came at 51)
             "utility@49",  # 0.99.0: no longer the current version, so it replays (the ring kinds came at 50)
@@ -1801,7 +1817,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[49]
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
-        | policy.SKILLS_SINCE[53]
+        | policy.SKILLS_SINCE[54]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS

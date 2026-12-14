@@ -27,10 +27,10 @@ def test_each_practice_kind_has_a_held_out_form_of_its_skill_and_the_policy_know
         assert {mode, held} <= policy.MUSIC_KINDS
     assert set(SKILLS) == pathway.MUSIC_MODES  # only the practice kinds are in the bands
     assert not policy.MUSIC_KINDS & policy.OFFERS["utility@52"]
-    assert policy.OFFERS["utility@53"] >= policy.MUSIC_KINDS
+    assert policy.OFFERS["utility@54"] >= policy.MUSIC_KINDS
     assert not pathway.MUSIC_MODES & {m for _, ms in pathway.bands_for(52) for m in ms}
-    assert {m for _, ms in pathway.bands_for(53) for m in ms} >= pathway.MUSIC_MODES
-    assert policy.SKILLS_SINCE[53] == {s for s, _ in SKILLS.values()}  # a replay before 53 remakes without them
+    assert {m for _, ms in pathway.bands_for(54) for m in ms} >= pathway.MUSIC_MODES
+    assert policy.SKILLS_SINCE[54] == {s for s, _ in SKILLS.values()}  # a replay before 54 remakes without them
 
 
 def test_a_beat_has_three_verdicts_and_only_steady_is_right() -> None:

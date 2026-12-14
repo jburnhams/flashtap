@@ -1,6 +1,6 @@
 # Music
 
-Added in 0.102.0 (utility@53). The uses of the last three strata-react components, `BeatTap`, `PitchLadder` and `StepSequencer`, each for a skill of the research graph's music strands: keeping a beat, hearing high and low and loud and quiet, and making a rhythm.
+Added in 0.102.0 (utility@54). The uses of the last three strata-react components, `BeatTap`, `PitchLadder` and `StepSequencer`, each for a skill of the research graph's music strands: keeping a beat, hearing high and low and loud and quiet, and making a rhythm.
 
 ## The skills
 

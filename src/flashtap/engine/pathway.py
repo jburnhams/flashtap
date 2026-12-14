@@ -378,7 +378,7 @@ EXPLORE_FROM = 52  # the first policy version whose bands hold the robot, mirror
 EXPLORE_MODES = frozenset(
     {Mode.STEER_ROBOT, Mode.ROBOT_ENDS, Mode.MAKE_MIRROR, Mode.MIX_COLOURS, Mode.PREDICT_FLOAT}
 )  # practice kinds only; their held-out forms are out of the bands
-MUSIC_FROM = 53  # the first policy version whose bands hold the beat, pitch, loudness and rhythm kinds (0.102.0)
+MUSIC_FROM = 54  # the first policy version whose bands hold the beat, pitch, loudness and rhythm kinds (0.102.0)
 MUSIC_MODES = frozenset(
     {Mode.TAP_BEAT, Mode.HEAR_HIGHER, Mode.HEAR_LOUDER, Mode.COPY_RHYTHM}
 )  # practice kinds only; their held-out forms are out of the bands

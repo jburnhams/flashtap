@@ -178,6 +178,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
+from strata_python import recommend
 
 from flashtap import content, mistakes, rounds
 from flashtap.engine import pathway
@@ -544,9 +545,11 @@ class Policy:
     # 49 (0.98.0): find a country or a continent on a map (`find_country`, `find_continent`), the first kinds of geography.
     # 50 (0.99.0): put seasons or a life cycle in order round a ring (`seasons_ring`, `life_ring`), the first science kinds.
     # 51 (0.100.0): make a tally or a pictogram a count at a time (`make_tally`, `make_pictogram`), the first chart-building kinds.
-    # 53 (0.102.0): tap a beat, hear which sound is higher or louder and switch on a rhythm (`kinds/beats.py`, `tones.py`, `rhythm.py`), each with a held-out form.
     # 52 (0.101.0): steer a robot on a grid, make a picture match across a line, mix two paints and predict float or sink (`kinds/robot.py`, `mirror.py`, `paints.py`, `floating.py`), each with a held-out form.
-    version: int = 53
+    # 53 (0.101.1): the draw is made by the shared engine (`strata_python.recommend`, `_engine_draw`): the same chances,
+    # so a session plays alike, but a different draw for a given key; 52 and before keep their own and replay.
+    # 54 (0.102.0): tap a beat, hear which sound is higher or louder and switch on a rhythm (`kinds/beats.py`, `tones.py`, `rhythm.py`), each with a held-out form.
+    version: int = 54
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -763,8 +766,8 @@ EXPLORE_KINDS = frozenset(
         Mode.WHICH_FLOATS,
     }
 )
-# Music (0.102.0), the first of utility@53: a beat to tap, the higher and the louder sound and a rhythm to copy, each with a
-# held-out form. Their four skills joined the graph with them (`SKILLS_SINCE[53]`).
+# Music (0.102.0), the first of utility@54: a beat to tap, the higher and the louder sound and a rhythm to copy, each with a
+# held-out form. Their four skills joined the graph with them (`SKILLS_SINCE[54]`).
 MUSIC_KINDS = frozenset(
     {
         Mode.TAP_BEAT,
@@ -855,8 +858,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_52 = _ALL - MUSIC_KINDS  # every kind utility@52 weighed
-_TO_51 = _TO_52 - EXPLORE_KINDS  # every kind utility@51 weighed
+_TO_53 = _ALL - MUSIC_KINDS  # every kind utility@52 and 53 weighed
+_TO_51 = _TO_53 - EXPLORE_KINDS  # every kind utility@51 weighed
 _TO_50 = _TO_51 - BUILD_KINDS  # every kind utility@50 weighed
 _TO_49 = _TO_50 - RING_KINDS  # every kind utility@49 weighed
 _TO_48 = _TO_49 - MAP_KINDS  # every kind utility@48 weighed
@@ -943,9 +946,11 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@49": _TO_49,
     "utility@50": _TO_50,
     "utility@51": _TO_51,
-    "utility@52": _TO_52,
-    "utility@53": _ALL,
+    "utility@52": _TO_53,
+    "utility@53": _TO_53,
+    "utility@54": _ALL,
 }
+ENGINE_FROM = 53  # the first version whose draw is the shared engine's
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
 TRANSFER_FROM = 6  # the first version that checks transfer
@@ -1211,7 +1216,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (49, MAP_KINDS),
         (50, RING_KINDS),
         (52, EXPLORE_KINDS),
-        (53, MUSIC_KINDS),
+        (54, MUSIC_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
@@ -1373,25 +1378,37 @@ def decide(
         playable = [c for c in cands if c.set_aside not in (SetAside.HELD_OUT, SetAside.DISABLED)]
         opened = [c for c in playable if c.set_aside not in (SetAside.NOT_YET, SetAside.LATER, SetAside.UNVOICED)]
         open_ = [c for c in opened if c.set_aside is not SetAside.PREREQUISITE] or opened or playable
-    best = max(c.utility for c in open_)
-    weights = [math.exp((c.utility - best) / policy.tau) for c in open_]
-    total = sum(weights)
-    if policy.version >= BALANCE_FROM:  # the uniform share goes to each open area alike, then each kind in it
-        size = {a: sum(_AREA_OF[c.mode] == a for c in open_) for a in {_AREA_OF[c.mode] for c in open_}}
-        uniform = {id(c): 1 / (len(size) * size[_AREA_OF[c.mode]]) for c in open_}
+    if policy.version >= ENGINE_FROM:
+        # The shared engine (strata_python.recommend) draws: the same softmax of utility and the same area-balanced
+        # uniform share as below, which it records as every candidate's chance; only the draw's own seed differs.
+        probs, picked = _engine_draw(open_, policy, key, now)
+        logged = [c.model_copy(update={"probability": probs.get(id(c), 0.0)}) for c in cands]
+        pool = [c for c in logged if c.probability > 0]
+        pick = next(c for c in pool if c.mode is picked)
+        rng = random.Random(f"{key}:seed")  # the round's seed, and a choice's second offer, come from here
+        seed = rng.randrange(SEED_LIMIT)
     else:
-        uniform = {id(c): 1 / len(open_) for c in open_}
-    probs = {
-        id(c): (1 - policy.epsilon) * w / total + policy.epsilon * uniform[id(c)]
-        for c, w in zip(open_, weights, strict=True)
-    }
-    logged = [c.model_copy(update={"probability": probs.get(id(c), 0.0)}) for c in cands]
-    pool = [c for c in logged if c.probability > 0]
+        best = max(c.utility for c in open_)
+        weights = [math.exp((c.utility - best) / policy.tau) for c in open_]
+        total = sum(weights)
+        if policy.version >= BALANCE_FROM:  # the uniform share goes to each open area alike, then each kind in it
+            size = {a: sum(_AREA_OF[c.mode] == a for c in open_) for a in {_AREA_OF[c.mode] for c in open_}}
+            uniform = {id(c): 1 / (len(size) * size[_AREA_OF[c.mode]]) for c in open_}
+        else:
+            uniform = {id(c): 1 / len(open_) for c in open_}
+        probs = {
+            id(c): (1 - policy.epsilon) * w / total + policy.epsilon * uniform[id(c)]
+            for c, w in zip(open_, weights, strict=True)
+        }
+        logged = [c.model_copy(update={"probability": probs.get(id(c), 0.0)}) for c in cands]
+        pool = [c for c in logged if c.probability > 0]
 
-    rng = random.Random(key)
-    draw, seed = rng.random(), rng.randrange(SEED_LIMIT)
-    # The first candidate whose running total passes the draw; the last when rounding leaves the total a hair under 1.
-    pick = pool[min(bisect.bisect_right(list(itertools.accumulate(c.probability for c in pool)), draw), len(pool) - 1)]
+        rng = random.Random(key)
+        draw, seed = rng.random(), rng.randrange(SEED_LIMIT)
+        # The first candidate whose running total passes the draw; the last when rounding leaves the total a hair under 1.
+        pick = pool[
+            min(bisect.bisect_right(list(itertools.accumulate(c.probability for c in pool)), draw), len(pool) - 1)
+        ]
     top = max(c.utility for c in pool)
     rate = bool(config.rate_every) and (len(played) + 1) % config.rate_every == 0
     second = None
@@ -1436,6 +1453,21 @@ def decide(
         candidates=logged,
         rate=rate,
     )
+
+
+def _engine_draw(open_: Sequence[Candidate], policy: Policy, key: str, now: datetime) -> tuple[dict[int, float], Mode]:
+    """The chance of each open candidate and the one drawn, by the shared engine: softmax of utility at `policy.tau`
+    mixed with `policy.epsilon` of a uniform share spread over the areas and then the kinds in each."""
+    d = recommend.decide(
+        [recommend.Activity(c.mode.value, utility=c.utility, group=_AREA_OF[c.mode]) for c in open_],
+        preset=recommend.Preset(policy.id, temperature=policy.tau, slice_share=policy.epsilon, shortlist=None),
+        id=key,
+        person="",
+        surface="flashtap",
+        at=now.timestamp(),
+    )
+    chance = {c.id: c.chance or 0.0 for c in d.candidates}
+    return {id(c): chance[c.mode.value] for c in open_}, Mode(d.offered[0].activity)
 
 
 def _why(c: Candidate, misses: int, top: float, probed: bool = False, first: bool = False) -> list[Why]:
