@@ -6,6 +6,7 @@
 - `kinds/story_structure.py`: `DERIVE["difference"]` and `how_many_more` (tap how many more). `mechanics.py` `Mode.STORY_DIFFERENCE`; `rounds.py` template with subtracting as its primary skill (so it sits in subtracting's band) and the story skill as its secondary, a picture, and `rounds.DISABLED` until a story's reading has two counts of different things (none of the 13 has `quantities`).
 - `engine/pathway.py` `STORY5_FROM = 48`, `STORY5_MODES`, `BANDS_BEFORE_STORY5` and every older set without it; `engine/policy.py` `STORY5_KINDS`, `utility@48` (the current version), `utility@47` kept as it was.
 - Web: `PlayScreen.tsx` label, mock fixtures (not in the mock mode list: the server does not offer it); `openapi.json`, `api.generated.ts` and `tests/fixtures/player-journey.json` regenerated. No new screen, so no baseline moves.
+- `engine/appraisal.py`: a kind in `rounds.DISABLED` is never listed under "Open to them next" (review finding: the learner's page would have offered a kind the engine cannot play; it applied to the sum, scene, compare and cause too).
 - Tests: `test_story_structure.py` (the kind's version, band, skills and set-aside; a real round builds from a story with two counts), `test_engine.py`, `test_server.py`. `pyproject.toml`: strata-python `>=0.7.24`, version 0.97.0.
 
 ## 2026-12-13
