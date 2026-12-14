@@ -89,6 +89,9 @@ OTHER_ROW = "other_row"  # a row that is neither the most nor the fewest asked a
 ONES_DROPPED = "ones_dropped"  # the tens alone (30 for 34), or the ones alone
 NEAREST_LABEL = "nearest_label"  # the numbered tick beside the mark, read as the mark's number
 GROUP_SIZE = "group_size"  # the number in one group, not in all of them
+# Charts the learner builds (0.100.0, kinds/builds.py)
+ONE_ROW_OFF = "one_row_off"  # one row one too many or one too few
+ROWS_SWAPPED = "rows_swapped"  # the right counts in the wrong rows
 # Signs, equals, the missing number and ten more or less (0.58.0, kinds/equations.py)
 REVERSED_SIGN = "reversed_sign"  # the sign the wrong way round (< for >)
 SAME_TAKEN = "same_taken"  # equals for two numbers that are not the same

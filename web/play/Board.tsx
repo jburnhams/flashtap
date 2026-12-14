@@ -39,7 +39,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Picture, withBase, Balance, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Picture, withBase, Balance, ChartBuilder, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { PICTURE_NAME, promptSize, tileText } from './fit'
 import { useTalk } from './talk'
@@ -161,6 +161,7 @@ export function Board({ round, onNext, onAnswered, onRated }: { round: Round; on
   // A result still queued behind other speech is not said once the learner has left (Greptile on #103).
   useEffect(() => dropQueued, [])
   const said = prompted === round
+  if (round.mechanic === 'build_chart') return <BuildTheChart round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} /> : <Choose round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
 }
@@ -746,6 +747,60 @@ function SetTheClock({ round, prompted = false, onNext, onAnswered, onRated }: {
           className="w-64"
         />
         {(clock.digits || done) && <DigitalClock face="plain" hours={time.hours} minutes={time.minutes} className="w-32" />}
+        {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
+      </div>
+      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
+    </section>
+  )
+}
+
+type RoundChart = NonNullable<Round['chart']>
+
+/**
+ * A chart the learner builds (0.100.0: Make a tally, Make a pictogram), strata-react's `ChartBuilder`: a row for each
+ * category with its own add and take-away buttons. Judged as a set clock is: the server sends an option for every set
+ * of counts the chart can hold (mechanics.check), its id the counts in row order, so Check sends the option whose id is
+ * what the chart shows; a miss shows the right counts, and the chart stops.
+ */
+function BuildTheChart({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+  const chart = round.chart as RoundChart // a build-chart round always has its chart (mechanics.check)
+  const [counts, setCounts] = useState<Record<string, number>>({})
+  const [turn, setTurn] = useState<Turn>({ tapped: [] })
+  const attempt = useAttempt(onAnswered)
+  const rated = useRated(onRated)
+  const voice = useVoice()
+  const talk = useTalk()
+  const state = outcome(round, turn)
+  const done = state !== 'playing'
+  const pictures = Object.fromEntries(chart.categories.map(c => [c.id, c.picture]))
+  const showing = round.options.find(o => o.id === chart.categories.map(c => counts[c.id] ?? 0).join(',')) as Option // an option for every set of counts
+  const right = round.options.find(o => o.correct) as Option
+  const checked = turn.tapped.at(-1) === showing.id
+  const check = () => {
+    const next = { tapped: [...turn.tapped, showing.id] }
+    setTurn(next)
+    const after = outcome(round, next)
+    if (after === 'playing') voice.say(feedback(round, next, talk))
+    else voice.sayAfter(feedback(round, next, talk))
+    attempt.answered({ option: showing.id }, showing.correct)
+    if (after === 'missed') setCounts(Object.fromEntries(chart.categories.map((c, i) => [c.id, Number(right.id.split(',')[i])]))) // the chart shows the answer
+    if (after !== 'playing') attempt.ended(after)
+  }
+  return (
+    <section aria-labelledby="prompt" className="grid gap-6">
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
+        <ChartBuilder
+          label={chart.title}
+          categories={chart.categories.map(({ id, label }) => ({ id, label }))}
+          counts={counts}
+          onChange={setCounts}
+          kind={chart.look}
+          renderPicture={c => <Picture name={pictures[c.id]} label="" className="size-7" />}
+          max={chart.max}
+          locked={done}
+          className="w-full max-w-lg"
+        />
         {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
       </div>
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}

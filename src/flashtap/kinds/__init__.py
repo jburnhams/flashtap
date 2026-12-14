@@ -7,7 +7,7 @@ declared once in `flashtap.rounds.TEMPLATES`, which builds the `Round` around a 
 
 from dataclasses import dataclass, field, replace
 
-from flashtap.mechanics import Clock, Drawing, Fraction, MapPicture, Option, Piece, Place, RingPicture
+from flashtap.mechanics import ChartPicture, Clock, Drawing, Fraction, MapPicture, Option, Piece, Place, RingPicture
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,7 @@ class Body:
     )
     map: MapPicture | None = None  # a map to tap in place of the tiles (kinds/maps.py)
     ring: RingPicture | None = None  # a ring the places are drawn round (kinds/cycles.py)
+    chart: ChartPicture | None = None  # a chart to build in place of the tiles (kinds/builds.py)
     run: list[str] = field(default_factory=list[str])  # `show`'s parts, read one at a time ("?" the gap)
     exposure_ms: int | None = None
     peeks: int = 0  # brief exposure: looks again the learner may ask for once it hides

@@ -543,7 +543,8 @@ class Policy:
     # 48 (0.97.0): the difference between a story's counts (`story_difference`), credited with the story skill and subtracting.
     # 49 (0.98.0): find a country or a continent on a map (`find_country`, `find_continent`), the first kinds of geography.
     # 50 (0.99.0): put seasons or a life cycle in order round a ring (`seasons_ring`, `life_ring`), the first science kinds.
-    version: int = 50
+    # 51 (0.100.0): make a tally or a pictogram a count at a time (`make_tally`, `make_pictogram`), the first chart-building kinds.
+    version: int = 51
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -741,6 +742,9 @@ STORY5_KINDS = frozenset({Mode.STORY_DIFFERENCE})
 MAP_KINDS = frozenset({Mode.FIND_COUNTRY, Mode.FIND_CONTINENT, Mode.WHICH_COUNTRY, Mode.WHICH_CONTINENT})
 # Seasons and life cycles round a ring (0.99.0), the first of utility@50; each with a held-out what-comes-next form.
 RING_KINDS = frozenset({Mode.SEASONS_RING, Mode.LIFE_RING, Mode.SEASON_AFTER, Mode.STAGE_AFTER})
+# Making a tally and a pictogram (0.100.0), the first of utility@51; their held-out forms are older reading kinds. Not in
+# `SKILLS_SINCE`: both skills joined the graph with the chart kinds (utility@28), so a replay keeps them in the graph.
+BUILD_KINDS = frozenset({Mode.MAKE_TALLY, Mode.MAKE_PICTOGRAM})
 # Spell the word and its transfer kind (0.70.0), the first of utility@37.
 SPELL_KINDS = frozenset({Mode.SPELL_WORD, Mode.SPELLED_RIGHT})
 # Words with two consonants together and words of two syllables, and their transfer kinds (0.69.0), the first of utility@36.
@@ -819,7 +823,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_49 = _ALL - RING_KINDS  # every kind utility@49 weighed
+_TO_50 = _ALL - BUILD_KINDS  # every kind utility@50 weighed
+_TO_49 = _TO_50 - RING_KINDS  # every kind utility@49 weighed
 _TO_48 = _TO_49 - MAP_KINDS  # every kind utility@48 weighed
 _TO_47 = _TO_48 - STORY5_KINDS  # every kind utility@47 weighed
 _TO_46 = _TO_47 - STORY4_KINDS  # every kind utility@46 weighed
@@ -902,7 +907,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@47": _TO_47,
     "utility@48": _TO_48,
     "utility@49": _TO_49,
-    "utility@50": _ALL,
+    "utility@50": _TO_50,
+    "utility@51": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -1221,6 +1227,11 @@ CHART_WAITS: dict[Mode, frozenset[str]] = {
     for m in CHART_KINDS
     if m not in rounds.HELD_OUT
 }
+
+# From utility@51 a chart the learner builds waits on the numerals as the chart kinds do: its tiles are counts, and a
+# learner who cannot yet read a numeral cannot be asked to make one (`NUMERALS_SHOWN`).
+BUILD_FROM = pathway.BUILD_FROM
+BUILD_WAITS: dict[Mode, frozenset[str]] = dict.fromkeys(BUILD_KINDS, NUMERALS_SHOWN)
 
 # From utility@29 a number sentence kind waits on what it builds on: Which sign on comparing groups, Which is true and
 # the missing number on adding, Ten more or less on the numerals (the research's edges place the rest). Only skills a
@@ -1639,6 +1650,8 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
         extra |= STRUCTURED_WAITS
     if version >= CHARTS_FROM and shape.mode in CHART_WAITS:
         extra |= CHART_WAITS[shape.mode]
+    if version >= BUILD_FROM and shape.mode in BUILD_WAITS:
+        extra |= BUILD_WAITS[shape.mode]
     if version >= EQUATIONS_FROM and shape.mode in EQUATION_WAITS:
         extra |= EQUATION_WAITS[shape.mode]
     if version >= pathway.BUNDLE_FROM and shape.mode in pathway.band_of(version):

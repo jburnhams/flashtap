@@ -195,6 +195,8 @@ export const modeLabels: Record<Mode, string> = {
   which_continent: 'Which is a continent',
   seasons_ring: 'Seasons in a ring',
   life_ring: 'Life cycles',
+  make_tally: 'Make a tally',
+  make_pictogram: 'Make a pictogram',
   season_after: 'Which season comes next',
   stage_after: 'Which stage comes next',
   story_count: 'How many in the story',

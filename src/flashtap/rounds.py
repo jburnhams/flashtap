@@ -35,6 +35,7 @@ from functools import cache
 from flashtap import content, kinds
 from flashtap.kinds import (
     Body,
+    builds,
     calculation,
     charts,
     choose,
@@ -203,6 +204,12 @@ def _setting(*steps: tuple[str, int, int]) -> tuple[Level, ...]:
 def _steps(*steps: tuple[int, str, int | None]) -> tuple[Level, ...]:
     """Steps of (choices, what it asks, `top`)."""
     return tuple(Level(n, f"{says}, {n} to pick from", top) for n, says, top in steps)
+
+
+def _built(*steps: tuple[str, int]) -> tuple[Level, ...]:
+    """A chart kind's steps: (what it asks, `top`). Nothing is picked from tiles, so the step is not said to pick from any
+    (the chart holds every set of counts, `builds.answer_set`), and its `choices` is the least a round may be given."""
+    return tuple(Level(MIN_CHOICES, says, top) for says, top in steps)
 
 
 W0, W, WS = kinds.WORDS_ON_HOVER, kinds.WORDS_SAID, kinds.WORDS_SHOWN
@@ -1711,6 +1718,20 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.STAGE_AFTER, 1, Mechanic.SELECT_ONE, "Which stage comes next", "Pick the stage of a life that comes after another",
             (("science.biology.life_cycles", P),), _plain(cycles.stage_after), _picks(2, 3, 4), held_out=True, most=4, read_aloud=True,
         ),
+        # Charts the learner builds (0.100.0, kinds/builds.py): a tally and a pictogram made a count at a time. Their
+        # held-out forms are the reading kinds of the same skills (Count the pictures, Tally for a number).
+        Template(
+            Mode.MAKE_TALLY, 1, Mechanic.BUILD_CHART, "Make a tally", "Add strokes one at a time to make a tally of a number",
+            (("maths.data.pictogram_scaled", P),), builds.make_tally,
+            _built(("a tally to 10", builds.TALLY_TO_10), ("a tally to 20", builds.TALLY_TO_20),
+                   ("a tally to 30", builds.TALLY_TO_30)),
+        ),
+        Template(
+            Mode.MAKE_PICTOGRAM, 1, Mechanic.BUILD_CHART, "Make a pictogram", "Add a picture for each one to make a pictogram of two or three things",
+            (("maths.data.pictogram_one", P),), builds.make_pictogram,
+            _built(("two rows to 5", builds.TWO_TO_5), ("two rows to 8", builds.TWO_TO_8),
+                   ("three rows to 4", builds.THREE_TO_4)),
+        ),
         Template(
             Mode.STORY_COUNT, 1, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",
             (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(story_structure.count),
@@ -1979,6 +2000,8 @@ PICTURES: dict[Mode, str] = {
     Mode.FIND_CONTINENT: "noto:globe-showing-europe-africa",
     Mode.SEASONS_RING: "noto:fallen-leaf",
     Mode.LIFE_RING: "noto:frog",
+    Mode.MAKE_TALLY: "noto:ballot-box-with-check",  # tally
+    Mode.MAKE_PICTOGRAM: "noto:bar-chart",  # chart
     Mode.SEASON_AFTER: "noto:fallen-leaf",
     Mode.STAGE_AFTER: "noto:frog",
     Mode.WHICH_COUNTRY: "noto:world-map",
@@ -2213,6 +2236,7 @@ def generate(
             drawing=b.drawing,
             map=b.map,
             ring=b.ring,
+            chart=b.chart,
             run=b.run,
             exposure_ms=exposure_ms,
             peeks=peeks,

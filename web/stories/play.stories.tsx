@@ -56,6 +56,10 @@ export const FindTheCountryPhone: Story = { render: () => <AppAt route="/?mode=f
 export const FindTheContinent: Story = { render: () => <AppAt route="/?mode=find_continent" /> }
 export const SeasonsInARing: Story = { render: () => <AppAt route="/?mode=seasons_ring" /> }
 export const SeasonsInARingPhone: Story = { render: () => <AppAt route="/?mode=seasons_ring" />, tags: ['visual-phone'] }
+/** Charts the learner builds (0.100.0): a tally, and a pictogram of two things. */
+export const MakeATally: Story = { render: () => <AppAt route="/?mode=make_tally" /> }
+export const MakeAPictogram: Story = { render: () => <AppAt route="/?mode=make_pictogram" /> }
+export const MakeAPictogramPhone: Story = { render: () => <AppAt route="/?mode=make_pictogram" />, tags: ['visual-phone'] }
 export const LifeCycle: Story = { render: () => <AppAt route="/?mode=life_ring" /> }
 export const ClockHours: Story = { render: () => <AppAt route="/?mode=clock_hours" /> }
 export const ClockHoursPhone: Story = { render: () => <AppAt route="/?mode=clock_hours" />, tags: ['visual-phone'] }
