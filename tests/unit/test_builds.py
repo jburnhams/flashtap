@@ -8,7 +8,7 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.engine import pathway, policy
+from flashtap.engine import model, pathway, policy
 from flashtap.kinds import builds
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
 
@@ -82,3 +82,15 @@ def test_a_chart_round_must_be_a_build_chart_with_an_option_for_every_count():
     same = p.chart.categories[0]
     with pytest.raises(InvalidRound, match="told apart"):
         check(p.model_copy(update={"chart": p.chart.model_copy(update={"categories": [same, same]})}))
+
+
+def test_the_engine_offers_a_chart_its_whole_answer_set_so_a_guess_is_not_a_coin_toss():
+    """The chance of a guess is what the engine, the simulated learners and the recorded attempts agree on (`RoundShape.options`)."""
+    for mode in BUILDS:
+        shape = model.SHAPE[mode]
+        for level in range(len(rounds.TEMPLATES[mode].levels)):
+            sizes = {len(rounds.at_level(mode, level, seed).options) for seed in range(20)}
+            assert sizes == {shape.options(2, level)}  # every seed of a step offers as many as the engine counts
+            assert shape.options(2, level) > 2
+        # a round by hand has no step: the tally's most, the smallest pictogram (the highest chance of a guess)
+        assert shape.options(2) == (31 if mode is Mode.MAKE_TALLY else 36)

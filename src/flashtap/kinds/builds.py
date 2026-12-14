@@ -24,7 +24,7 @@ import random
 from flashtap import distractors as dx
 from flashtap.kinds import Body, charts
 from flashtap.kinds.counting import word
-from flashtap.mechanics import ChartCategory, ChartPicture, Option
+from flashtap.mechanics import ChartCategory, ChartPicture, Mode, Option
 
 # `top` for Make a tally: the most strokes.
 TALLY_TO_10, TALLY_TO_20, TALLY_TO_30 = 10, 20, 30
@@ -36,6 +36,16 @@ SHAPES = {TWO_TO_5: (2, 5), TWO_TO_8: (2, 8), THREE_TO_4: (3, 4)}  # (rows, most
 def counts_id(counts: tuple[int, ...]) -> str:
     """An option's id: each row's count in row order, "3,2"; the web board writes the same from its chart."""
     return ",".join(str(n) for n in counts)
+
+
+def answer_set(mode: Mode, top: int | None) -> int:
+    """How many sets of counts a round of `mode` at a step's `top` offers (the engine's chance of a guess, as a set
+    clock's grid is). A round by hand (`top` None) is a tally to its most, or a pictogram of the smallest shape, which
+    gives the highest chance a guess is right."""
+    if mode is Mode.MAKE_TALLY:
+        return (TALLY_TO_30 if top is None else top) + 1
+    rows, most = SHAPES[TWO_TO_5 if top is None else top]
+    return (most + 1) ** rows
 
 
 def make_tally(rng: random.Random, choices: int, top: int | None = None) -> Body:

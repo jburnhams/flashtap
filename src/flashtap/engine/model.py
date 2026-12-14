@@ -73,6 +73,7 @@ from typing import Literal, TypedDict
 from flashtap import content, rounds
 from flashtap.content import Registry
 from flashtap.content.model import Relation
+from flashtap.kinds import builds
 from flashtap.learners.estimators import PLACE_GUESS
 from flashtap.learners.evidence import TOLD_P, Event, Told, judge, ordered
 from flashtap.learners.fluency import AWAY
@@ -414,7 +415,8 @@ class RoundShape:
 
     def options(self, choices: int, level: int | None = None) -> int:
         """How many answers a round of this kind offers, for the chance of a guess: none for a place round, and a
-        Set the clock round's whole grid of times (24, 48 or 144, by its step), never its `choices` (Codex on #79),
+        Set the clock round's whole grid of times (24, 48 or 144, by its step) and a chart's every set of counts, never their
+        `choices` (Codex on #79),
         so the engine, the simulated learners and the recorded attempts (`learners/store.py`) agree."""
         if self.mechanic in PLACE:
             return 0
@@ -422,6 +424,9 @@ class RoundShape:
             return _clock_grid(self.mode, level)
         if self.mode in (Mode.FIND_COUNTRY, Mode.FIND_CONTINENT):
             return rounds.TEMPLATES[self.mode].most  # a map offers every region, whatever `choices` is
+        if self.mechanic is Mechanic.BUILD_CHART:  # a chart offers every set of counts it can hold (kinds/builds.py)
+            levels = rounds.TEMPLATES[self.mode].levels
+            return builds.answer_set(self.mode, None if level is None else levels[level].top)
         return choices
 
 
