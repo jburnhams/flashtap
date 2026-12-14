@@ -6,6 +6,8 @@
 # (wording, stage, the skills they map to) are the research's and are read from the bundle, not written here.
 
 [skills]
+"science.biology.life_cycles_and_survival" = "science.biology.life_cycles"
+"science.earth.seasonal_changes" = "science.earth.seasons"
 "geography.location.continents_oceans" = "geography.location.continents"
 "geography.location.uk_countries_capitals_seas" = "geography.location.uk_countries"
 "english.comprehension.literal" = "literacy.comprehension.literal"

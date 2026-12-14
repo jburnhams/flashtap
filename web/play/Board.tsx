@@ -39,7 +39,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Picture, withBase, Balance, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Picture, withBase, Balance, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { PICTURE_NAME, promptSize, tileText } from './fit'
 import { useTalk } from './talk'
@@ -867,6 +867,9 @@ function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { rou
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
       {round.show && <Show round={round} />}
       <div inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
+      {round.ring ? (
+        <RingBoard round={round} placement={shown} onMove={move} placeState={placeState} locked={done} onCheck={check} />
+      ) : (
       <PlaceBoard
         label="Pictures and places"
         pieces={round.pieces}
@@ -894,9 +897,41 @@ function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { rou
         onHoverPlace={reading.hover && !round.places.some(p => p.picture) ? p => reading.hover?.(p.word) : undefined}
         reading={reading.reading}
       />
+      )}
       </div>
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
+  )
+}
+
+/** A cycle (seasons, a life) drawn as strata-react's `CycleWheel`: the first card is fixed at the top, the rest go in the
+ * slots after it. The round is judged as an ordinary sequence, so a slot is the place at its index after the anchor. */
+/** A ring card's name, in the caption size, which fits the wheel's small card (a cycle's cards are words, not pictures). */
+const cardWord = (word: string) => <span className="type-caption text-center">{word}</span>
+
+function RingBoard({ round, placement, onMove, placeState, locked, onCheck }: { round: Round; placement: Placement; onMove: (piece: string, place: string | null) => void; placeState: (p: Round['places'][number]) => PlaceState; locked: boolean; onCheck: () => void }) {
+  const ring = round.ring as NonNullable<Round['ring']>
+  const slots = Object.fromEntries(round.pieces.map(p => [p.id, 1 + round.places.findIndex(x => x.id === placement[p.id]) || undefined])) // -1 (in the pile) is slot 0, the anchor's: no slot
+  const placed = round.pieces.every(p => placement[p.id] !== undefined)
+  return (
+    <div className="grid gap-4">
+      <CycleWheel
+        label={round.prompt}
+        pieces={round.pieces}
+        pieceKey={p => p.id}
+        pieceLabel={p => p.word}
+        renderPiece={p => cardWord(p.word)}
+        slots={ring.slots}
+        anchor={{ label: ring.anchor, render: cardWord(ring.anchor) }}
+        placement={slots}
+        onMove={(piece, slot) => onMove(piece, slot === null ? null : round.places[slot - 1].id)}
+        slotState={slot => placeState(round.places[slot - 1])} // the anchor's slot 0 is never asked
+        marks={placeMarks}
+        pileLabel={ring.title}
+        locked={locked}
+      />
+      {!locked && <Button variant="default" onClick={onCheck} disabled={!placed}>Check</Button>}
+    </div>
   )
 }
 

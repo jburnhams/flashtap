@@ -311,6 +311,19 @@ class PackMap(Strict):
     regions: tuple[PackRegion, ...] = Field(min_length=3)
 
 
+class PackCycle(Strict):
+    """A ring of cards that follow one another (0.99.0, docs/cycles.md): the seasons, a life cycle. `items` are in order,
+    the last followed by the first; a round fixes one card at the top and the learner puts the rest in order round the
+    ring (strata-react's `CycleWheel`, three to twelve slots). `rotates`: any card may be the fixed one (the seasons have
+    no first); otherwise the first item is (a life begins at the egg). `skill` is the skill a round over it credits."""
+
+    id: Id
+    title: str
+    skill: Id
+    items: tuple[str, ...] = Field(min_length=3, max_length=12)
+    rotates: bool = False
+
+
 class Pack(Strict):
     """One TOML file under `packs/`. Every section is optional; ids are global across all packs."""
 
@@ -329,3 +342,4 @@ class Pack(Strict):
     sentences: tuple[Sentence, ...] = ()
     stories: tuple[PackStory, ...] = ()
     maps: tuple[PackMap, ...] = ()
+    cycles: tuple[PackCycle, ...] = ()

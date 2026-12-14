@@ -54,6 +54,9 @@ export const TomorrowPhone: Story = { render: () => <AppAt route="/?mode=tomorro
 export const FindTheCountry: Story = { render: () => <AppAt route="/?mode=find_country" /> }
 export const FindTheCountryPhone: Story = { render: () => <AppAt route="/?mode=find_country" />, tags: ['visual-phone'] }
 export const FindTheContinent: Story = { render: () => <AppAt route="/?mode=find_continent" /> }
+export const SeasonsInARing: Story = { render: () => <AppAt route="/?mode=seasons_ring" /> }
+export const SeasonsInARingPhone: Story = { render: () => <AppAt route="/?mode=seasons_ring" />, tags: ['visual-phone'] }
+export const LifeCycle: Story = { render: () => <AppAt route="/?mode=life_ring" /> }
 export const ClockHours: Story = { render: () => <AppAt route="/?mode=clock_hours" /> }
 export const ClockHoursPhone: Story = { render: () => <AppAt route="/?mode=clock_hours" />, tags: ['visual-phone'] }
 export const WhatTime: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(readClock) }
