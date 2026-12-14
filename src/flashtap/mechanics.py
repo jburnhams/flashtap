@@ -25,7 +25,7 @@ six is a reversal, not a miscount).
 """
 
 from enum import StrEnum
-from itertools import pairwise, product
+from itertools import combinations, pairwise, product
 from random import Random
 from typing import Annotated, Literal
 
@@ -335,6 +335,16 @@ class Mode(StrEnum):
     STAGE_AFTER = "stage_after"
     MAKE_TALLY = "make_tally"
     MAKE_PICTOGRAM = "make_pictogram"
+    STEER_ROBOT = "steer_robot"
+    ROBOT_COMMANDS = "robot_commands"
+    ROBOT_ENDS = "robot_ends"
+    ROBOT_WHERE = "robot_where"
+    MAKE_MIRROR = "make_mirror"
+    MIRROR_SIDE = "mirror_side"
+    MIX_COLOURS = "mix_colours"
+    MIX_MAKES = "mix_makes"
+    PREDICT_FLOAT = "predict_float"
+    WHICH_FLOATS = "which_floats"
     MIXED = "mixed"
 
 
@@ -353,6 +363,11 @@ class Mechanic(StrEnum):
     # A chart the learner builds, a count at a time (0.100.0): answered, and judged, as a choose round whose options are
     # every set of counts the chart can hold (the option's id is the counts, "3,2"), as a set clock's are every time.
     BUILD_CHART = "build_chart"
+    # A picture the learner stamps (0.101.0, a mirror) and paints they mix: both answered, and judged, as a choose round
+    # whose options are every state the board can reach (the option's id is the grid, "#..#/.##.", or the pair of paints,
+    # "red+yellow"), as a set clock's are every time.
+    STAMP_GRID = "stamp_grid"
+    MIX_PAINTS = "mix_paints"
 
 
 CHOOSE = frozenset(
@@ -363,6 +378,8 @@ CHOOSE = frozenset(
         Mechanic.AUDIO_RESPOND,
         Mechanic.SET_CLOCK,
         Mechanic.BUILD_CHART,
+        Mechanic.STAMP_GRID,
+        Mechanic.MIX_PAINTS,
     }
 )
 PLACE = frozenset({Mechanic.GIVE_N, Mechanic.SEQUENCE, Mechanic.MATCH_PAIRS, Mechanic.SORT})
@@ -676,6 +693,73 @@ class ChartPicture(ApiModel):
     max: int = Field(ge=1, le=50)
 
 
+Heading = Literal["north", "east", "south", "west"]
+Cell = tuple[int, int]  # [column, row] from the top left, each from 0, as strata-react's `GridWorld` takes it
+
+
+class GridPicture(ApiModel):
+    """A grid with a robot, a goal, walls and pits (0.101.0: Steer the robot, Where does the robot end up), drawn above
+    the tiles by strata-react's `GridWorld`. The tiles are what the learner picks from; the grid is only the picture."""
+
+    width: int = Field(ge=1, le=12)
+    height: int = Field(ge=1, le=12)
+    position: Cell
+    facing: Heading
+    goal: Cell
+    walls: list[Cell] = Field(default_factory=list[Cell])
+    pits: list[Cell] = Field(default_factory=list[Cell])
+
+
+class StampPicture(ApiModel):
+    """A picture the learner stamps (0.101.0: Make it match), as strata-react's `StampGrid` draws it. A cell is `#` (the
+    stamp) or `.` (empty), a row a string of them. `start` is what the board begins with; with a `mirror` each stamp is
+    reflected as it is made, so every state is the same each side of the line; `target` is a picture to copy, shown
+    beside the board. The grid the learner ends on is an option's id (the rows joined by "/")."""
+
+    title: str
+    rows: int = Field(ge=1, le=12)
+    columns: int = Field(ge=1, le=12)
+    stamp: str  # the picture stamped, a picture-catalogue id
+    label: str  # its name, for a screen reader ("star")
+    mirror: Literal["vertical", "horizontal"] | None = None
+    start: list[str]
+    target: list[str] = Field(default_factory=list[str])
+
+
+class PaintSwatch(ApiModel):
+    id: str
+    label: str
+    css: str  # the colour it is drawn in: a paint's own colour is its subject, not a theme role
+
+
+class PaintMixPicture(ApiModel):
+    """What two paints make (0.101.0, Mix two paints), shown by strata-react's `ColourMixer` once the pair is checked."""
+
+    a: str
+    b: str
+    result: PaintSwatch
+
+
+class MixerPicture(ApiModel):
+    """The paints to choose from and what each pair makes. The learner picks two; their ids sorted and joined by "+" are
+    the option chosen ("red+yellow"), so the pair is judged as any choose round is. What a pair makes is shown only
+    after Check: shown before, the round would be trying pairs until one makes the colour asked for."""
+
+    title: str
+    paints: list[PaintSwatch] = Field(min_length=2)
+    mixes: list[PaintMixPicture]
+
+
+class ExperimentPicture(ApiModel):
+    """A thing to drop in a tank of water (0.101.0: Will it float), in strata-react's `Experiment` frame: predict, run it,
+    see. The options are the two things it can do; which is right is the round's own answer, so the learner's pick is
+    what is judged and Run it is Check."""
+
+    title: str
+    thing: str  # a picture-catalogue id
+    label: str  # "coin"
+
+
 class Round(ApiModel):  # every field is always sent, so the schema (and the web app's generated type) needs no `?`
     mode: Mode  # the kind actually played (never MIXED)
     version: int = Field(ge=1)  # the template's version: with mode, choices and seed it rebuilds the round exactly
@@ -709,6 +793,12 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     # A chart the learner builds, in place of the tiles (0.100.0); only on a build-chart round, whose options are every
     # set of counts it can hold.
     chart: ChartPicture | None = None
+    # A grid with a robot above the tiles (0.101.0), a stamp grid, a paint mixer and a float-or-sink tank in place of the
+    # tiles; the last three each on their own mechanic or kind (mechanics.check).
+    grid: GridPicture | None = None
+    stamps: StampPicture | None = None
+    mixer: MixerPicture | None = None
+    experiment: ExperimentPicture | None = None
     # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
     # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
     # `show` is one picture, not a run.
@@ -758,6 +848,16 @@ def check(r: Round) -> Round:
         raise InvalidRound(f"{where}: a chart to build, and only a chart to build, has a chart")
     if r.chart is not None:
         _check_chart(r.chart, r, where)
+    if (r.mechanic is Mechanic.STAMP_GRID) != (r.stamps is not None):
+        raise InvalidRound(f"{where}: a stamp grid to fill, and only a stamp grid, has stamps")
+    if (r.mechanic is Mechanic.MIX_PAINTS) != (r.mixer is not None):
+        raise InvalidRound(f"{where}: paints to mix, and only paints to mix, have a mixer")
+    if r.stamps is not None:
+        _check_stamps(r.stamps, r, where)
+    if r.mixer is not None:
+        _check_mixer(r.mixer, r, where)
+    if r.experiment is not None and (r.mechanic is not Mechanic.SELECT_ONE or len(r.options) != 2):
+        raise InvalidRound(f"{where}: an experiment is a choose round of the two things it can do")
     if r.mechanic is Mechanic.BRIEF_EXPOSURE and not (r.exposure_ms and r.show):
         raise InvalidRound(f"{where}: a brief exposure needs something to show and how long")
     if r.mechanic is not Mechanic.BRIEF_EXPOSURE and r.exposure_ms is not None:
@@ -776,6 +876,38 @@ def _check_chart(c: ChartPicture, r: Round, where: str) -> None:
     every = {",".join(map(str, counts)) for counts in product(range(c.max + 1), repeat=len(c.categories))}
     if len(r.options) != len(every) or {o.id for o in r.options} != every:  # the web board looks the counts up by id
         raise InvalidRound(f"{where}: a chart needs an option for every set of counts, its id the counts in row order")
+
+
+def _check_stamps(s: StampPicture, r: Round, where: str) -> None:
+    """The options are every grid the board can reach, told apart by id: with a mirror, every grid the same each side of
+    its line; without, every grid that keeps the rows given in `start` (the half the learner is not to change)."""
+    shape = [s.rows, s.columns]
+    for rows in (s.start, s.target):
+        if rows and (
+            [len(rows), *{len(x) for x in rows}] != [s.rows, s.columns] or any(set(x) - {"#", "."} for x in rows)
+        ):
+            raise InvalidRound(f"{where}: a stamp grid's rows must be {shape} of # and .")
+    ids = {o.id for o in r.options}
+    if len(ids) != len(r.options) or any(i.count("/") != s.rows - 1 for i in ids):
+        raise InvalidRound(f"{where}: a stamp grid's options must each be a whole grid, told apart")
+    if s.target and "/".join(s.target) != r.answer:
+        raise InvalidRound(f"{where}: the grid to copy is the answer")
+    if s.mirror is not None and any(not _mirrored(i.split("/"), s.mirror) for i in ids):
+        raise InvalidRound(f"{where}: a mirrored board reaches only mirrored grids")
+
+
+def _mirrored(rows: list[str], line: Literal["vertical", "horizontal"]) -> bool:
+    return all(x == x[::-1] for x in rows) if line == "vertical" else rows == rows[::-1]
+
+
+def _check_mixer(m: MixerPicture, r: Round, where: str) -> None:
+    """The options are every pair of different paints, their ids sorted and joined by "+" (the web board looks the pair up)."""
+    ids = [p.id for p in m.paints]
+    every = {"+".join(sorted(pair)) for pair in combinations(ids, 2)}
+    if len(set(ids)) != len(ids) or {o.id for o in r.options} != every or len(r.options) != len(every):
+        raise InvalidRound(
+            f"{where}: a mixer needs an option for every pair of paints, their ids sorted and joined by +"
+        )
 
 
 def _check_choose(r: Round, where: str) -> None:

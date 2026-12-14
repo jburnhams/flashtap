@@ -73,7 +73,7 @@ from typing import Literal, TypedDict
 from flashtap import content, rounds
 from flashtap.content import Registry
 from flashtap.content.model import Relation
-from flashtap.kinds import builds
+from flashtap.kinds import builds, mirror, paints
 from flashtap.learners.estimators import PLACE_GUESS
 from flashtap.learners.evidence import TOLD_P, Event, Told, judge, ordered
 from flashtap.learners.fluency import AWAY
@@ -427,6 +427,12 @@ class RoundShape:
         if self.mechanic is Mechanic.BUILD_CHART:  # a chart offers every set of counts it can hold (kinds/builds.py)
             levels = rounds.TEMPLATES[self.mode].levels
             return builds.answer_set(self.mode, None if level is None else levels[level].top)
+        if self.mechanic in (
+            Mechanic.STAMP_GRID,
+            Mechanic.MIX_PAINTS,
+        ):  # every grid or pair the board can reach (kinds/mirror.py, paints.py)
+            top = None if level is None else rounds.TEMPLATES[self.mode].levels[level].top
+            return mirror.answer_set(top) if self.mechanic is Mechanic.STAMP_GRID else paints.answer_set(top)
         return choices
 
 

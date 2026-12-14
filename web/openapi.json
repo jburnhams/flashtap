@@ -1374,6 +1374,30 @@
     "title": "EvidenceRow",
     "type": "object"
    },
+   "ExperimentPicture": {
+    "description": "A thing to drop in a tank of water (0.101.0: Will it float), in strata-react's `Experiment` frame: predict, run it,\nsee. The options are the two things it can do; which is right is the round's own answer, so the learner's pick is\nwhat is judged and Run it is Check.",
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "thing": {
+      "title": "Thing",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "thing",
+     "label"
+    ],
+    "title": "ExperimentPicture",
+    "type": "object"
+   },
    "Export": {
     "description": "Everything held about one learner (§17), and the estimates made from it, so a rebuild can be checked.",
     "properties": {
@@ -1810,6 +1834,16 @@
        "stage_after",
        "make_tally",
        "make_pictogram",
+       "steer_robot",
+       "robot_commands",
+       "robot_ends",
+       "robot_where",
+       "make_mirror",
+       "mirror_side",
+       "mix_colours",
+       "mix_makes",
+       "predict_float",
+       "which_floats",
        "mixed"
       ],
       "title": "Mode",
@@ -1996,6 +2030,106 @@
      "known_after"
     ],
     "title": "Gain",
+    "type": "object"
+   },
+   "GridPicture": {
+    "description": "A grid with a robot, a goal, walls and pits (0.101.0: Steer the robot, Where does the robot end up), drawn above\nthe tiles by strata-react's `GridWorld`. The tiles are what the learner picks from; the grid is only the picture.",
+    "properties": {
+     "facing": {
+      "enum": [
+       "north",
+       "east",
+       "south",
+       "west"
+      ],
+      "title": "Facing",
+      "type": "string"
+     },
+     "goal": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "title": "Goal",
+      "type": "array"
+     },
+     "height": {
+      "maximum": 12.0,
+      "minimum": 1.0,
+      "title": "Height",
+      "type": "integer"
+     },
+     "pits": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "integer"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Pits",
+      "type": "array"
+     },
+     "position": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "title": "Position",
+      "type": "array"
+     },
+     "walls": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "integer"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Walls",
+      "type": "array"
+     },
+     "width": {
+      "maximum": 12.0,
+      "minimum": 1.0,
+      "title": "Width",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "width",
+     "height",
+     "position",
+     "facing",
+     "goal",
+     "walls",
+     "pits"
+    ],
+    "title": "GridPicture",
     "type": "object"
    },
    "GroupsDrawing": {
@@ -2784,7 +2918,9 @@
      "match_pairs",
      "sort",
      "set_clock",
-     "build_chart"
+     "build_chart",
+     "stamp_grid",
+     "mix_paints"
     ],
     "title": "Mechanic",
     "type": "string"
@@ -2877,6 +3013,37 @@
     ],
     "title": "MisconceptionStatus",
     "type": "string"
+   },
+   "MixerPicture": {
+    "description": "The paints to choose from and what each pair makes. The learner picks two; their ids sorted and joined by \"+\" are\nthe option chosen (\"red+yellow\"), so the pair is judged as any choose round is. What a pair makes is shown only\nafter Check: shown before, the round would be trying pairs until one makes the colour asked for.",
+    "properties": {
+     "mixes": {
+      "items": {
+       "$ref": "#/components/schemas/PaintMixPicture"
+      },
+      "title": "Mixes",
+      "type": "array"
+     },
+     "paints": {
+      "items": {
+       "$ref": "#/components/schemas/PaintSwatch"
+      },
+      "minItems": 2,
+      "title": "Paints",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "paints",
+     "mixes"
+    ],
+    "title": "MixerPicture",
+    "type": "object"
    },
    "Mode": {
     "description": "A kind of round: one template each, plus Mixed. The first five are the original rounds (their ids are kept, so\nsaved settings still name them).",
@@ -3142,6 +3309,16 @@
      "stage_after",
      "make_tally",
      "make_pictogram",
+     "steer_robot",
+     "robot_commands",
+     "robot_ends",
+     "robot_where",
+     "make_mirror",
+     "mirror_side",
+     "mix_colours",
+     "mix_makes",
+     "predict_float",
+     "which_floats",
      "mixed"
     ],
     "title": "Mode",
@@ -3918,6 +4095,52 @@
      "total"
     ],
     "title": "Page[Task]",
+    "type": "object"
+   },
+   "PaintMixPicture": {
+    "description": "What two paints make (0.101.0, Mix two paints), shown by strata-react's `ColourMixer` once the pair is checked.",
+    "properties": {
+     "a": {
+      "title": "A",
+      "type": "string"
+     },
+     "b": {
+      "title": "B",
+      "type": "string"
+     },
+     "result": {
+      "$ref": "#/components/schemas/PaintSwatch"
+     }
+    },
+    "required": [
+     "a",
+     "b",
+     "result"
+    ],
+    "title": "PaintMixPicture",
+    "type": "object"
+   },
+   "PaintSwatch": {
+    "properties": {
+     "css": {
+      "title": "Css",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "css"
+    ],
+    "title": "PaintSwatch",
     "type": "object"
    },
    "PathEvent": {
@@ -4853,7 +5076,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@51",
+      "default": "utility@52",
       "title": "Policy",
       "type": "string"
      },
@@ -5072,6 +5295,16 @@
       ],
       "title": "Drawing"
      },
+     "experiment": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ExperimentPicture"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "exposure_ms": {
       "anyOf": [
        {
@@ -5087,6 +5320,16 @@
       "anyOf": [
        {
         "$ref": "#/components/schemas/Fraction"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "grid": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GridPicture"
        },
        {
         "type": "null"
@@ -5128,6 +5371,16 @@
      },
      "mechanic": {
       "$ref": "#/components/schemas/Mechanic"
+     },
+     "mixer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MixerPicture"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "mode": {
       "$ref": "#/components/schemas/Mode"
@@ -5212,6 +5465,16 @@
       "title": "Skills",
       "type": "array"
      },
+     "stamps": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StampPicture"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "tries": {
       "anyOf": [
        {
@@ -5260,6 +5523,10 @@
      "map",
      "ring",
      "chart",
+     "grid",
+     "stamps",
+     "mixer",
+     "experiment",
      "run",
      "exposure_ms",
      "peeks",
@@ -6108,6 +6375,76 @@
      "source"
     ],
     "title": "SoundRow",
+    "type": "object"
+   },
+   "StampPicture": {
+    "description": "A picture the learner stamps (0.101.0: Make it match), as strata-react's `StampGrid` draws it. A cell is `#` (the\nstamp) or `.` (empty), a row a string of them. `start` is what the board begins with; with a `mirror` each stamp is\nreflected as it is made, so every state is the same each side of the line; `target` is a picture to copy, shown\nbeside the board. The grid the learner ends on is an option's id (the rows joined by \"/\").",
+    "properties": {
+     "columns": {
+      "maximum": 12.0,
+      "minimum": 1.0,
+      "title": "Columns",
+      "type": "integer"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "mirror": {
+      "anyOf": [
+       {
+        "enum": [
+         "vertical",
+         "horizontal"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mirror"
+     },
+     "rows": {
+      "maximum": 12.0,
+      "minimum": 1.0,
+      "title": "Rows",
+      "type": "integer"
+     },
+     "stamp": {
+      "title": "Stamp",
+      "type": "string"
+     },
+     "start": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Start",
+      "type": "array"
+     },
+     "target": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Target",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "rows",
+     "columns",
+     "stamp",
+     "label",
+     "mirror",
+     "start",
+     "target"
+    ],
+    "title": "StampPicture",
     "type": "object"
    },
    "Standing": {

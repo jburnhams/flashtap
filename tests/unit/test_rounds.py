@@ -44,6 +44,12 @@ def test_a_thousand_seeds_of_every_template_give_one_unmistakable_answer(mode):
         elif r.chart is not None:  # every set of counts the chart holds is an option: the chart is built, not picked
             assert [o.id for o in r.options if o.correct] == [r.answer]
             assert len({o.picture for o in r.options}) == len(r.options) == (r.chart.max + 1) ** len(r.chart.categories)
+        elif r.mechanic in (
+            Mechanic.STAMP_GRID,
+            Mechanic.MIX_PAINTS,
+        ):  # every grid or pair the board can reach is an option
+            assert [o.id for o in r.options if o.correct] == [r.answer]
+            assert len({o.picture for o in r.options}) == len(r.options)
         elif r.mechanic in CHOOSE:
             assert [o.id for o in r.options if o.correct] == [r.answer]
             shown = len(r.map.regions) if r.map else min(choices, TEMPLATES[mode].most)  # a map shows every region
@@ -488,7 +494,12 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
             assert (r.level, r.choices) == (level, step.choices)
             assert rounds.generate(r.mode, r.choices, r.seed, r.version, r.content, r.level) == r  # it rebuilds
             if r.mechanic in CHOOSE:
-                assert len(r.options) == step.choices or r.mechanic in (Mechanic.SET_CLOCK, Mechanic.BUILD_CHART)
+                assert len(r.options) == step.choices or r.mechanic in (
+                    Mechanic.SET_CLOCK,
+                    Mechanic.BUILD_CHART,
+                    Mechanic.STAMP_GRID,
+                    Mechanic.MIX_PAINTS,
+                )
                 assert [o.id for o in r.options if o.correct] == [r.answer]
             if step.top is not None and mode in CLOCK_SETS:  # the first set of times, then all of them
                 right = next(o for o in r.options if o.correct).clock
@@ -503,46 +514,64 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 }  # Listen says its word first
                 answered = {o.id for o in r.options} if mode is not Mode.LISTEN else heard
                 assert max(level_of[i] for i in answered) <= step.top
-            elif step.top is not None and mode not in DATES | FULL_TIME | FRACTION_TOPS | CALCULATION | {
-                Mode.PICTOGRAM_MOST,
-                Mode.MAKE_PICTOGRAM,  # `top` is a shape of the chart, tested in test_builds
-                Mode.SIGN,
-                Mode.WHICH_TRUE,
-                Mode.SUM_GAP,
-                Mode.TEN_MORE,  # `top` is a step of the kind, tested in test_equations
-                Mode.TWO_PARTS,
-                Mode.OPPOSITE_OF,
-                Mode.WHAT_NEXT,
-                Mode.PAY_EXACTLY,
-                Mode.SAME_NUMBER_GROUP,  # answers are pairs and groups, tested in test_early
-                Mode.WHICH_WORD,  # `top` is how far apart the words may be, tested in test_phonics
-                Mode.ONSET_RIME,  # `top` is which pictures sit beside it, tested in test_phonics
-                Mode.BLEND_CONTINUOUS,  # `top` is the overlap in percent, tested in test_phonics
-                Mode.SOUND_POSITION,  # `top` is which place the sound is asked at, tested in test_phonics
-                Mode.BEATS,  # answers are numbers of beats, tested in test_phonics
-                Mode.CHANGE_SOUND,  # `top` is which sound may change, tested in test_phonics
-                Mode.CAPITAL_SOUND,  # the answer is a capital, tested in test_phonics
-                Mode.DOUBLE_LETTERS,  # the answer is two letters, tested in test_phonics
-                Mode.LETTER_NAME,  # the answer is a letter, tested in test_phonics
-                Mode.NEXT_LETTER,
-                Mode.DIGRAPH_SOUNDS,  # the answers are letters, tested in test_phonics
-                Mode.LONG_VOWEL_SOUNDS,
-                Mode.R_VOWEL_SOUNDS,
-                Mode.DIPHTHONG_SOUNDS,
-                Mode.CENTRING_SOUNDS,
-                Mode.TWO_SOUNDS_LETTERS,
-                Mode.WORD_WITH_LETTERS,  # the answer is a picture, tested in test_phonics
-                Mode.BOOK_PARTS,  # the answers are names of parts, tested in test_print_concepts
-                Mode.READ_CLUSTER,  # `top` is where the cluster sits, tested in test_phase4
-                Mode.COUNT_CLUSTER_SOUNDS,
-                Mode.READ_LONG_WORD,  # `top` is whether the syllables are shown apart, tested in test_phase4
-                Mode.SPELL_WORD,  # `top` is how many sounds the word has, tested in test_spelling
-                Mode.ORDER_SIZES,  # `top` is the step (how close the lengths are), tested in test_sizes
-                Mode.SORT_IN_TWO,  # `top` is the attribute sorted by, tested in test_sizes
-                Mode.ODD_START,  # `top` is how close the odd start is, tested in test_start_sounds
-                Mode.OO_SOUND,  # `top` is how many pictures have an oo, tested in test_start_sounds
-                Mode.TH_SOUND,  # `top` is how many pictures have a th, tested in test_th_sounds
-            }:
+            elif (
+                step.top is not None
+                and mode
+                not in DATES
+                | FULL_TIME
+                | FRACTION_TOPS
+                | CALCULATION
+                | {
+                    Mode.PICTOGRAM_MOST,
+                    Mode.MAKE_PICTOGRAM,  # `top` is a shape of the chart, tested in test_builds
+                    Mode.STEER_ROBOT,
+                    Mode.ROBOT_COMMANDS,
+                    Mode.ROBOT_ENDS,
+                    Mode.ROBOT_WHERE,
+                    Mode.MAKE_MIRROR,
+                    Mode.MIRROR_SIDE,
+                    Mode.MIX_COLOURS,
+                    Mode.MIX_MAKES,
+                    Mode.PREDICT_FLOAT,
+                    Mode.WHICH_FLOATS,  # `top` is a size of the grid, a step of the picture, the paints or the things: test_explore
+                    Mode.SIGN,
+                    Mode.WHICH_TRUE,
+                    Mode.SUM_GAP,
+                    Mode.TEN_MORE,  # `top` is a step of the kind, tested in test_equations
+                    Mode.TWO_PARTS,
+                    Mode.OPPOSITE_OF,
+                    Mode.WHAT_NEXT,
+                    Mode.PAY_EXACTLY,
+                    Mode.SAME_NUMBER_GROUP,  # answers are pairs and groups, tested in test_early
+                    Mode.WHICH_WORD,  # `top` is how far apart the words may be, tested in test_phonics
+                    Mode.ONSET_RIME,  # `top` is which pictures sit beside it, tested in test_phonics
+                    Mode.BLEND_CONTINUOUS,  # `top` is the overlap in percent, tested in test_phonics
+                    Mode.SOUND_POSITION,  # `top` is which place the sound is asked at, tested in test_phonics
+                    Mode.BEATS,  # answers are numbers of beats, tested in test_phonics
+                    Mode.CHANGE_SOUND,  # `top` is which sound may change, tested in test_phonics
+                    Mode.CAPITAL_SOUND,  # the answer is a capital, tested in test_phonics
+                    Mode.DOUBLE_LETTERS,  # the answer is two letters, tested in test_phonics
+                    Mode.LETTER_NAME,  # the answer is a letter, tested in test_phonics
+                    Mode.NEXT_LETTER,
+                    Mode.DIGRAPH_SOUNDS,  # the answers are letters, tested in test_phonics
+                    Mode.LONG_VOWEL_SOUNDS,
+                    Mode.R_VOWEL_SOUNDS,
+                    Mode.DIPHTHONG_SOUNDS,
+                    Mode.CENTRING_SOUNDS,
+                    Mode.TWO_SOUNDS_LETTERS,
+                    Mode.WORD_WITH_LETTERS,  # the answer is a picture, tested in test_phonics
+                    Mode.BOOK_PARTS,  # the answers are names of parts, tested in test_print_concepts
+                    Mode.READ_CLUSTER,  # `top` is where the cluster sits, tested in test_phase4
+                    Mode.COUNT_CLUSTER_SOUNDS,
+                    Mode.READ_LONG_WORD,  # `top` is whether the syllables are shown apart, tested in test_phase4
+                    Mode.SPELL_WORD,  # `top` is how many sounds the word has, tested in test_spelling
+                    Mode.ORDER_SIZES,  # `top` is the step (how close the lengths are), tested in test_sizes
+                    Mode.SORT_IN_TWO,  # `top` is the attribute sorted by, tested in test_sizes
+                    Mode.ODD_START,  # `top` is how close the odd start is, tested in test_start_sounds
+                    Mode.OO_SOUND,  # `top` is how many pictures have an oo, tested in test_start_sounds
+                    Mode.TH_SOUND,  # `top` is how many pictures have a th, tested in test_th_sounds
+                }
+            ):
                 assert _asked(r) <= step.top
 
 
@@ -1083,6 +1112,12 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
                 Mode.SEASON_AFTER,  # 0.99.0: the season names are words, read to a learner not yet reading them
                 Mode.STAGE_AFTER,
                 Mode.WHICH_CONTINENT,
+                Mode.ROBOT_ENDS,  # 0.101.0: the squares and the options are words, read to a learner not yet reading them
+                Mode.ROBOT_WHERE,
+                Mode.MIRROR_SIDE,
+                Mode.MIX_MAKES,
+                Mode.PREDICT_FLOAT,
+                Mode.WHICH_FLOATS,
             }
         )
         assert r.read_aloud == words, mode

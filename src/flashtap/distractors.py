@@ -92,6 +92,16 @@ GROUP_SIZE = "group_size"  # the number in one group, not in all of them
 # Charts the learner builds (0.100.0, kinds/builds.py)
 ONE_ROW_OFF = "one_row_off"  # one row one too many or one too few
 ROWS_SWAPPED = "rows_swapped"  # the right counts in the wrong rows
+# Try it and see (0.101.0, kinds/robot.py, mirror.py, paints.py, floating.py)
+STOPS_SHORT = "stops_short"  # the commands one move short of the goal
+GOES_PAST = "goes_past"  # the commands one move past the goal
+LEFT_FOR_RIGHT = "left_for_right"  # a move made the other way (left for right, up for down)
+NEXT_SQUARE = "next_square"  # the square beside the one where the robot ends
+MIRROR_COPIED = "mirror_copied"  # the half copied across, not reflected
+ONE_CELL_OFF = "one_cell_off"  # the right picture with one square wrong
+ONE_PAINT_RIGHT = "one_paint_right"  # a pair with one of the two right paints
+OTHER_MIX = "other_mix"  # a pair that makes another colour
+FLOAT_SINK_SWAPPED = "float_sink_swapped"  # sinks for floats, or floats for sinks
 # Signs, equals, the missing number and ten more or less (0.58.0, kinds/equations.py)
 REVERSED_SIGN = "reversed_sign"  # the sign the wrong way round (< for >)
 SAME_TAKEN = "same_taken"  # equals for two numbers that are not the same
