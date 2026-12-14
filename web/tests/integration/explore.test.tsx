@@ -21,7 +21,7 @@ describe('Steer the robot and Where does the robot end up', () => {
 
   it('asks for the square the commands end on', async () => {
     const { user } = openApp('/?mode=robot_ends')
-    await screen.findByRole('heading', { level: 1, name: 'The robot follows → ↓. Which square does it stop on?' })
+    await screen.findByRole('heading', { level: 1, name: 'The robot follows right, down. Which square does it stop on?' })
     await user.click(await screen.findByRole('row', { name: 'column 3, row 2' }))
     expect(await screen.findByRole('button', { name: /^Next/ })).toBeVisible()
   })

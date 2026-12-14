@@ -27,7 +27,6 @@ from flashtap.kinds import Body
 from flashtap.mechanics import Cell, GridPicture, Option
 
 MOVES = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
-ARROWS = {"up": "↑", "down": "↓", "left": "←", "right": "→"}
 OTHER_WAY = {"up": "down", "down": "up", "left": "right", "right": "left"}
 
 
@@ -145,7 +144,7 @@ def _commands(rng: random.Random, choices: int, top: int | None, drawn: bool) ->
         options=[
             Option(
                 id=",".join(p),
-                picture=" ".join(ARROWS[m] for m in p),
+                picture=", ".join(p),
                 word=", ".join(p),
                 correct=not why,
                 feedback="Yes! Those commands take the robot to the star."
@@ -188,7 +187,7 @@ def _ends(rng: random.Random, choices: int, top: int | None, drawn: bool) -> Bod
     wrong = pool[: max(1, choices - 1)]
     shown = [end, *wrong]
     rng.shuffle(shown)
-    ask = f"The robot follows {' '.join(ARROWS[m] for m in program)}. Which square does it stop on?"
+    ask = f"The robot follows {', '.join(program)}. Which square does it stop on?"
     told = f"{_told(shape, start, walls, None)} The commands are {', '.join(program)}. Which square does it stop on?"
     return Body(
         prompt=ask if drawn else told,

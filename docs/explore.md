@@ -20,8 +20,8 @@ The things to try (the robot's grids, the stamps, the paints and what they make,
 
 | Kind | Skill | What | Held out |
 |---|---|---|---|
-| `steer_robot` | `commands` | The grid is drawn; pick the run of arrows that takes the robot to the star. 3 by 3 and 2 commands, 4 by 4 and 3, 5 by 5 with walls and 4 | `robot_commands`: the grid told in words |
-| `robot_ends` | `predict` | The grid and a run of arrows; pick the square the robot stops on | `robot_where`: told in words |
+| `steer_robot` | `commands` | The grid is drawn; pick the run of commands (printed as words: the bundled faces have no arrow glyphs) that takes the robot to the star. 3 by 3 and 2 commands, 4 by 4 and 3, 5 by 5 with walls and 4 | `robot_commands`: the grid told in words |
+| `robot_ends` | `predict` | The grid and a run of commands; pick the square the robot stops on | `robot_where`: told in words |
 | `make_mirror` | `symmetry` | Stamp a picture on a grid. First the mirror stamps both sides and a picture is shown to copy; then half is given and the learner stamps the other half; then a 3 by 4 (or 4 by 3, a line across) | `mirror_side`: which column a mirror puts a square in |
 | `mix_colours` | `mixing` | "Mix two paints to make purple": pick two. Three paints, then four with white | `mix_makes`: "what do red and yellow make" |
 | `predict_float` | `properties` | One thing over a tank; say float or sink, then Run it. Plain things, then the tricky ones (a boat floats, a paperclip sinks) | `which_floats`: pick the one that floats |

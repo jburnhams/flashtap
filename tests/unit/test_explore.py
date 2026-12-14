@@ -86,8 +86,7 @@ def test_the_square_the_robot_stops_on_is_where_the_run_ends(mode):
             named |= {o.distractor for o in r.options if not o.correct}
             if r.grid:
                 g = r.grid
-                arrows = r.prompt.split("follows ")[1].split(".")[0].split()
-                program = tuple(next(w for w, a in robot.ARROWS.items() if a == c) for c in arrows)
+                program = tuple(r.prompt.split("follows ")[1].split(".")[0].split(", "))
                 end = robot.run(shape, frozenset(map(tuple, g.walls)), tuple(g.position), program)
                 assert r.answer == f"{end[0] + 1},{end[1] + 1}"
                 assert tuple(g.goal) != end  # the star is not the answer, so the picture does not give it away
