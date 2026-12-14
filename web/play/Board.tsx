@@ -904,11 +904,11 @@ function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { rou
   )
 }
 
-/** A cycle (seasons, a life) drawn as strata-react's `CycleWheel`: the first card is fixed at the top, the rest go in the
- * slots after it. The round is judged as an ordinary sequence, so a slot is the place at its index after the anchor. */
 /** A ring card's name, in the caption size, which fits the wheel's small card (a cycle's cards are words, not pictures). */
 const cardWord = (word: string) => <span className="type-caption text-center">{word}</span>
 
+/** A cycle (seasons, a life) drawn as strata-react's `CycleWheel`: the first card is fixed at the top, the rest go in the
+ * slots after it. The round is judged as an ordinary sequence, so a slot is the place at its index after the anchor. */
 function RingBoard({ round, placement, onMove, placeState, locked, onCheck }: { round: Round; placement: Placement; onMove: (piece: string, place: string | null) => void; placeState: (p: Round['places'][number]) => PlaceState; locked: boolean; onCheck: () => void }) {
   const ring = round.ring as NonNullable<Round['ring']>
   const slots = Object.fromEntries(round.pieces.map(p => [p.id, 1 + round.places.findIndex(x => x.id === placement[p.id]) || undefined])) // -1 (in the pile) is slot 0, the anchor's: no slot
