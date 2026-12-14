@@ -70,6 +70,11 @@ def _rows(rng: random.Random, n: int) -> list[pictures.Picture]:
     return rng.sample(_pool(), n)
 
 
+def things(rng: random.Random, n: int) -> list[pictures.Picture]:
+    """`n` different things for a chart's rows (the pictogram's, and a chart the learner builds, kinds/builds.py)."""
+    return _rows(rng, n)
+
+
 def _name(p: pictures.Picture) -> str:
     return p.title_plural.capitalize()
 

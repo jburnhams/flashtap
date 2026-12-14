@@ -41,6 +41,9 @@ def test_a_thousand_seeds_of_every_template_give_one_unmistakable_answer(mode):
         if r.mechanic is Mechanic.SET_CLOCK:  # every time on the hand's grid is an option: the clock is set, not picked
             assert [o.id for o in r.options if o.correct] == [r.answer]
             assert len({o.picture for o in r.options}) == len(r.options) == 12 * 60 // (r.clock.step or 1)
+        elif r.chart is not None:  # every set of counts the chart holds is an option: the chart is built, not picked
+            assert [o.id for o in r.options if o.correct] == [r.answer]
+            assert len({o.picture for o in r.options}) == len(r.options) == (r.chart.max + 1) ** len(r.chart.categories)
         elif r.mechanic in CHOOSE:
             assert [o.id for o in r.options if o.correct] == [r.answer]
             shown = len(r.map.regions) if r.map else min(choices, TEMPLATES[mode].most)  # a map shows every region
@@ -485,7 +488,7 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
             assert (r.level, r.choices) == (level, step.choices)
             assert rounds.generate(r.mode, r.choices, r.seed, r.version, r.content, r.level) == r  # it rebuilds
             if r.mechanic in CHOOSE:
-                assert len(r.options) == step.choices or r.mechanic is Mechanic.SET_CLOCK
+                assert len(r.options) == step.choices or r.mechanic in (Mechanic.SET_CLOCK, Mechanic.BUILD_CHART)
                 assert [o.id for o in r.options if o.correct] == [r.answer]
             if step.top is not None and mode in CLOCK_SETS:  # the first set of times, then all of them
                 right = next(o for o in r.options if o.correct).clock
@@ -502,6 +505,7 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                 assert max(level_of[i] for i in answered) <= step.top
             elif step.top is not None and mode not in DATES | FULL_TIME | FRACTION_TOPS | CALCULATION | {
                 Mode.PICTOGRAM_MOST,
+                Mode.MAKE_PICTOGRAM,  # `top` is a shape of the chart, tested in test_builds
                 Mode.SIGN,
                 Mode.WHICH_TRUE,
                 Mode.SUM_GAP,

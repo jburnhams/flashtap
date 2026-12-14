@@ -664,6 +664,72 @@
     "title": "CandidateOut",
     "type": "object"
    },
+   "ChartCategory": {
+    "description": "A row of a chart the learner builds: `id` is kept in the counts, `label` its name, `picture` the picture drawn\nonce for each in a pictogram (a picture-catalogue id; empty for none).",
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "picture": {
+      "default": "",
+      "title": "Picture",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "picture"
+    ],
+    "title": "ChartCategory",
+    "type": "object"
+   },
+   "ChartPicture": {
+    "description": "A chart to build (0.100.0: Make a tally, Make a pictogram), as strata-react's `ChartBuilder` draws it: a row for\neach category with add and take-away buttons, every count starting at 0. The learner's counts are an option's id\n(each category's count in order, \"3,2\"), so the chart is judged as any choose round is. `max` is the most in a row.",
+    "properties": {
+     "categories": {
+      "items": {
+       "$ref": "#/components/schemas/ChartCategory"
+      },
+      "minItems": 1,
+      "title": "Categories",
+      "type": "array"
+     },
+     "look": {
+      "enum": [
+       "tally",
+       "pictogram",
+       "blocks",
+       "table"
+      ],
+      "title": "Look",
+      "type": "string"
+     },
+     "max": {
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Max",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "look",
+     "categories",
+     "max"
+    ],
+    "title": "ChartPicture",
+    "type": "object"
+   },
    "ChosenIn": {
     "properties": {
      "candidate_id": {
@@ -1742,6 +1808,8 @@
        "life_ring",
        "season_after",
        "stage_after",
+       "make_tally",
+       "make_pictogram",
        "mixed"
       ],
       "title": "Mode",
@@ -2715,7 +2783,8 @@
      "sequence",
      "match_pairs",
      "sort",
-     "set_clock"
+     "set_clock",
+     "build_chart"
     ],
     "title": "Mechanic",
     "type": "string"
@@ -3071,6 +3140,8 @@
      "life_ring",
      "season_after",
      "stage_after",
+     "make_tally",
+     "make_pictogram",
      "mixed"
     ],
     "title": "Mode",
@@ -4782,7 +4853,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@50",
+      "default": "utility@51",
       "title": "Policy",
       "type": "string"
      },
@@ -4887,6 +4958,16 @@
       "default": "",
       "title": "Answer",
       "type": "string"
+     },
+     "chart": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ChartPicture"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "choices": {
       "title": "Choices",
@@ -5178,6 +5259,7 @@
      "drawing",
      "map",
      "ring",
+     "chart",
      "run",
      "exposure_ms",
      "peeks",

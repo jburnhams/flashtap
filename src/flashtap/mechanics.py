@@ -333,6 +333,8 @@ class Mode(StrEnum):
     LIFE_RING = "life_ring"
     SEASON_AFTER = "season_after"
     STAGE_AFTER = "stage_after"
+    MAKE_TALLY = "make_tally"
+    MAKE_PICTOGRAM = "make_pictogram"
     MIXED = "mixed"
 
 
@@ -348,10 +350,20 @@ class Mechanic(StrEnum):
     # A clock whose hands the learner sets (0.34.0): answered, and judged, as a choose round whose options are every
     # time the hands can show at the clock's `step`, so the time set is an option's id and a slip is its distractor.
     SET_CLOCK = "set_clock"
+    # A chart the learner builds, a count at a time (0.100.0): answered, and judged, as a choose round whose options are
+    # every set of counts the chart can hold (the option's id is the counts, "3,2"), as a set clock's are every time.
+    BUILD_CHART = "build_chart"
 
 
 CHOOSE = frozenset(
-    {Mechanic.SELECT_ONE, Mechanic.FILL_MISSING, Mechanic.BRIEF_EXPOSURE, Mechanic.AUDIO_RESPOND, Mechanic.SET_CLOCK}
+    {
+        Mechanic.SELECT_ONE,
+        Mechanic.FILL_MISSING,
+        Mechanic.BRIEF_EXPOSURE,
+        Mechanic.AUDIO_RESPOND,
+        Mechanic.SET_CLOCK,
+        Mechanic.BUILD_CHART,
+    }
 )
 PLACE = frozenset({Mechanic.GIVE_N, Mechanic.SEQUENCE, Mechanic.MATCH_PAIRS, Mechanic.SORT})
 
@@ -641,6 +653,29 @@ class RingPicture(ApiModel):
     slots: int = Field(ge=3, le=12)
 
 
+ChartLook = Literal["tally", "pictogram", "blocks", "table"]
+
+
+class ChartCategory(ApiModel):
+    """A row of a chart the learner builds: `id` is kept in the counts, `label` its name, `picture` the picture drawn
+    once for each in a pictogram (a picture-catalogue id; empty for none)."""
+
+    id: str
+    label: str
+    picture: str = ""
+
+
+class ChartPicture(ApiModel):
+    """A chart to build (0.100.0: Make a tally, Make a pictogram), as strata-react's `ChartBuilder` draws it: a row for
+    each category with add and take-away buttons, every count starting at 0. The learner's counts are an option's id
+    (each category's count in order, "3,2"), so the chart is judged as any choose round is. `max` is the most in a row."""
+
+    title: str  # names the chart: "Our pets"
+    look: ChartLook
+    categories: list[ChartCategory] = Field(min_length=1)
+    max: int = Field(ge=1, le=50)
+
+
 class Round(ApiModel):  # every field is always sent, so the schema (and the web app's generated type) needs no `?`
     mode: Mode  # the kind actually played (never MIXED)
     version: int = Field(ge=1)  # the template's version: with mode, choices and seed it rebuilds the round exactly
@@ -671,6 +706,9 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     map: MapPicture | None = None
     # A ring the places are drawn round, in place of the board's piles and positions (0.99.0); only on a sequence.
     ring: RingPicture | None = None
+    # A chart the learner builds, in place of the tiles (0.100.0); only on a build-chart round, whose options are every
+    # set of counts it can hold.
+    chart: ChartPicture | None = None
     # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
     # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
     # `show` is one picture, not a run.
@@ -716,6 +754,10 @@ def check(r: Round) -> Round:
         _check_place(r, where)
         if r.ring is not None and (r.mechanic is not Mechanic.SEQUENCE or r.ring.slots != len(r.places) + 1):
             raise InvalidRound(f"{where}: a ring is a sequence with a slot for each place and one for its anchor")
+    if (r.mechanic is Mechanic.BUILD_CHART) != (r.chart is not None):
+        raise InvalidRound(f"{where}: a chart to build, and only a chart to build, has a chart")
+    if r.chart is not None:
+        _check_chart(r.chart, r, where)
     if r.mechanic is Mechanic.BRIEF_EXPOSURE and not (r.exposure_ms and r.show):
         raise InvalidRound(f"{where}: a brief exposure needs something to show and how long")
     if r.mechanic is not Mechanic.BRIEF_EXPOSURE and r.exposure_ms is not None:
@@ -725,6 +767,14 @@ def check(r: Round) -> Round:
     if r.mechanic is not Mechanic.BRIEF_EXPOSURE and r.peeks:
         raise InvalidRound(f"{where}: only a brief exposure has looks again")
     return r
+
+
+def _check_chart(c: ChartPicture, r: Round, where: str) -> None:
+    """A chart's options are every set of counts it can hold, each told apart by its id, so a learner can end on any."""
+    if len({k.id for k in c.categories}) != len(c.categories):
+        raise InvalidRound(f"{where}: a chart's categories must be told apart")
+    if len(r.options) != (c.max + 1) ** len(c.categories):
+        raise InvalidRound(f"{where}: a chart needs an option for every set of counts")
 
 
 def _check_choose(r: Round, where: str) -> None:

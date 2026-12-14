@@ -234,6 +234,7 @@ DATE_SEEDS = 300
 # choices, so one number of choices is swept, and 1,500 seeds ask every one of its at most 144 times (about 720 are
 # needed on average); swept like the others, its 144 options per round took the sweep from 105 s to over 200 s.
 SET_SEEDS = 1500
+BUILT = frozenset({Mechanic.SET_CLOCK, Mechanic.BUILD_CHART})  # kinds that lay out every answer, swept at SET_SEEDS
 # The other kinds of telling the time in full (0.34.0) are swept at their most choices only: the times and words a
 # round can say do not depend on how many it lays out, and the most choices say the most of them per round (the
 # sweep's count of lines is the same as with every number of choices). With every number of choices the sweep took
@@ -297,7 +298,7 @@ def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[
     t = rounds.TEMPLATES[mode]
     dated = t.cue is dates.cue
     widest = t.skills[0][0] in timekeeping.SKILLS  # every number of choices says the same lines (above)
-    if rounds.TEMPLATES[mode].mechanic is Mechanic.SET_CLOCK:
+    if rounds.TEMPLATES[mode].mechanic in BUILT:
         sets = stepped[:SET_SEEDS]  # all 1,500 in the real sweep, which steps through 6,000; fewer in a small one
         for seed in sets:
             seen.update(round_lines(rounds.generate(mode, rounds.MIN_CHOICES, seed)))
@@ -327,7 +328,7 @@ def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[
 def swept_seeds(mode: rounds.Mode) -> int:
     """How many seeds of each step of `mode` the sweep voices (`_sweep_kind`): a round made at a step with a seed below
     this says only lines the voice build has made, which is how a journey's rounds are chosen (player/journey.py)."""
-    if rounds.TEMPLATES[mode].mechanic is Mechanic.SET_CLOCK:
+    if rounds.TEMPLATES[mode].mechanic in BUILT:
         return SET_SEEDS
     return min(STEP_SEEDS, DATE_SEEDS) if rounds.TEMPLATES[mode].cue is dates.cue else STEP_SEEDS
 

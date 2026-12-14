@@ -24,6 +24,7 @@ def test_each_kind_credits_its_skill_and_the_policy_and_bands_know_it():
     assert policy.OFFERS["utility@50"] >= policy.RING_KINDS
     assert not pathway.RING_MODES & {m for _, ms in pathway.bands_for(49) for m in ms}
     assert {m for _, ms in pathway.bands_for(50) for m in ms} >= pathway.RING_MODES
+    assert not pathway.BUILD_MODES & {m for _, ms in pathway.bands_for(50) for m in ms}
 
 
 @pytest.mark.parametrize("mode", list(RINGS))
