@@ -742,7 +742,8 @@ STORY5_KINDS = frozenset({Mode.STORY_DIFFERENCE})
 MAP_KINDS = frozenset({Mode.FIND_COUNTRY, Mode.FIND_CONTINENT, Mode.WHICH_COUNTRY, Mode.WHICH_CONTINENT})
 # Seasons and life cycles round a ring (0.99.0), the first of utility@50; each with a held-out what-comes-next form.
 RING_KINDS = frozenset({Mode.SEASONS_RING, Mode.LIFE_RING, Mode.SEASON_AFTER, Mode.STAGE_AFTER})
-# Making a tally and a pictogram (0.100.0), the first of utility@51; their held-out forms are older reading kinds.
+# Making a tally and a pictogram (0.100.0), the first of utility@51; their held-out forms are older reading kinds. Not in
+# `SKILLS_SINCE`: both skills joined the graph with the chart kinds (utility@28), so a replay keeps them in the graph.
 BUILD_KINDS = frozenset({Mode.MAKE_TALLY, Mode.MAKE_PICTOGRAM})
 # Spell the word and its transfer kind (0.70.0), the first of utility@37.
 SPELL_KINDS = frozenset({Mode.SPELL_WORD, Mode.SPELLED_RIGHT})
@@ -1173,7 +1174,6 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (44, STORY_KINDS),
         (49, MAP_KINDS),
         (50, RING_KINDS),
-        (51, BUILD_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
