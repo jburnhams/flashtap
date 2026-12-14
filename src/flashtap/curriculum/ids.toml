@@ -8,6 +8,11 @@
 [skills]
 "science.biology.life_cycles_and_survival" = "science.biology.life_cycles"
 "science.earth.seasonal_changes" = "science.earth.seasons"
+"computing.eyfs.programmable_toy_commands" = "computing.robot.commands"
+"computing.cs.predict_program_behaviour" = "computing.robot.predict"
+"maths.geometry.shapes.line_symmetry" = "maths.geometry.symmetry"
+"art.techniques.colour_mixing" = "art.colour.mixing"
+"science.materials.everyday_properties" = "science.materials.properties"
 "geography.location.continents_oceans" = "geography.location.continents"
 "geography.location.uk_countries_capitals_seas" = "geography.location.uk_countries"
 "english.comprehension.literal" = "literacy.comprehension.literal"

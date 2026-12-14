@@ -39,7 +39,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Picture, withBase, Balance, ChartBuilder, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Picture, withBase, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { PICTURE_NAME, promptSize, tileText } from './fit'
 import { useTalk } from './talk'
@@ -161,6 +161,8 @@ export function Board({ round, onNext, onAnswered, onRated }: { round: Round; on
   // A result still queued behind other speech is not said once the learner has left (Greptile on #103).
   useEffect(() => dropQueued, [])
   const said = prompted === round
+  if (round.mechanic === 'stamp_grid') return <StampTheGrid round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
+  if (round.mechanic === 'mix_paints') return <MixThePaints round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   if (round.mechanic === 'build_chart') return <BuildTheChart round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} /> : <Choose round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
@@ -281,7 +283,10 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined}>
-      {round.map ? (
+      {round.grid && <GridView grid={round.grid} />}
+      {round.experiment ? (
+        <ExperimentView round={round} picked={turn.tapped.at(-1) ?? null} onRun={tap} />
+      ) : round.map ? (
         <MapView map={round.map} label={round.prompt} state={id => tileState(round.options.find(o => o.id === id) as Option)} marks={marks} onChoose={tap} />
       ) : (
       <ChoiceGrid
@@ -802,6 +807,150 @@ function BuildTheChart({ round, prompted = false, onNext, onAnswered, onRated }:
           className="w-full max-w-lg"
         />
         {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
+      </div>
+      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
+    </section>
+  )
+}
+
+/** The robot's grid (0.101.0: Steer the robot, Where does the robot end up), strata-react's `GridWorld`, above the tiles it is read for. */
+function GridView({ grid }: { grid: NonNullable<Round['grid']> }) {
+  return <GridWorld width={grid.width} height={grid.height} position={grid.position} facing={grid.facing} goal={grid.goal} walls={grid.walls} pits={grid.pits} className="w-64 justify-self-center" />
+}
+
+/**
+ * A thing to drop in a tank (0.101.0: Will it float), strata-react's `Experiment`: predict, run it, see. The round's two
+ * options are the two things it can do, so the prediction is the option chosen and Run it sends it (Choose's own `tap`,
+ * so tries, feedback and the attempt are the turn logic's). One run ends the round (a two-tile round allows one try), and
+ * the tank then shows what the thing did.
+ */
+function ExperimentView({ round, picked, onRun }: { round: Round; picked: string | null; onRun: (id: string) => void }) {
+  const exp = round.experiment as NonNullable<Round['experiment']> // an experiment round always has its experiment (mechanics.check)
+  const [prediction, setPrediction] = useState<string | null>(null)
+  const ran = picked !== null
+  return (
+    <Experiment
+      label={exp.title}
+      question={round.prompt}
+      options={round.options.map(o => ({ key: o.id, label: o.word }))}
+      prediction={picked ?? prediction}
+      onPredict={setPrediction}
+      onRun={() => onRun(prediction as string)} // Run it is disabled until a prediction is made
+      ran={ran}
+      outcome={ran ? round.answer : undefined}
+      resultText={ran ? `The ${exp.label} ${round.answer}.` : undefined}
+      words={{ run: 'Run it', right: 'Right', notYet: 'Not yet' }}
+      scene={shown => <SinkFloat label={exp.title} ran={shown} items={[{ key: exp.thing, label: exp.label, floats: round.answer === 'floats', draw: <Picture name={exp.thing} label="" className="size-10" /> }]} />}
+      className="w-full max-w-lg justify-self-center"
+    />
+  )
+}
+
+type RoundStamps = NonNullable<Round['stamps']>
+
+/** A stamp grid's rows as the board keeps them: the stamp's id for `#`, null for an empty cell. */
+const cellsOf = (rows: readonly string[], stamp: string) => rows.map(row => [...row].map(c => (c === '#' ? stamp : null)))
+/** The cells as an option's id: `#` for a stamp, `.` for empty, a row to each "/". */
+const gridId = (cells: readonly (readonly (string | null)[])[]) => cells.map(row => row.map(c => (c ? '#' : '.')).join('')).join('/')
+
+/**
+ * A picture the learner stamps (0.101.0: Make it match), strata-react's `StampGrid`. Judged as a set clock is: the server
+ * sends an option for every grid the board can reach, its id the grid, so Check sends the option whose id is what the grid
+ * shows. A change that would leave the reachable grids (the half a finish-the-picture round gives, changed) is refused, so
+ * the grid is always an option; a miss shows the right grid, and the board stops.
+ */
+function StampTheGrid({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+  const stamps = round.stamps as RoundStamps // a stamp-grid round always has its stamps (mechanics.check)
+  const [cells, setCells] = useState(() => cellsOf(stamps.start, stamps.stamp))
+  const [turn, setTurn] = useState<Turn>({ tapped: [] })
+  const attempt = useAttempt(onAnswered)
+  const rated = useRated(onRated)
+  const voice = useVoice()
+  const talk = useTalk()
+  const state = outcome(round, turn)
+  const done = state !== 'playing'
+  const showing = round.options.find(o => o.id === gridId(cells)) as Option // an option for every grid the board reaches
+  const right = round.options.find(o => o.correct) as Option
+  const checked = turn.tapped.at(-1) === showing.id
+  const change = (next: readonly (readonly (string | null)[])[]) => {
+    if (round.options.some(o => o.id === gridId(next))) setCells(next.map(row => [...row]))
+  }
+  const check = () => {
+    const next = { tapped: [...turn.tapped, showing.id] }
+    setTurn(next)
+    const after = outcome(round, next)
+    if (after === 'playing') voice.say(feedback(round, next, talk))
+    else voice.sayAfter(feedback(round, next, talk))
+    attempt.answered({ option: showing.id }, showing.correct)
+    if (after === 'missed') setCells(cellsOf(right.id.split('/'), stamps.stamp)) // the board shows the answer
+    if (after !== 'playing') attempt.ended(after)
+  }
+  return (
+    <section aria-labelledby="prompt" className="grid gap-6">
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
+        <StampGrid
+          label={stamps.title}
+          cells={cells}
+          onChange={change}
+          stamps={[{ id: stamps.stamp, label: stamps.label, render: <Picture name={stamps.stamp} label="" className="size-7" /> }]}
+          mirror={stamps.mirror ?? undefined}
+          target={stamps.target.length ? cellsOf(stamps.target, stamps.stamp) : undefined}
+          locked={done}
+          className="w-full max-w-lg"
+        />
+        {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
+      </div>
+      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
+    </section>
+  )
+}
+
+/**
+ * Paints to mix (0.101.0: Mix two paints), strata-react's `ColourMixer`: two paints picked, their ids sorted and joined by
+ * "+" the option chosen, so the pair is judged as any pick is. What the pair makes is shown only once the round is over:
+ * before, the mixer would let a learner try pairs until one made the colour asked for, and the answer would tell nothing.
+ */
+function MixThePaints({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+  const mixer = round.mixer as NonNullable<Round['mixer']> // a mix-paints round always has its mixer (mechanics.check)
+  const [chosen, setChosen] = useState<string[]>([])
+  const [turn, setTurn] = useState<Turn>({ tapped: [] })
+  const attempt = useAttempt(onAnswered)
+  const rated = useRated(onRated)
+  const voice = useVoice()
+  const talk = useTalk()
+  const state = outcome(round, turn)
+  const done = state !== 'playing'
+  const showing = round.options.find(o => o.id === [...chosen].sort().join('+')) // none until two paints are chosen
+  const right = round.options.find(o => o.correct) as Option
+  const pick = (key: string) => setChosen(now => (now.includes(key) ? now.filter(k => k !== key) : now.length < 2 ? [...now, key] : now))
+  const check = () => {
+    const pair = showing as Option // Check is disabled until two paints are chosen
+    const next = { tapped: [...turn.tapped, pair.id] }
+    setTurn(next)
+    const after = outcome(round, next)
+    if (after === 'playing') voice.say(feedback(round, next, talk))
+    else voice.sayAfter(feedback(round, next, talk))
+    attempt.answered({ option: pair.id }, pair.correct)
+    if (after === 'missed') setChosen(right.id.split('+')) // the mixer shows the pair that makes it
+    if (after !== 'playing') attempt.ended(after)
+  }
+  const checked = showing !== undefined && turn.tapped.at(-1) === showing.id
+  return (
+    <section aria-labelledby="prompt" className="grid gap-6">
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
+        <ColourMixer
+          label={mixer.title}
+          paints={mixer.paints.map(p => ({ key: p.id, label: p.label, css: p.css }))}
+          mixes={done ? mixer.mixes.map(m => ({ a: m.a, b: m.b, result: { key: m.result.id, label: m.result.label, css: m.result.css } })) : []}
+          first={chosen[0] ?? null}
+          second={chosen[1] ?? null}
+          onPick={done ? () => undefined : pick}
+          noMix="Press Check to see what they make."
+          className="w-full max-w-lg"
+        />
+        {!done && <Button variant="default" onClick={check} disabled={showing === undefined || checked}>Check</Button>}
       </div>
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>

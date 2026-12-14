@@ -7,7 +7,21 @@ declared once in `flashtap.rounds.TEMPLATES`, which builds the `Round` around a 
 
 from dataclasses import dataclass, field, replace
 
-from flashtap.mechanics import ChartPicture, Clock, Drawing, Fraction, MapPicture, Option, Piece, Place, RingPicture
+from flashtap.mechanics import (
+    ChartPicture,
+    Clock,
+    Drawing,
+    ExperimentPicture,
+    Fraction,
+    GridPicture,
+    MapPicture,
+    MixerPicture,
+    Option,
+    Piece,
+    Place,
+    RingPicture,
+    StampPicture,
+)
 
 
 @dataclass(frozen=True)
@@ -26,6 +40,10 @@ class Body:
     map: MapPicture | None = None  # a map to tap in place of the tiles (kinds/maps.py)
     ring: RingPicture | None = None  # a ring the places are drawn round (kinds/cycles.py)
     chart: ChartPicture | None = None  # a chart to build in place of the tiles (kinds/builds.py)
+    grid: GridPicture | None = None  # a robot's grid above the tiles (kinds/robot.py)
+    stamps: StampPicture | None = None  # a picture to stamp in place of the tiles (kinds/mirror.py)
+    mixer: MixerPicture | None = None  # paints to mix in place of the tiles (kinds/paints.py)
+    experiment: ExperimentPicture | None = None  # a tank to predict in place of the tiles (kinds/floating.py)
     run: list[str] = field(default_factory=list[str])  # `show`'s parts, read one at a time ("?" the gap)
     exposure_ms: int | None = None
     peeks: int = 0  # brief exposure: looks again the learner may ask for once it hides
