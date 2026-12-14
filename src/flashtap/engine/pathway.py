@@ -657,14 +657,7 @@ BANDS_BEFORE_STORY2: Bands = tuple(
             m
             for m in modes
             if m
-            not in STORY_MORE_MODES
-            | STORY3_MODES
-            | STORY4_MODES
-            | STORY5_MODES
-            | MAP_MODES
-            | RING_MODES
-            | BUILD_MODES
-            | BUILD_MODES
+            not in STORY_MORE_MODES | STORY3_MODES | STORY4_MODES | STORY5_MODES | MAP_MODES | RING_MODES | BUILD_MODES
         ),
     )
     for t, modes in BANDS
@@ -685,7 +678,6 @@ BANDS_BEFORE_STORY: Bands = tuple(
             | STORY5_MODES
             | MAP_MODES
             | RING_MODES
-            | BUILD_MODES
             | BUILD_MODES
         ),
     )

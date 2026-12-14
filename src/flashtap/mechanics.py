@@ -25,7 +25,7 @@ six is a reversal, not a miscount).
 """
 
 from enum import StrEnum
-from itertools import pairwise
+from itertools import pairwise, product
 from random import Random
 from typing import Annotated, Literal
 
@@ -773,8 +773,9 @@ def _check_chart(c: ChartPicture, r: Round, where: str) -> None:
     """A chart's options are every set of counts it can hold, each told apart by its id, so a learner can end on any."""
     if len({k.id for k in c.categories}) != len(c.categories):
         raise InvalidRound(f"{where}: a chart's categories must be told apart")
-    if len(r.options) != (c.max + 1) ** len(c.categories):
-        raise InvalidRound(f"{where}: a chart needs an option for every set of counts")
+    every = {",".join(map(str, counts)) for counts in product(range(c.max + 1), repeat=len(c.categories))}
+    if len(r.options) != len(every) or {o.id for o in r.options} != every:  # the web board looks the counts up by id
+        raise InvalidRound(f"{where}: a chart needs an option for every set of counts, its id the counts in row order")
 
 
 def _check_choose(r: Round, where: str) -> None:

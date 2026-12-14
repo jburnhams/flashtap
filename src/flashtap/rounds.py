@@ -206,6 +206,12 @@ def _steps(*steps: tuple[int, str, int | None]) -> tuple[Level, ...]:
     return tuple(Level(n, f"{says}, {n} to pick from", top) for n, says, top in steps)
 
 
+def _built(*steps: tuple[str, int]) -> tuple[Level, ...]:
+    """A chart kind's steps: (what it asks, `top`). Nothing is picked from tiles, so the step is not said to pick from any
+    (the chart holds every set of counts, `builds.answer_set`), and its `choices` is the least a round may be given."""
+    return tuple(Level(MIN_CHOICES, says, top) for says, top in steps)
+
+
 W0, W, WS = kinds.WORDS_ON_HOVER, kinds.WORDS_SAID, kinds.WORDS_SHOWN
 _WORDS = {W0: ", words said on hover", W: ", words said", WS: ", words shown and said"}
 
@@ -1717,14 +1723,14 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.MAKE_TALLY, 1, Mechanic.BUILD_CHART, "Make a tally", "Add strokes one at a time to make a tally of a number",
             (("maths.data.pictogram_scaled", P),), builds.make_tally,
-            _steps((2, "to 10", builds.TALLY_TO_10), (3, "to 10", builds.TALLY_TO_10),
-                   (3, "to 20", builds.TALLY_TO_20), (4, "to 30", builds.TALLY_TO_30)),
+            _built(("a tally to 10", builds.TALLY_TO_10), ("a tally to 20", builds.TALLY_TO_20),
+                   ("a tally to 30", builds.TALLY_TO_30)),
         ),
         Template(
             Mode.MAKE_PICTOGRAM, 1, Mechanic.BUILD_CHART, "Make a pictogram", "Add a picture for each one to make a pictogram of two or three things",
             (("maths.data.pictogram_one", P),), builds.make_pictogram,
-            _steps((2, "two rows to 5", builds.TWO_TO_5), (3, "two rows to 8", builds.TWO_TO_8),
-                   (4, "three rows to 4", builds.THREE_TO_4)),
+            _built(("two rows to 5", builds.TWO_TO_5), ("two rows to 8", builds.TWO_TO_8),
+                   ("three rows to 4", builds.THREE_TO_4)),
         ),
         Template(
             Mode.STORY_COUNT, 1, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",

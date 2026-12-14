@@ -20,6 +20,7 @@ def test_each_kind_credits_its_skill_and_the_policy_and_bands_know_it():
         t = rounds.TEMPLATES[mode]
         assert t.skills == ((skill, "primary"),)
         assert t.mechanic is Mechanic.BUILD_CHART
+        assert not any("to pick from" in step.says for step in t.levels)  # a chart is built, not picked from tiles
         assert mode in policy.BUILD_KINDS
         # making is held out by the reading kinds of the same skill, which ask the other way round
         assert any(h.held_out and h.skills[0][0] == skill for h in rounds.TEMPLATES.values())
@@ -77,6 +78,11 @@ def test_a_chart_round_must_be_a_build_chart_with_an_option_for_every_count():
         check(r.model_copy(update={"chart": None}))
     with pytest.raises(InvalidRound, match="option for every set of counts"):
         check(r.model_copy(update={"options": r.options[:-1], "answer": r.answer}))
+    wrong_ids = [o.model_copy(update={"id": f"x{i}"}) for i, o in enumerate(r.options)]  # as many, but not the counts
+    with pytest.raises(InvalidRound, match="its id the counts in row order"):
+        check(
+            r.model_copy(update={"options": wrong_ids, "answer": f"x{int(r.answer)}"})
+        )  # the tally's count is its index
     p = rounds.at_level(Mode.MAKE_PICTOGRAM, 0, 1)
     assert p.chart is not None
     same = p.chart.categories[0]
