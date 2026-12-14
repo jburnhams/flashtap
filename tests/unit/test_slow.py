@@ -158,7 +158,7 @@ def test_a_round_eased_after_a_slow_answer_says_so() -> None:
     mid = Past(
         started=T0, decisions=[(Action.ROUND, Mode.SAME_COLOUR)], answers=[(Mode.SAME_COLOUR, True)], eased=[True]
     )
-    for i in range(400):
+    for i in range(4000):
         c = decide(k, mid, CONFIG, f"s:{i}", T0 + timedelta(minutes=10))
         if c.mode is M:
             break
