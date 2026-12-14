@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14
+
+**How many more: the difference between a story's counts (0.97.0, utility@48).** The owner (2026-12-14) asked for more slices of round types before the bulk story session. strata-python 0.7.24 added the `difference` round type (`difference_item`: two counts of different things, same owner, whole numbers 1 to 20, a thing counted twice skipped); Flashtap lays it out.
+- `kinds/story_structure.py`: `DERIVE["difference"]` and `how_many_more` (tap how many more). `mechanics.py` `Mode.STORY_DIFFERENCE`; `rounds.py` template with subtracting as its primary skill (so it sits in subtracting's band) and the story skill as its secondary, a picture, and `rounds.DISABLED` until a story's reading has two counts of different things (none of the 13 has `quantities`).
+- `engine/pathway.py` `STORY5_FROM = 48`, `STORY5_MODES`, `BANDS_BEFORE_STORY5` and every older set without it; `engine/policy.py` `STORY5_KINDS`, `utility@48` (the current version), `utility@47` kept as it was.
+- Web: `PlayScreen.tsx` label, mock fixtures (not in the mock mode list: the server does not offer it); `openapi.json`, `api.generated.ts` and `tests/fixtures/player-journey.json` regenerated. No new screen, so no baseline moves.
+- Tests: `test_story_structure.py` (the kind's version, band, skills and set-aside; a real round builds from a story with two counts), `test_engine.py`, `test_server.py`. `pyproject.toml`: strata-python `>=0.7.24`, version 0.97.0.
+
 ## 2026-12-13
 
 **How many altogether: the sum a story's counts make, and hooks checked against the skills (0.96.0, utility@47).** The owner (2026-12-13) asked for the hooks and round types so stories can be written in bulk later, using common code in strata-python. strata-python 0.7.22 added the `sum` round type and `hook_skills`; 0.7.23 keeps a reading's `hooks` when it is loaded, which the check below needed.

@@ -164,11 +164,12 @@ def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
 
 
 def test_every_policy_version_has_bands_and_only_the_newest_hold_the_story_kinds():
-    for version in range(1, 48):
+    for version in range(1, 49):
         modes = {m for _, ms in pathway.bands_for(version) for m in ms}
         assert (modes >= pathway.STORY_MORE_MODES) == (version >= 45)
         assert (modes >= pathway.STORY3_MODES) == (version >= 46)
         assert (modes >= pathway.STORY4_MODES) == (version >= 47)
+        assert (modes >= pathway.STORY5_MODES) == (version >= 48)
         assert (modes >= pathway.STORY_MODES) == (version >= 44)
 
 
@@ -333,4 +334,37 @@ def test_the_sum_builds_once_a_story_counts_one_thing_twice(monkeypatch):
         r = rounds.generate(Mode.STORY_SUM, 3, seed)
         assert r.say.endswith("altogether?")
         assert [o.word for o in r.options if o.correct] == ["5"]
+        assert len(r.options) >= 2
+
+
+def test_the_difference_opens_with_utility_48_waits_on_subtracting_and_is_set_aside_until_a_story_counts_two_things():
+    assert Mode.STORY_DIFFERENCE in policy.STORY5_KINDS
+    assert Mode.STORY_DIFFERENCE in pathway.STORY5_MODES
+    assert rounds.TEMPLATES[Mode.STORY_DIFFERENCE].skills == (
+        ("maths.calculation.subtract", "primary"),
+        ("language.listening.story", "secondary"),
+    )
+    assert not policy.STORY5_KINDS & policy.OFFERS["utility@47"]
+    assert policy.OFFERS["utility@48"] >= policy.STORY5_KINDS
+    assert not pathway.STORY5_MODES & {m for _, ms in pathway.bands_for(47) for m in ms}
+    assert Mode.STORY_DIFFERENCE in rounds.DISABLED
+    assert Mode.STORY_DIFFERENCE in story_structure.without_stories()
+
+
+def test_the_difference_builds_once_a_story_counts_two_different_things(monkeypatch):
+    t = story_structure.told()[0]
+    reading = json.loads(t.pack.structure)
+    a, b = reading["entities"][-2]["id"], reading["entities"][-1]["id"]
+    reading["quantities"] = [
+        {"id": "q1", "kind": "count", "entity": a, "value": 2, "sentence": "s1"},
+        {"id": "q2", "kind": "count", "entity": b, "value": 5, "sentence": "s2"},
+    ]
+    counted = story_structure.Told(
+        t.pack, structure_story({"title": t.pack.title, "paragraphs": list(t.pack.paragraphs)}, reading, id=t.pack.id)
+    )
+    monkeypatch.setattr(story_structure, "pool", lambda k: (counted,))
+    for seed in range(30):
+        r = rounds.generate(Mode.STORY_DIFFERENCE, 3, seed)
+        assert "how many more" in r.say.lower()
+        assert [o.word for o in r.options if o.correct] == ["3"]
         assert len(r.options) >= 2

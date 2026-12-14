@@ -72,6 +72,10 @@ A pack story that carries a `structure` reading (`flashtap stories describe`, ke
 
 **How many altogether** (`story_sum`, over strata-python's `sum_item`): two counts of the same thing in one story, added (the larger count alone is a wrong answer). Adding is its primary skill and listening to a story its secondary, so it opens with utility@47 in adding's band. It is set aside until a story's reading carries `quantities` (none of the 13 does), like Where things were. A reading may also carry `hooks` (`{id, subject, skills}`): the subject a story is a way into and the skills it gives evidence on, read by `hook_skills`; the content checks refuse a hook whose skill id is not in the packs.
 
+### The difference between a story's counts (0.97.0)
+
+**How many more** (`story_difference`, over strata-python's `difference_item`): two counts of different things in one story, how many more of the larger (the smaller count alone is a wrong answer). Subtracting is its primary skill and listening to a story its secondary, so it opens with utility@48 in subtracting's band. It is set aside until a story's reading carries `quantities` of two different things with the same owner, like the sum.
+
 ### Four text kinds from the same readings (0.95.0)
 
 Built from the same readings with words alone, over strata-python's `gap_item`, `fix_item`, `clue_item` and `ordinal_item`: **Fill the story gap** (`story_gap`: a sentence of the story said with one word as "beep", and the words a fact's wrong answers use), **Fix the story** (`story_fix`: the story told with one sentence changed to a wrong answer's words, tap the changed sentence among true ones), **Which sentence said it** (`story_clue`: a fact, and the sentence that states it among others) and **Second or third** (`story_ordinal`: what happened second or third, only when each event before it is alone in its sentence). All credit `language.listening.story` and open with utility@46. The gap and fix need a fact whose wrong answer differs from it by one or two words that the fact's evidence sentence has, so a story written with `seeds` of that kind feeds them; `matrix` in strata-python says which stories can.
