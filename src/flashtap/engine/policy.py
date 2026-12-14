@@ -1161,6 +1161,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (42, ER_KINDS),
         (43, TH_KINDS),
         (44, STORY_KINDS),
+        (49, MAP_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,

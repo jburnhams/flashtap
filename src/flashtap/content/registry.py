@@ -128,6 +128,8 @@ class Registry:
                     add("phonics set", {}, gs.id, gs, p.pack)
             for w in p.words:
                 add("word", self.words, w.id, w, p.pack)
+            for mp in p.maps:
+                add("map", {}, mp.id, mp, p.pack)  # a map shares the one id space; its regions' ids are its own
 
     @property
     def sentences(self) -> dict[str, tuple[str, ...]]:

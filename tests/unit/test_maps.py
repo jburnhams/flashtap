@@ -5,7 +5,7 @@ import pytest
 from flashtap import content, rounds
 from flashtap.content import registry
 from flashtap.content.model import PackMap
-from flashtap.engine import pathway, policy
+from flashtap.engine import model, pathway, policy
 from flashtap.mechanics import Mechanic, Mode
 
 KINDS = {Mode.FIND_COUNTRY: "uk", Mode.FIND_CONTINENT: "world"}
@@ -57,6 +57,15 @@ def test_the_maps_regions_are_real_polygons_inside_the_picture_that_do_not_cover
                 assert not any(_inside(p, a.points) for p in b.points if p not in a.points), (m.id, a.id, b.id)
 
 
+def test_no_point_of_a_map_is_inside_two_regions():
+    # a grid of points catches what corners miss: identical or crossing regions (a shared border has no interior point twice)
+    for m in content.load().maps.values():
+        for i in range(1, 100):
+            for j in range(1, 100):
+                p = (i / 100 + 0.0013, j / 100 + 0.0007)
+                assert sum(_inside(p, g.points) for g in m.regions) <= 1, (m.id, p)
+
+
 def _inside(p: tuple[float, float], poly: tuple[tuple[float, float], ...]) -> bool:
     x, y = p
     hit = False
@@ -92,3 +101,12 @@ def test_the_content_check_refuses_a_map_a_round_cannot_use():
         "used twice" in p
         for p in problems(good.model_copy(update={"id": "m4", "regions": (first, twin, *good.regions[2:])}))
     )
+
+
+def test_a_map_id_cannot_reuse_any_other_id_and_a_map_round_guesses_among_its_regions():
+    r = content.load()
+    clash = r.maps["uk"].model_copy(update={"id": "geography.location.continents"})
+    pack = r.packs[0].model_copy(update={"maps": (clash,)})
+    assert any("used twice" in str(p) for p in registry.Registry([*r.packs, pack]).duplicates)
+    shape = next(s for s in model.SHAPES if s.mode is Mode.FIND_CONTINENT)
+    assert shape.options(4) == len(r.maps["world"].regions) == 7

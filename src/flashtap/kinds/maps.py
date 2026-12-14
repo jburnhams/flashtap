@@ -12,7 +12,10 @@ import random
 
 from flashtap import content
 from flashtap.kinds import Body
-from flashtap.mechanics import MapPicture, MapRegion, Option
+from flashtap.mechanics import MapPicture, MapRegion, Mode, Option
+
+# The kinds that read a map (the practice pair and their held-out forms): a round of one is made from its map's pack.
+MODES = frozenset({Mode.FIND_COUNTRY, Mode.FIND_CONTINENT, Mode.WHICH_COUNTRY, Mode.WHICH_CONTINENT})
 
 
 def find(map_id: str, rng: random.Random, choices: int) -> Body:
@@ -66,7 +69,7 @@ def _which(map_id: str, noun: str, others: tuple[str, ...], rng: random.Random, 
         say=f"Which of these is {noun}?",
         options=[
             Option(
-                id=w.lower().replace(" ", "_"),
+                id=target.id if w == target.label else w.lower().replace(" ", "_"),  # the answer keeps its region's id
                 picture=w,
                 word=w,
                 correct=w == target.label,

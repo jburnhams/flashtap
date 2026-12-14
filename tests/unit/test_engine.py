@@ -555,6 +555,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[42]
         | policy.SKILLS_SINCE[43]
         | policy.SKILLS_SINCE[44]
+        | policy.SKILLS_SINCE[49]
     )
     assert (
         policy.later_skills(17)
@@ -578,6 +579,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[42]
         | policy.SKILLS_SINCE[43]
         | policy.SKILLS_SINCE[44]
+        | policy.SKILLS_SINCE[49]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -1773,6 +1775,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[42]
         | policy.SKILLS_SINCE[43]
         | policy.SKILLS_SINCE[44]
+        | policy.SKILLS_SINCE[49]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS
