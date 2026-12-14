@@ -25,17 +25,31 @@ describe('Seasons in a ring', () => {
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByRole('button', { name: /^Next/ })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Check' })).toBeNull()
+    for (const card of ['autumn', 'winter', 'spring']) {
+      expect(screen.getByRole('button', { name: new RegExp(`^${card}, right`) })).toHaveTextContent('Right')
+    }
+    expect(screen.queryByText('Not yet')).toBeNull()
   })
 
-  it('says not yet for a card in the wrong slot and lets it be moved', async () => {
-    const { user } = openApp('/?mode=seasons_ring')
+  it('marks each slot, lets a wrong card be taken back, and takes the ring once it is right', async () => {
+    const { user } = openApp('/?mode=seasons_ring') // summer, then autumn, winter, spring
     await screen.findByRole('heading', { level: 1, name: /Put the seasons in order/ })
     await put(user, 'winter')
     await put(user, 'autumn')
     await put(user, 'spring')
     await user.click(screen.getByRole('button', { name: 'Check' }))
-    expect(await screen.findAllByText(/Not yet/)).not.toHaveLength(0)
+    expect(screen.getByRole('button', { name: /^winter, not yet/ })).toHaveTextContent('Not yet')
+    expect(screen.getByRole('button', { name: /^autumn, not yet/ })).toHaveTextContent('Not yet')
+    expect(screen.getByRole('button', { name: /^spring, right/ })).toHaveTextContent('Right')
     expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull()
+    // the two wrong cards go back to the pile and into the right slots, so the Check waits, then passes
+    await user.click(screen.getByRole('button', { name: /^winter, not yet.*Take it back$/ }))
+    await user.click(screen.getByRole('button', { name: /^autumn, not yet.*Take it back$/ }))
+    expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled()
+    await put(user, 'autumn')
+    await put(user, 'winter')
+    await user.click(screen.getByRole('button', { name: 'Check' }))
+    expect(await screen.findByRole('button', { name: /^Next/ })).toBeVisible()
   })
 })
 
@@ -54,9 +68,15 @@ describe('Taking a card back', () => {
 })
 
 describe('Life cycles', () => {
-  it('draws a life as a ring with its first stage fixed', async () => {
-    openApp('/?mode=life_ring')
+  it('draws a life as a ring with its first stage fixed and takes it once the stages are in order', async () => {
+    const { user } = openApp('/?mode=life_ring') // egg, then chick, hen
     await screen.findByRole('heading', { level: 1, name: /^Put the life of a .* in order round the ring, starting with egg\.$/ })
+    expect(screen.getByRole('img', { name: 'egg' })).toBeInTheDocument() // the fixed card at the top
+    expect(screen.queryByRole('button', { name: /^egg$/ })).toBeNull() // and not in the pile
     expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled()
+    await put(user, 'chick')
+    await put(user, 'hen')
+    await user.click(screen.getByRole('button', { name: 'Check' }))
+    expect(await screen.findByRole('button', { name: /^Next/ })).toBeVisible()
   })
 })

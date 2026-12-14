@@ -2,7 +2,7 @@
 
 ## 2026-12-14
 
-**Round the ring: seasons and life cycles (0.99.0, utility@50).** The owner (2026-12-14) asked for more subject kinds on the strata-react components; `CycleWheel` (2.6.0, already installed) is the next one after `Hotspots`. A cycle is an anchored sequence judged as any put-in-order round, drawn as a ring.
+**Round the ring: seasons and life cycles (0.99.0, utility@50).** The owner (2026-12-14) asked for more subject kinds on the strata-react components; `CycleWheel` (already exported by the locked strata-react 2.4.9) is the next one after `Hotspots`. A cycle is an anchored sequence judged as any put-in-order round, drawn as a ring.
 - **New** `packs/science.toml` (draft): pack `science.cycles`, skills `science.earth.seasons` (band L1.1) and `science.biology.life_cycles` (research ids in `curriculum/ids.toml`, `bundle.json` re-synced: 132 skills, 105 objectives) and five `[[cycles]]` (`cycle.seasons`, `cycle.frog`, `cycle.butterfly`, `cycle.plant`, `cycle.chicken`). `packs/core.toml` 5 to 6 (domain `science`).
 - `content/model.py` `PackCycle`, `Pack.cycles`; `content/registry.py` `cycles`, `check_cycles` (skill exists, no card named twice) and the cycle ids in the global id space.
 - **New** `kinds/cycles.py`: `ring` (the first card fixed, the places the slots after it), the practice kinds `seasons_ring` and `life_ring`, and the held-out `season_after` and `stage_after` (the card before the answer is offered as the `backwards` slip). `mechanics.py` `RingPicture`, `Round.ring` (checked: a sequence whose slots are its places plus the anchor), four modes; `rounds.py` four templates and pictures.
