@@ -137,6 +137,9 @@ def test_what_is_open_to_a_learner_is_listed_next(client):
     play(client, lid, [True] * 4)
     a = client.get(f"/api/v1/learners/{lid}/appraisal").json()
     assert all(i["mode"] for i in a["items"] if i["tone"] == "next")
+    assert not {i["mode"] for i in a["items"]} & {
+        m.value for m in rounds.DISABLED
+    }  # a kind no story can build is not open
     assert len({i["skill"] for i in a["items"] if i["tone"] == "next"}) <= 5
     assert not {i["skill"] for i in a["items"] if i["tone"] == "next"} & policy.TAUGHT.intersection(
         {

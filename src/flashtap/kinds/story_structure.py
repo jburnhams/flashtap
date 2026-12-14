@@ -1,7 +1,8 @@
 """Rounds made from a story's structure (0.90.0, docs/stories.md "Structure readings"): the round types
 strata-python derives from a read story (`strata_python.stories.rounds`), each a kind of round over the pack's stories that
 carry a reading (`PackStory.structure`). Credits `language.listening.story`, as Hear a story and answer does; the sum
-(`story_sum`, 0.96.0) credits `maths.calculation.add` first and the story second.
+(`story_sum`, 0.96.0) credits `maths.calculation.add` first and the story second, and the difference
+(`story_difference`, 0.97.0) `maths.calculation.subtract` first.
 
 The story is said first (never printed: the skill is listening), then the question; the answer is a tap or an
 arrangement, by the round type's interaction:
@@ -36,6 +37,7 @@ from strata_python.stories.rounds import (
     clue_item,
     compare_item,
     count_item,
+    difference_item,
     first_item,
     fix_item,
     gap_item,
@@ -181,6 +183,10 @@ def _sum(story: Story, rng: random.Random, n: int) -> Item:
     return sum_item(story, seed=rng.randrange(1 << 30))
 
 
+def _difference(story: Story, rng: random.Random, n: int) -> Item:
+    return difference_item(story, seed=rng.randrange(1 << 30))
+
+
 DERIVE: dict[str, Derive] = {
     "order": _order,
     "first": _first,
@@ -196,6 +202,7 @@ DERIVE: dict[str, Derive] = {
     "clue": _clue,
     "ordinal": _ordinal,
     "sum": _sum,
+    "difference": _difference,
 }
 
 
@@ -309,6 +316,10 @@ def clue(rng: random.Random, choices: int) -> Body:
 
 def altogether(rng: random.Random, choices: int) -> Body:
     return _tap("sum", rng, choices, "tap how many altogether")
+
+
+def how_many_more(rng: random.Random, choices: int) -> Body:
+    return _tap("difference", rng, choices, "tap how many more")
 
 
 def ordinal(rng: random.Random, choices: int) -> Body:

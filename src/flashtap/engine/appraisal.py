@@ -281,6 +281,8 @@ def items(
     band, nxt = band_of(k), list[Item]()
     for _, modes in pathway.BANDS[: band + 1]:
         for m in modes:
+            if m in rounds.DISABLED:
+                continue  # no story can build it yet: it is not something the engine can offer now
             shape = SHAPE[m]
             if not shown(k, shape.primary) and all(shown(k, s) for s in policy.needs(shape, k.graph)):
                 nxt.append(

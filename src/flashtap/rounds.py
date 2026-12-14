@@ -1666,6 +1666,11 @@ TEMPLATES: dict[Mode, Template] = {
             _picks(2, 3, 4), most=story_structure.PICK_MOST,
         ),
         Template(
+            Mode.STORY_DIFFERENCE, 1, Mechanic.AUDIO_RESPOND, "How many more", "Hear a story and tap how many more of one thing there were",
+            (("maths.calculation.subtract", P), ("language.listening.story", S)), _plain(story_structure.how_many_more),
+            _picks(2, 3, 4), most=story_structure.PICK_MOST,
+        ),
+        Template(
             Mode.STORY_COUNT, 1, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",
             (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(story_structure.count),
             _picks(2, 3, 4), most=story_structure.PICK_MOST,
@@ -1760,7 +1765,9 @@ TEMPLATES: dict[Mode, Template] = {
 # Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture) were held back while the
 # phonics recordings were prepared, and the phoneme_audio clips (`soundclips.py`) are those recordings. A kind put
 # here again is set aside from utility@24 (`policy.DISABLED_FROM`).
-DISABLED: frozenset[Mode] = frozenset({Mode.STORY_SCENE, Mode.STORY_COMPARE, Mode.STORY_CAUSE, Mode.STORY_SUM})
+DISABLED: frozenset[Mode] = frozenset(
+    {Mode.STORY_SCENE, Mode.STORY_COMPARE, Mode.STORY_CAUSE, Mode.STORY_SUM, Mode.STORY_DIFFERENCE}
+)
 # (0.90.0) The story kinds no story in the pack can build yet (a scene needs two position relations, a cause two cause
 # relations, a comparison two counts): set aside until the owner exports one that can. A literal, not read from the pack,
 # so importing `rounds` never loads content (a broken pack must still let `content check` start);
@@ -1926,6 +1933,7 @@ PICTURES: dict[Mode, str] = {
     Mode.STORY_CLUE: "noto:magnifying-glass-tilted-left",
     Mode.STORY_ORDINAL: "noto:3rd-place-medal",
     Mode.STORY_SUM: "noto:heavy-plus-sign",
+    Mode.STORY_DIFFERENCE: "noto:heavy-minus-sign",
     Mode.ODD_START: "noto:musical-note",  # hearing how words start
     Mode.OO_SOUND: "noto:crescent-moon",  # moon: the long oo
     Mode.SAME_START: "noto:ear",

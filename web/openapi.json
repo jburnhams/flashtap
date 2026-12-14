@@ -1733,6 +1733,7 @@
        "story_clue",
        "story_ordinal",
        "story_sum",
+       "story_difference",
        "mixed"
       ],
       "title": "Mode",
@@ -2989,6 +2990,7 @@
      "story_clue",
      "story_ordinal",
      "story_sum",
+     "story_difference",
      "mixed"
     ],
     "title": "Mode",
@@ -4700,7 +4702,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@47",
+      "default": "utility@48",
       "title": "Policy",
       "type": "string"
      },
