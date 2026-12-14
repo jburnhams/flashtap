@@ -1,0 +1,55 @@
+# Music (0.102.0): a beat to tap, sounds to compare and a rhythm to switch on. The skills are the research graph's
+# (learning-research: `music.listening.keep_pulse`, `music.listening.pitch_high_low`,
+# `music.listening.loud_quiet_fast_slow` and `music.performing.play_instruments`, synced into
+# src/flashtap/curriculum/bundle.json), so each sits in the band the research puts it in. The sounds, the pulses and the
+# rhythms are in kinds/beats.py, tones.py and rhythm.py, small and checked by their tests, not content a teacher edits yet;
+# the skills are for a teacher to check with the rest (docs/content.md).
+
+pack = "music"
+version = 1
+title = "Music: beat, pitch, loudness and rhythm"
+status = "draft"
+
+[[strands]]
+id = "music.pulse"
+domain = "music"
+title = "Keeping a beat"
+
+[[strands]]
+id = "music.pitch"
+domain = "music"
+title = "High and low"
+
+[[strands]]
+id = "music.dynamics"
+domain = "music"
+title = "Loud and quiet"
+
+[[strands]]
+id = "music.rhythm"
+domain = "music"
+title = "Rhythm"
+
+[[skills]]
+id = "music.pulse.keep"
+title = "Keep a steady beat"
+strand = "music.pulse"
+description = "Tap a steady pulse along with a beat, and say which written beat is steady."
+
+[[skills]]
+id = "music.pitch.high_low"
+title = "Hear which sound is higher"
+strand = "music.pitch"
+description = "Tell a high sound from a low one, by hearing two or three sounds and by thinking of things that make them."
+
+[[skills]]
+id = "music.dynamics.loud_quiet"
+title = "Hear which sound is louder"
+strand = "music.dynamics"
+description = "Tell a loud sound from a quiet one. Fast and slow, which the research skill also holds, are a later step."
+
+[[skills]]
+id = "music.rhythm.make"
+title = "Make a simple rhythm"
+strand = "music.rhythm"
+description = "Switch on beats and rests in a row of steps to make a rhythm that is asked for."

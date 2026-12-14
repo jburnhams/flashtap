@@ -102,6 +102,12 @@ ONE_CELL_OFF = "one_cell_off"  # the right picture with one square wrong
 ONE_PAINT_RIGHT = "one_paint_right"  # a pair with one of the two right paints
 OTHER_MIX = "other_mix"  # a pair that makes another colour
 FLOAT_SINK_SWAPPED = "float_sink_swapped"  # sinks for floats, or floats for sinks
+# Music (0.102.0, kinds/beats.py, tones.py, rhythm.py)
+TAPPED_EARLY = "tapped_early"  # the beat taps ran ahead of the pulse
+TAPPED_LATE = "tapped_late"  # the beat taps dragged behind the pulse
+LOWER_SOUND = "lower_sound"  # the lower sound taken for the higher
+QUIETER_SOUND = "quieter_sound"  # the quieter sound taken for the louder
+BEAT_MOVED = "beat_moved"  # the right number of beats, one in the wrong place
 # Signs, equals, the missing number and ten more or less (0.58.0, kinds/equations.py)
 REVERSED_SIGN = "reversed_sign"  # the sign the wrong way round (< for >)
 SAME_TAKEN = "same_taken"  # equals for two numbers that are not the same

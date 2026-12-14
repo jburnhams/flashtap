@@ -235,7 +235,7 @@ DATE_SEEDS = 300
 # needed on average); swept like the others, its 144 options per round took the sweep from 105 s to over 200 s.
 SET_SEEDS = 1500
 BUILT = frozenset(
-    {Mechanic.SET_CLOCK, Mechanic.BUILD_CHART, Mechanic.STAMP_GRID, Mechanic.MIX_PAINTS}
+    {Mechanic.SET_CLOCK, Mechanic.BUILD_CHART, Mechanic.STAMP_GRID, Mechanic.MIX_PAINTS, Mechanic.STEP_PATTERN}
 )  # kinds that lay out every answer, swept at SET_SEEDS
 # The other kinds of telling the time in full (0.34.0) are swept at their most choices only: the times and words a
 # round can say do not depend on how many it lays out, and the most choices say the most of them per round (the

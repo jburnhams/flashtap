@@ -341,6 +341,41 @@
     "title": "BaseTenDrawing",
     "type": "object"
    },
+   "BeatPicture": {
+    "description": "A pulse to tap along to (0.102.0: Tap the beat), drawn by strata-react's `BeatTap`. The board times the taps\n(`scoreTaps`, within `tolerance` ms of each beat) and sends the verdict as an option's id: \"steady\", \"early\" or \"late\".",
+    "properties": {
+     "beats": {
+      "maximum": 16.0,
+      "minimum": 2.0,
+      "title": "Beats",
+      "type": "integer"
+     },
+     "pulse": {
+      "maximum": 2000.0,
+      "minimum": 200.0,
+      "title": "Pulse",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "tolerance": {
+      "maximum": 500.0,
+      "minimum": 20.0,
+      "title": "Tolerance",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "title",
+     "pulse",
+     "beats",
+     "tolerance"
+    ],
+    "title": "BeatPicture",
+    "type": "object"
+   },
    "BondDrawing": {
     "description": "A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find.",
     "properties": {
@@ -1844,6 +1879,14 @@
        "mix_makes",
        "predict_float",
        "which_floats",
+       "tap_beat",
+       "which_steady",
+       "hear_higher",
+       "which_higher",
+       "hear_louder",
+       "which_louder",
+       "copy_rhythm",
+       "which_rhythm",
        "mixed"
       ],
       "title": "Mode",
@@ -2500,6 +2543,62 @@
     "title": "KindRow",
     "type": "object"
    },
+   "LadderPicture": {
+    "description": "Sounds to compare (0.102.0: Which sound is higher, Which sound is louder), strata-react's `PitchLadder`: each is\nheard and drawn, and the one picked is an option whose id is the tone's key.",
+    "properties": {
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "tones": {
+      "items": {
+       "$ref": "#/components/schemas/LadderTone"
+      },
+      "title": "Tones",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "tones"
+    ],
+    "title": "LadderPicture",
+    "type": "object"
+   },
+   "LadderTone": {
+    "properties": {
+     "frequency": {
+      "exclusiveMaximum": 5000.0,
+      "exclusiveMinimum": 20.0,
+      "title": "Frequency",
+      "type": "number"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "ms": {
+      "maximum": 3000.0,
+      "minimum": 100.0,
+      "title": "Ms",
+      "type": "integer"
+     },
+     "volume": {
+      "maximum": 1.0,
+      "minimum": 0.05,
+      "title": "Volume",
+      "type": "number"
+     }
+    },
+    "required": [
+     "key",
+     "frequency",
+     "volume",
+     "ms"
+    ],
+    "title": "LadderTone",
+    "type": "object"
+   },
    "Learned": {
     "description": "A fit as a session runs with it: its id (where its report is, `learned.Fitted`) and a weight per feature, in\nthe hand-set utility's units. Snapshotted in the session's settings, so a replay decides with the same weights.",
     "properties": {
@@ -2920,7 +3019,8 @@
      "set_clock",
      "build_chart",
      "stamp_grid",
-     "mix_paints"
+     "mix_paints",
+     "step_pattern"
     ],
     "title": "Mechanic",
     "type": "string"
@@ -3319,6 +3419,14 @@
      "mix_makes",
      "predict_float",
      "which_floats",
+     "tap_beat",
+     "which_steady",
+     "hear_higher",
+     "which_higher",
+     "hear_louder",
+     "which_louder",
+     "copy_rhythm",
+     "which_rhythm",
      "mixed"
     ],
     "title": "Mode",
@@ -5076,7 +5184,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@53",
+      "default": "utility@54",
       "title": "Policy",
       "type": "string"
      },
@@ -5181,6 +5289,16 @@
       "default": "",
       "title": "Answer",
       "type": "string"
+     },
+     "beat": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BeatPicture"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "chart": {
       "anyOf": [
@@ -5341,6 +5459,16 @@
       "title": "Hear",
       "type": "string"
      },
+     "ladder": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LadderPicture"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "lead": {
       "items": {
        "type": "string"
@@ -5453,6 +5581,16 @@
       "title": "Seed",
       "type": "integer"
      },
+     "sequencer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SequencerPicture"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "show": {
       "default": "",
       "title": "Show",
@@ -5527,6 +5665,9 @@
      "stamps",
      "mixer",
      "experiment",
+     "beat",
+     "ladder",
+     "sequencer",
      "run",
      "exposure_ms",
      "peeks",
@@ -5850,6 +5991,63 @@
      "struck"
     ],
     "title": "Seen",
+    "type": "object"
+   },
+   "SequencerPicture": {
+    "description": "A row of beats to switch on (0.102.0: Copy the rhythm), strata-react's `StepSequencer`. `target` is the rhythm to\nmake, a row of `#` (a beat) and `.` (a rest) to each line of the board; the pattern the learner leaves is an option's id\n(the rows joined by \"/\").",
+    "properties": {
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/SequencerRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "steps": {
+      "maximum": 16.0,
+      "minimum": 2.0,
+      "title": "Steps",
+      "type": "integer"
+     },
+     "target": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Target",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "rows",
+     "steps",
+     "target"
+    ],
+    "title": "SequencerPicture",
+    "type": "object"
+   },
+   "SequencerRow": {
+    "properties": {
+     "frequency": {
+      "exclusiveMaximum": 5000.0,
+      "exclusiveMinimum": 20.0,
+      "title": "Frequency",
+      "type": "number"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "frequency"
+    ],
+    "title": "SequencerRow",
     "type": "object"
    },
    "SessionIn": {

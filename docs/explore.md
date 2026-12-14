@@ -1,6 +1,6 @@
 # Try it and see
 
-Added in 0.101.0 (utility@52). The uses of four more strata-react components (`GridWorld`, `StampGrid`, `ColourMixer`, `Experiment`), each for a skill of the research graph that is not maths or English: a robot to steer, a picture to mirror, paints to mix and a thing to float. Music (`StepSequencer`, `BeatTap`, `PitchLadder`) is left for another change.
+Added in 0.101.0 (utility@52). The uses of four more strata-react components (`GridWorld`, `StampGrid`, `ColourMixer`, `Experiment`), each for a skill of the research graph that is not maths or English: a robot to steer, a picture to mirror, paints to mix and a thing to float. Music (`StepSequencer`, `BeatTap`, `PitchLadder`) came in 0.102.0: [music.md](music.md).
 
 ## The skills
 

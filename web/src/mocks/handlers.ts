@@ -587,3 +587,12 @@ export const storyFixRound = http.get(at(paths.round), () => HttpResponse.json(r
 export const storyClueRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_clue')))
 export const storyOrdinalRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('story_ordinal')))
 export const erWordForPictureRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('er_word_for_picture')))
+
+/**
+ * A quick beat to tap (0.102.0: Tap the beat): two beats 200 ms apart and a tolerance of 150 ms, so a test can tap along in
+ * under half a second. The fixture's own round is the first step's slow pulse of four.
+ */
+export const quickBeat = http.get(at(paths.round), () => {
+  const base = roundFor('tap_beat')
+  return HttpResponse.json({ ...base, beat: { title: 'Tap with the beat', pulse: 200, beats: 2, tolerance: 150 } })
+})

@@ -1,0 +1,162 @@
+"""Music (0.102.0, kinds/beats.py, tones.py, rhythm.py): a beat to tap, sounds to compare and a rhythm to switch on, each
+with a held-out form in words."""
+
+import itertools
+
+import pytest
+
+from flashtap import rounds
+from flashtap.engine import model, pathway, policy
+from flashtap.kinds import beats, rhythm, tones
+from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
+
+SKILLS = {
+    Mode.TAP_BEAT: ("music.pulse.keep", Mode.WHICH_STEADY),
+    Mode.HEAR_HIGHER: ("music.pitch.high_low", Mode.WHICH_HIGHER),
+    Mode.HEAR_LOUDER: ("music.dynamics.loud_quiet", Mode.WHICH_LOUDER),
+    Mode.COPY_RHYTHM: ("music.rhythm.make", Mode.WHICH_RHYTHM),
+}
+
+
+def test_each_practice_kind_has_a_held_out_form_of_its_skill_and_the_policy_knows_them() -> None:
+    for mode, (skill, held) in SKILLS.items():
+        assert rounds.TEMPLATES[mode].skills == ((skill, "primary"),)
+        assert rounds.TEMPLATES[held].skills == ((skill, "primary"),)
+        assert rounds.TEMPLATES[held].held_out
+        assert not rounds.TEMPLATES[mode].held_out
+        assert {mode, held} <= policy.MUSIC_KINDS
+    assert set(SKILLS) == pathway.MUSIC_MODES  # only the practice kinds are in the bands
+    assert not policy.MUSIC_KINDS & policy.OFFERS["utility@52"]
+    assert policy.OFFERS["utility@54"] >= policy.MUSIC_KINDS
+    assert not pathway.MUSIC_MODES & {m for _, ms in pathway.bands_for(52) for m in ms}
+    assert {m for _, ms in pathway.bands_for(54) for m in ms} >= pathway.MUSIC_MODES
+    assert policy.SKILLS_SINCE[54] == {s for s, _ in SKILLS.values()}  # a replay before 54 remakes without them
+
+
+def test_a_beat_has_three_verdicts_and_only_steady_is_right() -> None:
+    for level in range(3):
+        for seed in range(30):
+            r = rounds.at_level(Mode.TAP_BEAT, level, seed)
+            assert r.beat is not None
+            assert (r.beat.pulse, r.beat.beats) == beats.STEPS[level][:2]
+            assert {o.id: o.correct for o in r.options} == {"steady": True, "early": False, "late": False}
+            assert {o.id: o.distractor for o in r.options if not o.correct} == {
+                "early": "tapped_early",
+                "late": "tapped_late",
+            }
+
+
+def test_the_steady_beat_is_the_one_with_equal_gaps() -> None:
+    for seed in range(200):
+        r = rounds.generate(Mode.WHICH_STEADY, 4, seed)
+        steady = [o for o in r.options if o.correct]
+        assert len(steady) == 1
+        words = steady[0].word.replace("tap", "|").split("|")[1:]
+        assert len({w.count("-") for w in words}) == 1  # every gap the same
+        for o in r.options:
+            if not o.correct:
+                other = [w.count("-") for w in o.word.replace("tap", "|").split("|")[1:]]
+                assert len(set(other)) > 1  # a wrong one bunches or stretches
+
+
+@pytest.mark.parametrize(("mode", "volume"), [(Mode.HEAR_HIGHER, False), (Mode.HEAR_LOUDER, True)])
+def test_the_right_sound_is_the_higher_or_the_louder_and_the_rest_differ_in_only_that(mode: Mode, volume: bool) -> None:
+    for level in range(3):
+        for seed in range(80):
+            r = rounds.at_level(mode, level, seed)
+            assert r.ladder is not None
+            ts = {t.key: t for t in r.ladder.tones}
+            assert len(ts) == tones.HOW_MANY[level] == len(r.options)
+            if volume:
+                assert len({t.frequency for t in ts.values()}) == 1  # only the loudness differs
+                values = {k: t.volume for k, t in ts.items()}
+            else:
+                assert len({t.volume for t in ts.values()}) == 1  # only the pitch differs
+                values = {k: t.frequency for k, t in ts.items()}
+            assert len(set(values.values())) == len(values)
+            assert r.answer == max(values, key=lambda k: values[k])
+
+
+def test_a_ladder_or_beat_round_that_does_not_match_its_options_is_refused() -> None:
+    r = rounds.at_level(Mode.HEAR_HIGHER, 0, 1)
+    assert r.ladder is not None
+    bad = r.model_copy(update={"ladder": r.ladder.model_copy(update={"tones": r.ladder.tones[:1]})})
+    with pytest.raises(InvalidRound, match="a choose round with an option for each sound"):
+        check(bad)
+    beat = rounds.at_level(Mode.TAP_BEAT, 0, 1)
+    with pytest.raises(InvalidRound, match="steady, early and late"):
+        check(beat.model_copy(update={"options": beat.options[:2]}))
+
+
+def test_the_words_name_a_higher_or_louder_thing_and_the_wrong_ones_are_the_other_way() -> None:
+    for mode, pairs in ((Mode.WHICH_HIGHER, tones.HIGHER), (Mode.WHICH_LOUDER, tones.LOUDER)):
+        high = {a for a, _ in pairs}
+        low = {b for _, b in pairs}
+        for seed in range(100):
+            r = rounds.generate(mode, 4, seed)
+            assert r.answer in high
+            assert {o.id for o in r.options if not o.correct} <= low
+
+
+def test_a_rhythm_is_every_pattern_the_board_can_make_and_the_target_is_the_answer() -> None:
+    for level, (rows, steps) in rhythm.SHAPES.items():
+        r = rounds.at_level(Mode.COPY_RHYTHM, level, 5)
+        assert r.mechanic is Mechanic.STEP_PATTERN
+        assert r.sequencer is not None
+        assert len(r.options) == 2 ** (rows * steps) == rhythm.answer_set(level)
+        assert r.answer == "/".join(r.sequencer.target)
+        assert 1 <= r.answer.count("#") < rows * steps  # a rhythm of nothing or of everything is no rhythm
+        moved = [o for o in r.options if o.distractor == "beat_moved"]
+        assert moved
+        assert all(
+            o.id.count("#") == r.answer.count("#") and not o.correct for o in moved
+        )  # one beat in the wrong place
+    assert rhythm.answer_set(None) == 16
+
+
+def test_the_rhythm_held_out_form_names_the_steps_with_a_beat() -> None:
+    for seed in range(100):
+        r = rounds.generate(Mode.WHICH_RHYTHM, 4, seed)
+        listed = r.prompt.split("switched on at ")[1].split(". Which")[0]
+        steps = [int(x) for x in listed.replace(" and ", ", ").split(", ")]
+        assert [i + 1 for i, c in enumerate(r.answer) if c == "#"] == steps
+        assert [o.id for o in r.options if o.correct] == [r.answer]
+
+
+def test_a_sequencer_that_is_not_every_pattern_is_refused() -> None:
+    r = rounds.at_level(Mode.COPY_RHYTHM, 0, 1)
+    with pytest.raises(InvalidRound, match="a sequencer needs an option for every pattern"):
+        check(r.model_copy(update={"options": r.options[:-1]}))
+    assert r.sequencer is not None
+    with pytest.raises(InvalidRound, match="must be"):
+        check(r.model_copy(update={"sequencer": r.sequencer.model_copy(update={"target": ["#"]})}))
+    with pytest.raises(InvalidRound, match="only that, has a sequencer"):
+        check(r.model_copy(update={"mechanic": Mechanic.SELECT_ONE}))
+
+
+def test_the_guess_chance_counts_every_pattern_and_the_tap_beat_its_three_verdicts() -> None:
+    shape = model.RoundShape(
+        Mode.COPY_RHYTHM, 1, Mechanic.STEP_PATTERN, "music.rhythm.make", ("music.rhythm.make",), ()
+    )
+    assert shape.options(3, 0) == 16
+    assert shape.options(3, 2) == 64
+    assert shape.options(3) == 16  # by hand, the fewest
+
+
+def test_the_loudness_steps_close_up_in_the_order_they_promise() -> None:
+    """A lot different, a little different, then close together: the smallest gap between neighbours shrinks each step."""
+    gaps: list[float] = []
+    for level in range(3):
+        r = rounds.at_level(Mode.HEAR_LOUDER, level, 5)
+        assert r.ladder is not None
+        vs = sorted(t.volume for t in r.ladder.tones)
+        gaps.append(min(b - a for a, b in itertools.pairwise(vs)))
+    assert gaps[0] > gaps[1] > gaps[2] > 0
+
+
+def test_a_hand_made_beat_or_sound_round_is_guessed_among_the_options_it_really_has() -> None:
+    assert model.SHAPE[Mode.TAP_BEAT].options(4) == 3
+    assert model.SHAPE[Mode.HEAR_HIGHER].options(4) == 3
+    assert model.SHAPE[Mode.HEAR_LOUDER].options(2) == 2
+    assert model.SHAPE[Mode.HEAR_LOUDER].options(4, 2) == 3
+    assert model.SHAPE[Mode.TAP_BEAT].options(4, 0) == 3

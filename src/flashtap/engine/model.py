@@ -73,7 +73,7 @@ from typing import Literal, TypedDict
 from flashtap import content, rounds
 from flashtap.content import Registry
 from flashtap.content.model import Relation
-from flashtap.kinds import builds, mirror, paints
+from flashtap.kinds import builds, mirror, paints, rhythm
 from flashtap.learners.estimators import PLACE_GUESS
 from flashtap.learners.evidence import TOLD_P, Event, Told, judge, ordered
 from flashtap.learners.fluency import AWAY
@@ -430,9 +430,19 @@ class RoundShape:
         if self.mechanic in (
             Mechanic.STAMP_GRID,
             Mechanic.MIX_PAINTS,
-        ):  # every grid or pair the board can reach (kinds/mirror.py, paints.py)
+            Mechanic.STEP_PATTERN,
+        ):  # every grid, pair or pattern the board can reach (kinds/mirror.py, paints.py, rhythm.py)
             top = None if level is None else rounds.TEMPLATES[self.mode].levels[level].top
-            return mirror.answer_set(top) if self.mechanic is Mechanic.STAMP_GRID else paints.answer_set(top)
+            if self.mechanic is Mechanic.STAMP_GRID:
+                return mirror.answer_set(top)
+            return rhythm.answer_set(top) if self.mechanic is Mechanic.STEP_PATTERN else paints.answer_set(top)
+        if self.mode is Mode.TAP_BEAT:
+            return 3  # steady, early or late, whatever `choices` or the step is
+        if self.mode in (
+            Mode.HEAR_HIGHER,
+            Mode.HEAR_LOUDER,
+        ):  # the sounds follow `choices` by hand, up to three (kinds/tones.py)
+            return min(choices, 3) if level is None else len(rounds.at_level(self.mode, level, 0).options)
         return choices
 
 
