@@ -2117,6 +2117,7 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
             or (says and p.sentences)
             or (stories and p.stories)
             or (mode in maps.MODES and p.maps)  # a pack that only supplies the maps still changes a seeded round
+            or (mode in cycles.MODES and p.cycles)  # likewise the cycles
             or any(s.id in named for s in p.skills)
         )
     )

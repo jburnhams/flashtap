@@ -311,6 +311,12 @@ class PackMap(Strict):
     regions: tuple[PackRegion, ...] = Field(min_length=3)
 
 
+def card_id(label: str) -> str:
+    """A cycle card's id in a round: its name, lowercased, with underscores for spaces. Two names with one id would be two
+    pieces a round cannot tell apart, so the pack check and the round builder use this one rule."""
+    return label.lower().replace(" ", "_")
+
+
 class PackCycle(Strict):
     """A ring of cards that follow one another (0.99.0, docs/cycles.md): the seasons, a life cycle. `items` are in order,
     the last followed by the first; a round fixes one card at the top and the learner puts the rest in order round the

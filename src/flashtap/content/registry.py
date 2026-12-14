@@ -40,6 +40,7 @@ from flashtap.content.model import (
     Source,
     Strand,
     Word,
+    card_id,
 )
 
 PACKS = Path(__file__).resolve().parent.parent / "packs"
@@ -386,7 +387,7 @@ def check_cycles(r: Registry) -> list[Problem]:
         for c in p.cycles:
             if c.skill not in r.skills:
                 problems.append(Problem(c.id, f"skill {c.skill!r} does not exist"))
-            names = [i.lower() for i in c.items]
+            names = [card_id(i) for i in c.items]
             problems.extend(
                 Problem(c.id, f"card {v!r} used twice") for v in sorted({v for v in names if names.count(v) > 1})
             )

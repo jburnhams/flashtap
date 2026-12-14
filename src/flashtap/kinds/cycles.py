@@ -12,17 +12,18 @@ knows what follows what.
 import random
 
 from flashtap import content
+from flashtap.content.model import card_id
 from flashtap.kinds import Body
-from flashtap.mechanics import Option, Piece, Place, RingPicture
+from flashtap.mechanics import Mode, Option, Piece, Place, RingPicture
 
 ORDINALS = ("second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth")
 
+MODES = frozenset({Mode.SEASONS_RING, Mode.LIFE_RING, Mode.SEASON_AFTER, Mode.STAGE_AFTER})
 SEASONS = "science.earth.seasons"
 LIFE = "science.biology.life_cycles"
 
 
-def _id(label: str) -> str:
-    return label.lower().replace(" ", "_")
+_id = card_id
 
 
 def _list(labels: list[str]) -> str:
@@ -62,22 +63,32 @@ def _lives() -> list[str]:
 
 
 def _after(
-    label: str, noun: str, answer: str, before: str | None, others: list[str], rng: random.Random, choices: int
+    label: str,
+    noun: str,
+    answer: str,
+    before: str | None,
+    others: list[str],
+    rng: random.Random,
+    choices: int,
+    within: str = "",
 ) -> Body:
     """Pick what follows `label`: the answer, the one just before it (the slip of a learner who has the ring backwards)
     and the rest, as many as `choices` asks for (two to four)."""
     wrong = ([before] if before is not None else []) + [o for o in others if o != before]
-    seen = {answer.lower(), label.lower()}
+    seen = {_id(answer), _id(label)}
     kept: list[str] = []
     for w in wrong:
-        if w.lower() not in seen:
-            seen.add(w.lower())
+        if _id(w) not in seen:
+            seen.add(_id(w))
             kept.append(w)
+    question = f"Which {noun} comes after {label}?"
+    if within:
+        question = within + question[0].lower() + question[1:]
     shown = [answer, *kept[: max(1, min(choices, 4) - 1)]]
     rng.shuffle(shown)
     return Body(
-        prompt=f"Which {noun} comes after {label}?",
-        say=f"Which {noun} comes after {label}?",
+        prompt=question,
+        say=question,
         options=[
             Option(
                 id=_id(w),
@@ -117,6 +128,14 @@ def stage_after(rng: random.Random, choices: int) -> Body:
     here = [w for w in c.items if w not in (c.items[i], c.items[i + 1])]
     elsewhere = sorted({w for k in _lives() if k != c.id for w in cycles[k].items})
     rng.shuffle(elsewhere)
+    # Named, because "egg" is in every life and a learner who knows the butterfly's would be marked wrong for its caterpillar
     return _after(
-        c.items[i], "stage", c.items[i + 1], c.items[i - 1] if i > 0 else None, [*here, *elsewhere], rng, choices
+        c.items[i],
+        "stage",
+        c.items[i + 1],
+        c.items[i - 1] if i > 0 else None,
+        [*here, *elsewhere],
+        rng,
+        choices,
+        within=f"In {c.title[0].lower() + c.title[1:]}, ",
     )

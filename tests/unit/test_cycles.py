@@ -90,3 +90,23 @@ def test_a_ring_round_must_be_a_sequence_with_a_slot_for_every_place_and_its_anc
             check(r.model_copy(update={"ring": bad}))
     with pytest.raises(InvalidRound, match="a ring is a sequence"):
         check(r.model_copy(update={"mechanic": Mechanic.SORT}))
+
+
+def test_a_held_out_life_question_names_its_life_so_another_lifes_stage_is_not_also_right():
+    for seed in range(30):
+        r = rounds.at_level(Mode.STAGE_AFTER, 0, seed)
+        assert r.prompt.startswith("In the life of a ")
+        assert r.say == r.prompt
+    assert rounds.at_level(Mode.SEASON_AFTER, 0, 1).prompt.startswith("Which season comes after ")
+
+
+def test_cards_are_told_apart_by_the_id_a_round_gives_them_and_a_cycle_only_pack_counts_for_its_kinds():
+    r = content.load()
+    bad = PackCycle(id="cycle.bad", title="Bad", skill="science.earth.seasons", items=["owl", "red fox", "red_fox"])
+    pack = r.packs[-1]
+    patched = r.__class__(packs=[*r.packs[:-1], pack.model_copy(update={"cycles": [*pack.cycles, bad]})])
+    assert any("used twice" in p.message for p in registry.check_cycles(patched) if p.where == "cycle.bad")
+    only_cycles = [p for p in r.packs if p.cycles]
+    assert only_cycles
+    content_of = rounds.content_of(Mode.SEASONS_RING)
+    assert all(p.pack in content_of for p in only_cycles)
