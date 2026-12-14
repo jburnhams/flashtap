@@ -325,6 +325,10 @@ class Mode(StrEnum):
     STORY_ORDINAL = "story_ordinal"
     STORY_SUM = "story_sum"
     STORY_DIFFERENCE = "story_difference"
+    FIND_COUNTRY = "find_country"
+    FIND_CONTINENT = "find_continent"
+    WHICH_COUNTRY = "which_country"
+    WHICH_CONTINENT = "which_continent"
     MIXED = "mixed"
 
 
@@ -606,6 +610,23 @@ class Place(BaseModel):
     holds: int = Field(ge=1)  # how many it must hold when the arrangement is right
 
 
+class MapRegion(ApiModel):
+    """One region of a map round, as strata-react's `Hotspots` takes it: an outline in fractions of the picture."""
+
+    id: str  # the id of the round's option that tapping the region chooses
+    label: str
+    points: list[tuple[float, float]]  # a polygon's corners, each 0 to 1 across and down
+
+
+class MapPicture(ApiModel):
+    """A map drawn from its regions (0.98.0: Find the country, Find the continent), so a tap is the answer: the region
+    tapped is the option chosen. `aspect` is its width over its height."""
+
+    title: str  # what it is, for a screen reader: "Map of the United Kingdom", never what it shows
+    aspect: float
+    regions: list[MapRegion]
+
+
 class Round(ApiModel):  # every field is always sent, so the schema (and the web app's generated type) needs no `?`
     mode: Mode  # the kind actually played (never MIXED)
     version: int = Field(ge=1)  # the template's version: with mode, choices and seed it rebuilds the round exactly
@@ -632,6 +653,8 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     until: Clock | None = None
     fraction: Fraction | None = None  # a shape cut into parts as the big picture (0.35.0: What part is shaded)
     drawing: Drawing | None = None  # a coin, shape, glass, balance, length or arrow as the big picture (0.44.0)
+    # A map whose regions are tapped in place of the tiles (0.98.0); each region is one of `options`, by id. None: tiles.
+    map: MapPicture | None = None
     # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
     # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
     # `show` is one picture, not a run.
@@ -671,6 +694,8 @@ def check(r: Round) -> Round:
         raise InvalidRound(f"{where}: no primary skill")
     if r.mechanic in CHOOSE:
         _check_choose(r, where)
+        if r.map is not None and [g.id for g in r.map.regions] != [o.id for o in r.options]:
+            raise InvalidRound(f"{where}: a map's regions must be the options, in order")
     else:
         _check_place(r, where)
     if r.mechanic is Mechanic.BRIEF_EXPOSURE and not (r.exposure_ms and r.show):

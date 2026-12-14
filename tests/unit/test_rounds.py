@@ -43,7 +43,7 @@ def test_a_thousand_seeds_of_every_template_give_one_unmistakable_answer(mode):
             assert len({o.picture for o in r.options}) == len(r.options) == 12 * 60 // (r.clock.step or 1)
         elif r.mechanic in CHOOSE:
             assert [o.id for o in r.options if o.correct] == [r.answer]
-            shown = min(choices, TEMPLATES[mode].most)  # the week has seven days to offer
+            shown = len(r.map.regions) if r.map else min(choices, TEMPLATES[mode].most)  # a map shows every region
             assert len(r.options) == shown
             assert len({o.picture for o in r.options}) == shown
         else:
@@ -1075,6 +1075,8 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
                 Mode.BLOCKS_FOR_NUMBER,  # drawn tiles told apart by their place ("the first")
                 Mode.LINE_FOR_NUMBER,
                 Mode.TALLY_FOR_NUMBER,
+                Mode.WHICH_COUNTRY,  # 0.98.0: the place names are words, read to a learner not yet reading them
+                Mode.WHICH_CONTINENT,
             }
         )
         assert r.read_aloud == words, mode

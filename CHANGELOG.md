@@ -2,6 +2,15 @@
 
 ## 2026-12-14
 
+**Find it on the map: the first geography kinds (0.98.0, utility@49).** The owner (2026-12-14) asked for the strata-react components to be used for exercises beyond maths and English; Hotspots (strata-react 2.6.0) was already built, so this is its first use: tap a place on a map. A map is a choose round whose options are its regions, so tries, feedback and reports are the tiles' own.
+- **New** `packs/geography.toml` (draft): pack `geography.location`, skills `geography.location.uk_countries` and `geography.location.continents` (research ids from the curriculum bundle, band L1.2) and two hand-drawn schematic `[[maps]]` (`uk`, `world`). `packs/core.toml` 4 to 5 (domain `geography`); `curriculum/ids.toml` and `curriculum/bundle.json` re-synced (130 skills, 103 objectives, nothing else moved).
+- `content/model.py` `PackRegion`, `PackMap`, `Pack.maps`; `content/registry.py` `maps` and `check_maps` (skill exists, unique region ids and names, corners inside the picture, every region big enough to tap).
+- **New** `kinds/maps.py`: `find` (the practice kinds `find_country`, `find_continent`) and the held-out word sorts `which_country`, `which_continent` (their second form, so a transfer check can tell shapes learnt from names known). `mechanics.py` `MapPicture`, `MapRegion`, `Round.map` (checked against the options), four modes; `rounds.py` four templates and pictures.
+- `engine/pathway.py` `MAP_FROM = 49`, `MAP_MODES`, every older band set without them; `engine/policy.py` `MAP_KINDS`, `utility@49` (the current version), `utility@48` kept.
+- Web: `play/Board.tsx` `MapView` (the regions drawn as one picture inside strata-react `Hotspots`, each a button named for a screen reader and never named on the map); `PlayScreen.tsx` labels, `api.ts` `MODES`, mock fixtures; `openapi.json`, `api.generated.ts`, `tests/fixtures/player-journey.json` regenerated.
+- Tests: **new** `test_maps.py` and `web/tests/integration/maps.test.tsx`; `test_engine.py`, `test_server.py`, `test_cli.py`, `test_content.py`, `test_rounds.py` updated for the new counts and kinds.
+- **New** `docs/maps.md`; `docs/content.md` and `AGENTS.md` updated.
+
 **How many more: the difference between a story's counts (0.97.0, utility@48).** The owner (2026-12-14) asked for more slices of round types before the bulk story session. strata-python 0.7.24 added the `difference` round type (`difference_item`: two counts of different things, same owner, whole numbers 1 to 20, a thing counted twice skipped); Flashtap lays it out.
 - `kinds/story_structure.py`: `DERIVE["difference"]` and `how_many_more` (tap how many more). `mechanics.py` `Mode.STORY_DIFFERENCE`; `rounds.py` template with subtracting as its primary skill (so it sits in subtracting's band) and the story skill as its secondary, a picture, and `rounds.DISABLED` until a story's reading has two counts of different things (none of the 13 has `quantities`).
 - `engine/pathway.py` `STORY5_FROM = 48`, `STORY5_MODES`, `BANDS_BEFORE_STORY5` and every older set without it; `engine/policy.py` `STORY5_KINDS`, `utility@48` (the current version), `utility@47` kept as it was.

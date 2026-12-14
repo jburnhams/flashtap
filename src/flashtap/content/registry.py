@@ -14,7 +14,7 @@ import json
 import re
 import tomllib
 from collections import defaultdict
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -31,6 +31,7 @@ from flashtap.content.model import (
     Misconception,
     Objective,
     Pack,
+    PackMap,
     PackStory,
     Phonics,
     Relation,
@@ -136,6 +137,15 @@ class Registry:
             for x in p.sentences:
                 out[x.word].append(x.text)
         return {k: tuple(v) for k, v in out.items()}
+
+    @property
+    def maps(self) -> dict[str, PackMap]:
+        """Map id -> the map, from every pack's `maps` (checked by `check_maps`; the first of a repeated id wins)."""
+        out: dict[str, PackMap] = {}
+        for p in self.packs:
+            for x in p.maps:
+                out.setdefault(x.id, x)
+        return out
 
     @property
     def stories(self) -> dict[str, PackStory]:
@@ -258,6 +268,7 @@ def check(r: Registry) -> list[Problem]:
     problems.extend(_words(r))
     problems.extend(_sentences(r))
     problems.extend(check_stories(r))
+    problems.extend(check_maps(r))
     for o in r.objectives.values():
         if o.framework not in r.frameworks:
             problems.append(Problem(o.id, f"framework {o.framework!r} has no title in ids.toml [frameworks]"))
@@ -345,6 +356,37 @@ def _structure_problems(s: PackStory, skills: Collection[str]) -> list[Problem]:
         for k in h.skills
         if k not in skills
     ]
+
+
+def _area(points: Sequence[tuple[float, float]]) -> float:
+    """A polygon's area by the shoelace sum (zero for a line, however long)."""
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, [*points[1:], points[0]], strict=True))) / 2
+
+
+def check_maps(r: Registry) -> list[Problem]:
+    """A map a round can use: its skill is a skill, every region is a real polygon inside the picture, and no two regions
+    share an id or a name (a find-it round names one and the others must be told apart by name)."""
+    problems: list[Problem] = []
+    seen: set[str] = set()
+    for p in r.packs:
+        for m in p.maps:
+            if m.id in seen:
+                problems.append(Problem(m.id, "map id used twice"))
+            seen.add(m.id)
+            if m.skill not in r.skills:
+                problems.append(Problem(m.id, f"skill {m.skill!r} does not exist"))
+            for key, values in (("id", [g.id for g in m.regions]), ("label", [g.label.lower() for g in m.regions])):
+                problems.extend(
+                    Problem(m.id, f"region {key} {v!r} used twice")
+                    for v in sorted({v for v in values if values.count(v) > 1})
+                )
+            for g in m.regions:
+                where = f"{m.id} {g.id}"
+                if any(not (0 <= x <= 1 and 0 <= y <= 1) for x, y in g.points):
+                    problems.append(Problem(where, "a corner is outside the picture (0 to 1 across and down)"))
+                if _area(g.points) < 0.003:
+                    problems.append(Problem(where, "a region this small cannot be tapped"))
+    return problems
 
 
 def check_stories(r: Registry) -> list[Problem]:

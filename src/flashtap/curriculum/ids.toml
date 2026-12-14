@@ -6,6 +6,8 @@
 # (wording, stage, the skills they map to) are the research's and are read from the bundle, not written here.
 
 [skills]
+"geography.location.continents_oceans" = "geography.location.continents"
+"geography.location.uk_countries_capitals_seas" = "geography.location.uk_countries"
 "english.comprehension.literal" = "literacy.comprehension.literal"
 "english.comprehension.predict" = "literacy.comprehension.predict"
 "english.comprehension.sequence" = "literacy.comprehension.sequence"
@@ -147,3 +149,4 @@
 "england-letters-and-sounds" = "Letters and Sounds (England, 2007)"
 "flashtap-own" = "Flashtap's own skills"
 "learn-letters" = "learn-letters (reference app)"
+"cimt-mep" = "Mathematics Enhancement Programme (CIMT)"

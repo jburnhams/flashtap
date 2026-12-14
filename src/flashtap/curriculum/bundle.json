@@ -1,8 +1,8 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "de34989cc3e4",
-    "content_hash": "c4f19af5146541f4",
+    "source_commit": "39abda640e12",
+    "content_hash": "36e9dcc4d820b077",
     "implementation": "flashtap"
   },
   "bands": [
@@ -62,6 +62,11 @@
       "inclusion_role": "statutory-core"
     },
     {
+      "id": "geography",
+      "title": "Geography",
+      "inclusion_role": "statutory-core"
+    },
+    {
       "id": "maths",
       "title": "Mathematics",
       "inclusion_role": "statutory-core"
@@ -87,6 +92,11 @@
       "id": "english.word_reading",
       "subject": "english",
       "title": "Word reading and phonics"
+    },
+    {
+      "id": "geography.locational_knowledge",
+      "subject": "geography",
+      "title": "Locational knowledge"
     },
     {
       "id": "maths.geometry",
@@ -1626,6 +1636,32 @@
       },
       "aliases": {
         "flashtap": "maths.verbal_count.steps"
+      }
+    },
+    {
+      "id": "geography.location.continents_oceans",
+      "title": "Name and locate the world's seven continents",
+      "strand": "geography.locational_knowledge",
+      "subject": "geography",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "statutory-core",
+      "description": "Name the seven continents and find each on a globe or map.",
+      "aliases": {
+        "flashtap": "geography.location.continents"
+      }
+    },
+    {
+      "id": "geography.location.uk_countries_capitals_seas",
+      "title": "Name and locate the four UK countries and their capitals",
+      "strand": "geography.locational_knowledge",
+      "subject": "geography",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "statutory-core",
+      "description": "Name the four countries and their capital cities and find them on a map.",
+      "aliases": {
+        "flashtap": "geography.location.uk_countries"
       }
     },
     {
@@ -3235,6 +3271,16 @@
       "response": "Exaggerate the shared rime ending (-at) across rhyming pairs."
     },
     {
+      "id": "misc.geography.continent_vs_country",
+      "title": "Confusing continents with countries (e.g. treating Africa or Europe as a single country)",
+      "skills": [
+        "geography.location.continents_oceans"
+      ],
+      "description": "Learner refers to Africa as a country or treats the United Kingdom and England as interchangeable labels.",
+      "probe": "Ask whether Africa is a continent or a country, and whether Scotland is part of England or the United Kingdom.",
+      "response": "Use nested physical globes and layered maps showing continent -> country -> city scales explicitly."
+    },
+    {
       "id": "misc.maths.am_pm_24h",
       "title": "Mixing up a.m./p.m. halves of the day in 24-hour time",
       "skills": [
@@ -3947,6 +3993,17 @@
       ]
     },
     {
+      "id": "uk_ks1.y1_y2.geography",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Geography (Key Stage 1, p. 185)",
+      "text": "Name and locate the seven continents and five oceans, and the four UK countries, capitals and surrounding seas; compare human and physical geography of a UK area and a contrasting non-European area; identify UK weather patterns and hot/cold areas relative to Equator and Poles; use basic physical and human geography vocabulary; use world maps, atlases, globes, compass directions (N/S/E/W), aerial photos, simple maps with keys, and school-grounds fieldwork.",
+      "skills": [
+        "geography.location.continents_oceans",
+        "geography.location.uk_countries_capitals_seas"
+      ]
+    },
+    {
       "id": "uk_ks1.y2.english.comprehension",
       "framework": "england-nc-2013-ks1",
       "stage": "KS1",
@@ -4315,6 +4372,16 @@
       ]
     },
     {
+      "id": "MEP.1.10",
+      "framework": "cimt-mep",
+      "stage": "Year 1",
+      "area": "Match shapes",
+      "text": "be able to identify shapes that are the same",
+      "skills": [
+        "maths.geometry.shapes.same_shape"
+      ]
+    },
+    {
       "id": "ls.p1.a7",
       "framework": "england-letters-and-sounds",
       "stage": "Phase One",
@@ -4506,16 +4573,6 @@
       "text": "Match two identical pictures of familiar objects and animals.",
       "skills": [
         "english.oral.matching_picture"
-      ]
-    },
-    {
-      "id": "FT.MATCH.SHAPE",
-      "framework": "flashtap-own",
-      "stage": "Flashtap",
-      "area": "Flashtap — matching before naming",
-      "text": "Match two identical flat shapes across changes of colour, size and turn, before any shape has a name.",
-      "skills": [
-        "maths.geometry.shapes.same_shape"
       ]
     },
     {

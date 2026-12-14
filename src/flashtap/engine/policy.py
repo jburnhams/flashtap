@@ -541,7 +541,8 @@ class Policy:
     # 46 (0.95.0): four more from it: fill the gap, fix the story, which sentence said it, what happened second or third.
     # 47 (0.96.0): the sum a story's counts make (`story_sum`), credited with the story skill and adding.
     # 48 (0.97.0): the difference between a story's counts (`story_difference`), credited with the story skill and subtracting.
-    version: int = 48
+    # 49 (0.98.0): find a country or a continent on a map (`find_country`, `find_continent`), the first kinds of geography.
+    version: int = 49
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -735,6 +736,8 @@ STORY3_KINDS = frozenset({Mode.STORY_GAP, Mode.STORY_FIX, Mode.STORY_CLUE, Mode.
 STORY4_KINDS = frozenset({Mode.STORY_SUM})
 # The difference between a story's counts (0.97.0), the first of utility@48; it credits the story skill and subtracting.
 STORY5_KINDS = frozenset({Mode.STORY_DIFFERENCE})
+# Find a country or a continent on a map (0.98.0), the first of utility@49; they credit the geography location skills (each with its held-out word-sort form).
+MAP_KINDS = frozenset({Mode.FIND_COUNTRY, Mode.FIND_CONTINENT, Mode.WHICH_COUNTRY, Mode.WHICH_CONTINENT})
 # Spell the word and its transfer kind (0.70.0), the first of utility@37.
 SPELL_KINDS = frozenset({Mode.SPELL_WORD, Mode.SPELLED_RIGHT})
 # Words with two consonants together and words of two syllables, and their transfer kinds (0.69.0), the first of utility@36.
@@ -813,7 +816,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_47 = _ALL - STORY5_KINDS  # every kind utility@47 weighed
+_TO_48 = _ALL - MAP_KINDS  # every kind utility@48 weighed
+_TO_47 = _TO_48 - STORY5_KINDS  # every kind utility@47 weighed
 _TO_46 = _TO_47 - STORY4_KINDS  # every kind utility@46 weighed
 _TO_45 = _TO_46 - STORY3_KINDS  # every kind utility@45 weighed
 _TO_44 = _TO_45 - STORY_MORE_KINDS  # every kind utility@44 weighed
@@ -892,7 +896,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@45": _TO_45,
     "utility@46": _TO_46,
     "utility@47": _TO_47,
-    "utility@48": _ALL,
+    "utility@48": _TO_48,
+    "utility@49": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
