@@ -21,8 +21,9 @@ const cheer = (said: string, words: Words) => (said.startsWith('Yes!') ? `${word
 const join = (...parts: string[]) => parts.filter(Boolean).join(' ')
 
 /** Where a round stands after `turn`: right once the answer is tapped, missed once the tries run out without it. */
-export function outcome(round: Pick<Round, 'answer' | 'tries'>, turn: Turn): Outcome {
+export function outcome(round: Pick<Round, 'answer' | 'tries' | 'experiment'>, turn: Turn): Outcome {
   if (turn.tapped.includes(round.answer)) return 'right'
+  if (round.experiment && turn.tapped.length > 0) return 'missed' // a thing is dropped in the tank once: the run has been seen, so a second guess would be made after it
   if (round.tries !== null && turn.tapped.length >= round.tries) return 'missed'
   return 'playing'
 }

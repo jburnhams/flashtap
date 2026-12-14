@@ -1,0 +1,62 @@
+# Try it and see (0.101.0): a robot to steer, a picture to mirror, paints to mix and a float-or-sink to predict. The skills
+# are the research graph's (learning-research: `computing.eyfs.programmable_toy_commands` and
+# `computing.cs.predict_program_behaviour`, `maths.geometry.shapes.line_symmetry`, `art.techniques.colour_mixing`,
+# `science.materials.everyday_properties`, synced into src/flashtap/curriculum/bundle.json), so each sits in the band the
+# research puts it in. The things to try (the robot's grids, the stamps, the paints and what they make, the things in the
+# tank) are in kinds/explore.py, small and checked by its tests, not content a teacher edits yet; the skills are for a
+# teacher to check with the rest (docs/content.md).
+
+pack = "explore"
+version = 1
+title = "Try it and see: robot, mirror, paints and floating"
+status = "draft"
+
+[[strands]]
+id = "computing.robot"
+domain = "computing"
+title = "Giving instructions"
+
+[[strands]]
+id = "art.colour"
+domain = "art"
+title = "Colour"
+
+[[strands]]
+id = "explore.symmetry"
+domain = "maths"
+title = "Mirror pictures"
+
+[[strands]]
+id = "science.materials"
+domain = "science"
+title = "Materials"
+
+[[skills]]
+id = "computing.robot.commands"
+title = "Give a robot a short run of commands"
+strand = "computing.robot"
+description = "Press a short sequence of direction commands so a robot or on-screen character moves to a place on a grid."
+
+[[skills]]
+id = "computing.robot.predict"
+title = "Say where a robot will end up before it runs"
+strand = "computing.robot"
+description = "Trace a short program one step at a time to say where a robot on a grid will end up."
+
+[[skills]]
+id = "maths.geometry.symmetry"
+title = "Complete a picture so it is the same each side of a line"
+strand = "explore.symmetry"
+description = "Use a mirror line down a picture: what is on one side is the same, reflected, on the other. Finding a line by folding is a later step."
+
+[[skills]]
+id = "art.colour.mixing"
+title = "Mix two paints to make a new colour"
+strand = "art.colour"
+description = "Say which two paints make a colour (red and yellow make orange) and what two paints make."
+
+[[skills]]
+id = "science.materials.properties"
+title = "Say whether a thing floats or sinks"
+strand = "science.materials"
+description = "Predict whether an everyday thing floats or sinks in water, then see it: it is the material and the shape, not just how heavy it is."

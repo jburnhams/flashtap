@@ -367,6 +367,27 @@ export const contentEmpty = http.get(at(paths.content), () => HttpResponse.json(
 /** Every pack reviewed: the header's warning goes. */
 export const contentReviewed = http.get(at(paths.content), () => HttpResponse.json({ ...content, packs: content.packs.map(p => ({ ...p, status: 'reviewed' })) }))
 /** A quick look whose pictures go at once (a test need not wait 1.5 s), and one whose pictures stay (a screenshot of them). */
+/**
+ * A finish-the-picture round (0.101.0: Make it match at its later steps): the left of a 2 by 4 grid is given (a stamp in
+ * the first cell), there is no mirror, and the options are every way the right half can be filled. The fixture's own round
+ * is the mirror's first step, whose every grid is mirrored, so the board never meets a grid that is not an option.
+ */
+export const finishThePicture = http.get(at(paths.round), () => {
+  const base = roundFor('make_mirror')
+  const grids = Array.from({ length: 16 }, (_, n) => {
+    const right = [0, 1, 2, 3].map(i => ((n >> i) & 1 ? '#' : '.'))
+    return `#.${right[0]}${right[1]}/..${right[2]}${right[3]}`
+  })
+  const answer = '#..#/....'
+  return HttpResponse.json({
+    ...base,
+    prompt: 'Finish the picture so it is the same each side of the line down the middle.',
+    answer,
+    options: grids.map(id => ({ ...base.options[0], id, picture: id, word: id, correct: id === answer, distractor: id === answer ? '' : 'random' })),
+    stamps: { ...(base.stamps as NonNullable<typeof base.stamps>), mirror: null, start: ['#...', '....'], target: [] },
+  })
+})
+
 export const quickLookGoes = http.get(at(paths.round), () => HttpResponse.json({ ...roundFor('quick_look'), exposure_ms: 10 }))
 export const quickLookStays = http.get(at(paths.round), () => HttpResponse.json({ ...roundFor('quick_look'), exposure_ms: 3_600_000 }))
 /** What time (0.33.0): a transfer kind, which Play's list does not offer, served whatever is asked for. */

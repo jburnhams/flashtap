@@ -60,6 +60,12 @@ export const SeasonsInARingPhone: Story = { render: () => <AppAt route="/?mode=s
 export const MakeATally: Story = { render: () => <AppAt route="/?mode=make_tally" /> }
 export const MakeAPictogram: Story = { render: () => <AppAt route="/?mode=make_pictogram" /> }
 export const MakeAPictogramPhone: Story = { render: () => <AppAt route="/?mode=make_pictogram" />, tags: ['visual-phone'] }
+export const SteerTheRobot: Story = { render: () => <AppAt route="/?mode=steer_robot" /> }
+export const WhereDoesTheRobotEndUp: Story = { render: () => <AppAt route="/?mode=robot_ends" /> }
+export const MakeItMatch: Story = { render: () => <AppAt route="/?mode=make_mirror" /> }
+export const MixTwoPaints: Story = { render: () => <AppAt route="/?mode=mix_colours" /> }
+export const MixTwoPaintsPhone: Story = { render: () => <AppAt route="/?mode=mix_colours" />, tags: ['visual-phone'] }
+export const WillItFloat: Story = { render: () => <AppAt route="/?mode=predict_float" /> }
 export const LifeCycle: Story = { render: () => <AppAt route="/?mode=life_ring" /> }
 export const ClockHours: Story = { render: () => <AppAt route="/?mode=clock_hours" /> }
 export const ClockHoursPhone: Story = { render: () => <AppAt route="/?mode=clock_hours" />, tags: ['visual-phone'] }

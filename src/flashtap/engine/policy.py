@@ -545,9 +545,10 @@ class Policy:
     # 49 (0.98.0): find a country or a continent on a map (`find_country`, `find_continent`), the first kinds of geography.
     # 50 (0.99.0): put seasons or a life cycle in order round a ring (`seasons_ring`, `life_ring`), the first science kinds.
     # 51 (0.100.0): make a tally or a pictogram a count at a time (`make_tally`, `make_pictogram`), the first chart-building kinds.
-    # 52 (0.100.1): the draw is made by the shared engine (`strata_python.recommend`, `_engine_draw`): the same chances,
-    # so a session plays alike, but a different draw for a given key; 51 and before keep their own and replay.
-    version: int = 52
+    # 52 (0.101.0): steer a robot on a grid, make a picture match across a line, mix two paints and predict float or sink (`kinds/robot.py`, `mirror.py`, `paints.py`, `floating.py`), each with a held-out form.
+    # 53 (0.101.1): the draw is made by the shared engine (`strata_python.recommend`, `_engine_draw`): the same chances,
+    # so a session plays alike, but a different draw for a given key; 52 and before keep their own and replay.
+    version: int = 53
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -748,6 +749,22 @@ RING_KINDS = frozenset({Mode.SEASONS_RING, Mode.LIFE_RING, Mode.SEASON_AFTER, Mo
 # Making a tally and a pictogram (0.100.0), the first of utility@51; their held-out forms are older reading kinds. Not in
 # `SKILLS_SINCE`: both skills joined the graph with the chart kinds (utility@28), so a replay keeps them in the graph.
 BUILD_KINDS = frozenset({Mode.MAKE_TALLY, Mode.MAKE_PICTOGRAM})
+# Try it and see (0.101.0), the first of utility@52: the robot, the mirror, the paints and float or sink, each with a held-out
+# form. Their five skills joined the graph with them (`SKILLS_SINCE[52]`).
+EXPLORE_KINDS = frozenset(
+    {
+        Mode.STEER_ROBOT,
+        Mode.ROBOT_COMMANDS,
+        Mode.ROBOT_ENDS,
+        Mode.ROBOT_WHERE,
+        Mode.MAKE_MIRROR,
+        Mode.MIRROR_SIDE,
+        Mode.MIX_COLOURS,
+        Mode.MIX_MAKES,
+        Mode.PREDICT_FLOAT,
+        Mode.WHICH_FLOATS,
+    }
+)
 # Spell the word and its transfer kind (0.70.0), the first of utility@37.
 SPELL_KINDS = frozenset({Mode.SPELL_WORD, Mode.SPELLED_RIGHT})
 # Words with two consonants together and words of two syllables, and their transfer kinds (0.69.0), the first of utility@36.
@@ -826,7 +843,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_50 = _ALL - BUILD_KINDS  # every kind utility@50 weighed
+_TO_51 = _ALL - EXPLORE_KINDS  # every kind utility@51 weighed
+_TO_50 = _TO_51 - BUILD_KINDS  # every kind utility@50 weighed
 _TO_49 = _TO_50 - RING_KINDS  # every kind utility@49 weighed
 _TO_48 = _TO_49 - MAP_KINDS  # every kind utility@48 weighed
 _TO_47 = _TO_48 - STORY5_KINDS  # every kind utility@47 weighed
@@ -911,10 +929,11 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@48": _TO_48,
     "utility@49": _TO_49,
     "utility@50": _TO_50,
-    "utility@51": _ALL,
+    "utility@51": _TO_51,
     "utility@52": _ALL,
+    "utility@53": _ALL,
 }
-ENGINE_FROM = 52  # the first version whose draw is the shared engine's
+ENGINE_FROM = 53  # the first version whose draw is the shared engine's
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
 TRANSFER_FROM = 6  # the first version that checks transfer
@@ -1179,6 +1198,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (44, STORY_KINDS),
         (49, MAP_KINDS),
         (50, RING_KINDS),
+        (52, EXPLORE_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,

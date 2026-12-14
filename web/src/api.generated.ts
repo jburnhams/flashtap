@@ -1344,6 +1344,20 @@ export interface components {
             why: string;
         };
         /**
+         * ExperimentPicture
+         * @description A thing to drop in a tank of water (0.101.0: Will it float), in strata-react's `Experiment` frame: predict, run it,
+         *     see. The options are the two things it can do; which is right is the round's own answer, so the learner's pick is
+         *     what is judged and Run it is Check.
+         */
+        ExperimentPicture: {
+            /** Label */
+            label: string;
+            /** Thing */
+            thing: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * Export
          * @description Everything held about one learner (§17), and the estimates made from it, so a rebuild can be checked.
          */
@@ -1416,7 +1430,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "blend_continuous" | "onset_rime" | "which_word" | "sound_position" | "beats" | "change_sound" | "robot_end" | "beats_picture" | "find_number" | "hear_number" | "robot_change" | "capital_sound" | "double_letters" | "robot_capital" | "double_count" | "book_parts" | "robot_book" | "read_cluster" | "cluster_word_for_picture" | "count_cluster_sounds" | "cluster_sounds_picture" | "read_long_word" | "long_word_for_picture" | "spell_word" | "spelled_right" | "letter_name" | "next_letter" | "robot_letter_name" | "robot_alphabet" | "digraph_sounds" | "long_vowel_sounds" | "r_vowel_sounds" | "diphthong_sounds" | "centring_sounds" | "word_with_letters" | "two_sounds_letters" | "robot_digraph" | "robot_vowel_letters" | "robot_r_letters" | "robot_diphthong" | "robot_centring" | "robot_word_with" | "robot_two_sounds" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "robot_bits" | "robot_blend" | "same_different" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "ten_frame" | "rekenrek" | "number_bond" | "left_right" | "next_to" | "hop" | "name_place" | "true_sentence" | "hop_back" | "tally_count" | "pictogram_most" | "pictogram_read" | "tens_ones" | "number_line" | "groups_of" | "blocks_for_number" | "line_for_number" | "groups_sum" | "pictogram_count" | "tally_for_number" | "sign" | "which_true" | "sum_gap" | "ten_more" | "sign_words" | "make_balance" | "gap_filled" | "ten_apart" | "count_none" | "two_parts" | "five_and" | "same_number_group" | "empty_frame" | "which_bond" | "five_frame" | "same_or_more" | "what_next" | "pay_exactly" | "missing_in_pattern" | "coins_total" | "opposite_of" | "opposite_heard" | "order_sizes" | "sort_in_two" | "next_longer" | "long_or_short" | "match_number" | "frames_and_numbers" | "how_many_more" | "frame_for_number" | "frame_needs" | "odd_start" | "oo_sound" | "same_start" | "same_oo" | "read_er" | "er_word_for_picture" | "th_sound" | "same_th" | "story_answer" | "story_heard" | "story_order" | "story_first" | "story_route" | "story_scene" | "story_count" | "story_compare" | "story_who" | "story_cause" | "story_truefalse" | "story_gap" | "story_fix" | "story_clue" | "story_ordinal" | "story_sum" | "story_difference" | "find_country" | "find_continent" | "which_country" | "which_continent" | "seasons_ring" | "life_ring" | "season_after" | "stage_after" | "make_tally" | "make_pictogram" | "mixed";
+            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "blend_continuous" | "onset_rime" | "which_word" | "sound_position" | "beats" | "change_sound" | "robot_end" | "beats_picture" | "find_number" | "hear_number" | "robot_change" | "capital_sound" | "double_letters" | "robot_capital" | "double_count" | "book_parts" | "robot_book" | "read_cluster" | "cluster_word_for_picture" | "count_cluster_sounds" | "cluster_sounds_picture" | "read_long_word" | "long_word_for_picture" | "spell_word" | "spelled_right" | "letter_name" | "next_letter" | "robot_letter_name" | "robot_alphabet" | "digraph_sounds" | "long_vowel_sounds" | "r_vowel_sounds" | "diphthong_sounds" | "centring_sounds" | "word_with_letters" | "two_sounds_letters" | "robot_digraph" | "robot_vowel_letters" | "robot_r_letters" | "robot_diphthong" | "robot_centring" | "robot_word_with" | "robot_two_sounds" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "robot_bits" | "robot_blend" | "same_different" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "ten_frame" | "rekenrek" | "number_bond" | "left_right" | "next_to" | "hop" | "name_place" | "true_sentence" | "hop_back" | "tally_count" | "pictogram_most" | "pictogram_read" | "tens_ones" | "number_line" | "groups_of" | "blocks_for_number" | "line_for_number" | "groups_sum" | "pictogram_count" | "tally_for_number" | "sign" | "which_true" | "sum_gap" | "ten_more" | "sign_words" | "make_balance" | "gap_filled" | "ten_apart" | "count_none" | "two_parts" | "five_and" | "same_number_group" | "empty_frame" | "which_bond" | "five_frame" | "same_or_more" | "what_next" | "pay_exactly" | "missing_in_pattern" | "coins_total" | "opposite_of" | "opposite_heard" | "order_sizes" | "sort_in_two" | "next_longer" | "long_or_short" | "match_number" | "frames_and_numbers" | "how_many_more" | "frame_for_number" | "frame_needs" | "odd_start" | "oo_sound" | "same_start" | "same_oo" | "read_er" | "er_word_for_picture" | "th_sound" | "same_th" | "story_answer" | "story_heard" | "story_order" | "story_first" | "story_route" | "story_scene" | "story_count" | "story_compare" | "story_who" | "story_cause" | "story_truefalse" | "story_gap" | "story_fix" | "story_clue" | "story_ordinal" | "story_sum" | "story_difference" | "find_country" | "find_continent" | "which_country" | "which_continent" | "seasons_ring" | "life_ring" | "season_after" | "stage_after" | "make_tally" | "make_pictogram" | "steer_robot" | "robot_commands" | "robot_ends" | "robot_where" | "make_mirror" | "mirror_side" | "mix_colours" | "mix_makes" | "predict_float" | "which_floats" | "mixed";
             /** Next After */
             next_after: number;
             /** Rate Every */
@@ -1481,6 +1495,42 @@ export interface components {
             known_before: number;
             /** Policy */
             policy: string;
+        };
+        /**
+         * GridPicture
+         * @description A grid with a robot, a goal, walls and pits (0.101.0: Steer the robot, Where does the robot end up), drawn above
+         *     the tiles by strata-react's `GridWorld`. The tiles are what the learner picks from; the grid is only the picture.
+         */
+        GridPicture: {
+            /**
+             * Facing
+             * @enum {string}
+             */
+            facing: "north" | "east" | "south" | "west";
+            /** Goal */
+            goal: [
+                number,
+                number
+            ];
+            /** Height */
+            height: number;
+            /** Pits */
+            pits: [
+                number,
+                number
+            ][];
+            /** Position */
+            position: [
+                number,
+                number
+            ];
+            /** Walls */
+            walls: [
+                number,
+                number
+            ][];
+            /** Width */
+            width: number;
         };
         /**
          * GroupsDrawing
@@ -1789,7 +1839,7 @@ export interface components {
          * Mechanic
          * @enum {string}
          */
-        Mechanic: "select_one" | "fill_missing" | "brief_exposure" | "audio_respond" | "give_n" | "sequence" | "match_pairs" | "sort" | "set_clock" | "build_chart";
+        Mechanic: "select_one" | "fill_missing" | "brief_exposure" | "audio_respond" | "give_n" | "sequence" | "match_pairs" | "sort" | "set_clock" | "build_chart" | "stamp_grid" | "mix_paints";
         /**
          * MisconceptionReport
          * @description One misconception as the evidence stands, for a grown-up: a hypothesis with what it rests on.
@@ -1825,12 +1875,26 @@ export interface components {
          */
         MisconceptionStatus: "not_seen" | "unclear" | "suspected" | "cleared";
         /**
+         * MixerPicture
+         * @description The paints to choose from and what each pair makes. The learner picks two; their ids sorted and joined by "+" are
+         *     the option chosen ("red+yellow"), so the pair is judged as any choose round is. What a pair makes is shown only
+         *     after Check: shown before, the round would be trying pairs until one makes the colour asked for.
+         */
+        MixerPicture: {
+            /** Mixes */
+            mixes: components["schemas"]["PaintMixPicture"][];
+            /** Paints */
+            paints: components["schemas"]["PaintSwatch"][];
+            /** Title */
+            title: string;
+        };
+        /**
          * Mode
          * @description A kind of round: one template each, plus Mixed. The first five are the original rounds (their ids are kept, so
          *     saved settings still name them).
          * @enum {string}
          */
-        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "blend_continuous" | "onset_rime" | "which_word" | "sound_position" | "beats" | "change_sound" | "robot_end" | "beats_picture" | "find_number" | "hear_number" | "robot_change" | "capital_sound" | "double_letters" | "robot_capital" | "double_count" | "book_parts" | "robot_book" | "read_cluster" | "cluster_word_for_picture" | "count_cluster_sounds" | "cluster_sounds_picture" | "read_long_word" | "long_word_for_picture" | "spell_word" | "spelled_right" | "letter_name" | "next_letter" | "robot_letter_name" | "robot_alphabet" | "digraph_sounds" | "long_vowel_sounds" | "r_vowel_sounds" | "diphthong_sounds" | "centring_sounds" | "word_with_letters" | "two_sounds_letters" | "robot_digraph" | "robot_vowel_letters" | "robot_r_letters" | "robot_diphthong" | "robot_centring" | "robot_word_with" | "robot_two_sounds" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "robot_bits" | "robot_blend" | "same_different" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "ten_frame" | "rekenrek" | "number_bond" | "left_right" | "next_to" | "hop" | "name_place" | "true_sentence" | "hop_back" | "tally_count" | "pictogram_most" | "pictogram_read" | "tens_ones" | "number_line" | "groups_of" | "blocks_for_number" | "line_for_number" | "groups_sum" | "pictogram_count" | "tally_for_number" | "sign" | "which_true" | "sum_gap" | "ten_more" | "sign_words" | "make_balance" | "gap_filled" | "ten_apart" | "count_none" | "two_parts" | "five_and" | "same_number_group" | "empty_frame" | "which_bond" | "five_frame" | "same_or_more" | "what_next" | "pay_exactly" | "missing_in_pattern" | "coins_total" | "opposite_of" | "opposite_heard" | "order_sizes" | "sort_in_two" | "next_longer" | "long_or_short" | "match_number" | "frames_and_numbers" | "how_many_more" | "frame_for_number" | "frame_needs" | "odd_start" | "oo_sound" | "same_start" | "same_oo" | "read_er" | "er_word_for_picture" | "th_sound" | "same_th" | "story_answer" | "story_heard" | "story_order" | "story_first" | "story_route" | "story_scene" | "story_count" | "story_compare" | "story_who" | "story_cause" | "story_truefalse" | "story_gap" | "story_fix" | "story_clue" | "story_ordinal" | "story_sum" | "story_difference" | "find_country" | "find_continent" | "which_country" | "which_continent" | "seasons_ring" | "life_ring" | "season_after" | "stage_after" | "make_tally" | "make_pictogram" | "mixed";
+        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "blend_continuous" | "onset_rime" | "which_word" | "sound_position" | "beats" | "change_sound" | "robot_end" | "beats_picture" | "find_number" | "hear_number" | "robot_change" | "capital_sound" | "double_letters" | "robot_capital" | "double_count" | "book_parts" | "robot_book" | "read_cluster" | "cluster_word_for_picture" | "count_cluster_sounds" | "cluster_sounds_picture" | "read_long_word" | "long_word_for_picture" | "spell_word" | "spelled_right" | "letter_name" | "next_letter" | "robot_letter_name" | "robot_alphabet" | "digraph_sounds" | "long_vowel_sounds" | "r_vowel_sounds" | "diphthong_sounds" | "centring_sounds" | "word_with_letters" | "two_sounds_letters" | "robot_digraph" | "robot_vowel_letters" | "robot_r_letters" | "robot_diphthong" | "robot_centring" | "robot_word_with" | "robot_two_sounds" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "robot_bits" | "robot_blend" | "same_different" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "ten_frame" | "rekenrek" | "number_bond" | "left_right" | "next_to" | "hop" | "name_place" | "true_sentence" | "hop_back" | "tally_count" | "pictogram_most" | "pictogram_read" | "tens_ones" | "number_line" | "groups_of" | "blocks_for_number" | "line_for_number" | "groups_sum" | "pictogram_count" | "tally_for_number" | "sign" | "which_true" | "sum_gap" | "ten_more" | "sign_words" | "make_balance" | "gap_filled" | "ten_apart" | "count_none" | "two_parts" | "five_and" | "same_number_group" | "empty_frame" | "which_bond" | "five_frame" | "same_or_more" | "what_next" | "pay_exactly" | "missing_in_pattern" | "coins_total" | "opposite_of" | "opposite_heard" | "order_sizes" | "sort_in_two" | "next_longer" | "long_or_short" | "match_number" | "frames_and_numbers" | "how_many_more" | "frame_for_number" | "frame_needs" | "odd_start" | "oo_sound" | "same_start" | "same_oo" | "read_er" | "er_word_for_picture" | "th_sound" | "same_th" | "story_answer" | "story_heard" | "story_order" | "story_first" | "story_route" | "story_scene" | "story_count" | "story_compare" | "story_who" | "story_cause" | "story_truefalse" | "story_gap" | "story_fix" | "story_clue" | "story_ordinal" | "story_sum" | "story_difference" | "find_country" | "find_continent" | "which_country" | "which_continent" | "seasons_ring" | "life_ring" | "season_after" | "stage_after" | "make_tally" | "make_pictogram" | "steer_robot" | "robot_commands" | "robot_ends" | "robot_where" | "make_mirror" | "mirror_side" | "mix_colours" | "mix_makes" | "predict_float" | "which_floats" | "mixed";
         /** ModeInfo */
         ModeInfo: {
             /** Description */
@@ -2107,6 +2171,26 @@ export interface components {
             next: string | null;
             /** Total */
             total: number | null;
+        };
+        /**
+         * PaintMixPicture
+         * @description What two paints make (0.101.0, Mix two paints), shown by strata-react's `ColourMixer` once the pair is checked.
+         */
+        PaintMixPicture: {
+            /** A */
+            a: string;
+            /** B */
+            b: string;
+            result: components["schemas"]["PaintSwatch"];
+        };
+        /** PaintSwatch */
+        PaintSwatch: {
+            /** Css */
+            css: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
         };
         /**
          * PathEvent
@@ -2467,7 +2551,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@52
+             * @default utility@53
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -2524,9 +2608,11 @@ export interface components {
             done_feedback: string;
             /** Drawing */
             drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            experiment: components["schemas"]["ExperimentPicture"] | null;
             /** Exposure Ms */
             exposure_ms: number | null;
             fraction: components["schemas"]["Fraction"] | null;
+            grid: components["schemas"]["GridPicture"] | null;
             /**
              * Hear
              * @default
@@ -2538,6 +2624,7 @@ export interface components {
             level: number | null;
             map: components["schemas"]["MapPicture"] | null;
             mechanic: components["schemas"]["Mechanic"];
+            mixer: components["schemas"]["MixerPicture"] | null;
             mode: components["schemas"]["Mode"];
             /** Options */
             options: components["schemas"]["Option"][];
@@ -2576,6 +2663,7 @@ export interface components {
             show: string;
             /** Skills */
             skills: components["schemas"]["SkillRole"][];
+            stamps: components["schemas"]["StampPicture"] | null;
             /** Tries */
             tries: number | null;
             until: components["schemas"]["Clock"] | null;
@@ -2919,6 +3007,31 @@ export interface components {
             source: ("generated" | "recorded") | null;
             /** Vowel */
             vowel: boolean;
+        };
+        /**
+         * StampPicture
+         * @description A picture the learner stamps (0.101.0: Make it match), as strata-react's `StampGrid` draws it. A cell is `#` (the
+         *     stamp) or `.` (empty), a row a string of them. `start` is what the board begins with; with a `mirror` each stamp is
+         *     reflected as it is made, so every state is the same each side of the line; `target` is a picture to copy, shown
+         *     beside the board. The grid the learner ends on is an option's id (the rows joined by "/").
+         */
+        StampPicture: {
+            /** Columns */
+            columns: number;
+            /** Label */
+            label: string;
+            /** Mirror */
+            mirror: ("vertical" | "horizontal") | null;
+            /** Rows */
+            rows: number;
+            /** Stamp */
+            stamp: string;
+            /** Start */
+            start: string[];
+            /** Target */
+            target: string[];
+            /** Title */
+            title: string;
         };
         /**
          * Standing

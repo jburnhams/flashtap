@@ -57,6 +57,16 @@
   ],
   "subjects": [
     {
+      "id": "art",
+      "title": "Art",
+      "inclusion_role": "statutory-core"
+    },
+    {
+      "id": "computing",
+      "title": "Computing",
+      "inclusion_role": "statutory-core"
+    },
+    {
       "id": "english",
       "title": "English",
       "inclusion_role": "statutory-core"
@@ -78,6 +88,16 @@
     }
   ],
   "strands": [
+    {
+      "id": "art.making_techniques",
+      "subject": "art",
+      "title": "Making and visual techniques"
+    },
+    {
+      "id": "computing.computer_science",
+      "subject": "computing",
+      "title": "Computer science"
+    },
     {
       "id": "english.comprehension",
       "subject": "english",
@@ -132,6 +152,11 @@
       "id": "science.living_things",
       "subject": "science",
       "title": "Living things, plants, animals and habitats"
+    },
+    {
+      "id": "science.materials",
+      "subject": "science",
+      "title": "Materials and matter"
     }
   ],
   "skills": [
@@ -805,6 +830,45 @@
       "description": "Put objects into groups by one attribute (colour, size or shape), say what each group has in common and how many are in each; before showing the groups in a pictogram.",
       "aliases": {
         "flashtap": "maths.data.sort_by_attribute"
+      }
+    },
+    {
+      "id": "science.materials.everyday_properties",
+      "title": "Identify and compare everyday materials by observable properties",
+      "strand": "science.materials",
+      "subject": "science",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "statutory-core",
+      "description": "Distinguish between an object and the material from which it is made; group everyday materials (wood, plastic, glass, metal, water, rock) by simple physical properties.",
+      "aliases": {
+        "flashtap": "science.materials.properties"
+      }
+    },
+    {
+      "id": "art.techniques.colour_mixing",
+      "title": "Mix colours and name primary and secondary colours",
+      "strand": "art.making_techniques",
+      "subject": "art",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Mix paints to make new colours and name the primary and secondary colours.",
+      "aliases": {
+        "flashtap": "art.colour.mixing"
+      }
+    },
+    {
+      "id": "computing.eyfs.programmable_toy_commands",
+      "title": "Give a programmable toy a short run of commands",
+      "strand": "computing.computer_science",
+      "subject": "computing",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "prerequisite-bridge",
+      "description": "Press a short sequence of direction commands so a toy or on-screen character moves to a place. Split from following instructions, which is the other way round.",
+      "aliases": {
+        "flashtap": "computing.robot.commands"
       }
     },
     {
@@ -1667,6 +1731,19 @@
       }
     },
     {
+      "id": "computing.cs.predict_program_behaviour",
+      "title": "Use logical reasoning to predict the behaviour of simple programs",
+      "strand": "computing.computer_science",
+      "subject": "computing",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "statutory-core",
+      "description": "Trace a short program mentally step by step to predict where a robot or sprite will end up or what output will occur before running it.",
+      "aliases": {
+        "flashtap": "computing.robot.predict"
+      }
+    },
+    {
       "id": "geography.location.continents_oceans",
       "title": "Name and locate the world's seven continents",
       "strand": "geography.locational_knowledge",
@@ -1703,6 +1780,19 @@
       "description": "Describe position, direction and straight-line movement; turns and right angles are separate skills.",
       "aliases": {
         "flashtap": "maths.geometry.turns"
+      }
+    },
+    {
+      "id": "maths.geometry.shapes.line_symmetry",
+      "title": "Find a line of symmetry by folding or with a mirror",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "statutory-core",
+      "description": "Fold a shape or use a mirror to find a line of symmetry in any direction, and say when a shape has none.",
+      "aliases": {
+        "flashtap": "maths.geometry.symmetry"
       }
     },
     {
@@ -2045,6 +2135,12 @@
     }
   ],
   "edges": [
+    {
+      "from": "computing.eyfs.programmable_toy_commands",
+      "to": "computing.cs.predict_program_behaviour",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
+    },
     {
       "from": "english.comprehension.literal",
       "to": "english.comprehension.sequence",
@@ -2589,6 +2685,12 @@
       "relation": "confounded-by",
       "confidence": "low",
       "rationale": "The Shapes round names the colour too."
+    },
+    {
+      "from": "maths.geometry.shapes.name_2d",
+      "to": "maths.geometry.shapes.line_symmetry",
+      "relation": "prerequisite-strong",
+      "confidence": "medium"
     },
     {
       "from": "maths.geometry.shapes.name_2d",
@@ -3252,6 +3354,16 @@
   ],
   "misconceptions": [
     {
+      "id": "misc.computing.turn_moves_forward",
+      "title": "Confusing a turn-in-place command with turning and stepping forward",
+      "skills": [
+        "computing.cs.predict_program_behaviour"
+      ],
+      "description": "Learner predicts that a 'turn right' command also moves the robot into the adjacent square.",
+      "probe": "Show a 2-command sequence [forward, right] on a grid and ask which square and heading the robot finishes on.",
+      "response": "Physically stand on floor tiles to separate rotating on the spot from stepping forward."
+    },
+    {
       "id": "misc.english.added_schwa",
       "title": "Adding an 'uh' schwa to consonant phonemes",
       "skills": [
@@ -3474,6 +3586,16 @@
       "description": "Learner reverses past and future day labels when asked what day yesterday or tomorrow was/will be.",
       "probe": "Given 'Today is Wednesday', ask both 'What was yesterday?' and 'What is tomorrow?'.",
       "response": "Anchor on a left-to-right timeline with arrows for back (yesterday) and forward (tomorrow)."
+    },
+    {
+      "id": "misc.science.heavy_sinks_light_floats",
+      "title": "Heavy things sink and light things float",
+      "skills": [
+        "science.materials.everyday_properties"
+      ],
+      "description": "Learner predicts floating or sinking solely from weight rather than material density and shape.",
+      "probe": "Compare a small heavy metal coin with a large heavy wooden log or a hollowed clay boat.",
+      "response": "Use a predict-then-look water-tray demonstration with objects of contrasting size and material."
     }
   ],
   "objectives": [
@@ -4034,6 +4156,16 @@
       ]
     },
     {
+      "id": "uk_ks1.y1.science.everyday_materials",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Science — Everyday materials",
+      "text": "Distinguish between an object and the material from which it is made; identify and name a variety of everyday materials; compare and group together a variety of everyday materials on the basis of their simple physical properties.",
+      "skills": [
+        "science.materials.everyday_properties"
+      ]
+    },
+    {
       "id": "uk_ks1.y1.science.seasonal_changes",
       "framework": "england-nc-2013-ks1",
       "stage": "KS1",
@@ -4041,6 +4173,27 @@
       "text": "Observe changes across the four seasons; observe and describe weather associated with the seasons and how day length varies.",
       "skills": [
         "science.earth.seasonal_changes"
+      ]
+    },
+    {
+      "id": "uk_ks1.y1_y2.art",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Art (Key Stage 1, p. 177)",
+      "text": "Use a range of materials creatively to design and make products; use drawing, painting and sculpture to develop and share ideas, experiences and imagination; develop techniques in colour, pattern, texture, line, shape, form and space; learn about the work of artists, craft makers and designers and make links to own work.",
+      "skills": [
+        "art.techniques.colour_mixing"
+      ]
+    },
+    {
+      "id": "uk_ks1.y1_y2.computing",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Computing (Key Stage 1, p. 179)",
+      "text": "Understand algorithms as precise instructions implemented as programs; create and debug simple programs; use logical reasoning to predict program behaviour; create, organise, store, manipulate and retrieve digital content; recognise common uses of IT beyond school; use technology safely and respectfully, keeping personal information private and knowing where to go for help.",
+      "skills": [
+        "computing.cs.predict_program_behaviour",
+        "computing.eyfs.programmable_toy_commands"
       ]
     },
     {
@@ -4375,6 +4528,7 @@
       "area": "Money, Time & Shape (pp. 10–12)",
       "text": "Identifies coins to £2 and pays exact values to 10p; days of the week and months; sorts 2D and 3D shapes; one line of symmetry.",
       "skills": [
+        "maths.geometry.shapes.line_symmetry",
         "maths.measurement.money.pay_to_10p"
       ]
     },
