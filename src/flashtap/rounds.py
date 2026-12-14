@@ -1960,10 +1960,11 @@ TEMPLATES: dict[Mode, Template] = {
 DISABLED: frozenset[Mode] = frozenset(
     {Mode.STORY_SCENE, Mode.STORY_COMPARE, Mode.STORY_CAUSE, Mode.STORY_SUM, Mode.STORY_DIFFERENCE}
 )
-# (0.90.0) The story kinds no story in the pack can build yet (a scene needs two position relations, a cause two cause
-# relations, a comparison two counts): set aside until the owner exports one that can. A literal, not read from the pack,
-# so importing `rounds` never loads content (a broken pack must still let `content check` start);
-# tests/unit/test_story_structure.py checks it against `story_structure.without_stories()`.
+# (0.90.0) The story kinds held back: a scene needs two position relations, a cause two cause relations, a comparison two
+# counts, a sum and a difference two quantities. At first no story in the pack could build them; with the 45-story pack
+# (version 5) every story kind can, and they stay here until a policy version opens them. A literal, not read from the
+# pack, so importing `rounds` never loads content (a broken pack must still let `content check` start);
+# tests/unit/test_story_structure.py checks that a kind no story can build is always in it.
 
 PLAYABLE = tuple(TEMPLATES)
 PRACTICE = tuple(m for m, t in TEMPLATES.items() if not t.held_out)  # every non-transfer kind

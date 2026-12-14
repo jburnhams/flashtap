@@ -240,8 +240,8 @@ def _clean(kind: str, rng: random.Random, n: int, make: Callable[[Told, Item], B
     """A round from the first story whose item makes a valid body: a story may word two cards, effects or places alike
     (two cards that say "the dog"), which a round cannot show as two options, so that draw gives way to the next."""
     for _ in range(TRIES):
-        t, item = _pick(kind, rng, n)
         try:
+            t, item = _pick(kind, rng, n)  # a draw that finds no story gives way too: the next draw has other seeds
             return make(t, item)
         except CannotBuild:
             continue
@@ -420,8 +420,11 @@ def _scene_body(t: Told, item: Item, rng: random.Random, choices: int) -> Body:
     things = list(item.cards)[: max(2, min(choices, len(item.cards)))]
     keep = {c.id for c in things}
     targets = [c for c in item.targets if any(key[i] == c.id for i in keep)]
-    if len({c.text for c in things}) < len(things) or len({g.text for g in targets}) < len(targets):
-        raise CannotBuild("two things or two places say the same")
+    homes: dict[str, set[str]] = {}
+    for c in things:  # things that look the same may share a place (the round allows it), never two places
+        homes.setdefault(c.text, set()).add(key[c.id])
+    if any(len(h) > 1 for h in homes.values()) or len({g.text for g in targets}) < len(targets):
+        raise CannotBuild("two things that look the same belong in different places, or two places say the same")
     pieces = [_piece(c) for c in things]
     rng.shuffle(pieces)
     return _arranged(
