@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { act } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mock, server } from '../utils/server'
 import { quickBeat } from '../../src/mocks/handlers'
 import { openApp, screen } from '../utils/render'
@@ -7,12 +8,15 @@ import { openApp, screen } from '../utils/render'
 // `StepSequencer`. A pulse's taps are timed and sent as the verdict they make (steady, early or late); a sound is the
 // option whose id is its number; a pattern is the option whose id is the steps switched on.
 
-const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+// The taps are timed with the clock, so a test steps a fake one between them instead of waiting on the real one.
+const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+afterEach(() => { vi.useRealTimers() })
 
 describe('Tap the beat', () => {
   it('sends "steady" when the taps keep with the beat, and says so', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     server.use(quickBeat)
-    const { user } = openApp('/?mode=tap_beat')
+    const { user } = openApp('/?mode=tap_beat', { user: { advanceTimers: vi.advanceTimersByTime } })
     await screen.findByRole('heading', { level: 1, name: /^Tap along with the beat/ })
     expect(screen.getByRole('button', { name: 'Tap' })).toBeDisabled() // nothing to tap along with yet
     await user.click(screen.getByRole('button', { name: 'Start' }))
@@ -43,9 +47,10 @@ describe('Tap the beat', () => {
   })
 
   it('asks how it was once it is right, for a learner whose faces are asked', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     mock.settings = { ...mock.settings, rate_every: 1 }
     server.use(quickBeat)
-    const { user } = openApp(`/?mode=tap_beat&learner=${'a'.repeat(32)}`)
+    const { user } = openApp(`/?mode=tap_beat&learner=${'a'.repeat(32)}`, { user: { advanceTimers: vi.advanceTimersByTime } })
     await screen.findByRole('heading', { level: 1, name: /^Tap along with the beat/ })
     await user.click(screen.getByRole('button', { name: 'Start' }))
     await user.click(screen.getByRole('button', { name: 'Tap' }))
@@ -63,6 +68,17 @@ describe('Which sound is higher and louder', () => {
     expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull()
     await user.click(screen.getByRole('button', { name: /^Pick sound 2/ })) // the lower one
     expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /^Pick sound 1/ }))
+    expect(await screen.findByRole('button', { name: /^Next/ })).toBeVisible()
+  })
+
+  it('does not count a second pick of the same wrong sound as another try', async () => {
+    mock.tries = 2
+    const { user } = openApp('/?mode=hear_higher')
+    await screen.findByRole('heading', { level: 1, name: 'Listen to the sounds. Which one is higher?' })
+    await user.click(screen.getByRole('button', { name: /^Pick sound 2/ }))
+    await user.click(screen.getByRole('button', { name: /^Pick sound 2/ }))
+    expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull() // one try is left
     await user.click(screen.getByRole('button', { name: /^Pick sound 1/ }))
     expect(await screen.findByRole('button', { name: /^Next/ })).toBeVisible()
   })

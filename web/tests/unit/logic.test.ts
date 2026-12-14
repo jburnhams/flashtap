@@ -137,13 +137,13 @@ describe('what a run of timed taps says (0.102.0: Tap the beat)', () => {
   const miss = (offset: number | null) => ({ offset, hit: false })
 
   it('is steady when three beats in four were hit, and early or late by which way the taps lay otherwise', () => {
-    expect(beatVerdict([hit(10), hit(-20), hit(5), hit(0)])).toBe('steady')
-    expect(beatVerdict([hit(10), hit(-20), hit(5), miss(400)])).toBe('steady') // three of four
-    expect(beatVerdict([miss(-300), miss(-250), hit(0), miss(null)])).toBe('early')
-    expect(beatVerdict([miss(300), miss(250), hit(0), miss(null)])).toBe('late')
+    expect(beatVerdict([hit(10), hit(-20), hit(5), hit(0)], [10, 980, 2005, 3000], 1000)).toBe('steady')
+    expect(beatVerdict([hit(10), hit(-20), hit(5), miss(400)], [10, 980, 2005, 3400], 1000)).toBe('steady') // three of four
+    expect(beatVerdict([miss(-300), miss(-250), hit(0), miss(null)], [0, 600, 1600, 2600], 1000)).toBe('early') // the missed taps still lay early
+    expect(beatVerdict([miss(300), miss(250), hit(0), miss(null)], [0, 1400, 2400, 3400], 1000)).toBe('late')
   })
 
   it('is late when nothing was tapped at all', () => {
-    expect(beatVerdict([miss(null), miss(null), miss(null), miss(null)])).toBe('late')
+    expect(beatVerdict([miss(null), miss(null), miss(null), miss(null)], [], 1000)).toBe('late')
   })
 })

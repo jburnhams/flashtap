@@ -25,7 +25,8 @@ TWO_FAR, TWO_NEAR, THREE_NEAR = 0, 1, 2
 HOW_MANY = {TWO_FAR: 2, TWO_NEAR: 2, THREE_NEAR: 3}
 # Frequency ratios between neighbouring sounds, and volumes between them, by step.
 PITCH_STEP = {TWO_FAR: 2.0, TWO_NEAR: 1.26, THREE_NEAR: 1.19}
-VOLUME_STEP = {TWO_FAR: 0.6, TWO_NEAR: 0.45, THREE_NEAR: 0.32}
+# Volume ratios close up with the steps (a lot different, a little, then close together), so every gap between neighbours shrinks.
+VOLUME_STEP = {TWO_FAR: 0.3, TWO_NEAR: 0.6, THREE_NEAR: 0.8}
 BASES = (220.0, 262.0, 330.0)
 HIGH, LOUD = "high", "loud"
 

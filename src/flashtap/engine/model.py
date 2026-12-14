@@ -436,6 +436,13 @@ class RoundShape:
             if self.mechanic is Mechanic.STAMP_GRID:
                 return mirror.answer_set(top)
             return rhythm.answer_set(top) if self.mechanic is Mechanic.STEP_PATTERN else paints.answer_set(top)
+        if self.mode is Mode.TAP_BEAT:
+            return 3  # steady, early or late, whatever `choices` or the step is
+        if self.mode in (
+            Mode.HEAR_HIGHER,
+            Mode.HEAR_LOUDER,
+        ):  # the sounds follow `choices` by hand, up to three (kinds/tones.py)
+            return min(choices, 3) if level is None else len(rounds.at_level(self.mode, level, 0).options)
         return choices
 
 

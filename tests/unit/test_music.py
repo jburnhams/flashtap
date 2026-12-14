@@ -1,6 +1,8 @@
 """Music (0.102.0, kinds/beats.py, tones.py, rhythm.py): a beat to tap, sounds to compare and a rhythm to switch on, each
 with a held-out form in words."""
 
+import itertools
+
 import pytest
 
 from flashtap import rounds
@@ -139,3 +141,22 @@ def test_the_guess_chance_counts_every_pattern_and_the_tap_beat_its_three_verdic
     assert shape.options(3, 0) == 16
     assert shape.options(3, 2) == 64
     assert shape.options(3) == 16  # by hand, the fewest
+
+
+def test_the_loudness_steps_close_up_in_the_order_they_promise() -> None:
+    """A lot different, a little different, then close together: the smallest gap between neighbours shrinks each step."""
+    gaps: list[float] = []
+    for level in range(3):
+        r = rounds.at_level(Mode.HEAR_LOUDER, level, 5)
+        assert r.ladder is not None
+        vs = sorted(t.volume for t in r.ladder.tones)
+        gaps.append(min(b - a for a, b in itertools.pairwise(vs)))
+    assert gaps[0] > gaps[1] > gaps[2] > 0
+
+
+def test_a_hand_made_beat_or_sound_round_is_guessed_among_the_options_it_really_has() -> None:
+    assert model.SHAPE[Mode.TAP_BEAT].options(4) == 3
+    assert model.SHAPE[Mode.HEAR_HIGHER].options(4) == 3
+    assert model.SHAPE[Mode.HEAR_LOUDER].options(2) == 2
+    assert model.SHAPE[Mode.HEAR_LOUDER].options(4, 2) == 3
+    assert model.SHAPE[Mode.TAP_BEAT].options(4, 0) == 3

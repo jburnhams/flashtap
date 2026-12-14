@@ -290,7 +290,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         <PitchLadder
           label={round.ladder.title}
           tones={round.ladder.tones}
-          onPick={tap}
+          onPick={id => { if (!turn.tapped.includes(id)) tap(id) }} // a wrong sound stays pickable in the ladder: a second pick of it is not a move
           state={id => { const o = round.options.find(x => x.id === id) as Option; return turn.tapped.includes(id) ? (o.correct ? 'right' : 'wrong') : o.correct && done ? 'right' : 'open' }}
           marks={{ picked: 'Picked', right: 'Right', wrong: 'Not yet' }}
           hearLabel="Hear"
@@ -986,7 +986,7 @@ function TapTheBeat({ round, prompted = false, onNext, onAnswered, onRated }: { 
   const state = outcome(round, turn)
   const done = state !== 'playing'
   const finish = (taps: number[]) => {
-    const verdict = beatVerdict(scoreTaps(taps, beat.pulse, beat.beats, beat.tolerance))
+    const verdict = beatVerdict(scoreTaps(taps, beat.pulse, beat.beats, beat.tolerance), taps, beat.pulse)
     const next = { tapped: [...turn.tapped, verdict] }
     setTurn(next)
     const after = outcome(round, next)
@@ -999,7 +999,7 @@ function TapTheBeat({ round, prompted = false, onNext, onAnswered, onRated }: { 
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
-      <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
+      <div className="grid justify-items-center gap-4" inert={!prompted || done} data-waiting={!prompted && !done || undefined}>
         <BeatTap key={turn.tapped.length} label={beat.title} pulse={beat.pulse} beats={beat.beats} onFinish={finish} startLabel="Start" tapLabel="Tap" className="items-center" />
         {last && <p role="status" className="type-body text-center">{last.feedback}</p>}
       </div>
