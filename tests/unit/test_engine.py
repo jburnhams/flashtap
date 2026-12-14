@@ -317,7 +317,9 @@ def test_after_two_misses_only_likely_rounds_are_offered_and_never_the_same_thre
     assert cands[Mode.COUNTING].set_aside in (SetAside.FRUSTRATION, SetAside.REPEAT)
     assert cands[Mode.MATCHING].set_aside is None
     assert c.mode is not Mode.COUNTING
-    assert explain(c, {}, CONFIG, 2).endswith("One likely to go right, after a few misses.")
+    assert "One likely to go right, after a few misses." in explain(
+        c, {}, CONFIG, 2
+    )  # whether or not the draw was the top pick
     again = past((Mode.MATCHING, True), (Mode.MATCHING, True))
     assert {x.mode: x for x in decide(k, again, CONFIG, "s:2", T0).candidates}[
         Mode.MATCHING
@@ -1402,7 +1404,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@42",  # 0.77.0: no longer the current version, so it replays (Breathy or voiced th came at 43)
             "utility@41",  # 0.76.0: no longer the current version, so it replays (Read the er word came at 42)
             "utility@52",  # 0.101.0: no longer the current version, so it replays (the shared engine's draw came at 53)
-            \"utility@53\",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 54)
+            "utility@53",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 54)
             "utility@51",  # 0.101.0: no longer the current version, so it replays (the robot, mirror, paint and float kinds came at 52)
             "utility@50",  # 0.100.0: no longer the current version, so it replays (the chart-building kinds came at 51)
             "utility@49",  # 0.99.0: no longer the current version, so it replays (the ring kinds came at 50)
