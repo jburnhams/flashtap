@@ -228,7 +228,7 @@ wheels = [
 
 [[package]]
 name = "flashtap"
-version = "0.95.0"
+version = "0.96.0"
 source = { editable = "." }
 dependencies = [
     { name = "strata-python", extra = ["db"] },
@@ -241,7 +241,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=0.7.21,<0.8" }]
+requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=0.7.23,<0.8" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1027,7 +1027,7 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "0.7.21"
+version = "0.7.23"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -1036,9 +1036,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c2/d2/ce26b20f072a56a0f10e5f794cc3035f2e58bbfabb431ef0b8b68e4a99c9/strata_python-0.7.21.tar.gz", hash = "sha256:15c091f6e5afabfb7ee2552dca93bc35937c83950ebbc3c437d501bdf452a64d", size = 764991, upload-time = "2026-12-13T17:22:53.917Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/42/d2/fb5c26d9109fb7f326f721dd0804c7f1b1360dea56941d85ab744b2ea8a3/strata_python-0.7.23.tar.gz", hash = "sha256:1989ddcca0ea8331c078fcb0e9f364f19116fe58175a133fff5af01e0d0aea48", size = 766714, upload-time = "2026-12-13T21:34:48.685Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c9/b0/cf3afb881e8342c7f2b1e9ddd4090e412f538d6bf1fe2f55e4b522cfd50f/strata_python-0.7.21-py3-none-any.whl", hash = "sha256:842f5d780668e24862fbe6511d1d657a19197494456789979e7e11629f8ee0e6", size = 519268, upload-time = "2026-12-13T17:22:52.362Z" },
+    { url = "https://files.pythonhosted.org/packages/96/91/6683d54f87789762380cf0f38e563b532739f157c20e672ef20165de464f/strata_python-0.7.23-py3-none-any.whl", hash = "sha256:26601eba1b8eaca1a9cc5590c2d2ff6e3fe8261aa94d399e8d3124fddc8b4dc3", size = 519997, upload-time = "2026-12-13T21:34:47.207Z" },
 ]
 
 [package.optional-dependencies]

@@ -111,6 +111,14 @@ def test_a_stories_reading_that_does_not_fit_its_text_is_refused_by_the_content_
     assert any("structure" in m for m in stories.check_pack(stories.render_pack([wrong, *packed[1:]], 1)))
     arr = packed[0].model_copy(update={"structure": "[1]"})
     assert any("JSON object" in m for m in stories.check_pack(stories.render_pack([arr, *packed[1:]], 1)))
+    # a hook that names a skill the packs do not have would credit nothing: refused; one that does is fine
+    for skill, ok in (("maths.calculation.add", True), ("science.no.such.skill", False)):
+        reading = json.loads(packed[0].structure)
+        reading["hooks"] = [{"id": "h1", "subject": "maths", "skills": [skill]}]
+        hooked = packed[0].model_copy(update={"structure": json.dumps(reading)})
+        problems = stories.check_pack(stories.render_pack([hooked, *packed[1:]], 1))
+        assert (problems == []) is ok, problems
+        assert ok or any("science.no.such.skill" in m for m in problems)
     plain = [s.model_copy(update={"structure": ""}) for s in packed]
     assert stories.check_pack(stories.render_pack(plain, 1)) == []  # a pack with no readings is still a pack
 
@@ -156,10 +164,11 @@ def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
 
 
 def test_every_policy_version_has_bands_and_only_the_newest_hold_the_story_kinds():
-    for version in range(1, 47):
+    for version in range(1, 48):
         modes = {m for _, ms in pathway.bands_for(version) for m in ms}
         assert (modes >= pathway.STORY_MORE_MODES) == (version >= 45)
         assert (modes >= pathway.STORY3_MODES) == (version >= 46)
+        assert (modes >= pathway.STORY4_MODES) == (version >= 47)
         assert (modes >= pathway.STORY_MODES) == (version >= 44)
 
 
@@ -291,3 +300,37 @@ def test_scene_counts_a_contains_link_by_the_thing_it_places(monkeypatch):
     monkeypatch.setattr(story_structure, "pool", lambda k: (told(held_a, held_b, again),))
     with pytest.raises(CannotBuild):
         rounds.generate(Mode.STORY_SCENE, 3, 1)  # without the spoon only the napkin is left, which is not a board
+
+
+def test_the_sum_opens_with_utility_47_waits_on_adding_and_is_set_aside_until_a_story_counts_twice():
+    assert Mode.STORY_SUM in policy.STORY4_KINDS
+    assert Mode.STORY_SUM in pathway.STORY4_MODES
+    # adding is what it practises (its band, so it never waits on a later one) and the story is what it waits on
+    assert rounds.TEMPLATES[Mode.STORY_SUM].skills == (
+        ("maths.calculation.add", "primary"),
+        ("language.listening.story", "secondary"),
+    )
+    assert not policy.STORY4_KINDS & policy.OFFERS["utility@46"]
+    assert policy.OFFERS["utility@47"] >= policy.STORY4_KINDS
+    assert not pathway.STORY4_MODES & {m for _, ms in pathway.bands_for(46) for m in ms}
+    assert Mode.STORY_SUM in rounds.DISABLED  # no story in the pack counts yet (its reading has no quantities)
+    assert Mode.STORY_SUM in story_structure.without_stories()
+
+
+def test_the_sum_builds_once_a_story_counts_one_thing_twice(monkeypatch):
+    t = story_structure.told()[0]
+    reading = json.loads(t.pack.structure)
+    entity = reading["entities"][-1]["id"]
+    reading["quantities"] = [
+        {"id": "q1", "kind": "count", "entity": entity, "value": 2, "sentence": "s1"},
+        {"id": "q2", "kind": "count", "entity": entity, "value": 3, "sentence": "s2"},
+    ]
+    counted = story_structure.Told(
+        t.pack, structure_story({"title": t.pack.title, "paragraphs": list(t.pack.paragraphs)}, reading, id=t.pack.id)
+    )
+    monkeypatch.setattr(story_structure, "pool", lambda k: (counted,))
+    for seed in range(30):
+        r = rounds.generate(Mode.STORY_SUM, 3, seed)
+        assert r.say.endswith("altogether?")
+        assert [o.word for o in r.options if o.correct] == ["5"]
+        assert len(r.options) >= 2

@@ -1,6 +1,7 @@
-"""Rounds made from a story's structure (0.90.0, docs/stories.md "Structure readings"): the nine round types
+"""Rounds made from a story's structure (0.90.0, docs/stories.md "Structure readings"): the round types
 strata-python derives from a read story (`strata_python.stories.rounds`), each a kind of round over the pack's stories that
-carry a reading (`PackStory.structure`). Credits `language.listening.story`, as Hear a story and answer does.
+carry a reading (`PackStory.structure`). Credits `language.listening.story`, as Hear a story and answer does; the sum
+(`story_sum`, 0.96.0) credits `maths.calculation.add` first and the story second.
 
 The story is said first (never printed: the skill is listening), then the question; the answer is a tap or an
 arrangement, by the round type's interaction:
@@ -42,6 +43,7 @@ from strata_python.stories.rounds import (
     ordinal_item,
     route_item,
     scene_item,
+    sum_item,
 )
 
 from flashtap import content
@@ -175,6 +177,10 @@ def _ordinal(story: Story, rng: random.Random, n: int) -> Item:
     return ordinal_item(story, seed=rng.randrange(1 << 30))
 
 
+def _sum(story: Story, rng: random.Random, n: int) -> Item:
+    return sum_item(story, seed=rng.randrange(1 << 30))
+
+
 DERIVE: dict[str, Derive] = {
     "order": _order,
     "first": _first,
@@ -189,6 +195,7 @@ DERIVE: dict[str, Derive] = {
     "fix": _fix,
     "clue": _clue,
     "ordinal": _ordinal,
+    "sum": _sum,
 }
 
 
@@ -298,6 +305,10 @@ def fix(rng: random.Random, choices: int) -> Body:
 
 def clue(rng: random.Random, choices: int) -> Body:
     return _tap("clue", rng, min(choices, 3), "tap the sentence that says it")
+
+
+def altogether(rng: random.Random, choices: int) -> Body:
+    return _tap("sum", rng, choices, "tap how many altogether")
 
 
 def ordinal(rng: random.Random, choices: int) -> Body:

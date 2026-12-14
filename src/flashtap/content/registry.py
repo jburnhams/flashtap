@@ -14,7 +14,7 @@ import json
 import re
 import tomllib
 from collections import defaultdict
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -323,7 +323,7 @@ def _sentences(r: Registry) -> list[Problem]:
     return problems
 
 
-def _structure_problems(s: PackStory) -> list[Problem]:
+def _structure_problems(s: PackStory, skills: Collection[str]) -> list[Problem]:
     """A story's reading must be JSON that loads as a `Story` over its text, or a hand edit breaks the rounds built from it."""
     try:
         reading = json.loads(s.structure)
@@ -332,10 +332,19 @@ def _structure_problems(s: PackStory) -> list[Problem]:
     if not isinstance(reading, dict):
         return [Problem(s.id, "structure must be a JSON object")]
     try:
-        structure_story({"title": s.title, "paragraphs": list(s.paragraphs)}, cast("dict[str, Any]", reading), id=s.id)
+        story = structure_story(
+            {"title": s.title, "paragraphs": list(s.paragraphs)}, cast("dict[str, Any]", reading), id=s.id
+        )
     except StoryError as e:
         return [Problem(s.id, f"structure does not fit the story: {e}")]
-    return []
+    # A hook names the skills a story can practise in another subject (`hook_skills`): one that is not a skill of the
+    # packs would credit nothing, so a typo must stop the pack rather than quietly drop the story from a subject.
+    return [
+        Problem(s.id, f"hook {h.id} names {k!r}, which is not a skill of the packs")
+        for h in story.hooks
+        for k in h.skills
+        if k not in skills
+    ]
 
 
 def check_stories(r: Registry) -> list[Problem]:
@@ -350,7 +359,7 @@ def check_stories(r: Registry) -> list[Problem]:
                 problems.append(Problem(s.id, "story id used twice"))
             seen.add(s.id)
             if s.structure:
-                problems.extend(_structure_problems(s))
+                problems.extend(_structure_problems(s, r.skills))
             sentences = sum(len(re.findall(r"[.!?]+[\"'”’)]*(?:\s|$)", para)) or 1 for para in s.paragraphs)
             ids: set[str] = set()
             for q in s.questions:

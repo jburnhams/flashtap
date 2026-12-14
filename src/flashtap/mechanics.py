@@ -323,6 +323,7 @@ class Mode(StrEnum):
     STORY_FIX = "story_fix"
     STORY_CLUE = "story_clue"
     STORY_ORDINAL = "story_ordinal"
+    STORY_SUM = "story_sum"
     MIXED = "mixed"
 
 

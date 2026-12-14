@@ -187,6 +187,7 @@ export const modeLabels: Record<Mode, string> = {
   story_fix: 'Fix the story',
   story_clue: 'Which sentence said it',
   story_ordinal: 'Second or third',
+  story_sum: 'How many altogether',
   story_count: 'How many in the story',
   story_order: 'Story in order',
   story_route: 'Where the story went',
