@@ -66,6 +66,9 @@ export const MakeItMatch: Story = { render: () => <AppAt route="/?mode=make_mirr
 export const MixTwoPaints: Story = { render: () => <AppAt route="/?mode=mix_colours" /> }
 export const MixTwoPaintsPhone: Story = { render: () => <AppAt route="/?mode=mix_colours" />, tags: ['visual-phone'] }
 export const WillItFloat: Story = { render: () => <AppAt route="/?mode=predict_float" /> }
+export const TapTheBeat: Story = { render: () => <AppAt route="/?mode=tap_beat" /> }
+export const WhichSoundIsHigher: Story = { render: () => <AppAt route="/?mode=hear_higher" /> }
+export const CopyTheRhythm: Story = { render: () => <AppAt route="/?mode=copy_rhythm" /> }
 export const LifeCycle: Story = { render: () => <AppAt route="/?mode=life_ring" /> }
 export const ClockHours: Story = { render: () => <AppAt route="/?mode=clock_hours" /> }
 export const ClockHoursPhone: Story = { render: () => <AppAt route="/?mode=clock_hours" />, tags: ['visual-phone'] }

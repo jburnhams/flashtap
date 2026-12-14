@@ -7,7 +7,7 @@ import { roundFor } from '../../src/mocks/handlers'
 import { foxProfile } from '../../src/mocks/learners'
 import { transferNote } from '../../src/transfer'
 import type { SkillReport } from '../../src/api'
-import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, solution } from '../../play/turns'
+import { arrangedRight, beatVerdict, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, solution } from '../../play/turns'
 
 describe('api helpers', () => {
   it('builds the export link under the base and knows the modes', () => {
@@ -129,5 +129,21 @@ describe('isWordRun', () => {
     expect(isWordRun('Sunday')).toBe(false)
     expect(isWordRun('YELLOW')).toBe(false)
     expect(isWordRun('4 5 ? 7 8')).toBe(false)
+  })
+})
+
+describe('what a run of timed taps says (0.102.0: Tap the beat)', () => {
+  const hit = (offset: number) => ({ offset, hit: true })
+  const miss = (offset: number | null) => ({ offset, hit: false })
+
+  it('is steady when three beats in four were hit, and early or late by which way the taps lay otherwise', () => {
+    expect(beatVerdict([hit(10), hit(-20), hit(5), hit(0)])).toBe('steady')
+    expect(beatVerdict([hit(10), hit(-20), hit(5), miss(400)])).toBe('steady') // three of four
+    expect(beatVerdict([miss(-300), miss(-250), hit(0), miss(null)])).toBe('early')
+    expect(beatVerdict([miss(300), miss(250), hit(0), miss(null)])).toBe('late')
+  })
+
+  it('is late when nothing was tapped at all', () => {
+    expect(beatVerdict([miss(null), miss(null), miss(null), miss(null)])).toBe('late')
   })
 })

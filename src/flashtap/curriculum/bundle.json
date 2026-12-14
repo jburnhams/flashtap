@@ -82,6 +82,11 @@
       "inclusion_role": "statutory-core"
     },
     {
+      "id": "music",
+      "title": "Music",
+      "inclusion_role": "statutory-core"
+    },
+    {
       "id": "science",
       "title": "Sciences",
       "inclusion_role": "statutory-core"
@@ -142,6 +147,11 @@
       "id": "maths.statistics",
       "subject": "maths",
       "title": "Statistics"
+    },
+    {
+      "id": "music.performing",
+      "subject": "music",
+      "title": "Singing and playing instruments"
     },
     {
       "id": "science.earth_and_seasons",
@@ -833,6 +843,19 @@
       }
     },
     {
+      "id": "music.listening.keep_pulse",
+      "title": "Keep a steady beat to music",
+      "strand": "music.performing",
+      "subject": "music",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "statutory-core",
+      "description": "Clap, tap or step a steady pulse along with a song or recording. Split from singing nursery rhymes, which is a different task.",
+      "aliases": {
+        "flashtap": "music.pulse.keep"
+      }
+    },
+    {
       "id": "science.materials.everyday_properties",
       "title": "Identify and compare everyday materials by observable properties",
       "strand": "science.materials",
@@ -1496,6 +1519,19 @@
       }
     },
     {
+      "id": "music.listening.pitch_high_low",
+      "title": "Hear and show high and low sounds",
+      "strand": "music.performing",
+      "subject": "music",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Tell high from low notes and show them with the voice, the body or an instrument.",
+      "aliases": {
+        "flashtap": "music.pitch.high_low"
+      }
+    },
+    {
       "id": "maths.geometry.position.directed_movement",
       "title": "Follow and give moves along a path: forwards, backwards, up, down, left, right",
       "strand": "maths.geometry",
@@ -1715,6 +1751,19 @@
       },
       "aliases": {
         "flashtap": "maths.verbal_count.steps"
+      }
+    },
+    {
+      "id": "music.listening.loud_quiet_fast_slow",
+      "title": "Hear and show loud, quiet, fast and slow",
+      "strand": "music.performing",
+      "subject": "music",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Tell loud from quiet and fast from slow in music and make each with the voice or an instrument.",
+      "aliases": {
+        "flashtap": "music.dynamics.loud_quiet"
       }
     },
     {
@@ -1962,6 +2011,19 @@
       },
       "aliases": {
         "flashtap": "maths.place_value.tens_ones"
+      }
+    },
+    {
+      "id": "music.performing.play_instruments",
+      "title": "Play tuned and untuned instruments musically",
+      "strand": "music.performing",
+      "subject": "music",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "statutory-core",
+      "description": "Play untuned percussion (keeping pulse and simple rhythms) and tuned instruments (such as glockenspiels or chime bars) with control, musical awareness and ensemble listening.",
+      "aliases": {
+        "flashtap": "music.rhythm.make"
       }
     },
     {
@@ -3611,6 +3673,16 @@
       ]
     },
     {
+      "id": "uk_eyfs.ead.imaginative_expressive",
+      "framework": "england-eyfs-2026",
+      "stage": "EYFS",
+      "area": "Expressive Arts and Design — Being Imaginative and Expressive ELG",
+      "text": "Invent, adapt and recount narratives and stories with peers and teacher; sing a range of well-known nursery rhymes and songs; perform songs, rhymes, poems and stories with others and move in time with music.",
+      "skills": [
+        "music.listening.keep_pulse"
+      ]
+    },
+    {
       "id": "uk_eyfs.elg.comprehension.2",
       "framework": "england-eyfs-2026",
       "stage": "EYFS",
@@ -4205,6 +4277,18 @@
       "skills": [
         "geography.location.continents_oceans",
         "geography.location.uk_countries_capitals_seas"
+      ]
+    },
+    {
+      "id": "uk_ks1.y1_y2.music",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Music (Key Stage 1, p. 197)",
+      "text": "Use voices expressively by singing songs and speaking chants and rhymes; play tuned and untuned instruments musically; listen with concentration and understanding to high-quality live and recorded music; experiment with, create, select and combine sounds using the inter-related dimensions of music.",
+      "skills": [
+        "music.listening.loud_quiet_fast_slow",
+        "music.listening.pitch_high_low",
+        "music.performing.play_instruments"
       ]
     },
     {

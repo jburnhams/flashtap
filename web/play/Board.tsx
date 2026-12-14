@@ -39,11 +39,11 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Picture, withBase, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Picture, withBase, Balance, BeatTap, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, scoreTaps, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { PICTURE_NAME, promptSize, tileText } from './fit'
 import { useTalk } from './talk'
-import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
+import { arrangedRight, beatVerdict, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
 import { dropQueued, LANG, useVoice } from './voice'
 
 /** Play's own column: the whole width the shell gives it up to a large screen's, centred, with room at the sides
@@ -162,6 +162,8 @@ export function Board({ round, onNext, onAnswered, onRated }: { round: Round; on
   useEffect(() => dropQueued, [])
   const said = prompted === round
   if (round.mechanic === 'stamp_grid') return <StampTheGrid round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
+  if (round.mechanic === 'step_pattern') return <StepTheRhythm round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
+  if (round.beat) return <TapTheBeat round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   if (round.mechanic === 'mix_paints') return <MixThePaints round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   if (round.mechanic === 'build_chart') return <BuildTheChart round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
@@ -284,7 +286,18 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
       {(round.show || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined}>
       {round.grid && <GridView grid={round.grid} />}
-      {round.experiment ? (
+      {round.ladder ? (
+        <PitchLadder
+          label={round.ladder.title}
+          tones={round.ladder.tones}
+          onPick={tap}
+          state={id => { const o = round.options.find(x => x.id === id) as Option; return turn.tapped.includes(id) ? (o.correct ? 'right' : 'wrong') : o.correct && done ? 'right' : 'open' }}
+          marks={{ picked: 'Picked', right: 'Right', wrong: 'Not yet' }}
+          hearLabel="Hear"
+          locked={done}
+          className="w-full max-w-lg justify-self-center"
+        />
+      ) : round.experiment ? (
         <ExperimentView round={round} picked={turn.tapped.at(-1) ?? null} onRun={tap} />
       ) : round.map ? (
         <MapView map={round.map} label={round.prompt} state={id => tileState(round.options.find(o => o.id === id) as Option)} marks={marks} onChoose={tap} />
@@ -951,6 +964,88 @@ function MixThePaints({ round, prompted = false, onNext, onAnswered, onRated }: 
           className="w-full max-w-lg"
         />
         {!done && <Button variant="default" onClick={check} disabled={showing === undefined || checked}>Check</Button>}
+      </div>
+      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
+    </section>
+  )
+}
+
+/**
+ * A pulse to tap along to (0.102.0: Tap the beat), strata-react's `BeatTap`. The board times the taps against the pulse
+ * (`scoreTaps`) and `beatVerdict` turns them into the one of three options the taps make: steady, early or late, so the
+ * round is judged like any pick and a miss says which way the taps went. Start can be pressed again after a verdict
+ * while the round is still playing (the tries the settings allow).
+ */
+function TapTheBeat({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+  const beat = round.beat as NonNullable<Round['beat']> // a beat round always has its beat (mechanics.check)
+  const [turn, setTurn] = useState<Turn>({ tapped: [] })
+  const attempt = useAttempt(onAnswered)
+  const rated = useRated(onRated)
+  const voice = useVoice()
+  const talk = useTalk()
+  const state = outcome(round, turn)
+  const done = state !== 'playing'
+  const finish = (taps: number[]) => {
+    const verdict = beatVerdict(scoreTaps(taps, beat.pulse, beat.beats, beat.tolerance))
+    const next = { tapped: [...turn.tapped, verdict] }
+    setTurn(next)
+    const after = outcome(round, next)
+    if (after === 'playing') voice.say(feedback(round, next, talk))
+    else voice.sayAfter(feedback(round, next, talk))
+    attempt.answered({ option: verdict }, verdict === round.answer)
+    if (after !== 'playing') attempt.ended(after)
+  }
+  const last = round.options.find(o => o.id === turn.tapped.at(-1))
+  return (
+    <section aria-labelledby="prompt" className="grid gap-6">
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
+        <BeatTap key={turn.tapped.length} label={beat.title} pulse={beat.pulse} beats={beat.beats} onFinish={finish} startLabel="Start" tapLabel="Tap" className="items-center" />
+        {last && <p role="status" className="type-body text-center">{last.feedback}</p>}
+      </div>
+      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
+    </section>
+  )
+}
+
+/** A step in a sequencer's rows, `#` a beat, as the board keeps it. */
+const beatsOf = (rows: readonly string[]) => rows.map(row => [...row].map(c => c === '#'))
+/** The steps as an option's id: `#` for a beat, `.` for a rest, a row to each "/". */
+const patternId = (steps: readonly (readonly boolean[])[]) => steps.map(row => row.map(on => (on ? '#' : '.')).join('')).join('/')
+
+/**
+ * A row of beats to switch on (0.102.0: Copy the rhythm), strata-react's `StepSequencer`. Judged as a stamp grid is: every
+ * pattern the board can make is an option whose id is the pattern, so Check sends the one on the screen; a miss shows the
+ * right pattern. A step makes its sound as it is switched on, so the learner hears what they made.
+ */
+function StepTheRhythm({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
+  const sequencer = round.sequencer as NonNullable<Round['sequencer']> // a step-pattern round always has its sequencer (mechanics.check)
+  const [steps, setSteps] = useState(() => sequencer.target.map(() => Array.from({ length: sequencer.steps }, () => false)))
+  const [turn, setTurn] = useState<Turn>({ tapped: [] })
+  const attempt = useAttempt(onAnswered)
+  const rated = useRated(onRated)
+  const voice = useVoice()
+  const talk = useTalk()
+  const state = outcome(round, turn)
+  const done = state !== 'playing'
+  const showing = round.options.find(o => o.id === patternId(steps)) as Option // an option for every pattern the board makes
+  const checked = turn.tapped.at(-1) === showing.id
+  const check = () => {
+    const next = { tapped: [...turn.tapped, showing.id] }
+    setTurn(next)
+    const after = outcome(round, next)
+    if (after === 'playing') voice.say(feedback(round, next, talk))
+    else voice.sayAfter(feedback(round, next, talk))
+    attempt.answered({ option: showing.id }, showing.correct)
+    if (after === 'missed') setSteps(beatsOf(sequencer.target)) // the board shows the answer
+    if (after !== 'playing') attempt.ended(after)
+  }
+  return (
+    <section aria-labelledby="prompt" className="grid gap-6">
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
+        <StepSequencer label={sequencer.title} rows={sequencer.rows} steps={steps} onChange={done ? () => undefined : setSteps} className="w-full max-w-lg" />
+        {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
       </div>
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>

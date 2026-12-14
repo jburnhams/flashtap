@@ -34,6 +34,7 @@ uv run flashtap content list --json              # the shape GET /api/content re
 | `geography.toml` | Where places are (0.98.0): the UK's countries and the continents, with the hand-drawn `[[maps]]` the find-it-on-the-map kinds draw from (regions as polygons in a 0..1 square; [Maps](maps.md)) |
 | `science.toml` | Cycles (0.99.0): the seasons and the life cycles of a frog, butterfly, plant and chicken, as `[[cycles]]` (cards in order, `rotates` for a cycle with no first card) the ring kinds draw from. |
 | `explore.toml` | Try it and see (0.101.0): five skills from the research graph (steering a robot and saying where a run ends, a picture the same each side of a line, mixing two paints, floating and sinking), with no tables of their own: the robot's grids, the stamps, the paints and the things in the tank are in `kinds/robot.py`, `mirror.py`, `paints.py` and `floating.py` (`docs/explore.md`) |
+| `music.toml` | Music (0.102.0): four skills from the research graph (keeping a beat, hearing which sound is higher and which louder, making a rhythm), with no tables of their own: the pulses, sounds and rhythms are in `kinds/beats.py`, `tones.py` and `rhythm.py` (`docs/music.md`) |
 | `sentences.toml` | Sentences that use a word, written by `flashtap words sentences` and said before Hear and find's question ([Words by level](words.md)) |
 | `time.toml` | The days of the week and the months of the year: their order, the one before and after, yesterday and tomorrow; the misconception of swapping yesterday and tomorrow ([Days and months](#days-and-months)) |
 

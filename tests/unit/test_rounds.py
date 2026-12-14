@@ -41,13 +41,17 @@ def test_a_thousand_seeds_of_every_template_give_one_unmistakable_answer(mode):
         if r.mechanic is Mechanic.SET_CLOCK:  # every time on the hand's grid is an option: the clock is set, not picked
             assert [o.id for o in r.options if o.correct] == [r.answer]
             assert len({o.picture for o in r.options}) == len(r.options) == 12 * 60 // (r.clock.step or 1)
+        elif r.beat is not None:  # a beat to tap: the board sends steady, early or late
+            assert [o.id for o in r.options if o.correct] == [r.answer] == ["steady"]
+            assert len(r.options) == 3
         elif r.chart is not None:  # every set of counts the chart holds is an option: the chart is built, not picked
             assert [o.id for o in r.options if o.correct] == [r.answer]
             assert len({o.picture for o in r.options}) == len(r.options) == (r.chart.max + 1) ** len(r.chart.categories)
         elif r.mechanic in (
             Mechanic.STAMP_GRID,
             Mechanic.MIX_PAINTS,
-        ):  # every grid or pair the board can reach is an option
+            Mechanic.STEP_PATTERN,
+        ):  # every grid, pair or pattern the board can reach is an option
             assert [o.id for o in r.options if o.correct] == [r.answer]
             assert len({o.picture for o in r.options}) == len(r.options)
         elif r.mechanic in CHOOSE:
@@ -499,6 +503,7 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                     Mechanic.BUILD_CHART,
                     Mechanic.STAMP_GRID,
                     Mechanic.MIX_PAINTS,
+                    Mechanic.STEP_PATTERN,
                 )
                 assert [o.id for o in r.options if o.correct] == [r.answer]
             if step.top is not None and mode in CLOCK_SETS:  # the first set of times, then all of them
@@ -533,6 +538,14 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                     Mode.MIX_COLOURS,
                     Mode.MIX_MAKES,
                     Mode.PREDICT_FLOAT,
+                    Mode.TAP_BEAT,
+                    Mode.WHICH_STEADY,
+                    Mode.HEAR_HIGHER,
+                    Mode.WHICH_HIGHER,
+                    Mode.HEAR_LOUDER,
+                    Mode.WHICH_LOUDER,
+                    Mode.COPY_RHYTHM,
+                    Mode.WHICH_RHYTHM,  # `top` is a step of the sounds, pulses and rhythms: test_music
                     Mode.WHICH_FLOATS,  # `top` is a size of the grid, a step of the picture, the paints or the things: test_explore
                     Mode.SIGN,
                     Mode.WHICH_TRUE,
@@ -1118,6 +1131,8 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
                 Mode.MIX_MAKES,
                 Mode.PREDICT_FLOAT,
                 Mode.WHICH_FLOATS,
+                Mode.WHICH_HIGHER,  # 0.102.0: the things named are read to a learner not yet reading them
+                Mode.WHICH_LOUDER,
             }
         )
         assert r.read_aloud == words, mode

@@ -345,6 +345,14 @@ class Mode(StrEnum):
     MIX_MAKES = "mix_makes"
     PREDICT_FLOAT = "predict_float"
     WHICH_FLOATS = "which_floats"
+    TAP_BEAT = "tap_beat"
+    WHICH_STEADY = "which_steady"
+    HEAR_HIGHER = "hear_higher"
+    WHICH_HIGHER = "which_higher"
+    HEAR_LOUDER = "hear_louder"
+    WHICH_LOUDER = "which_louder"
+    COPY_RHYTHM = "copy_rhythm"
+    WHICH_RHYTHM = "which_rhythm"
     MIXED = "mixed"
 
 
@@ -368,6 +376,9 @@ class Mechanic(StrEnum):
     # "red+yellow"), as a set clock's are every time.
     STAMP_GRID = "stamp_grid"
     MIX_PAINTS = "mix_paints"
+    # A row of beats the learner switches on (0.102.0, a step sequencer): judged the same way, the options every pattern
+    # the board can make, an option's id the rows ("#.#.", a beat `#`, a rest `.`, rows joined by "/").
+    STEP_PATTERN = "step_pattern"
 
 
 CHOOSE = frozenset(
@@ -380,6 +391,7 @@ CHOOSE = frozenset(
         Mechanic.BUILD_CHART,
         Mechanic.STAMP_GRID,
         Mechanic.MIX_PAINTS,
+        Mechanic.STEP_PATTERN,
     }
 )
 PLACE = frozenset({Mechanic.GIVE_N, Mechanic.SEQUENCE, Mechanic.MATCH_PAIRS, Mechanic.SORT})
@@ -760,6 +772,47 @@ class ExperimentPicture(ApiModel):
     label: str  # "coin"
 
 
+class BeatPicture(ApiModel):
+    """A pulse to tap along to (0.102.0: Tap the beat), drawn by strata-react's `BeatTap`. The board times the taps
+    (`scoreTaps`, within `tolerance` ms of each beat) and sends the verdict as an option's id: "steady", "early" or "late"."""
+
+    title: str
+    pulse: int = Field(ge=200, le=2000)  # milliseconds between beats
+    beats: int = Field(ge=2, le=16)
+    tolerance: int = Field(ge=20, le=500)  # how far from a beat a tap may fall and still count
+
+
+class LadderTone(ApiModel):
+    key: str  # the option's id
+    frequency: float = Field(gt=20, lt=5000)  # Hz
+    volume: float = Field(ge=0.05, le=1)
+    ms: int = Field(ge=100, le=3000)
+
+
+class LadderPicture(ApiModel):
+    """Sounds to compare (0.102.0: Which sound is higher, Which sound is louder), strata-react's `PitchLadder`: each is
+    heard and drawn, and the one picked is an option whose id is the tone's key."""
+
+    title: str
+    tones: list[LadderTone]
+
+
+class SequencerRow(ApiModel):
+    label: str  # "Drum"
+    frequency: float = Field(gt=20, lt=5000)
+
+
+class SequencerPicture(ApiModel):
+    """A row of beats to switch on (0.102.0: Copy the rhythm), strata-react's `StepSequencer`. `target` is the rhythm to
+    make, a row of `#` (a beat) and `.` (a rest) to each line of the board; the pattern the learner leaves is an option's id
+    (the rows joined by "/")."""
+
+    title: str
+    rows: list[SequencerRow]
+    steps: int = Field(ge=2, le=16)
+    target: list[str]
+
+
 class Round(ApiModel):  # every field is always sent, so the schema (and the web app's generated type) needs no `?`
     mode: Mode  # the kind actually played (never MIXED)
     version: int = Field(ge=1)  # the template's version: with mode, choices and seed it rebuilds the round exactly
@@ -799,6 +852,11 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     stamps: StampPicture | None = None
     mixer: MixerPicture | None = None
     experiment: ExperimentPicture | None = None
+    # A beat to tap, sounds to compare and a pattern of beats to switch on (0.102.0); the first two are choose rounds with
+    # ordinary options, the last its own mechanic (mechanics.check).
+    beat: BeatPicture | None = None
+    ladder: LadderPicture | None = None
+    sequencer: SequencerPicture | None = None
     # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
     # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
     # `show` is one picture, not a run.
@@ -858,6 +916,22 @@ def check(r: Round) -> Round:
         _check_mixer(r.mixer, r, where)
     if r.experiment is not None and (r.mechanic is not Mechanic.SELECT_ONE or len(r.options) != 2):
         raise InvalidRound(f"{where}: an experiment is a choose round of the two things it can do")
+    if r.beat is not None and (
+        r.mechanic is not Mechanic.SELECT_ONE or {o.id for o in r.options} != {"steady", "early", "late"}
+    ):
+        raise InvalidRound(f"{where}: a beat to tap is a choose round of steady, early and late")
+    if r.ladder is not None:
+        keys = [t.key for t in r.ladder.tones]
+        if (
+            r.mechanic is not Mechanic.SELECT_ONE
+            or len(set(keys)) != len(keys)
+            or set(keys) != {o.id for o in r.options}
+        ):
+            raise InvalidRound(f"{where}: sounds to compare are a choose round with an option for each sound")
+    if (r.mechanic is Mechanic.STEP_PATTERN) != (r.sequencer is not None):
+        raise InvalidRound(f"{where}: a pattern of beats to switch on, and only that, has a sequencer")
+    if r.sequencer is not None:
+        _check_sequencer(r.sequencer, r, where)
     if r.mechanic is Mechanic.BRIEF_EXPOSURE and not (r.exposure_ms and r.show):
         raise InvalidRound(f"{where}: a brief exposure needs something to show and how long")
     if r.mechanic is not Mechanic.BRIEF_EXPOSURE and r.exposure_ms is not None:
@@ -908,6 +982,18 @@ def _check_mixer(m: MixerPicture, r: Round, where: str) -> None:
         raise InvalidRound(
             f"{where}: a mixer needs an option for every pair of paints, their ids sorted and joined by +"
         )
+
+
+def _check_sequencer(q: SequencerPicture, r: Round, where: str) -> None:
+    """The options are every pattern the board can make (a beat or a rest in each step of each row), told apart by id."""
+    shape = [len(q.rows), q.steps]
+    if [len(q.target), *{len(x) for x in q.target}] != [shape[0], shape[1]] or any(
+        set(x) - {"#", "."} for x in q.target
+    ):
+        raise InvalidRound(f"{where}: a sequencer's target must be {shape} of # and .")
+    every = {"/".join(rows) for rows in product(map("".join, product("#.", repeat=q.steps)), repeat=len(q.rows))}
+    if len(r.options) != len(every) or {o.id for o in r.options} != every or r.answer != "/".join(q.target):
+        raise InvalidRound(f"{where}: a sequencer needs an option for every pattern, the target its answer")
 
 
 def _check_choose(r: Round, where: str) -> None:

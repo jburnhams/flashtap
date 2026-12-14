@@ -544,8 +544,9 @@ class Policy:
     # 49 (0.98.0): find a country or a continent on a map (`find_country`, `find_continent`), the first kinds of geography.
     # 50 (0.99.0): put seasons or a life cycle in order round a ring (`seasons_ring`, `life_ring`), the first science kinds.
     # 51 (0.100.0): make a tally or a pictogram a count at a time (`make_tally`, `make_pictogram`), the first chart-building kinds.
+    # 53 (0.102.0): tap a beat, hear which sound is higher or louder and switch on a rhythm (`kinds/beats.py`, `tones.py`, `rhythm.py`), each with a held-out form.
     # 52 (0.101.0): steer a robot on a grid, make a picture match across a line, mix two paints and predict float or sink (`kinds/robot.py`, `mirror.py`, `paints.py`, `floating.py`), each with a held-out form.
-    version: int = 52
+    version: int = 53
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -762,6 +763,20 @@ EXPLORE_KINDS = frozenset(
         Mode.WHICH_FLOATS,
     }
 )
+# Music (0.102.0), the first of utility@53: a beat to tap, the higher and the louder sound and a rhythm to copy, each with a
+# held-out form. Their four skills joined the graph with them (`SKILLS_SINCE[53]`).
+MUSIC_KINDS = frozenset(
+    {
+        Mode.TAP_BEAT,
+        Mode.WHICH_STEADY,
+        Mode.HEAR_HIGHER,
+        Mode.WHICH_HIGHER,
+        Mode.HEAR_LOUDER,
+        Mode.WHICH_LOUDER,
+        Mode.COPY_RHYTHM,
+        Mode.WHICH_RHYTHM,
+    }
+)
 # Spell the word and its transfer kind (0.70.0), the first of utility@37.
 SPELL_KINDS = frozenset({Mode.SPELL_WORD, Mode.SPELLED_RIGHT})
 # Words with two consonants together and words of two syllables, and their transfer kinds (0.69.0), the first of utility@36.
@@ -840,7 +855,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_51 = _ALL - EXPLORE_KINDS  # every kind utility@51 weighed
+_TO_52 = _ALL - MUSIC_KINDS  # every kind utility@52 weighed
+_TO_51 = _TO_52 - EXPLORE_KINDS  # every kind utility@51 weighed
 _TO_50 = _TO_51 - BUILD_KINDS  # every kind utility@50 weighed
 _TO_49 = _TO_50 - RING_KINDS  # every kind utility@49 weighed
 _TO_48 = _TO_49 - MAP_KINDS  # every kind utility@48 weighed
@@ -927,7 +943,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@49": _TO_49,
     "utility@50": _TO_50,
     "utility@51": _TO_51,
-    "utility@52": _ALL,
+    "utility@52": _TO_52,
+    "utility@53": _ALL,
 }
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
 PROBES_FROM = 5  # the first version that checks misconceptions
@@ -1194,6 +1211,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (49, MAP_KINDS),
         (50, RING_KINDS),
         (52, EXPLORE_KINDS),
+        (53, MUSIC_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,

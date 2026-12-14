@@ -56,6 +56,7 @@ MEASURES = (
     | policy.RING_KINDS
     | policy.BUILD_KINDS
     | policy.EXPLORE_KINDS
+    | policy.MUSIC_KINDS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
@@ -342,6 +343,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
                     Mode.WHAT_NEXT,  # no wait of its own (0.58.0): the pathway holds it
                     Mode.SORT_IN_TWO,  # likewise (0.64.0): its skill has no prerequisite, the pathway holds it
                     Mode.STORY_ANSWER,  # likewise (0.88.0): listening to a story has no prerequisite
+                    *policy.MUSIC_KINDS,  # likewise (0.102.0): a beat, a sound and a rhythm have no prerequisite
                     *(
                         policy.EXPLORE_KINDS - {Mode.ROBOT_ENDS, Mode.MAKE_MIRROR}
                     ),  # likewise (0.101.0): steering, paints and float have no prerequisite (where the robot ends waits on steering it, a mirror on the shapes: not yet)
@@ -565,6 +567,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[49]
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
+        | policy.SKILLS_SINCE[53]
     )
     assert (
         policy.later_skills(17)
@@ -591,6 +594,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[49]
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
+        | policy.SKILLS_SINCE[53]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -928,7 +932,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1382,6 +1386,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@37",  # 0.70.1: no longer the current version, so it replays (stranded skills stopped counting at 38)
             "utility@42",  # 0.77.0: no longer the current version, so it replays (Breathy or voiced th came at 43)
             "utility@41",  # 0.76.0: no longer the current version, so it replays (Read the er word came at 42)
+            "utility@52",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 53)
             "utility@51",  # 0.101.0: no longer the current version, so it replays (the robot, mirror, paint and float kinds came at 52)
             "utility@50",  # 0.100.0: no longer the current version, so it replays (the chart-building kinds came at 51)
             "utility@49",  # 0.99.0: no longer the current version, so it replays (the ring kinds came at 50)
@@ -1681,6 +1686,7 @@ def test_every_kind_belongs_to_one_of_six_areas() -> None:
         "science",
         "computing",
         "art",
+        "music",
     }
 
 
@@ -1795,6 +1801,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[49]
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
+        | policy.SKILLS_SINCE[53]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS

@@ -28,6 +28,15 @@ export function outcome(round: Pick<Round, 'answer' | 'tries' | 'experiment'>, t
   return 'playing'
 }
 
+/** What a run of timed taps says (0.102.0: Tap the beat): "steady" when at least three beats in four were hit, else "early" or
+ * "late" by which way the taps that landed lay on average (no tap at all is late). `scored` is strata-react's `scoreTaps`. */
+export function beatVerdict(scored: readonly { offset: number | null; hit: boolean }[]): 'steady' | 'early' | 'late' {
+  if (scored.filter(s => s.hit).length >= Math.ceil(scored.length * 0.75)) return 'steady'
+  const offsets = scored.flatMap(s => (s.offset === null ? [] : [s.offset]))
+  const mean = offsets.reduce((a, b) => a + b, 0) / (offsets.length || 1)
+  return mean < 0 ? 'early' : 'late'
+}
+
 /** What to say after the last tap: the option's own sentence, then, when the round is missed, where the answer was. */
 export function feedback(round: Round, turn: Turn, words: Words = PLAIN): string {
   const last = round.options.find(o => o.id === turn.tapped.at(-1))

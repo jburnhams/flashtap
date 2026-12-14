@@ -3,7 +3,7 @@
 # Version 2 (0.37.0): number words as a representation, and the steps a count goes up in.
 
 pack = "core"
-version = 7
+version = 8
 title = "Sources, domains and dimensions"
 status = "draft"
 
@@ -88,6 +88,10 @@ title = "Computing"
 [[domains]]
 id = "art"
 title = "Art and design"
+
+[[domains]]
+id = "music"
+title = "Music"
 
 # Content dimensions (spec §4-§6). Presentation, response, scaffolding and time are properties of a mechanic, and
 # arrive with the mechanics (plan PR 3).
