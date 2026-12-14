@@ -1734,6 +1734,10 @@
        "story_ordinal",
        "story_sum",
        "story_difference",
+       "find_country",
+       "find_continent",
+       "which_country",
+       "which_continent",
        "mixed"
       ],
       "title": "Mode",
@@ -2611,6 +2615,70 @@
     "title": "ManualIn",
     "type": "object"
    },
+   "MapPicture": {
+    "description": "A map drawn from its regions (0.98.0: Find the country, Find the continent), so a tap is the answer: the region\ntapped is the option chosen. `aspect` is its width over its height.",
+    "properties": {
+     "aspect": {
+      "title": "Aspect",
+      "type": "number"
+     },
+     "regions": {
+      "items": {
+       "$ref": "#/components/schemas/MapRegion"
+      },
+      "title": "Regions",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "aspect",
+     "regions"
+    ],
+    "title": "MapPicture",
+    "type": "object"
+   },
+   "MapRegion": {
+    "description": "One region of a map round, as strata-react's `Hotspots` takes it: an outline in fractions of the picture.",
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "points": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Points",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "points"
+    ],
+    "title": "MapRegion",
+    "type": "object"
+   },
    "Mark": {
     "properties": {
      "shown": {
@@ -2991,6 +3059,10 @@
      "story_ordinal",
      "story_sum",
      "story_difference",
+     "find_country",
+     "find_continent",
+     "which_country",
+     "which_continent",
      "mixed"
     ],
     "title": "Mode",
@@ -4702,7 +4774,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@48",
+      "default": "utility@49",
       "title": "Policy",
       "type": "string"
      },
@@ -4929,6 +5001,16 @@
       ],
       "title": "Level"
      },
+     "map": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MapPicture"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "mechanic": {
       "$ref": "#/components/schemas/Mechanic"
      },
@@ -5050,6 +5132,7 @@
      "until",
      "fraction",
      "drawing",
+     "map",
      "run",
      "exposure_ms",
      "peeks",

@@ -46,6 +46,7 @@ from flashtap.kinds import (
     er_words,
     everyday,
     fractions,
+    maps,
     measures,
     opposites,
     phase4,
@@ -1670,6 +1671,26 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.calculation.subtract", P), ("language.listening.story", S)), _plain(story_structure.how_many_more),
             _picks(2, 3, 4), most=story_structure.PICK_MOST,
         ),
+        # Find it on the map (0.98.0, kinds/maps.py): one step each, since every region of the map is in play; the steps'
+        # `choices` are the maps' region counts (the tests hold them to the pack).
+        Template(
+            Mode.FIND_COUNTRY, 1, Mechanic.SELECT_ONE, "Find the country", "Find England, Scotland, Wales or Northern Ireland on a map",
+            (("geography.location.uk_countries", P),), _plain(maps.country), (Level(4, "all four countries on the map"),), most=4,
+        ),
+        Template(
+            Mode.FIND_CONTINENT, 1, Mechanic.SELECT_ONE, "Find the continent", "Find a continent on a map of the world",
+            (("geography.location.continents", P),), _plain(maps.continent), (Level(7, "all seven continents on the map"),), most=7,
+        ),
+        Template(
+            Mode.WHICH_COUNTRY, 1, Mechanic.SELECT_ONE, "Which is a country", "Pick the country of the United Kingdom from other places",
+            (("geography.location.uk_countries", P),), _plain(maps.which_country), _picks(2, 3, 4), held_out=True, most=4,
+            read_aloud=True,
+        ),
+        Template(
+            Mode.WHICH_CONTINENT, 1, Mechanic.SELECT_ONE, "Which is a continent", "Pick the continent from countries",
+            (("geography.location.continents", P),), _plain(maps.which_continent), _picks(2, 3, 4), held_out=True, most=4,
+            read_aloud=True,
+        ),
         Template(
             Mode.STORY_COUNT, 1, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",
             (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(story_structure.count),
@@ -1934,6 +1955,10 @@ PICTURES: dict[Mode, str] = {
     Mode.STORY_ORDINAL: "noto:3rd-place-medal",
     Mode.STORY_SUM: "noto:heavy-plus-sign",
     Mode.STORY_DIFFERENCE: "noto:heavy-minus-sign",
+    Mode.FIND_COUNTRY: "noto:world-map",
+    Mode.FIND_CONTINENT: "noto:globe-showing-europe-africa",
+    Mode.WHICH_COUNTRY: "noto:world-map",
+    Mode.WHICH_CONTINENT: "noto:globe-showing-europe-africa",
     Mode.ODD_START: "noto:musical-note",  # hearing how words start
     Mode.OO_SOUND: "noto:crescent-moon",  # moon: the long oo
     Mode.SAME_START: "noto:ear",
@@ -2067,6 +2092,7 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
             or p.phonics
             or (says and p.sentences)
             or (stories and p.stories)
+            or (mode in maps.MODES and p.maps)  # a pack that only supplies the maps still changes a seeded round
             or any(s.id in named for s in p.skills)
         )
     )
@@ -2160,6 +2186,7 @@ def generate(
             until=b.until,
             fraction=b.fraction,
             drawing=b.drawing,
+            map=b.map,
             run=b.run,
             exposure_ms=exposure_ms,
             peeks=peeks,

@@ -420,6 +420,8 @@ class RoundShape:
             return 0
         if self.mechanic is Mechanic.SET_CLOCK:
             return _clock_grid(self.mode, level)
+        if self.mode in (Mode.FIND_COUNTRY, Mode.FIND_CONTINENT):
+            return rounds.TEMPLATES[self.mode].most  # a map offers every region, whatever `choices` is
         return choices
 
 

@@ -39,7 +39,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Picture, withBase, Balance, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Picture, withBase, Balance, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
 import { PICTURE_NAME, promptSize, tileText } from './fit'
 import { useTalk } from './talk'
@@ -280,6 +280,9 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined}>
+      {round.map ? (
+        <MapView map={round.map} label={round.prompt} state={id => tileState(round.options.find(o => o.id === id) as Option)} marks={marks} onChoose={tap} />
+      ) : (
       <ChoiceGrid
         label="Choices"
         items={round.options}
@@ -296,9 +299,38 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         onHover={reading.hover && (o => reading.hover?.(o.word))}
         reading={reading.reading}
       />
+      )}
       </div>
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
+  )
+}
+
+/**
+ * A map to tap (0.98.0, Find the country and Find the continent): the round's regions drawn as one picture, each a real
+ * button named for a screen reader (the name is never drawn: it would give the answer away), by strata-react's
+ * `Hotspots`. Tapping a region is choosing the option with its id, so the turn logic, tries, feedback and attempt
+ * report are the tiles'. The picture is drawn from the same polygons the buttons are clipped to, so the two cannot
+ * come apart, in the surface colour with a border between regions so a region is a shape, not just a colour.
+ */
+function MapView({ map, label, state, marks, onChoose }: { map: NonNullable<Round['map']>; label: string; state: (id: string) => ChoiceState; marks: Record<string, string>; onChoose: (id: string) => void }) {
+  return (
+    <div className="mx-auto w-full" style={{ maxWidth: `min(100%, ${map.aspect * 28}rem)` }}>
+      <Hotspots
+        label={label}
+        aspect={map.aspect}
+        regions={map.regions.map(g => ({ id: g.id, label: g.label, shape: { kind: 'polygon', points: g.points } }))}
+        state={state}
+        marks={marks}
+        onChoose={onChoose}
+      >
+        <svg viewBox="0 0 1 1" preserveAspectRatio="none" role="img" aria-label={map.title}>
+          {map.regions.map(g => (
+            <polygon key={g.id} points={g.points.map(([x, y]) => `${x},${y}`).join(' ')} className="fill-muted stroke-border" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          ))}
+        </svg>
+      </Hotspots>
+    </div>
   )
 }
 

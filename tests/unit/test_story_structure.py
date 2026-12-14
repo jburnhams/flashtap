@@ -164,12 +164,13 @@ def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
 
 
 def test_every_policy_version_has_bands_and_only_the_newest_hold_the_story_kinds():
-    for version in range(1, 49):
+    for version in range(1, 50):
         modes = {m for _, ms in pathway.bands_for(version) for m in ms}
         assert (modes >= pathway.STORY_MORE_MODES) == (version >= 45)
         assert (modes >= pathway.STORY3_MODES) == (version >= 46)
         assert (modes >= pathway.STORY4_MODES) == (version >= 47)
         assert (modes >= pathway.STORY5_MODES) == (version >= 48)
+        assert (modes >= pathway.MAP_MODES) == (version >= 49)
         assert (modes >= pathway.STORY_MODES) == (version >= 44)
 
 

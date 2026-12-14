@@ -290,6 +290,27 @@ class PackStory(Strict):
     structure: str = ""
 
 
+class PackRegion(Strict):
+    """One region of a map: a name and a polygon, its corners 0 to 1 across and down the picture."""
+
+    id: Id
+    label: str
+    points: tuple[tuple[float, float], ...] = Field(min_length=3)
+
+
+class PackMap(Strict):
+    """A map drawn from its regions (0.98.0, docs/maps.md): a find-it round shows the regions as one picture and the
+    tap on a region is the answer, so there is no picture file to keep in step with the shapes. `skill` is the skill a
+    round over it credits; `aspect` is the picture's width over its height. A schematic map, not to scale: the shapes
+    say which is which, and where, not how big."""
+
+    id: Id
+    title: str
+    skill: Id
+    aspect: float = Field(gt=0)
+    regions: tuple[PackRegion, ...] = Field(min_length=3)
+
+
 class Pack(Strict):
     """One TOML file under `packs/`. Every section is optional; ids are global across all packs."""
 
@@ -307,3 +328,4 @@ class Pack(Strict):
     words: tuple[Word, ...] = ()
     sentences: tuple[Sentence, ...] = ()
     stories: tuple[PackStory, ...] = ()
+    maps: tuple[PackMap, ...] = ()

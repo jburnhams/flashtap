@@ -50,6 +50,10 @@ export const MissingDay: Story = { render: () => <AppAt route="/?mode=missing_da
 export const Tomorrow: Story = { render: () => <AppAt route="/?mode=tomorrow" /> }
 export const TomorrowPhone: Story = { render: () => <AppAt route="/?mode=tomorrow" />, tags: ['visual-phone'] }
 /** Clocks (0.33.0): hear a time and tap its clock; on a phone; and the other way, a clock to read. */
+/** Find it on the map (0.98.0): regions drawn as one picture, each a button named for a screen reader, never named on the map. */
+export const FindTheCountry: Story = { render: () => <AppAt route="/?mode=find_country" /> }
+export const FindTheCountryPhone: Story = { render: () => <AppAt route="/?mode=find_country" />, tags: ['visual-phone'] }
+export const FindTheContinent: Story = { render: () => <AppAt route="/?mode=find_continent" /> }
 export const ClockHours: Story = { render: () => <AppAt route="/?mode=clock_hours" /> }
 export const ClockHoursPhone: Story = { render: () => <AppAt route="/?mode=clock_hours" />, tags: ['visual-phone'] }
 export const WhatTime: Story = { render: () => <AppAt route="/" />, beforeEach: ({ msw }) => msw.use(readClock) }

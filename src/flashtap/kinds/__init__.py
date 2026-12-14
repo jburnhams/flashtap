@@ -7,7 +7,7 @@ declared once in `flashtap.rounds.TEMPLATES`, which builds the `Round` around a 
 
 from dataclasses import dataclass, field, replace
 
-from flashtap.mechanics import Clock, Drawing, Fraction, Option, Piece, Place
+from flashtap.mechanics import Clock, Drawing, Fraction, MapPicture, Option, Piece, Place
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,7 @@ class Body:
     drawing: Drawing | None = (
         None  # a coin, shape, glass, balance, length or arrow as the big picture (kinds/measures.py)
     )
+    map: MapPicture | None = None  # a map to tap in place of the tiles (kinds/maps.py)
     run: list[str] = field(default_factory=list[str])  # `show`'s parts, read one at a time ("?" the gap)
     exposure_ms: int | None = None
     peeks: int = 0  # brief exposure: looks again the learner may ask for once it hides
