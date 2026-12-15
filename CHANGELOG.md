@@ -7,7 +7,7 @@
 
 ## 2026-12-15 (night)
 
-**What did they do about it, and Then and now (0.105.0, utility@57).** Jonathan (via the stories thread): start the new story kinds while stories are written. Two more kinds over strata-python's `problem_fix_item` and `change_item`, built from the `fix` and `change` links a reading now carries (9 and 8 of the 69 stories build them), each crediting the story skill.
+**What did they do about it, and Then and now (0.105.0, utility@57).** Jonathan (via the stories thread): start the new story kinds while stories are written. Two more kinds over strata-python's `problem_fix_item` and `change_item`, built from the `fix` and `change` links a reading now carries (8 and 8 of the 69 stories build them), each crediting the story skill.
 - `kinds/story_structure.py`: `_problem_fix`, `_change` in `DERIVE`, and the board bodies `problem_fix` and `change`.
 - `mechanics.py`, `rounds.py`: `STORY_PROBLEM_FIX` and `STORY_CHANGE`, their templates and pictures.
 - `engine/policy.py`, `engine/pathway.py`: version 57, `STORY7_KINDS`, `STORY7_MODES`, `STORY7_FROM`; utility@55 and 56 keep their bands and offers, so a replay does not change.
