@@ -40,6 +40,7 @@ from strata_python.stories.store import story_tables
 from strata_python.tasks.queue import jobs_table
 
 ID_LENGTH = 36  # a UUID as text, the longest id the browser sends; ours are 32 hex digits
+MODE_LENGTH = 120  # a kind of round: the lesson kinds are `lesson_<sort>_<skill id>`, 57 characters and more
 NICKNAME_LENGTH = 40
 
 
@@ -92,7 +93,7 @@ class Attempt(Base):
     # The round: (mode, version, choices, seed, content, level) rebuilds it exactly (rounds.generate). `content` is the
     # content packs it drew from, {pack: version}: a word or sound changed in a pack changes the round a seed gives,
     # so without it a rebuild after a pack's version is raised would show, and judge, a round nobody saw.
-    mode: Mapped[str] = mapped_column(String(32))
+    mode: Mapped[str] = mapped_column(String(MODE_LENGTH))
     version: Mapped[int]
     choices: Mapped[int]
     seed: Mapped[int]
@@ -139,7 +140,7 @@ class Decision(Base):
     at: Mapped[datetime]
     policy: Mapped[str] = mapped_column(String(32))
     action: Mapped[str] = mapped_column(String(16))  # round, break or end
-    mode: Mapped[str | None] = mapped_column(String(32))
+    mode: Mapped[str | None] = mapped_column(String(MODE_LENGTH))
     version: Mapped[int | None]
     choices: Mapped[int | None]
     seed: Mapped[int | None]
@@ -209,7 +210,7 @@ class PlayerEvent(Base):
     session_id: Mapped[str] = mapped_column(String(ID_LENGTH))
     journey_id: Mapped[str] = mapped_column(String(ID_LENGTH))
     kind: Mapped[str] = mapped_column(String(16))  # player.activity.Move
-    mode: Mapped[str | None] = mapped_column(String(32))  # the topic's kind of round, where there is one
+    mode: Mapped[str | None] = mapped_column(String(MODE_LENGTH))  # the topic's kind of round, where there is one
     step_from: Mapped[int | None]
     step_to: Mapped[int | None]
     attempt_id: Mapped[str | None] = mapped_column(String(ID_LENGTH))  # the answer that led to it, where one did

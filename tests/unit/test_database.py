@@ -71,3 +71,12 @@ def test_content_migration_fills_the_packs_each_old_round_drew_from(db_backend: 
     assert older == {k: set(v) for k, v in CONTENT.items()}
     assert len(older) == len(CONTENT)
     assert {v for c in CONTENT.values() for v in c.values()} == {1}
+
+
+def test_every_kind_of_round_fits_the_mode_columns() -> None:
+    """The lesson kinds are long (`lesson_<sort>_<skill id>`); a kind that did not fit made every decision insert fail."""
+    from flashtap.learners.models import MODE_LENGTH
+    from flashtap.mechanics import Mode
+
+    assert max(len(m.value) for m in Mode) <= MODE_LENGTH
+    assert max(len(m.value) for m in Mode if m.value.startswith("lesson_")) > 32  # what the old columns could not hold
