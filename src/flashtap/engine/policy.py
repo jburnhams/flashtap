@@ -180,7 +180,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 from strata_python import recommend
 
-from flashtap import content, mistakes, rounds
+from flashtap import content, lessonmodes, mistakes, rounds
 from flashtap.engine import pathway
 from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
@@ -778,6 +778,31 @@ STORY7_KINDS = frozenset({Mode.STORY_PROBLEM_FIX, Mode.STORY_CHANGE})
 # The lesson kinds (0.106.0), the first of utility@58: four per skill the lessons pack teaches, the `new` form held out. A skill the pack
 # adds later needs its own version (a kind added to utility@58 would change what it offered), so this set is what the pack held at 58.
 LESSON_KINDS = frozenset(lesson_rounds.MODES)
+# The skills whose lesson kinds utility@58 offers, frozen here: a lesson added to the pack makes kinds this version does not offer
+# (`OFFERS`), so a pack that has grown needs the next version, which `test_policy_offers_the_lessons_the_pack_held` asks for.
+LESSON_SKILLS_AT: dict[int, tuple[str, ...]] = {
+    58: (
+        "science.biology.animal_food_water",
+        "science.biology.common_plants_and_structure",
+        "science.biology.explore_senses",
+        "science.biology.human_body_and_senses",
+        "science.biology.living_dead_never_alive",
+        "science.biology.plant_parts",
+        "science.biology.plants_need_water_light",
+        "science.earth.seasons",
+        "science.earth.weather_observation",
+        "science.eyfs.contrasting_environments_changes",
+        "science.forces.early_push_pull",
+        "science.forces.light_and_sound_early",
+        "science.materials.name_everyday_materials",
+        "science.materials.properties",
+    )
+}
+_LESSON_KINDS_58 = frozenset(
+    m
+    for m in LESSON_KINDS
+    if any(m.value in (lessonmodes.value(k, sk) for k in lessonmodes.KINDS) for sk in LESSON_SKILLS_AT[58])
+)
 # Music (0.102.0), the first of utility@54: a beat to tap, the higher and the louder sound and a rhythm to copy, each with a
 # held-out form. Their four skills joined the graph with them (`SKILLS_SINCE[54]`).
 MUSIC_KINDS = frozenset(
@@ -967,7 +992,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@55": _TO_56,
     "utility@56": _TO_56,
     "utility@57": _TO_57,
-    "utility@58": _ALL,
+    "utility@58": _ALL - (LESSON_KINDS - _LESSON_KINDS_58),
 }
 ENGINE_FROM = 53  # the first version whose draw is the shared engine's
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
@@ -1261,7 +1286,7 @@ def later_skills(version: int) -> frozenset[str]:
 
 # The skills a practice kind is written to assess: the ones a learner can show, and so the only ones a kind waits on
 # (a skill no practice kind teaches, such as reading a numeral, could never be shown and would close a kind for good).
-# A lesson kind is not counted (0.104.0): lessons are an addition to the pathway, never something an older kind waits on, so adding
+# A lesson kind is not counted (0.106.0): lessons are an addition to the pathway, never something an older kind waits on, so adding
 # one cannot close a kind a learner could play before.
 TAUGHT = frozenset(s.primary for s in SHAPES if s.mode not in rounds.HELD_OUT and s.mode not in LESSON_KINDS)
 # What every letter kind waits on from utility@8 (§13 "progress when mastery evidence ... is sufficient"): the first

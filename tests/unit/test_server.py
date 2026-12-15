@@ -67,7 +67,7 @@ def test_modes_lists_every_mode(client):
         "what_next", "pay_exactly", "missing_in_pattern", "coins_total",
         "opposite_of", "opposite_heard",
         "order_sizes", "sort_in_two", "next_longer", "long_or_short",
-        *(v for _, v in lessonmodes.members()),  # 0.104.0: four per skill the lessons pack teaches, after the rest
+        *(v for _, v in lessonmodes.members()),  # 0.106.0: four per skill the lessons pack teaches, after the rest
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {

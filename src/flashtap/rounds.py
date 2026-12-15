@@ -298,7 +298,7 @@ LESSON_LABELS = {
 
 
 def _lesson_templates() -> list[Template]:
-    """One template per lesson kind (0.104.0, kinds/lesson_rounds.py): the four round types for each skill the pack's lessons teach, each
+    """One template per lesson kind (0.106.0, kinds/lesson_rounds.py): the four round types for each skill the pack's lessons teach, each
     crediting that skill; the `new` form of each is its skill's held-out kind. The names carry the skill so a grown-up's list can tell them apart."""
     out: list[Template] = []
     for mode, (kind, skill) in lesson_rounds.MODES.items():

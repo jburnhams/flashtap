@@ -224,7 +224,7 @@ def _bands() -> tuple[tuple[str, tuple[Mode, ...]], ...]:
 
 
 BANDS: tuple[tuple[str, tuple[Mode, ...]], ...] = _bands()
-LESSON_FROM = 58  # the first policy version whose bands hold the lesson kinds (`LESSON_MODES`, 0.104.0)
+LESSON_FROM = 58  # the first policy version whose bands hold the lesson kinds (`LESSON_MODES`, 0.106.0)
 LESSON_MODES = frozenset(
     m for m in lesson_rounds.MODES if m not in lesson_rounds.HELD_OUT
 )  # practice kinds only; the held-out forms are out of the bands

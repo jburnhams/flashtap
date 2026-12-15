@@ -1,4 +1,4 @@
-"""Rounds made from a lesson (0.104.0, docs/lessons.md): the round types `strata_python.lessons` derives from a lesson's claims,
+"""Rounds made from a lesson (0.106.0, docs/lessons.md): the round types `strata_python.lessons` derives from a lesson's claims,
 wrong versions and examples, each a kind of round per skill over the pack `lessons-heard.toml`, crediting the skill the
 lesson teaches.
 
@@ -30,12 +30,6 @@ from flashtap.kinds import Body
 from flashtap.mechanics import Mode, Option
 
 MOST = 3  # the most answers to tap among
-ITEM = {
-    "detail": "detail",
-    "truefalse": "truefalse",
-    "gap": "gap",
-    "new": "transfer",
-}  # kind -> the library's round name
 LISTEN = {
     "detail": "tap what it said",
     "truefalse": "tap true or false",

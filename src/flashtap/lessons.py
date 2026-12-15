@@ -1,4 +1,4 @@
-"""Lessons for the pack (0.104.0, docs/lessons.md): reading what `strata-agent lesson` wrote and rendering `packs/lessons-heard.toml`.
+"""Lessons for the pack (0.106.0, docs/lessons.md): reading what `strata-agent lesson` wrote and rendering `packs/lessons-heard.toml`.
 
 The lessons are the agent's approved output (`strata_python.lessons.Lesson` as JSON, one file each) and the spec each was written
 from (`strata-agent lesson-specs`, which holds the skill's title and description). The pack keeps each lesson as that JSON text, so
