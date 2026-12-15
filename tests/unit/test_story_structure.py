@@ -175,7 +175,20 @@ def test_a_route_with_more_places_than_ordinals_cannot_be_built(monkeypatch):
     long = library.Item("route", "p", (), tuple(f"p{i}" for i in range(len(story_structure.ORDINALS) + 1)), (), ())
     monkeypatch.setattr(story_structure, "route_item", lambda story, seed: long)
     with pytest.raises(CannotBuild):
-        story_structure._route(story_structure.told()[0].story, random.Random(1), 4)
+        story_structure._route(story_structure.told()[0].story, random.Random(1), len(story_structure.ORDINALS) + 1)
+
+
+def test_a_route_gives_the_places_of_its_level_not_every_place_the_story_visits():
+    import random
+
+    for t in story_structure.pool("route"):
+        for n in (3, 4, 5):
+            item = story_structure._route(t.story, random.Random(n), n)
+            assert 3 <= len(item.key) <= n
+            assert {c.id for c in item.cards} == set(item.key)
+    for seed in range(60):
+        body = rounds.generate(Mode.STORY_ROUTE, 3, seed)
+        assert len(body.options) == 3  # the first step holds three places
 
 
 def test_every_policy_version_has_bands_and_only_the_newest_hold_the_story_kinds():

@@ -92,6 +92,11 @@ def _first(story: Story, rng: random.Random, n: int) -> Item:
 
 def _route(story: Story, rng: random.Random, n: int) -> Item:
     item = route_item(story, seed=rng.randrange(1 << 30))
+    if len(item.key) > n:
+        # The first `n` places the story went to, in order (the level's size): a story that visits four or five places
+        # was giving a learner on "3 places" all four or five to hold and order (the owner, 2026-12-15: "way too hard").
+        keep = tuple(item.key[:n])
+        item = dataclasses.replace(item, key=keep, cards=tuple(c for c in item.cards if c.id in set(keep)))
     if len(item.key) > len(ORDINALS):
         raise CannotBuild(f"{len(item.key)} places are more than the board has ordinals for")
     return item

@@ -1939,7 +1939,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.STORY_ROUTE, 1, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
-            (("language.listening.story", P),), _plain(story_structure.route), tuple(Level(n, f"{n} places") for n in (3,)),  # the library gives every place the story visits: the shipped stories visit three
+            (("language.listening.story", P),), _plain(story_structure.route), tuple(Level(n, f"{n} places") for n in (3, 4, 5)),  # the first n places the story visits; 3 is the first step
         ),
         Template(
             Mode.STORY_CAUSE, 1, Mechanic.MATCH_PAIRS, "Cause and effect", "Hear a story and match each cause to what it made happen",
