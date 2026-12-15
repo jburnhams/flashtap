@@ -10,6 +10,12 @@
 - `web/`: the kinds are listed, named by sort; `Listed` and `Made` types keep the hand-written fixtures to the old kinds. `openapi.json` and `api.generated.ts` regenerated.
 - strata-python `>=1.0.7,<2` (locked 1.0.8). `docs/lessons.md` (**new**). `voice build` makes the lines after the deploy.
 
+## 2026-12-16 (pronouns)
+
+**Stories pack version 8: every character has a pronoun, and a species where the story names one (0.105.1).** Jonathan, after strata-models learned to read them (#355, #356) and strata-python to use them (1.0.8): "How is she now?" needs the reading to say who is she; the rounds come from strata-python's `change_item`, so no Flashtap code reads the fields.
+- `packs/stories-heard.toml`: version 8, all 69 stories read again (a species stays empty where the story names none, as for "Mo" and "Nan"); the two hand fixes of version 7 reapplied (`fix-milk-R` keeps the cloth as a remedy, `change-snowman-2` has no tall to short change).
+- `pyproject.toml`, `uv.lock`, `AGENTS.md`: strata-python `>=1.0.8,<2` (locked 1.0.8).
+
 ## 2026-12-16
 
 **Two readings in pack version 6 gave weak rounds (pack version 7, 0.104.1).** From the CodeRabbit findings on #191: `fix-milk-R` did not declare getting the cloth (`e2`) as a remedy, so it showed up as the wrong card; `change-snowman-2` keyed tall to short as the answer to "What is it now?" although the story ends with a puddle.

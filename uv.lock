@@ -241,7 +241,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.0.7,<2" }]
+requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.0.8,<2" }]
 
 [package.metadata.requires-dev]
 dev = [
