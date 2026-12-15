@@ -282,7 +282,7 @@ def test_scene_leaves_out_a_thing_the_story_placed_twice(monkeypatch):
     positions = [r for r in t.story.relations if r.kind in ("position", "contains")]
     base = [r for r in t.story.relations if r.kind not in ("position", "contains")]
     napkin, spoon = positions
-    third = dataclasses.replace(spoon, id="r5", a="bear", b="table")  # a third thing, placed once
+    third = dataclasses.replace(spoon, id="r5", a="baby_bear", b="table")  # a third thing, placed once
     moved = dataclasses.replace(napkin, id="r6", b="table")  # the napkin goes under the leg, then on the table
 
     def told(*relations):
@@ -290,9 +290,9 @@ def test_scene_leaves_out_a_thing_the_story_placed_twice(monkeypatch):
 
     monkeypatch.setattr(story_structure, "pool", lambda k: (told(napkin, spoon, third, moved),))
     r = rounds.generate(Mode.STORY_SCENE, 3, 1)
-    assert {p.id for p in r.pieces} == {"spoon", "bear"}  # the napkin moved, so it is not asked about
+    assert {p.id for p in r.pieces} == {"spoon", "baby_bear"}  # the napkin moved, so it is not asked about
     assert sorted(pl.id for pl in r.places) == ["table"]
-    assert sorted(r.places[0].takes) == ["bear", "spoon"]
+    assert sorted(r.places[0].takes) == ["baby_bear", "spoon"]
     monkeypatch.setattr(story_structure, "pool", lambda k: (told(napkin, spoon, moved),))
     with pytest.raises(CannotBuild):
         rounds.generate(Mode.STORY_SCENE, 3, 1)  # one thing left is not a board
@@ -317,10 +317,10 @@ def test_scene_counts_a_contains_link_by_the_thing_it_places(monkeypatch):
     r = rounds.generate(Mode.STORY_SCENE, 3, 1)
     assert {p.id for p in r.pieces} == {"napkin", "spoon"}  # one table holding two things keeps both
     assert sorted(r.places[0].takes) == ["napkin", "spoon"]
-    held_c = dataclasses.replace(held_a, id="c4", a="bear", b="table")  # a third thing, held once
+    held_c = dataclasses.replace(held_a, id="c4", a="baby_bear", b="table")  # a third thing, held once
     monkeypatch.setattr(story_structure, "pool", lambda k: (told(held_a, held_b, held_c, again),))
     r = rounds.generate(Mode.STORY_SCENE, 3, 1)
-    assert {p.id for p in r.pieces} == {"napkin", "bear"}  # the spoon is in two containers, so it is left out
+    assert {p.id for p in r.pieces} == {"napkin", "baby_bear"}  # the spoon is in two containers, so it is left out
     monkeypatch.setattr(story_structure, "pool", lambda k: (told(held_a, held_b, again),))
     with pytest.raises(CannotBuild):
         rounds.generate(Mode.STORY_SCENE, 3, 1)  # without the spoon only the napkin is left, which is not a board

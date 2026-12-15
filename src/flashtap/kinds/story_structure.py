@@ -151,7 +151,9 @@ def _statements(story: Story) -> list[tuple[str, str, tuple[str, ...]]]:
                 out.append((f.text, w, tuple(f.evidence)))
             elif f.must_say and f.must_say[0] in f.text:
                 out.append((f.text, f.text.replace(f.must_say[0], w, 1), tuple(f.evidence)))
-    return out
+    facts = {f.text for f in story.facts}
+    # a false statement that has a fact of the story inside it ("Only Mo has five socks.") is half true: leave it out
+    return [o for o in out if not any(f in o[1] and f != o[1] for f in facts)]
 
 
 def _truefalse(story: Story, rng: random.Random, n: int) -> Item:
@@ -272,8 +274,8 @@ def _next(story: Story, rng: random.Random, n: int) -> Item:
         and (e.caption or "").strip().lower()
         not in {(after.caption or "").strip().lower(), (now.caption or "").strip().lower()}
     ]
-    if not others:
-        raise CannotBuild("needs an event that is neither of the two")
+    if len(others) < 2:
+        raise CannotBuild("needs two events that are neither of the two")
     rng.shuffle(others)
     cards = (Card("right", after.caption or ""), *(Card(f"o{i}", e.caption or "") for i, e in enumerate(others[:3])))
     evidence = tuple(s for s in (now.sentence, after.sentence) if s)
@@ -470,17 +472,21 @@ def _arranged(t: Told, item: Item, listen: str, places: list[Place], pieces: lis
 
 
 def _in_order(kind: str, rng: random.Random, choices: int, listen: str, done: str) -> Body:
-    t, item = _pick(kind, rng, max(3, min(len(ORDINALS), choices)))
-    by_id = {c.id: c for c in item.cards}
-    key = [str(k) for k in item.key]
-    return _arranged(
-        t,
-        item,
-        listen,
-        [Place(id=w, picture="", word=w, takes=[k], holds=1) for w, k in zip(ORDINALS, key, strict=False)],
-        [_piece(c) for c in item.cards],
-        f"{done} {', then '.join(by_id[k].text for k in key)}.",
-    )
+    def make(t: Told, item: Item) -> Body:
+        by_id = {c.id: c for c in item.cards}
+        if len({c.text.strip().lower() for c in item.cards}) < len(item.cards):
+            raise CannotBuild("two cards say the same")  # a round cannot show them as two pieces
+        key = [str(k) for k in item.key]
+        return _arranged(
+            t,
+            item,
+            listen,
+            [Place(id=w, picture="", word=w, takes=[k], holds=1) for w, k in zip(ORDINALS, key, strict=False)],
+            [_piece(c) for c in item.cards],
+            f"{done} {', then '.join(by_id[k].text for k in key)}.",
+        )
+
+    return _clean(kind, rng, max(3, min(len(ORDINALS), choices)), make)
 
 
 def order(rng: random.Random, choices: int) -> Body:
