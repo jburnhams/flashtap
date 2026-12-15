@@ -445,3 +445,29 @@ def test_the_three_kinds_open_with_utility_55_and_credit_the_story_skill():
     assert not policy.STORY6_KINDS & policy.OFFERS["utility@54"]
     assert policy.OFFERS["utility@55"] >= policy.STORY6_KINDS
     assert not pathway.STORY6_MODES & {m for _, ms in pathway.bands_for(54) for m in ms}
+
+
+def test_a_false_statement_holding_a_fact_whole_is_left_out_of_true_or_false():
+    import dataclasses
+
+    t = _richer("goldilocks")
+    f1, f2 = t.story.facts[0], t.story.facts[1]
+    seeds = (
+        dataclasses.replace(
+            t.story.seeds[0], fact=f1.id, wrong=(f"Only {f1.text}", f2.text, "A bear sat on the moon.")
+        ),
+    )
+    story = dataclasses.replace(t.story, seeds=seeds)
+    falses = [s[1] for s in story_structure._statements(story)]
+    assert falses == ["A bear sat on the moon."]  # one holds the fact whole, one is another fact word for word
+
+
+def test_what_happens_next_needs_two_events_besides_the_two_it_asks_about():
+    import dataclasses
+    import random
+
+    t = story_structure.pool("next")[0]
+    events = [e for e in t.story.events if e.caption][:3]
+    three = dataclasses.replace(t.story, events=tuple(events))
+    with pytest.raises(CannotBuild):
+        story_structure._next(three, random.Random(1), 4)  # asked, answer and one other make only three cards

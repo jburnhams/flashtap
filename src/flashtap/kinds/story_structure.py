@@ -153,7 +153,7 @@ def _statements(story: Story) -> list[tuple[str, str, tuple[str, ...]]]:
                 out.append((f.text, f.text.replace(f.must_say[0], w, 1), tuple(f.evidence)))
     facts = {f.text for f in story.facts}
     # a false statement that has a fact of the story inside it ("Only Mo has five socks.") is half true: leave it out
-    return [o for o in out if not any(f in o[1] and f != o[1] for f in facts)]
+    return [o for o in out if not any(f in o[1] for f in facts)]
 
 
 def _truefalse(story: Story, rng: random.Random, n: int) -> Item:
