@@ -37,7 +37,7 @@
 // its tiles, or the pieces of an arrangement, pulse one at a time in a random order (`beckon`, strata-react), so a
 // learner who does not know what to do sees what to press.
 
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Picture, withBase, Balance, BeatTap, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, scoreTaps, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
@@ -882,21 +882,35 @@ function ExperimentView({ round, picked, onRun }: { round: Round; picked: string
   const exp = round.experiment as NonNullable<Round['experiment']> // an experiment round always has its experiment (mechanics.check)
   const [prediction, setPrediction] = useState<string | null>(null)
   const ran = picked !== null
+  const run = () => onRun(prediction as string) // Run it is disabled until a prediction is made
+  // Run it is drawn as every other round's Check: the same big green button with a tick each side (strata-react's
+  // Experiment has only its small own, so that one is hidden and this one sits under it).
   return (
-    <Experiment
-      label={exp.title}
-      question={round.prompt}
-      options={round.options.map(o => ({ key: o.id, label: o.word }))}
-      prediction={picked ?? prediction}
-      onPredict={setPrediction}
-      onRun={() => onRun(prediction as string)} // Run it is disabled until a prediction is made
-      ran={ran}
-      outcome={ran ? round.answer : undefined}
-      resultText={ran ? `The ${exp.label} ${round.answer}.` : undefined}
-      words={{ run: 'Run it', right: 'Right', notYet: 'Not yet' }}
-      scene={shown => <SinkFloat label={exp.title} ran={shown} items={[{ key: exp.thing, label: exp.label, floats: round.answer === 'floats', draw: <Picture name={exp.thing} label="" className="size-10" /> }]} />}
-      className="w-full max-w-lg justify-self-center"
-    />
+    <div className="grid w-full max-w-lg justify-self-center gap-4">
+      <Experiment
+        label={exp.title}
+        question={round.prompt}
+        options={round.options.map(o => ({ key: o.id, label: o.word }))}
+        prediction={picked ?? prediction}
+        onPredict={setPrediction}
+        onRun={run} // strata-react's own Run it is hidden below, but it is still the library's way to run
+        ran={ran}
+        outcome={ran ? round.answer : undefined}
+        resultText={ran ? `The ${exp.label} ${round.answer}.` : undefined}
+        words={{ run: 'Run it', right: 'Right', notYet: 'Not yet' }}
+        scene={shown => <SinkFloat label={exp.title} ran={shown} items={[{ key: exp.thing, label: exp.label, floats: round.answer === 'floats', draw: <Picture name={exp.thing} label="" className="size-10" /> }]} />}
+        className="w-full [&>button.self-start]:hidden"
+      />
+      {!ran && (
+        <div className="grid justify-items-center">
+          <Button variant="default" size="lg" onClick={run} disabled={prediction === null}>
+            <Check aria-hidden strokeWidth={3} />
+            Run it
+            <Check aria-hidden strokeWidth={3} />
+          </Button>
+        </div>
+      )}
+    </div>
   )
 }
 

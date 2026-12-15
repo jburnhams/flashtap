@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 (Run it)
+
+**Will it float: Run it is the green Check button (0.108.2).** Jonathan: for the experiment the Run it button should be the same green button with ticks as the normal rounds'.
+- `web/play/Board.tsx` `ExperimentView`: strata-react's `Experiment` has only its own small Run it, so that one is hidden (`[&>button.self-start]:hidden`) and the board draws the Check button's own look under it: a large default `Button` with a tick each side, greyed out until there is a prediction, gone once run. `tests/integration/explore.test.tsx` presses the board's.
+
 ## 2026-12-15 (pictures on scales and coins)
 
 **The balance shows its pictures, and the coins are drawn (0.108.1).** Jonathan: "Which is heavier" showed `noto:elephant` text on the scales instead of the pictures, and "Pay exactly" showed only words for the coins.
