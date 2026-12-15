@@ -309,6 +309,9 @@ class Config(BaseModel):
     # for them (`SAYS_SOUNDS`): the browser can only describe a sound by a word it is heard in, and in Sound talk that
     # word is often the answer ("the first sound in bus" for the b of bus; the owner, 2026-11-30)
     unvoiced: list[str] = Field(default_factory=list[str])
+    # utility@59 on: the kinds whose round could not be built or saved for this session (`sessions.next_decision` adds
+    # one when a decision fails and decides again), set aside as `disabled` so the learner skips it, not the session.
+    broken: list[str] = Field(default_factory=list[str])
 
 
 class Candidate(BaseModel):
@@ -1810,7 +1813,9 @@ def _candidate(
     set_aside: SetAside | None = None
     held_back = shape.mode in STORY_HELD_KINDS and policy.version < OPENS_HELD_FROM
     if policy.version >= DISABLED_FROM and (
-        held_back or shape.mode in (rounds.DISABLED if policy.version >= SPOKEN_FROM else SPOKEN)
+        held_back
+        or shape.mode in (rounds.DISABLED if policy.version >= SPOKEN_FROM else SPOKEN)
+        or (policy.version >= MIX2_FROM and shape.mode.value in config.broken)
     ):
         set_aside = SetAside.DISABLED
     elif held and not due:

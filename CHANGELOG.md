@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 (skip a kind that fails)
+
+**A kind that cannot be built or saved is skipped, not the session (0.107.2).** Jonathan, after the lesson rounds that did not fit the `mode` column ended learners' sessions with "No rounds kept on this device": a failing round should be skipped.
+- `engine/sessions.py` `next_decision`: the round is built and the decision saved in one try; on any failure it rolls back, logs the kind, session and error, adds the kind to the session's `Config.broken` and decides again (up to 3 kinds for one decision, then the error is raised). The failed decision is never logged.
+- `engine/policy.py`: `Config.broken` (utility@59 on) sets those kinds aside as `disabled`; replays of older versions ignore it. A replay uses the session's final list, so a decision made before the kind broke can differ in a replay of that session.
+- `web/openapi.json`, `api.generated.ts` regenerated. Test: a kind that fails to build is skipped and the session goes on.
+
 ## 2026-12-15 (mode columns)
 
 **A lesson round could not be saved (0.107.1).** The lesson kinds are named `lesson_<sort>_<skill id>` (up to 60 characters); the `mode` columns of `attempts`, `decisions` and `player_events` held 32, so the insert of a decision for a lesson round failed ("value too long for type character varying(32)") and the learner saw "No rounds kept on this device". Seen at 0.107.0, when the coverage rule began giving lesson kinds every fourth round; the lessons pack had the fault from 0.106.0.

@@ -906,6 +906,13 @@
       "title": "Break Every",
       "type": "integer"
      },
+     "broken": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Broken",
+      "type": "array"
+     },
      "choice_every": {
       "default": 0,
       "minimum": 0.0,
