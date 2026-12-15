@@ -2244,3 +2244,14 @@ def test_if_the_shared_log_cannot_be_cleared_the_learner_is_not_deleted(
     assert store.get_learner(db_session, fox) is not None
     assert store.events(db_session, fox)
     assert store.decisions(db_session, fox)
+
+
+def test_the_five_held_back_story_kinds_are_set_aside_to_utility_55_and_open_at_56() -> None:
+    """A replay of utility@30 to @55 keeps the scene, cause, comparison, sum and difference set aside; utility@56 opens them."""
+    known = band_skills(*range(len(pathway.SKILLS)))
+    k = fold([], G, told=started(*known))
+    old = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0, policy=policy.kept("utility@55")).candidates}
+    new = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
+    for m in policy.STORY_HELD_KINDS:
+        assert old[m].set_aside is SetAside.DISABLED and old[m].probability == 0.0
+        assert new[m].set_aside is not SetAside.DISABLED

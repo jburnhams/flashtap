@@ -550,6 +550,7 @@ class Policy:
     # so a session plays alike, but a different draw for a given key; 52 and before keep their own and replay.
     # 54 (0.102.0): tap a beat, hear which sound is higher or louder and switch on a rhythm (`kinds/beats.py`, `tones.py`, `rhythm.py`), each with a held-out form.
     # 55 (0.103.0): how a character felt, the thing a story never named and what happened right after an event (`story_feelings`, `story_notin`, `story_next`), each credited with the story skill.
+    # 56 (0.104.0): the five story kinds held back through 55 (a scene, a cause, a comparison, a sum, a difference) open; 30 to 55 still set them aside (`STORY_HELD_KINDS`), so a replay does not change.
     version: int = 56
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
