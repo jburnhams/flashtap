@@ -953,7 +953,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@59)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1410,6 +1410,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@52",  # 0.101.0: no longer the current version, so it replays (the shared engine's draw came at 53)
             "utility@53",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 54)
             "utility@56",  # 0.104.0: no longer the current version, so it replays (what they did about it and then and now came at 57)
+            "utility@57",  # 0.105.0: no longer the current version, so it replays (a stuck skill, a cap on one kind and a novelty bonus came at 59)
             "utility@55",  # 0.103.0: no longer the current version, so it replays (the five held-back story kinds opened at 56)
             "utility@54",  # 0.103.0: no longer the current version, so it replays (how they feel, not in the story and what happens next came at 55)
             "utility@51",  # 0.101.0: no longer the current version, so it replays (the robot, mirror, paint and float kinds came at 52)
