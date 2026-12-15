@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15 (skip a kind that fails)
+
+**A kind that cannot be built or saved is skipped, not the session (0.108.3).** Jonathan, after the lesson rounds that did not fit the `mode` column ended learners' sessions with "No rounds kept on this device": a failing round should be skipped.
+- `engine/sessions.py` `next_decision`: the round is built and the decision saved in one try; on any failure it rolls back, logs the kind, session and error, adds the kind to the session's `Config.broken` and decides again (up to 3 kinds for one decision, then the error is raised). The failed decision is never logged.
+- `engine/policy.py`: `Config.broken` (utility@59 on) sets those kinds aside as `disabled`; replays of older versions ignore it. A replay uses the session's final list, so a decision made before the kind broke can differ in a replay of that session.
+- `web/openapi.json`, `api.generated.ts` regenerated. Test: a kind that fails to build is skipped and the session goes on.
+
 ## 2026-12-15 (Run it)
 
 **Will it float: Run it is the green Check button (0.108.2).** Jonathan: for the experiment the Run it button should be the same green button with ticks as the normal rounds'.

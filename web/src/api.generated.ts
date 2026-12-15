@@ -1176,6 +1176,8 @@ export interface components {
              * @default 10
              */
             break_every: number;
+            /** Broken */
+            broken?: string[];
             /**
              * Choice Every
              * @default 0
