@@ -897,6 +897,42 @@
     "title": "Clock",
     "type": "object"
    },
+   "CoinsDrawing": {
+    "description": "Several coins side by side (`Money` each, to scale beside one another): the coins that pay an amount, or that are\nto be added up. Their values in pence, the largest first.",
+    "properties": {
+     "kind": {
+      "const": "coins",
+      "default": "coins",
+      "title": "Kind",
+      "type": "string"
+     },
+     "pence": {
+      "items": {
+       "enum": [
+        1,
+        2,
+        5,
+        10,
+        20,
+        50,
+        100,
+        200,
+        500,
+        1000,
+        2000
+       ],
+       "type": "integer"
+      },
+      "title": "Pence",
+      "type": "array"
+     }
+    },
+    "required": [
+     "pence"
+    ],
+    "title": "CoinsDrawing",
+    "type": "object"
+   },
    "Config": {
     "description": "A session's settings, snapshotted when it starts (§15 \"consent/config snapshot\"), so a replay uses the same.",
     "properties": {
@@ -4084,6 +4120,7 @@
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "coins": "#/components/schemas/CoinsDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -4101,6 +4138,9 @@
         "oneOf": [
          {
           "$ref": "#/components/schemas/MoneyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CoinsDrawing"
          },
          {
           "$ref": "#/components/schemas/SolidDrawing"
@@ -4726,6 +4766,7 @@
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "coins": "#/components/schemas/CoinsDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -4743,6 +4784,9 @@
         "oneOf": [
          {
           "$ref": "#/components/schemas/MoneyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CoinsDrawing"
          },
          {
           "$ref": "#/components/schemas/SolidDrawing"
@@ -5313,7 +5357,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@59",
+      "default": "utility@60",
       "title": "Policy",
       "type": "string"
      },
@@ -5474,6 +5518,7 @@
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "coins": "#/components/schemas/CoinsDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -5491,6 +5536,9 @@
         "oneOf": [
          {
           "$ref": "#/components/schemas/MoneyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CoinsDrawing"
          },
          {
           "$ref": "#/components/schemas/SolidDrawing"

@@ -2,10 +2,27 @@
 
 ## 2026-12-15 (skip a kind that fails)
 
-**A kind that cannot be built or saved is skipped, not the session (0.107.2).** Jonathan, after the lesson rounds that did not fit the `mode` column ended learners' sessions with "No rounds kept on this device": a failing round should be skipped.
+**A kind that cannot be built or saved is skipped, not the session (0.108.3).** Jonathan, after the lesson rounds that did not fit the `mode` column ended learners' sessions with "No rounds kept on this device": a failing round should be skipped.
 - `engine/sessions.py` `next_decision`: the round is built and the decision saved in one try; on any failure it rolls back, logs the kind, session and error, adds the kind to the session's `Config.broken` and decides again (up to 3 kinds for one decision, then the error is raised). The failed decision is never logged.
 - `engine/policy.py`: `Config.broken` (utility@59 on) sets those kinds aside as `disabled`; replays of older versions ignore it. A replay uses the session's final list, so a decision made before the kind broke can differ in a replay of that session.
 - `web/openapi.json`, `api.generated.ts` regenerated. Test: a kind that fails to build is skipped and the session goes on.
+
+## 2026-12-15 (Run it)
+
+**Will it float: Run it is the green Check button (0.108.2).** Jonathan: for the experiment the Run it button should be the same green button with ticks as the normal rounds'.
+- `web/play/Board.tsx` `ExperimentView`: strata-react's `Experiment` has only its own small Run it, so that one is hidden (`[&>button.self-start]:hidden`) and the board draws the Check button's own look under it: a large default `Button` with a tick each side, greyed out until there is a prediction, gone once run. `tests/integration/explore.test.tsx` presses the board's.
+
+## 2026-12-15 (pictures on scales and coins)
+
+**The balance shows its pictures, and the coins are drawn (0.108.1).** Jonathan: "Which is heavier" showed `noto:elephant` text on the scales instead of the pictures, and "Pay exactly" showed only words for the coins.
+- `web/play/Board.tsx` `PicturedBalance`: strata-react's `Balance` draws a pan's content as text, so a catalogue name came out as itself; the pans are left empty and each picture is laid over its pan where the text would be (emoji and words go to `Balance` as before). Test: `tests/integration/balance-pictures.test.tsx`.
+- `mechanics.py` `CoinsDrawing` (new, several `Money` coins to scale): Pay exactly's tiles and How much are the coins altogether's big picture draw their coins (`kinds/everyday.py`); the words stay for the screen reader and the tests. `DrawingView` `coins` case. Not deliberate before: the first version had text only. OpenAPI and types regenerated.
+
+## 2026-12-15 (stories and lessons paused)
+
+**Stories and lessons are not offered for now (0.108.0, utility@60).** Jonathan: "Disable stories and lessons for now. The content is good, I think the issue is how they are presented and potentially difficulty levels."
+- `engine/policy.py`: version 60; `STORY_AND_LESSON_KINDS` (every `story_*` and `lesson_*` kind) is left out of `OFFERS["utility@60"]`; 59 and before replay with them. The packs, the Stories screens, `flashtap stories`/`lessons` and a kind picked by hand are unchanged, so turning them back on is a later version that offers them again (after the presentation and levels are reworked).
+- `tests/`: tests that pinned the current version to everything offered name `utility@59`; the kept-version lists and the journey fixture follow; `web/openapi.json` and `api.generated.ts` regenerated.
 
 ## 2026-12-15 (mode columns)
 

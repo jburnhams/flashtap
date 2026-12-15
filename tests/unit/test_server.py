@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from strata_python.db.web import database
 
 from flashtap import lessonmodes, rounds
+from flashtap.engine.policy import STORY_AND_LESSON_KINDS as STORY_AND_LESSON
 from flashtap.mechanics import Mode
 from flashtap.server import app as server_app
 from flashtap.server.app import create_app
@@ -304,7 +305,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@59"
+    assert s["policy"] == "utility@60"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     assert s["config"].pop("broken") == []  # no kind has failed in a new session
     assert s["config"] == {
@@ -324,7 +325,9 @@ def test_engine_sessions_next_and_replay(client):
     assert n["round"]["choices"] == rounds.TEMPLATES[Mode(n["round"]["mode"])].levels[0].choices
     assert n["round"]["tries"] == 1
     assert n["rationale"][0] == "placement_probe"
-    assert len(n["candidates"]) == len(rounds.PLAYABLE)  # one candidate per kind of round
+    assert len(n["candidates"]) == len(rounds.PLAYABLE) - len(
+        STORY_AND_LESSON
+    )  # one per kind of round the policy offers (utility@60 has no story or lesson)
     assert client.post(f"/api/v1/sessions/{s['id']}/next", json={"seq": 0}).json() == n
     assert client.post(f"/api/v1/sessions/{s['id']}/next", json={"seq": 5}).status_code == 400
     assert client.post(f"/api/v1/sessions/{'f' * 32}/next", json={"seq": 0}).status_code == 404
