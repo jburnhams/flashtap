@@ -37,7 +37,7 @@ import { useNavigate, useParams } from 'react-router'
 import { AlertDialog, AsyncButton, Button, ButtonLink, ChoiceGroup, DataTable, DataView, Dialog, EmptyState, Field, format, Input, Metric, MetricStrip, PageHeader, Picture, RowAction, Skeleton, Status, TableSkeleton, Tabs, TextLink, UndoBar, useAsyncAction, useExpanded, useLoad, useUndoable, type Column, type Tone, type Undoable } from 'strata-react'
 import { api, exportUrl, keys, SKILL_STATES, type Engagement, type EvidenceRow, type Fluency, type KindRow, type MisconceptionReport, type MisconceptionStatus, type OverrideIn, type Profile, type SkillReport, type SkillState, type Told } from '../api'
 import { AppraisalView, RecentView } from './AppraisalViews'
-import { modeLabels } from './PlayScreen'
+import { modeLabel } from './PlayScreen'
 import { transferNote } from '../transfer'
 
 export const stateWords: Record<SkillState, { word: string; tone: Tone }> = {
@@ -285,8 +285,8 @@ function Evidence({ learner, skill, undoable }: { learner: string; skill: SkillR
   const strike = (r: EvidenceRow) =>
     undoable.schedule({
       id: r.event_id,
-      message: `Struck out the ${modeLabels[r.mode]} round from ${format.dateTime(r.at)}.`,
-      failure: `The ${modeLabels[r.mode]} round is back: striking it out did not go through.`,
+      message: `Struck out the ${modeLabel(r.mode)} round from ${format.dateTime(r.at)}.`,
+      failure: `The ${modeLabel(r.mode)} round is back: striking it out did not go through.`,
       commit: async () => {
         await api.strike(r.event_id, 'struck out on the Learner screen')
         await queryClient.invalidateQueries({ queryKey: ['learners', learner] })
@@ -294,7 +294,7 @@ function Evidence({ learner, skill, undoable }: { learner: string; skill: SkillR
     })
   const columns: Column<EvidenceRow>[] = [
     { key: 'at', header: 'When', sort: false, cell: r => format.dateTime(r.at) },
-    { key: 'round', header: 'Round', sort: false, cell: r => <><span>{modeLabels[r.mode]}</span><span className="block type-caption text-muted-foreground">v{r.version}, {r.choices} choices, seed {r.seed}</span></> },
+    { key: 'round', header: 'Round', sort: false, cell: r => <><span>{modeLabel(r.mode)}</span><span className="block type-caption text-muted-foreground">v{r.version}, {r.choices} choices, seed {r.seed}</span></> },
     { key: 'role', header: 'Role', sort: false, cell: r => roleWords[r.role] },
     {
       key: 'answer',
@@ -315,7 +315,7 @@ function Evidence({ learner, skill, undoable }: { learner: string; skill: SkillR
       // A round struck out here shows as struck at once; the refetch after the commit says the same.
       cell: r => (undoable.isRemoved(r.event_id) ? <span className="text-muted-foreground">No: struck out</span> : r.counted ? 'Yes' : <span className="text-muted-foreground">No: {r.why}</span>),
     },
-    { key: 'strike', header: 'Strike out', hideHeader: true, sort: false, cell: r => (r.struck || undoable.isRemoved(r.event_id) ? null : <RowAction label="Strike out" subject={`the ${modeLabels[r.mode]} round from ${format.dateTime(r.at)}`} onClick={() => strike(r)} />) },
+    { key: 'strike', header: 'Strike out', hideHeader: true, sort: false, cell: r => (r.struck || undoable.isRemoved(r.event_id) ? null : <RowAction label="Strike out" subject={`the ${modeLabel(r.mode)} round from ${format.dateTime(r.at)}`} onClick={() => strike(r)} />) },
   ]
   return (
     <div className="grid gap-2 py-2">

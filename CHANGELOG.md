@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 (night)
+
+**Lessons open: 14 science lessons, 42 kinds of round (0.106.0, utility@58).** Jonathan: look at writing lessons and putting them and their rounds live. The lessons the agent wrote under the stricter judge are in a pack, with a round of four sorts for each.
+- `packs/lessons-heard.toml` (**new**, version 1): 14 lessons. `flashtap lessons import` (`lessons.py`, `cli.py`) makes and merges it.
+- `lessonmodes.py` (**new**), `mechanics.py`: `lesson_<kind>_<skill>` kinds, one each of detail, true or false, gap and new example for each lesson skill, so a kind keeps its one skill. `kinds/lesson_rounds.py` builds them; `rounds.py` has their templates and pictures.
+- `engine/policy.py`: version 58, `OFFERS["utility@58"]`; utility@57 and earlier set them aside. `engine/pathway.py`: they open after the story listening skill.
+- `content/`: packs may hold lessons, checked at load. `curriculum/ids.toml` and the bundle: 12 new skills, 120 goals.
+- `web/`: the kinds are listed, named by sort; `Listed` and `Made` types keep the hand-written fixtures to the old kinds. `openapi.json` and `api.generated.ts` regenerated.
+- strata-python `>=1.0.7,<2` (locked 1.0.8). `docs/lessons.md` (**new**). `voice build` makes the lines after the deploy.
 ## 2026-12-16
 
 **Two readings in pack version 6 gave weak rounds (pack version 7, 0.104.1).** From the CodeRabbit findings on #191: `fix-milk-R` did not declare getting the cloth (`e2`) as a remedy, so it showed up as the wrong card; `change-snowman-2` keyed tall to short as the answer to "What is it now?" although the story ends with a puddle.

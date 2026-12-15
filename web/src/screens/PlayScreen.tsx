@@ -41,7 +41,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
 import { Board, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, type Answered, type Played, type RoundSource } from '../../play'
-import { activeMode, api, isMode, isPlayChoice, keepAttempt, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
@@ -52,7 +52,7 @@ import { TalkProvider, useTalk } from '../talk'
 // recorded clips where they cover it (../voice.ts), else in the browser's UK English voice. A prompt said unasked
 // waits for the clips list (`voice.ready`), so the first one is in the same voice as the rest.
 
-export const modeLabels: Record<Mode, string> = {
+export const listedLabels: Record<Listed, string> = {
   same_picture: 'Same animal',
   same_colour: 'Same colour',
   same_shape: 'Same shape',
@@ -340,6 +340,10 @@ export const modeLabels: Record<Mode, string> = {
   mixed: 'Mixed',
 }
 
+const lessonLabels: Record<string, string> = { detail: 'Which did the lesson say', truefalse: 'True or false lesson', gap: 'Fill the lesson gap', new: 'A new example' }
+/** A kind's name: the lesson kinds are one for each lesson skill, so they are named for their sort (lesson_<sort>_<skill>). */
+export const modeLabel = (m: Mode): string => (isLesson(m) ? (lessonLabels[m.split('_')[1] ?? ''] ?? 'Lesson') : listedLabels[m as Listed])
+
 export function PlayScreen() {
   const settings = useLoad({ queryKey: keys.settings, queryFn: api.settings })
   const learners = useLoad({ queryKey: keys.learners, queryFn: api.learners })
@@ -377,7 +381,7 @@ function Choices({ settings, learners, session }: { settings: Settings; learners
         <Field label="Kind of round" className="w-full max-w-xs">
           <NativeSelect param="mode" paramDefault={fallback}>
             <option value="next">Chosen for them</option>
-            {PLAYABLE_MODES.map(m => <option key={m} value={m}>{modeLabels[m]}</option>)}
+            {PLAYABLE_MODES.map(m => <option key={m} value={m}>{modeLabel(m)}</option>)}
           </NativeSelect>
         </Field>
         <WhoPlays learners={known} recording={playing !== null} failed={learners.status === 'error'} />
@@ -430,7 +434,7 @@ const KEPT = 'The server can’t be reached, so this round is one kept on this d
  * the server will judge from the same round. */
 function keep(who: LearnerRow, attempt: Omit<AttemptIn, 'learner_id' | 'event_id'>, right: boolean, tally: Tally): { id: string; delivered: Promise<Delivery> } {
   const id = newId()
-  const delivered = keepAttempt({ ...attempt, event_id: id, learner_id: who.id }, `${who.nickname}, ${modeLabels[attempt.mode]}`)
+  const delivered = keepAttempt({ ...attempt, event_id: id, learner_id: who.id }, `${who.nickname}, ${modeLabel(attempt.mode)}`)
   tally(id, right)
   return { id, delivered }
 }

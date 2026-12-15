@@ -290,6 +290,19 @@ class PackStory(Strict):
     structure: str = ""
 
 
+class PackLesson(Strict):
+    """A lesson kept in a pack (docs/lessons.md): a read-aloud text of true claims, each with its source, wrong versions and new
+    examples, as a `strata_python.lessons.Lesson` in its JSON form (`lesson`), so a round built from it is a pure function of the
+    pack's version. `skill` is the one skill its rounds credit (the lesson's own, a skill of the packs) and `band` its level
+    (L0.1...), as the lesson names them. The id is the lesson's id, a slug that may hold hyphens. Lessons name no learner."""
+
+    id: str
+    title: str
+    skill: Id
+    band: str = ""
+    lesson: str = Field(min_length=2)
+
+
 class PackRegion(Strict):
     """One region of a map: a name and a polygon, its corners 0 to 1 across and down the picture."""
 
@@ -347,5 +360,6 @@ class Pack(Strict):
     words: tuple[Word, ...] = ()
     sentences: tuple[Sentence, ...] = ()
     stories: tuple[PackStory, ...] = ()
+    lessons: tuple[PackLesson, ...] = ()
     maps: tuple[PackMap, ...] = ()
     cycles: tuple[PackCycle, ...] = ()

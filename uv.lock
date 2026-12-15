@@ -228,7 +228,7 @@ wheels = [
 
 [[package]]
 name = "flashtap"
-version = "0.105.0"
+version = "0.106.0"
 source = { editable = "." }
 dependencies = [
     { name = "strata-python", extra = ["db"] },
@@ -241,7 +241,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.0.6,<2" }]
+requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.0.7,<2" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1027,7 +1027,7 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "1.0.7"
+version = "1.0.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -1036,9 +1036,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/93/2d/166f4a1e773582eea53a00df65b39764be9e4fb2cd04e3d2581069899f4d/strata_python-1.0.7.tar.gz", hash = "sha256:6fb2c9b30b364ac15b61c88ffd751efbf5de944101dbdd2f9476a110a8d4bc7a", size = 830178, upload-time = "2026-12-15T01:34:57.253Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/19/d1/679fbdfc4e522bfbc69ead5759a7c04e579ef19d0c2b26ab787d14ac5ff1/strata_python-1.0.8.tar.gz", hash = "sha256:d0a12f21d59709a3c0bc8eed325426bd80d8f7b54f1501a9b7b601bf6860429b", size = 831272, upload-time = "2026-12-15T11:57:40.856Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bb/6b/0803c37aa8331d5f5c6203814f8c7965b02d3245ba5aeeae8b1060d36d00/strata_python-1.0.7-py3-none-any.whl", hash = "sha256:54e427944ca9378e441a600ec1d788f089ef043b6dccd70642ad64a12a7fe3f9", size = 552891, upload-time = "2026-12-15T01:34:55.906Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/8c/c1f5c987703af1db00d4541ec18540bb625cd6e18fe159b7dd09ae745ed9/strata_python-1.0.8-py3-none-any.whl", hash = "sha256:ff78c69659b522b6fd27f1a2ca48dc0d8420c30b94f046022eb2dc605c1e55d2", size = 553337, upload-time = "2026-12-15T11:57:38.553Z" },
 ]
 
 [package.optional-dependencies]

@@ -59,6 +59,7 @@ MEASURES = (
     | policy.BUILD_KINDS
     | policy.EXPLORE_KINDS
     | policy.MUSIC_KINDS
+    | policy.LESSON_KINDS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
@@ -372,6 +373,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
                     *policy.STORY3_KINDS,  # likewise (0.95.0): the same skill
                     *policy.STORY6_KINDS,  # likewise (0.103.0): the same skill
                     *policy.STORY7_KINDS,  # likewise (0.105.0): the same skill
+                    *policy.LESSON_KINDS,  # likewise (0.106.0): the lessons' skills wait on the pathway's lesson band
                     *policy.MAP_KINDS,  # likewise (0.98.0): the geography skills have no prerequisite
                     *policy.RING_KINDS,  # likewise (0.99.0): the science cycle skills have no prerequisite
                 )
@@ -589,6 +591,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
         | policy.SKILLS_SINCE[54]
+        | policy.SKILLS_SINCE[58]
     )
     assert (
         policy.later_skills(17)
@@ -616,6 +619,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
         | policy.SKILLS_SINCE[54]
+        | policy.SKILLS_SINCE[58]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -1261,7 +1265,7 @@ def test_what_a_learner_likes_nudges_the_kinds_offered(db_session: Session, fox:
     assert liked[Mode.COUNTING].enjoyment == pytest.approx(plain[Mode.COUNTING].enjoyment + POLICY.weights.liked)
     assert liked[Mode.COUNTING].probability > plain[Mode.COUNTING].probability
     assert liked[Mode.LISTEN].liked == 0.0
-    picks = [decide(k, past(), CONFIG, f"s:{i}", T0, likes={"counting": 1.0}) for i in range(200)]
+    picks = [decide(k, past(), CONFIG, f"s:{i}", T0, likes={"counting": 1.0}) for i in range(600)]
     assert any(Why.LIKED in c.rationale for c in picks if c.mode is Mode.COUNTING)
     assert all(Why.LIKED not in c.rationale for c in picks if c.mode is not Mode.COUNTING)
     assert explain(next(c for c in picks if Why.LIKED in c.rationale), {}, CONFIG, 0).count("They have liked") == 1
@@ -1409,6 +1413,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@41",  # 0.76.0: no longer the current version, so it replays (Read the er word came at 42)
             "utility@52",  # 0.101.0: no longer the current version, so it replays (the shared engine's draw came at 53)
             "utility@53",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 54)
+            "utility@57",  # 0.105.0: no longer the current version, so it replays (the lesson kinds came at 58)
             "utility@56",  # 0.104.0: no longer the current version, so it replays (what they did about it and then and now came at 57)
             "utility@55",  # 0.103.0: no longer the current version, so it replays (the five held-back story kinds opened at 56)
             "utility@54",  # 0.103.0: no longer the current version, so it replays (how they feel, not in the story and what happens next came at 55)
@@ -1827,6 +1832,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
         | policy.SKILLS_SINCE[54]
+        | policy.SKILLS_SINCE[58]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS
