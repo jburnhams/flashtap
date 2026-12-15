@@ -20,7 +20,7 @@ TEXT = [Mode(f"story_{k}") for k in ("gap", "fix", "clue", "ordinal")]  # the fo
 STORY6 = [
     Mode(f"story_{k}") for k in ("feelings", "notin", "next")
 ]  # how they feel, not in the story, what happens next (0.103.0)
-STORY7 = [Mode(f"story_{k}") for k in ("problem_fix", "change")]  # what they did about it, then and now (0.104.0)
+STORY7 = [Mode(f"story_{k}") for k in ("problem_fix", "change")]  # what they did about it, then and now (0.105.0)
 UNBUILT = [Mode(f"story_{k}") for k in ("scene", "compare", "cause")]
 
 
