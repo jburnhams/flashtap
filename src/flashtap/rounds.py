@@ -1701,7 +1701,7 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.STORY_NEXT, 1, Mechanic.AUDIO_RESPOND, "What happens next", "Hear a story and tap what happened right after something",
             (("language.listening.story", P),), _plain(story_structure.next_event), _picks(2, 3), most=3,
         ),
-        # Two kinds from the library's items over the new fix and change links of a reading (0.104.0): what was done about a
+        # Two kinds from the library's items over the new fix and change links of a reading (0.105.0): what was done about a
         # problem, and how a thing was then and is now.
         Template(
             Mode.STORY_PROBLEM_FIX, 1, Mechanic.AUDIO_RESPOND, "What did they do about it", "Hear a story and tap what was done about a problem",

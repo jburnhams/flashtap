@@ -84,11 +84,11 @@ Three kinds composed in Flashtap from a story's reading (`kinds/story_structure.
 - **Not in the story** (`story_notin`): one thing or character that the story never names, among ones it says; the odd one comes from another story of the pack, of the same kind, and none of its words is said in this one.
 - **What happens next** (`story_next`): the caption of the event that followed the one asked about, among captions of the story's other events.
 
-### What did they do about it, then and now (0.104.0)
+### What did they do about it, then and now (0.105.0)
 
 Two kinds over strata-python's `problem_fix_item` and `change_item`, each crediting the one story-listening skill, so they open with utility@57 (their links are in the reading from `describe-story`):
 
-- **What did they do about it** (`story_problem_fix`): a `fix` link from a problem event to a later event in another sentence ("Knot is tight. What did they do about it?"); the cards are the event that mended it and up to two others, never the problem, another remedy for it or a card that reads like the fix.
+- **What did they do about it** (`story_problem_fix`): a `fix` link from a problem event to a later event in another sentence ("Knot is tight. What did they do about it?"); the board shows the event that mended it and one other, never the problem, another remedy for it or a card that reads like the fix.
 - **Then and now** (`story_change`): a `change` link from a thing to an event, detail "before>after", two different words that the story itself uses ("Then the sand was wet. What is it now?"); a character is told by name and asked after by pronoun ("How is she now?") when the reading names one. The cards are the new word, the old one and the words of the story's other changes.
 
 A story aimed at them gives one problem and a later sentence that mends it, or a thing and the sentence in which it turns into another state; 9 and 8 of the pack's 69 stories build them.

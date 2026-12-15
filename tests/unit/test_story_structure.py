@@ -471,6 +471,11 @@ def test_then_and_now_gives_how_a_thing_was_and_asks_how_it_came_to_be():
         assert item.prompt.startswith("Then ")
         assert len(item.cards) >= 2
         assert item.key[0] in {c.id for c in item.cards}
+        assert len({c.id for c in item.cards}) == len(
+            item.cards
+        )  # no card twice, so the right one is the only right one
+        assert len({c.text for c in item.cards}) == len(item.cards)
+        assert item.evidence
         assert all(c.text.lower() in text for c in item.cards)  # words the story itself uses
 
 
