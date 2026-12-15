@@ -34,6 +34,7 @@ from strata_python.stories.rounds import (
     Card,
     Item,
     cause_item,
+    change_item,
     clue_item,
     compare_item,
     count_item,
@@ -43,6 +44,7 @@ from strata_python.stories.rounds import (
     gap_item,
     order_item,
     ordinal_item,
+    problem_fix_item,
     route_item,
     scene_item,
     sum_item,
@@ -189,6 +191,16 @@ def _difference(story: Story, rng: random.Random, n: int) -> Item:
     return difference_item(story, seed=rng.randrange(1 << 30))
 
 
+def _problem_fix(story: Story, rng: random.Random, n: int) -> Item:
+    """What was done about a problem: the library's problem event said, then the event that mended it among others."""
+    return problem_fix_item(story, seed=rng.randrange(1 << 30))
+
+
+def _change(story: Story, rng: random.Random, n: int) -> Item:
+    """Then and now: how a thing was, and how it came to be (a character is asked after by pronoun, in the library)."""
+    return change_item(story, seed=rng.randrange(1 << 30))
+
+
 # Words a child of four to seven knows for a feeling, by the family each belongs to: a wrong card is never of the right
 # word's family ("glad" is not a wrong answer for "happy").
 FEELING_FAMILIES: tuple[frozenset[str], ...] = (
@@ -301,6 +313,8 @@ DERIVE: dict[str, Derive] = {
     "feelings": _feelings,
     "notin": _notin,
     "next": _next,
+    "problem_fix": _problem_fix,
+    "change": _change,
 }
 
 
@@ -450,6 +464,16 @@ def notin(rng: random.Random, choices: int) -> Body:
 
 def next_event(rng: random.Random, choices: int) -> Body:
     return _tap("next", rng, min(choices, 3), "tap what happened next")
+
+
+def problem_fix(rng: random.Random, choices: int) -> Body:
+    return _tap(
+        "problem_fix", rng, 2, "tap what they did about it"
+    )  # a story may have only one other event to be wrong
+
+
+def change(rng: random.Random, choices: int) -> Body:
+    return _tap("change", rng, 2, "tap how it is now")
 
 
 def ordinal(rng: random.Random, choices: int) -> Body:

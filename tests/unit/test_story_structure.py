@@ -20,6 +20,7 @@ TEXT = [Mode(f"story_{k}") for k in ("gap", "fix", "clue", "ordinal")]  # the fo
 STORY6 = [
     Mode(f"story_{k}") for k in ("feelings", "notin", "next")
 ]  # how they feel, not in the story, what happens next (0.103.0)
+STORY7 = [Mode(f"story_{k}") for k in ("problem_fix", "change")]  # what they did about it, then and now (0.104.0)
 UNBUILT = [Mode(f"story_{k}") for k in ("scene", "compare", "cause")]
 
 
@@ -442,6 +443,46 @@ def test_the_three_kinds_open_with_utility_55_and_credit_the_story_skill():
     assert not policy.STORY6_KINDS & policy.OFFERS["utility@54"]
     assert policy.OFFERS["utility@55"] >= policy.STORY6_KINDS
     assert not pathway.STORY6_MODES & {m for _, ms in pathway.bands_for(54) for m in ms}
+
+
+def test_what_they_did_about_it_says_a_problem_and_offers_the_event_that_mended_it():
+    import random
+
+    pool = story_structure.pool("problem_fix")
+    assert len(pool) >= 3  # the pack's stories whose reading carries a fix link
+    for t in pool:
+        item = story_structure._problem_fix(t.story, random.Random(1), 4)
+        assert item.prompt.endswith("What did they do about it?")
+        assert len(item.cards) >= 2
+        assert len({c.text for c in item.cards}) == len(item.cards)  # no two cards read alike
+        fixed = {r.b for r in t.story.relations if r.kind == "fix"}
+        assert {c.id for c in item.cards} & fixed == set(item.key)  # the one remedy, never a second
+        assert item.evidence
+
+
+def test_then_and_now_gives_how_a_thing_was_and_asks_how_it_came_to_be():
+    import random
+
+    pool = story_structure.pool("change")
+    assert len(pool) >= 3  # the pack's stories whose reading carries a change link
+    for t in pool:
+        item = story_structure._change(t.story, random.Random(1), 4)
+        text = " ".join(s.text for s in t.story.sentences).lower()
+        assert item.prompt.startswith("Then ")
+        assert len(item.cards) >= 2
+        assert item.key[0] in {c.id for c in item.cards}
+        assert all(c.text.lower() in text for c in item.cards)  # words the story itself uses
+
+
+def test_the_two_kinds_credit_the_story_skill_and_open_with_utility_57():
+    for mode in STORY7:
+        assert rounds.TEMPLATES[mode].skills == (("language.listening.story", rounds.P),)
+        assert mode in policy.STORY7_KINDS
+        assert mode in pathway.STORY7_MODES
+        assert mode not in rounds.DISABLED
+    assert not policy.STORY7_KINDS & policy.OFFERS["utility@56"]
+    assert policy.OFFERS["utility@57"] >= policy.STORY7_KINDS
+    assert not pathway.STORY7_MODES & {m for _, ms in pathway.bands_for(56) for m in ms}
 
 
 def test_a_false_statement_holding_a_fact_whole_is_left_out_of_true_or_false():

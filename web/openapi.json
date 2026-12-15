@@ -1862,6 +1862,8 @@
        "story_feelings",
        "story_notin",
        "story_next",
+       "story_problem_fix",
+       "story_change",
        "find_country",
        "find_continent",
        "which_country",
@@ -3405,6 +3407,8 @@
      "story_feelings",
      "story_notin",
      "story_next",
+     "story_problem_fix",
+     "story_change",
      "find_country",
      "find_continent",
      "which_country",
@@ -5190,7 +5194,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@56",
+      "default": "utility@57",
       "title": "Policy",
       "type": "string"
      },
