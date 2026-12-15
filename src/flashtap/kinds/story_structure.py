@@ -232,8 +232,8 @@ def _notin(story: Story, rng: random.Random, n: int) -> Item:
     text = " ".join(s.text for s in story.sentences).lower()
     said = _words(text)
     own = [
-        e for e in story.entities if e.kind in ("object", "character") and e.name.lower() in text
-    ]  # said, not only read
+        e for e in story.entities if e.kind in ("object", "character") and _words(e.name) and _words(e.name) <= said
+    ]  # said as whole words, not only read or part of another word
     kinds = sorted({e.kind for e in own if sum(x.kind == e.kind for x in own) >= 2}, key=str)
     if not kinds:
         raise CannotBuild("needs two things of one kind that the story names")
@@ -261,14 +261,16 @@ def _notin(story: Story, rng: random.Random, n: int) -> Item:
 def _next(story: Story, rng: random.Random, n: int) -> Item:
     """What happened right after an event: the next event's caption among captions of the story's other events."""
     events = [e for e in story.events if (e.caption or "").strip()]
-    if len({(e.caption or "").lower() for e in events}) < 3 or len(events) < 3:
+    if len({(e.caption or "").strip().lower() for e in events}) < len(events) or len(events) < 3:
         raise CannotBuild("needs three different events")
     k = rng.randrange(len(events) - 1)
     now, after = events[k], events[k + 1]
     others = [
         e
         for i, e in enumerate(events)
-        if i not in (k, k + 1) and e.caption != after.caption and e.caption != now.caption
+        if i not in (k, k + 1)
+        and (e.caption or "").strip().lower()
+        not in {(after.caption or "").strip().lower(), (now.caption or "").strip().lower()}
     ]
     if not others:
         raise CannotBuild("needs an event that is neither of the two")
