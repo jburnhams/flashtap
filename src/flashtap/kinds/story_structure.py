@@ -197,7 +197,7 @@ def _problem_fix(story: Story, rng: random.Random, n: int) -> Item:
 
 
 def _change(story: Story, rng: random.Random, n: int) -> Item:
-    """Then and now: how a thing was, and how it came to be (a character is asked after by pronoun, in the library)."""
+    """Then and now: how a thing was, and how it came to be."""
     return change_item(story, seed=rng.randrange(1 << 30))
 
 

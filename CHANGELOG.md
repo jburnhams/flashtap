@@ -6,7 +6,7 @@
 - `kinds/story_structure.py`: `_problem_fix`, `_change` in `DERIVE`, and the board bodies `problem_fix` and `change`.
 - `mechanics.py`, `rounds.py`: `STORY_PROBLEM_FIX` and `STORY_CHANGE`, their templates and pictures.
 - `engine/policy.py`, `engine/pathway.py`: version 57, `STORY7_KINDS`, `STORY7_MODES`, `STORY7_FROM`; utility@55 and 56 keep their bands and offers, so a replay does not change.
-- `web/`: the two names in the play screen, the mode list and the mock fixtures; OpenAPI and API types regenerated.
+- `web/src/screens/PlayScreen.tsx`: the two kind names; `web/src/api.ts`: the mode list; `web/src/mocks/fixtures.ts`: modes, content and rounds for both; `web/tests/integration/PlayScreen.test.tsx`: the names; `web/openapi.json`, `web/src/api.generated.ts`: regenerated.
 - `docs/stories.md`, tests (`test_story_structure.py`, `test_engine.py`, `test_server.py`), journey fixture.
 - `pyproject.toml`, `uv.lock`: 0.105.0.
 
