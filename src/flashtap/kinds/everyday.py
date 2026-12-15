@@ -21,7 +21,7 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.mechanics import Option
+from flashtap.mechanics import CoinsDrawing, Option
 
 MOST = 4  # tiles to pick from at most
 COIN_VALUES = (1, 2, 5, 10)
@@ -152,8 +152,9 @@ def pay_exactly(rng: random.Random, choices: int, top: int | None = None) -> Bod
         options=[
             Option(
                 id=f"c{k}",
-                picture=_coins_text(sets[k]),
+                picture=_coins_text(sets[k]),  # keeps the tiles told apart; the coins are drawn (`drawing`)
                 word=_coins_text(sets[k]),
+                drawing=CoinsDrawing(pence=sorted(sets[k], reverse=True)),
                 correct=k == total,
                 feedback=f"Yes! That makes {total}p." if k == total else f"No, that makes {k}p.",
                 distractor=why,
@@ -179,6 +180,7 @@ def coins_total(rng: random.Random, choices: int) -> Body:
         prompt="How much is that altogether?",
         say="How much are the coins altogether?",
         show=" ".join(f"{c}p" for c in sorted(coins, reverse=True)),
+        drawing=CoinsDrawing(pence=sorted(coins, reverse=True)),
         options=[
             Option(
                 id=f"t{k}",
