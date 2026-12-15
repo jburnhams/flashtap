@@ -412,7 +412,7 @@ def test_an_unclear_one_gets_half_and_the_suspected_comes_first() -> None:
 
 def probed(k: Knowledge, config: Config | None = None) -> policy.Choice:
     for i in range(1500):
-        c = decide(k, Past(started=T0), config or Config(choices=4, tries=0), f"s:{i}", T0)
+        c = decide(k, Past(started=T0), config or Config(choices=4, tries=0), f"s:{i}", T0, policy.kept("utility@57"))
         if c.action is Action.ROUND and c.mode is Mode.COUNTING:
             return c
         if c.offers and c.offers[0].mode is Mode.COUNTING:

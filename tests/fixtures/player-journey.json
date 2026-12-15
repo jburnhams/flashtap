@@ -8,7 +8,7 @@
    "nickname": "Fox",
    "made_at": "2026-11-30T18:00:00Z",
    "app_version": "fixture",
-   "policy": "utility@58",
+   "policy": "utility@59",
    "evidence": 0,
    "choices": 4,
    "tries": 2,
@@ -30,7 +30,7 @@
      "skill": "maths.numerals.same",
      "skill_title": "maths.numerals.same",
      "why": "placement_probe",
-     "utility": 6.61396,
+     "utility": 7.41396,
      "start": 0,
      "steps": [
       {
@@ -777,7 +777,7 @@
      "skill": "maths.geometry.same_shape",
      "skill_title": "maths.geometry.same_shape",
      "why": "placement_probe",
-     "utility": 6.142862,
+     "utility": 6.942862,
      "start": 0,
      "steps": [
       {
@@ -1340,7 +1340,7 @@
      "skill": "language.matching.colour",
      "skill_title": "language.matching.colour",
      "why": "placement_probe",
-     "utility": 3.316275,
+     "utility": 4.116275,
      "start": 0,
      "steps": [
       {
@@ -1903,7 +1903,7 @@
      "skill": "language.matching.picture",
      "skill_title": "language.matching.picture",
      "why": "placement_probe",
-     "utility": 3.080726,
+     "utility": 3.880726,
      "start": 0,
      "steps": [
       {
@@ -2557,7 +2557,7 @@
    "nickname": "Fox",
    "made_at": "2026-11-30T18:00:00Z",
    "app_version": "fixture",
-   "policy": "utility@58",
+   "policy": "utility@59",
    "evidence": 6,
    "choices": 4,
    "tries": 2,
@@ -2968,7 +2968,7 @@
      "skill": "literacy.phonemic.initial_sound",
      "skill_title": "literacy.phonemic.initial_sound",
      "why": "consolidate",
-     "utility": 1.389061,
+     "utility": 2.189061,
      "start": 1,
      "steps": [
       {
@@ -3201,7 +3201,7 @@
      "skill": "maths.fractions.quarter_amount",
      "skill_title": "maths.fractions.quarter_amount",
      "why": "consolidate",
-     "utility": 1.384061,
+     "utility": 2.184061,
      "start": 0,
      "steps": [
       {
@@ -3482,7 +3482,7 @@
      "skill": "maths.time.set_five_minutes",
      "skill_title": "maths.time.set_five_minutes",
      "why": "consolidate",
-     "utility": 1.287629,
+     "utility": 2.087629,
      "start": 1,
      "steps": [
       {
