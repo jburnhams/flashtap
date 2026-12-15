@@ -2588,7 +2588,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@57
+             * @default utility@59
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -2929,7 +2929,7 @@ export interface components {
          * SetAside
          * @enum {string}
          */
-        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately" | "later_on_path" | "learning_enough" | "familiar_due" | "sounds_unvoiced" | "disabled";
+        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately" | "later_on_path" | "learning_enough" | "familiar_due" | "sounds_unvoiced" | "disabled" | "kind_full" | "taste_turn" | "coverage";
         /** SimReport */
         SimReport: {
             /** Attempts */
@@ -3454,7 +3454,7 @@ export interface components {
          * @description Rationale codes (§15 "validated item + rationale codes"): what a decision is for.
          * @enum {string}
          */
-        Why: "placement_probe" | "introduce" | "practise" | "spaced_review" | "consolidate" | "diagnostic_contrast" | "easier_after_misses" | "exploration" | "break_due" | "frustration_break" | "session_cap_rounds" | "session_cap_minutes" | "offered_choice" | "liked" | "step_up" | "step_down" | "misconception_probe" | "transfer_probe" | "longer_run" | "eased_after_slow" | "breather" | "variety_override" | "warm_up";
+        Why: "placement_probe" | "introduce" | "practise" | "spaced_review" | "consolidate" | "diagnostic_contrast" | "easier_after_misses" | "exploration" | "break_due" | "frustration_break" | "session_cap_rounds" | "session_cap_minutes" | "offered_choice" | "liked" | "step_up" | "step_down" | "misconception_probe" | "transfer_probe" | "longer_run" | "eased_after_slow" | "breather" | "variety_override" | "taste_of_harder" | "warm_up";
         /**
          * Step
          * @description One step of a kind's difficulty, in a grown-up's words.

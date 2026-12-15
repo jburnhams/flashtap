@@ -5194,7 +5194,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@57",
+      "default": "utility@59",
       "title": "Policy",
       "type": "string"
      },
@@ -6167,7 +6167,10 @@
      "learning_enough",
      "familiar_due",
      "sounds_unvoiced",
-     "disabled"
+     "disabled",
+     "kind_full",
+     "taste_turn",
+     "coverage"
     ],
     "title": "SetAside",
     "type": "string"
@@ -7561,6 +7564,7 @@
      "eased_after_slow",
      "breather",
      "variety_override",
+     "taste_of_harder",
      "warm_up"
     ],
     "title": "Why",

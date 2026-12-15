@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16 (picker)
+
+**Variety, coverage and a taste of harder material (0.106.0, utility@59).** Jonathan, after "Same first sound" took 29 of 52 rounds of one learner: the skill sat at about 55% right, counted as "being learnt", and kept `learning_enough` shut, so story, map, chart and music kinds were held back (94 of 156 banded kinds never served; band 1: 19 of 34, band 2: 8 of 27). The frustration guard fired 56 times in about 64,000 checks, as a first try missed and a retry right never made a streak.
+- `engine/policy.py`: version 59 (58 is the lessons pack, #193); `learning_enough` no longer applies; a kind with 2 of the last 6 rounds waits while another is open (`kind_full`); every fourth round is a kind the learner has never been given while one is open or held only by a soft rule (`coverage`); a draw of 5 to 25% (by the results on harder kinds) is a taste of the lowest closed band (`taste_of_harder`, `taste_turn`); `Weights.novelty` 0.8 for a never-given kind; `Weights.kind_misses` 0.5 per first-try miss on the kind among its last 8 answers, and only 4 in a row still set it aside. None of the three applies while placing a new learner. Decisions of utility@57 and before replay as made.
+- `docs/engine-rules.md` (**new**): every hard rule of the picker with its proposed conversion to a weight.
+- `tests/`: the tests that pin a rule of an older version now name it (`utility@57`); new tests for each rule; the journey fixture, OpenAPI and API types follow.
+
 ## 2026-12-16 (pronouns)
 
 **Stories pack version 8: every character has a pronoun, and a species where the story names one (0.105.1).** Jonathan, after strata-models learned to read them (#355, #356) and strata-python to use them (1.0.8): "How is she now?" needs the reading to say who is she; the rounds come from strata-python's `change_item`, so no Flashtap code reads the fields.

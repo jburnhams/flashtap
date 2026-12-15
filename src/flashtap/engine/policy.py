@@ -161,6 +161,14 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    for those kinds, the next band only, and not for a kind the frustration guard or missing sounds also hold back. A
    prerequisite not shown (`not_yet`), a gap and held-out kinds stay closed. Its picks say `variety_override`.
 
+59. **Variety, coverage and a taste of harder** (from `utility@59`): the owner (2026-12-15), after "Same first sound" took 29
+   of 52 rounds: `learning_enough` is gone; a kind with `KIND_MOST` of the last `KIND_WINDOW` rounds waits while another is
+   open (`kind_full`); every `COVER_EVERY`th round is a kind never given, whatever the soft rules say (`coverage`); a draw of
+   `taste_chance` is a taste of the lowest closed band, its chance following the results on such kinds (`taste_of_harder`);
+   a kind never given earns `Weights.novelty`; misses on a kind among its last `MISS_WINDOW` answers cost `Weights.kind_misses`
+   each, and only `HARD_MISSES` in a row still set it aside. The hard rules that remain and the ones to turn into weights
+   are listed in docs/engine-rules.md.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -478,6 +486,9 @@ class Weights:
     ahead: float = 0.6
     # utility@59 on: a kind the learner has never been given, so one who keeps to a skill is offered others
     novelty: float = 0.8
+    # utility@59 on: per first-try miss on this kind among its last `MISS_WINDOW` answers (at most `MISS_CAP`): the frustration
+    # guard needed misses in a row, and a first-try miss followed by a right retry never made a row
+    kind_misses: float = 0.5
 
 
 @dataclass(frozen=True)
@@ -1114,6 +1125,9 @@ MIX2_FROM = 59
 KIND_WINDOW = 6
 KIND_MOST = 2
 COVER_EVERY = 4
+MISS_WINDOW = 8
+MISS_CAP = 4
+HARD_MISSES = 4  # from utility@59 only this many misses in a row set a kind aside (before: `GUARDED`)
 # utility@59 (the owner, 2026-12-15): "allow small amounts of higher-band material ... the results should act as a score,
 # used as the probability of showing more of the harder material". A round in `STRETCH_MIN` to `STRETCH_MAX` of draws is
 # a taste of the lowest band not yet open (set aside `later_on_path`: its prerequisites shown, its band not reached); the
@@ -1213,7 +1227,11 @@ def _taste(
 ) -> tuple[list[Candidate], frozenset[Mode]]:
     """utility@59: on the draw `taste_chance` sets, the kinds of the lowest closed band (`later_on_path`, never given
     first) are lifted and every other open kind waits (`taste_turn`); not while the guard on misses holds."""
-    if misses >= GUARDED or random.Random(f"{key}:taste").random() >= taste_chance(k, band, version):
+    if (
+        k.counted < PLACING
+        or misses >= GUARDED
+        or random.Random(f"{key}:taste").random() >= taste_chance(k, band, version)
+    ):
         return cands, frozenset()
     later = [c for c in cands if c.set_aside is SetAside.LATER and c.mode not in k.stairs]
     if not later:
@@ -1236,7 +1254,7 @@ def _coverage(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> l
     open or held back only by a soft set-aside (`learning_enough`, the area, the cap, a familiar one due): those are
     lifted and every other open kind waits (`coverage`). A kind closed for a reason that stays (its prerequisite,
     its band, the frustration guard, held out, disabled) is left as it is."""
-    if len(played) % COVER_EVERY != COVER_EVERY - 1:
+    if len(played) % COVER_EVERY != COVER_EVERY - 1 or k.counted < PLACING:
         return cands
     unseen = [c for c in cands if c.mode not in k.stairs and c.set_aside in _COVERABLE]
     if not unseen:
@@ -1762,7 +1780,7 @@ def _candidate(
         set_aside = SetAside.LATER
     elif policy.version >= PATH_FROM and shape.mode in SAYS_SOUNDS and _unvoiced(config, shape.mode):
         set_aside = SetAside.UNVOICED
-    elif misses >= GUARDED and p_right < 0.6:
+    elif misses >= (HARD_MISSES if policy.version >= MIX2_FROM else GUARDED) and p_right < 0.6:
         set_aside = SetAside.FRUSTRATION
     elif played[-2:] == [shape.mode, shape.mode]:
         set_aside = SetAside.REPEAT
@@ -1784,6 +1802,12 @@ def _candidate(
     novel = policy.version >= MIX2_FROM and shape.mode not in k.stairs and not held
     if novel:
         utility += w.novelty
+    kind_missed = (
+        min(MISS_CAP, sum(1 for m, r in past.answers[-MISS_WINDOW:] if m is shape.mode and not r))
+        if policy.version >= MIX2_FROM
+        else 0
+    )
+    utility -= w.kind_misses * kind_missed
     if fit is not None or seen is not None:
         steps = len(rounds.TEMPLATES[shape.mode].levels)
         x = {
@@ -1820,7 +1844,7 @@ def _candidate(
             seen[shape.mode] = {f: round(v, 6) for f, v in x.items()}
         if fit is not None:  # the learning terms by the fit's weights; enjoyment, frustration and repetition as set
             rest = w.enjoyment * enjoyment - w.frustration * frustration - w.repetition * repetition
-            utility = learned_score(fit.weights, x) + rest + (w.novelty if novel else 0.0)
+            utility = learned_score(fit.weights, x) + rest + (w.novelty if novel else 0.0) - w.kind_misses * kind_missed
     return Candidate(
         mode=shape.mode,
         skill=shape.primary,
