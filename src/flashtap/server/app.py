@@ -279,7 +279,7 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
             s,
             learner_id,
             g,
-            journey.config(),
+            journey.config(kindstatus.live_modes(s)),
             store.now(),
             book=talk.Store(voice.home()).read(),
             manifest=voice.Store(voice.home()).read(),

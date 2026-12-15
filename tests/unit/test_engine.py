@@ -2497,3 +2497,55 @@ def test_a_kind_that_cannot_be_built_is_skipped_for_the_session_and_the_session_
     assert stored is not None
     assert stored.config is not None
     assert stored.config["broken"] == [failing[0].value]
+
+
+def test_the_last_live_kind_cannot_be_drafted_and_a_seed_must_leave_one(db_session: Session) -> None:
+    kindstatus.set_status(db_session, [m for m in rounds.TEMPLATES if m is not Mode.COUNTING], "draft")
+    with pytest.raises(ValueError, match="stay live"):
+        kindstatus.set_status(db_session, [Mode.COUNTING], "draft")
+    assert kindstatus.live_modes(db_session) == [Mode.COUNTING.value]
+    with pytest.raises(ValueError, match="nothing live"):
+        kindstatus.seed(db_session, 10_000)
+
+
+def test_the_right_answers_that_make_a_kind_live_skip_the_ones_a_grown_up_struck(db_session: Session, fox: str) -> None:
+    info = sessions.start(db_session, fox, CONFIG, at=T0)
+    n = sessions.next_decision(db_session, info.id, 0, G, TITLES, at=T0)
+    first = answer(db_session, n, fox, right=True, at=T0 + timedelta(seconds=1))
+    assert n.round is not None
+    mode = n.round.mode
+    assert next(x for x in kindstatus.statuses(db_session) if x.mode is mode).right == 1
+    store.strike(db_session, first.event_id, "someone else was playing", at=T0 + timedelta(days=1))
+    assert next(x for x in kindstatus.statuses(db_session) if x.mode is mode).right == 0
+
+
+def test_a_choice_whose_offer_cannot_be_built_names_that_kind_to_skip(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A choice of two has no mode of its own: the offer that fails to build alone is the kind to skip, and one already
+    skipped is not named again."""
+    config = CONFIG.model_copy(update={"choice_every": 1})
+    k = Knowledge(G)
+    c = next(
+        x
+        for n in range(200)
+        if (x := decide(k, past(*((Mode.COUNTING, True),) * 3), config, f"s:{n}", T0)).action is Action.CHOICE
+    )
+    assert c.offers
+    bad = c.offers[0].mode
+    real = sessions._round  # pyright: ignore[reportPrivateUsage]
+
+    def broken(o: policy.Offer, cfg: Config) -> Any:
+        if o.mode is bad:
+            raise ValueError("cannot build")
+        return real(o, cfg)
+
+    monkeypatch.setattr(sessions, "_round", broken)
+    assert sessions._unbuildable(c, config) == [bad.value]  # pyright: ignore[reportPrivateUsage]
+    skipped = config.model_copy(update={"broken": [bad.value]})
+    assert sessions._unbuildable(c, skipped) == []  # pyright: ignore[reportPrivateUsage]
+
+
+def test_a_journey_is_planned_with_the_live_kinds() -> None:
+    from flashtap.player import journey
+
+    assert journey.config().live is None
+    assert journey.config([Mode.MATCHING.value]).live == [Mode.MATCHING.value]
