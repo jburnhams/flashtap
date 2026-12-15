@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 (mode columns)
+
+**A lesson round could not be saved (0.107.1).** The lesson kinds are named `lesson_<sort>_<skill id>` (up to 60 characters); the `mode` columns of `attempts`, `decisions` and `player_events` held 32, so the insert of a decision for a lesson round failed ("value too long for type character varying(32)") and the learner saw "No rounds kept on this device". Seen at 0.107.0, when the coverage rule began giving lesson kinds every fourth round; the lessons pack had the fault from 0.106.0.
+- `learners/models.py`: `MODE_LENGTH = 120` for the three columns; migration `5a1c7e2b9d04` widens them. `tests/unit/test_database.py`: every `Mode` fits.
+
 ## 2026-12-16 (picker)
 
 **Variety, coverage and a taste of harder material (0.107.0, utility@59).** Jonathan, after "Same first sound" took 29 of 52 rounds of one learner: the skill sat at about 55% right, counted as "being learnt", and kept `learning_enough` shut, so story, map, chart and music kinds were held back (94 of 156 banded kinds never served; band 1: 19 of 34, band 2: 8 of 27). The frustration guard fired 56 times in about 64,000 checks, as a first try missed and a retry right never made a streak.
