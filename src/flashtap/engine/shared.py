@@ -7,7 +7,7 @@ Flashtap's data as they do on another app's, and so a change to the shared engin
 
 What is written: a round (or a choice of two) of an engine session made by the shared engine's draw (utility@53 on), as one decision whose
 id is `<session>:<seq>`, with every candidate (its utility as its own score, its area as its group, its chance) and an `answered` event
-when the round is answered (the attempt's id as the key, 1 for a right first answer, 0 for a wrong one). Breaks and ends choose nothing
+when the round is answered (the attempt's id as the key, 1 for a right first answer, 0 for a wrong one), a `picked` event when the learner picks from a choice of two, and a `struck` event when a grown-up strikes an answer out (the log is append-only: whatever reads it leaves out answers that were struck). A decision whose copy failed is made again the next time it is asked for or answered. Breaks and ends choose nothing
 and are not written. A failure here is logged and never reaches the learner: the shared copy is a copy.
 """
 
@@ -15,13 +15,14 @@ import logging
 from dataclasses import replace
 from datetime import datetime
 
-from sqlalchemy import Engine
+from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session
 from strata_python import recommend
 from strata_python.recommend.store import DecisionLog
 
 from flashtap.engine.policy import _AREA_OF, ENGINE_FROM, Action, Choice, kept  # pyright: ignore[reportPrivateUsage]
-from flashtap.learners.models import RECOMMEND
+from flashtap.learners.models import RECOMMEND, Decision, utc
+from flashtap.learners.store import logged
 
 LOG = logging.getLogger(__name__)
 SURFACE = "flashtap:next"
@@ -105,24 +106,49 @@ def log_decision(
         LOG.exception("Flashtap could not copy decision %s:%s to the shared log", session_id, seq)
 
 
-def forget(db: Session, learner_id: str) -> int:
-    """Delete everything the shared log holds about a learner (a deleted learner is gone from it too); how many decisions went."""
-    return _log(db).forget(learner_id)
+def copy(db: Session, row: Decision) -> None:
+    """Copy a stored decision again: the first copy failed, or was never made (a record is idempotent, so a decision already there is left)."""
+    log_decision(db, logged(row), row.session_id, row.seq, row.learner_id, utc(row.at), None)
 
 
-def log_answer(
-    db: Session, session_id: str, seq: int, mode: str, event_id: str, first_correct: bool, at: datetime
-) -> None:
+def forget(db: Session, learner_id: str) -> None:
+    """Delete everything the shared log holds about a learner, in the caller's own transaction: it commits or rolls back with the
+    learner's own rows, so a deleted learner is gone from both or from neither."""
+    d, e = RECOMMEND.decisions, RECOMMEND.events
+    db.execute(delete(e).where(e.c.decision.in_(select(d.c.id).where(d.c.person == learner_id))))
+    db.execute(delete(d).where(d.c.person == learner_id))
+
+
+def _observe(db: Session, row: Decision, name: str, activity: str, value: float, key: str, at: datetime) -> None:
+    """One event on a decision's copy, made first if it is not there yet; failures are logged and never raised."""
+    decision = f"{row.session_id}:{row.seq}"
     try:
-        _log(db).observe(
-            f"{session_id}:{seq}",
-            "answered",
-            at=at.timestamp(),
-            activity=mode,
-            value=float(first_correct),
-            key=f"attempt:{event_id}",
-        )
-    except KeyError:
-        pass  # a decision made before the copy was kept, or by an earlier version: nothing to attach it to
+        for attempt in range(2):
+            try:
+                _log(db).observe(decision, name, at=at.timestamp(), activity=activity, value=value, key=key)
+                return
+            except KeyError:
+                if attempt:
+                    LOG.warning("Flashtap decision %s has no copy in the shared log to attach %s to", decision, key)
+                    return
+                copy(
+                    db, row
+                )  # a copy that failed or was never made (decisions from before the copy was kept have none and stay without)
     except Exception:
-        LOG.exception("Flashtap could not copy answer %s to the shared log", event_id)
+        LOG.exception("Flashtap could not copy %s to the shared log", key)
+
+
+def log_answer(db: Session, row: Decision, event_id: str, mode: str, first_correct: bool, at: datetime) -> None:
+    """The answer to a decision: 1 for a right first answer, 0 for a wrong one. Keyed by the attempt, so a second call is a no-op."""
+    _observe(db, row, "answered", mode, float(first_correct), f"attempt:{event_id}", at)
+
+
+def log_pick(db: Session, row: Decision, offer: int, mode: str, at: datetime) -> None:
+    """The learner's pick in a choice of two: the offer's number, on the activity picked."""
+    _observe(db, row, "picked", mode, float(offer), f"pick:{row.session_id}:{row.seq}", at)
+
+
+def log_strike(db: Session, row: Decision, event_id: str, mode: str, at: datetime) -> None:
+    """A grown-up struck the attempt out: an `answered` event with the same attempt stays in the log (it is append-only), and this one
+    cancels it. Whatever reads the log must leave out answers that have a `struck` event."""
+    _observe(db, row, "struck", mode, 1.0, f"strike:{event_id}", at)

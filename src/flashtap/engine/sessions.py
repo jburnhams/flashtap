@@ -183,7 +183,13 @@ def next_decision(
     made = _logged(db, session_id)
     if seq < len(made):
         db.rollback()
-        return _out(made[seq], made, config, titles)
+        done = made[
+            seq
+        ]  # asked again: a shared copy that failed the first time is made now (a copy already there is left)
+        shared.log_decision(
+            db, done, session_id, seq, sitting.learner_id, done.at, config.fit.id if config.fit else None
+        )
+        return _out(done, made, config, titles)
     if made and made[-1].action is Action.END:
         db.rollback()
         raise Conflict("This session has ended: start a new one.")
@@ -251,9 +257,11 @@ def pick(
         if later:
             db.rollback()
             raise Conflict(f"The session has moved on past choice {seq}: it can no longer be picked from.")
+        picked_at = at or now()
         x.picked = offer
-        x.picked_at = at or now()
+        x.picked_at = picked_at
         db.commit()
+        shared.log_pick(db, x, offer, x.offers[offer]["mode"], picked_at)
     made = _logged(db, session_id)
     return _out(made[seq], made, config, titles)
 

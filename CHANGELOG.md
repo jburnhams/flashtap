@@ -4,11 +4,12 @@
 
 **Each engine decision is copied to the shared recommender's log (0.102.1).** The owner (2026-12-14): bring Flashtap onto the shared decision log, so the tools built on it work on Flashtap's data as on another app's. Nothing a learner meets changes, and the engine's own log stays what a replay reads.
 - `engine/shared.py` (**new**): `mirror` turns an engine decision (a round, or a choice of two; breaks and ends choose nothing) into a `strata_python.recommend.Decision` with id `<session>:<seq>`, every candidate (its utility as its own score, its area as its group, its chance) and the offer; `log_decision` and `log_answer` write it, and the answer (`answered`, the attempt's id as key, 1 or 0 for the first answer) once it comes. A failure is logged and never reaches the learner. Only decisions drawn by the shared engine (utility@53 on) are copied.
-- `engine/sessions.py` (`next_decision`) and `learners/store.py` (`record`): call them after the commit.
+- `engine/sessions.py` (`next_decision`, `pick`) and `learners/store.py` (`record`, `strike`): call them after the commit. A learner's pick in a choice of two is a `picked` event, and a struck answer a `struck` event (the log is append-only: whatever reads it leaves out answers that were struck).
+- A copy that failed is made again when the decision is asked for again or answered (a record is idempotent); an answer sent twice is copied once.
 - `learners/models.py`, `migrations/` (**new** revision): the `recommend_*` tables (decisions, events, snapshots), empty until a session is played. Nothing is moved: earlier decisions are not copied.
 - `pyproject.toml`, `uv.lock`, `AGENTS.md`: strata-python `>=1.0.3,<2` (the locked release is 1.0.4).
 - `tests/unit/test_engine.py`: a played session is copied one decision per round with its answers, the shared engine's `replay` reproduces each copy (the chance of every candidate and the offer, which also checks the draw itself), a choice of two keeps both offers, and a failing log leaves the session alone.
-- `learners/store.py` (`delete_learner`): clears the learner from the shared log first, so a deleted learner is gone from it too (if that fails, nothing is deleted).
+- `learners/store.py` (`delete_learner`): clears the learner from the shared log in the same transaction as their own rows, so a deleted learner is gone from both or from neither.
 - Not done: the shared log is not yet read by anything (an offline comparison of policies on it is next).
 
 ## 2026-12-14
