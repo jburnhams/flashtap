@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 (later)
+
+**Stories pack version 6: 69 approved stories (0.103.1).** Jonathan, for more stories behind the new kinds: 24 more stories are in the pack (the 7 of the earlier 12 that passed and 17 of 18 written for feelings, fix, change, sums, routes and differences), and every story's reading was made again with the `describe-story` prompt that now asks for `fix` and `change` links.
+- `packs/stories-heard.toml`: version 6, 69 stories, each with a reading.
+- `kinds/story_structure.py`: a story's order and route rounds give way to another draw when two cards say the same thing; "what happens next" needs two other events besides the two it asks about, so it always has three cards; a false statement that holds a fact of the story whole ("Only Mo has five socks.") is left out of true or false.
+- `tests/unit/test_story_structure.py`: the scene tests name the entity `baby_bear`, as the new reading of goldilocks does.
+- `pyproject.toml`, `uv.lock`, `AGENTS.md`: strata-python `>=1.0.6,<2` (locked 1.0.7), the first release that reads `fix` and `change` links; 0.103.1. No template version is raised, as for version 5.
+
 ## 2026-12-15
 
 **Each engine decision is copied to the shared recommender's log (0.102.1).** The owner (2026-12-14): bring Flashtap onto the shared decision log, so the tools built on it work on Flashtap's data as on another app's. Nothing a learner meets changes, and the engine's own log stays what a replay reads.
