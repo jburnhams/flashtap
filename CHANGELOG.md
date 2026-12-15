@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16
+
+**Two readings in pack version 6 gave weak rounds.** From the CodeRabbit findings on #191: `fix-milk-R` did not declare getting the cloth (`e2`) as a remedy, so it showed up as the wrong card; `change-snowman-2` keyed tall to short as the answer to "What is it now?" although the story ends with a puddle.
+- `packs/stories-heard.toml`: `fix-milk-R` gains a fix link from the spill to the cloth; `change-snowman-2` loses the snowman change (the sky's dark to light stays). The new readings are also stored in the live records, so the next export keeps them. No version raised: the pack's content only.
+
 ## 2026-12-15 (evening)
 
 **The five held-back story kinds open (0.104.0, utility@56).** Jonathan: do the new stories need a policy update for the engine to use the rounds? The three new kinds were offered from utility@55, but a scene, a cause, a comparison, a sum and a difference were still in `rounds.DISABLED` for every version, though the 69-story pack builds all five (pools: cause 44, scene 32, compare 21, sum 15, difference 13).
