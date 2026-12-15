@@ -91,7 +91,7 @@ Two kinds over strata-python's `problem_fix_item` and `change_item`, each credit
 - **What did they do about it** (`story_problem_fix`): a `fix` link from a problem event to a later event in another sentence ("Knot is tight. What did they do about it?"); the board shows the event that mended it and one other, never the problem, another remedy for it or a card that reads like the fix.
 - **Then and now** (`story_change`): a `change` link from a thing to an event, detail "before>after", two different words that the story itself uses ("Then the sand was wet. What is it now?"); asking after a character by pronoun comes with a strata-python release that has it (the locked one always asks "What is it now?"). The cards are the new word, the old one and the words of the story's other changes.
 
-A story aimed at them gives one problem and a later sentence that mends it, or a thing and the sentence in which it turns into another state; 9 and 8 of the pack's 69 stories build them.
+A story aimed at them gives one problem and a later sentence that mends it, or a thing and the sentence in which it turns into another state; 8 and 8 of the pack's 69 stories build them.
 
 ### Four text kinds from the same readings (0.95.0)
 
