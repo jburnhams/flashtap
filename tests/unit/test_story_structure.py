@@ -13,7 +13,7 @@ from flashtap import content, rounds, stories
 from flashtap.content.model import Pack
 from flashtap.engine import pathway, policy
 from flashtap.kinds import story_structure
-from flashtap.mechanics import Mechanic, Mode
+from flashtap.mechanics import Mechanic, Mode, check
 
 BUILT = [Mode(f"story_{k}") for k in ("first", "who", "truefalse", "count", "order", "route")]
 TEXT = [Mode(f"story_{k}") for k in ("gap", "fix", "clue", "ordinal")]  # the four text kinds (0.95.0)
@@ -78,14 +78,26 @@ def test_a_built_kind_says_the_story_and_has_one_right_answer(mode):
 
 
 @pytest.mark.parametrize("mode", UNBUILT)
-def test_a_kind_no_story_can_build_is_set_aside_and_says_so(mode):
+def test_a_kind_no_story_can_build_says_so(mode, monkeypatch):
+    monkeypatch.setattr(story_structure, "pool", lambda kind: ())  # a pack with no story that can build it
     assert mode in rounds.DISABLED
     with pytest.raises(CannotBuild):
         rounds.generate(mode, 3, 1)
 
 
-def test_the_set_aside_kinds_are_exactly_those_with_no_story_able():
-    assert {Mode(f"story_{k}") for k in story_structure.DERIVE if not story_structure.pool(k)} == rounds.DISABLED
+@pytest.mark.parametrize("mode", [*UNBUILT, Mode.STORY_SUM, Mode.STORY_DIFFERENCE])
+def test_the_held_back_kinds_build_a_valid_round_from_every_seed_of_every_step(mode):
+    """The pack can build them now (every story carries a reading): a story that words two cards, causes or places alike
+    gives way to the next, so no seed makes a round with repeated options or two places that look the same."""
+    for level in range(len(rounds.TEMPLATES[mode].levels)):
+        for seed in range(300):
+            check(rounds.at_level(mode, level, seed))
+
+
+def test_a_kind_no_story_can_build_is_set_aside():
+    """A kind in `rounds.DISABLED` may be one the pack could now build (held back for a policy version that opens it), but
+    a kind no story can build is never open."""
+    assert {Mode(f"story_{k}") for k in story_structure.DERIVE if not story_structure.pool(k)} <= rounds.DISABLED
     assert not set(BUILT) & rounds.DISABLED
 
 
@@ -194,18 +206,24 @@ def test_a_true_or_false_statement_is_a_fact_or_one_wrong_answer_never_both_spli
                 assert not any(f in item.prompt and f != item.prompt for f in facts)  # no fact inside another statement
 
 
-def test_who_asks_for_the_actor_of_an_event_in_its_own_words():
+def _who_or_none(t, seed=1):
     import random
 
-    t = next(t for t in story_structure.told() if t.pack.id == "parcel-gate")
-    item = story_structure._who(t.story, random.Random(1), 4)
-    assert item.prompt.startswith("Who ")
-    assert item.prompt.endswith("?")
-    assert {c.text for c in item.cards} == {"Nell", "Duck"}
-    assert item.key[0] in {c.id for c in item.cards}
-    solo = next(t for t in story_structure.told() if t.pack.id == "rain-inside")
-    with pytest.raises(CannotBuild):
-        story_structure._who(solo.story, random.Random(1), 4)
+    try:
+        return story_structure._who(t.story, random.Random(seed), 4)
+    except CannotBuild:
+        return None
+
+
+def test_who_asks_for_the_actor_of_an_event_in_its_own_words():
+    asked = [(t, i) for t in story_structure.told() if (i := _who_or_none(t))]
+    assert asked  # a story with two who could have done it
+    for _, item in asked:
+        assert item.prompt.startswith("Who ")
+        assert item.prompt.endswith("?")
+        assert len({c.text for c in item.cards}) == len(item.cards) >= 2
+        assert item.key[0] in {c.id for c in item.cards}
+    assert any(_who_or_none(t) is None for t in story_structure.told())  # a story with one actor cannot ask it
 
 
 def test_a_tap_round_needs_a_wrong_card_and_a_cause_pair_set_needs_two_different_pairs(monkeypatch):
@@ -228,7 +246,7 @@ def test_who_and_true_or_false_say_so_when_the_story_gives_them_nothing(monkeypa
     import dataclasses
     import random
 
-    t = next(t for t in story_structure.told() if t.pack.id == "parcel-gate")
+    t = next(t for t in story_structure.told() if _who_or_none(t))
     blind = dataclasses.replace(
         t.story, events=tuple(dataclasses.replace(e, caption="Someone does it") for e in t.story.events)
     )
@@ -315,8 +333,9 @@ def test_the_sum_opens_with_utility_47_waits_on_adding_and_is_set_aside_until_a_
     assert not policy.STORY4_KINDS & policy.OFFERS["utility@46"]
     assert policy.OFFERS["utility@47"] >= policy.STORY4_KINDS
     assert not pathway.STORY4_MODES & {m for _, ms in pathway.bands_for(46) for m in ms}
-    assert Mode.STORY_SUM in rounds.DISABLED  # no story in the pack counts yet (its reading has no quantities)
-    assert Mode.STORY_SUM in story_structure.without_stories()
+    assert (
+        Mode.STORY_SUM in rounds.DISABLED
+    )  # held back: the pack's stories count now, but no policy version opens it yet
 
 
 def test_the_sum_builds_once_a_story_counts_one_thing_twice(monkeypatch):
@@ -349,7 +368,6 @@ def test_the_difference_opens_with_utility_48_waits_on_subtracting_and_is_set_as
     assert policy.OFFERS["utility@48"] >= policy.STORY5_KINDS
     assert not pathway.STORY5_MODES & {m for _, ms in pathway.bands_for(47) for m in ms}
     assert Mode.STORY_DIFFERENCE in rounds.DISABLED
-    assert Mode.STORY_DIFFERENCE in story_structure.without_stories()
 
 
 def test_the_difference_builds_once_a_story_counts_two_different_things(monkeypatch):

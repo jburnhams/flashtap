@@ -77,7 +77,9 @@ def test_voice_build_says_which_lines_failed(cli, fake_models, voice_lines):
     r = cli("voice", "build", "--only", "sentences", "--limit", "2", check=False)
     # the first job fails; the next "succeeds" with the stand-in's default answer, a WAV path that is not there
     assert r.code == 1
-    first = voice.lines()[0]  # the first line sorted: which it is changes as kinds and stories are added
+    first = next(
+        x for x in voice.lines() if voice.phoneme_of(x) is None
+    )  # the first sentence sorted (`--only sentences` skips blends and sounds); which it is changes as stories are added
     assert f"FAILED {first}: CUDA out of memory" in r.stdout
     assert "No such file" in r.stdout
     assert "made 0, kept 0, failed 2" in r.stdout

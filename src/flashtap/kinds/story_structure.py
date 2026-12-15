@@ -233,6 +233,21 @@ def _pick(kind: str, rng: random.Random, n: int) -> tuple[Told, Item]:
     raise CannotBuild(f"no story in the pack could build this {kind} round")
 
 
+TRIES = 40  # draws of a story and an item before a round gives up (a pack's 45 stories leave plenty that are clean)
+
+
+def _clean(kind: str, rng: random.Random, n: int, make: Callable[[Told, Item], Body]) -> Body:
+    """A round from the first story whose item makes a valid body: a story may word two cards, effects or places alike
+    (two cards that say "the dog"), which a round cannot show as two options, so that draw gives way to the next."""
+    for _ in range(TRIES):
+        try:
+            t, item = _pick(kind, rng, n)  # a draw that finds no story gives way too: the next draw has other seeds
+            return make(t, item)
+        except CannotBuild:
+            continue
+    raise CannotBuild(f"no story in the pack could build a clean {kind} round")
+
+
 def _key_ids(item: Item) -> set[str]:
     k = item.key
     if isinstance(k, bool):
@@ -250,7 +265,10 @@ def _said(t: Told, item: Item) -> str:
 
 
 def _tap(kind: str, rng: random.Random, choices: int, listen: str) -> Body:
-    t, item = _pick(kind, rng, 4)
+    return _clean(kind, rng, 4, lambda t, item: _tap_body(kind, t, item, rng, choices, listen))
+
+
+def _tap_body(kind: str, t: Told, item: Item, rng: random.Random, choices: int, listen: str) -> Body:
     right = _key_ids(item)
     answers = [c for c in item.cards if c.id in right]
     wrong = [c for c in item.cards if c.id not in right]
@@ -259,6 +277,8 @@ def _tap(kind: str, rng: random.Random, choices: int, listen: str) -> Body:
     rng.shuffle(wrong)
     shown = [answers[0], *wrong[: max(1, min(choices, PICK_MOST, len(item.cards)) - 1)]]
     rng.shuffle(shown)
+    if len({c.text for c in shown}) < len(shown):
+        raise CannotBuild("two cards say the same")
     said = answers[0].text
     spoken = said.rstrip(".")  # "No, it was X." must not end in two stops when the card is a whole sentence
     return Body(
@@ -364,7 +384,10 @@ def route(rng: random.Random, choices: int) -> Body:
 
 
 def cause(rng: random.Random, choices: int) -> Body:
-    t, item = _pick("cause", rng, 4)
+    return _clean("cause", rng, 4, lambda t, item: _cause_body(t, item, rng, choices))
+
+
+def _cause_body(t: Told, item: Item, rng: random.Random, choices: int) -> Body:
     pairs: list[tuple[str, str]] = []
     for a, b in item.key:  # a place and a piece are each one id: a cause or an effect shared by two pairs is used once
         if all(str(a) != x and str(b) != y for x, y in pairs):
@@ -374,6 +397,8 @@ def cause(rng: random.Random, choices: int) -> Body:
     pairs = pairs[: max(2, min(choices, len(pairs)))]
     causes = {c.id: c for c in item.cards}
     effects = {c.id: c for c in item.targets}
+    if len({effects[b].text for _, b in pairs}) < len(pairs) or len({causes[a].text for a, _ in pairs}) < len(pairs):
+        raise CannotBuild("two causes or two effects say the same")
     pieces = [_piece(causes[a]) for a, _ in pairs]
     rng.shuffle(pieces)
     return _arranged(
@@ -387,11 +412,19 @@ def cause(rng: random.Random, choices: int) -> Body:
 
 
 def scene(rng: random.Random, choices: int) -> Body:
-    t, item = _pick("scene", rng, 4)
+    return _clean("scene", rng, 4, lambda t, item: _scene_body(t, item, rng, choices))
+
+
+def _scene_body(t: Told, item: Item, rng: random.Random, choices: int) -> Body:
     key: dict[str, str] = {str(a): str(b) for a, b in dict(item.key).items()}
     things = list(item.cards)[: max(2, min(choices, len(item.cards)))]
     keep = {c.id for c in things}
     targets = [c for c in item.targets if any(key[i] == c.id for i in keep)]
+    homes: dict[str, set[str]] = {}
+    for c in things:  # things that look the same may share a place (the round allows it), never two places
+        homes.setdefault(c.text, set()).add(key[c.id])
+    if any(len(h) > 1 for h in homes.values()) or len({g.text for g in targets}) < len(targets):
+        raise CannotBuild("two things that look the same belong in different places, or two places say the same")
     pieces = [_piece(c) for c in things]
     rng.shuffle(pieces)
     return _arranged(

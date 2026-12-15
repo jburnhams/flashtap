@@ -68,8 +68,10 @@ def test_a_heard_sentence_is_one_of_the_story_and_the_others_are_not():
 def test_the_voice_sweep_reaches_every_story_sentence_and_answer():
     from flashtap import voice
 
-    said = voice._sweep_kind(Mode.STORY_ANSWER, list(range(400)), list(range(400)))  # pyright: ignore[reportPrivateUsage]
-    sentences = {x for s, _ in story_rounds.questions() for p in s.paragraphs for x in voice.segments(p)}
+    said = voice._sweep_kind(Mode.STORY_ANSWER, list(range(1500)), list(range(1500)))  # pyright: ignore[reportPrivateUsage]
+    # cut as the round says it (the whole story, then the question): a paragraph that ends on a quoted "Hello!" is cut
+    # differently alone than joined to the next, so a story is never cut a paragraph at a time
+    sentences = {x for s, q in story_rounds.questions() for x in voice.segments(f"{' '.join(s.paragraphs)} {q.prompt}")}
     answers = {c for _, q in story_rounds.questions() for c in q.choices}
     assert sentences <= said
     assert answers <= said
