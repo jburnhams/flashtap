@@ -12,7 +12,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from flashtap import content, rounds
+from flashtap import content, kindstatus, rounds
 from flashtap.content.model import Relation
 from flashtap.engine import compare, evaluate, model, pathway, policy, replay, sessions, simulate
 from flashtap.engine.model import Graph, Knowledge, Params, fold
@@ -259,7 +259,7 @@ def test_every_eligible_candidate_has_a_logged_chance_and_the_draw_is_seeded() -
     k = Knowledge(G)
     c = decide(k, past(), CONFIG, "s:0", T0)
     assert c.action is Action.ROUND
-    assert len(c.candidates) == len(rounds.TEMPLATES) - len(policy.STORY_AND_LESSON_KINDS)  # utility@60 offers neither
+    assert len(c.candidates) == len(rounds.TEMPLATES)
     open_ = [x for x in c.candidates if x.set_aside is None]
     assert sum(x.probability for x in open_) == pytest.approx(1.0)
     # utility@17: the uniform share goes to each open area alike, then to each kind in it
@@ -963,7 +963,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@58, utility@59, utility@60)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@58, utility@59, utility@60, utility@61)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1362,8 +1362,8 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     LATER = FULL_TIME | FRACTIONS | NUMBERS | COUNTS | PHONICS | MEASURES  # the kinds after utility@16
     assert Mode.SOUNDS not in {s.mode for s in policy.kept("utility@2").shapes}
     assert policy.kept("utility@1").shapes == policy.kept("utility@2").shapes
-    assert {s.mode for s in POLICY.shapes} == set(rounds.TEMPLATES) - policy.STORY_AND_LESSON_KINDS
-    assert {s.mode for s in policy.kept("utility@59").shapes} == set(rounds.TEMPLATES)
+    assert {s.mode for s in POLICY.shapes} == set(rounds.TEMPLATES)
+    assert {s.mode for s in policy.kept("utility@60").shapes} == set(rounds.TEMPLATES) - policy.STORY_AND_LESSON_KINDS
     # no transfer kinds before 6, no first steps before 7
     starts = {m for m in rounds.TEMPLATES if m.value.startswith("same_") or m.value.endswith("_twins")}
     starts -= {Mode.SAME_SOUND}  # a transfer kind of 0.13.0, not a first step
@@ -1422,6 +1422,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@53",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 54)
             "utility@57",  # 0.105.0: no longer the current version, so it replays (the lesson kinds came at 58)
             "utility@56",  # 0.104.0: no longer the current version, so it replays (what they did about it and then and now came at 57)
+            "utility@60",  # 0.108.0: no longer the current version, so it replays (the story and lesson kinds, left out at 60, are offered again at 61 and are drafts)
             "utility@59",  # 0.107.0: no longer the current version, so it replays (the story and lesson kinds stopped being offered at 60)
             "utility@58",  # 0.106.0: no longer the current version, so it replays (a stuck skill, a cap on one kind and a novelty bonus came at 59)
             "utility@55",  # 0.103.0: no longer the current version, so it replays (the five held-back story kinds opened at 56)
@@ -2405,6 +2406,62 @@ def test_a_taste_lifts_the_lowest_closed_band_and_not_while_placing_or_missing()
         Why.TASTE in decide(k, past(), CONFIG, f"s:{n}", T0, policy=policy.kept("utility@57")).rationale
         for n in range(200)
     )
+
+
+def test_nothing_decided_means_every_kind_is_live(db_session: Session) -> None:
+    assert kindstatus.live_modes(db_session) is None
+    assert {x.status for x in kindstatus.statuses(db_session)} == {"live"}
+
+
+def test_the_first_change_settles_the_others_as_live_and_a_later_kind_is_a_draft(db_session: Session) -> None:
+    kindstatus.set_status(db_session, [Mode.COUNTING], "draft", "being reviewed")
+    live = kindstatus.live_modes(db_session)
+    assert live is not None
+    assert Mode.COUNTING.value not in live
+    assert len(live) == len(rounds.TEMPLATES) - 1
+    kindstatus.set_status(db_session, [Mode.COUNTING], "live")
+    assert Mode.COUNTING.value in (kindstatus.live_modes(db_session) or [])
+
+
+def test_seed_makes_live_only_the_kinds_with_five_right_answers_and_never_a_story_or_lesson(
+    db_session: Session, fox: str
+) -> None:
+    at = T0
+    info = sessions.start(db_session, fox, CONFIG, at=at)
+    for seq in range(14):
+        n = sessions.next_decision(db_session, info.id, seq, G, {}, at=at)
+        if n.action is Action.ROUND:
+            answer(db_session, n, fox, right=True, at=at + timedelta(seconds=1))
+        at += timedelta(seconds=30)
+    live, draft = kindstatus.seed(db_session, 1)
+    assert live >= 1
+    assert live + draft == len(rounds.TEMPLATES)
+    marked = kindstatus.live_modes(db_session) or []
+    assert marked
+    assert not any(m.startswith(("story_", "lesson_")) for m in marked)
+    assert all(x.right >= 1 for x in kindstatus.statuses(db_session) if x.status == "live")
+
+
+def test_a_draft_kind_is_never_chosen_and_says_so() -> None:
+    k = Knowledge(G)
+    live = [Mode.MATCHING.value, Mode.SAME_PICTURE.value, Mode.SAME_COLOUR.value]
+    config = Config(choices=CONFIG.choices, tries=CONFIG.tries, live=live)
+    for n in range(40):
+        c = decide(k, past(), config, f"s:{n}", T0)
+        assert c.mode is not None
+        assert c.mode.value in live
+    drafts = [x for x in decide(k, past(), config, "s:0", T0).candidates if x.mode.value not in live]
+    assert drafts
+    assert all(x.set_aside is SetAside.DRAFT and x.probability == 0 for x in drafts)
+
+
+def test_an_older_policy_ignores_the_live_kinds_and_none_means_all() -> None:
+    k = Knowledge(G)
+    config = Config(choices=CONFIG.choices, tries=CONFIG.tries, live=[Mode.MATCHING.value])
+    old = decide(k, past(), config, "s:0", T0, policy=policy.kept("utility@60"))
+    assert not any(x.set_aside is SetAside.DRAFT for x in old.candidates)
+    new = decide(k, past(), CONFIG, "s:0", T0)
+    assert not any(x.set_aside is SetAside.DRAFT for x in new.candidates)
 
 
 def test_a_kind_that_cannot_be_built_is_skipped_for_the_session_and_the_session_goes_on(

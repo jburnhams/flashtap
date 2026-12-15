@@ -272,6 +272,9 @@ class SetAside(StrEnum):
     LEARNING_ENOUGH = "learning_enough"  # enough skills are being learnt already to bring in another (utility@23 on)
     FAMILIAR_DUE = "familiar_due"  # the run is due a round on a skill they know (utility@23 on)
     UNVOICED = "sounds_unvoiced"  # it says sounds in a row and one has no clip yet (utility@23 on)
+    DRAFT = (
+        "draft"  # the kind is not marked live (`kindstatus`): built and playable by hand, never chosen (utility@61 on)
+    )
     DISABLED = "disabled"  # temporarily disabled while spoken-phoneme recordings are prepared (utility@24 on)
     KIND_FULL = "kind_full"  # this kind had its share of the last rounds while another is open (utility@59 on)
     STRETCH_OTHER = "taste_turn"  # a taste of a harder band is this round's turn, so the others wait (utility@59 on)
@@ -313,6 +316,9 @@ class Config(BaseModel):
     # for them (`SAYS_SOUNDS`): the browser can only describe a sound by a word it is heard in, and in Sound talk that
     # word is often the answer ("the first sound in bus" for the b of bus; the owner, 2026-11-30)
     unvoiced: list[str] = Field(default_factory=list[str])
+    # utility@61 on: the kinds marked live when the session started (`kindstatus.live_modes`); any other kind is a draft and
+    # is never chosen. None: nothing has been decided (a fresh install, a test, a session from before 0.109.0): every kind.
+    live: list[str] | None = None
     # utility@59 on: the kinds whose round could not be built or saved for this session (`sessions.next_decision` adds
     # one when a decision fails and decides again), set aside as `disabled` so the learner skips it, not the session.
     broken: list[str] = Field(default_factory=list[str])
@@ -590,7 +596,8 @@ class Policy:
     # 58 (0.106.0): the lesson kinds, four round types for each skill the lessons pack teaches (`kinds/lesson_rounds.py`), each crediting the lesson's own skill.
     # 59 (0.106.0): `learning_enough` is gone (a skill sitting at about 55% held every new kind back), a kind that had `KIND_MOST` of the last `KIND_WINDOW` rounds waits while another is open (`kind_full`), and a kind never given has a novelty bonus (`Weights.novelty`) and every `COVER_EVERY`th round is one of them while one is open (`coverage`), and a draw of `taste_chance` is a taste of the lowest closed band (`taste_of_harder`); 58 and before replay.
     # 60 (0.108.0): the story and lesson kinds are not offered while their presentation and levels are reworked (the owner, 2026-12-15: the content is good, the way it is shown and its difficulty are not); 59 and before replay with them.
-    version: int = 60
+    # 61 (0.109.0): a kind is a draft or live (`kindstatus`): only the kinds marked live when the session started are chosen (`Config.live`, `draft`); the story and lesson kinds are offered again but are drafts; 60 and before replay as they were.
+    version: int = 61
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -1033,6 +1040,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@58": _ALL - (LESSON_KINDS - _LESSON_KINDS_58),
     "utility@59": _ALL,
     "utility@60": _ALL - STORY_AND_LESSON_KINDS,
+    "utility@61": _ALL,
 }
 ENGINE_FROM = 53  # the first version whose draw is the shared engine's
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
@@ -1101,6 +1109,7 @@ STORY_HELD_KINDS = frozenset(
 )
 OPENS_HELD_FROM = 56
 PATH_FROM = 23  # the first version that follows the pathway and mixes known topics in (`pathway.py`, `_pathway`)
+LIVE_FROM = 61  # the first version that sets a kind not in `Config.live` aside as a draft
 DISABLED_FROM = 24  # the first version that sets `rounds.DISABLED` aside (never opened by the fallback)
 SPOKEN_FROM = 30  # the first version that plays the spoken-sound kinds, once the phoneme_audio recordings are in use
 # The kinds utility@24 to @29 set aside while recordings were prepared (`rounds.DISABLED` then); from 30 the set is
@@ -1154,6 +1163,7 @@ CLOSED = frozenset(
         SetAside.PREREQUISITE,
         SetAside.UNVOICED,
         SetAside.DISABLED,
+        SetAside.DRAFT,
     }
 )
 FAMILIAR_WINDOW = 3
@@ -1574,7 +1584,7 @@ def decide(
     if (
         not open_
     ):  # never stuck: drop the softer filters first, the prerequisite gap, then not yet; held-out and disabled never
-        playable = [c for c in cands if c.set_aside not in (SetAside.HELD_OUT, SetAside.DISABLED)]
+        playable = [c for c in cands if c.set_aside not in (SetAside.HELD_OUT, SetAside.DISABLED, SetAside.DRAFT)]
         opened = [c for c in playable if c.set_aside not in (SetAside.NOT_YET, SetAside.LATER, SetAside.UNVOICED)]
         open_ = [c for c in opened if c.set_aside is not SetAside.PREREQUISITE] or opened or playable
     if policy.version >= ENGINE_FROM:
@@ -1826,6 +1836,8 @@ def _candidate(
         or (policy.version >= MIX2_FROM and shape.mode.value in config.broken)
     ):
         set_aside = SetAside.DISABLED
+    elif policy.version >= LIVE_FROM and config.live is not None and shape.mode.value not in config.live:
+        set_aside = SetAside.DRAFT
     elif held and not due:
         set_aside = SetAside.HELD_OUT
     elif any((k.state(q).own >= 2 or k.state(q).told) and k.p(q) < 0.3 for q in before):

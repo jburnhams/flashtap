@@ -971,6 +971,20 @@
        }
       ]
      },
+     "live": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Live"
+     },
      "max_minutes": {
       "default": 15,
       "minimum": 1.0,
@@ -2645,6 +2659,42 @@
      "preference"
     ],
     "title": "KindRow",
+    "type": "object"
+   },
+   "KindStatus": {
+    "properties": {
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "right": {
+      "title": "Right",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "live"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mode",
+     "name",
+     "status",
+     "note",
+     "right"
+    ],
+    "title": "KindStatus",
     "type": "object"
    },
    "LadderPicture": {
@@ -5357,7 +5407,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@60",
+      "default": "utility@61",
       "title": "Policy",
       "type": "string"
      },
@@ -6334,6 +6384,7 @@
      "learning_enough",
      "familiar_due",
      "sounds_unvoiced",
+     "draft",
      "disabled",
      "kind_full",
      "taste_turn",
@@ -6903,19 +6954,6 @@
     ],
     "title": "State",
     "type": "string"
-   },
-   "StatusIn": {
-    "properties": {
-     "status": {
-      "title": "Status",
-      "type": "string"
-     }
-    },
-    "required": [
-     "status"
-    ],
-    "title": "StatusIn",
-    "type": "object"
    },
    "Stop": {
     "description": "One practice kind on the pathway.",
@@ -7756,6 +7794,36 @@
     "title": "Step",
     "type": "object"
    },
+   "flashtap__kindstatus__StatusIn": {
+    "properties": {
+     "modes": {
+      "items": {
+       "$ref": "#/components/schemas/Mode"
+      },
+      "title": "Modes",
+      "type": "array"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "live"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "modes",
+     "status"
+    ],
+    "title": "StatusIn",
+    "type": "object"
+   },
    "flashtap__player__journey__Step": {
     "properties": {
      "level": {
@@ -7780,6 +7848,19 @@
      "rounds"
     ],
     "title": "Step",
+    "type": "object"
+   },
+   "flashtap__stories_api__StatusIn": {
+    "properties": {
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "StatusIn",
     "type": "object"
    }
   }
@@ -8866,6 +8947,70 @@
     "summary": "Post Replay"
    }
   },
+  "/api/v1/kinds/status": {
+   "get": {
+    "description": "Every kind of round, draft or live, with the right answers it has had (a live kind is chosen for learners).",
+    "operationId": "get_kind_status_api_v1_kinds_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/KindStatus"
+         },
+         "title": "Response Get Kind Status Api V1 Kinds Status Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Kind Status"
+   },
+   "put": {
+    "description": "Publish kinds (`live`) or take them back to drafts. Sessions already started keep the kinds they began with.",
+    "operationId": "put_kind_status_api_v1_kinds_status_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/flashtap__kindstatus__StatusIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/KindStatus"
+         },
+         "title": "Response Put Kind Status Api V1 Kinds Status Put",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Kind Status"
+   }
+  },
   "/api/v1/learners/{learner_id}/appraisal": {
    "get": {
     "operationId": "get_appraisal_api_v1_learners__learner_id__appraisal_get",
@@ -9720,7 +9865,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/StatusIn"
+        "$ref": "#/components/schemas/flashtap__stories_api__StatusIn"
        }
       }
      },
