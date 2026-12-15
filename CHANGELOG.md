@@ -6,7 +6,7 @@
 - `packs/stories-heard.toml`: version 6, 69 stories, each with a reading.
 - `kinds/story_structure.py`: a story's order and route rounds give way to another draw when two cards say the same thing; "what happens next" needs two other events besides the two it asks about, so it always has three cards; a false statement that holds a fact of the story whole ("Only Mo has five socks.") is left out of true or false.
 - `tests/unit/test_story_structure.py`: the scene tests name the entity `baby_bear`, as the new reading of goldilocks does.
-- `pyproject.toml`, `uv.lock`: 0.103.1. No template version is raised, as for version 5.
+- `pyproject.toml`, `uv.lock`, `AGENTS.md`: strata-python `>=1.0.6,<2` (locked 1.0.7), the first release that reads `fix` and `change` links; 0.103.1. No template version is raised, as for version 5.
 
 ## 2026-12-15
 
