@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 (Run it)
+
+**Will it float: Run it is the green Check button (0.107.4).** Jonathan: for the experiment the Run it button should be the same green button with ticks as the normal rounds'.
+- `web/play/Board.tsx` `ExperimentView`: strata-react's `Experiment` has only its own small Run it, so that one is hidden (`[&>button.self-start]:hidden`) and the board draws the Check button's own look under it: a large default `Button` with a tick each side, greyed out until there is a prediction, gone once run. `tests/integration/explore.test.tsx` presses the board's.
+
 ## 2026-12-15 (mode columns)
 
 **A lesson round could not be saved (0.107.1).** The lesson kinds are named `lesson_<sort>_<skill id>` (up to 60 characters); the `mode` columns of `attempts`, `decisions` and `player_events` held 32, so the insert of a decision for a lesson round failed ("value too long for type character varying(32)") and the learner saw "No rounds kept on this device". Seen at 0.107.0, when the coverage rule began giving lesson kinds every fourth round; the lessons pack had the fault from 0.106.0.
