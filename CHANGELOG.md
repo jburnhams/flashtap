@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16
+
+**Two readings in pack version 6 gave weak rounds (pack version 7, 0.104.1).** From the CodeRabbit findings on #191: `fix-milk-R` did not declare getting the cloth (`e2`) as a remedy, so it showed up as the wrong card; `change-snowman-2` keyed tall to short as the answer to "What is it now?" although the story ends with a puddle.
+- `packs/stories-heard.toml`: `fix-milk-R` gains a fix link from the spill to the cloth; `change-snowman-2` loses the snowman change (the sky's dark to light stays). The new readings are also stored in the live records, so the next export keeps them. The pack is version 7 and the app 0.104.1, since the rounds derived from these two stories change.
+
 ## 2026-12-15 (night)
 
 **What did they do about it, and Then and now (0.105.0, utility@57).** Jonathan (via the stories thread): start the new story kinds while stories are written. Two more kinds over strata-python's `problem_fix_item` and `change_item`, built from the `fix` and `change` links a reading now carries (9 and 8 of the 69 stories build them), each crediting the story skill.
