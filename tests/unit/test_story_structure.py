@@ -468,3 +468,13 @@ def test_what_happens_next_needs_two_events_besides_the_two_it_asks_about():
     three = dataclasses.replace(t.story, events=tuple(events))
     with pytest.raises(CannotBuild):
         story_structure._next(three, random.Random(1), 4)  # asked, answer and one other make only three cards
+
+
+def test_the_cloth_is_a_remedy_for_the_spill_and_the_snowman_change_is_not_asked():
+    told = {t.pack.id: t.story for t in story_structure.told()}
+    milk = told["fix-milk-R"]
+    events = {e.id: e for e in milk.events}
+    remedies = {r.b for r in milk.relations if r.kind == "fix"}
+    assert any(events[b].caption == "Nan gets a cloth" for b in remedies)
+    snow = told["change-snowman-2"]
+    assert not [r for r in snow.relations if r.kind == "change" and r.detail == "tall>short"]

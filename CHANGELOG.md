@@ -2,8 +2,8 @@
 
 ## 2026-12-16
 
-**Two readings in pack version 6 gave weak rounds.** From the CodeRabbit findings on #191: `fix-milk-R` did not declare getting the cloth (`e2`) as a remedy, so it showed up as the wrong card; `change-snowman-2` keyed tall to short as the answer to "What is it now?" although the story ends with a puddle.
-- `packs/stories-heard.toml`: `fix-milk-R` gains a fix link from the spill to the cloth; `change-snowman-2` loses the snowman change (the sky's dark to light stays). The new readings are also stored in the live records, so the next export keeps them. No version raised: the pack's content only.
+**Two readings in pack version 6 gave weak rounds (pack version 7, 0.104.1).** From the CodeRabbit findings on #191: `fix-milk-R` did not declare getting the cloth (`e2`) as a remedy, so it showed up as the wrong card; `change-snowman-2` keyed tall to short as the answer to "What is it now?" although the story ends with a puddle.
+- `packs/stories-heard.toml`: `fix-milk-R` gains a fix link from the spill to the cloth; `change-snowman-2` loses the snowman change (the sky's dark to light stays). The new readings are also stored in the live records, so the next export keeps them. The pack is version 7 and the app 0.104.1, since the rounds derived from these two stories change.
 
 ## 2026-12-15 (evening)
 
