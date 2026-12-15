@@ -187,6 +187,99 @@ def _difference(story: Story, rng: random.Random, n: int) -> Item:
     return difference_item(story, seed=rng.randrange(1 << 30))
 
 
+# Words a child of four to seven knows for a feeling, by the family each belongs to: a wrong card is never of the right
+# word's family ("glad" is not a wrong answer for "happy").
+FEELING_FAMILIES: tuple[frozenset[str], ...] = (
+    frozenset({"happy", "glad", "pleased", "proud", "excited", "cheerful", "joyful", "delighted"}),
+    frozenset({"sad", "unhappy", "upset", "lonely", "disappointed", "miserable"}),
+    frozenset({"cross", "angry", "grumpy", "mad", "furious"}),
+    frozenset({"scared", "afraid", "frightened", "worried", "nervous", "anxious"}),
+    frozenset({"tired", "sleepy"}),
+    frozenset({"surprised", "amazed"}),
+)
+FEELING_WRONG = ("happy", "sad", "cross", "scared", "tired", "surprised")  # what a wrong card may say
+
+
+def _feelings(story: Story, rng: random.Random, n: int) -> Item:
+    """How a character felt: a feeling the reading ties to one character, who has just that one in the story (a character
+    who is sad and then glad has no one answer). The wrong cards are feelings of other families."""
+    people = {e.id: e for e in story.entities if e.kind == "character"}
+    felt: dict[str, list[tuple[str, str]]] = {}
+    for r in story.relations:
+        word = (r.detail or "").strip().lower()
+        if r.kind == "feeling" and r.a in people and word and " " not in word:
+            felt.setdefault(r.a, []).append((word, r.b))
+    once = [(who, ws[0]) for who, ws in sorted(felt.items()) if len({w for w, _ in ws}) == 1]
+    if not once:
+        raise CannotBuild("needs a character with one feeling")
+    who, (word, event_id) = rng.choice(once)
+    family = next((f for f in FEELING_FAMILIES if word in f), frozenset({word}))
+    wrong = [w for w in FEELING_WRONG if w not in family and not any(w in f and word in f for f in FEELING_FAMILIES)]
+    rng.shuffle(wrong)
+    event = next((e for e in story.events if e.id == event_id), None)
+    evidence = (event.sentence,) if event and event.sentence else ()
+    cards = (Card("right", word), *(Card(f"w{i}", w) for i, w in enumerate(wrong[:3])))
+    return Item("feelings", f"How does {people[who].name} feel?", cards, ("right",), evidence)
+
+
+def _words(text: str) -> set[str]:
+    return {w.strip(".,!?;:\"'()").lower() for w in text.split()}
+
+
+def _notin(story: Story, rng: random.Random, n: int) -> Item:
+    """Which one was not in the story: a thing or a character it never names, among ones it does. The odd one comes from
+    another story of the pack and is of the same kind, and none of its words is said in this story."""
+    text = " ".join(s.text for s in story.sentences).lower()
+    said = _words(text)
+    own = [
+        e for e in story.entities if e.kind in ("object", "character") and _words(e.name) and _words(e.name) <= said
+    ]  # said as whole words, not only read or part of another word
+    kinds = sorted({e.kind for e in own if sum(x.kind == e.kind for x in own) >= 2}, key=str)
+    if not kinds:
+        raise CannotBuild("needs two things of one kind that the story names")
+    kind = rng.choice(kinds)
+    inside = [e for e in own if e.kind == kind]
+    names = {e.name.lower() for e in story.entities}
+    outside = sorted(
+        {
+            e.name
+            for t in told()
+            if t.story.id != story.id
+            for e in t.story.entities
+            if e.kind == kind and e.name.lower() not in names and not _words(e.name) & said
+        }
+    )
+    if not outside:
+        raise CannotBuild("no other story has a thing of this kind to put in")
+    odd = rng.choice(outside)
+    rng.shuffle(inside)
+    cards = (Card("right", odd), *(Card(f"in{i}", e.name) for i, e in enumerate(inside[:3])))
+    first = story.sentences[0].id if story.sentences else ""
+    return Item("notin", "Which one was not in the story?", cards, ("right",), (first,) if first else ())
+
+
+def _next(story: Story, rng: random.Random, n: int) -> Item:
+    """What happened right after an event: the next event's caption among captions of the story's other events."""
+    events = [e for e in story.events if (e.caption or "").strip()]
+    if len({(e.caption or "").strip().lower() for e in events}) < len(events) or len(events) < 3:
+        raise CannotBuild("needs three different events")
+    k = rng.randrange(len(events) - 1)
+    now, after = events[k], events[k + 1]
+    others = [
+        e
+        for i, e in enumerate(events)
+        if i not in (k, k + 1)
+        and (e.caption or "").strip().lower()
+        not in {(after.caption or "").strip().lower(), (now.caption or "").strip().lower()}
+    ]
+    if not others:
+        raise CannotBuild("needs an event that is neither of the two")
+    rng.shuffle(others)
+    cards = (Card("right", after.caption or ""), *(Card(f"o{i}", e.caption or "") for i, e in enumerate(others[:3])))
+    evidence = tuple(s for s in (now.sentence, after.sentence) if s)
+    return Item("next", f"What happened right after this: {now.caption}?", cards, ("right",), evidence)
+
+
 DERIVE: dict[str, Derive] = {
     "order": _order,
     "first": _first,
@@ -203,6 +296,9 @@ DERIVE: dict[str, Derive] = {
     "ordinal": _ordinal,
     "sum": _sum,
     "difference": _difference,
+    "feelings": _feelings,
+    "notin": _notin,
+    "next": _next,
 }
 
 
@@ -340,6 +436,18 @@ def altogether(rng: random.Random, choices: int) -> Body:
 
 def how_many_more(rng: random.Random, choices: int) -> Body:
     return _tap("difference", rng, choices, "tap how many more")
+
+
+def feelings(rng: random.Random, choices: int) -> Body:
+    return _tap("feelings", rng, min(choices, 3), "tap how they feel")
+
+
+def notin(rng: random.Random, choices: int) -> Body:
+    return _tap("notin", rng, min(choices, 3), "tap the one that was not in it")
+
+
+def next_event(rng: random.Random, choices: int) -> Body:
+    return _tap("next", rng, min(choices, 3), "tap what happened next")
 
 
 def ordinal(rng: random.Random, choices: int) -> Body:

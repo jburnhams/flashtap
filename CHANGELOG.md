@@ -14,6 +14,12 @@
 
 ## 2026-12-14
 
+**How do they feel, not in the story, what happens next: three more story kinds (0.103.0, utility@55).** The owner (2026-12-14) pointed to the 40 story round types in learning-research, of which 15 were built, and asked for more to be built alongside the stories. Composed from the existing readings, no library change.
+- `kinds/story_structure.py`: `_feelings`, `_notin`, `_next` and their kinds `feelings`, `notin`, `next_event` (taps over `_tap`, which retries another story when two cards say the same); `FEELING_FAMILIES` keeps a synonym out of the wrong cards. `mechanics.py` three `Mode`s; `rounds.py` three templates (the story-listening skill) and icons.
+- `engine/policy.py` `STORY6_KINDS`, `utility@55` (the current version), `utility@54` kept; `engine/pathway.py` `STORY6_FROM = 55`, `STORY6_MODES`, every older band set without them.
+- Tests: `test_story_structure.py` (each kind builds one right answer from every seed, the three derivations, the version binding); `test_engine.py`, `test_server.py` for the new counts and policy id; `tests/fixtures/player-journey.json`, `web/openapi.json` and `web/src/api.generated.ts` regenerated.
+- `docs/stories.md`. Not done: the other 22 round types (problem and fix, then and now, the science kinds, say it back) are for the next pass; only 4 of the 45 stories carry a feeling, so how do they feel waits on stories written for it.
+
 **The stories pack grows from 22 to 45 stories (pack version 5).** The owner (2026-12-14) asked for the stories the game needs to be written and approved automatically. Fictional stories only.
 - `packs/stories-heard.toml` version 5: the 45 approved stories, exported with `flashtap stories export`. 23 are new, across maths (sharing, money, time, length, shapes), science (floating, melting, plants, living things, light), humanities and PSED topics, Reception to Year 2. They were written on the free model group (Ember writes and edits, Iceman judges), then approved by the auto-approve policy (judge score, structure reading, two sanity readers) or by the strata-agent `story` task, where an author agent edits until code checks, a blind judge and a sanity reader pass the exact text.
 - One story (`a-journey-on-a-map-12-v2`) had a question of kind `cause`, which a pack cannot hold; it became a `detail` question with skill `cause` (a hand edit kept as a `manual` candidate) so it exports.
