@@ -32,6 +32,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 from strata_python.contracts import ApiModel
 
+from flashtap import lessonmodes
+
 SEED_LIMIT = 2**31  # seeds fit a JavaScript number and a 32-bit column
 
 
@@ -359,6 +361,11 @@ class Mode(StrEnum):
     COPY_RHYTHM = "copy_rhythm"
     WHICH_RHYTHM = "which_rhythm"
     MIXED = "mixed"
+
+    # The lesson kinds (0.106.0): four per skill the pack's lessons teach, generated from `packs/lessons-heard.toml` (a lesson
+    # credits its own skill and a round's kind fixes its skill). Added to the namespace so the enum has them like the rest;
+    # code that wants them as a set asks `lesson_rounds.MODES`.
+    lessonmodes.add_members(locals())
 
 
 class Mechanic(StrEnum):

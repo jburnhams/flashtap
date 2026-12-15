@@ -635,6 +635,61 @@ def cmd_stories_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lessons_import(args: argparse.Namespace) -> int:
+    """Keep `strata-agent lesson` output (JSON files or folders) in `packs/lessons-heard.toml`, with the specs' skill titles."""
+    import json
+    import tomllib
+
+    from flashtap import lessons
+    from flashtap.content import bundle
+
+    _utf8()
+    files = [f for p in args.lessons for f in (sorted(Path(p).glob("*.json")) if Path(p).is_dir() else [Path(p)])]
+    found = [json.loads(f.read_text(encoding="utf-8")) for f in files]
+    specs: dict[str, dict[str, Any]] = {}
+    for f in sorted(Path(args.specs).glob("*.json")) if args.specs else []:
+        spec = json.loads(f.read_text(encoding="utf-8"))
+        specs[str(spec["skill"])] = spec
+    out = Path(args.out) if args.out else Path(content.__file__).parent.parent / "packs" / lessons.PACK_FILE
+    if out.exists():  # a lesson already kept stays unless a new file has its id
+        old = tomllib.loads(out.read_text(encoding="utf-8"))
+        ids = {str(x["id"]) for x in found}
+        found += [json.loads(x["lesson"]) for x in old.get("lessons", []) if x["id"] not in ids]
+        back = {
+            v: k for k, v in bundle.load_ids().skills.items()
+        }  # the pack's skills are Flashtap ids; specs are by research id
+        for s in old.get("skills", []):
+            specs.setdefault(
+                back.get(str(s["id"]), str(s["id"])), {"title": s["title"], "description": s.get("description", "")}
+            )
+    ids = dict(bundle.load_ids().skills)
+    new = sorted({str(x["skill"]) for x in found} - set(ids))
+    ids_before = bundle.IDS.read_text(encoding="utf-8")
+    if new:  # a research skill with no Flashtap id of its own keeps its id (`curriculum/ids.toml`), so `content sync` keeps it
+        bundle.IDS.write_text(lessons.add_ids(bundle.IDS.read_text(encoding="utf-8"), new), encoding="utf-8")
+        bundle.load_ids.cache_clear()
+        ids = dict(bundle.load_ids().skills)
+        print(f"ids.toml: {len(new)} skill ids added; run `flashtap content sync <export>` for the bundle")
+    own = {
+        s.id
+        for p in bundle.build(Path(content.__file__).parent.parent / "packs")[0].packs
+        if p.pack != lessons.PACK_ID
+        for s in p.skills
+    }
+    version = int(tomllib.loads(out.read_text(encoding="utf-8")).get("version", 1)) if out.exists() else 1
+    if out.exists() and out.read_text(encoding="utf-8") != lessons.render_pack(found, specs, version, ids, own):
+        version += 1
+    text = lessons.render_pack(found, specs, version, ids, own)
+    if problems := lessons.check_pack(text):
+        if new:  # a refused import leaves the tree as it was, ids.toml too
+            bundle.IDS.write_text(ids_before, encoding="utf-8")
+            bundle.load_ids.cache_clear()
+        raise SystemExit("import: the pack would not load, so the file is left as it was:\n  " + "\n  ".join(problems))
+    out.write_text(text, encoding="utf-8")
+    print(f"{len(found)} lessons written to {out} (version {version})")
+    return 0
+
+
 def cmd_stories_list(args: argparse.Namespace) -> int:
     from flashtap import stories
 
@@ -824,6 +879,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     ts = tsub.add_parser("strike", help="never say a written line again")
     ts.add_argument("line", help="the line as written, with {name} where the nickname goes")
     ts.set_defaults(fn=cmd_talk_strike)
+    ly = sub.add_parser("lessons", help="lessons: keep what `strata-agent lesson` wrote in the lessons pack")
+    lsub = ly.add_subparsers(dest="lessons_cmd", required=True)
+    li = lsub.add_parser("import", help="keep lesson JSON files or folders in packs/lessons-heard.toml")
+    li.add_argument("lessons", nargs="+")
+    li.add_argument("--specs", default="", help="the folder of specs they were written from (skill titles)")
+    li.add_argument("--out", default="", help="the pack file (default: the packaged one)")
+    li.set_defaults(fn=cmd_lessons_import)
     sy = sub.add_parser("stories", help="stories: write one with strata-models, list, show and choose a candidate")
     ssub = sy.add_subparsers(dest="stories_cmd", required=True)
     sw = ssub.add_parser(

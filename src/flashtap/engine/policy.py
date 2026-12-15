@@ -188,7 +188,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 from strata_python import recommend
 
-from flashtap import content, mistakes, rounds
+from flashtap import content, lessonmodes, mistakes, rounds
 from flashtap.engine import pathway
 from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
@@ -204,6 +204,7 @@ from flashtap.engine.model import (
     RoundShape,
 )
 from flashtap.engine.pace import Usual, length, stretch
+from flashtap.kinds import lesson_rounds
 from flashtap.learners.misconceptions import MisconceptionStatus as Status
 from flashtap.mechanics import SEED_LIMIT, Mode
 
@@ -579,6 +580,7 @@ class Policy:
     # 55 (0.103.0): how a character felt, the thing a story never named and what happened right after an event (`story_feelings`, `story_notin`, `story_next`), each credited with the story skill.
     # 56 (0.104.0): the five story kinds held back through 55 (a scene, a cause, a comparison, a sum, a difference) open; 30 to 55 still set them aside (`STORY_HELD_KINDS`), so a replay does not change.
     # 57 (0.105.0): what they did about a problem and how a thing was then and is now (`story_problem_fix`, `story_change`), each credited with the story skill.
+    # 58 (0.106.0): the lesson kinds, four round types for each skill the lessons pack teaches (`kinds/lesson_rounds.py`), each crediting the lesson's own skill.
     # 59 (0.106.0): `learning_enough` is gone (a skill sitting at about 55% held every new kind back), a kind that had `KIND_MOST` of the last `KIND_WINDOW` rounds waits while another is open (`kind_full`), and a kind never given has a novelty bonus (`Weights.novelty`) and every `COVER_EVERY`th round is one of them while one is open (`coverage`), and a draw of `taste_chance` is a taste of the lowest closed band (`taste_of_harder`); 58 and before replay.
     version: int = 59
     weights: Weights = field(default_factory=Weights)
@@ -801,6 +803,34 @@ EXPLORE_KINDS = frozenset(
 STORY6_KINDS = frozenset({Mode.STORY_FEELINGS, Mode.STORY_NOTIN, Mode.STORY_NEXT})
 # What they did about a problem and then and now (0.105.0), the first of utility@57; they credit the story skill.
 STORY7_KINDS = frozenset({Mode.STORY_PROBLEM_FIX, Mode.STORY_CHANGE})
+# The lesson kinds (0.106.0), the first of utility@58: four per skill the lessons pack teaches, the `new` form held out. A skill the pack
+# adds later needs its own version (a kind added to utility@58 would change what it offered), so this set is what the pack held at 58.
+LESSON_KINDS = frozenset(lesson_rounds.MODES)
+# The skills whose lesson kinds utility@58 offers, frozen here: a lesson added to the pack makes kinds this version does not offer
+# (`OFFERS`), so a pack that has grown needs the next version, which `test_policy_offers_the_lessons_the_pack_held` asks for.
+LESSON_SKILLS_AT: dict[int, tuple[str, ...]] = {
+    58: (
+        "science.biology.animal_food_water",
+        "science.biology.common_plants_and_structure",
+        "science.biology.explore_senses",
+        "science.biology.human_body_and_senses",
+        "science.biology.living_dead_never_alive",
+        "science.biology.plant_parts",
+        "science.biology.plants_need_water_light",
+        "science.earth.seasons",
+        "science.earth.weather_observation",
+        "science.eyfs.contrasting_environments_changes",
+        "science.forces.early_push_pull",
+        "science.forces.light_and_sound_early",
+        "science.materials.name_everyday_materials",
+        "science.materials.properties",
+    )
+}
+_LESSON_KINDS_58 = frozenset(
+    m
+    for m in LESSON_KINDS
+    if any(m.value in (lessonmodes.value(k, sk) for k in lessonmodes.KINDS) for sk in LESSON_SKILLS_AT[58])
+)
 # Music (0.102.0), the first of utility@54: a beat to tap, the higher and the louder sound and a rhythm to copy, each with a
 # held-out form. Their four skills joined the graph with them (`SKILLS_SINCE[54]`).
 MUSIC_KINDS = frozenset(
@@ -893,7 +923,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_56 = _ALL - STORY7_KINDS  # every kind utility@55 and 56 weighed
+_TO_57 = _ALL - LESSON_KINDS  # every kind utility@57 weighed
+_TO_56 = _TO_57 - STORY7_KINDS  # every kind utility@55 and 56 weighed
 _TO_54 = _TO_56 - STORY6_KINDS  # every kind utility@54 weighed
 _TO_53 = _TO_54 - MUSIC_KINDS  # every kind utility@52 and 53 weighed
 _TO_51 = _TO_53 - EXPLORE_KINDS  # every kind utility@51 weighed
@@ -988,7 +1019,8 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@54": _TO_54,
     "utility@55": _TO_56,
     "utility@56": _TO_56,
-    "utility@57": _ALL,
+    "utility@57": _TO_57,
+    "utility@58": _ALL - (LESSON_KINDS - _LESSON_KINDS_58),
     "utility@59": _ALL,
 }
 ENGINE_FROM = 53  # the first version whose draw is the shared engine's
@@ -1323,6 +1355,7 @@ UNASSESSED_BEFORE_29 = frozenset(
 # so Find the number is a skill shown beside them and a later change to that order is a decision for the owner.
 UNASSESSED_BEFORE_34 = frozenset({"maths.numerals.recognise"})
 NOT_WAITED_ON = UNASSESSED_BEFORE_34
+_TAUGHT_BEFORE_58 = frozenset(sh.primary for sh in SHAPES if sh.mode not in LESSON_KINDS)
 SKILLS_SINCE: dict[int, frozenset[str]] = {
     v: frozenset(
         s.primary
@@ -1330,6 +1363,9 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         if s.mode in added
         and (v != 29 or s.primary not in UNASSESSED_BEFORE_29)
         and (v != 34 or s.primary not in UNASSESSED_BEFORE_34)
+        and (
+            v != 58 or s.primary not in _TAUGHT_BEFORE_58
+        )  # a lesson on a skill another kind already assessed adds none
     )
     for v, added in (
         (7, _ADDED_7),
@@ -1362,6 +1398,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (50, RING_KINDS),
         (52, EXPLORE_KINDS),
         (54, MUSIC_KINDS),
+        (58, LESSON_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
@@ -1376,7 +1413,9 @@ def later_skills(version: int) -> frozenset[str]:
 
 # The skills a practice kind is written to assess: the ones a learner can show, and so the only ones a kind waits on
 # (a skill no practice kind teaches, such as reading a numeral, could never be shown and would close a kind for good).
-TAUGHT = frozenset(s.primary for s in SHAPES if s.mode not in rounds.HELD_OUT)
+# A lesson kind is not counted (0.106.0): lessons are an addition to the pathway, never something an older kind waits on, so adding
+# one cannot close a kind a learner could play before.
+TAUGHT = frozenset(s.primary for s in SHAPES if s.mode not in rounds.HELD_OUT and s.mode not in LESSON_KINDS)
 # What every letter kind waits on from utility@8 (§13 "progress when mastery evidence ... is sufficient"): the first
 # words, each a practice kind's primary: animals and other things named (Matching), colours, shapes and counting to a
 # few. The owner found letter rounds ("What starts with the letter H?") came too soon after Same letter and Same

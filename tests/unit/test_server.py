@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from strata_python.db.web import database
 
-from flashtap import rounds
+from flashtap import lessonmodes, rounds
 from flashtap.mechanics import Mode
 from flashtap.server import app as server_app
 from flashtap.server.app import create_app
@@ -67,6 +67,7 @@ def test_modes_lists_every_mode(client):
         "what_next", "pay_exactly", "missing_in_pattern", "coins_total",
         "opposite_of", "opposite_heard",
         "order_sizes", "sort_in_two", "next_longer", "long_or_short",
+        *(v for _, v in lessonmodes.members()),  # 0.106.0: four per skill the lessons pack teaches, after the rest
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {
@@ -192,7 +193,7 @@ def test_content_lists_skills_objectives_and_phonics(client):
     skills = {k["id"]: k for k in s["skills"]}
     assert skills["literacy.gpc.initial_letter"]["modes"] == ["letter_box", "letters"]
     assert skills["maths.subitising.perceptual"]["stages"] == ["EYFS"]
-    assert len(s["objectives"]) == 110
+    assert len(s["objectives"]) == 120
     assert all(o["skills"] for o in s["objectives"])
     assert not {"goal", "out_of_scope", "note"} & set(s["objectives"][0])
     assert s["phonics"][0]["sets"][0]["gpcs"][1] == {"grapheme": "a", "phoneme": "æ", "example": "ant"}

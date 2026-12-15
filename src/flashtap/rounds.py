@@ -50,6 +50,7 @@ from flashtap.kinds import (
     everyday,
     floating,
     fractions,
+    lesson_rounds,
     maps,
     measures,
     mirror,
@@ -283,6 +284,43 @@ class Template:
     # The tiles say their word when a mouse comes over them at the steps that are not `Level.unaided`, for a kind whose
     # skill is not reading its tiles (0.64.0: the numerals of Bonds and Add, Turns' left and right, Letters' pictures).
     hover: bool = False
+
+
+LESSON_LABELS = {
+    "detail": ("Which did the lesson say", "Hear a short lesson and tap what it said"),
+    "truefalse": ("True or not true", "Hear a short lesson and a sentence, and tap true or false"),
+    "gap": ("The missing word", "Hear a short lesson and a sentence with a word missing, and tap the word"),
+    "new": (
+        "Shown by a new example",
+        "Hear a short lesson and a new example, and tap what the lesson said that it shows",
+    ),
+}
+
+
+def _lesson_templates() -> list[Template]:
+    """One template per lesson kind (0.106.0, kinds/lesson_rounds.py): the four round types for each skill the pack's lessons teach, each
+    crediting that skill; the `new` form of each is its skill's held-out kind. The names carry the skill so a grown-up's list can tell them apart."""
+    out: list[Template] = []
+    for mode, (kind, skill) in lesson_rounds.MODES.items():
+        label, does = LESSON_LABELS[kind]
+        what = skill.rsplit(".", 1)[-1].replace("_", " ")
+        out.append(
+            Template(
+                mode,
+                1,
+                Mechanic.AUDIO_RESPOND,
+                f"{label}: {what}",
+                does,
+                ((skill, P),),
+                lambda rng, choices, _top, m=mode: lesson_rounds.build(m, rng, choices),
+                _picks(2, 3) if kind in ("detail", "new") else _picks(2),
+                held_out=kind == "new",
+                most=lesson_rounds.MOST
+                if kind in ("detail", "new")
+                else 2,  # true or not has two answers; a gap offers the lesson's other phrases
+            )
+        )
+    return out
 
 
 TEMPLATES: dict[Mode, Template] = {
@@ -1974,6 +2012,7 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.LONG_OR_SHORT, 1, Mechanic.SELECT_ONE, "Long or short", "See one length and say whether it is long or short",
             (("maths.data.sort_by_attribute", P),), _plain(sizes.long_or_short), _picks(2), held_out=True, most=2,
         ),
+        *_lesson_templates(),
     ]
 }  # fmt: skip
 
@@ -2285,6 +2324,17 @@ PICTURES: dict[Mode, str] = {
     Mode.NEXT_LONGER: "noto:straight-ruler",
     Mode.LONG_OR_SHORT: "noto:straight-ruler",
 }
+PICTURES.update(  # the lesson kinds: one picture a round type, whichever skill
+    {
+        m: {
+            "detail": "noto:open-book",
+            "truefalse": "noto:check-mark-button",
+            "gap": "noto:memo",
+            "new": "noto:light-bulb",
+        }[k]
+        for m, (k, _) in lesson_rounds.MODES.items()
+    }
+)
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {
     **{m: (t.name, t.description) for m, t in TEMPLATES.items()},
@@ -2317,6 +2367,7 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
             or (stories and p.stories)
             or (mode in maps.MODES and p.maps)  # a pack that only supplies the maps still changes a seeded round
             or (mode in cycles.MODES and p.cycles)  # likewise the cycles
+            or (mode in lesson_rounds.MODES and p.lessons)  # and the lessons, whose skill another pack may define
             or any(s.id in named for s in p.skills)
         )
     )

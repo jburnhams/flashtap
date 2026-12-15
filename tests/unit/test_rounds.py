@@ -249,7 +249,7 @@ def test_sort_by_sound_puts_each_picture_with_one_letter_of_its_first_sound(choi
 
 
 def test_mixed_plays_every_practice_kind_and_never_a_transfer_kind():
-    played = {rounds.generate(Mode.MIXED, 4, s).mode for s in range(600)}
+    played = {rounds.generate(Mode.MIXED, 4, s).mode for s in range(2500)}
     assert played == set(rounds.ENABLED_PRACTICE)
     assert not played & set(rounds.HELD_OUT)
     assert not played & rounds.DISABLED
@@ -1136,7 +1136,9 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
             }
         )
         assert r.read_aloud == words, mode
-        story = mode.value.startswith("story_")  # 0.88.0: the phrases say themselves on hover, never read in turn
+        story = mode.value.startswith(
+            ("story_", "lesson_")
+        )  # 0.88.0: the phrases say themselves on hover, never read in turn (lessons, 0.106.0, likewise)
         assert r.say_on_hover == (r.read_aloud or TEMPLATES[mode].hover or story), (
             mode
         )  # 0.64.0: a hover-only kind says on hover

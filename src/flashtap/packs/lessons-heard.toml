@@ -1,0 +1,183 @@
+# Lessons kept from `strata-agent lesson` (docs/lessons.md): true read-aloud texts whose rounds test the skill was learned.
+# `flashtap lessons import` writes it. Rounds read their lessons from here, so a round replays. Raise `version` with every
+# change: a round records it. `status` stays draft until a person has checked every claim against its source.
+
+pack = "lessons.heard"
+version = 1
+title = "Lessons to hear"
+status = "draft"
+
+[[strands]]
+id = "science.lessons"
+domain = "science"
+title = "Lessons in science"
+
+[[skills]]
+id = "science.biology.animal_food_water"
+title = "Say that animals need food and water to survive"
+strand = "science.lessons"
+description = "Describe what animals, including humans, need to survive: food and water."
+
+[[skills]]
+id = "science.biology.common_plants_and_structure"
+title = "Identify common plants, deciduous/evergreen trees and basic plant parts"
+strand = "science.lessons"
+description = "Identify and name common wild and garden plants including deciduous and evergreen trees, and name roots, stem/trunk, leaves, flowers and fruit."
+
+[[skills]]
+id = "science.biology.explore_senses"
+title = "Explore the five senses through play"
+strand = "science.lessons"
+description = "Explore sight, hearing, smell, taste and touch through play and everyday objects, noticing what each sense tells us."
+
+[[skills]]
+id = "science.biology.human_body_and_senses"
+title = "Identify basic human body parts and link each sense to its body part"
+strand = "science.lessons"
+description = "Identify, name, draw and label basic human body parts and match sight, hearing, smell, taste and touch to their associated body parts."
+
+[[skills]]
+id = "science.biology.living_dead_never_alive"
+title = "Distinguish between things that are living, dead and never alive"
+strand = "science.lessons"
+description = "Explore and compare differences between living organisms, once-living dead items (e.g. fallen leaf, wooden log) and never-alive objects (e.g. rock, plastic, flame)."
+
+[[skills]]
+id = "science.biology.plant_parts"
+title = "Name the basic parts of a plant"
+strand = "science.lessons"
+description = "Help to grow plants and name their basic parts: roots, stem, leaves and flowers."
+
+[[skills]]
+id = "science.biology.plants_need_water_light"
+title = "Say that plants need water and light to grow"
+strand = "science.lessons"
+description = "Describe what plants need to survive, water and light, and notice what happens to plants without them."
+
+[[skills]]
+id = "science.earth.weather_observation"
+title = "Observe and describe local weather conditions and patterns"
+strand = "science.lessons"
+description = "Observe, record and describe local weather conditions (sun, rain, wind, temperature) and notice recurring patterns over time."
+
+[[skills]]
+id = "science.eyfs.contrasting_environments_changes"
+title = "Compare contrasting environments and observe seasons and changing states of matter"
+strand = "science.lessons"
+description = "Know similarities and differences between the natural world around them and contrasting environments; understand important processes and changes in the natural world including the seasons and changing states of matter (such as melting and freezing)."
+
+[[skills]]
+id = "science.forces.early_push_pull"
+title = "Recognise pushes and pulls as actions that start, stop or change movement"
+strand = "science.lessons"
+description = "Identify everyday pushes and pulls and describe how stronger or weaker pushes and pulls change speed or direction (NGSS K-PS2-1; England teaches friction and magnets in Year 3)."
+
+[[skills]]
+id = "science.forces.light_and_sound_early"
+title = "Explore light, visibility and vibrating sound sources"
+strand = "science.lessons"
+description = "Explore how vibrating objects produce sound (and sound can make objects vibrate), and recognise that objects can only be seen when illuminated by a light source."
+
+[[skills]]
+id = "science.materials.name_everyday_materials"
+title = "Name common everyday materials"
+strand = "science.lessons"
+description = "Name wood, plastic, glass, metal, water and rock and say what an object is made of."
+
+[[lessons]]
+id = "lesson-animals-need-food-water"
+title = "Animals Need Food and Water"
+skill = "science.biology.animal_food_water"
+band = "L0.4"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"needs\", \"must_say\": [\"Animals need food\"], \"source\": \"us-ngss-science\", \"text\": \"Animals need food to survive.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"needs\", \"must_say\": [\"Animals need water\"], \"source\": \"us-ngss-science\", \"text\": \"Animals need water to survive.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"Animals need only water to survive.\", \"Animals need toys to survive.\"]}, {\"claim\": \"c2\", \"wrong\": [\"Animals need only food to survive.\", \"Animals need stones to survive.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"A rabbit eats grass for food.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"A deer drinks water.\"}], \"id\": \"lesson-animals-need-food-water\", \"level\": \"L0.4\", \"sentences\": [{\"id\": \"s1\", \"text\": \"Animals need food to survive.\"}, {\"id\": \"s2\", \"text\": \"Animals need water to survive.\"}], \"skill\": \"science.biology.animal_food_water\", \"status\": \"draft\", \"tags\": [\"animals\"], \"title\": \"Animals Need Food and Water\"}"
+
+[[lessons]]
+id = "lesson-common-plants"
+title = "Common Plants and Trees"
+skill = "science.biology.common_plants_and_structure"
+band = "L1.1"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"property\", \"must_say\": [\"birch tree is a deciduous tree\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"A birch tree is a deciduous tree that loses its leaves in autumn.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"property\", \"must_say\": [\"pine tree is an evergreen tree\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"A pine tree is an evergreen tree that keeps its leaves in winter.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"part-of\", \"must_say\": [\"trunk of a tree is its stem\"], \"source\": \"singapore-science-2023\", \"text\": \"The trunk of a tree is its stem.\"}, {\"evidence\": [\"s4\"], \"id\": \"c4\", \"kind\": \"property\", \"must_say\": [\"roots of a plant grow in the soil\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"The roots of a plant grow in the soil.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"A birch tree is an evergreen tree that keeps its leaves in winter.\"]}, {\"claim\": \"c2\", \"wrong\": [\"A pine tree is a deciduous tree that loses its leaves in autumn.\"]}, {\"claim\": \"c3\", \"wrong\": [\"The trunk of a tree is its root.\"]}, {\"claim\": \"c4\", \"wrong\": [\"The leaves of a plant grow in the soil.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"A maple tree is a deciduous tree that loses its leaves in autumn.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"A fir tree is an evergreen tree that keeps its leaves in winter.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"The trunk of an ash tree is its stem.\"}, {\"claim\": \"c4\", \"id\": \"e4\", \"text\": \"The roots of a daisy grow in the soil.\"}], \"id\": \"lesson-common-plants\", \"level\": \"L1.1\", \"sentences\": [{\"id\": \"s1\", \"text\": \"A birch tree is a deciduous tree that loses its leaves in autumn.\"}, {\"id\": \"s2\", \"text\": \"A pine tree is an evergreen tree that keeps its leaves in winter.\"}, {\"id\": \"s3\", \"text\": \"The trunk of a tree is its stem.\"}, {\"id\": \"s4\", \"text\": \"The roots of a plant grow in the soil.\"}], \"skill\": \"science.biology.common_plants_and_structure\", \"status\": \"draft\", \"tags\": [\"plants\"], \"title\": \"Common Plants and Trees\"}"
+
+[[lessons]]
+id = "lesson-everyday-materials"
+title = "Everyday materials"
+skill = "science.materials.name_everyday_materials"
+band = "L0.3"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"name\", \"must_say\": [\"water and rock\"], \"source\": \"england-nc-2013-ks1\", \"text\": \"Some materials are wood, plastic, glass, metal, water and rock.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"name\", \"must_say\": [\"made of water\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"Ice is made of water.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"name\", \"must_say\": [\"made of rock\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"Stones are made of rock.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"Some materials are wood, plastic, glass, metal, water and chair.\", \"Some materials are table, plastic, glass, metal, water and rock.\"]}, {\"claim\": \"c2\", \"wrong\": [\"Ice is made of rock.\", \"Ice is made of wood.\"]}, {\"claim\": \"c3\", \"wrong\": [\"Stones are made of wood.\", \"Stones are made of water.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"Paper is a material.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"Snow is made of water.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"A pebble is made of rock.\"}], \"id\": \"lesson-everyday-materials\", \"level\": \"L0.3\", \"sentences\": [{\"id\": \"s1\", \"text\": \"Some materials are wood, plastic, glass, metal, water and rock.\"}, {\"id\": \"s2\", \"text\": \"Ice is made of water.\"}, {\"id\": \"s3\", \"text\": \"Stones are made of rock.\"}], \"skill\": \"science.materials.name_everyday_materials\", \"status\": \"draft\", \"tags\": [\"materials\"], \"title\": \"Everyday materials\"}"
+
+[[lessons]]
+id = "lesson-light-and-vibration"
+title = "Light Sound and Vibration"
+skill = "science.forces.light_and_sound_early"
+band = "L1.1"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"cause\", \"must_say\": [\"vibrating guitar string\", \"makes a sound\"], \"source\": \"us-ngss-science\", \"text\": \"A vibrating guitar string makes a sound.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"cause\", \"must_say\": [\"loud sound\", \"drum skin vibrate\"], \"source\": \"us-ngss-science\", \"text\": \"A loud sound makes a drum skin vibrate.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"needs\", \"must_say\": [\"only when light from a light source shines on it\"], \"source\": \"us-ngss-science\", \"text\": \"We can see a book only when light from a light source shines on it.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"A vibrating guitar string makes light.\", \"A vibrating sound makes a guitar string.\"]}, {\"claim\": \"c2\", \"wrong\": [\"A loud drum skin makes a sound vibrate.\", \"A loud sound makes a drum skin shine.\"]}, {\"claim\": \"c3\", \"wrong\": [\"We can see a book only when sound from a light source shines on it.\", \"We can see light only when a book from a light source shines on it.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"A vibrating violin string makes a sound.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"A loud sound makes a window pane vibrate.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"We can see a chair only when light from a light source shines on it.\"}], \"id\": \"lesson-light-and-vibration\", \"level\": \"L1.1\", \"sentences\": [{\"id\": \"s1\", \"text\": \"A vibrating guitar string makes a sound.\"}, {\"id\": \"s2\", \"text\": \"A loud sound makes a drum skin vibrate.\"}, {\"id\": \"s3\", \"text\": \"We can see a book only when light from a light source shines on it.\"}], \"skill\": \"science.forces.light_and_sound_early\", \"status\": \"draft\", \"tags\": [\"science\"], \"title\": \"Light Sound and Vibration\"}"
+
+[[lessons]]
+id = "lesson-living-dead-never-alive"
+title = "Living Dead Never Alive"
+skill = "science.biology.living_dead_never_alive"
+band = "L0.2"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"property\", \"must_say\": [\"living plant grows\"], \"source\": \"scotland-cfe-sciences\", \"text\": \"A living plant grows.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"before-after\", \"must_say\": [\"dead leaf was once living\"], \"source\": \"england-nc-2013-ks1\", \"text\": \"A dead leaf was once living.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"property\", \"must_say\": [\"rock was never alive\"], \"source\": \"england-nc-2013-ks1\", \"text\": \"A rock was never alive.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"A living rock grows.\", \"A dead plant grows.\"]}, {\"claim\": \"c2\", \"wrong\": [\"A dead rock was once living.\", \"A dead leaf was once a rock.\"]}, {\"claim\": \"c3\", \"wrong\": [\"A leaf was never alive.\", \"A rock was once living.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"A living bean sprout grows taller.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"A dead log was once living.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"A plastic spoon was never alive.\"}], \"id\": \"lesson-living-dead-never-alive\", \"level\": \"L0.2\", \"sentences\": [{\"id\": \"s1\", \"text\": \"A living plant grows.\"}, {\"id\": \"s2\", \"text\": \"A dead leaf was once living.\"}, {\"id\": \"s3\", \"text\": \"A rock was never alive.\"}], \"skill\": \"science.biology.living_dead_never_alive\", \"status\": \"draft\", \"tags\": [\"biology\"], \"title\": \"Living Dead Never Alive\"}"
+
+[[lessons]]
+id = "lesson-melting-and-seasons"
+title = "Melting Freezing and Seasons"
+skill = "science.eyfs.contrasting_environments_changes"
+band = "L0.3"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"cause\", \"must_say\": [\"Ice melts to water\"], \"source\": \"england-eyfs-2026\", \"text\": \"Ice melts to water in warm sun.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"cause\", \"must_say\": [\"Water freezes to ice\"], \"source\": \"england-eyfs-2026\", \"text\": \"Water freezes to ice when cold.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"compare\", \"must_say\": [\"Days are longer in summer than winter\"], \"source\": \"england-eyfs-2026\", \"text\": \"Days are longer in summer than winter.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"Ice melts to water in cold sun.\", \"Ice freezes to water in warm sun.\"]}, {\"claim\": \"c2\", \"wrong\": [\"Water freezes to ice when warm.\", \"Water melts to ice when cold.\"]}, {\"claim\": \"c3\", \"wrong\": [\"Days are longer in winter than summer.\", \"Nights are longer in summer than winter.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"A snowball melts to water in warm sun.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"A puddle freezes to ice when cold.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"Summer evenings stay light longer than winter evenings.\"}], \"id\": \"lesson-melting-and-seasons\", \"level\": \"L0.3\", \"sentences\": [{\"id\": \"s1\", \"text\": \"Ice melts to water in warm sun.\"}, {\"id\": \"s2\", \"text\": \"Water freezes to ice when cold.\"}, {\"id\": \"s3\", \"text\": \"Days are longer in summer than winter.\"}], \"skill\": \"science.eyfs.contrasting_environments_changes\", \"status\": \"draft\", \"tags\": [\"science\"], \"title\": \"Melting Freezing and Seasons\"}"
+
+[[lessons]]
+id = "lesson-objects-materials"
+title = "Objects and Materials"
+skill = "science.materials.properties"
+band = "L0.3"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"part-of\", \"must_say\": [\"object made of wood\"], \"source\": \"england-nc-2013-ks1\", \"text\": \"A table is an object made of wood.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"compare\", \"must_say\": [\"see-through\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"Glass and water are see-through.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"compare\", \"must_say\": [\"hard\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"Wood and metal are hard.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"A table is a material made of wood.\", \"A table is an object made of water.\"]}, {\"claim\": \"c2\", \"wrong\": [\"Wood and rock are see-through.\"]}, {\"claim\": \"c3\", \"wrong\": [\"Wood and metal are see-through.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"A wooden chair is an object made of wood.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"Clear plastic is see-through.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"A brick is hard.\"}], \"id\": \"lesson-objects-materials\", \"level\": \"L0.3\", \"sentences\": [{\"id\": \"s1\", \"text\": \"A table is an object made of wood.\"}, {\"id\": \"s2\", \"text\": \"Glass and water are see-through.\"}, {\"id\": \"s3\", \"text\": \"Wood and metal are hard.\"}], \"skill\": \"science.materials.everyday_properties\", \"status\": \"draft\", \"tags\": [\"materials\"], \"title\": \"Objects and Materials\"}"
+
+[[lessons]]
+id = "lesson-our-senses"
+title = "Five Senses Through Play"
+skill = "science.biology.explore_senses"
+band = "L0.1"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"property\", \"must_say\": [\"Eyes see\", \"ears hear\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"Eyes see and ears hear.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"property\", \"must_say\": [\"Nose smells\", \"tongue tastes\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"Nose smells and tongue tastes.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"property\", \"must_say\": [\"Hands touch\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"Hands touch things.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"Ears see and eyes hear.\", \"Nose sees and ears hear.\"]}, {\"claim\": \"c2\", \"wrong\": [\"Tongue smells and nose tastes.\", \"Ears smell and tongue tastes.\"]}, {\"claim\": \"c3\", \"wrong\": [\"Hands see warm things.\", \"Eyes touch soft wool.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"Eyes see a yellow duck.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"The tongue tastes lemon.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"Hands touch rough bark.\"}], \"id\": \"lesson-our-senses\", \"level\": \"L0.1\", \"sentences\": [{\"id\": \"s1\", \"text\": \"Eyes see and ears hear.\"}, {\"id\": \"s2\", \"text\": \"Nose smells and tongue tastes.\"}, {\"id\": \"s3\", \"text\": \"Hands touch things.\"}], \"skill\": \"science.biology.explore_senses\", \"status\": \"draft\", \"tags\": [\"biology\"], \"title\": \"Five Senses Through Play\"}"
+
+[[lessons]]
+id = "lesson-plant-parts"
+title = "Parts of a Plant"
+skill = "science.biology.plant_parts"
+band = "L0.4"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"part-of\", \"must_say\": [\"Roots grow under the soil\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"Roots grow under the soil.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"part-of\", \"must_say\": [\"stem grows from the roots\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"The stem grows from the roots.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"part-of\", \"must_say\": [\"Leaves grow on the stem\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"Leaves grow on the stem.\"}, {\"evidence\": [\"s4\"], \"id\": \"c4\", \"kind\": \"part-of\", \"must_say\": [\"Flowers grow on the stem\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"Flowers grow on the stem.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"Leaves grow under the soil.\", \"Roots grow on the leaves.\"]}, {\"claim\": \"c2\", \"wrong\": [\"The stem grows from the leaves.\", \"Leaves grow from the roots.\"]}, {\"claim\": \"c3\", \"wrong\": [\"Leaves grow on the roots.\", \"Roots grow on the leaves.\"]}, {\"claim\": \"c4\", \"wrong\": [\"Flowers grow on the roots.\", \"Roots grow on the flowers.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"The roots of a carrot grow under the soil.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"The stem of a sunflower grows from the roots.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"The leaves of a rose grow on the stem.\"}, {\"claim\": \"c4\", \"id\": \"e4\", \"text\": \"The flowers of a tulip grow on the stem.\"}], \"id\": \"lesson-plant-parts\", \"level\": \"L0.4\", \"sentences\": [{\"id\": \"s1\", \"text\": \"Roots grow under the soil.\"}, {\"id\": \"s2\", \"text\": \"The stem grows from the roots.\"}, {\"id\": \"s3\", \"text\": \"Leaves grow on the stem.\"}, {\"id\": \"s4\", \"text\": \"Flowers grow on the stem.\"}], \"skill\": \"science.biology.plant_parts\", \"status\": \"draft\", \"tags\": [\"biology\"], \"title\": \"Parts of a Plant\"}"
+
+[[lessons]]
+id = "lesson-plants-need-water-light"
+title = "Plants Need Water and Light"
+skill = "science.biology.plants_need_water_light"
+band = "L0.4"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"needs\", \"must_say\": [\"need water\"], \"source\": \"us-ngss-science\", \"text\": \"Plants need water to grow.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"needs\", \"must_say\": [\"need light\"], \"source\": \"us-ngss-science\", \"text\": \"Plants need light to grow.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"Plants need only light to grow.\", \"Plants need milk to grow.\"]}, {\"claim\": \"c2\", \"wrong\": [\"Plants need only water to grow.\", \"Plants need toys to grow.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"A rose needs water to grow.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"A tulip needs light to grow.\"}], \"id\": \"lesson-plants-need-water-light\", \"level\": \"L0.4\", \"sentences\": [{\"id\": \"s1\", \"text\": \"Plants need water to grow.\"}, {\"id\": \"s2\", \"text\": \"Plants need light to grow.\"}], \"skill\": \"science.biology.plants_need_water_light\", \"status\": \"draft\", \"tags\": [\"plants\"], \"title\": \"Plants Need Water and Light\"}"
+
+[[lessons]]
+id = "lesson-pushes-pulls"
+title = "Pushes and Pulls Move Things"
+skill = "science.forces.early_push_pull"
+band = "L0.4"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"cause\", \"must_say\": [\"push moves a ball away from you\"], \"source\": \"australia-v9-science\", \"text\": \"A push moves a ball away from you\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"cause\", \"must_say\": [\"pull moves a ball toward you\"], \"source\": \"australia-v9-science\", \"text\": \"A pull moves a ball toward you\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"compare\", \"must_say\": [\"stronger push makes a ball move faster\"], \"source\": \"us-ngss-science\", \"text\": \"A stronger push makes a ball move faster\"}, {\"evidence\": [\"s4\"], \"id\": \"c4\", \"kind\": \"cause\", \"must_say\": [\"Pushing back on a rolling ball slows the ball down\"], \"source\": \"us-ngss-science\", \"text\": \"Pushing back on a rolling ball slows the ball down\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"A push moves a ball toward you\", \"A push moves a ball into your hand\"]}, {\"claim\": \"c2\", \"wrong\": [\"A pull moves a ball away from you\", \"A pull moves a ball around your hand\"]}, {\"claim\": \"c3\", \"wrong\": [\"A weaker push makes a ball move faster\", \"A stronger push makes a ball move slower\"]}, {\"claim\": \"c4\", \"wrong\": [\"Pushing back on a rolling ball speeds the ball up\", \"Pushing forward on a rolling ball slows the ball down\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"You push a box away from you across the floor\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"You pull a wagon toward you across the floor\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"A stronger push makes a toy car move faster\"}, {\"claim\": \"c4\", \"id\": \"e4\", \"text\": \"Pushing back on a rolling hoop slows the hoop down\"}], \"id\": \"lesson-pushes-pulls\", \"level\": \"L0.4\", \"sentences\": [{\"id\": \"s1\", \"text\": \"A push moves a ball away from you.\"}, {\"id\": \"s2\", \"text\": \"A pull moves a ball toward you.\"}, {\"id\": \"s3\", \"text\": \"A stronger push makes a ball move faster.\"}, {\"id\": \"s4\", \"text\": \"Pushing back on a rolling ball slows the ball down.\"}], \"skill\": \"science.forces.early_push_pull\", \"status\": \"draft\", \"tags\": [\"forces\"], \"title\": \"Pushes and Pulls Move Things\"}"
+
+[[lessons]]
+id = "lesson-seasons-day-length"
+title = "Seasons and Day Length"
+skill = "science.earth.seasons"
+band = "L1.1"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"compare\", \"must_say\": [\"Summer days are longer than winter days\"], \"source\": \"england-nc-2013-ks1\", \"text\": \"Summer days are longer than winter days.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"compare\", \"must_say\": [\"Winter nights are longer than summer nights\"], \"source\": \"england-nc-2013-ks1\", \"text\": \"Winter nights are longer than summer nights.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"compare\", \"must_say\": [\"Summer weather is warmer than winter weather\"], \"source\": \"england-nc-2013-ks1\", \"text\": \"Summer weather is warmer than winter weather.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"Winter days are longer than summer days.\"]}, {\"claim\": \"c2\", \"wrong\": [\"Summer nights are longer than winter nights.\"]}, {\"claim\": \"c3\", \"wrong\": [\"Winter weather is warmer than summer weather.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"Spring days are longer than winter days.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"Spring nights are shorter than winter nights.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"Spring weather is warmer than winter weather.\"}], \"id\": \"lesson-seasons-day-length\", \"level\": \"L1.1\", \"sentences\": [{\"id\": \"s1\", \"text\": \"Summer days are longer than winter days.\"}, {\"id\": \"s2\", \"text\": \"Winter nights are longer than summer nights.\"}, {\"id\": \"s3\", \"text\": \"Summer weather is warmer than winter weather.\"}], \"skill\": \"science.earth.seasonal_changes\", \"status\": \"draft\", \"tags\": [\"science\"], \"title\": \"Seasons and Day Length\"}"
+
+[[lessons]]
+id = "lesson-senses-body-parts"
+title = "Senses and Body Parts"
+skill = "science.biology.human_body_and_senses"
+band = "L1.1"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"name\", \"must_say\": [\"see with our eyes\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"We see with our eyes.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"name\", \"must_say\": [\"hear with our ears\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"We hear with our ears.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"name\", \"must_say\": [\"touch with our skin\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"We touch with our skin.\"}, {\"evidence\": [\"s4\"], \"id\": \"c4\", \"kind\": \"name\", \"must_say\": [\"smell food with our nose\", \"tongue tastes food\"], \"source\": \"everyday-knowledge (unchecked)\", \"text\": \"We smell food with our nose while our tongue tastes food.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"We see with our ears.\", \"We see with our nose.\"]}, {\"claim\": \"c2\", \"wrong\": [\"We hear with our eyes.\", \"We hear with our tongue.\"]}, {\"claim\": \"c3\", \"wrong\": [\"We touch with our eyes.\", \"We touch with our ears.\"]}, {\"claim\": \"c4\", \"wrong\": [\"We smell food with our tongue while our nose tastes food.\", \"We smell food with our ears while our tongue tastes food.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"Maya sees a blue bus with her eyes.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"Leo hears a barking dog with his ears.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"Sofia feels a soft blanket with the skin on her hand.\"}, {\"claim\": \"c4\", \"id\": \"e4\", \"text\": \"Noah smells soup while his tongue tastes the soup.\"}], \"id\": \"lesson-senses-body-parts\", \"level\": \"L1.1\", \"sentences\": [{\"id\": \"s1\", \"text\": \"We see with our eyes.\"}, {\"id\": \"s2\", \"text\": \"We hear with our ears.\"}, {\"id\": \"s3\", \"text\": \"We touch with our skin.\"}, {\"id\": \"s4\", \"text\": \"We smell food with our nose while our tongue tastes food.\"}], \"skill\": \"science.biology.human_body_and_senses\", \"status\": \"draft\", \"tags\": [\"human body\"], \"title\": \"Senses and Body Parts\"}"
+
+[[lessons]]
+id = "lesson-weather-conditions"
+title = "Sun Rain Wind Weather"
+skill = "science.earth.weather_observation"
+band = "L0.4"
+lesson = "{\"also\": [], \"claims\": [{\"evidence\": [\"s1\"], \"id\": \"c1\", \"kind\": \"name\", \"must_say\": [\"Rain is water falling from clouds\"], \"source\": \"us-ngss-science\", \"text\": \"Rain is water falling from clouds.\"}, {\"evidence\": [\"s2\"], \"id\": \"c2\", \"kind\": \"name\", \"must_say\": [\"Wind is moving air\"], \"source\": \"us-ngss-science\", \"text\": \"Wind is moving air.\"}, {\"evidence\": [\"s3\"], \"id\": \"c3\", \"kind\": \"property\", \"must_say\": [\"The sun shines in the daytime sky\"], \"source\": \"us-ngss-science\", \"text\": \"The sun shines in the daytime sky.\"}, {\"evidence\": [\"s4\"], \"id\": \"c4\", \"kind\": \"compare\", \"must_say\": [\"Winter days are colder than summer days\"], \"source\": \"england-nc-2013-ks1\", \"text\": \"Winter days are colder than summer days.\"}], \"contrasts\": [{\"claim\": \"c1\", \"wrong\": [\"Rain is ice falling from clouds.\", \"Rain is sand falling from clouds.\"]}, {\"claim\": \"c2\", \"wrong\": [\"Wind is falling water.\", \"Wind is still air.\"]}, {\"claim\": \"c3\", \"wrong\": [\"The sun shines in the nighttime sky.\", \"The rain shines in the daytime sky.\"]}, {\"claim\": \"c4\", \"wrong\": [\"Winter days are warmer than summer days.\", \"Summer days are colder than winter days.\"]}], \"examples\": [{\"claim\": \"c1\", \"id\": \"e1\", \"text\": \"Drizzle is water falling from clouds.\"}, {\"claim\": \"c2\", \"id\": \"e2\", \"text\": \"A breeze is moving air.\"}, {\"claim\": \"c3\", \"id\": \"e3\", \"text\": \"The sun shines in the morning sky.\"}, {\"claim\": \"c4\", \"id\": \"e4\", \"text\": \"January days are colder than July days.\"}], \"id\": \"lesson-weather-conditions\", \"level\": \"L0.4\", \"sentences\": [{\"id\": \"s1\", \"text\": \"Rain is water falling from clouds.\"}, {\"id\": \"s2\", \"text\": \"Wind is moving air.\"}, {\"id\": \"s3\", \"text\": \"The sun shines in the daytime sky.\"}, {\"id\": \"s4\", \"text\": \"Winter days are colder than summer days.\"}], \"skill\": \"science.earth.weather_observation\", \"status\": \"draft\", \"tags\": [\"weather\"], \"title\": \"Sun Rain Wind Weather\"}"

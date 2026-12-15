@@ -1,8 +1,8 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "6e63e49a3ef2",
-    "content_hash": "36e9dcc4d820b077",
+    "source_commit": "020cdb2150c1",
+    "content_hash": "c4f19af5146541f4",
     "implementation": "flashtap"
   },
   "bands": [
@@ -159,6 +159,11 @@
       "title": "Seasons, weather and Earth in space"
     },
     {
+      "id": "science.forces",
+      "subject": "science",
+      "title": "Forces and motion"
+    },
+    {
       "id": "science.living_things",
       "subject": "science",
       "title": "Living things, plants, animals and habitats"
@@ -220,6 +225,19 @@
       "description": "Visually match identical numeral symbols before linking numerals to spoken names or quantities.",
       "aliases": {
         "flashtap": "maths.numerals.same"
+      }
+    },
+    {
+      "id": "science.biology.explore_senses",
+      "title": "Explore the five senses through play",
+      "strand": "science.living_things",
+      "subject": "science",
+      "level": "L0",
+      "band": "L0.1",
+      "inclusion_role": "statutory-core",
+      "description": "Explore sight, hearing, smell, taste and touch through play and everyday objects, noticing what each sense tells us.",
+      "aliases": {
+        "flashtap": "science.biology.explore_senses"
       }
     },
     {
@@ -485,6 +503,19 @@
       "description": "Name the successor or predecessor of any given number without recounting from one.",
       "aliases": {
         "flashtap": "maths.verbal_count.one_more"
+      }
+    },
+    {
+      "id": "science.biology.living_dead_never_alive",
+      "title": "Distinguish between things that are living, dead and never alive",
+      "strand": "science.living_things",
+      "subject": "science",
+      "level": "L0",
+      "band": "L0.2",
+      "inclusion_role": "statutory-core",
+      "description": "Explore and compare differences between living organisms, once-living dead items (e.g. fallen leaf, wooden log) and never-alive objects (e.g. rock, plastic, flame).",
+      "aliases": {
+        "flashtap": "science.biology.living_dead_never_alive"
       }
     },
     {
@@ -856,6 +887,19 @@
       }
     },
     {
+      "id": "science.eyfs.contrasting_environments_changes",
+      "title": "Compare contrasting environments and observe seasons and changing states of matter",
+      "strand": "science.living_things",
+      "subject": "science",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "statutory-core",
+      "description": "Know similarities and differences between the natural world around them and contrasting environments; understand important processes and changes in the natural world including the seasons and changing states of matter (such as melting and freezing).",
+      "aliases": {
+        "flashtap": "science.eyfs.contrasting_environments_changes"
+      }
+    },
+    {
       "id": "science.materials.everyday_properties",
       "title": "Identify and compare everyday materials by observable properties",
       "strand": "science.materials",
@@ -866,6 +910,19 @@
       "description": "Distinguish between an object and the material from which it is made; group everyday materials (wood, plastic, glass, metal, water, rock) by simple physical properties.",
       "aliases": {
         "flashtap": "science.materials.properties"
+      }
+    },
+    {
+      "id": "science.materials.name_everyday_materials",
+      "title": "Name common everyday materials",
+      "strand": "science.materials",
+      "subject": "science",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "statutory-core",
+      "description": "Name wood, plastic, glass, metal, water and rock and say what an object is made of.",
+      "aliases": {
+        "flashtap": "science.materials.name_everyday_materials"
       }
     },
     {
@@ -1532,6 +1589,71 @@
       }
     },
     {
+      "id": "science.biology.animal_food_water",
+      "title": "Say that animals need food and water to survive",
+      "strand": "science.living_things",
+      "subject": "science",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Describe what animals, including humans, need to survive: food and water.",
+      "aliases": {
+        "flashtap": "science.biology.animal_food_water"
+      }
+    },
+    {
+      "id": "science.biology.plant_parts",
+      "title": "Name the basic parts of a plant",
+      "strand": "science.living_things",
+      "subject": "science",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Help to grow plants and name their basic parts: roots, stem, leaves and flowers.",
+      "aliases": {
+        "flashtap": "science.biology.plant_parts"
+      }
+    },
+    {
+      "id": "science.biology.plants_need_water_light",
+      "title": "Say that plants need water and light to grow",
+      "strand": "science.living_things",
+      "subject": "science",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Describe what plants need to survive, water and light, and notice what happens to plants without them.",
+      "aliases": {
+        "flashtap": "science.biology.plants_need_water_light"
+      }
+    },
+    {
+      "id": "science.earth.weather_observation",
+      "title": "Observe and describe local weather conditions and patterns",
+      "strand": "science.earth_and_seasons",
+      "subject": "science",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "statutory-core",
+      "description": "Observe, record and describe local weather conditions (sun, rain, wind, temperature) and notice recurring patterns over time.",
+      "aliases": {
+        "flashtap": "science.earth.weather_observation"
+      }
+    },
+    {
+      "id": "science.forces.early_push_pull",
+      "title": "Recognise pushes and pulls as actions that start, stop or change movement",
+      "strand": "science.forces",
+      "subject": "science",
+      "level": "L0",
+      "band": "L0.4",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Identify everyday pushes and pulls and describe how stronger or weaker pushes and pulls change speed or direction (NGSS K-PS2-1; England teaches friction and magnets in Year 3).",
+      "aliases": {
+        "flashtap": "science.forces.early_push_pull"
+      }
+    },
+    {
       "id": "maths.geometry.position.directed_movement",
       "title": "Follow and give moves along a path: forwards, backwards, up, down, left, right",
       "strand": "maths.geometry",
@@ -1767,6 +1889,32 @@
       }
     },
     {
+      "id": "science.biology.common_plants_and_structure",
+      "title": "Identify common plants, deciduous/evergreen trees and basic plant parts",
+      "strand": "science.living_things",
+      "subject": "science",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Identify and name common wild and garden plants including deciduous and evergreen trees, and name roots, stem/trunk, leaves, flowers and fruit.",
+      "aliases": {
+        "flashtap": "science.biology.common_plants_and_structure"
+      }
+    },
+    {
+      "id": "science.biology.human_body_and_senses",
+      "title": "Identify basic human body parts and link each sense to its body part",
+      "strand": "science.living_things",
+      "subject": "science",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "statutory-core",
+      "description": "Identify, name, draw and label basic human body parts and match sight, hearing, smell, taste and touch to their associated body parts.",
+      "aliases": {
+        "flashtap": "science.biology.human_body_and_senses"
+      }
+    },
+    {
       "id": "science.earth.seasonal_changes",
       "title": "Observe seasonal changes and variation in day length",
       "strand": "science.earth_and_seasons",
@@ -1777,6 +1925,19 @@
       "description": "Observe and describe changes across the four seasons and relate how day length and amount of daylight vary across the year.",
       "aliases": {
         "flashtap": "science.earth.seasons"
+      }
+    },
+    {
+      "id": "science.forces.light_and_sound_early",
+      "title": "Explore light, visibility and vibrating sound sources",
+      "strand": "science.forces",
+      "subject": "science",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Explore how vibrating objects produce sound (and sound can make objects vibrate), and recognise that objects can only be seen when illuminated by a light source.",
+      "aliases": {
+        "flashtap": "science.forces.light_and_sound_early"
       }
     },
     {
@@ -3412,6 +3573,38 @@
       "to": "maths.statistics.one_to_one_pictogram",
       "relation": "prerequisite-strong",
       "confidence": "high"
+    },
+    {
+      "from": "science.biology.explore_senses",
+      "to": "science.biology.human_body_and_senses",
+      "relation": "spirals-into",
+      "confidence": "medium",
+      "rationale": "Explore the five senses through play: the early form of human_body_and_senses (band L0.1); the later form stays on the old node."
+    },
+    {
+      "from": "science.biology.plant_parts",
+      "to": "science.biology.common_plants_and_structure",
+      "relation": "spirals-into",
+      "confidence": "medium",
+      "rationale": "Name the basic parts of a plant: the early form of common_plants_and_structure (band L0.4); the later form stays on the old node."
+    },
+    {
+      "from": "science.earth.weather_observation",
+      "to": "science.earth.seasonal_changes",
+      "relation": "facilitates",
+      "confidence": "high"
+    },
+    {
+      "from": "science.eyfs.contrasting_environments_changes",
+      "to": "science.earth.seasonal_changes",
+      "relation": "prerequisite-strong",
+      "confidence": "high"
+    },
+    {
+      "from": "science.eyfs.contrasting_environments_changes",
+      "to": "science.materials.everyday_properties",
+      "relation": "facilitates",
+      "confidence": "high"
     }
   ],
   "misconceptions": [
@@ -3650,6 +3843,16 @@
       "response": "Anchor on a left-to-right timeline with arrows for back (yesterday) and forward (tomorrow)."
     },
     {
+      "id": "misc.science.fire_is_alive",
+      "title": "Classifying moving non-living things (fire, clouds, cars) as alive",
+      "skills": [
+        "science.biology.living_dead_never_alive"
+      ],
+      "description": "Learner equates movement or growth in size with being alive.",
+      "probe": "Ask whether a candle flame, a river, a fallen leaf and a seed are living, dead or never alive.",
+      "response": "Contrast life processes (growth, reproduction, nutrition) with physical movement."
+    },
+    {
       "id": "misc.science.heavy_sinks_light_floats",
       "title": "Heavy things sink and light things float",
       "skills": [
@@ -3658,6 +3861,16 @@
       "description": "Learner predicts floating or sinking solely from weight rather than material density and shape.",
       "probe": "Compare a small heavy metal coin with a large heavy wooden log or a hollowed clay boat.",
       "response": "Use a predict-then-look water-tray demonstration with objects of contrasting size and material."
+    },
+    {
+      "id": "misc.science.tree_not_a_plant",
+      "title": "Believing a tree is not a plant",
+      "skills": [
+        "science.biology.common_plants_and_structure"
+      ],
+      "description": "Learner restricts 'plant' to small potted flowers or herbs and excludes trees and grass.",
+      "probe": "Show an oak tree, a daisy, a mushroom and a rock; ask which are plants.",
+      "response": "Compare shared structures (roots, stem/trunk, leaves) across trees, shrubs and flowers."
     }
   ],
   "objectives": [
@@ -3869,6 +4082,16 @@
         "maths.number.composition.doubles",
         "maths.number.multiplication.equal_groups_sharing",
         "maths.number.multiplication.odd_even"
+      ]
+    },
+    {
+      "id": "uk_eyfs.utw.natural_world",
+      "framework": "england-eyfs-2026",
+      "stage": "EYFS",
+      "area": "Understanding the World — The Natural World ELG",
+      "text": "Explore the natural world making observations and drawing pictures of animals and plants; know similarities and differences between the natural world and contrasting environments; understand important processes and changes including the seasons and changing states of matter.",
+      "skills": [
+        "science.eyfs.contrasting_environments_changes"
       ]
     },
     {
@@ -4228,13 +4451,34 @@
       ]
     },
     {
+      "id": "uk_ks1.y1.science.animals_humans",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Science — Animals, including humans",
+      "text": "Identify and name common animals (fish, amphibians, reptiles, birds, mammals; carnivores, herbivores, omnivores); describe and compare their structure; identify, name, draw and label basic parts of the human body and senses.",
+      "skills": [
+        "science.biology.human_body_and_senses"
+      ]
+    },
+    {
       "id": "uk_ks1.y1.science.everyday_materials",
       "framework": "england-nc-2013-ks1",
       "stage": "KS1",
       "area": "Science — Everyday materials",
       "text": "Distinguish between an object and the material from which it is made; identify and name a variety of everyday materials; compare and group together a variety of everyday materials on the basis of their simple physical properties.",
       "skills": [
-        "science.materials.everyday_properties"
+        "science.materials.everyday_properties",
+        "science.materials.name_everyday_materials"
+      ]
+    },
+    {
+      "id": "uk_ks1.y1.science.plants",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Science — Plants",
+      "text": "Identify and name a variety of common wild and garden plants, including deciduous and evergreen trees; identify and describe the basic structure of a variety of common flowering plants, including trees.",
+      "skills": [
+        "science.biology.common_plants_and_structure"
       ]
     },
     {
@@ -4244,7 +4488,8 @@
       "area": "Science — Seasonal changes",
       "text": "Observe changes across the four seasons; observe and describe weather associated with the seasons and how day length varies.",
       "skills": [
-        "science.earth.seasonal_changes"
+        "science.earth.seasonal_changes",
+        "science.earth.weather_observation"
       ]
     },
     {
@@ -4494,6 +4739,16 @@
       ]
     },
     {
+      "id": "uk_ks1.y2.science.living_habitats",
+      "framework": "england-nc-2013-ks1",
+      "stage": "KS1",
+      "area": "Science — Living things and their habitats",
+      "text": "Explore and compare things that are living, dead, and never alive; identify habitats and micro-habitats and how living things depend on each other; describe simple food chains.",
+      "skills": [
+        "science.biology.living_dead_never_alive"
+      ]
+    },
+    {
       "id": "uk_ks1.y2.statistics.pictograms_tables",
       "framework": "england-nc-2013-ks1",
       "stage": "KS1",
@@ -4629,6 +4884,46 @@
       ]
     },
     {
+      "id": "scot.early.sci.forces_materials",
+      "framework": "scotland-cfe-sciences",
+      "stage": "Early level",
+      "area": "Forces & Materials",
+      "text": "Recognise pushes and pulls; explore materials that float or sink and states of water.",
+      "skills": [
+        "science.forces.early_push_pull"
+      ]
+    },
+    {
+      "id": "scot.early.sci.living_senses",
+      "framework": "scotland-cfe-sciences",
+      "stage": "Early level",
+      "area": "Planet Earth & Biological Systems",
+      "text": "Sort living, non-living or once living; explore senses.",
+      "skills": [
+        "science.biology.explore_senses"
+      ]
+    },
+    {
+      "id": "scot.early.sci.plant_parts",
+      "framework": "scotland-cfe-sciences",
+      "stage": "Early level",
+      "area": "Planet Earth — SCN 0-03a",
+      "text": "Help to grow plants and name their basic parts.",
+      "skills": [
+        "science.biology.plant_parts"
+      ]
+    },
+    {
+      "id": "WALES.ST.PS2.SCIENCE_LIVING_MATTER_FORCES",
+      "framework": "wales-science-technology",
+      "stage": "Progression Step 2 (~age 8)",
+      "area": "Inquiry, Living Things, Matter & Forces/Energy (Descriptions of Learning, PS2)",
+      "text": "Ask questions, suggest simple inquiry methods, recognise patterns and predict effects; explore relationships between living things, habitats and life cycles; describe material properties and mixing changes; communicate effects of forces and explore forms of energy, light, sound, electricity and magnetism.",
+      "skills": [
+        "science.forces.light_and_sound_early"
+      ]
+    },
+    {
       "id": "MONT.L.18_19_29_30",
       "framework": "montessori-foundation",
       "stage": "Primary (Ages 3–6)",
@@ -4671,13 +4966,23 @@
       ]
     },
     {
-      "id": "MEP.1.10",
-      "framework": "cimt-mep",
-      "stage": "Year 1",
-      "area": "Match shapes",
-      "text": "be able to identify shapes that are the same",
+      "id": "NGSS.K-LS1-1.animals",
+      "framework": "us-ngss-science",
+      "stage": "Kindergarten",
+      "area": "Life Sciences",
+      "text": "Describe patterns of what animals (including humans) need to survive (food and water).",
       "skills": [
-        "maths.geometry.shapes.same_shape"
+        "science.biology.animal_food_water"
+      ]
+    },
+    {
+      "id": "NGSS.K-LS1-1.plants",
+      "framework": "us-ngss-science",
+      "stage": "Kindergarten",
+      "area": "Life Sciences",
+      "text": "Describe patterns of what plants need to survive (water and light).",
+      "skills": [
+        "science.biology.plants_need_water_light"
       ]
     },
     {
@@ -4872,6 +5177,16 @@
       "text": "Match two identical pictures of familiar objects and animals.",
       "skills": [
         "english.oral.matching_picture"
+      ]
+    },
+    {
+      "id": "FT.MATCH.SHAPE",
+      "framework": "flashtap-own",
+      "stage": "Flashtap",
+      "area": "Flashtap — matching before naming",
+      "text": "Match two identical flat shapes across changes of colour, size and turn, before any shape has a name.",
+      "skills": [
+        "maths.geometry.shapes.same_shape"
       ]
     },
     {
