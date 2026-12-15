@@ -2,9 +2,15 @@
 
 ## 2026-12-15 (pictures on scales and coins)
 
-**The balance shows its pictures, and the coins are drawn (0.107.3).** Jonathan: "Which is heavier" showed `noto:elephant` text on the scales instead of the pictures, and "Pay exactly" showed only words for the coins.
+**The balance shows its pictures, and the coins are drawn (0.108.1).** Jonathan: "Which is heavier" showed `noto:elephant` text on the scales instead of the pictures, and "Pay exactly" showed only words for the coins.
 - `web/play/Board.tsx` `PicturedBalance`: strata-react's `Balance` draws a pan's content as text, so a catalogue name came out as itself; the pans are left empty and each picture is laid over its pan where the text would be (emoji and words go to `Balance` as before). Test: `tests/integration/balance-pictures.test.tsx`.
 - `mechanics.py` `CoinsDrawing` (new, several `Money` coins to scale): Pay exactly's tiles and How much are the coins altogether's big picture draw their coins (`kinds/everyday.py`); the words stay for the screen reader and the tests. `DrawingView` `coins` case. Not deliberate before: the first version had text only. OpenAPI and types regenerated.
+
+## 2026-12-15 (stories and lessons paused)
+
+**Stories and lessons are not offered for now (0.108.0, utility@60).** Jonathan: "Disable stories and lessons for now. The content is good, I think the issue is how they are presented and potentially difficulty levels."
+- `engine/policy.py`: version 60; `STORY_AND_LESSON_KINDS` (every `story_*` and `lesson_*` kind) is left out of `OFFERS["utility@60"]`; 59 and before replay with them. The packs, the Stories screens, `flashtap stories`/`lessons` and a kind picked by hand are unchanged, so turning them back on is a later version that offers them again (after the presentation and levels are reworked).
+- `tests/`: tests that pinned the current version to everything offered name `utility@59`; the kept-version lists and the journey fixture follow; `web/openapi.json` and `api.generated.ts` regenerated.
 
 ## 2026-12-15 (mode columns)
 

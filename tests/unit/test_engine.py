@@ -258,7 +258,7 @@ def test_every_eligible_candidate_has_a_logged_chance_and_the_draw_is_seeded() -
     k = Knowledge(G)
     c = decide(k, past(), CONFIG, "s:0", T0)
     assert c.action is Action.ROUND
-    assert len(c.candidates) == len(rounds.TEMPLATES)
+    assert len(c.candidates) == len(rounds.TEMPLATES) - len(policy.STORY_AND_LESSON_KINDS)  # utility@60 offers neither
     open_ = [x for x in c.candidates if x.set_aside is None]
     assert sum(x.probability for x in open_) == pytest.approx(1.0)
     # utility@17: the uniform share goes to each open area alike, then to each kind in it
@@ -347,7 +347,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
     assert c.mode in policy.STARTER
     assert (c.level, c.choices) == (0, 2)
     cands = {x.mode: x for x in c.candidates}
-    for m in rounds.PRACTICE:
+    for m in (m for m in rounds.PRACTICE if m in cands):  # utility@60 does not weigh the story and lesson kinds
         assert (cands[m].set_aside is None) == (m in policy.STARTER), m
         if m not in policy.STARTER:
             # Matching by word no longer waits on a first step (picture matching only helps it, the owner 2026-12-03,
@@ -504,7 +504,7 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     # Disabled spoken-phoneme kinds stay closed, along with Read the word whose prerequisite is Sound talk.
     # The lesson kinds (0.106.0) are many and open after the story listening skill, so they are left out of the 900: the rounds tests
     # build every one.
-    assert set(rounds.PRACTICE) - rounds.DISABLED - {Mode.READ_WORD} - policy.LESSON_KINDS <= set(opened)
+    assert set(rounds.PRACTICE) - rounds.DISABLED - {Mode.READ_WORD} - policy.STORY_AND_LESSON_KINDS <= set(opened)
     assert not (rounds.DISABLED & set(opened))
     assert {m for m, n in opened.items() if n == 0} == policy.STARTER - set(rounds.HELD_OUT)
     assert opened[Mode.MISSING] > opened[Mode.COUNTING] > 0
@@ -962,7 +962,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@58, utility@59)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@58, utility@59, utility@60)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1361,7 +1361,8 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     LATER = FULL_TIME | FRACTIONS | NUMBERS | COUNTS | PHONICS | MEASURES  # the kinds after utility@16
     assert Mode.SOUNDS not in {s.mode for s in policy.kept("utility@2").shapes}
     assert policy.kept("utility@1").shapes == policy.kept("utility@2").shapes
-    assert {s.mode for s in POLICY.shapes} == set(rounds.TEMPLATES)
+    assert {s.mode for s in POLICY.shapes} == set(rounds.TEMPLATES) - policy.STORY_AND_LESSON_KINDS
+    assert {s.mode for s in policy.kept("utility@59").shapes} == set(rounds.TEMPLATES)
     # no transfer kinds before 6, no first steps before 7
     starts = {m for m in rounds.TEMPLATES if m.value.startswith("same_") or m.value.endswith("_twins")}
     starts -= {Mode.SAME_SOUND}  # a transfer kind of 0.13.0, not a first step
@@ -1420,6 +1421,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@53",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 54)
             "utility@57",  # 0.105.0: no longer the current version, so it replays (the lesson kinds came at 58)
             "utility@56",  # 0.104.0: no longer the current version, so it replays (what they did about it and then and now came at 57)
+            "utility@59",  # 0.107.0: no longer the current version, so it replays (the story and lesson kinds stopped being offered at 60)
             "utility@58",  # 0.106.0: no longer the current version, so it replays (a stuck skill, a cap on one kind and a novelty bonus came at 59)
             "utility@55",  # 0.103.0: no longer the current version, so it replays (the five held-back story kinds opened at 56)
             "utility@54",  # 0.103.0: no longer the current version, so it replays (how they feel, not in the story and what happens next came at 55)
@@ -2280,7 +2282,7 @@ def test_the_five_held_back_story_kinds_are_set_aside_to_utility_55_and_open_at_
     known = band_skills(*range(len(pathway.SKILLS)))
     k = fold([], G, told=started(*known))
     old = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0, policy=policy.kept("utility@55")).candidates}
-    new = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
+    new = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0, policy=policy.kept("utility@59")).candidates}
     for m in policy.STORY_HELD_KINDS:
         assert old[m].set_aside is SetAside.DISABLED
         assert old[m].probability == 0.0
@@ -2304,7 +2306,7 @@ def test_utility_59_has_no_learning_enough_and_replays_58_and_before() -> None:
     k = _utility59_scene()
     played = past(*((m, True) for m in (Mode.CAPITALS, Mode.MORE_FEWER, Mode.CAPITALS)))
     old = decide(k, played, CONFIG, "s:0", T0, policy=policy.kept("utility@57"))
-    new = decide(k, played, CONFIG, "s:0", T0)
+    new = decide(k, played, CONFIG, "s:0", T0, policy=policy.kept("utility@59"))
     assert any(x.set_aside is SetAside.LEARNING_ENOUGH for x in old.candidates)
     assert not any(x.set_aside is SetAside.LEARNING_ENOUGH for x in new.candidates)
     assert new.policy == "utility@59"

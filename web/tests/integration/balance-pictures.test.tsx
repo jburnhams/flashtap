@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
-import { PicturedBalance } from '../../play/Board'
+import { DrawingView, PicturedBalance } from '../../play/Board'
 
 // A balance's pans hold catalogue pictures (`noto:elephant`): strata-react's Balance would print the name itself.
 
@@ -16,5 +16,18 @@ describe('A balance with named pictures', () => {
     const { container } = render(<PicturedBalance left="🐘" right="🐭" down="level" />)
     expect(container.textContent).toContain('🐘')
     expect(container.querySelectorAll('img')).toHaveLength(0)
+  })
+})
+
+describe('A purse of coins', () => {
+  it('draws each coin and names the whole drawing for a screen reader', () => {
+    const { container, getByRole } = render(<DrawingView drawing={{ kind: 'coins', pence: [5, 2, 2, 1] }} label="Some coins" />)
+    expect(getByRole('img', { name: 'Some coins' })).toBeInTheDocument()
+    expect(container.querySelectorAll('svg')).toHaveLength(4)
+  })
+
+  it('has a name of its own when none is given', () => {
+    const { getByRole } = render(<DrawingView drawing={{ kind: 'coins', pence: [10] }} />)
+    expect(getByRole('img', { name: 'Some coins' })).toBeInTheDocument()
   })
 })

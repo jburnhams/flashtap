@@ -655,7 +655,7 @@ export function PicturedBalance({ left, right, down, label, className }: { left:
  * A measure, a coin or note, a 3-D shape or a turn (0.44.0, the server's `kinds/measures.py`), each drawn by its
  * strata-react component: on a tile, filling it, or as the big picture.
  */
-function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; label?: string; className?: string }) {
+export function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; label?: string; className?: string }) {
   switch (drawing.kind) {
     case 'money':
       return <Money pence={drawing.pence} toScale={drawing.to_scale} label={label} className={className} />
