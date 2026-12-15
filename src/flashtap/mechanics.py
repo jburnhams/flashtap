@@ -328,6 +328,8 @@ class Mode(StrEnum):
     STORY_FEELINGS = "story_feelings"
     STORY_NOTIN = "story_notin"
     STORY_NEXT = "story_next"
+    STORY_PROBLEM_FIX = "story_problem_fix"
+    STORY_CHANGE = "story_change"
     FIND_COUNTRY = "find_country"
     FIND_CONTINENT = "find_continent"
     WHICH_COUNTRY = "which_country"

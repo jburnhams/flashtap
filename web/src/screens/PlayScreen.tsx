@@ -190,6 +190,8 @@ export const modeLabels: Record<Mode, string> = {
   story_feelings: 'How do they feel',
   story_notin: 'Not in the story',
   story_next: 'What happens next',
+  story_problem_fix: 'What did they do about it',
+  story_change: 'Then and now',
   story_sum: 'How many altogether',
   story_difference: 'How many more',
   find_country: 'Find the country',

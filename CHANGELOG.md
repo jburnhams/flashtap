@@ -5,6 +5,16 @@
 **Two readings in pack version 6 gave weak rounds (pack version 7, 0.104.1).** From the CodeRabbit findings on #191: `fix-milk-R` did not declare getting the cloth (`e2`) as a remedy, so it showed up as the wrong card; `change-snowman-2` keyed tall to short as the answer to "What is it now?" although the story ends with a puddle.
 - `packs/stories-heard.toml`: `fix-milk-R` gains a fix link from the spill to the cloth; `change-snowman-2` loses the snowman change (the sky's dark to light stays). The new readings are also stored in the live records, so the next export keeps them. The pack is version 7 and the app 0.104.1, since the rounds derived from these two stories change.
 
+## 2026-12-15 (night)
+
+**What did they do about it, and Then and now (0.105.0, utility@57).** Jonathan (via the stories thread): start the new story kinds while stories are written. Two more kinds over strata-python's `problem_fix_item` and `change_item`, built from the `fix` and `change` links a reading now carries (8 and 8 of the 69 stories build them), each crediting the story skill.
+- `kinds/story_structure.py`: `_problem_fix`, `_change` in `DERIVE`, and the board bodies `problem_fix` and `change`.
+- `mechanics.py`, `rounds.py`: `STORY_PROBLEM_FIX` and `STORY_CHANGE`, their templates and pictures.
+- `engine/policy.py`, `engine/pathway.py`: version 57, `STORY7_KINDS`, `STORY7_MODES`, `STORY7_FROM`; utility@55 and 56 keep their bands and offers, so a replay does not change.
+- `web/src/screens/PlayScreen.tsx`: the two kind names; `web/src/api.ts`: the mode list; `web/src/mocks/fixtures.ts`: modes, content and rounds for both; `web/tests/integration/PlayScreen.test.tsx`: the names; `web/openapi.json`, `web/src/api.generated.ts`: regenerated.
+- `docs/stories.md`, tests (`test_story_structure.py`, `test_engine.py`, `test_server.py`), journey fixture.
+- `pyproject.toml`, `uv.lock`: 0.105.0.
+
 ## 2026-12-15 (evening)
 
 **The five held-back story kinds open (0.104.0, utility@56).** Jonathan: do the new stories need a policy update for the engine to use the rounds? The three new kinds were offered from utility@55, but a scene, a cause, a comparison, a sum and a difference were still in `rounds.DISABLED` for every version, though the 69-story pack builds all five (pools: cause 44, scene 32, compare 21, sum 15, difference 13).

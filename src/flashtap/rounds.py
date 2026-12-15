@@ -1701,6 +1701,16 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.STORY_NEXT, 1, Mechanic.AUDIO_RESPOND, "What happens next", "Hear a story and tap what happened right after something",
             (("language.listening.story", P),), _plain(story_structure.next_event), _picks(2, 3), most=3,
         ),
+        # Two kinds from the library's items over the new fix and change links of a reading (0.105.0): what was done about a
+        # problem, and how a thing was then and is now.
+        Template(
+            Mode.STORY_PROBLEM_FIX, 1, Mechanic.AUDIO_RESPOND, "What did they do about it", "Hear a story and tap what was done about a problem",
+            (("language.listening.story", P),), _plain(story_structure.problem_fix), _picks(2), most=2,
+        ),
+        Template(
+            Mode.STORY_CHANGE, 1, Mechanic.AUDIO_RESPOND, "Then and now", "Hear a story and tap how a thing is now that it was another way",
+            (("language.listening.story", P),), _plain(story_structure.change), _picks(2), most=2,
+        ),
         # Find it on the map (0.98.0, kinds/maps.py): one step each, since every region of the map is in play; the steps'
         # `choices` are the maps' region counts (the tests hold them to the pack).
         Template(
@@ -2142,6 +2152,8 @@ PICTURES: dict[Mode, str] = {
     Mode.STORY_FEELINGS: "noto:slightly-smiling-face",
     Mode.STORY_NOTIN: "noto:magnifying-glass-tilted-right",
     Mode.STORY_NEXT: "noto:right-arrow",
+    Mode.STORY_PROBLEM_FIX: "noto:wrench",
+    Mode.STORY_CHANGE: "noto:seedling",
     Mode.FIND_COUNTRY: "noto:world-map",
     Mode.FIND_CONTINENT: "noto:globe-showing-europe-africa",
     Mode.SEASONS_RING: "noto:fallen-leaf",
