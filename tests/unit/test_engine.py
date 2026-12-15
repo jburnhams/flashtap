@@ -2064,3 +2064,179 @@ def test_the_variety_override_shows_in_the_decision_and_only_from_utility_39(mon
         for o in c.offers:
             action = next(x.action for x in c.candidates if x.mode is o.mode)
             assert (Why.VARIETY in o.rationale) is (action in policy.LEARNING)
+
+
+# The shared recommender's copy of each decision (engine/shared.py)
+
+
+def test_each_round_is_copied_to_the_shared_log_with_its_answer_and_replays_there(
+    db_session: Session, fox: str
+) -> None:
+    from strata_python import recommend
+    from strata_python.recommend.store import DecisionLog
+
+    from flashtap.learners.models import RECOMMEND
+
+    made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=5, break_every=2), T0)
+    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
+    copied = log.decisions(person=fox)
+    rounds_made = [n for n in made if n.action is Action.ROUND]
+    assert len(copied) == len(rounds_made) > 0  # breaks and the end choose nothing and are not copied
+    for d, n in zip(copied, rounds_made, strict=True):
+        assert d.surface == "flashtap:next"
+        assert d.person == fox
+        assert [o.activity for o in d.offered] == [n.round.mode.value]
+        assert d.offered[0].propensity == pytest.approx(n.probability)
+        assert sum(c.chance or 0.0 for c in d.candidates) == pytest.approx(1.0)
+        assert all(c.own and c.group for c in d.candidates)
+        again = recommend.replay(d)
+        for a, b in zip(d.candidates, again.candidates, strict=True):
+            assert a == b, (a, b)
+        assert again == d  # the shared engine's own record of the draw makes it again
+    events = log.events()
+    assert [e.name for e in events] == ["answered"] * len(rounds_made)
+    assert {e.activity for e in events} == {n.round.mode.value for n in rounds_made}
+    assert all(e.value in (0.0, 1.0) for e in events)
+
+
+def test_deleting_a_learner_clears_the_shared_log_of_them(db_session: Session, fox: str) -> None:
+    from strata_python.recommend.store import DecisionLog
+
+    from flashtap.learners.models import RECOMMEND
+
+    play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=3, break_every=0), T0)
+    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
+    assert log.decisions(person=fox)
+    assert log.events()
+    store.delete_learner(db_session, fox)
+    assert log.decisions() == []
+    assert log.events() == []
+
+
+def test_a_failure_of_the_shared_log_never_reaches_the_learner(
+    db_session: Session, fox: str, monkeypatch, caplog
+) -> None:
+    from strata_python.recommend.store import DecisionLog
+
+    def broken(*a, **k):
+        raise RuntimeError("log down")
+
+    monkeypatch.setattr(DecisionLog, "record", broken)
+    monkeypatch.setattr(DecisionLog, "observe", broken)
+    made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=3, break_every=0), T0)
+    assert [n.action for n in made][-1] is Action.END
+    assert "could not copy" in caplog.text
+
+
+def test_a_choice_of_two_is_copied_with_both_offers_its_pick_and_its_answer(db_session: Session, fox: str) -> None:
+    from strata_python import recommend
+    from strata_python.recommend.store import DecisionLog
+
+    from flashtap.learners.models import RECOMMEND
+
+    config = Config(choices=3, tries=2, max_rounds=6, break_every=0, choice_every=2)
+    info = sessions.start(db_session, fox, config, at=T0)
+    at = T0
+    for seq in range(6):
+        n = sessions.next_decision(db_session, info.id, seq, G, TITLES, at=at)
+        if n.action is Action.CHOICE:
+            break
+        answer(db_session, n, fox, right=True, at=at + timedelta(seconds=1))
+        at += timedelta(seconds=30)
+    assert n.action is Action.CHOICE
+    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
+    name = f"{info.id}:{n.seq}"
+    (d,) = [x for x in log.decisions() if x.id == name]
+    assert len(d.offered) == 2
+    assert d.presentation == "chosen"
+    assert d.offered[0].propensity == pytest.approx(n.probability)
+    assert d.offered[1].propensity == 1.0
+    assert recommend.replay(d).offered[:1] == d.offered[:1]
+    picked = sessions.pick(db_session, info.id, n.seq, 1, TITLES, at=at)  # the second offer
+    chosen = picked.offers[1].mode.value
+    assert [(e.name, e.activity, e.value) for e in log.events(name)] == [("picked", chosen, 1.0)]
+    answer(db_session, picked, fox, right=False, at=at + timedelta(seconds=2))
+    assert [(e.name, e.activity, e.value) for e in log.events(name)][-1] == ("answered", chosen, 0.0)
+
+
+def test_a_decision_whose_first_copy_failed_is_made_when_it_is_asked_for_again_or_answered(
+    db_session: Session, fox: str, monkeypatch
+) -> None:
+    from strata_python.recommend.store import DecisionLog
+
+    from flashtap.learners.models import RECOMMEND
+
+    real = DecisionLog.record
+    calls = {"n": 0}
+
+    def flaky(self, d):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("log down")
+        return real(self, d)
+
+    monkeypatch.setattr(DecisionLog, "record", flaky)
+    info = sessions.start(db_session, fox, Config(choices=3, tries=2, max_rounds=4, break_every=0), T0)
+    n = sessions.next_decision(db_session, info.id, 0, G, TITLES, at=T0)
+    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
+    assert log.decisions() == []  # the first copy failed
+    sessions.next_decision(db_session, info.id, 0, G, TITLES, at=T0)  # the same request again
+    assert [d.id for d in log.decisions()] == [f"{info.id}:0"]
+    assert n.action is Action.ROUND
+
+
+def test_an_answer_finds_or_makes_the_copy_of_its_decision(db_session: Session, fox: str, monkeypatch) -> None:
+    from strata_python.recommend.store import DecisionLog
+
+    from flashtap.learners.models import RECOMMEND
+
+    real = DecisionLog.record
+    calls = {"n": 0}
+
+    def flaky(self, d):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("log down")
+        return real(self, d)
+
+    monkeypatch.setattr(DecisionLog, "record", flaky)
+    info = sessions.start(db_session, fox, Config(choices=3, tries=2, max_rounds=4, break_every=0), T0)
+    n = sessions.next_decision(db_session, info.id, 0, G, TITLES, at=T0)
+    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
+    assert log.decisions() == []  # the first copy failed
+    answer(db_session, n, fox, right=True, at=T0 + timedelta(seconds=1))  # not asked for again: the answer makes it
+    assert [d.id for d in log.decisions()] == [f"{info.id}:0"]
+    assert [(e.name, e.value) for e in log.events()] == [("answered", 1.0)]
+
+
+def test_a_struck_answer_is_marked_struck_in_the_shared_log(db_session: Session, fox: str) -> None:
+    from strata_python.recommend.store import DecisionLog
+
+    from flashtap.learners.models import RECOMMEND
+
+    made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=2, break_every=0), T0)
+    first = store.events(db_session, fox)[0]
+    store.strike(db_session, first.event_id, "someone else was playing", at=T0 + timedelta(days=1))
+    store.strike(db_session, first.event_id, "twice", at=T0 + timedelta(days=1))  # a second strike adds nothing
+    events = DecisionLog(db_session.get_bind(), RECOMMEND).events()  # type: ignore[arg-type]
+    assert [e.name for e in events if e.name == "struck"] == ["struck"]
+    assert len([e for e in events if e.name == "answered"]) == len([n for n in made if n.action is Action.ROUND])
+
+
+def test_if_the_shared_log_cannot_be_cleared_the_learner_is_not_deleted(
+    db_session: Session, fox: str, monkeypatch
+) -> None:
+    from flashtap.engine import shared
+
+    play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=2, break_every=0), T0)
+
+    def broken(db, learner_id):
+        raise RuntimeError("log down")
+
+    monkeypatch.setattr(shared, "forget", broken)
+    with pytest.raises(RuntimeError, match="log down"):
+        store.delete_learner(db_session, fox)
+    db_session.rollback()
+    assert store.get_learner(db_session, fox) is not None
+    assert store.events(db_session, fox)
+    assert store.decisions(db_session, fox)
