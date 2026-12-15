@@ -9,6 +9,7 @@
 - `content/`: packs may hold lessons, checked at load. `curriculum/ids.toml` and the bundle: 12 new skills, 120 goals.
 - `web/`: the kinds are listed, named by sort; `Listed` and `Made` types keep the hand-written fixtures to the old kinds. `openapi.json` and `api.generated.ts` regenerated.
 - strata-python `>=1.0.7,<2` (locked 1.0.8). `docs/lessons.md` (**new**). `voice build` makes the lines after the deploy.
+
 ## 2026-12-16
 
 **Two readings in pack version 6 gave weak rounds (pack version 7, 0.104.1).** From the CodeRabbit findings on #191: `fix-milk-R` did not declare getting the cloth (`e2`) as a remedy, so it showed up as the wrong card; `change-snowman-2` keyed tall to short as the answer to "What is it now?" although the story ends with a puddle.
