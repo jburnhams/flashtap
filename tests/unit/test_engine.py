@@ -2064,3 +2064,87 @@ def test_the_variety_override_shows_in_the_decision_and_only_from_utility_39(mon
         for o in c.offers:
             action = next(x.action for x in c.candidates if x.mode is o.mode)
             assert (Why.VARIETY in o.rationale) is (action in policy.LEARNING)
+
+
+# The shared recommender's copy of each decision (engine/shared.py)
+
+
+def test_each_round_is_copied_to_the_shared_log_with_its_answer_and_replays_there(
+    db_session: Session, fox: str
+) -> None:
+    from strata_python import recommend
+    from strata_python.recommend.store import DecisionLog
+
+    from flashtap.learners.models import RECOMMEND
+
+    made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=5, break_every=2), T0)
+    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
+    copied = log.decisions(person=fox)
+    rounds_made = [n for n in made if n.action is Action.ROUND]
+    assert len(copied) == len(rounds_made) > 0  # breaks and the end choose nothing and are not copied
+    for d, n in zip(copied, rounds_made, strict=True):
+        assert d.surface == "flashtap:next"
+        assert d.person == fox
+        assert [o.activity for o in d.offered] == [n.round.mode.value]
+        assert d.offered[0].propensity == pytest.approx(n.probability)
+        assert sum(c.chance or 0.0 for c in d.candidates) == pytest.approx(1.0)
+        assert all(c.own and c.group for c in d.candidates)
+        again = recommend.replay(d)
+        for a, b in zip(d.candidates, again.candidates, strict=True):
+            assert a == b, (a, b)
+        assert again == d  # the shared engine's own record of the draw makes it again
+    events = log.events()
+    assert [e.name for e in events] == ["answered"] * len(rounds_made)
+    assert {e.activity for e in events} == {n.round.mode.value for n in rounds_made}
+    assert all(e.value in (0.0, 1.0) for e in events)
+
+
+def test_deleting_a_learner_clears_the_shared_log_of_them(db_session: Session, fox: str) -> None:
+    from strata_python.recommend.store import DecisionLog
+
+    from flashtap.learners.models import RECOMMEND
+
+    play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=3, break_every=0), T0)
+    log = DecisionLog(db_session.get_bind(), RECOMMEND)  # type: ignore[arg-type]
+    assert log.decisions(person=fox)
+    assert log.events()
+    store.delete_learner(db_session, fox)
+    assert log.decisions() == []
+    assert log.events() == []
+
+
+def test_a_failure_of_the_shared_log_never_reaches_the_learner(
+    db_session: Session, fox: str, monkeypatch, caplog
+) -> None:
+    from strata_python.recommend.store import DecisionLog
+
+    def broken(*a, **k):
+        raise RuntimeError("log down")
+
+    monkeypatch.setattr(DecisionLog, "record", broken)
+    monkeypatch.setattr(DecisionLog, "observe", broken)
+    made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=3, break_every=0), T0)
+    assert [n.action for n in made][-1] is Action.END
+    assert "could not copy" in caplog.text
+
+
+def test_a_choice_of_two_is_copied_with_both_offers(db_session: Session, fox: str) -> None:
+    from strata_python.recommend.store import DecisionLog
+
+    from flashtap.learners.models import RECOMMEND
+
+    config = Config(choices=3, tries=2, max_rounds=6, break_every=0, choice_every=2)
+    info = sessions.start(db_session, fox, config, at=T0)
+    at = T0
+    for seq in range(6):
+        n = sessions.next_decision(db_session, info.id, seq, G, TITLES, at=at)
+        if n.action is Action.CHOICE:
+            break
+        answer(db_session, n, fox, right=True, at=at + timedelta(seconds=1))
+        at += timedelta(seconds=30)
+    assert n.action is Action.CHOICE
+    (d,) = [x for x in DecisionLog(db_session.get_bind(), RECOMMEND).decisions() if x.id == f"{info.id}:{n.seq}"]  # type: ignore[arg-type]
+    assert len(d.offered) == 2
+    assert d.presentation == "chosen"
+    assert d.offered[0].propensity == pytest.approx(n.probability)
+    assert d.offered[1].propensity == 1.0

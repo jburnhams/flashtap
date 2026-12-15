@@ -35,6 +35,7 @@ from typing import Any, ClassVar
 from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, MetaData, String, UniqueConstraint, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, MappedAsDataclass, mapped_column
 from strata_python.db import NAMING_CONVENTION
+from strata_python.recommend.store import recommend_tables
 from strata_python.stories.store import story_tables
 from strata_python.tasks.queue import jobs_table
 
@@ -228,6 +229,9 @@ JOBS = jobs_table(Base.metadata)
 # them, declared here so this schema's migrations create them. Nothing in them names a learner or an age: `band` is a
 # pathway band. `flashtap.stories` is the one place that opens a store over them.
 STORY_TABLES = story_tables(Base.metadata)
+RECOMMEND = recommend_tables(
+    Base.metadata
+)  # the shared recommender's log, a copy of the engine's decisions (engine/shared.py)
 
 
 class StoryStructure(Base):

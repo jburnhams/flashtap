@@ -146,6 +146,9 @@ def delete_learner(db: Session, learner_id: str) -> None:
     Deleted explicitly, child rows first, rather than trusting ON DELETE CASCADE alone: the cascade is there too, but a
     SQLite connection without foreign keys on would silently leave the attempts behind."""
     get_learner(db, learner_id)
+    from flashtap.engine import shared  # here: the engine imports this module
+
+    shared.forget(db, learner_id)  # the shared log's copy first: if it cannot be cleared, nothing is deleted
     attempts = select(Attempt.event_id).where(Attempt.learner_id == learner_id)
     db.execute(delete(Tombstone).where(Tombstone.event_id.in_(attempts)))
     db.execute(delete(Rating).where(Rating.learner_id == learner_id))
@@ -347,7 +350,15 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
             sitting.started_at = min(utc(sitting.started_at), row.presented_at)
         sitting.last_at = max(utc(sitting.last_at), row.answered_at)
     db.add(row)
+    d = db.get(Decision, a.decision_id) if a.decision_id is not None else None
+    session_id, seq, mode = (d.session_id, d.seq, r.mode.value) if d is not None else ("", 0, "")
     db.commit()
+    if (
+        d is not None
+    ):  # the shared recommender's copy of the decision gets its answer (engine/shared.py); a copy, never a failure
+        from flashtap.engine import shared  # here: the engine imports this module
+
+        shared.log_answer(db, session_id, seq, mode, a.event_id, right, row.answered_at)
     return Ack(event_id=a.event_id, first_correct=right, duplicate=False)
 
 
