@@ -212,7 +212,9 @@ def _bands() -> tuple[tuple[str, tuple[Mode, ...]], ...]:
     band_of = {s.aliases["flashtap"]: s.band for s in b.skills if "flashtap" in s.aliases}
     bands = sorted(b.bands, key=lambda x: x.order)
     place = {x.id: i for i, x in enumerate(bands)}
-    floor = place[band_of[LISTENING]]  # a lesson is heard, so no lesson kind opens before the band that listening to a story is in
+    floor = place[
+        band_of[LISTENING]
+    ]  # a lesson is heard, so no lesson kind opens before the band that listening to a story is in
 
     def at(m: Mode) -> int:
         i = place[band_of[SHAPE[m].primary]]
@@ -687,7 +689,9 @@ BANDS_BEFORE_PHASE2: Bands = tuple(
 
 
 # The bands as utility@55 and 56 decided by: without what they did about it and then and now.
-BANDS_BEFORE_STORY7: Bands = tuple((t, tuple(m for m in modes if m not in STORY7_MODES)) for t, modes in BANDS_BEFORE_LESSON)
+BANDS_BEFORE_STORY7: Bands = tuple(
+    (t, tuple(m for m in modes if m not in STORY7_MODES)) for t, modes in BANDS_BEFORE_LESSON
+)
 
 # The bands as utility@54 decided by: without how they feel, not in the story and what happens next.
 BANDS_BEFORE_STORY6: Bands = tuple(
@@ -696,7 +700,8 @@ BANDS_BEFORE_STORY6: Bands = tuple(
 
 # The bands as utility@52 decided by: without the beat, pitch, loudness and rhythm kinds.
 BANDS_BEFORE_MUSIC: Bands = tuple(
-    (t, tuple(m for m in modes if m not in MUSIC_MODES | STORY6_MODES | STORY7_MODES)) for t, modes in BANDS_BEFORE_LESSON
+    (t, tuple(m for m in modes if m not in MUSIC_MODES | STORY6_MODES | STORY7_MODES))
+    for t, modes in BANDS_BEFORE_LESSON
 )
 
 # The bands as utility@51 decided by: without the robot, mirror, paint and float kinds.

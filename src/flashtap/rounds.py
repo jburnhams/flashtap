@@ -315,7 +315,9 @@ def _lesson_templates() -> list[Template]:
                 lambda rng, choices, _top, m=mode: lesson_rounds.build(m, rng, choices),
                 _picks(2, 3) if kind in ("detail", "new") else _picks(2),
                 held_out=kind == "new",
-                most=lesson_rounds.MOST if kind in ("detail", "new") else 2,  # true or not has two answers; a gap offers the lesson's other phrases
+                most=lesson_rounds.MOST
+                if kind in ("detail", "new")
+                else 2,  # true or not has two answers; a gap offers the lesson's other phrases
             )
         )
     return out

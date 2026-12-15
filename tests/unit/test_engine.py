@@ -481,7 +481,7 @@ def test_letters_wait_on_the_first_words_and_sounds_on_the_letters() -> None:
 def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> None:
     """Nothing waits on itself: answering every round right opens every practice kind, a few at a time."""
     k, answers, opened = Knowledge(G), list[tuple[Mode, bool]](), dict[Mode, int]()
-    endless = Config(choices=4, tries=0, max_rounds=999, max_minutes=999, break_every=0)
+    endless = Config(choices=4, tries=0, max_rounds=2999, max_minutes=2999, break_every=0)
     # first steps, first words, letters, then sounds: under 100 rounds from utility@9, which steps up on every right
     # answer and puts the next thing to learn first (it was about 250); under 120 from utility@16, whose three clock
     # kinds share the rounds from round 35 (the last sound kinds opened at 107); under 300 from utility@17, which
@@ -490,7 +490,8 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     # sharing the number area's third (the last, a station clock, opened at 451); under 650 from 0.60.0, with the spoken
     # sound kinds back on and two more phonics kinds (Two bits, Which word) taking their share of the literacy third;
     # under 900 from 0.64.0, with Phase 2 and 3's eight more sound and letter kinds sharing that third
-    for n in range(900):
+    # and under 2000 from 0.106.0, with the lesson kinds taking their share (the new-example forms are held out)
+    for n in range(2000):
         now = T0 + timedelta(minutes=n)
         so_far = Past(started=T0, decisions=[(Action.ROUND, m) for m, _ in answers], answers=answers)
         c = decide(k, so_far, endless, f"w:{n}", now)
@@ -957,7 +958,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@58)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
