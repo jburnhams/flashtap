@@ -167,6 +167,55 @@ def cmd_learners_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_kinds_status(args: argparse.Namespace) -> int:
+    from sqlalchemy.orm import Session
+
+    from flashtap import kindstatus
+    from flashtap.learners import db
+
+    _utf8()
+    engine = db.open_engine()
+    with Session(engine) as s:
+        rows = kindstatus.statuses(s)
+    engine.dispose()
+    for x in rows:
+        if args.only is None or x.status == args.only:
+            print(f"{x.status:5}  {x.mode.value:44} {x.right:5} right  {x.name}")
+    live = sum(1 for x in rows if x.status == "live")
+    print(f"{live} live, {len(rows) - live} draft")
+    return 0
+
+
+def cmd_kinds_set(args: argparse.Namespace) -> int:
+    from sqlalchemy.orm import Session
+
+    from flashtap import kindstatus
+    from flashtap.learners import db
+    from flashtap.mechanics import Mode
+
+    modes = [Mode(m) for m in args.modes]
+    engine = db.open_engine()
+    with Session(engine) as s:
+        kindstatus.set_status(s, modes, args.status, args.note)
+    engine.dispose()
+    print(f"{len(modes)} kind(s) now {args.status}; sessions started from now on use them")
+    return 0
+
+
+def cmd_kinds_seed(args: argparse.Namespace) -> int:
+    from sqlalchemy.orm import Session
+
+    from flashtap import kindstatus
+    from flashtap.learners import db
+
+    engine = db.open_engine()
+    with Session(engine) as s:
+        live, draft = kindstatus.seed(s, args.min_right)
+    engine.dispose()
+    print(f"{live} kind(s) live ({args.min_right} or more right answers), {draft} draft")
+    return 0
+
+
 def cmd_learners_rebuild(args: argparse.Namespace) -> int:
     """Rebuild the estimates in an export from its events (the PR 4 exit criterion: the log reproduces them exactly).
     Exit 1 and name each difference when it does not."""
@@ -927,6 +976,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     sc.add_argument("candidate", type=int, nargs="?")
     sc.add_argument("--clear", action="store_true")
     sc.set_defaults(fn=cmd_stories_choose)
+    kd = sub.add_parser("kinds", help="which kinds of round are draft and which are live")
+    ksub = kd.add_subparsers(dest="kinds_cmd", required=True)
+    ks = ksub.add_parser("status", help="every kind, draft or live, with its right answers")
+    ks.add_argument("--only", choices=["draft", "live"])
+    ks.set_defaults(fn=cmd_kinds_status)
+    for name, status in (("publish", "live"), ("draft", "draft")):
+        kp = ksub.add_parser(
+            name, help=f"make these kinds {status}" + (" (the engine may choose them)" if status == "live" else "")
+        )
+        kp.add_argument("modes", nargs="+")
+        kp.add_argument("--note", default="")
+        kp.set_defaults(fn=cmd_kinds_set, status=status)
+    kseed = ksub.add_parser(
+        "seed", help="every kind a draft except those with enough right answers (replaces every row)"
+    )
+    kseed.add_argument("--min-right", type=int, default=5)
+    kseed.set_defaults(fn=cmd_kinds_seed)
     wd = sub.add_parser("words", help="the picture words")
     wsub = wd.add_subparsers(dest="words_cmd", required=True)
     ws = wsub.add_parser(

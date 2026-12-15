@@ -62,6 +62,18 @@ def utc(at: datetime) -> datetime:
     return at.replace(tzinfo=UTC) if at.tzinfo is None else at.astimezone(UTC)
 
 
+class RoundStatus(Base):
+    """Whether a kind of round is `draft` (built and playable by hand, never chosen for a learner) or `live` (the engine
+    may choose it). A kind with no row is a draft once any row exists; an install with none at all plays every kind. A
+    session snapshots the live kinds when it starts (`Config.live`), so a replay uses the same."""
+
+    __tablename__ = "round_status"
+    mode: Mapped[str] = mapped_column(String(MODE_LENGTH), primary_key=True)
+    status: Mapped[str] = mapped_column(String(8))  # draft or live
+    changed_at: Mapped[datetime]
+    note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+
+
 class Learner(Base):
     __tablename__ = "learners"
     id: Mapped[str] = mapped_column(String(ID_LENGTH), primary_key=True)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 (draft and live)
+
+**Each kind of round is a draft or live (0.109.0, utility@61).** Jonathan: "a draft / live setting per round, so we only put live new round kinds once reviewed; set all to draft except those where the learner has previously got 5 of them correct."
+- `kindstatus.py` (**new**), table `round_status` (migration `7c3e9d1f2a60`): `live` kinds may be chosen for a learner, `draft` kinds can be built and played by hand but never chosen. The migration makes live every kind with 5 or more right answers (48 on this install) and not a story or lesson kind (paused, 2026-12-15); every other kind, and any kind added later, is a draft. An install with no rows decided plays every kind.
+- `engine/policy.py`: version 61; `Config.live` is the list marked live when the session started, so a replay uses the same; `SetAside.DRAFT` (hard). Utility@60 and before ignore it. The story and lesson kinds are offered again at 61 but are drafts.
+- `flashtap kinds status|publish|draft|seed` and `GET`/`PUT /api/v1/kinds/status`. Sessions already started keep the kinds they began with. A kind picked by hand in Play still plays.
+- `tests/`: draft, live, seed, the routes, the replay of 60; the journey fixture, OpenAPI and types regenerated.
+
 ## 2026-12-15 (stories and lessons paused)
 
 **Stories and lessons are not offered for now (0.108.0, utility@60).** Jonathan: "Disable stories and lessons for now. The content is good, I think the issue is how they are presented and potentially difficulty levels."

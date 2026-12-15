@@ -363,6 +363,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kinds/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Kind Status
+         * @description Every kind of round, draft or live, with the right answers it has had (a live kind is chosen for learners).
+         */
+        get: operations["get_kind_status_api_v1_kinds_status_get"];
+        /**
+         * Put Kind Status
+         * @description Publish kinds (`live`) or take them back to drafts. Sessions already started keep the kinds they began with.
+         */
+        put: operations["put_kind_status_api_v1_kinds_status_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learners/{learner_id}/appraisal": {
         parameters: {
             query?: never;
@@ -1170,6 +1194,8 @@ export interface components {
             /** Choices */
             choices: number;
             fit?: components["schemas"]["Learned"] | null;
+            /** Live */
+            live?: string[] | null;
             /**
              * Max Minutes
              * @default 15
@@ -1692,6 +1718,21 @@ export interface components {
             rounds: number;
             /** Title */
             title: string;
+        };
+        /** KindStatus */
+        KindStatus: {
+            mode: components["schemas"]["Mode"];
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Right */
+            right: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "live";
         };
         /**
          * LadderPicture
@@ -2588,7 +2629,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@60
+             * @default utility@61
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -2929,7 +2970,7 @@ export interface components {
          * SetAside
          * @enum {string}
          */
-        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately" | "later_on_path" | "learning_enough" | "familiar_due" | "sounds_unvoiced" | "disabled" | "kind_full" | "taste_turn" | "coverage";
+        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately" | "later_on_path" | "learning_enough" | "familiar_due" | "sounds_unvoiced" | "draft" | "disabled" | "kind_full" | "taste_turn" | "coverage";
         /** SimReport */
         SimReport: {
             /** Attempts */
@@ -3130,11 +3171,6 @@ export interface components {
          * @enum {string}
          */
         State: "unobserved" | "introduced" | "emerging" | "independent" | "generalised" | "retained";
-        /** StatusIn */
-        StatusIn: {
-            /** Status */
-            status: string;
-        };
         /**
          * Stop
          * @description One practice kind on the pathway.
@@ -3465,6 +3501,21 @@ export interface components {
             /** Says */
             says: string;
         };
+        /** StatusIn */
+        flashtap__kindstatus__StatusIn: {
+            /** Modes */
+            modes: components["schemas"]["Mode"][];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "live";
+        };
         /** Step */
         flashtap__player__journey__Step: {
             /** Level */
@@ -3473,6 +3524,11 @@ export interface components {
             rounds: components["schemas"]["Round"][];
             /** Says */
             says: string;
+        };
+        /** StatusIn */
+        flashtap__stories_api__StatusIn: {
+            /** Status */
+            status: string;
         };
     };
     responses: never;
@@ -4194,6 +4250,59 @@ export interface operations {
             };
         };
     };
+    get_kind_status_api_v1_kinds_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KindStatus"][];
+                };
+            };
+        };
+    };
+    put_kind_status_api_v1_kinds_status_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["flashtap__kindstatus__StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KindStatus"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_appraisal_api_v1_learners__learner_id__appraisal_get: {
         parameters: {
             query?: never;
@@ -4819,7 +4928,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StatusIn"];
+                "application/json": components["schemas"]["flashtap__stories_api__StatusIn"];
             };
         };
         responses: {
