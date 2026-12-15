@@ -6,6 +6,7 @@ import random
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from sqlalchemy import select, update
@@ -2461,3 +2462,38 @@ def test_an_older_policy_ignores_the_live_kinds_and_none_means_all() -> None:
     assert not any(x.set_aside is SetAside.DRAFT for x in old.candidates)
     new = decide(k, past(), CONFIG, "s:0", T0)
     assert not any(x.set_aside is SetAside.DRAFT for x in new.candidates)
+
+
+def test_a_kind_that_cannot_be_built_is_skipped_for_the_session_and_the_session_goes_on(
+    db_session: Session, fox: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One broken kind used to end the session at its first pick (an insert or a build that failed); now it is logged,
+    set aside as disabled for the rest of the session, and the next kind is decided in its place."""
+    real = sessions._out
+    failing: list[Mode] = []
+
+    def broken(d: policy.Logged, *a: Any, **kw: Any) -> Any:
+        if d.mode is not None and not failing:
+            failing.append(d.mode)  # the first kind a decision picks breaks
+        if d.mode is not None and d.mode is failing[0]:
+            raise ValueError("this kind cannot be built")
+        return real(d, *a, **kw)
+
+    monkeypatch.setattr(sessions, "_out", broken)
+    info = sessions.start(db_session, fox, CONFIG, at=T0)
+    got: list[sessions.Next] = []
+    at = T0
+    for seq in range(10):
+        n = sessions.next_decision(db_session, info.id, seq, G, TITLES, at=at)
+        got.append(n)
+        if n.action is Action.ROUND:
+            answer(db_session, n, fox, right=True, at=at + timedelta(seconds=1))
+        at += timedelta(seconds=30)
+    played = [n for n in got if n.action is Action.ROUND]
+    assert len(got) == 10  # the session did not stop
+    assert played
+    assert all(n.round is not None and n.round.mode is not failing[0] for n in played)
+    stored = db_session.get(Sitting, info.id)
+    assert stored is not None
+    assert stored.config is not None
+    assert stored.config["broken"] == [failing[0].value]

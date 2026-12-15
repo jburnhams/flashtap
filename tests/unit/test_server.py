@@ -307,6 +307,7 @@ def test_engine_sessions_next_and_replay(client):
     assert s["policy"] == "utility@61"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     assert s["config"].pop("live") is None  # nothing decided on a fresh home: every kind
+    assert s["config"].pop("broken") == []  # no kind has failed in a new session
     assert s["config"] == {
         "choices": 3,
         "tries": 1,
