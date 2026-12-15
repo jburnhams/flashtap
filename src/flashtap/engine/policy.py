@@ -1195,9 +1195,11 @@ def _variety(
     return [c.model_copy(update={"set_aside": None}) if c.mode in freed else c for c in cands], frozenset(freed)
 
 
-def _kinds(cands: list[Candidate], played: Sequence[Mode]) -> list[Candidate]:
+def _kinds(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> list[Candidate]:
     """utility@59's cap: an open candidate whose kind had `KIND_MOST` of the last `KIND_WINDOW` rounds is set aside while
     another kind is open, so a run is never mostly one kind when anything else can be played."""
+    if k.counted < PLACING:
+        return cands  # not while placing a new learner, who knows nothing yet
     recent = played[-KIND_WINDOW:]
     full = {m for m in set(recent) if recent.count(m) >= KIND_MOST}
     open_ = [c for c in cands if c.set_aside is None]
@@ -1223,7 +1225,7 @@ def taste_chance(k: Knowledge, band: int, version: int) -> float:
 
 
 def _taste(
-    cands: list[Candidate], band: int, k: Knowledge, version: int, key: str, misses: int
+    cands: list[Candidate], band: int, k: Knowledge, version: int, key: str, misses: int, config: Config
 ) -> tuple[list[Candidate], frozenset[Mode]]:
     """utility@59: on the draw `taste_chance` sets, the kinds of the lowest closed band (`later_on_path`, never given
     first) are lifted and every other open kind waits (`taste_turn`); not while the guard on misses holds."""
@@ -1233,7 +1235,9 @@ def _taste(
         or random.Random(f"{key}:taste").random() >= taste_chance(k, band, version)
     ):
         return cands, frozenset()
-    later = [c for c in cands if c.set_aside is SetAside.LATER and c.mode not in k.stairs]
+    later = [
+        c for c in cands if c.set_aside is SetAside.LATER and c.mode not in k.stairs and not _masked(c, config, misses)
+    ]
     if not later:
         return cands, frozenset()
     low = min(pathway.band_of(version)[c.mode] for c in later)
@@ -1514,8 +1518,8 @@ def decide(
         cands, freed = _variety(cands, band, policy.version, config, misses)
     tasted: frozenset[Mode] = frozenset()
     if policy.version >= MIX2_FROM:
-        cands = _coverage(_kinds(cands, played), played, k)
-        cands, tasted = _taste(cands, band, k, policy.version, key, misses)
+        cands = _coverage(_kinds(cands, played, k), played, k)
+        cands, tasted = _taste(cands, band, k, policy.version, key, misses, config)
     open_ = [c for c in cands if c.set_aside is None]
     if (
         not open_
@@ -1803,7 +1807,7 @@ def _candidate(
     if novel:
         utility += w.novelty
     kind_missed = (
-        min(MISS_CAP, sum(1 for m, r in past.answers[-MISS_WINDOW:] if m is shape.mode and not r))
+        min(MISS_CAP, sum(1 for r in [r for m, r in past.answers if m is shape.mode][-MISS_WINDOW:] if not r))
         if policy.version >= MIX2_FROM
         else 0
     )

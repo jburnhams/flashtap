@@ -2307,12 +2307,12 @@ def test_a_kind_with_two_of_the_last_six_rounds_waits_while_another_is_open() ->
     open_ = [x for x in c.candidates if x.set_aside is None]
     assert len(open_) >= 2
     first, other = open_[0].mode, open_[1].mode
-    held = policy._kinds(open_, [first, other, first])  # pyright: ignore[reportPrivateUsage]
+    held = policy._kinds(open_, [first, other, first], k)  # pyright: ignore[reportPrivateUsage]
     assert next(x for x in held if x.mode is first).set_aside is SetAside.KIND_FULL
     assert next(x for x in held if x.mode is other).set_aside is None
-    assert policy._kinds(open_, [first, other]) == open_  # pyright: ignore[reportPrivateUsage]
+    assert policy._kinds(open_, [first, other], k) == open_  # pyright: ignore[reportPrivateUsage]
     only = [x for x in open_ if x.mode is first]
-    assert policy._kinds(only, [first, first]) == only  # nothing else open: the cap never leaves no round  # pyright: ignore[reportPrivateUsage]
+    assert policy._kinds(only, [first, first], k) == only  # nothing else open: the cap never leaves no round  # pyright: ignore[reportPrivateUsage]
 
 
 def test_every_fourth_round_is_a_kind_never_given_while_one_is_open() -> None:
@@ -2361,3 +2361,35 @@ def test_misses_in_one_kind_cost_its_utility_even_when_retries_break_the_streak(
     assert cap(after).utility < cap(base).utility
     old = decide(k, past(*missed), CONFIG, "s:0", T0, policy=policy.kept("utility@57"))
     assert cap(old).utility > cap(after).utility - 1.0  # the older rule had no such penalty
+
+
+def test_a_taste_lifts_the_lowest_closed_band_and_not_while_placing_or_missing() -> None:
+    k = _utility59_scene()
+    band = pathway.reached(lambda s: policy._shown(k, s), 59)  # pyright: ignore[reportPrivateUsage]
+    found = None
+    for n in range(400):  # a draw below the taste chance: about one in six
+        c = decide(k, past(), CONFIG, f"s:{n}", T0)
+        if Why.TASTE in c.rationale:
+            found = c
+            break
+    assert found is not None
+    pick = next(x for x in found.candidates if x.mode is found.mode)
+    assert pathway.band_of(59).get(found.mode, 0) > band
+    assert found.mode not in k.stairs
+    assert pick.set_aside is None
+    assert all(
+        x.set_aside is not None
+        for x in found.candidates
+        if x.mode is not found.mode and pathway.band_of(59).get(x.mode, 0) <= band
+    )
+    lows = {pathway.band_of(59).get(x.mode, 0) for x in found.candidates if x.set_aside is None}
+    assert len(lows) == 1  # only the lowest closed band came in
+    # a learner still being placed, or one missing twice in a row, is never given one
+    fresh = Knowledge(G)
+    assert not any(Why.TASTE in decide(fresh, past(), CONFIG, f"s:{n}", T0).rationale for n in range(200))
+    two = past((Mode.CAPITALS, False), (Mode.MORE_FEWER, False))
+    assert not any(Why.TASTE in decide(k, two, CONFIG, f"s:{n}", T0).rationale for n in range(200))
+    assert not any(
+        Why.TASTE in decide(k, past(), CONFIG, f"s:{n}", T0, policy=policy.kept("utility@57")).rationale
+        for n in range(200)
+    )
