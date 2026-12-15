@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 (pictures on scales and coins)
+
+**The balance shows its pictures, and the coins are drawn (0.108.1).** Jonathan: "Which is heavier" showed `noto:elephant` text on the scales instead of the pictures, and "Pay exactly" showed only words for the coins.
+- `web/play/Board.tsx` `PicturedBalance`: strata-react's `Balance` draws a pan's content as text, so a catalogue name came out as itself; the pans are left empty and each picture is laid over its pan where the text would be (emoji and words go to `Balance` as before). Test: `tests/integration/balance-pictures.test.tsx`.
+- `mechanics.py` `CoinsDrawing` (new, several `Money` coins to scale): Pay exactly's tiles and How much are the coins altogether's big picture draw their coins (`kinds/everyday.py`); the words stay for the screen reader and the tests. `DrawingView` `coins` case. Not deliberate before: the first version had text only. OpenAPI and types regenerated.
+
 ## 2026-12-15 (stories and lessons paused)
 
 **Stories and lessons are not offered for now (0.108.0, utility@60).** Jonathan: "Disable stories and lessons for now. The content is good, I think the issue is how they are presented and potentially difficulty levels."

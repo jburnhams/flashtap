@@ -479,6 +479,14 @@ class MoneyDrawing(BaseModel):
     to_scale: bool = False
 
 
+class CoinsDrawing(BaseModel):
+    """Several coins side by side (`Money` each, to scale beside one another): the coins that pay an amount, or that are
+    to be added up. Their values in pence, the largest first."""
+
+    kind: Literal["coins"] = "coins"
+    pence: list[MoneyValue]
+
+
 class SolidDrawing(BaseModel):
     """A 3-D shape (`Solid`)."""
 
@@ -608,6 +616,7 @@ class BookDrawing(BaseModel):
 
 Drawing = Annotated[
     MoneyDrawing
+    | CoinsDrawing
     | SolidDrawing
     | FillDrawing
     | BalanceDrawing
