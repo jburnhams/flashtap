@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-15 (night)
+## 2026-12-15 (night, lessons)
 
 **Lessons open: 14 science lessons, 42 kinds of round (0.106.0, utility@58).** Jonathan: look at writing lessons and putting them and their rounds live. The lessons the agent wrote under the stricter judge are in a pack, with a round of four sorts for each.
 - `packs/lessons-heard.toml` (**new**, version 1): 14 lessons. `flashtap lessons import` (`lessons.py`, `cli.py`) makes and merges it.
