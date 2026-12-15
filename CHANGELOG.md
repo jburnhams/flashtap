@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 (pictures on scales and coins)
+
+**The balance shows its pictures, and the coins are drawn (0.107.3).** Jonathan: "Which is heavier" showed `noto:elephant` text on the scales instead of the pictures, and "Pay exactly" showed only words for the coins.
+- `web/play/Board.tsx` `PicturedBalance`: strata-react's `Balance` draws a pan's content as text, so a catalogue name came out as itself; the pans are left empty and each picture is laid over its pan where the text would be (emoji and words go to `Balance` as before). Test: `tests/integration/balance-pictures.test.tsx`.
+- `mechanics.py` `CoinsDrawing` (new, several `Money` coins to scale): Pay exactly's tiles and How much are the coins altogether's big picture draw their coins (`kinds/everyday.py`); the words stay for the screen reader and the tests. `DrawingView` `coins` case. Not deliberate before: the first version had text only. OpenAPI and types regenerated.
+
 ## 2026-12-15 (mode columns)
 
 **A lesson round could not be saved (0.107.1).** The lesson kinds are named `lesson_<sort>_<skill id>` (up to 60 characters); the `mode` columns of `attempts`, `decisions` and `player_events` held 32, so the insert of a decision for a lesson round failed ("value too long for type character varying(32)") and the learner saw "No rounds kept on this device". Seen at 0.107.0, when the coverage rule began giving lesson kinds every fourth round; the lessons pack had the fault from 0.106.0.
