@@ -83,7 +83,7 @@ def test_add_ids_puts_new_skills_in_the_skills_table() -> None:
     new = lessons.add_ids(text, ["c.d"])
     assert tomllib.loads(new)["skills"] == {"a.b": "a.b", "c.d": "c.d"}
     assert tomllib.loads(new)["frameworks"] == {"x": "y"}
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="frameworks"):
         lessons.add_ids('[skills]\n"a" = "a"\n', ["b"])
 
 
