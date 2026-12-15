@@ -169,6 +169,10 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    each, and only `HARD_MISSES` in a row still set it aside. The hard rules that remain and the ones to turn into weights
    are listed in docs/engine-rules.md.
 
+60. **Stories and lessons paused** (from `utility@60`): the owner (2026-12-15): "disable stories and lessons for now; the content
+   is good, the issue is how they are presented and the difficulty levels". No story kind (`story_*`) and no lesson kind
+   (`lesson_*`) is offered; 59 and before replay with them. The content, the pack and the Stories screens stay.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -582,7 +586,8 @@ class Policy:
     # 57 (0.105.0): what they did about a problem and how a thing was then and is now (`story_problem_fix`, `story_change`), each credited with the story skill.
     # 58 (0.106.0): the lesson kinds, four round types for each skill the lessons pack teaches (`kinds/lesson_rounds.py`), each crediting the lesson's own skill.
     # 59 (0.106.0): `learning_enough` is gone (a skill sitting at about 55% held every new kind back), a kind that had `KIND_MOST` of the last `KIND_WINDOW` rounds waits while another is open (`kind_full`), and a kind never given has a novelty bonus (`Weights.novelty`) and every `COVER_EVERY`th round is one of them while one is open (`coverage`), and a draw of `taste_chance` is a taste of the lowest closed band (`taste_of_harder`); 58 and before replay.
-    version: int = 59
+    # 60 (0.108.0): the story and lesson kinds are not offered while their presentation and levels are reworked (the owner, 2026-12-15: the content is good, the way it is shown and its difficulty are not); 59 and before replay with them.
+    version: int = 60
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -806,6 +811,8 @@ STORY7_KINDS = frozenset({Mode.STORY_PROBLEM_FIX, Mode.STORY_CHANGE})
 # The lesson kinds (0.106.0), the first of utility@58: four per skill the lessons pack teaches, the `new` form held out. A skill the pack
 # adds later needs its own version (a kind added to utility@58 would change what it offered), so this set is what the pack held at 58.
 LESSON_KINDS = frozenset(lesson_rounds.MODES)
+# Every kind that plays a story or a lesson: a story told and asked about, or a lesson read. Not offered from utility@60.
+STORY_AND_LESSON_KINDS = LESSON_KINDS | frozenset(m for m in Mode if m.value.startswith("story_"))
 # The skills whose lesson kinds utility@58 offers, frozen here: a lesson added to the pack makes kinds this version does not offer
 # (`OFFERS`), so a pack that has grown needs the next version, which `test_policy_offers_the_lessons_the_pack_held` asks for.
 LESSON_SKILLS_AT: dict[int, tuple[str, ...]] = {
@@ -1022,6 +1029,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@57": _TO_57,
     "utility@58": _ALL - (LESSON_KINDS - _LESSON_KINDS_58),
     "utility@59": _ALL,
+    "utility@60": _ALL - STORY_AND_LESSON_KINDS,
 }
 ENGINE_FROM = 53  # the first version whose draw is the shared engine's
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
