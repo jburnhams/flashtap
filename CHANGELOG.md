@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 (stories and lessons paused)
+
+**Stories and lessons are not offered for now (0.108.0, utility@60).** Jonathan: "Disable stories and lessons for now. The content is good, I think the issue is how they are presented and potentially difficulty levels."
+- `engine/policy.py`: version 60; `STORY_AND_LESSON_KINDS` (every `story_*` and `lesson_*` kind) is left out of `OFFERS["utility@60"]`; 59 and before replay with them. The packs, the Stories screens, `flashtap stories`/`lessons` and a kind picked by hand are unchanged, so turning them back on is a later version that offers them again (after the presentation and levels are reworked).
+- `tests/`: tests that pinned the current version to everything offered name `utility@59`; the kept-version lists and the journey fixture follow; `web/openapi.json` and `api.generated.ts` regenerated.
+
 ## 2026-12-15 (mode columns)
 
 **A lesson round could not be saved (0.107.1).** The lesson kinds are named `lesson_<sort>_<skill id>` (up to 60 characters); the `mode` columns of `attempts`, `decisions` and `player_events` held 32, so the insert of a decision for a lesson round failed ("value too long for type character varying(32)") and the learner saw "No rounds kept on this device". Seen at 0.107.0, when the coverage rule began giving lesson kinds every fourth round; the lessons pack had the fault from 0.106.0.
