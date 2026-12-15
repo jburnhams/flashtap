@@ -1971,12 +1971,10 @@ TEMPLATES: dict[Mode, Template] = {
 # Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture) were held back while the
 # phonics recordings were prepared, and the phoneme_audio clips (`soundclips.py`) are those recordings. A kind put
 # here again is set aside from utility@24 (`policy.DISABLED_FROM`).
-DISABLED: frozenset[Mode] = frozenset(
-    {Mode.STORY_SCENE, Mode.STORY_COMPARE, Mode.STORY_CAUSE, Mode.STORY_SUM, Mode.STORY_DIFFERENCE}
-)
-# (0.90.0) The story kinds held back: a scene needs two position relations, a cause two cause relations, a comparison two
-# counts, a sum and a difference two quantities. At first no story in the pack could build them; with the 45-story pack
-# (version 5) every story kind can, and they stay here until a policy version opens them. A literal, not read from the
+DISABLED: frozenset[Mode] = frozenset()
+# (0.104.0) Empty: every story kind can be built from the 69-story pack. The five held back through utility@55 (a scene, a
+# cause, a comparison, a sum, a difference) are set aside by those policy versions (`policy.STORY_HELD_KINDS`) and open
+# from utility@56. A kind no story can build belongs here again. A literal, not read from the
 # pack, so importing `rounds` never loads content (a broken pack must still let `content check` start);
 # tests/unit/test_story_structure.py checks that a kind no story can build is always in it.
 

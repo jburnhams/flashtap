@@ -550,7 +550,7 @@ class Policy:
     # so a session plays alike, but a different draw for a given key; 52 and before keep their own and replay.
     # 54 (0.102.0): tap a beat, hear which sound is higher or louder and switch on a rhythm (`kinds/beats.py`, `tones.py`, `rhythm.py`), each with a held-out form.
     # 55 (0.103.0): how a character felt, the thing a story never named and what happened right after an event (`story_feelings`, `story_notin`, `story_next`), each credited with the story skill.
-    version: int = 55
+    version: int = 56
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -954,6 +954,7 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@53": _TO_53,
     "utility@54": _TO_54,
     "utility@55": _ALL,
+    "utility@56": _ALL,
 }
 ENGINE_FROM = 53  # the first version whose draw is the shared engine's
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
@@ -1015,6 +1016,12 @@ SAYS_SOUNDS = frozenset(
         Mode.ROBOT_TWO_SOUNDS,
     }
 )
+# The five story kinds held back through utility@55 (a scene, a cause, a comparison, a sum, a difference): their stories now
+# exist, and utility@56 opens them (0.104.0). Older versions still set them aside, so a replay does not change.
+STORY_HELD_KINDS = frozenset(
+    {Mode.STORY_SCENE, Mode.STORY_COMPARE, Mode.STORY_CAUSE, Mode.STORY_SUM, Mode.STORY_DIFFERENCE}
+)
+OPENS_HELD_FROM = 56
 PATH_FROM = 23  # the first version that follows the pathway and mixes known topics in (`pathway.py`, `_pathway`)
 DISABLED_FROM = 24  # the first version that sets `rounds.DISABLED` aside (never opened by the fallback)
 SPOKEN_FROM = 30  # the first version that plays the spoken-sound kinds, once the phoneme_audio recordings are in use
@@ -1607,7 +1614,10 @@ def _candidate(
     probe, misconception = _probe(k, shape.mode, level) if policy.version >= PROBES_FROM else (None, 0.0)
 
     set_aside: SetAside | None = None
-    if policy.version >= DISABLED_FROM and shape.mode in (rounds.DISABLED if policy.version >= SPOKEN_FROM else SPOKEN):
+    held_back = shape.mode in STORY_HELD_KINDS and policy.version < OPENS_HELD_FROM
+    if policy.version >= DISABLED_FROM and (
+        held_back or shape.mode in (rounds.DISABLED if policy.version >= SPOKEN_FROM else SPOKEN)
+    ):
         set_aside = SetAside.DISABLED
     elif held and not due:
         set_aside = SetAside.HELD_OUT
