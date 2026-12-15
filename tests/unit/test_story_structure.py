@@ -83,7 +83,6 @@ def test_a_built_kind_says_the_story_and_has_one_right_answer(mode):
 @pytest.mark.parametrize("mode", UNBUILT)
 def test_a_kind_no_story_can_build_says_so(mode, monkeypatch):
     monkeypatch.setattr(story_structure, "pool", lambda kind: ())  # a pack with no story that can build it
-    assert mode in rounds.DISABLED
     with pytest.raises(CannotBuild):
         rounds.generate(mode, 3, 1)
 
@@ -337,9 +336,7 @@ def test_the_sum_opens_with_utility_47_waits_on_adding_and_is_set_aside_until_a_
     assert not policy.STORY4_KINDS & policy.OFFERS["utility@46"]
     assert policy.OFFERS["utility@47"] >= policy.STORY4_KINDS
     assert not pathway.STORY4_MODES & {m for _, ms in pathway.bands_for(46) for m in ms}
-    assert (
-        Mode.STORY_SUM in rounds.DISABLED
-    )  # held back: the pack's stories count now, but no policy version opens it yet
+    assert Mode.STORY_SUM in policy.STORY_HELD_KINDS  # held back through utility@55, open from utility@56
 
 
 def test_the_sum_builds_once_a_story_counts_one_thing_twice(monkeypatch):
@@ -371,7 +368,7 @@ def test_the_difference_opens_with_utility_48_waits_on_subtracting_and_is_set_as
     assert not policy.STORY5_KINDS & policy.OFFERS["utility@47"]
     assert policy.OFFERS["utility@48"] >= policy.STORY5_KINDS
     assert not pathway.STORY5_MODES & {m for _, ms in pathway.bands_for(47) for m in ms}
-    assert Mode.STORY_DIFFERENCE in rounds.DISABLED
+    assert Mode.STORY_DIFFERENCE in policy.STORY_HELD_KINDS
 
 
 def test_the_difference_builds_once_a_story_counts_two_different_things(monkeypatch):

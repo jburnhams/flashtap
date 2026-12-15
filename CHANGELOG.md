@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 (evening)
+
+**The five held-back story kinds open (0.104.0, utility@56).** Jonathan: do the new stories need a policy update for the engine to use the rounds? The three new kinds were offered from utility@55, but a scene, a cause, a comparison, a sum and a difference were still in `rounds.DISABLED` for every version, though the 69-story pack builds all five (pools: cause 44, scene 32, compare 21, sum 15, difference 13).
+- `engine/policy.py`: version 56; `STORY_HELD_KINDS` and `OPENS_HELD_FROM`: utility@30 to @55 still set the five aside, so a replay does not change; `OFFERS["utility@56"]`.
+- `rounds.py`: `DISABLED` is empty (a kind no story can build belongs there again). Mixed now draws from the five too.
+- `tests/`: the held-back checks read `policy.STORY_HELD_KINDS`; the modes list, the replayed versions and the journey fixture follow; `web/openapi.json` and `api.generated.ts` regenerated.
+- Voice lines for the five kinds are now counted by `flashtap voice lines`; `voice build` makes them after the deploy.
+
 ## 2026-12-15 (later)
 
 **Stories pack version 6: 69 approved stories (0.103.1).** Jonathan, for more stories behind the new kinds: 24 more stories are in the pack (the 7 of the earlier 12 that passed and 17 of 18 written for feelings, fix, change, sums, routes and differences), and every story's reading was made again with the `describe-story` prompt that now asks for `fix` and `change` links.
