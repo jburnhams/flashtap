@@ -841,6 +841,7 @@ function ExperimentView({ round, picked, onRun }: { round: Round; picked: string
   const exp = round.experiment as NonNullable<Round['experiment']> // an experiment round always has its experiment (mechanics.check)
   const [prediction, setPrediction] = useState<string | null>(null)
   const ran = picked !== null
+  const run = () => onRun(prediction as string) // Run it is disabled until a prediction is made
   // Run it is drawn as every other round's Check: the same big green button with a tick each side (strata-react's
   // Experiment has only its small own, so that one is hidden and this one sits under it).
   return (
@@ -851,7 +852,7 @@ function ExperimentView({ round, picked, onRun }: { round: Round; picked: string
         options={round.options.map(o => ({ key: o.id, label: o.word }))}
         prediction={picked ?? prediction}
         onPredict={setPrediction}
-        onRun={() => onRun(prediction as string)}
+        onRun={run} // strata-react's own Run it is hidden below, but it is still the library's way to run
         ran={ran}
         outcome={ran ? round.answer : undefined}
         resultText={ran ? `The ${exp.label} ${round.answer}.` : undefined}
@@ -861,7 +862,7 @@ function ExperimentView({ round, picked, onRun }: { round: Round; picked: string
       />
       {!ran && (
         <div className="grid justify-items-center">
-          <Button variant="default" size="lg" onClick={() => onRun(prediction as string)} disabled={prediction === null}>
+          <Button variant="default" size="lg" onClick={run} disabled={prediction === null}>
             <Check aria-hidden strokeWidth={3} />
             Run it
             <Check aria-hidden strokeWidth={3} />
