@@ -214,6 +214,25 @@ def _row(d: Logged, c: Choice, learner_id: str) -> Decision:
     )
 
 
+def _unbuildable(c: Choice, config: Config) -> list[str]:
+    """The kinds of a failed decision that cannot be built: its round's, or, for a choice of two, each offer's that fails
+    to build alone. Empty when none can be named (the failure is not a kind's, or it is already set aside)."""
+    modes = [c.mode] if c.mode is not None else [o.mode for o in c.offers or []]
+    bad: list[str] = []
+    for m in modes:
+        if m.value in config.broken:
+            continue
+        if c.mode is not None:
+            bad.append(m.value)
+            continue
+        offer = next(o for o in c.offers or [] if o.mode is m)
+        try:
+            _round(offer, config)
+        except Exception:  # any failure to build is the kind's
+            bad.append(m.value)
+    return bad
+
+
 def next_decision(
     db: Session, session_id: str, seq: int, g: Graph, titles: dict[str, str], at: datetime | None = None
 ) -> Next:
@@ -257,12 +276,12 @@ def next_decision(
             db.commit()  # the unique (session, seq) backs up the lock
         except Exception as e:
             db.rollback()
-            bad = c.mode.value if c.mode is not None else None
-            if bad is None or bad in config.broken or attempt == MAX_SKIPS:
+            bad = _unbuildable(c, config)
+            if not bad or attempt == MAX_SKIPS:
                 raise
             # One kind failing must not end the session: skip it for the rest of this session, say so, and decide again.
             log_.error("skipping %s in session %s decision %d: %s: %s", bad, session_id, seq, type(e).__name__, e)
-            config = config.model_copy(update={"broken": [*config.broken, bad]})
+            config = config.model_copy(update={"broken": [*config.broken, *bad]})
             sitting.config = config.model_dump()
             db.commit()
             continue

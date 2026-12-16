@@ -32,9 +32,10 @@ def upgrade() -> None:
     )
     op.execute(
         "INSERT INTO round_status (mode, status, note, changed_at) "
-        "SELECT mode, 'live', 'seeded: 5 or more right answers', CURRENT_TIMESTAMP FROM attempts "
-        "WHERE outcome = 'right' AND mode NOT LIKE 'story%' AND mode NOT LIKE 'lesson%' "
-        "GROUP BY mode HAVING COUNT(*) >= 5"
+        "SELECT a.mode, 'live', 'seeded: 5 or more right answers', CURRENT_TIMESTAMP FROM attempts a "
+        "LEFT JOIN tombstones t ON t.event_id = a.event_id "
+        "WHERE a.outcome = 'right' AND t.event_id IS NULL AND a.mode NOT LIKE 'story%' AND a.mode NOT LIKE 'lesson%' "
+        "GROUP BY a.mode HAVING COUNT(*) >= 5"
     )
 
 

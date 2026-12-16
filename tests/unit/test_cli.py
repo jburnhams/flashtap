@@ -280,3 +280,23 @@ def test_talk_write_list_and_strike(capsys, monkeypatch):
     monkeypatch.setenv("STRATA_MODELS_URL", "http://127.0.0.1:9")  # the discard port: nothing answers
     assert cli.main(["talk", "write", "right"]) == 1
     assert "FAILED right:" in capsys.readouterr().out
+
+
+def test_kinds_commands_list_draft_publish_and_refuse(capsys, monkeypatch, tmp_path):
+    monkeypatch.setenv("FLASHTAP_HOME", str(tmp_path))
+    assert cli.main(["kinds", "status", "--only", "live"]) == 0
+    assert "live, 0 draft" in capsys.readouterr().out  # nothing decided: every kind is live
+    assert cli.main(["kinds", "draft", "counting", "--note", "check it"]) == 0
+    capsys.readouterr()
+    assert cli.main(["kinds", "status", "--only", "draft"]) == 0
+    out = capsys.readouterr().out
+    assert "counting" in out
+    assert "1 draft" in out
+    assert cli.main(["kinds", "publish", "counting"]) == 0
+    capsys.readouterr()
+    assert cli.main(["kinds", "status", "--only", "draft"]) == 0
+    assert "0 draft" in capsys.readouterr().out
+    assert cli.main(["kinds", "draft", "not_a_kind"]) == 2  # a typo is a message, not a traceback
+    assert "not_a_kind" in capsys.readouterr().err
+    assert cli.main(["kinds", "seed", "--min-right", "5"]) == 1  # nothing has been answered: nothing would be live
+    assert "nothing live" in capsys.readouterr().err

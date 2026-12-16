@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-16 (draft and live, review round)
+
+**Draft and live: the review's findings (0.109.1).** The automated review of the draft and live PR (#203) found five things, all fixed here:
+- Journeys: `journey.config()` never set `live`, so a player's journey could still hold a draft kind; the preview route and the player push now pass `kindstatus.live_modes`.
+- The last live kind cannot be drafted, and a seed that would leave none live is refused (a session with nothing live would have crashed on its first decision); the CLI and API say so.
+- Right answers that make a kind live skip the ones a grown-up struck out (as every other tally does); the migration's SQL too.
+- A choice of two with an unbuildable offer: `sessions._unbuildable` names the offer that fails alone, so the skip also works for choices.
+- `flashtap kinds` is tested, and a typo in a kind name is a message, not a traceback.
+
 ## 2026-12-15 (draft and live)
 
 **Each kind of round is a draft or live (0.109.0, utility@61).** Jonathan: "a draft / live setting per round, so we only put live new round kinds once reviewed; set all to draft except those where the learner has previously got 5 of them correct."

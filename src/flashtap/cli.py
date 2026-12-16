@@ -193,11 +193,20 @@ def cmd_kinds_set(args: argparse.Namespace) -> int:
     from flashtap.learners import db
     from flashtap.mechanics import Mode
 
-    modes = [Mode(m) for m in args.modes]
+    try:
+        modes = [Mode(m) for m in args.modes]
+    except ValueError as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 2
     engine = db.open_engine()
-    with Session(engine) as s:
-        kindstatus.set_status(s, modes, args.status, args.note)
-    engine.dispose()
+    try:
+        with Session(engine) as s:
+            kindstatus.set_status(s, modes, args.status, args.note)
+    except ValueError as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
     print(f"{len(modes)} kind(s) now {args.status}; sessions started from now on use them")
     return 0
 
@@ -209,9 +218,14 @@ def cmd_kinds_seed(args: argparse.Namespace) -> int:
     from flashtap.learners import db
 
     engine = db.open_engine()
-    with Session(engine) as s:
-        live, draft = kindstatus.seed(s, args.min_right)
-    engine.dispose()
+    try:
+        with Session(engine) as s:
+            live, draft = kindstatus.seed(s, args.min_right)
+    except ValueError as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
     print(f"{live} kind(s) live ({args.min_right} or more right answers), {draft} draft")
     return 0
 

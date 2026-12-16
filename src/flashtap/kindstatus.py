@@ -10,11 +10,11 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from flashtap import rounds
-from flashtap.learners.models import Attempt, RoundStatus
+from flashtap.learners.models import Attempt, RoundStatus, Tombstone
 from flashtap.mechanics import Mode
 
 Status = Literal["draft", "live"]
@@ -42,9 +42,13 @@ def live_modes(db: Session) -> list[str] | None:
 
 
 def _rights(db: Session) -> dict[str, int]:
-    from sqlalchemy import func
-
-    q = select(Attempt.mode, func.count()).where(Attempt.outcome == "right").group_by(Attempt.mode)
+    # Not the attempts a grown-up struck out ("someone else was playing"), as every other tally skips them.
+    q = (
+        select(Attempt.mode, func.count())
+        .outerjoin(Tombstone, Tombstone.event_id == Attempt.event_id)
+        .where(Attempt.outcome == "right", Tombstone.event_id.is_(None))
+        .group_by(Attempt.mode)
+    )
     return dict(db.execute(q).tuples().all())
 
 
@@ -64,10 +68,17 @@ def statuses(db: Session) -> list[KindStatus]:
     return out
 
 
+def _stays_live(db: Session, drafting: list[Mode]) -> bool:
+    live = {x.mode for x in statuses(db) if x.status == "live"}
+    return bool(live - set(drafting))
+
+
 def set_status(db: Session, modes: list[Mode], status: Status, note: str = "", at: datetime | None = None) -> int:
     """Set these kinds to `status`. The first call on an install with nothing decided first settles every other kind as
     it is now (live), so one kind drafted does not make all the others drafts."""
     when = at or datetime.now(UTC)
+    if status == "draft" and not _stays_live(db, modes):
+        raise ValueError("At least one kind must stay live: a learner would have nothing to play.")
     if not db.scalar(select(RoundStatus.mode).limit(1)):
         for m in rounds.TEMPLATES:
             db.add(RoundStatus(mode=m.value, status="live", note="", changed_at=when))
@@ -101,5 +112,8 @@ def seed(db: Session, minimum: int = SEED_RIGHT, note: str = "") -> tuple[int, i
                 changed_at=when,
             )
         )
+    if not live:
+        db.rollback()
+        raise ValueError(f"No kind has {minimum} right answers: seeding would leave nothing live.")
     db.commit()
     return live, len(rounds.TEMPLATES) - live

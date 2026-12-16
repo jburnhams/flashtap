@@ -114,7 +114,7 @@ class Journey(BaseModel):
         return [t.shape() for t in self.topics], [t.shape() for t in self.reviews]
 
 
-def config() -> Config:
+def config(live: list[str] | None = None) -> Config:
     """The settings a journey is planned with: Flashtap's choices and tries, and the learned fit a new session on
     Flashtap would take (`learned.serving`, as `server/app.py` does), so both players rank kinds the same way."""
     return Config(
@@ -122,6 +122,7 @@ def config() -> Config:
         tries=settings.tries(),
         fit=learned.serving(Path(settings.SETTINGS.home())),
         unvoiced=voice.unvoiced(voice.Store(voice.home()).read()),
+        live=live,  # the kinds marked live (`kindstatus.live_modes`): a draft is not put in a journey
     )
 
 
