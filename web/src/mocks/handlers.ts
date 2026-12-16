@@ -9,6 +9,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { isMode, paths, type AttemptIn, type Made, type TalkOut, type LearnerRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type Told } from '../api'
 import { content } from './content'
+import { kindDetails, kindList } from './kinds'
 import { appraisals, outline, overlayOf } from './pathway'
 import { defaultSettings, modes, rounds } from './fixtures'
 import { countingEvidence, foxProfile, FOX, learners, owlProfile } from './learners'
@@ -55,6 +56,8 @@ export const mock = {
   scores: { ...scores } as Record<string, Score>,
   /** The examples a grown-up asked for on the Pathway screen (a kind at a step, by seed), in order. */
   examples: [] as { mode: string; level: number; seed: number }[],
+  /** The kinds as the server holds them: each one's state and note. Publishing changes them. */
+  kinds: structuredClone(kindList),
   /** The learners laid over the pathway, as asked for (their ids), in order. */
   overlays: [] as string[][],
   /** The stories as the server holds them (src/mocks/stories.ts). Writes change them. */
@@ -91,6 +94,7 @@ export function resetMock() {
   mock.roundRequests = 0
   mock.keptRequests = []
   mock.examples = []
+  mock.kinds = structuredClone(kindList)
   mock.overlays = []
   mock.learners = [...learners]
   mock.stories = structuredClone(storyDetails)
@@ -231,7 +235,7 @@ export const handlers = [
     mock.roundRequests += 1
     const q = new URL(request.url).searchParams
     if (q.has('level')) mock.examples.push({ mode: q.get('mode') ?? '', level: Number(q.get('level')), seed: Number(q.get('seed')) })
-    return HttpResponse.json(roundFor(q.get('mode')))
+    return HttpResponse.json(q.has('level') ? { ...roundFor(q.get('mode')), level: Number(q.get('level')) } : roundFor(q.get('mode')))
   }),
   http.get(at(paths.rounds), ({ request }) => {
     const q = new URL(request.url).searchParams
@@ -242,6 +246,19 @@ export const handlers = [
   }),
   http.get(at(paths.content), () => HttpResponse.json(content)),
   http.get(at(paths.pathway), () => HttpResponse.json(outline)),
+  http.get(at(`${paths.kinds}/status`), () => HttpResponse.json(mock.kinds)),
+  http.put(at(`${paths.kinds}/status`), async ({ request }) => {
+    const body = (await request.json()) as { modes: string[]; status: 'live' | 'draft'; note: string }
+    mock.kinds = mock.kinds.map(k => (body.modes.includes(k.mode) ? { ...k, status: body.status, note: body.note } : k))
+    return HttpResponse.json(mock.kinds)
+  }),
+  http.get(at(`${paths.kinds}/:mode`), ({ params }) => {
+    const mode = String(params.mode)
+    const held = mock.kinds.find(k => k.mode === mode)
+    const base = kindDetails[mode]
+    if (!held || !base) return HttpResponse.json({ detail: `${mode} is not a kind of round with a review of its own` }, { status: 400 })
+    return HttpResponse.json({ ...base, status: held.status, note: held.note })
+  }),
   http.get(at(`${paths.pathway}/learners`), ({ request }) => {
     const ids = new URL(request.url).searchParams.getAll('ids')
     mock.overlays.push(ids)
@@ -363,6 +380,13 @@ export const appraisalLoading = http.get(at(`${paths.overrides}/:id/appraisal`),
 export const appraisalError = http.get(at(`${paths.overrides}/:id/appraisal`), down)
 export const overlayError = http.get(at(`${paths.pathway}/learners`), down)
 export const pathwayError = http.get(at(paths.pathway), down)
+export const kindsEmpty = http.get(at(`${paths.kinds}/status`), () => HttpResponse.json([]))
+export const kindsLoading = http.get(at(`${paths.kinds}/status`), async () => { await delay('infinite'); return HttpResponse.json(null) })
+export const kindsError = http.get(at(`${paths.kinds}/status`), down)
+export const kindLoading = http.get(at(`${paths.kinds}/:mode`), async () => { await delay('infinite'); return HttpResponse.json(null) })
+export const kindError = http.get(at(`${paths.kinds}/:mode`), down)
+/** The server refuses to draft the last live kind. */
+export const kindRefused = http.put(at(`${paths.kinds}/status`), () => HttpResponse.json({ detail: 'At least one kind must stay live: a learner would have nothing to play.' }, { status: 400 }))
 /** A server with no packs to show (a fresh install whose packs failed to ship). */
 export const contentEmpty = http.get(at(paths.content), () => HttpResponse.json({ ...content, skills: [], objectives: [], phonics: [] }))
 /** Every pack reviewed: the header's warning goes. */

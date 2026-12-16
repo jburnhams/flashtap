@@ -2573,6 +2573,153 @@
     "title": "Journey",
     "type": "object"
    },
+   "KindDetail": {
+    "description": "Everything known about one kind, for the grown-up reviewing it before it goes live.",
+    "properties": {
+     "by_engine": {
+      "title": "By Engine",
+      "type": "integer"
+     },
+     "by_hand": {
+      "title": "By Hand",
+      "type": "integer"
+     },
+     "changed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Changed At"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "first_played": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Played"
+     },
+     "has_cue": {
+      "title": "Has Cue",
+      "type": "boolean"
+     },
+     "held_out": {
+      "title": "Held Out",
+      "type": "boolean"
+     },
+     "hover": {
+      "title": "Hover",
+      "type": "boolean"
+     },
+     "last_played": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Played"
+     },
+     "learners": {
+      "title": "Learners",
+      "type": "integer"
+     },
+     "mechanic": {
+      "title": "Mechanic",
+      "type": "string"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "most_choices": {
+      "title": "Most Choices",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "played": {
+      "title": "Played",
+      "type": "integer"
+     },
+     "read_aloud": {
+      "title": "Read Aloud",
+      "type": "boolean"
+     },
+     "skills": {
+      "items": {
+       "$ref": "#/components/schemas/SkillRole"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "live"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/KindStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "mode",
+     "name",
+     "description",
+     "status",
+     "note",
+     "changed_at",
+     "mechanic",
+     "version",
+     "skills",
+     "held_out",
+     "most_choices",
+     "read_aloud",
+     "hover",
+     "has_cue",
+     "steps",
+     "played",
+     "learners",
+     "first_played",
+     "last_played",
+     "by_hand",
+     "by_engine"
+    ],
+    "title": "KindDetail",
+    "type": "object"
+   },
    "KindRow": {
     "description": "One kind of round as this learner has played it: how it went, how it was rated, how often picked.",
     "properties": {
@@ -2663,6 +2810,10 @@
    },
    "KindStatus": {
     "properties": {
+     "mechanic": {
+      "title": "Mechanic",
+      "type": "string"
+     },
      "mode": {
       "$ref": "#/components/schemas/Mode"
      },
@@ -2673,6 +2824,10 @@
      "note": {
       "title": "Note",
       "type": "string"
+     },
+     "played": {
+      "title": "Played",
+      "type": "integer"
      },
      "right": {
       "title": "Right",
@@ -2685,6 +2840,10 @@
       ],
       "title": "Status",
       "type": "string"
+     },
+     "steps": {
+      "title": "Steps",
+      "type": "integer"
      }
     },
     "required": [
@@ -2692,9 +2851,124 @@
      "name",
      "status",
      "note",
-     "right"
+     "right",
+     "played",
+     "steps",
+     "mechanic"
     ],
     "title": "KindStatus",
+    "type": "object"
+   },
+   "KindStep": {
+    "description": "One step of difficulty: what the template says of it, and how it has gone.",
+    "properties": {
+     "choices": {
+      "title": "Choices",
+      "type": "integer"
+     },
+     "cue": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cue"
+     },
+     "exposure_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exposure Ms"
+     },
+     "first_right": {
+      "title": "First Right",
+      "type": "integer"
+     },
+     "heard": {
+      "title": "Heard",
+      "type": "boolean"
+     },
+     "left": {
+      "title": "Left",
+      "type": "integer"
+     },
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "mean_tries": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mean Tries"
+     },
+     "missed": {
+      "title": "Missed",
+      "type": "integer"
+     },
+     "peeks": {
+      "title": "Peeks",
+      "type": "integer"
+     },
+     "played": {
+      "title": "Played",
+      "type": "integer"
+     },
+     "right": {
+      "title": "Right",
+      "type": "integer"
+     },
+     "says": {
+      "title": "Says",
+      "type": "string"
+     },
+     "top": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top"
+     },
+     "unaided": {
+      "title": "Unaided",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "level",
+     "says",
+     "choices",
+     "top",
+     "exposure_ms",
+     "peeks",
+     "cue",
+     "heard",
+     "unaided",
+     "played",
+     "first_right",
+     "right",
+     "missed",
+     "left",
+     "mean_tries"
+    ],
+    "title": "KindStep",
     "type": "object"
    },
    "LadderPicture": {
@@ -9009,6 +9283,45 @@
      }
     },
     "summary": "Put Kind Status"
+   }
+  },
+  "/api/v1/kinds/{mode}": {
+   "get": {
+    "description": "One kind for review: its steps, skills and how it has been played, step by step.",
+    "operationId": "get_kind_api_v1_kinds__mode__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mode",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/Mode"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/KindDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Kind"
    }
   },
   "/api/v1/learners/{learner_id}/appraisal": {

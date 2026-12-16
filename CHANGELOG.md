@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-16 (kinds review)
+
+**A Kinds screen to review new kinds before they go live (0.110.0; the owner, 2026-12-16).** Kinds in the web app lists every kind with its state (live or draft), how it is answered, its steps, how often it has been played and answered right, and its note; it filters to drafts or live kinds (`?show=`). A kind opens to its own screen:
+- It plays a round of the kind as a learner would (nothing recorded), with a button for each step of difficulty to show one round from it, and Next question for another of the same step.
+- Under the round, the round's own parameters (kind and version, seed, step, choices, skills, packs) and everything known of the kind: how it is answered, its skills and their roles, whether it is held out, who chose it (a grown-up or the engine), when it was first and last played, and for each step how often it was played and how it went (right first time, ended right, missed, left, tries).
+- Publish and Back to draft, each with a note.
+- Review mode (`?review=1`, from "Review drafts" on the list) steps through the drafts only, one after another.
+
+The review of the PR also fixed: a draft kind's "chosen by hand" count (it counted player and offline rounds), and the review count (drafts only). The coin pictures (0.108.1) had a type error that failed pyright and ty on Python 3.13; fixed here.
+
+`GET /api/v1/kinds/{mode}` gives the detail; the list route now also gives `played`, `steps` and `mechanic`.
+
 ## 2026-12-16 (draft and live, review round)
 
 **Draft and live: the review's findings (0.109.1).** The automated review of the draft and live PR (#203) found five things, all fixed here:

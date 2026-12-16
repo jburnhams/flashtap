@@ -2549,3 +2549,26 @@ def test_a_journey_is_planned_with_the_live_kinds() -> None:
 
     assert journey.config().live is None
     assert journey.config([Mode.MATCHING.value]).live == [Mode.MATCHING.value]
+
+
+def test_a_kind_for_review_shows_its_steps_skills_and_how_each_step_has_gone(db_session: Session, fox: str) -> None:
+    play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=10, break_every=0), T0, rights=1.0)
+    played = {x.mode: x for x in kindstatus.statuses(db_session)}
+    mode = next(m for m, x in played.items() if x.played)
+    d = kindstatus.detail(db_session, mode)
+    assert d.name == rounds.TEMPLATES[mode].name
+    assert [s.level for s in d.steps] == list(range(len(rounds.TEMPLATES[mode].levels)))
+    assert d.played == played[mode].played
+    assert d.played >= sum(s.played for s in d.steps)
+    assert d.learners == 1
+    assert d.first_played is not None
+    assert d.last_played is not None
+    assert d.by_engine == d.played
+    assert d.by_hand == 0
+    assert d.skills
+    assert all(s.mean_tries is None for s in d.steps if not s.played)
+    unplayed = next(m for m, x in played.items() if not x.played)
+    blank = kindstatus.detail(db_session, unplayed)
+    assert (blank.played, blank.learners, blank.first_played, blank.last_played) == (0, 0, None, None)
+    with pytest.raises(ValueError, match="not a kind of round"):
+        kindstatus.detail(db_session, Mode.MIXED)
