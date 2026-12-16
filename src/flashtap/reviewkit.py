@@ -126,6 +126,7 @@ def _clips(
     for line in dict.fromkeys(lines):
         names = voice.parts(line, manifest.clips)
         files: list[str] = []
+        sources: set[str] = set()
         seconds = 0.0
         for n in names or []:
             c = manifest.clips[n]
@@ -135,12 +136,16 @@ def _clips(
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src, dst)
                 files.append(f"audio/{dst.name}")
+                sources.add(c.source)
                 seconds += c.seconds
         result.append(
             {
                 "line": line,
                 "before_answer": line in asked,
                 "clips": files,
+                # "recorded" when every clip is a person's recording of the sound (known correct: the reviewer is told
+                # not to listen to it), "generated" otherwise, None when there is no clip
+                "source": None if not files else "recorded" if sources == {"recorded"} else "generated",
                 "seconds": round(seconds, 2) if files else None,
             }
         )

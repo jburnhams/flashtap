@@ -20,6 +20,8 @@ node web/scripts/review-shots.mjs http://127.0.0.1:<port>/ kits/counting kits/or
 
 Each round has an `id` (`<kind>-L<step>-s<seed>`), a **`blind`** view (everything the learner meets, with nothing that gives the answer: no `correct`, no feedback, no `takes`), a **`key`** (the keyed answer, or for a place round where each piece goes; every tile's feedback, the generator that made each wrong tile, what a miss reveals), `said` (each line with its clip, its length and whether it is said before any answer), and its screenshot and page. Seeds are fixed (`reviewkit.SAMPLE_SEEDS`), so a kit is the same every time and a finding names a round that can be rebuilt (`flashtap round --mode <kind> --seed <n> --json`).
 
+Each line a round says has `line`, `before_answer`, `clips`, `seconds` and `source` (`recorded`: a person's recording of the sound, known correct; `generated`; `null`: no clip). A kit may carry instructions for the reviewer at every level: `notes` (a list, for the whole kit), `kind.levels[n].notes` (one step) and `notes` on a round; strata-agent also takes `--note` on the command line. The audio is not reviewed unless asked (`--audio`): what matters is what a round is told to say.
+
 The kit is the whole contract: the reviewer never imports Flashtap, and the kit holds no learner data. Clips are the voice's own, kept in the voice store and never in git; the kits are not committed either.
 
 ## What the reviewer finds

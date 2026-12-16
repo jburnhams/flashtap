@@ -77,10 +77,20 @@ def test_said_lines_carry_their_clip_when_built_and_say_which_come_before_an_ans
     assert asked["before_answer"]
     assert len(asked["clips"]) == 1
     assert asked["seconds"] is not None
+    assert asked["source"] == "generated"
     assert (tmp_path / "kits" / "counting" / asked["clips"][0]).is_file()
     others = [s for line, s in said.items() if line != r.say]
     assert others
-    assert all(not s["before_answer"] and s["clips"] == [] for s in others)
+    assert all(not s["before_answer"] and s["clips"] == [] and s["source"] is None for s in others)
+
+
+def test_a_line_made_only_of_a_persons_recording_says_so(tmp_path: Path) -> None:
+    store = voice.Store(tmp_path / "voice")
+    r = rounds.at_level(Mode.COUNTING, 0, 11)
+    store.put(r.say, _wav(0.2), source="recorded", voice="recording")
+    reviewkit.make([Mode.COUNTING], tmp_path / "kits", seeds=(11,), levels=(0,), store=store)
+    doc = json.loads((tmp_path / "kits" / "counting" / "kit.json").read_text(encoding="utf-8"))
+    assert {s["line"]: s["source"] for s in doc["rounds"][0]["said"]}[r.say] == "recorded"
 
 
 def _wav(seconds: float) -> bytes:
