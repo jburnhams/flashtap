@@ -159,12 +159,12 @@ describe('Kind', () => {
     const { user, router } = openApp('/kinds/matching?review=1')
     await screen.findByRole('heading', { level: 1, name: 'Matching' })
     const nav = screen.getByRole('navigation', { name: 'Review of drafts' })
-    await waitFor(() => expect(nav).toHaveTextContent('Draft 1 of 2'))
+    await waitFor(() => expect(nav).toHaveTextContent('2 drafts to review'))
     await user.click(within(nav).getByRole('button', { name: 'Next draft' }))
     expect(router.state.location.pathname).toBe('/kinds/give')
     expect(await screen.findByRole('heading', { level: 1, name: 'Give' })).toBeInTheDocument()
     expect(await screen.findByText('No more drafts after this one.')).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Review of drafts' })).toHaveTextContent('Draft 2 of 2')
+    expect(screen.getByRole('navigation', { name: 'Review of drafts' })).toHaveTextContent('2 drafts to review')
   })
 
   it('keeps a kind just published in the review, so publishing and moving on is one step', async () => {
@@ -172,7 +172,7 @@ describe('Kind', () => {
     await screen.findByRole('heading', { level: 1, name: 'Give' })
     await user.click(screen.getByRole('button', { name: 'Publish' }))
     await waitFor(() => expect(mock.kinds.find(k => k.mode === 'give')?.status).toBe('live'))
-    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Review of drafts' })).toHaveTextContent('Draft 1 of 1'))
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Review of drafts' })).toHaveTextContent('0 drafts to review'))
   })
 
   it('names a kind that is not one, and says when it cannot be read', async () => {

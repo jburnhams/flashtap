@@ -8,6 +8,8 @@
 - Publish and Back to draft, each with a note.
 - Review mode (`?review=1`, from "Review drafts" on the list) steps through the drafts only, one after another.
 
+The review of the PR also fixed: a draft kind's "chosen by hand" count (it counted player and offline rounds), and the review count (drafts only). The coin pictures (0.108.1) had a type error that failed pyright and ty on Python 3.13; fixed here.
+
 `GET /api/v1/kinds/{mode}` gives the detail; the list route now also gives `played`, `steps` and `mechanic`.
 
 ## 2026-12-16 (draft and live, review round)

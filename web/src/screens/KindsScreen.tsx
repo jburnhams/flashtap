@@ -40,7 +40,7 @@ const columns: Column<KindStatus>[] = [
   { key: 'steps', header: 'Steps', numeric: true, value: k => k.steps, cell: k => format.integer(k.steps) },
   { key: 'played', header: 'Played', numeric: true, value: k => k.played, cell: k => format.integer(k.played) },
   { key: 'right', header: 'Right', numeric: true, value: k => k.right, cell: k => format.integer(k.right) },
-  { key: 'note', header: 'Note', value: k => k.note, missing: format.missing, sort: false },
+  { key: 'note', header: 'Note', value: k => k.note, sort: false },
 ]
 
 function Kinds({ kinds }: { kinds: KindStatus[] }) {

@@ -74,8 +74,8 @@ class KindDetail(BaseModel):
     learners: int
     first_played: datetime | None
     last_played: datetime | None
-    by_hand: int  # rounds a grown-up chose the kind for
-    by_engine: int  # rounds the engine chose
+    by_hand: int  # rounds a grown-up chose the kind for (Play's list, or Mixed)
+    by_engine: int  # rounds that answered an engine decision
 
 
 class StatusIn(BaseModel):
@@ -242,6 +242,6 @@ def detail(db: Session, mode: Mode) -> KindDetail:
         learners=len({a.learner_id for a in attempts}),
         first_played=min(times) if times else None,
         last_played=max(times) if times else None,
-        by_hand=sum(a.decision_id is None for a in attempts),
+        by_hand=sum(a.asked in (mode.value, "mixed") for a in attempts),
         by_engine=sum(a.decision_id is not None for a in attempts),
     )

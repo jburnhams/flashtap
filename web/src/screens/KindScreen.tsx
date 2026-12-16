@@ -11,7 +11,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { Button, ButtonLink, DataTable, DataView, EmptyState, Field, type HttpError, format, Input, Metric, MetricStrip, PageHeader, Skeleton, Status, TableSkeleton, TextLink, useLoad, useSearchParam, type Column } from 'strata-react'
+import { Button, ButtonLink, DataTable, DataView, EmptyState, Field, type HttpError, format, Input, Metric, MetricStrip, PageHeader, Skeleton, TableSkeleton, TextLink, useLoad, useSearchParam, type Column } from 'strata-react'
 import { Board, RoundSkeleton } from '../../play'
 import { api, isMode, keys, type KindDetail, type KindStatus, type KindStep, type Mode, type Round } from '../api'
 
@@ -84,9 +84,8 @@ function Kind({ kind }: { kind: KindDetail }) {
   }
   const change = { error: refusal, pending, run }
   const all: KindStatus[] = kinds.status === 'ready' ? kinds.data : []
-  const drafts = all.filter(k => k.status === 'draft' || k.mode === kind.mode)
+  const drafts = all.filter(k => k.status === 'draft')
   const after = all.slice(all.findIndex(k => k.mode === kind.mode) + 1).find(k => k.status === 'draft')
-  const place = drafts.findIndex(k => k.mode === kind.mode)
   return (
     <>
       <PageHeader
@@ -104,7 +103,7 @@ function Kind({ kind }: { kind: KindDetail }) {
       />
       {review && (
         <nav aria-label="Review of drafts" className="flex flex-wrap items-center gap-3 type-body-sm">
-          <span>{`Draft ${place + 1} of ${drafts.length}`}</span>
+          <span>{`${format.count(drafts.length, 'draft')} to review`}</span>
           {after ? <Button variant="outline" onClick={() => void navigate(`/kinds/${after.mode}?review=1`)}>Next draft</Button> : <span className="text-muted-foreground">No more drafts after this one.</span>}
           <TextLink to="/kinds?show=draft">All drafts</TextLink>
         </nav>

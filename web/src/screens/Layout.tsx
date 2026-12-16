@@ -1,6 +1,6 @@
 // The frame every screen shares: product name, side nav (a scrolling row on phones) and the main
 // region, from Strata's AppShell, inside the app's voice (../voice.ts: the clips list, read once). Play is the
-// learner's screen; Learners, Pathway, Content, Sounds and Settings are for the grown-up. `Bare` is the frame of the Break
+// learner's screen; Learners, Pathway, Kinds, Content, Sounds, Stories and Settings are for the grown-up. `Bare` is the frame of the Break
 // screen, shown inside another app: the voice and the answers' queue, nothing else.
 // Answers waiting on this device (the server out of reach, or refusing one) are said above every screen, in words for
 // the grown-up, so they can check before closing the tab; the queue starts here, so what an earlier visit left is sent
