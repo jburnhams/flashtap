@@ -166,6 +166,9 @@ export const api = {
   saveSettings: (s: Partial<Settings>) => http.put('/api/settings', { json: s }),
   modes: () => http.get('/api/modes'),
   // The server answers the kind actually played (never Mixed), which the schema's whole-enum `mode` cannot say.
+  /** One exact round (a kind, a seed and a step), as the review kit's screenshots draw it (`/review/round`). */
+  roundAt: (mode: Mode, seed: number, level: number | null, signal?: AbortSignal) =>
+    http.get('/api/round', { query: level === null ? { mode, seed } : { mode, seed, level }, signal }) as Promise<Round>,
   round: (mode: Mode, signal?: AbortSignal) => http.get('/api/round', { query: { mode }, signal }) as Promise<Round>,
   /** Fresh rounds for the device to keep for when it cannot reach the server (src/reserve.ts). */
   rounds: (mode: Mode, count: number) => http.get('/api/rounds', { query: { mode, count } }) as Promise<Round[]>,

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-16 (round review kit)
+
+**A review kit for each kind of round, for a reviewer agent (0.110.0).** Jonathan: a round review agent, "similar to code review but for rounds / kinds", given all the metadata about the game, ways to see a round (what is shown, said, answers, screenshots, audio clips) and to try it, with the curriculum part and levels described; it returns findings.
+- `src/flashtap/reviewkit.py` (**new**): `flashtap kinds kit <kind...|all> --out DIR [--seeds N]` writes `kit.json` (guide, the kind with its skills, curriculum text, steps, aids, pathway band and what it waits on; each sampled round as a blind view, a key, its said lines and clips), `audio/` copied from the voice store. `cli.py` gets the command.
+- `web/src/screens/ReviewRoundScreen.tsx` (**new**), route `/review/round?mode=&seed=&level=` (`routes.tsx`, `api.roundAt`): one exact round on the board and nothing else, for screenshots. `web/scripts/review-shots.mjs` (**new**) takes a screenshot of each round of a kit with the local Chromium.
+- `docs/round-review.md` (**new**). Tests: `tests/unit/test_reviewkit.py` (the blind view holds no answer, the key does, place rounds, determinism, clips), `web/tests/integration/ReviewRoundScreen.test.tsx`.
+- The reviewer itself is strata-agent's `round-review` task; findings change no kind's status.
+
 ## 2026-12-16 (draft and live, review round)
 
 **Draft and live: the review's findings (0.109.1).** The automated review of the draft and live PR (#203) found five things, all fixed here:

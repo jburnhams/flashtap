@@ -12,6 +12,7 @@ import { LearnersScreen } from './screens/LearnersScreen'
 import { NotFoundScreen } from './screens/NotFoundScreen'
 import { PathwayScreen } from './screens/PathwayScreen'
 import { PlayScreen } from './screens/PlayScreen'
+import { ReviewRoundScreen } from './screens/ReviewRoundScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SoundsScreen } from './screens/SoundsScreen'
 import { StoriesScreen } from './screens/StoriesScreen'
@@ -21,6 +22,8 @@ import { StoryScreen } from './screens/StoryScreen'
 export const routes: RouteObject[] = [
   // Play inside another app's frame (a video player's break): no nav, ends by telling the parent page.
   { path: 'break', element: <Bare />, children: [{ index: true, element: <BreakScreen /> }] },
+  // One exact round on its own, for the round review kit's screenshots (src/flashtap/reviewkit.py).
+  { path: 'review/round', element: <Bare />, children: [{ index: true, element: <ReviewRoundScreen /> }] },
   {
     element: <Layout />,
     children: [
