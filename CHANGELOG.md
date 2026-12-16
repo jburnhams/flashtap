@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16 (Sounds only from what a step has taught)
+
+**The Sounds kind draws only from sounds already taught (0.112.0; Jonathan, from a round review of Sounds).** The reviewer found step 0 asking for /z/ (Phase 3) and steps 2 and 3 offering `ure`, `ng`, `oi` as wrong letters to a learner who had had none of them, a wrong tap that only named the letter, and a kit that showed two targets.
+- `src/flashtap/kinds/choose.py` `sounds`: takes `top`, the number of the sequence's correspondences (Phase 2 set 1 first) the sound and the wrong letters come from; a wrong tap says what the letters make ("No, d says /d/.") instead of naming the tile. `src/flashtap/rounds.py`: Sounds is version 3, steps of the first 8 sounds (2 to pick from), the first 12 (3), all of Phase 2 (23, 4), then every sound (6).
+- `src/flashtap/reviewkit.py`: `flashtap kinds kit --seeds N` gives each step its own seeds, so a kit shows a spread of targets (the same three seeds at every step showed /z/ and /t/ only).
+- Tests: `tests/unit/test_phonics.py` (nothing outside what a step has taught, the new feedback), `tests/unit/test_rounds.py` (Sounds' `top` listed with the others). After deploy run `flashtap voice build` for the new "No, x says" lines.
+
 ## 2026-12-16 (round review kit)
 
 **A review kit for each kind of round, for a reviewer agent (0.111.0).** Jonathan: a round review agent, "similar to code review but for rounds / kinds", given all the metadata about the game, ways to see a round (what is shown, said, answers, screenshots, audio clips) and to try it, with the curriculum part and levels described; it returns findings.
