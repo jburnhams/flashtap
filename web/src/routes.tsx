@@ -7,6 +7,8 @@ import type { RouteObject } from 'react-router'
 import { ContentScreen } from './screens/ContentScreen'
 import { BreakScreen } from './screens/BreakScreen'
 import { Bare, Layout } from './screens/Layout'
+import { KindScreen } from './screens/KindScreen'
+import { KindsScreen } from './screens/KindsScreen'
 import { LearnerScreen } from './screens/LearnerScreen'
 import { LearnersScreen } from './screens/LearnersScreen'
 import { NotFoundScreen } from './screens/NotFoundScreen'
@@ -31,6 +33,8 @@ export const routes: RouteObject[] = [
       { path: 'learners', element: <LearnersScreen /> },
       { path: 'learners/:id', element: <LearnerScreen /> },
       { path: 'pathway', element: <PathwayScreen /> },
+      { path: 'kinds', element: <KindsScreen /> },
+      { path: 'kinds/:mode', element: <KindScreen /> },
       { path: 'content', element: <ContentScreen /> },
       { path: 'sounds', element: <SoundsScreen /> },
       { path: 'stories', element: <StoriesScreen /> },

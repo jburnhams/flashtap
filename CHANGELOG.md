@@ -2,11 +2,24 @@
 
 ## 2026-12-16 (round review kit)
 
-**A review kit for each kind of round, for a reviewer agent (0.110.0).** Jonathan: a round review agent, "similar to code review but for rounds / kinds", given all the metadata about the game, ways to see a round (what is shown, said, answers, screenshots, audio clips) and to try it, with the curriculum part and levels described; it returns findings.
+**A review kit for each kind of round, for a reviewer agent (0.111.0).** Jonathan: a round review agent, "similar to code review but for rounds / kinds", given all the metadata about the game, ways to see a round (what is shown, said, answers, screenshots, audio clips) and to try it, with the curriculum part and levels described; it returns findings.
 - `src/flashtap/reviewkit.py` (**new**): `flashtap kinds kit <kind...|all> --out DIR [--seeds N]` writes `kit.json` (guide, the kind with its skills, curriculum text, steps, aids, pathway band and what it waits on; each sampled round as a blind view, a key, its said lines and clips), `audio/` copied from the voice store. `cli.py` gets the command.
 - `web/src/screens/ReviewRoundScreen.tsx` (**new**), route `/review/round?mode=&seed=&level=` (`routes.tsx`, `api.roundAt`): one exact round on the board and nothing else, for screenshots. `web/scripts/review-shots.mjs` (**new**) takes a screenshot of each round of a kit with the local Chromium.
 - `docs/round-review.md` (**new**). Tests: `tests/unit/test_reviewkit.py` (the blind view holds no answer, the key does, place rounds, determinism, clips), `web/tests/integration/ReviewRoundScreen.test.tsx`.
+- Review fixes: the blind view of Mix two paints no longer holds `mixer.mixes` (every pair's result colour, shown by the board only once done), `parse_modes` refuses `mixed`, `--seeds` must be 1 to 8, `before_answer` now covers a run's parts and read-aloud tile words (`reviewkit._asked`), `kits/` is gitignored; tests for each, and the web test now checks the mode, step and seed reach the server.
 - The reviewer itself is strata-agent's `round-review` task; findings change no kind's status.
+
+## 2026-12-16 (kinds review)
+
+**A Kinds screen to review new kinds before they go live (0.110.0; the owner, 2026-12-16).** Kinds in the web app lists every kind with its state (live or draft), how it is answered, its steps, how often it has been played and answered right, and its note; it filters to drafts or live kinds (`?show=`). A kind opens to its own screen:
+- It plays a round of the kind as a learner would (nothing recorded), with a button for each step of difficulty to show one round from it, and Next question for another of the same step.
+- Under the round, the round's own parameters (kind and version, seed, step, choices, skills, packs) and everything known of the kind: how it is answered, its skills and their roles, whether it is held out, who chose it (a grown-up or the engine), when it was first and last played, and for each step how often it was played and how it went (right first time, ended right, missed, left, tries).
+- Publish and Back to draft, each with a note.
+- Review mode (`?review=1`, from "Review drafts" on the list) steps through the drafts only, one after another.
+
+The review of the PR also fixed: a draft kind's "chosen by hand" count (it counted player and offline rounds), and the review count (drafts only). The coin pictures (0.108.1) had a type error that failed pyright and ty on Python 3.13; fixed here.
+
+`GET /api/v1/kinds/{mode}` gives the detail; the list route now also gives `played`, `steps` and `mechanic`.
 
 ## 2026-12-16 (draft and live, review round)
 

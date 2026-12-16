@@ -387,6 +387,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kinds/{mode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Kind
+         * @description One kind for review: its steps, skills and how it has been played, step by step.
+         */
+        get: operations["get_kind_api_v1_kinds__mode__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learners/{learner_id}/appraisal": {
         parameters: {
             query?: never;
@@ -1704,6 +1724,56 @@ export interface components {
             tries: number;
         };
         /**
+         * KindDetail
+         * @description Everything known about one kind, for the grown-up reviewing it before it goes live.
+         */
+        KindDetail: {
+            /** By Engine */
+            by_engine: number;
+            /** By Hand */
+            by_hand: number;
+            /** Changed At */
+            changed_at: string | null;
+            /** Description */
+            description: string;
+            /** First Played */
+            first_played: string | null;
+            /** Has Cue */
+            has_cue: boolean;
+            /** Held Out */
+            held_out: boolean;
+            /** Hover */
+            hover: boolean;
+            /** Last Played */
+            last_played: string | null;
+            /** Learners */
+            learners: number;
+            /** Mechanic */
+            mechanic: string;
+            mode: components["schemas"]["Mode"];
+            /** Most Choices */
+            most_choices: number;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Played */
+            played: number;
+            /** Read Aloud */
+            read_aloud: boolean;
+            /** Skills */
+            skills: components["schemas"]["SkillRole"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "live";
+            /** Steps */
+            steps: components["schemas"]["KindStep"][];
+            /** Version */
+            version: number;
+        };
+        /**
          * KindRow
          * @description One kind of round as this learner has played it: how it went, how it was rated, how often picked.
          */
@@ -1737,11 +1807,15 @@ export interface components {
         };
         /** KindStatus */
         KindStatus: {
+            /** Mechanic */
+            mechanic: string;
             mode: components["schemas"]["Mode"];
             /** Name */
             name: string;
             /** Note */
             note: string;
+            /** Played */
+            played: number;
             /** Right */
             right: number;
             /**
@@ -1749,6 +1823,44 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "live";
+            /** Steps */
+            steps: number;
+        };
+        /**
+         * KindStep
+         * @description One step of difficulty: what the template says of it, and how it has gone.
+         */
+        KindStep: {
+            /** Choices */
+            choices: number;
+            /** Cue */
+            cue: number | null;
+            /** Exposure Ms */
+            exposure_ms: number | null;
+            /** First Right */
+            first_right: number;
+            /** Heard */
+            heard: boolean;
+            /** Left */
+            left: number;
+            /** Level */
+            level: number;
+            /** Mean Tries */
+            mean_tries: number | null;
+            /** Missed */
+            missed: number;
+            /** Peeks */
+            peeks: number;
+            /** Played */
+            played: number;
+            /** Right */
+            right: number;
+            /** Says */
+            says: string;
+            /** Top */
+            top: number | null;
+            /** Unaided */
+            unaided: boolean;
         };
         /**
          * LadderPicture
@@ -4306,6 +4418,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KindStatus"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_kind_api_v1_kinds__mode__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mode: components["schemas"]["Mode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KindDetail"];
                 };
             };
             /** @description Validation Error */

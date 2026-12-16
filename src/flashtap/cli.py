@@ -291,6 +291,13 @@ def cmd_engine_simulate(args: argparse.Namespace) -> int:
     return 0 if r.beats_rule else 1
 
 
+def _seeds(text: str) -> int:
+    n = _positive(text)
+    if n > 8:
+        raise argparse.ArgumentTypeError(f"at most 8 rounds per step, not {n}")
+    return n
+
+
 def _positive(text: str) -> int:
     n = int(text)
     if n < 1:
@@ -1024,7 +1031,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     kk = ksub.add_parser("kit", help="write a review kit (kind, curriculum, sample rounds, clips) for each kind")
     kk.add_argument("modes", nargs="+", help="kind values, or `all`")
     kk.add_argument("--out", required=True, help="folder to write <kind>/kit.json into")
-    kk.add_argument("--seeds", type=int, default=3, help="rounds per step (1 to 8)")
+    kk.add_argument("--seeds", type=_seeds, default=3, help="rounds per step (1 to 8)")
     kk.set_defaults(fn=cmd_kinds_kit)
     kseed = ksub.add_parser(
         "seed", help="every kind a draft except those with enough right answers (replaces every row)"

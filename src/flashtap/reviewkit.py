@@ -74,7 +74,20 @@ def _strip_answer(r: Round) -> dict[str, Any]:
         for o in d.get("options", [])
     ]
     d["places"] = [{k: v for k, v in p.items() if k not in ("takes", "holds")} for p in d.get("places", [])]
+    if "mixer" in d:  # every pair's result colour: the board shows it only once done (Board.tsx), else it is the answer
+        d["mixer"] = {k: v for k, v in d["mixer"].items() if k != "mixes"}
     return d
+
+
+def _asked(r: Round) -> frozenset[str]:
+    """Lines said before any tap: the question, a run's parts read after it, and each tile's word when Play reads the
+    tiles in turn or on hover (the same sources as `voice.round_lines`)."""
+    said = set(voice.segments(r.say))
+    if r.run:
+        said.update(voice.RUN_GAP_SAID if p == "?" else p for p in r.run)
+    if r.read_aloud or r.say_on_hover:
+        said.update(t.word for t in (*r.options, *r.pieces, *r.places))
+    return frozenset(said)
 
 
 def _key(r: Round) -> dict[str, Any]:
@@ -257,7 +270,7 @@ def make(
                     "mechanic": r.mechanic.value,
                     "blind": _strip_answer(r),
                     "key": _key(r),
-                    "said": _clips(lines, store, folder, frozenset(voice.segments(r.say))),
+                    "said": _clips(lines, store, folder, _asked(r)),
                     "shot": f"shots/{rid}.png",
                     "url": f"review/round?mode={r.mode.value}&seed={r.seed}"
                     + ("" if r.level is None else f"&level={r.level}"),
@@ -273,7 +286,10 @@ def parse_modes(names: Sequence[str]) -> list[Mode]:
     """Kinds by value; `all` is every kind that can be built (not Mixed, not a disabled kind)."""
     if list(names) == ["all"]:
         return [m for m in rounds.TEMPLATES if m not in rounds.DISABLED]
-    return [Mode(n) for n in names]
+    modes = [Mode(n) for n in names]
+    if Mode.MIXED in modes:
+        raise ValueError("mixed has no kind of its own: it draws on the others")
+    return modes
 
 
 def describe(kit: Mapping[str, Any]) -> str:

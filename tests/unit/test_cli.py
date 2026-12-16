@@ -300,3 +300,11 @@ def test_kinds_commands_list_draft_publish_and_refuse(capsys, monkeypatch, tmp_p
     assert "not_a_kind" in capsys.readouterr().err
     assert cli.main(["kinds", "seed", "--min-right", "5"]) == 1  # nothing has been answered: nothing would be live
     assert "nothing live" in capsys.readouterr().err
+
+
+def test_kinds_kit_refuses_mixed_and_a_seeds_count_outside_one_to_eight(tmp_path, capsys) -> None:
+    assert cli.main(["kinds", "kit", "mixed", "--out", str(tmp_path)]) == 2
+    assert "mixed" in capsys.readouterr().err
+    for n in ("0", "-1", "9"):
+        with pytest.raises(SystemExit):
+            cli.main(["kinds", "kit", "counting", "--out", str(tmp_path), "--seeds", n])

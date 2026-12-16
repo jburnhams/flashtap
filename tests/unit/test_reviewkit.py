@@ -102,3 +102,30 @@ def test_parse_modes_takes_all_or_names_and_refuses_an_unknown_kind() -> None:
     assert reviewkit.parse_modes(["counting"]) == [Mode.COUNTING]
     with pytest.raises(ValueError, match="nope"):
         reviewkit.parse_modes(["nope"])
+
+
+def test_the_blind_view_of_mixing_paints_holds_no_result_colours(kit_for) -> None:
+    r = kit_for(Mode.MIX_COLOURS, (11,))["rounds"][0]
+    assert r["blind"]["mixer"]["paints"]
+    assert "mixes" not in r["blind"]["mixer"]
+    assert "mixes" not in json.dumps(r["blind"])
+
+
+def test_parse_modes_refuses_mixed_which_has_no_kind_of_its_own() -> None:
+    with pytest.raises(ValueError, match="mixed"):
+        reviewkit.parse_modes(["mixed"])
+
+
+def test_before_answer_covers_a_runs_parts_and_read_aloud_tile_words() -> None:
+    r = next(
+        r for m, t in rounds.TEMPLATES.items() if m not in rounds.DISABLED for r in [rounds.at_level(m, 0, 11)] if r.run
+    )
+    assert set(r.run) - {"?"} <= reviewkit._asked(r)  # pyright: ignore[reportPrivateUsage]
+    read = next(
+        r
+        for m in rounds.TEMPLATES
+        if m not in rounds.DISABLED
+        for r in [rounds.at_level(m, 0, 11)]
+        if r.read_aloud or r.say_on_hover
+    )
+    assert {o.word for o in read.options} <= reviewkit._asked(read)  # pyright: ignore[reportPrivateUsage]
