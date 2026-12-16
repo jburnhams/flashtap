@@ -1,0 +1,29 @@
+# Reviewing a kind of round
+
+A kind of round is only put live once someone has reviewed it ([draft and live](progress.md), `flashtap kinds`). Reviewing a hundred kinds by hand is slow, so a reviewer agent does a first pass the way a code review does a first pass over a diff: it is given everything about a kind, can see and hear a sample of its rounds, tries them, and returns findings for a person to act on. The agent is [strata-agent's `round-review`](https://github.com/jburnhams/strata-agent/blob/main/docs/round-review.md); this repo makes what it reads, the **review kit**, and nothing else. A person still decides; a finding changes no kind's status.
+
+## The kit
+
+```bash
+uv run flashtap kinds kit counting order --out kits          # or `all`; --seeds 3 (1 to 8) rounds per step
+uv run flashtap serve --port <port> &                         # a throwaway server for the screenshots
+node web/scripts/review-shots.mjs http://127.0.0.1:<port>/ kits/counting kits/order
+```
+
+`kits/<kind>/` holds:
+
+| File | What |
+| --- | --- |
+| `kit.json` | `guide` (how rounds work, aids, what a good round is), `kind` (name, description, mechanic, pathway band, the skills with their role, title, description, stage labels, what they need and lead to, misconceptions and the curriculum objectives that name them, every step with its `says`, choices, number range, exposure and aids, the kinds it waits on, its transfer check), and `rounds` |
+| `audio/<hash>.wav` | the voice clips of the sampled rounds' lines, copied from the voice store; only lines already built (a line with none is said by the browser) |
+| `shots/<id>.png` | the board as drawn (`web/scripts/review-shots.mjs`, which opens `/review/round?mode=&seed=&level=` in the local Chromium; the page only draws a round and records nothing) |
+
+Each round has an `id` (`<kind>-L<step>-s<seed>`), a **`blind`** view (everything the learner meets, with nothing that gives the answer: no `correct`, no feedback, no `takes`), a **`key`** (the keyed answer, or for a place round where each piece goes; every tile's feedback, the generator that made each wrong tile, what a miss reveals), `said` (each line with its clip, its length and whether it is said before any answer), and its screenshot and page. Seeds are fixed (`reviewkit.SAMPLE_SEEDS`), so a kit is the same every time and a finding names a round that can be rebuilt (`flashtap round --mode <kind> --seed <n> --json`).
+
+The kit is the whole contract: the reviewer never imports Flashtap, and the kit holds no learner data. Clips are the voice's own, kept in the voice store and never in git; the kits are not committed either.
+
+## What the reviewer finds
+
+Findings name a round (or the kind) and are one of: a wrong keyed answer, an ambiguous round, one that gives its answer away, a level mismatch (too hard, too easy, steps that do not climb), a skill mismatch, aids that do not match the skill credited, bad speech (the transcript of a clip differs from its line), a visual fault, odd content, feedback that is wrong or unkind, wrong tiles that are silly, or a bias across the sampled rounds. The review runs in `strata-agent round-review <kit>...`; its output is `<kind>.json` and `<kind>.md` per kind.
+
+Nothing in a kit or a finding may name or describe a person: say "a learner".

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-16 (round review kit)
+
+**A review kit for each kind of round, for a reviewer agent (0.111.0).** Jonathan: a round review agent, "similar to code review but for rounds / kinds", given all the metadata about the game, ways to see a round (what is shown, said, answers, screenshots, audio clips) and to try it, with the curriculum part and levels described; it returns findings.
+- `src/flashtap/reviewkit.py` (**new**): `flashtap kinds kit <kind...|all> --out DIR [--seeds N]` writes `kit.json` (guide, the kind with its skills, curriculum text, steps, aids, pathway band and what it waits on; each sampled round as a blind view, a key, its said lines and clips), `audio/` copied from the voice store. `cli.py` gets the command.
+- `web/src/screens/ReviewRoundScreen.tsx` (**new**), route `/review/round?mode=&seed=&level=` (`routes.tsx`, `api.roundAt`): one exact round on the board and nothing else, for screenshots. `web/scripts/review-shots.mjs` (**new**) takes a screenshot of each round of a kit with the local Chromium.
+- `docs/round-review.md` (**new**). Tests: `tests/unit/test_reviewkit.py` (the blind view holds no answer, the key does, place rounds, determinism, clips), `web/tests/integration/ReviewRoundScreen.test.tsx`.
+- Review fixes: the blind view of Mix two paints no longer holds `mixer.mixes` (every pair's result colour, shown by the board only once done), `parse_modes` refuses `mixed`, `--seeds` must be 1 to 8, `before_answer` now covers a run's parts and read-aloud tile words (`reviewkit._asked`), `kits/` is gitignored; tests for each, and the web tests check the mode, step and seed reach the server and that Next does nothing (the 100% coverage gate needed both).
+- The reviewer itself is strata-agent's `round-review` task; findings change no kind's status.
+
 ## 2026-12-16 (kinds review)
 
 **A Kinds screen to review new kinds before they go live (0.110.0; the owner, 2026-12-16).** Kinds in the web app lists every kind with its state (live or draft), how it is answered, its steps, how often it has been played and answered right, and its note; it filters to drafts or live kinds (`?show=`). A kind opens to its own screen:

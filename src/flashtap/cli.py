@@ -186,6 +186,25 @@ def cmd_kinds_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_kinds_kit(args: argparse.Namespace) -> int:
+    """Write a review kit for each kind (src/flashtap/reviewkit.py, docs/round-review.md)."""
+    import json
+    from pathlib import Path
+
+    from flashtap import reviewkit
+
+    _utf8()
+    try:
+        modes = reviewkit.parse_modes(args.modes)
+    except ValueError as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 2
+    out = Path(args.out)
+    for folder in reviewkit.make(modes, out, seeds=reviewkit.SAMPLE_SEEDS[: args.seeds]):
+        print(f"{folder.name}: {reviewkit.describe(json.loads((folder / 'kit.json').read_text(encoding='utf-8')))}")
+    return 0
+
+
 def cmd_kinds_set(args: argparse.Namespace) -> int:
     from sqlalchemy.orm import Session
 
@@ -270,6 +289,13 @@ def cmd_engine_simulate(args: argparse.Namespace) -> int:
         for line in simulate.describe(r):
             print(line)
     return 0 if r.beats_rule else 1
+
+
+def _seeds(text: str) -> int:
+    n = _positive(text)
+    if n > 8:
+        raise argparse.ArgumentTypeError(f"at most 8 rounds per step, not {n}")
+    return n
 
 
 def _positive(text: str) -> int:
@@ -1002,6 +1028,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         kp.add_argument("modes", nargs="+")
         kp.add_argument("--note", default="")
         kp.set_defaults(fn=cmd_kinds_set, status=status)
+    kk = ksub.add_parser("kit", help="write a review kit (kind, curriculum, sample rounds, clips) for each kind")
+    kk.add_argument("modes", nargs="+", help="kind values, or `all`")
+    kk.add_argument("--out", required=True, help="folder to write <kind>/kit.json into")
+    kk.add_argument("--seeds", type=_seeds, default=3, help="rounds per step (1 to 8)")
+    kk.set_defaults(fn=cmd_kinds_kit)
     kseed = ksub.add_parser(
         "seed", help="every kind a draft except those with enough right answers (replaces every row)"
     )

@@ -1,0 +1,131 @@
+"""The review kit (src/flashtap/reviewkit.py): what a reviewer is given for a kind, with the answer kept out of the blind view."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from flashtap import reviewkit, rounds, voice
+from flashtap.mechanics import Mechanic, Mode
+
+
+@pytest.fixture
+def kit_for(tmp_path: Path):
+    def make(mode: Mode, seeds: tuple[int, ...] = (11, 207)) -> dict:
+        reviewkit.make([mode], tmp_path / "kits", seeds=seeds, store=voice.Store(tmp_path / "voice"))
+        return json.loads((tmp_path / "kits" / mode.value / "kit.json").read_text(encoding="utf-8"))
+
+    return make
+
+
+def test_the_kit_holds_the_kind_its_skills_levels_and_a_round_for_every_step_and_seed(kit_for) -> None:
+    doc = kit_for(Mode.COUNTING)
+    kind = doc["kind"]
+    t = rounds.TEMPLATES[Mode.COUNTING]
+    assert kind["mode"] == "counting"
+    assert kind["name"] == t.name
+    assert kind["description"] == t.description
+    primary = next(s for s in kind["skills"] if s["role"] == "primary")
+    assert primary["title"]
+    assert primary["description"]
+    assert primary["needs"]
+    assert kind["band"]["title"]
+    assert kind["levels"][0]["says"] == t.levels[0].says
+    assert len(doc["rounds"]) == len(t.levels) * 2
+    assert "aids" in doc["guide"].lower()
+
+
+def test_the_blind_view_never_holds_what_gives_the_answer_and_the_key_does(kit_for) -> None:
+    doc = kit_for(Mode.COUNTING)
+    for r in doc["rounds"]:
+        text = json.dumps(r["blind"])
+        assert "correct" not in text
+        assert "feedback" not in text
+        assert '"answer"' not in text
+        assert r["key"]["kind"] == "choose"
+        assert r["key"]["answer"] in {o["id"] for o in r["blind"]["options"]}
+        assert sum(o["correct"] for o in r["key"]["options"]) == 1
+
+
+def test_a_place_round_keeps_where_each_piece_goes_in_the_key_only(kit_for) -> None:
+    mode = next(m for m, t in rounds.TEMPLATES.items() if t.mechanic is Mechanic.SEQUENCE and m not in rounds.DISABLED)
+    r = kit_for(mode, (11,))["rounds"][0]
+    assert r["key"]["kind"] == "place"
+    assert all(p["takes"] for p in r["key"]["places"])
+    assert all("takes" not in p for p in r["blind"]["places"])
+
+
+def test_rounds_are_the_same_every_time_and_ids_name_kind_step_and_seed(kit_for, tmp_path: Path) -> None:
+    a = kit_for(Mode.COUNTING)
+    b = kit_for(Mode.COUNTING)
+    assert a == b
+    assert a["rounds"][0]["id"] == reviewkit.round_id(Mode.COUNTING, 0, 11) == "counting-L0-s11"
+    assert a["rounds"][0]["url"] == "review/round?mode=counting&seed=11&level=0"
+
+
+def test_said_lines_carry_their_clip_when_built_and_say_which_come_before_an_answer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = voice.Store(tmp_path / "voice")
+    r = rounds.at_level(Mode.COUNTING, 0, 11)
+    wav = _wav(0.2)
+    store.put(r.say, wav, source="generated", voice="v")
+    reviewkit.make([Mode.COUNTING], tmp_path / "kits", seeds=(11,), levels=(0,), store=store)
+    doc = json.loads((tmp_path / "kits" / "counting" / "kit.json").read_text(encoding="utf-8"))
+    said = {s["line"]: s for s in doc["rounds"][0]["said"]}
+    asked = said[r.say]
+    assert asked["before_answer"]
+    assert len(asked["clips"]) == 1
+    assert asked["seconds"] is not None
+    assert (tmp_path / "kits" / "counting" / asked["clips"][0]).is_file()
+    others = [s for line, s in said.items() if line != r.say]
+    assert others
+    assert all(not s["before_answer"] and s["clips"] == [] for s in others)
+
+
+def _wav(seconds: float) -> bytes:
+    import io
+    import wave
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"\x00\x00" * int(16000 * seconds))
+    return buf.getvalue()
+
+
+def test_parse_modes_takes_all_or_names_and_refuses_an_unknown_kind() -> None:
+    assert Mode.COUNTING in reviewkit.parse_modes(["all"])
+    assert not set(reviewkit.parse_modes(["all"])) & rounds.DISABLED
+    assert reviewkit.parse_modes(["counting"]) == [Mode.COUNTING]
+    with pytest.raises(ValueError, match="nope"):
+        reviewkit.parse_modes(["nope"])
+
+
+def test_the_blind_view_of_mixing_paints_holds_no_result_colours(kit_for) -> None:
+    r = kit_for(Mode.MIX_COLOURS, (11,))["rounds"][0]
+    assert r["blind"]["mixer"]["paints"]
+    assert "mixes" not in r["blind"]["mixer"]
+    assert "mixes" not in json.dumps(r["blind"])
+
+
+def test_parse_modes_refuses_mixed_which_has_no_kind_of_its_own() -> None:
+    with pytest.raises(ValueError, match="mixed"):
+        reviewkit.parse_modes(["mixed"])
+
+
+def test_before_answer_covers_a_runs_parts_and_read_aloud_tile_words() -> None:
+    r = next(
+        r for m, t in rounds.TEMPLATES.items() if m not in rounds.DISABLED for r in [rounds.at_level(m, 0, 11)] if r.run
+    )
+    assert set(r.run) - {"?"} <= reviewkit._asked(r)  # pyright: ignore[reportPrivateUsage]
+    read = next(
+        r
+        for m in rounds.TEMPLATES
+        if m not in rounds.DISABLED
+        for r in [rounds.at_level(m, 0, 11)]
+        if r.read_aloud or r.say_on_hover
+    )
+    assert {o.word for o in read.options} <= reviewkit._asked(read)  # pyright: ignore[reportPrivateUsage]
