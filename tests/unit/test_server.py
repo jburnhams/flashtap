@@ -516,6 +516,16 @@ def test_a_learners_journey_and_the_players_activity_over_http(client):
     assert client.get(f"/api/v1/learners/{'0' * 32}/journey").status_code == 404
 
 
+def test_one_kind_is_read_for_review(client):
+    got = client.get("/api/v1/kinds/counting")
+    assert got.status_code == 200
+    body = got.json()
+    assert body["name"] == "Counting"
+    assert body["steps"]
+    assert body["status"] == "live"
+    assert client.get("/api/v1/kinds/mixed").status_code == 400
+
+
 def test_the_kinds_routes_list_and_publish(client):
     got = client.get("/api/v1/kinds/status")
     assert got.status_code == 200

@@ -26,6 +26,11 @@ export const isMode = (v: string | null): v is Mode => (MODES as readonly (strin
 
 /** `GET /api/settings`: the kind of round, and how many choices and tries, as numbers. */
 export type Settings = Schema<'FlashtapSettings'>
+/** `GET /api/v1/kinds/status`: every kind with whether it is live or a draft, and how much it has been played. */
+export type KindStatus = Schema<'KindStatus'>
+/** `GET /api/v1/kinds/{mode}`: one kind for review, with how each step of it has gone. */
+export type KindDetail = Schema<'KindDetail'>
+export type KindStep = Schema<'KindStep'>
 /** `GET /api/modes`: a kind of round and how it is answered. */
 export type ModeInfo = Schema<'ModeInfo'>
 
@@ -126,6 +131,7 @@ export const paths = {
   overrides: '/api/v1/learners',
   voice: '/api/v1/voice',
   pathway: '/api/v1/pathway',
+  kinds: '/api/v1/kinds',
   stories: '/api/v1/stories',
 } as const
 
@@ -145,6 +151,8 @@ export const keys = {
   evidence: (id: string, skill: string) => ['learners', id, 'evidence', skill],
   voice: ['voice'],
   pathway: ['pathway'],
+  kinds: ['kinds'],
+  kind: (mode: string) => ['kinds', mode],
   // A teacher's example: a kind at a step, by seed (screens/PathwayScreen.tsx).
   example: (mode: Mode, level: number, seed: number) => ['example', mode, level, seed],
   overlay: (ids: string[]) => ['pathway', 'learners', ids],
@@ -175,6 +183,10 @@ export const api = {
   appraisal: (id: string) => http.get('/api/v1/learners/{learner_id}/appraisal', { path: { learner_id: id } }),
   /** A round of a kind at a step of its difficulty, for a grown-up to see (the same round the engine would make). */
   example: (mode: Mode, level: number, seed: number, signal?: AbortSignal) => http.get('/api/round', { query: { mode, level, seed }, signal }) as Promise<Round>,
+  kinds: () => http.get('/api/v1/kinds/status'),
+  kind: (mode: Mode) => http.get('/api/v1/kinds/{mode}', { path: { mode } }),
+  /** Publishes kinds (`live`) or takes them back to drafts, with a note on why. */
+  setKinds: (modes: Mode[], status: 'live' | 'draft', note: string) => http.put('/api/v1/kinds/status', { json: { modes, status, note } }),
   voice: () => http.get('/api/v1/voice'),
   stories: () => http.get('/api/v1/stories'),
   story: (id: string) => http.get('/api/v1/stories/{story_id}', { path: { story_id: id } }),

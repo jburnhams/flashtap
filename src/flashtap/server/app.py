@@ -265,6 +265,11 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
         """Every kind of round, draft or live, with the right answers it has had (a live kind is chosen for learners)."""
         return kindstatus.statuses(s)
 
+    @app.get("/api/v1/kinds/{mode}", response_model=kindstatus.KindDetail)
+    def get_kind(mode: Mode, s: Db) -> kindstatus.KindDetail:  # pyright: ignore[reportUnusedFunction]
+        """One kind for review: its steps, skills and how it has been played, step by step."""
+        return kindstatus.detail(s, mode)
+
     @app.put("/api/v1/kinds/status", response_model=list[kindstatus.KindStatus])
     def put_kind_status(body: kindstatus.StatusIn, s: Db) -> list[kindstatus.KindStatus]:  # pyright: ignore[reportUnusedFunction]
         """Publish kinds (`live`) or take them back to drafts. Sessions already started keep the kinds they began with."""
