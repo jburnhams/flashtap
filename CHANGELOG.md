@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 (`claude/kinds-spec-path`)
+
+**`flashtap kinds check --spec FILE` and `kinds kit --spec FILE`: a spec outside the repository can be swept and reviewed (0.117.0)**
+For the authoring engine's Round spec kind (strata-agent `docs/authoring.md`): an author writes a spec file that is not merged, so its rounds must be checked and a review kit made from it.
+- `specs.use_file(path)`: validates the file like any spec and uses it, for this process, in place of the kind's own (`specs.OVERRIDES`; `SpecBuild` now looks its spec up by mode). It replaces an existing spec kind only: a new kind also needs its template in `rounds.py`, which is code.
+- `src/flashtap/speccheck.py` and `flashtap kinds check --spec FILE [--seeds N]` (default 1000): makes N rounds at every step and lists malformed ones (not one right tile, answer not the right tile, shared ids or printed words, a tile with no feedback line, an empty prompt, a nondeterministic seed, fewer than three different answers); exit 1 when anything is wrong. `flashtap kinds kit --spec FILE` makes the kit from that spec.
+- `tests/unit/test_specs.py`: an outside file replaces the kind for the run and is swept; a spec with empty feedback, a bad pool or a non-spec kind is reported. `docs/specs.md`.
+
 ## 2026-12-17 (spec-driven kinds: Hear and find)
 
 **Hear and find is a spec file too (0.116.0).** A new pool, `one_category_heard`, draws the category, the answer and the tiles as Matching does and then the answer's sentence (if it has any), in the old order, so the rounds are unchanged for every seed (parity recorded from the old function first). `choose.hear_find` and the now unused `choose._pick` are removed. Next kinds need pools of their own.

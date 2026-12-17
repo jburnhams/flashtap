@@ -52,3 +52,49 @@ def test_a_spec_that_names_something_that_does_not_exist_is_refused() -> None:
     ):
         with pytest.raises(ValidationError):
             specs.PickSpec.model_validate(_spec(**bad))
+
+
+@pytest.fixture
+def no_overrides():
+    yield
+    specs.OVERRIDES.clear()
+
+
+def _matching_text(**swap: str) -> str:
+    text = (specs.SPEC_DIR / "matching.toml").read_text(encoding="utf-8")
+    for old, new in swap.items():
+        assert old in text
+        text = text.replace(old, new)
+    return text
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_a_spec_file_outside_the_repository_is_swept_and_replaces_the_kind_for_the_run(tmp_path) -> None:
+    from flashtap import speccheck
+
+    path = tmp_path / "matching.toml"
+    path.write_text(_matching_text(**{"Find the {word}.": "Where is the {word}?"}), encoding="utf-8")
+    got = speccheck.sweep(path, 50)
+    assert got["ok"], got["problems"]
+    assert got["mode"] == "matching"
+    assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith("Where is the ")
+    specs.OVERRIDES.clear()
+    assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith("Find the ")
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_a_sweep_finds_a_spec_that_makes_malformed_rounds_or_does_not_load(tmp_path) -> None:
+    from flashtap import speccheck
+
+    empty = tmp_path / "matching.toml"
+    empty.write_text(_matching_text(**{'wrong = "No, that\'s {a}."': 'wrong = ""'}), encoding="utf-8")
+    got = speccheck.sweep(empty, 20)
+    assert not got["ok"]
+    assert any("no feedback line" in p for p in got["problems"])
+    specs.OVERRIDES.clear()
+    broken = tmp_path / "x.toml"
+    broken.write_text(_matching_text(**{'pool = "one_category"': 'pool = "nowhere"'}), encoding="utf-8")
+    assert "does not load" in speccheck.sweep(broken, 20)["problems"][0]
+    stranger = tmp_path / "y.toml"
+    stranger.write_text(_matching_text(**{'mode = "matching"': 'mode = "counting"'}), encoding="utf-8")
+    assert "not a kind that is built from a spec" in speccheck.sweep(stranger, 20)["problems"][0]

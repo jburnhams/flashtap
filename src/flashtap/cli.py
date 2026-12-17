@@ -186,15 +186,30 @@ def cmd_kinds_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_kinds_check(args: argparse.Namespace) -> int:
+    """Sweep a spec file's rounds at every step (src/flashtap/speccheck.py); exit 1 when something is wrong."""
+    import json
+    from pathlib import Path
+
+    from flashtap import speccheck
+
+    _utf8()
+    got = speccheck.sweep(Path(args.spec), args.seeds)
+    print(json.dumps(got, indent=1))
+    return 0 if got["ok"] else 1
+
+
 def cmd_kinds_kit(args: argparse.Namespace) -> int:
     """Write a review kit for each kind (src/flashtap/reviewkit.py, docs/round-review.md)."""
     import json
     from pathlib import Path
 
-    from flashtap import reviewkit
+    from flashtap import reviewkit, specs
 
     _utf8()
     try:
+        if args.spec:
+            args.modes = [specs.use_file(Path(args.spec)), *args.modes]
         modes = reviewkit.parse_modes(args.modes)
     except ValueError as e:
         print(f"flashtap kinds: {e}", file=sys.stderr)
@@ -1029,10 +1044,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         kp.add_argument("--note", default="")
         kp.set_defaults(fn=cmd_kinds_set, status=status)
     kk = ksub.add_parser("kit", help="write a review kit (kind, curriculum, sample rounds, clips) for each kind")
-    kk.add_argument("modes", nargs="+", help="kind values, or `all`")
+    kk.add_argument("modes", nargs="*", help="kind values, or `all`")
+    kk.add_argument("--spec", help="a spec file to use for its kind instead of the one in the repository")
     kk.add_argument("--out", required=True, help="folder to write <kind>/kit.json into")
     kk.add_argument("--seeds", type=_seeds, default=3, help="rounds per step (1 to 8)")
     kk.set_defaults(fn=cmd_kinds_kit)
+    kc = ksub.add_parser("check", help="sweep a spec file's rounds at every step for malformed or unvaried rounds")
+    kc.add_argument("--spec", required=True, help="the spec file (it replaces the kind's spec for this run)")
+    kc.add_argument("--seeds", type=int, default=1000, help="rounds made at every step")
+    kc.set_defaults(fn=cmd_kinds_check)
     kseed = ksub.add_parser(
         "seed", help="every kind a draft except those with enough right answers (replaces every row)"
     )

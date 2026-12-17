@@ -385,11 +385,32 @@ def load() -> dict[str, PickSpec]:
     return specs
 
 
+OVERRIDES: dict[str, PickSpec] = {}  # a spec read from a path for one run (`flashtap kinds check/kit --spec`), by mode
+
+
+def use_file(path: Path) -> str:
+    """Take the kind's spec from `path` instead of `specs/<mode>.toml` for this process; returns the mode.
+
+    The file is checked like any spec. It replaces an existing kind's spec only: a new kind also needs its template
+    (`rounds.TEMPLATES`: version, skills, steps), which is code."""
+    spec = PickSpec.model_validate(tomllib.loads(path.read_text(encoding="utf-8")))
+    if spec.mode not in load():
+        raise ValueError(
+            f"{path.name}: {spec.mode} is not a kind that is built from a spec (one of {', '.join(load())})"
+        )
+    OVERRIDES[spec.mode] = spec
+    return spec.mode
+
+
 @dataclass(frozen=True)
 class SpecBuild:
     """A kind's body builder, which knows the spec it is made from (so a test can tell the kind uses it)."""
 
-    spec: PickSpec
+    mode: str
+
+    @property
+    def spec(self) -> PickSpec:
+        return OVERRIDES.get(self.mode) or load()[self.mode]
 
     def __call__(self, rng: random.Random, choices: int, top: int | None) -> Body:
         return build_pick(self.spec, rng, choices, top)
@@ -397,4 +418,5 @@ class SpecBuild:
 
 def builder(mode: str) -> Build:
     """The body builder for a kind described by a spec, in the form `rounds.Template` takes."""
-    return SpecBuild(load()[mode])
+    load()[mode]  # a kind with no spec file fails here, when rounds.py is imported
+    return SpecBuild(mode)
