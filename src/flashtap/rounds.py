@@ -32,7 +32,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
 
-from flashtap import content, kinds
+from flashtap import content, kinds, specs
 from flashtap.kinds import (
     Body,
     beats,
@@ -335,15 +335,15 @@ TEMPLATES: dict[Mode, Template] = {
         # first words (engine/policy.py, `FIRST_WORDS`).
         Template(
             Mode.SAME_PICTURE, 2, Mechanic.SELECT_ONE, "Same animal", "See an animal and tap the same one",
-            (("language.matching.picture", P),), _plain(starter.same_picture), _picks(2, 3, 4),
+            (("language.matching.picture", P),), specs.builder("same_picture"), _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_COLOUR, 1, Mechanic.SELECT_ONE, "Same colour", "See a colour and tap the one of the same colour",
-            (("language.matching.colour", P),), _plain(starter.same_colour), _picks(2, 3, 4),
+            (("language.matching.colour", P),), specs.builder("same_colour"), _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_SHAPE, 1, Mechanic.SELECT_ONE, "Same shape", "See a shape and tap the same shape",
-            (("maths.geometry.same_shape", P),), _plain(starter.same_shape), _picks(2, 3, 4),
+            (("maths.geometry.same_shape", P),), specs.builder("same_shape"), _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_LETTER, 3, Mechanic.SELECT_ONE, "Same letter", "See a letter and tap the same letter",
@@ -355,22 +355,22 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.MATCHING, 3, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
-            (("language.vocabulary.receptive", P),), choose.matching,
+            (("language.vocabulary.receptive", P),), specs.builder("matching"),
             _aided(_words_at((2, 0), (3, 0), (4, 1), (6, 2), (8, 3)), until=99, heard_from=2),
         ),
         Template(
             Mode.COLOURS, 1, Mechanic.SELECT_ONE, "Colours", "Find the shape of the named colour",
-            (("language.vocabulary.colours", P),), _plain(choose.colours), _picks(2, 3, 4, 6, 8),
+            (("language.vocabulary.colours", P),), specs.builder("colours"), _picks(2, 3, 4, 6, 8),
         ),
         Template(
             Mode.SHAPES, 2, Mechanic.SELECT_ONE, "Shapes", "Find the named coloured shape",
-            (("maths.geometry.name_2d", P), ("language.vocabulary.colours", C)), _plain(choose.shapes),
+            (("maths.geometry.name_2d", P), ("language.vocabulary.colours", C)), specs.builder("shapes"),
             _aided(_picks(2, 3, 4, 6, 8), until=99, heard_from=2),
         ),
         Template(
             Mode.LETTERS, 3, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
-            _plain(choose.letters), _aided(_picks(2, 3, 4, 6), until=3), hover=True,
+            specs.builder("letters"), _aided(_picks(2, 3, 4, 6), until=3), hover=True,
         ),
         Template(
             Mode.COUNTING, 1, Mechanic.SELECT_ONE, "Counting", "Count the pictures and tap the number",
@@ -651,7 +651,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.SAME_SOUND, 4, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
-            (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), _plain(choose.same_sound),
+            (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), specs.builder("same_sound"),
             _worded((2, "2 to pick from", WS), (3, "3 to pick from", WS), (3, "3 to pick from", W),
                     (4, "4 to pick from", W0)),
             held_out=True, cue=kinds.words,
@@ -1647,7 +1647,7 @@ TEMPLATES: dict[Mode, Template] = {
         # `oo_two_sounds` (L0.4), heard and tapped over pictures, each with a held-out form.
         Template(
             Mode.ODD_START, 2, Mechanic.SELECT_ONE, "Odd one out by start", "Hear which picture starts with a different sound",
-            (("literacy.phonological.alliteration", P),), start_sounds.odd_start,
+            (("literacy.phonological.alliteration", P),), specs.builder("odd_start"),
             _steps((2, "one to compare with", None), (3, "three pictures", None), (4, "four pictures, the odd one starts with a close sound", start_sounds.SIMILAR)),
             most=start_sounds.START_MOST,
         ),
@@ -1961,7 +1961,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.SAME_START, 2, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
-            (("literacy.phonological.alliteration", P),), _plain(start_sounds.same_start), _picks(2, 3, 4), held_out=True,
+            (("literacy.phonological.alliteration", P),), specs.builder("same_start"), _picks(2, 3, 4), held_out=True,
             most=start_sounds.START_MOST,
         ),
         Template(

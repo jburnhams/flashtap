@@ -1,0 +1,11 @@
+# Same start: the transfer kind for Odd one out by start: the picture shown and the one that starts the same way, none of
+# the letters.
+mode = "same_start"
+shape = "pick_picture"
+pool = "same_start"
+prompt = "Which one starts like {cue_word}?"
+say = "{cue_label}. Which one starts like {cue_word}?"
+show = "{cue_picture}"
+success = "Yes! {answer_label} and {cue_word} start the same."
+read_aloud = true
+say_on_hover = true

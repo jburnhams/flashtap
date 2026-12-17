@@ -1,0 +1,25 @@
+# Odd one out by start: pictures that start the same and one that does not, found by listening. With two to pick from one
+# of the pair is shown as the cue ("given"); with three the pair is said to start the same ("pair"); with more it is not.
+mode = "odd_start"
+shape = "pick_picture"
+pool = "odd_start"
+read_aloud = true
+say_on_hover = true
+success = "Yes! {answer_word} starts with a different sound."
+# A tile that starts like its pair says so, so a miss names what to listen for.
+wrong = "No, {word} and {mate_word} start the same. Find the one that starts differently."
+
+[prompt]
+given = "Which one starts differently from {given_word}?"
+pair = "Which one starts with a different sound?"
+many = "Which one starts with a different sound?"
+
+[say]
+given = "Which one starts differently from {given_word}? {given_word}."
+pair = "Listen to how each one starts. Two of them start the same. Which one starts with a different sound?"
+many = "Listen to how each one starts. Which one starts with a different sound?"
+
+[show]
+given = "{given_picture}"
+pair = "noto:musical-note"   # the word to compare, or a musical note
+many = "noto:musical-note"
