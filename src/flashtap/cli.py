@@ -200,7 +200,7 @@ def cmd_kinds_kit(args: argparse.Namespace) -> int:
         print(f"flashtap kinds: {e}", file=sys.stderr)
         return 2
     out = Path(args.out)
-    for folder in reviewkit.make(modes, out, seeds=reviewkit.SAMPLE_SEEDS[: args.seeds]):
+    for folder in reviewkit.make(modes, out, seeds=args.seeds):
         print(f"{folder.name}: {reviewkit.describe(json.loads((folder / 'kit.json').read_text(encoding='utf-8')))}")
     return 0
 

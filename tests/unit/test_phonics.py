@@ -555,3 +555,22 @@ def test_a_robot_never_says_a_wrong_sound_that_the_shown_letters_also_make():
         for seed in range(400):
             r = rounds.generate(mode, 2, seed)
             assert (r.hear[1:-1] in sounds[r.show]) == (r.answer == "yes")
+
+
+def test_sounds_draws_its_sound_and_its_wrong_letters_only_from_what_the_step_has_taught() -> None:
+    gpcs = lexicon.words().gpcs
+    for level, step in enumerate(rounds.TEMPLATES[Mode.SOUNDS].levels):
+        taught = {g.grapheme for g in gpcs[: step.top]}
+        for seed in range(40):
+            r = rounds.at_level(Mode.SOUNDS, level, seed)
+            assert {o.word for o in r.options} <= taught
+    first = rounds.TEMPLATES[Mode.SOUNDS].levels[0]
+    assert first.top is not None
+    assert "z" not in {g.grapheme for g in gpcs[: first.top]}  # a beginner is not asked for a Phase 3 sound
+
+
+def test_a_wrong_tap_in_sounds_says_what_the_letters_it_was_make() -> None:
+    r = rounds.at_level(Mode.SOUNDS, 0, 11)
+    wrong = next(o for o in r.options if not o.correct)
+    assert wrong.feedback.startswith(f"No, {wrong.word} says /")
+    assert wrong.feedback.endswith("/.")

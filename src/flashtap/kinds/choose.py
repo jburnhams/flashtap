@@ -310,8 +310,11 @@ def sound_token(phoneme: str) -> str:
     return f"/{phoneme}/"
 
 
-def sounds(rng: random.Random, choices: int) -> Body:
-    gpcs = lexicon.words().gpcs
+def sounds(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """`top` is how many of the inventory's correspondences, in the sequence's order (Phase 2 set 1 first), the round
+    draws its sound and its wrong letters from: a step asks only for what a learner at it has been taught, so a
+    beginner never meets `z` or `ure` (a Sounds review, 2026-12-16)."""
+    gpcs = lexicon.words().gpcs[:top]
     answer = rng.choice(gpcs)
     graphemes = sorted({g.grapheme for g in gpcs})
     same_sound = {g.grapheme for g in gpcs if g.phoneme == answer.phoneme}  # c, k, ck for /k/: each would be right
@@ -329,6 +332,7 @@ def sounds(rng: random.Random, choices: int) -> Body:
     shown = [(letters, ""), *wrong]
     rng.shuffle(shown)
     sound = sound_token(answer.phoneme)
+    says = {g.grapheme: sound_token(g.phoneme) for g in reversed(gpcs)}  # a letter's first sound where it has two
     *some, last = answer.words or ("",)
     heard_in = f", as in {', '.join(some)} and {last}" if some else f", as in {last}" if last else ""
     return Body(
@@ -347,7 +351,8 @@ def sounds(rng: random.Random, choices: int) -> Body:
                 picture=g,
                 word=g,
                 correct=g == letters,
-                feedback=f"Yes! {letters} makes that sound." if g == letters else f"No, that's {g}.",
+                # a wrong tap says what the letters it was make: that is the correspondence being learnt
+                feedback=f"Yes! {letters} makes that sound." if g == letters else f"No, {g} says {says[g]}.",
                 distractor=why,
             )
             for g, why in shown

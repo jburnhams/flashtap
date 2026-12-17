@@ -139,3 +139,14 @@ def test_before_answer_covers_a_runs_parts_and_read_aloud_tile_words() -> None:
         if r.read_aloud or r.say_on_hover
     )
     assert {o.word for o in read.options} <= reviewkit._asked(read)  # pyright: ignore[reportPrivateUsage]
+
+
+def test_a_count_of_seeds_gives_each_step_its_own_seeds_at_every_count() -> None:
+    for count in (3, 4, 8):
+        rs = reviewkit.sample(Mode.SOUNDS, count)
+        steps = len(rounds.TEMPLATES[Mode.SOUNDS].levels)
+        assert len(rs) == steps * count
+        by_step = [tuple(r.seed for r in rs[n * count : (n + 1) * count]) for n in range(steps)]
+        assert len(set(by_step)) == steps  # no two steps repeat the same seeds (the same order, at 8)
+    first = {r.seed for r in reviewkit.sample(Mode.SOUNDS, 3)}
+    assert len(first) > 3  # more than three seeds are drawn across the steps
