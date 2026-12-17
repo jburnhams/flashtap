@@ -1,0 +1,9 @@
+# Matching: a picture named, found among others of its kind (animal, food, vehicle; later categories as the step opens them).
+mode = "matching"
+shape = "pick_picture"
+pool = "one_category"       # one category a round, so a cow among buses is never the easy way
+prompt = "Find the {word}."
+show = "{picture}"
+success = "Yes! You found the {word}."
+wrong = "No, that's {a}."
+distractor = "same_category"

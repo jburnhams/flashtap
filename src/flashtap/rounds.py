@@ -32,7 +32,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
 
-from flashtap import content, kinds
+from flashtap import content, kinds, specs
 from flashtap.kinds import (
     Body,
     beats,
@@ -355,16 +355,16 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.MATCHING, 3, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
-            (("language.vocabulary.receptive", P),), choose.matching,
+            (("language.vocabulary.receptive", P),), specs.builder("matching"),
             _aided(_words_at((2, 0), (3, 0), (4, 1), (6, 2), (8, 3)), until=99, heard_from=2),
         ),
         Template(
             Mode.COLOURS, 1, Mechanic.SELECT_ONE, "Colours", "Find the shape of the named colour",
-            (("language.vocabulary.colours", P),), _plain(choose.colours), _picks(2, 3, 4, 6, 8),
+            (("language.vocabulary.colours", P),), specs.builder("colours"), _picks(2, 3, 4, 6, 8),
         ),
         Template(
             Mode.SHAPES, 2, Mechanic.SELECT_ONE, "Shapes", "Find the named coloured shape",
-            (("maths.geometry.name_2d", P), ("language.vocabulary.colours", C)), _plain(choose.shapes),
+            (("maths.geometry.name_2d", P), ("language.vocabulary.colours", C)), specs.builder("shapes"),
             _aided(_picks(2, 3, 4, 6, 8), until=99, heard_from=2),
         ),
         Template(

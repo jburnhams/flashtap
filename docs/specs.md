@@ -1,0 +1,20 @@
+# Spec-driven kinds
+
+A kind of round can be a **spec file** (`src/flashtap/specs/<mode>.toml`) instead of a function of its own (`flashtap/specs.py`). The file holds what a reviewer or an editor changes (the wording, which pool the answer comes from, the name of the rule that made each wrong tile); the code holds the logic (the pools, and the one board each `shape` makes). `rounds.TEMPLATES` still declares the kind (version, mechanic, skills, steps) and names its builder `specs.builder("<mode>")`.
+
+```toml
+mode = "matching"          # the file is named for it: matching.toml
+shape = "pick_picture"     # the board: a picture word asked for among others
+pool = "one_category"      # where the answer and the wrong tiles come from (specs.POOLS)
+prompt = "Find the {word}."
+show = "{picture}"         # the big picture above the tiles
+success = "Yes! You found the {word}."
+wrong = "No, that's {a}."  # filled in with the tapped tile's own word
+distractor = "same_category"  # the generator that chose the wrong tiles (flashtap.distractors)
+```
+
+Fields in a template: `{word}`, `{picture}`, `{a}` ("a cow"), `{label}`, `{colour}`, `{COLOUR}`. A file that names a pool, a shape or a distractor that does not exist, an unknown key or a template with another field is refused when it loads.
+
+**Parity.** A pool draws from the seeded generator in a fixed order, so a spec makes the same round as the function it replaced for the same seed. `scripts/spec_parity.py` records a hash of every step's round for 124 seeds in `tests/fixtures/spec-parity.json`, first from the hand-written builders; `tests/unit/test_specs.py` checks the specs against it. Changing a spec's wording changes rounds, so it bumps the template's `version` in `rounds.py` and re-records the hashes (`uv run python scripts/spec_parity.py <mode>`), as for any change to a kind.
+
+Kinds so far: Matching, Colours, Shapes. Next: the first-sound kinds (Same first sound, Same start, Odd one out by start), Letters and the first-steps "Same ..." kinds, then Hear and find.

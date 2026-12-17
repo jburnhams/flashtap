@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-17 (spec-driven kinds, first three)
+
+**Matching, Colours and Shapes are spec files (0.115.0; Jonathan: "convert the existing rounds … with tests to ensure parity then clean up old code and deploy", from the round reviews, whose findings were all wording, pools and rules).**
+- `src/flashtap/specs.py` and `src/flashtap/specs/*.toml`: a spec holds the prompt, the big picture, the success and wrong-tap lines, the pool and the distractor generator; the code holds the pools and the board. No round changes: same versions, same rounds for the same seeds.
+- Parity: `scripts/spec_parity.py` and `tests/fixtures/spec-parity.json` (a hash of every step's round for 124 seeds, recorded from the old functions), `tests/unit/test_specs.py` checks it and that a bad spec is refused. The old `matching`, `colours` and `shapes` functions are removed from `kinds/choose.py`.
+- Docs: `docs/specs.md`.
+
 ## 2026-12-17 (feedback that teaches, from round reviews)
 
 **Wrong-tap feedback names the sound or the amount (0.114.0; Jonathan: "now look into the issues found").** Round reviews of the kinds with the most wrong answers (odd_start, fair_share, letters, sound_talk, digraph_sounds) agreed on thin feedback and a few descriptions that did not match the round.

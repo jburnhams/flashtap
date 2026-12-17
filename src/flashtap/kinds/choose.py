@@ -3,6 +3,8 @@
 The number kinds (Counting, Quick look, Missing) also take `top`, the largest number a step of difficulty asks about
 (`rounds.Level`); None keeps the fixed ranges they had before steps, so older rounds rebuild unchanged.
 
+Matching, Colours and Shapes are not here: they are spec files (`src/flashtap/specs/`, `flashtap/specs.py`).
+
 The first five are the original rounds (ported from the TypeScript library in 0.2.0), now with their wrong options
 chosen by named generators (`flashtap.distractors`). The last three are new with the mechanics (plan PR 3):
 
@@ -26,21 +28,12 @@ import math
 import random
 
 from flashtap import distractors as dx
-from flashtap import lexicon
+from flashtap import lexicon, specs
 from flashtap.kinds import SPEAKER, Body
 from flashtap.lexicon import Thing
 from flashtap.mechanics import InvalidRound, Option
 
-
-def _pick(
-    rng: random.Random, pool: tuple[Thing, ...], answer: Thing, choices: int, why: str
-) -> list[tuple[Thing, str]]:
-    """The answer and `choices - 1` others from `pool`, shuffled; the others are named `why`. Callers pass a pool that
-    holds no second right answer."""
-    others = [t for t in pool if t.id != answer.id]
-    shown = [(answer, ""), *((t, why) for t in rng.sample(others, min(choices - 1, len(others))))]
-    rng.shuffle(shown)
-    return shown
+_pick = specs.pick  # the answer and its wrong tiles from a pool (flashtap/specs.py)
 
 
 def _options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> list[Option]:
@@ -55,45 +48,6 @@ def _options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> lis
         )
         for t, why in shown
     ]
-
-
-def matching(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """`top` is the latest word level the step draws from (packs/words.toml `level`); None draws from all."""
-    pool = rng.choice(lexicon.words().pools(top, choices))  # one category per round: a cow among buses is too easy
-    answer = rng.choice(pool)
-    shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
-    return Body(
-        prompt=f"Find the {answer.word}.",
-        show=answer.picture,
-        options=_options(shown, answer, f"Yes! You found the {answer.word}."),
-        answer=answer.id,
-    )
-
-
-def colours(rng: random.Random, choices: int) -> Body:
-    shapes = lexicon.words().shapes
-    answer = rng.choice(shapes)
-    colour = answer.colour or ""
-    pool = tuple(t for t in shapes if t.colour != colour or t is answer)  # exactly one shape of that colour
-    shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
-    return Body(
-        prompt=f"Which one is {colour}?",
-        show=colour.upper(),
-        options=_options(shown, answer, f"Yes! That one is {colour}."),
-        answer=answer.id,
-    )
-
-
-def shapes(rng: random.Random, choices: int) -> Body:
-    pool = lexicon.words().shapes
-    answer = rng.choice(pool)
-    shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
-    return Body(
-        prompt=f"Find the {answer.word}.",
-        show=answer.picture,
-        options=_options(shown, answer, f"Yes! You found the {answer.word}."),
-        answer=answer.id,
-    )
 
 
 def letters(rng: random.Random, choices: int) -> Body:
