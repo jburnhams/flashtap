@@ -651,7 +651,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.SAME_SOUND, 4, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
-            (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), _plain(choose.same_sound),
+            (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), specs.builder("same_sound"),
             _worded((2, "2 to pick from", WS), (3, "3 to pick from", WS), (3, "3 to pick from", W),
                     (4, "4 to pick from", W0)),
             held_out=True, cue=kinds.words,
@@ -1647,7 +1647,7 @@ TEMPLATES: dict[Mode, Template] = {
         # `oo_two_sounds` (L0.4), heard and tapped over pictures, each with a held-out form.
         Template(
             Mode.ODD_START, 2, Mechanic.SELECT_ONE, "Odd one out by start", "Hear which picture starts with a different sound",
-            (("literacy.phonological.alliteration", P),), start_sounds.odd_start,
+            (("literacy.phonological.alliteration", P),), specs.builder("odd_start"),
             _steps((2, "one to compare with", None), (3, "three pictures", None), (4, "four pictures, the odd one starts with a close sound", start_sounds.SIMILAR)),
             most=start_sounds.START_MOST,
         ),
@@ -1961,7 +1961,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.SAME_START, 2, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
-            (("literacy.phonological.alliteration", P),), _plain(start_sounds.same_start), _picks(2, 3, 4), held_out=True,
+            (("literacy.phonological.alliteration", P),), specs.builder("same_start"), _picks(2, 3, 4), held_out=True,
             most=start_sounds.START_MOST,
         ),
         Template(

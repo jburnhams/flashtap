@@ -17,4 +17,6 @@ Fields in a template: `{word}`, `{picture}`, `{a}` ("a cow"), `{label}`, `{colou
 
 **Parity.** A pool draws from the seeded generator in a fixed order, so a spec makes the same round as the function it replaced for the same seed. `scripts/spec_parity.py` records a hash of every step's round for 124 seeds in `tests/fixtures/spec-parity.json`, first from the hand-written builders; `tests/unit/test_specs.py` checks the specs against it. Changing a spec's wording changes rounds, so it bumps the template's `version` in `rounds.py` and re-records the hashes (`uv run python scripts/spec_parity.py <mode>`), as for any change to a kind.
 
-Kinds so far: Matching, Colours, Shapes. Next: the first-sound kinds (Same first sound, Same start, Odd one out by start), Letters and the first-steps "Same ..." kinds, then Hear and find.
+A text can also be a table of wordings, one for each variant the pool says (`odd_start.toml` has `given`, `pair` and `many`: two to pick from shows one of the pair as the cue, three says two start the same, more does not). A pool says which extra fields its templates may name (`{cue_word}`, `{sound_line}`, `{given_word}`; a wrong tile's line may name `{mate_word}`).
+
+Kinds so far: Matching, Colours, Shapes, Same first sound, Same start, Odd one out by start. Next: Letters and the first-steps "Same ..." kinds, then Hear and find.

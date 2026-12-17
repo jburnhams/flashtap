@@ -28,12 +28,21 @@ import math
 import random
 
 from flashtap import distractors as dx
-from flashtap import lexicon, specs
+from flashtap import lexicon
 from flashtap.kinds import SPEAKER, Body
 from flashtap.lexicon import Thing
 from flashtap.mechanics import InvalidRound, Option
 
-_pick = specs.pick  # the answer and its wrong tiles from a pool (flashtap/specs.py)
+
+def _pick(
+    rng: random.Random, pool: tuple[Thing, ...], answer: Thing, choices: int, why: str
+) -> list[tuple[Thing, str]]:
+    """The answer and `choices - 1` others from `pool`, shuffled; the others are named `why`. Callers pass a pool that
+    holds no second right answer. (The same as `specs.pick`: Hear and find is the one kind left here that draws so.)"""
+    others = [t for t in pool if t.id != answer.id]
+    shown = [(answer, ""), *((t, why) for t in rng.sample(others, min(choices - 1, len(others))))]
+    rng.shuffle(shown)
+    return shown
 
 
 def _options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> list[Option]:
@@ -461,40 +470,4 @@ def small_letters(rng: random.Random, choices: int) -> Body:
             for g, why in shown
         ],
         answer=f"l_{letter}",
-    )
-
-
-def same_sound(rng: random.Random, choices: int) -> Body:
-    """The first sound with no letter anywhere: a picture is named and the learner finds the one that starts the same
-    way. Sort by sound and Letters show letters, so a learner could get them right from letter names alone; here only
-    the sound helps. Wrong pictures whose first sound is a neighbour (/p/ for /b/) come first."""
-    words = tuple(t for t in lexicon.words().everything if t.onset is not None and t.category != "shapes")
-    by_sound: dict[str, list[Thing]] = {}
-    for t in words:
-        if t.onset:
-            by_sound.setdefault(t.onset.phoneme, []).append(t)
-    cue = rng.choice([t for t in words if t.onset and len(by_sound[t.onset.phoneme]) >= 2])
-    sound = cue.onset.phoneme if cue.onset else ""
-    answer = rng.choice([t for t in by_sound[sound] if t is not cue])
-    others = sorted((t for t in words if t.onset and not t.starts_with(sound)), key=lambda t: t.id)
-    near = set(dx.phonological_neighbours(sound))
-    preferred = [(t, dx.PHONOLOGICAL_NEIGHBOUR) for t in others if t.onset and t.onset.phoneme in near]
-    rng.shuffle(preferred)
-    wanted = choices - 1
-    wrong = dx.fill(rng, math.ceil(wanted / 2), preferred, [], {answer, cue})
-    wrong += dx.fill(rng, wanted - len(wrong), [], others, {answer, cue, *(t for t, _ in wrong)})
-    shown = [(answer, ""), *wrong]
-    rng.shuffle(shown)
-    # Set out in two steps before it is asked (0.44.0): the picture named, then its first sound on its own, so the
-    # question that follows has one thing in it, a sound. Asked at once ("What starts with the same sound as bus?"),
-    # the pictures were up while it was said and the learner had to hold the word, find its sound and compare it with
-    # each picture's at once (the owner, 2026-11-30: "too confusing").
-    sound_line = f"/{sound}/"
-    return Body(
-        prompt=f"What starts with the same sound as {cue.word}?",
-        lead=[f"This is {cue.a}.", f"Listen to how {cue.word} starts."],
-        say=f"This is {cue.a}. {cue.word.capitalize()} starts with {sound_line}. What else starts with {sound_line}?",
-        show=cue.picture,
-        options=_options(shown, answer, f"Yes! {answer.label} and {cue.word} start the same."),
-        answer=answer.id,
     )

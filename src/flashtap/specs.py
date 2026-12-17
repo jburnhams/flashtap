@@ -13,9 +13,11 @@ A wrong tile's line is filled in with that tile's own picture word. A change to 
 a new template version, as for any kind.
 """
 
+import math
 import random
 import tomllib
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
 from typing import Literal
@@ -25,58 +27,28 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
+from flashtap.kinds.start_sounds import SIMILAR, START_MOST, starters
 from flashtap.lexicon import Thing
 from flashtap.mechanics import Option
 
 SPEC_DIR = Path(__file__).with_name("specs")
 Build = Callable[[random.Random, int, "int | None"], Body]
+Text = (
+    str | dict[str, str]
+)  # a template, or one template for each variant the pool says (the "given" and "pair" of a question)
 
 
-class PickSpec(BaseModel):
-    """A one-tap round: a picture word asked for among others (shape `pick_picture`)."""
+@dataclass
+class Scene:
+    """What a pool drew: the answer, the tiles with the rule that made each wrong one, and what the templates may name
+    besides a tile's own word (`fields`), the variant of the wording this round takes and, for a wrong tile, the picture
+    word it was drawn with (`mates`)."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    mode: str
-    shape: Literal["pick_picture"]
-    pool: Literal["one_category", "one_of_a_colour", "all_shapes"]
-    prompt: str
-    show: str
-    success: str
-    wrong: str = "No, that's {a}."
-    distractor: str
-
-    @model_validator(mode="after")
-    def _known(self) -> "PickSpec":
-        if not isinstance(getattr(dx, self.distractor.upper(), None), str):
-            raise ValueError(f"spec {self.mode}: {self.distractor!r} is not one of the distractor generators")
-        for text in (self.prompt, self.show, self.success, self.wrong):
-            try:
-                fill(text, FIELDS)  # a template that names a field that does not exist fails here, not in a round
-            except (KeyError, IndexError, ValueError) as e:
-                raise ValueError(f"spec {self.mode}: the template {text!r} is not one the fields fill in ({e})") from e
-        return self
-
-
-class _Probe:
-    """Stands in for a picture word to check a template names only fields there are."""
-
-    def __getattr__(self, name: str) -> str:
-        return name
-
-
-FIELDS = _Probe()
-
-
-def fill(template: str, t: "Thing | _Probe") -> str:
-    return template.format(
-        word=t.word,
-        picture=t.picture,
-        a=t.a,
-        label=t.label,
-        colour=t.colour or "",
-        COLOUR=(t.colour or "").upper(),
-    )
+    answer: Thing
+    shown: list[tuple[Thing, str]]
+    fields: dict[str, str] = field(default_factory=dict[str, str])
+    variant: str = ""
+    mates: dict[str, Thing] = field(default_factory=dict[str, Thing])
 
 
 def pick(rng: random.Random, pool: tuple[Thing, ...], answer: Thing, choices: int, why: str) -> list[tuple[Thing, str]]:
@@ -88,48 +60,212 @@ def pick(rng: random.Random, pool: tuple[Thing, ...], answer: Thing, choices: in
     return shown
 
 
-def _one_category(rng: random.Random, top: int | None, choices: int) -> tuple[tuple[Thing, ...], Thing]:
+def _scene(rng: random.Random, pool: tuple[Thing, ...], answer: Thing, choices: int, why: str) -> Scene:
+    return Scene(answer, pick(rng, pool, answer, choices, why))
+
+
+def _one_category(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
     pool = rng.choice(lexicon.words().pools(top, choices))
-    return pool, rng.choice(pool)
+    return _scene(rng, pool, rng.choice(pool), choices, why)
 
 
-def _one_of_a_colour(rng: random.Random, top: int | None, choices: int) -> tuple[tuple[Thing, ...], Thing]:
+def _one_of_a_colour(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
     shapes = lexicon.words().shapes
     answer = rng.choice(shapes)
-    return tuple(t for t in shapes if t.colour != answer.colour or t is answer), answer
+    pool = tuple(t for t in shapes if t.colour != answer.colour or t is answer)
+    return _scene(rng, pool, answer, choices, why)
 
 
-def _all_shapes(rng: random.Random, top: int | None, choices: int) -> tuple[tuple[Thing, ...], Thing]:
+def _all_shapes(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
     pool = lexicon.words().shapes
-    return pool, rng.choice(pool)
+    return _scene(rng, pool, rng.choice(pool), choices, why)
 
 
-POOLS: dict[str, Callable[[random.Random, int | None, int], tuple[tuple[Thing, ...], Thing]]] = {
-    "one_category": _one_category,
-    "one_of_a_colour": _one_of_a_colour,
-    "all_shapes": _all_shapes,
+def _by_sound(words: tuple[Thing, ...]) -> dict[str, list[Thing]]:
+    by_sound: dict[str, list[Thing]] = {}
+    for t in words:
+        if t.onset:
+            by_sound.setdefault(t.onset.phoneme, []).append(t)
+    return by_sound
+
+
+def _cue_fields(cue: Thing) -> dict[str, str]:
+    return {
+        "cue_word": cue.word,
+        "cue_a": cue.a,
+        "cue_label": cue.label,
+        "cue_capital": cue.word.capitalize(),
+        "cue_picture": cue.picture,
+    }
+
+
+def _same_sound(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
+    """A picture named and one that starts with the same sound among others, the neighbours of that sound first."""
+    words = starters()
+    by_sound = _by_sound(words)
+    cue = rng.choice([t for t in words if t.onset and len(by_sound[t.onset.phoneme]) >= 2])
+    sound = cue.onset.phoneme if cue.onset else ""
+    answer = rng.choice([t for t in by_sound[sound] if t is not cue])
+    others = sorted((t for t in words if t.onset and not t.starts_with(sound)), key=lambda t: t.id)
+    near = set(dx.phonological_neighbours(sound))
+    preferred = [(t, dx.PHONOLOGICAL_NEIGHBOUR) for t in others if t.onset and t.onset.phoneme in near]
+    rng.shuffle(preferred)
+    wanted = choices - 1
+    wrong = dx.fill(rng, math.ceil(wanted / 2), preferred, [], {answer, cue})
+    wrong += dx.fill(rng, wanted - len(wrong), [], others, {answer, cue, *(t for t, _ in wrong)})
+    shown = [(answer, ""), *wrong]
+    rng.shuffle(shown)
+    return Scene(answer, shown, {**_cue_fields(cue), "sound_line": f"/{sound}/"})
+
+
+def _same_start(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
+    """A picture shown and one that starts the same way among pictures that do not, none of the letters."""
+    words = starters()
+    by_sound = _by_sound(words)
+    sound = rng.choice(sorted(p for p, ts in by_sound.items() if len(ts) >= 2))
+    cue, answer = rng.sample(by_sound[sound], 2)
+    wrong = rng.sample(
+        sorted((t for t in words if t.onset and not t.starts_with(sound)), key=lambda t: t.id),
+        min(choices, START_MOST) - 1,
+    )
+    shown = [(answer, ""), *((t, dx.RANDOM) for t in wrong)]
+    rng.shuffle(shown)
+    return Scene(answer, shown, _cue_fields(cue))
+
+
+def _odd_start(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
+    """Pictures that start the same and one that does not (two to pick from: one of the pair is shown as the cue)."""
+    words = starters()
+    by_sound = _by_sound(words)
+    shared = 2 if choices < 3 else min(choices, START_MOST) - 1
+    sound = rng.choice(sorted(p for p, ts in by_sound.items() if len(ts) >= shared))
+    same = rng.sample(by_sound[sound], shared)
+    others = sorted((t for t in words if t.onset and not t.starts_with(sound)), key=lambda t: t.id)
+    close = [t for t in others if t.onset and t.onset.phoneme in dx.phonological_neighbours(sound)]
+    odd = rng.choice(close if top == SIMILAR and close else others)
+    given = same[0] if choices < 3 else None
+    shown = [(odd, ""), *((t, dx.SAME_START) for t in same if t is not given)]
+    rng.shuffle(shown)
+    mates = {t.id: given or next(m for m in same if m is not t) for t, why_ in shown if why_}
+    fields = {"given_word": given.word, "given_picture": given.picture} if given else {}
+    return Scene(odd, shown, fields, "given" if given else "pair" if shared == 2 else "many", mates)
+
+
+Pool = Callable[[random.Random, "int | None", int, str], Scene]
+# Each pool, with the variants of wording it can ask for ("" when it has one wording) and the fields its templates may name.
+POOLS: dict[str, tuple[Pool, tuple[str, ...], tuple[str, ...]]] = {
+    "one_category": (_one_category, ("",), ()),
+    "one_of_a_colour": (_one_of_a_colour, ("",), ()),
+    "all_shapes": (_all_shapes, ("",), ()),
+    "same_sound": (_same_sound, ("",), ("cue_word", "cue_a", "cue_label", "cue_capital", "cue_picture", "sound_line")),
+    "same_start": (_same_start, ("",), ("cue_word", "cue_a", "cue_label", "cue_capital", "cue_picture")),
+    "odd_start": (_odd_start, ("given", "pair", "many"), ("given_word", "given_picture")),
 }
 
 
+class PickSpec(BaseModel):
+    """A one-tap round: a picture word asked for among others (shape `pick_picture`)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    mode: str
+    shape: Literal["pick_picture"]
+    pool: str
+    prompt: Text
+    show: Text
+    success: str
+    say: Text = ""  # empty: the prompt is said
+    lead: tuple[str, ...] = ()  # the question's premise, set out first
+    wrong: str = "No, that's {a}."
+    distractor: str = ""  # the generator that chose the wrong tiles, for a pool that uses one
+    read_aloud: bool = False  # the tiles are read out when the round is shown
+    say_on_hover: bool = False  # a tile is said when it is touched
+
+    @model_validator(mode="after")
+    def _known(self) -> "PickSpec":
+        if self.pool not in POOLS:
+            raise ValueError(f"spec {self.mode}: {self.pool!r} is not a pool (one of {', '.join(POOLS)})")
+        _, variants, extra = POOLS[self.pool]
+        if self.distractor and not isinstance(getattr(dx, self.distractor.upper(), None), str):
+            raise ValueError(f"spec {self.mode}: {self.distractor!r} is not one of the distractor generators")
+        if not self.distractor and self.pool in ("one_category", "one_of_a_colour", "all_shapes"):
+            raise ValueError(f"spec {self.mode}: the pool {self.pool} needs a `distractor`")
+        probe = _Probe((*extra, "mate_word", "answer_word", "answer_label"))
+        texts: list[tuple[str, Text]] = [("prompt", self.prompt), ("show", self.show), ("say", self.say)]
+        for name, text in texts:
+            if isinstance(text, dict) and set(text) != set(variants):
+                raise ValueError(f"spec {self.mode}: {name} must give one wording for each of {', '.join(variants)}")
+            if isinstance(text, str) and len(variants) > 1 and text:
+                raise ValueError(f"spec {self.mode}: {name} must give one wording for each of {', '.join(variants)}")
+        for template in [self.success, self.wrong, *self.lead, *_all(self.prompt), *_all(self.show), *_all(self.say)]:
+            try:
+                fill(template, probe.tile, probe.fields)  # a field that does not exist fails here, not in a round
+            except (KeyError, IndexError, ValueError) as e:
+                raise ValueError(
+                    f"spec {self.mode}: the template {template!r} is not one the fields fill in ({e})"
+                ) from e
+        return self
+
+
+def _all(text: Text) -> list[str]:
+    return list(text.values()) if isinstance(text, dict) else [text]
+
+
+def _text(text: Text, variant: str) -> str:
+    return text[variant] if isinstance(text, dict) else text
+
+
+class _Tile:
+    """Stands in for a picture word to check a template names only fields there are."""
+
+    word = picture = a = label = colour = "x"
+
+
+class _Probe:
+    def __init__(self, names: tuple[str, ...]) -> None:
+        self.tile = _Tile()
+        self.fields = dict.fromkeys(names, "x")
+
+
+def fill(template: str, t: "Thing | _Tile", fields: dict[str, str] | None = None) -> str:
+    return template.format(
+        word=t.word,
+        picture=t.picture,
+        a=t.a,
+        label=t.label,
+        colour=t.colour or "",
+        COLOUR=(t.colour or "").upper(),
+        **(fields or {}),
+    )
+
+
 def build_pick(spec: PickSpec, rng: random.Random, choices: int, top: int | None) -> Body:
-    pool, answer = POOLS[spec.pool](rng, top, choices)
-    why = getattr(dx, spec.distractor.upper())
-    shown = pick(rng, pool, answer, choices, why)
-    return Body(
-        prompt=fill(spec.prompt, answer),
-        show=fill(spec.show, answer),
-        options=[
+    scene = POOLS[spec.pool][0](rng, top, choices, getattr(dx, spec.distractor.upper(), ""))
+    answer, f, v = scene.answer, {"answer_word": scene.answer.word, **scene.fields}, scene.variant
+    f = {"answer_label": answer.label, **f}
+    options: list[Option] = []
+    for t, w in scene.shown:
+        right = t is answer
+        extra = {**f, "mate_word": scene.mates[t.id].word} if t.id in scene.mates else f
+        options.append(
             Option(
                 id=t.id,
                 picture=t.picture,
                 word=t.word,
-                correct=t is answer,
-                feedback=fill(spec.success, answer) if t is answer else fill(spec.wrong, t),
-                distractor="" if t is answer else w,
+                correct=right,
+                feedback=fill(spec.success, answer, f) if right else fill(spec.wrong, t, extra),
+                distractor="" if right else w,
             )
-            for t, w in shown
-        ],
+        )
+    return Body(
+        prompt=fill(_text(spec.prompt, v), answer, f),
+        say=fill(_text(spec.say, v), answer, f) if spec.say else "",
+        lead=[fill(line, answer, f) for line in spec.lead],
+        show=fill(_text(spec.show, v), answer, f),
+        options=options,
         answer=answer.id,
+        read_aloud=spec.read_aloud,
+        say_on_hover=spec.say_on_hover,
     )
 
 
