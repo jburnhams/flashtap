@@ -7,6 +7,12 @@
 - `src/flashtap/reviewkit.py`: `flashtap kinds kit --seeds N` gives each step its own seeds, so a kit shows a spread of targets (the same three seeds at every step showed /z/ and /t/ only).
 - Tests: `tests/unit/test_phonics.py` (nothing outside what a step has taught, the new feedback), `tests/unit/test_rounds.py` (Sounds' `top` listed with the others). After deploy run `flashtap voice build` for the new "No, x says" lines.
 
+## 2026-12-16 (round review kit, audio opt-in)
+
+**Each said line in a review kit says where its clip came from (0.111.1).** Jonathan: a pre-recorded sound such as /t/ is known to be correct, so the reviewer should not be asked to listen to it (a speech model mishears a bare sound), and the audio should only be reviewed for kinds that benefit.
+- `src/flashtap/reviewkit.py`: each said line has `source`: `recorded` when every clip is a person's recording of the sound, `generated` otherwise, `null` with no clip. strata-agent's reviewer reads it (`Listen` is off by default there; recorded lines and clips under half a second are never listened to).
+- `docs/round-review.md`: the field, and that the reviewer reads `notes` (kit-wide, per step, per round) when a kit holds them (Flashtap writes none yet). `tests/unit/test_reviewkit.py`: both sources.
+
 ## 2026-12-16 (round review kit)
 
 **A review kit for each kind of round, for a reviewer agent (0.111.0).** Jonathan: a round review agent, "similar to code review but for rounds / kinds", given all the metadata about the game, ways to see a round (what is shown, said, answers, screenshots, audio clips) and to try it, with the curriculum part and levels described; it returns findings.
