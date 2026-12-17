@@ -72,6 +72,13 @@ def _one_category(rng: random.Random, top: int | None, choices: int, why: str) -
     return _scene(rng, pool, rng.choice(pool), choices, why)
 
 
+def _one_category_heard(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
+    """One category as `one_category`, then, if the answer has sentences, one picked by the seed to be said first."""
+    scene = _one_category(rng, top, choices, why)
+    scene.fields["sentence"] = f"{rng.choice(scene.answer.sentences)} " if scene.answer.sentences else ""
+    return scene
+
+
 def _one_of_a_colour(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
     shapes = lexicon.words().shapes
     answer = rng.choice(shapes)
@@ -223,11 +230,20 @@ def _same_shape(rng: random.Random, top: int | None, choices: int, why: str) -> 
 
 
 MATE_POOLS = ("odd_start",)  # pools whose wrong tiles have a `mate_word`
-WITH_DISTRACTOR = ("one_category", "one_of_a_colour", "all_shapes", "same_picture", "same_colour", "same_shape")
+WITH_DISTRACTOR = (
+    "one_category",
+    "one_category_heard",
+    "one_of_a_colour",
+    "all_shapes",
+    "same_picture",
+    "same_colour",
+    "same_shape",
+)
 Pool = Callable[[random.Random, "int | None", int, str], Scene]
 # Each pool, with the variants of wording it can ask for ("" when it has one wording) and the fields its templates may name.
 POOLS: dict[str, tuple[Pool, tuple[str, ...], tuple[str, ...]]] = {
     "one_category": (_one_category, ("",), ()),
+    "one_category_heard": (_one_category_heard, ("",), ("sentence",)),
     "one_of_a_colour": (_one_of_a_colour, ("",), ()),
     "all_shapes": (_all_shapes, ("",), ()),
     "same_sound": (_same_sound, ("",), ("cue_word", "cue_a", "cue_label", "cue_capital", "cue_picture", "sound_line")),

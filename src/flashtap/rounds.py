@@ -600,7 +600,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.HEAR_FIND, 3, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
-            (("language.vocabulary.receptive", P),), choose.hear_find, _words_at((2, 0), (3, 1), (4, 2), (6, 3)), held_out=True,
+            (("language.vocabulary.receptive", P),), specs.builder("hear_find"), _words_at((2, 0), (3, 1), (4, 2), (6, 3)), held_out=True,
         ),
         Template(
             Mode.COLOUR_BOX, 1, Mechanic.SORT, "Colour box", "Put every shape of the named colour in the box",
