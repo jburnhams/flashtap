@@ -30,33 +30,7 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import SPEAKER, Body
-from flashtap.lexicon import Thing
 from flashtap.mechanics import InvalidRound, Option
-
-
-def _pick(
-    rng: random.Random, pool: tuple[Thing, ...], answer: Thing, choices: int, why: str
-) -> list[tuple[Thing, str]]:
-    """The answer and `choices - 1` others from `pool`, shuffled; the others are named `why`. Callers pass a pool that
-    holds no second right answer. (The same as `specs.pick`: Hear and find is the one kind left here that draws so.)"""
-    others = [t for t in pool if t.id != answer.id]
-    shown = [(answer, ""), *((t, why) for t in rng.sample(others, min(choices - 1, len(others))))]
-    rng.shuffle(shown)
-    return shown
-
-
-def _options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> list[Option]:
-    return [
-        Option(
-            id=t.id,
-            picture=t.picture,
-            word=t.word,
-            correct=t is answer,
-            feedback=success if t is answer else f"No, that's {t.a}.",
-            distractor="" if t is answer else why,
-        )
-        for t, why in shown
-    ]
 
 
 def _numerals(
@@ -308,22 +282,6 @@ def sounds(rng: random.Random, choices: int, top: int | None = None) -> Body:
 # practice (`rounds.Template.held_out`) so that a right answer here is evidence the skill carries over to something
 # new, not that one game was learnt (spec §9 "holdout families for transfer evaluation", §11 "strong skill in one
 # mechanic only", §13 "transfer probes pass").
-
-
-def hear_find(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """Matching shows the named picture above the tiles, so it can be answered by matching pictures; here the word is
-    only heard, so a right tap is the word understood (`language.vocabulary.receptive`). A word with sentences
-    (sentences.py) is said in one first, picked by the seed: 'The bear is very sleepy. Find the bear.'"""
-    pool = rng.choice(lexicon.words().pools(top, choices))
-    answer = rng.choice(pool)
-    shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
-    return Body(
-        prompt="Listen, then tap the picture.",  # printed: never the word, which a reader would match by its letters
-        say=(f"{rng.choice(answer.sentences)} " if answer.sentences else "") + f"Find the {answer.word}.",
-        show="\U0001f50a",  # speaker: the word is heard, never shown
-        options=_options(shown, answer, f"Yes! You found the {answer.word}."),
-        answer=answer.id,
-    )
 
 
 def which_group(rng: random.Random, choices: int, top: int | None = None) -> Body:

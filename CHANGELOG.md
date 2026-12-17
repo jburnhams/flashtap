@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 (spec-driven kinds: Hear and find)
+
+**Hear and find is a spec file too (0.116.0).** A new pool, `one_category_heard`, draws the category, the answer and the tiles as Matching does and then the answer's sentence (if it has any), in the old order, so the rounds are unchanged for every seed (parity recorded from the old function first). `choose.hear_find` and the now unused `choose._pick` are removed. Next kinds need pools of their own.
+
 ## 2026-12-17 (spec-driven kinds, first three)
 
 **Ten kinds are spec files: Matching, Colours, Shapes, the first-sound kinds, Letters and the first-steps Same kinds (0.115.0; Jonathan: "convert the existing rounds … with tests to ensure parity then clean up old code and deploy", from the round reviews, whose findings were all wording, pools and rules).**
