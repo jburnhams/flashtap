@@ -409,7 +409,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(3, "up to 3", 3), Level(5, "up to 5", 5), Level(6, "up to 8", 8), Level(8, "up to 10", 10), Level(8, "up to 20", 20)),
         ),
         Template(
-            Mode.ORDER, 2, Mechanic.SEQUENCE, "Order", "Put numbers in order, smallest first",
+            Mode.ORDER, 3, Mechanic.SEQUENCE, "Order", "Put numbers in order, smallest first",
             (("maths.comparison.order", P), ("maths.numerals.recognise", C)), place.order,
             (Level(3, "3 numbers to 5", 5), Level(4, "4 numbers to 10", 10), Level(5, "5 numbers to 10", 10), Level(5, "5 numbers to 20", 20)),
         ),

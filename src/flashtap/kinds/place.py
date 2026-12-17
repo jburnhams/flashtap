@@ -44,10 +44,15 @@ def give(rng: random.Random, choices: int, top: int | None = None) -> Body:
 
 ORDINALS = ("first", "second", "third", "fourth", "fifth")
 ORDER_RANGE = (0, 10)
+ZERO_ONE_IN = 1 / 8  # the share of Order rounds that may include 0
 
 
 def order(rng: random.Random, choices: int, top: int | None = None) -> Body:
     low, high = ORDER_RANGE if top is None else (0, top)
+    if (
+        rng.random() >= ZERO_ONE_IN
+    ):  # zero is a special case a learner can place first without comparing: only now and then
+        low += 1
     k = max(3, min(len(ORDINALS), choices))
     numbers = sorted(rng.sample(range(low, high + 1), k))
     pieces = [Piece(id=f"n{n}", picture=str(n), word=str(n)) for n in numbers]

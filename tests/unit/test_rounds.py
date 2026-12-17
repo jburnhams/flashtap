@@ -1267,3 +1267,13 @@ def test_the_kinds_with_a_hover_aid_lose_it_at_their_top_steps():
             r = rounds.at_level(mode, level, 3)
             assert r.say_on_hover == (not lv.unaided), (mode, level)
         assert rounds.generate(mode, 4, 3).say_on_hover  # by hand, the aid is on
+
+
+def test_order_includes_zero_only_now_and_then():
+    zero = sum(
+        1
+        for seed in range(800)
+        for lvl in range(4)
+        if "n0" in {p.id for p in rounds.at_level(Mode.ORDER, lvl, seed).pieces}
+    )
+    assert 0 < zero < 800 * 4 * 0.3  # it can still appear (the numeral is taught), but is no cue

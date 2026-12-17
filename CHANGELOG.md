@@ -10,7 +10,7 @@
 - `packs/phonics-letters-and-sounds.toml` (version 6): /θ/ offers "three" in place of "bath" (many accents say bath without /θ/).
 - `lexicon.py`, `content/`: a picture may have `aliases` (other names, each with its first sound; packs/words.toml version 12, docs/words.md). `Thing.starts_with` / `ambiguous`: Letters, Same first sound, Same start, Odd one out by start and Letter box never offer a picture as a wrong answer for a sound any of its names starts with; Sort by sound leaves such a picture out. Aliases for nut (peanut), pepper (chilli), rat (mouse), chicken (rooster); Letters 3, Same first sound 4, Same start 2, Odd one out by start 2, Letter box 2, Sort by sound 4. Jonathan: "multiple names / aliases for pictures with a preferred one … all names taken into account".
 - `web/play/fit.ts` `wordsShareASize`, `Board.tsx`: printed words of different lengths on one question's tiles share one size (ChoiceGrid `fitText`). strata-react sized each word by its own length, so in Tricky words "where" was drawn smaller than were, what and when and the odd size gave the answer away. Checked on the step 3 board.
-- Reviewed and not changed: Order draws 0 often because its small ranges start at 0. After deploy: `flashtap voice build` for the new lines.
+- `kinds/place.py` `order` (version 3): 0 is in about 1 round in 8, not half of them (the small ranges began at 0, so a learner could place 0 first without comparing; round review of Order, Jonathan: "can still be bad if it gives bad outcome"). After deploy: `flashtap voice build` for the new lines.
 
 ## 2026-12-17 (Sounds, second review)
 
