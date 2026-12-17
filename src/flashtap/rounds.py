@@ -335,15 +335,15 @@ TEMPLATES: dict[Mode, Template] = {
         # first words (engine/policy.py, `FIRST_WORDS`).
         Template(
             Mode.SAME_PICTURE, 2, Mechanic.SELECT_ONE, "Same animal", "See an animal and tap the same one",
-            (("language.matching.picture", P),), _plain(starter.same_picture), _picks(2, 3, 4),
+            (("language.matching.picture", P),), specs.builder("same_picture"), _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_COLOUR, 1, Mechanic.SELECT_ONE, "Same colour", "See a colour and tap the one of the same colour",
-            (("language.matching.colour", P),), _plain(starter.same_colour), _picks(2, 3, 4),
+            (("language.matching.colour", P),), specs.builder("same_colour"), _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_SHAPE, 1, Mechanic.SELECT_ONE, "Same shape", "See a shape and tap the same shape",
-            (("maths.geometry.same_shape", P),), _plain(starter.same_shape), _picks(2, 3, 4),
+            (("maths.geometry.same_shape", P),), specs.builder("same_shape"), _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_LETTER, 3, Mechanic.SELECT_ONE, "Same letter", "See a letter and tap the same letter",
@@ -370,7 +370,7 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.LETTERS, 3, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
-            _plain(choose.letters), _aided(_picks(2, 3, 4, 6), until=3), hover=True,
+            specs.builder("letters"), _aided(_picks(2, 3, 4, 6), until=3), hover=True,
         ),
         Template(
             Mode.COUNTING, 1, Mechanic.SELECT_ONE, "Counting", "Count the pictures and tap the number",

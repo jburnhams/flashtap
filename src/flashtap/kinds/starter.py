@@ -6,6 +6,9 @@ of the words yet can answer, and the prompt is spoken. The wrong options are alw
 a fish, never b beside d, numbers that are never each other's reversal), because these rounds are for showing the
 learner what a round is, not for catching a mix-up.
 
+Same picture, Same colour and Same shape are spec files now (`src/flashtap/specs/`, drawn by `flashtap/specs.py`); what follows
+says what they ask.
+
 - **Same picture** (shown as "Same animal" since 0.15.0: animals only, the owner asked for the very first rounds to
   be numbers to five, colours, shapes and animals), **Same colour**, **Same shape** (0.15.0), **Same letter**, **Same
   number** (`select_one`): the thing is shown big above two to four tiles. Same colour's right tile is the shown
@@ -63,80 +66,17 @@ def _apart(rng: random.Random, pool: Sequence[str], k: int) -> list[str]:
     return chosen
 
 
-def _animals() -> list[Thing]:
+def animal_things() -> list[Thing]:
     """The animals, by id so a seed always sees the same order (0.15.0: before, every picture but the shapes)."""
     return sorted((t for t in lexicon.words().everything if t.category == "animals"), key=lambda t: t.id)
 
 
-def _shapes() -> list[Thing]:
+def shape_things() -> list[Thing]:
     return sorted(lexicon.words().shapes, key=lambda t: t.id)
 
 
 def _letters() -> list[str]:
     return sorted({g.grapheme for g in lexicon.words().letters})
-
-
-def same_picture(rng: random.Random, choices: int) -> Body:
-    animals = _animals()
-    answer = rng.choice(animals)
-    shown = [answer, *rng.sample([t for t in animals if t is not answer], choices - 1)]
-    rng.shuffle(shown)
-    return Body(
-        prompt="Find the same one.",
-        show=answer.picture,
-        options=[_tile(t.id, t.picture, t.word, t is answer, "Yes! That's the same.", t.a) for t in shown],
-        answer=answer.id,
-    )
-
-
-def same_colour(rng: random.Random, choices: int) -> Body:
-    shapes = _shapes()
-    seen = rng.choice(shapes)
-    twins = [t for t in shapes if t.colour == seen.colour and t is not seen]
-    answer = rng.choice(twins) if choices >= 3 and twins else seen
-    by_colour: dict[str, list[Thing]] = {}
-    for t in shapes:
-        if t.colour and t.colour != seen.colour:
-            by_colour.setdefault(t.colour, []).append(t)
-    # Every wrong tile a colour of its own while there are colours enough (seven: up to six wrong); a grown-up's
-    # eight tiles repeat a wrong colour in another shape, which is still not the shown colour.
-    firsts = [rng.choice(by_colour[c]) for c in rng.sample(sorted(by_colour), min(choices - 1, len(by_colour)))]
-    rest = [t for ts in by_colour.values() for t in ts if t not in firsts]
-    wrong = firsts + rng.sample(rest, choices - 1 - len(firsts))
-    shown = [answer, *wrong]
-    rng.shuffle(shown)
-    return Body(
-        prompt="Find the same colour.",
-        show=seen.picture,
-        options=[_tile(t.id, t.picture, t.word, t is answer, "Yes! That's the same colour.", t.a) for t in shown],
-        answer=answer.id,
-    )
-
-
-def same_shape(rng: random.Random, choices: int) -> Body:
-    shapes = _shapes()
-    # A shape with other shapes enough for the wrong tiles (a grown-up's eight leave out the square: five others)
-    seen = rng.choice([t for t in shapes if sum(o.shape != t.shape for o in shapes) >= choices - 1])
-    twins = [t for t in shapes if t.shape == seen.shape and t is not seen]
-    answer = rng.choice(twins) if choices >= 3 and twins else seen
-    others = [t for t in shapes if t.shape != seen.shape]
-    rng.shuffle(others)
-    # From three tiles one wrong tile wears the shown colour where one does, so the colour alone cannot find it
-    others.sort(key=lambda t: not (choices >= 3 and t.colour == seen.colour))
-    # Other shapes first, one of each, then any: the wrong tiles look as unlike each other as the shapes allow
-    kinds: list[Thing] = []
-    for t in others:
-        if all(k.shape != t.shape for k in kinds):
-            kinds.append(t)
-    wrong = (kinds + [t for t in others if t not in kinds])[: choices - 1]
-    shown = [answer, *wrong]
-    rng.shuffle(shown)
-    return Body(
-        prompt="Find the same shape.",
-        show=seen.picture,
-        options=[_tile(t.id, t.picture, t.word, t is answer, "Yes! That's the same shape.", t.a) for t in shown],
-        answer=answer.id,
-    )
 
 
 def same_letter(rng: random.Random, choices: int) -> Body:
@@ -188,7 +128,7 @@ def _twins(rng: random.Random, pairs: list[tuple[Piece, Place]], prompt: str, do
 
 
 def picture_twins(rng: random.Random, choices: int) -> Body:
-    chosen = rng.sample(_animals(), _pairs(choices))
+    chosen = rng.sample(animal_things(), _pairs(choices))
     return _twins(
         rng,
         [
@@ -204,7 +144,7 @@ def picture_twins(rng: random.Random, choices: int) -> Body:
 
 
 def colour_twins(rng: random.Random, choices: int) -> Body:
-    shapes = _shapes()
+    shapes = shape_things()
     squares = {t.colour: t for t in shapes if t.shape == "square" and t.colour}
     others = {t.colour: t for t in shapes if t.shape != "square" and t.colour in squares}  # a circle or a diamond
     colours = rng.sample(sorted(others), _pairs(choices))
@@ -225,7 +165,7 @@ def colour_twins(rng: random.Random, choices: int) -> Body:
 
 
 def shape_twins(rng: random.Random, choices: int) -> Body:
-    shapes = _shapes()
+    shapes = shape_things()
     kinds = sorted({t.shape for t in shapes if t.shape})
     chosen = rng.sample(kinds, min(len(kinds), _pairs(choices)))  # three kinds of shape: three pairs at most
     pairs: list[tuple[Piece, Place]] = []

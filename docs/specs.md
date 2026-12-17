@@ -19,4 +19,4 @@ Fields in a template: `{word}`, `{picture}`, `{a}` ("a cow"), `{label}`, `{colou
 
 A text can also be a table of wordings, one for each variant the pool says (`odd_start.toml` has `given`, `pair` and `many`: two to pick from shows one of the pair as the cue, three says two start the same, more does not). A pool says which extra fields its templates may name (`{cue_word}`, `{sound_line}`, `{given_word}`; a wrong tile's line may name `{mate_word}`).
 
-Kinds so far: Matching, Colours, Shapes, Same first sound, Same start, Odd one out by start. Next: Letters and the first-steps "Same ..." kinds, then Hear and find.
+Kinds so far: Matching, Colours, Shapes, Same first sound, Same start, Odd one out by start, Letters, Same animal, Same colour, Same shape. Next: Hear and find, and the number and letter kinds that are not picture words (Same letter, Same number, Listen, Sounds), which need a pool of their own.

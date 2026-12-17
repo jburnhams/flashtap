@@ -59,37 +59,6 @@ def _options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> lis
     ]
 
 
-def letters(rng: random.Random, choices: int) -> Body:
-    """ "What starts with D?": the pictures whose letters look like D's small letter (b, p, q) or whose sounds are
-    D's neighbours (/t/, /n/) come first among the wrong ones."""
-    words = lexicon.words()
-    answer = rng.choice(words.letter_words)
-    letter = answer.letter or ""
-    phoneme = answer.onset.phoneme if answer.onset else ""
-    others = [t for t in words.letter_words if not t.starts_with(phoneme)]  # never a second right word, under any name
-    rng.shuffle(others)
-    look = set(dx.confusable_graphemes(letter.lower()))
-    near = set(dx.phonological_neighbours(phoneme))
-    preferred = [(t, dx.CONFUSABLE_GRAPHEME) for t in others if t.onset and t.onset.grapheme in look]
-    preferred += [(t, dx.PHONOLOGICAL_NEIGHBOUR) for t in others if t.onset and t.onset.phoneme in near]
-    # Half the wrong pictures at most come from the near ones, so the round is not all hard.
-    wanted = choices - 1
-    shown = dx.fill(rng, math.ceil(wanted / 2), preferred, [], {answer})
-    shown += dx.fill(rng, wanted - len(shown), [], others, {answer, *(t for t, _ in shown)})
-    both = [(answer, ""), *shown]
-    rng.shuffle(both)
-    options = _options(both, answer, f"Yes! {answer.label} starts with {letter}.")
-    for option, (t, _) in zip(options, both, strict=True):
-        if not option.correct and t.letter:  # the letter it does start with, so a miss teaches the contrast
-            option.feedback = f"No, {t.label} starts with {t.letter}. Find the one that starts with {letter}."
-    return Body(
-        prompt=f"What starts with the letter {letter}?",
-        show=letter,
-        options=options,
-        answer=answer.id,
-    )
-
-
 def _numerals(
     rng: random.Random, n: int, low: int, high: int, choices: int, near_share: float
 ) -> list[tuple[int, str]]:

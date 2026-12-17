@@ -28,6 +28,7 @@ from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
 from flashtap.kinds.start_sounds import SIMILAR, START_MOST, starters
+from flashtap.kinds.starter import animal_things, shape_things
 from flashtap.lexicon import Thing
 from flashtap.mechanics import Option
 
@@ -151,6 +152,75 @@ def _odd_start(rng: random.Random, top: int | None, choices: int, why: str) -> S
     return Scene(odd, shown, fields, "given" if given else "pair" if shared == 2 else "many", mates)
 
 
+def _letters(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
+    """A letter named and the picture whose word starts with it: the pictures whose letters look like it (b, p, q for d)
+    or whose sounds are its neighbours come first among the wrong ones, half at most."""
+    words = lexicon.words()
+    answer = rng.choice(words.letter_words)
+    letter = answer.letter or ""
+    phoneme = answer.onset.phoneme if answer.onset else ""
+    others = [t for t in words.letter_words if not t.starts_with(phoneme)]  # never a second right word, under any name
+    rng.shuffle(others)
+    look = set(dx.confusable_graphemes(letter.lower()))
+    near = set(dx.phonological_neighbours(phoneme))
+    preferred = [(t, dx.CONFUSABLE_GRAPHEME) for t in others if t.onset and t.onset.grapheme in look]
+    preferred += [(t, dx.PHONOLOGICAL_NEIGHBOUR) for t in others if t.onset and t.onset.phoneme in near]
+    wanted = choices - 1
+    shown = dx.fill(rng, math.ceil(wanted / 2), preferred, [], {answer})
+    shown += dx.fill(rng, wanted - len(shown), [], others, {answer, *(t for t, _ in shown)})
+    both = [(answer, ""), *shown]
+    rng.shuffle(both)
+    return Scene(answer, both, {"answer_letter": letter})
+
+
+def _same_picture(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
+    pictures = animal_things()
+    answer = rng.choice(pictures)
+    shown = [(answer, ""), *((t, why) for t in rng.sample([t for t in pictures if t is not answer], choices - 1))]
+    rng.shuffle(shown)
+    return Scene(answer, shown, {"cue_picture": answer.picture})
+
+
+def _same_colour(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
+    """A shape shown and a shape of its colour: from three tiles another shape of that colour where there is one, so the
+    step up asks for the colour and not the picture. Every wrong tile a colour of its own while there are colours enough."""
+    pool = shape_things()
+    seen = rng.choice(pool)
+    twins = [t for t in pool if t.colour == seen.colour and t is not seen]
+    answer = rng.choice(twins) if choices >= 3 and twins else seen
+    by_colour: dict[str, list[Thing]] = {}
+    for t in pool:
+        if t.colour and t.colour != seen.colour:
+            by_colour.setdefault(t.colour, []).append(t)
+    firsts = [rng.choice(by_colour[c]) for c in rng.sample(sorted(by_colour), min(choices - 1, len(by_colour)))]
+    rest = [t for ts in by_colour.values() for t in ts if t not in firsts]
+    wrong = firsts + rng.sample(rest, choices - 1 - len(firsts))
+    shown = [(answer, ""), *((t, why) for t in wrong)]
+    rng.shuffle(shown)
+    return Scene(answer, shown, {"cue_picture": seen.picture})
+
+
+def _same_shape(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
+    """A shape shown and a shape of its kind: from three tiles the right one is in another colour, beside a wrong one in
+    the shown colour where there is one, so the step up asks for the shape and not the colour."""
+    pool = shape_things()
+    seen = rng.choice([t for t in pool if sum(o.shape != t.shape for o in pool) >= choices - 1])
+    twins = [t for t in pool if t.shape == seen.shape and t is not seen]
+    answer = rng.choice(twins) if choices >= 3 and twins else seen
+    others = [t for t in pool if t.shape != seen.shape]
+    rng.shuffle(others)
+    others.sort(key=lambda t: not (choices >= 3 and t.colour == seen.colour))
+    kinds: list[Thing] = []
+    for t in others:
+        if all(k.shape != t.shape for k in kinds):
+            kinds.append(t)
+    wrong = (kinds + [t for t in others if t not in kinds])[: choices - 1]
+    shown = [(answer, ""), *((t, why) for t in wrong)]
+    rng.shuffle(shown)
+    return Scene(answer, shown, {"cue_picture": seen.picture})
+
+
+WITH_DISTRACTOR = ("one_category", "one_of_a_colour", "all_shapes", "same_picture", "same_colour", "same_shape")
 Pool = Callable[[random.Random, "int | None", int, str], Scene]
 # Each pool, with the variants of wording it can ask for ("" when it has one wording) and the fields its templates may name.
 POOLS: dict[str, tuple[Pool, tuple[str, ...], tuple[str, ...]]] = {
@@ -160,6 +230,10 @@ POOLS: dict[str, tuple[Pool, tuple[str, ...], tuple[str, ...]]] = {
     "same_sound": (_same_sound, ("",), ("cue_word", "cue_a", "cue_label", "cue_capital", "cue_picture", "sound_line")),
     "same_start": (_same_start, ("",), ("cue_word", "cue_a", "cue_label", "cue_capital", "cue_picture")),
     "odd_start": (_odd_start, ("given", "pair", "many"), ("given_word", "given_picture")),
+    "letters": (_letters, ("",), ("answer_letter",)),
+    "same_picture": (_same_picture, ("",), ("cue_picture",)),
+    "same_colour": (_same_colour, ("",), ("cue_picture",)),
+    "same_shape": (_same_shape, ("",), ("cue_picture",)),
 }
 
 
@@ -188,7 +262,7 @@ class PickSpec(BaseModel):
         _, variants, extra = POOLS[self.pool]
         if self.distractor and not isinstance(getattr(dx, self.distractor.upper(), None), str):
             raise ValueError(f"spec {self.mode}: {self.distractor!r} is not one of the distractor generators")
-        if not self.distractor and self.pool in ("one_category", "one_of_a_colour", "all_shapes"):
+        if not self.distractor and self.pool in WITH_DISTRACTOR:
             raise ValueError(f"spec {self.mode}: the pool {self.pool} needs a `distractor`")
         probe = _Probe((*extra, "mate_word", "answer_word", "answer_label"))
         texts: list[tuple[str, Text]] = [("prompt", self.prompt), ("show", self.show), ("say", self.say)]
@@ -218,7 +292,7 @@ def _text(text: Text, variant: str) -> str:
 class _Tile:
     """Stands in for a picture word to check a template names only fields there are."""
 
-    word = picture = a = label = colour = "x"
+    word = picture = a = label = colour = letter = "x"
 
 
 class _Probe:
@@ -235,6 +309,7 @@ def fill(template: str, t: "Thing | _Tile", fields: dict[str, str] | None = None
         label=t.label,
         colour=t.colour or "",
         COLOUR=(t.colour or "").upper(),
+        letter=t.letter or "",
         **(fields or {}),
     )
 
