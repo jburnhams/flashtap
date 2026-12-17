@@ -46,7 +46,9 @@ answer away.
 
 Aids: `heard` means the target is only said, never shown, so a right tap is the word understood and not a picture copied;
 `unaided` means no tile is read out or said on hover, so a tile read is a tile the learner can read. A kind is credited
-with the skill that is LEFT once its aids are taken away: every round's aids must match the skill level it is credited to.
+with the skill that is LEFT once its aids are taken away: every round's aids must match the skill level it is credited to. A round with a `hear` sound (the big speaker plays it again on every tap) asks for a sound, which is only ever
+heard: `heard` is false there because there is no picture to take away, not because the target is shown. Where `heard` is
+true, the target is a word or number and its picture was swapped for a speaker.
 Roles: the PRIMARY skill is what a right answer is credited to; a SECONDARY skill is also used; a CONFOUND is a skill the
 round leans on that a miss may be caused by instead of the primary one.
 

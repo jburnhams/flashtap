@@ -426,15 +426,16 @@ TEMPLATES: dict[Mode, Template] = {
             cue=kinds.words,
         ),
         Template(
-            Mode.SOUNDS, 3, Mechanic.AUDIO_RESPOND, "Sounds", "Hear a sound on its own and tap the letters that make it",
+            Mode.SOUNDS, 4, Mechanic.AUDIO_RESPOND, "Sounds", "Hear a sound on its own and tap the letters that make it",
             (("literacy.gpc.grapheme_from_sound", P),), choose.sounds,
             # The sounds a step draws from are the first `top` of the sequence (packs/phonics-letters-and-sounds.toml:
-            # 8 are Phase 2 sets 1 and 2, 23 all of Phase 2, then all of them with the digraphs and trigraphs).
+            # 8 are Phase 2 sets 1 and 2, 23 all of Phase 2, 34 the Phase 3 letters too, then all of them with the digraphs and trigraphs).
             (
                 Level(2, "the first 8 sounds, 2 to pick from", 8),
                 Level(3, "the first 12 sounds, 3 to pick from", 12),
                 Level(4, "all of Phase 2, 4 to pick from", 23),
-                Level(6, "every sound, 6 to pick from"),
+                Level(5, "Phase 2 and the Phase 3 letters, 5 to pick from", 34),
+                Level(6, "every sound, with the digraphs, 6 to pick from"),
             ),
         ),
         # Days and months (0.32.0, packs/time.toml, kinds/dates.py). A step's `top` is where a run may start: 0 on
