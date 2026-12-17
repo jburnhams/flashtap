@@ -268,7 +268,9 @@ class PickSpec(BaseModel):
         if not self.distractor and self.pool in WITH_DISTRACTOR:
             raise ValueError(f"spec {self.mode}: the pool {self.pool} needs a `distractor`")
         if self.distractor and self.pool not in WITH_DISTRACTOR:
-            raise ValueError(f"spec {self.mode}: the pool {self.pool} chooses its own wrong tiles, so it takes no `distractor`")
+            raise ValueError(
+                f"spec {self.mode}: the pool {self.pool} chooses its own wrong tiles, so it takes no `distractor`"
+            )
         names = (*extra, "answer_word", "answer_label")
         probe = _Probe(names)
         wrong_probe = _Probe((*names, "mate_word") if self.pool in MATE_POOLS else names)
@@ -379,9 +381,4 @@ class SpecBuild:
 
 def builder(mode: str) -> Build:
     """The body builder for a kind described by a spec, in the form `rounds.Template` takes."""
-    spec = load()[mode]
-
-    return SpecBuild(spec)_pick(spec, rng, choices, top)
-
-    build.spec = spec  # type: ignore[attr-defined]  # so a test can see which spec a kind is built from
-    return build
+    return SpecBuild(load()[mode])
