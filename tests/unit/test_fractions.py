@@ -167,7 +167,11 @@ def test_a_fair_share_miss_counts_what_is_left_over_or_says_the_plates_differ() 
             if o.correct or o.id == "none":
                 continue
             shared = sum(int(x) for x in o.id[1:].split("_"))
-            if shared < whole:
+            uneven = len(set(o.id[1:].split("_"))) > 1
+            if uneven:
+                assert o.feedback.startswith("No, that’s not the same on each plate.")
+                assert ("leaves" in o.feedback) == (shared < whole)
+            elif shared < whole:
                 assert o.feedback == f"No, that leaves {whole - shared} over."
             else:
                 assert "not the same on each plate" in o.feedback

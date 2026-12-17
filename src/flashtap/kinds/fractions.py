@@ -265,9 +265,10 @@ def fair_share(rng: random.Random, choices: int, top: int | None = None) -> Body
         return " and ".join(map(str, share)) if len(set(share)) > 1 else f"{share[0]} on each"
 
     def wrong(s: tuple[int, ...]) -> str:
-        if sum(s) < whole:
-            return f"No, that leaves {whole - sum(s)} over."
-        return "No, that’s not the same on each plate."
+        left = f" It leaves {whole - sum(s)} over." if sum(s) < whole else ""
+        if len(set(s)) > 1:  # uneven, and perhaps short as well: the plates differ first
+            return f"No, that’s not the same on each plate.{left}"
+        return f"No, that leaves {whole - sum(s)} over." if left else "No, that’s not the same on each plate."
 
     options = [
         Option(
