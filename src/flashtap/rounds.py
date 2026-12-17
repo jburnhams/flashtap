@@ -819,7 +819,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(4, "quarters of 4 and 8", 8), Level(6, "quarters of numbers to 12", 12), Level(8, "quarters of numbers to 16", 16)),
         ),
         Template(
-            Mode.FAIR_SHARE, 2, Mechanic.SELECT_ONE, "Share fairly", "Find the plates that share the pictures fairly",
+            Mode.FAIR_SHARE, 3, Mechanic.SELECT_ONE, "Share fairly", "Find the plates that share the pictures fairly",
             (("maths.patterns.equal_sharing", P),), fractions.fair_share,
             (Level(2, "2 plates, up to 6, 2 to pick from", 6), Level(3, "2 plates, up to 10, 3 to pick from", 10),
              Level(3, "3 plates, up to 12, 3 to pick from", 12), Level(4, "3 plates, up to 15, 4 to pick from", 15)),
