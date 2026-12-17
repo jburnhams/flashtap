@@ -243,9 +243,9 @@ def fair_share(rng: random.Random, choices: int, top: int | None = None) -> Body
                 feedback=(
                     f"Yes! {whole // plates} on each plate."
                     if s == fair
+                    else f"No, that leaves {whole - sum(s)} over."
+                    if sum(s) < whole
                     else "No, that’s not the same on each plate."
-                    if why == dx.UNEQUAL_SHARE or len(set(s)) > 1
-                    else f"No, that leaves some over: {sum(s)}, not {whole}."
                 ),
                 distractor=why,
                 reveal=f"The right one was {whole // plates} on each plate." if s == fair else "",

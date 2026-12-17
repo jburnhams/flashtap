@@ -50,6 +50,11 @@ def odd_start(rng: random.Random, choices: int, top: int | None = None) -> Body:
     given = same[0] if choices < 3 else None
     shown = [(odd, ""), *((t, dx.SAME_START) for t in same if t is not given)]
     rng.shuffle(shown)
+    options = picture_options(shown, odd, f"Yes! {odd.word} starts with a different sound.")
+    for option, (t, _) in zip(options, shown, strict=True):
+        if not option.correct:  # it starts like its pair: say so, so a miss names what to listen for
+            mate = given if given else next(m for m in same if m is not t)
+            option.feedback = f"No, {t.word} and {mate.word} start the same. Find the one that starts differently."
     return Body(
         prompt=f"Which one starts differently from {given.word}?"
         if given
@@ -60,7 +65,7 @@ def odd_start(rng: random.Random, choices: int, top: int | None = None) -> Body:
         if shared == 2
         else "Listen to how each one starts. Which one starts with a different sound?",
         show=given.picture if given else "noto:musical-note",  # the word to compare, or a musical note
-        options=picture_options(shown, odd, f"Yes! {odd.word} starts with a different sound."),
+        options=options,
         answer=odd.id,
         read_aloud=True,
         say_on_hover=True,

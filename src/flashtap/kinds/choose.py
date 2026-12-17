@@ -115,10 +115,14 @@ def letters(rng: random.Random, choices: int) -> Body:
     shown += dx.fill(rng, wanted - len(shown), [], others, {answer, *(t for t, _ in shown)})
     both = [(answer, ""), *shown]
     rng.shuffle(both)
+    options = _options(both, answer, f"Yes! {answer.label} starts with {letter}.")
+    for option, (t, _) in zip(options, both, strict=True):
+        if not option.correct and t.letter:  # the letter it does start with, so a miss teaches the contrast
+            option.feedback = f"No, {t.label} starts with {t.letter}. Find the one that starts with {letter}."
     return Body(
         prompt=f"What starts with the letter {letter}?",
         show=letter,
-        options=_options(both, answer, f"Yes! {answer.label} starts with {letter}."),
+        options=options,
         answer=answer.id,
     )
 

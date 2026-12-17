@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-17 (feedback that teaches, from round reviews)
+
+**Wrong-tap feedback names the sound or the amount (0.114.0; Jonathan: "now look into the issues found").** Round reviews of the kinds with the most wrong answers (odd_start, fair_share, letters, sound_talk, digraph_sounds) agreed on thin feedback and a few descriptions that did not match the round.
+- `kinds/start_sounds.py` `odd_start` (version 2): a wrong tap says which word it starts like ("No, tiger and taxi start the same").
+- `kinds/choose.py` `letters` (version 3): a wrong tap says the letter that picture starts with.
+- `kinds/fractions.py` `fair_share` (version 2): a tile that shares out fewer than the whole says how many are left over ("leaves 2 over", not the shared count); an uneven share says it is not the same on each plate.
+- `rounds.py` Sound talk: step texts say what the step draws (words with a two-letter sound, any picture word: mostly three sounds, a few of four or five; only 3 of 42 words are longer).
+- `packs/phonics-letters-and-sounds.toml` (version 6): /θ/ offers "three" in place of "bath" (many accents say bath without /θ/).
+- Reviewed and not changed: Order draws 0 often because its small ranges start at 0; Letters' peanut, rat and pepper pictures and Tricky words' tile sizes are for the owner or a picture check. After deploy: `flashtap voice build` for the new lines.
+
 ## 2026-12-17 (Sounds, second review)
 
 **More Sounds fixes from the re-review (0.113.0; Jonathan: "do all").** Run #5705 of the round review found the spoken example words could spell a tile, an abrupt top step and thin feedback.

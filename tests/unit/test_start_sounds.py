@@ -81,3 +81,13 @@ def test_held_out_kinds_are_never_in_a_band():
         assert rounds.TEMPLATES[m].held_out
         assert m not in banded
         assert m in policy.STARTS_KINDS
+
+
+def test_a_wrong_odd_start_tap_says_which_word_it_starts_like() -> None:
+    for seed in range(40):
+        for lvl in range(3):
+            r = rounds.at_level(Mode.ODD_START, lvl, seed)
+            for o in r.options:
+                if not o.correct:
+                    assert "start the same" in o.feedback
+                    assert o.word in o.feedback

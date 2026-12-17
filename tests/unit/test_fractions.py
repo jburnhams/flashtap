@@ -150,3 +150,17 @@ def test_a_kind_lays_out_four_tiles_at_most():
     for mode in (Mode.HALVES, Mode.FAIR_SHARE, Mode.NAME_HALF, Mode.HALF_COUNT, Mode.SHARE_COUNT):
         assert len(rounds.generate(mode, rounds.MAX_CHOICES, 3).options) == fractions.MOST
         assert rounds.TEMPLATES[mode].most == fractions.MOST
+
+
+def test_a_fair_share_miss_counts_what_is_left_over_or_says_the_plates_differ() -> None:
+    for seed in SEEDS:
+        r = rounds.at_level(Mode.FAIR_SHARE, 3, seed)
+        whole = int(r.prompt.split("shares the ")[1].split(" ")[0])
+        for o in r.options:
+            if o.correct:
+                continue
+            shared = sum(int(x) for x in o.id[1:].split("_"))
+            if shared < whole:
+                assert o.feedback == f"No, that leaves {whole - shared} over."
+            else:
+                assert "not the same on each plate" in o.feedback

@@ -597,3 +597,12 @@ def test_a_wrong_tap_in_sounds_also_asks_for_the_sound_again() -> None:
     token = next(x for x in voice.segments(r.say) if voice.phoneme_of(x))
     wrong = next(o for o in r.options if not o.correct)
     assert wrong.feedback.endswith(f"Find the letters that make {token}.")
+
+
+def test_a_wrong_letters_tap_names_the_letter_that_picture_starts_with() -> None:
+    for seed in range(40):
+        r = rounds.at_level(Mode.LETTERS, 1, seed)
+        for o in r.options:
+            if not o.correct:
+                assert "starts with" in o.feedback
+                assert r.prompt.rsplit(" ", 1)[1].rstrip("?") in o.feedback

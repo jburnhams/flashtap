@@ -368,7 +368,7 @@ TEMPLATES: dict[Mode, Template] = {
             _aided(_picks(2, 3, 4, 6, 8), until=99, heard_from=2),
         ),
         Template(
-            Mode.LETTERS, 2, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
+            Mode.LETTERS, 3, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _plain(choose.letters), _aided(_picks(2, 3, 4, 6), until=3), hover=True,
         ),
@@ -819,7 +819,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(4, "quarters of 4 and 8", 8), Level(6, "quarters of numbers to 12", 12), Level(8, "quarters of numbers to 16", 16)),
         ),
         Template(
-            Mode.FAIR_SHARE, 1, Mechanic.SELECT_ONE, "Share fairly", "Find the plates that share the pictures fairly",
+            Mode.FAIR_SHARE, 2, Mechanic.SELECT_ONE, "Share fairly", "Find the plates that share the pictures fairly",
             (("maths.patterns.equal_sharing", P),), fractions.fair_share,
             (Level(2, "2 plates, up to 6, 2 to pick from", 6), Level(3, "2 plates, up to 10, 3 to pick from", 10),
              Level(3, "3 plates, up to 12, 3 to pick from", 12), Level(4, "3 plates, up to 15, 4 to pick from", 15)),
@@ -1006,7 +1006,8 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.phonemic.blend_oral", P), ("language.vocabulary.receptive", C)), phonics.sound_talk,
             _steps((2, "three sounds, each starting differently", phonics.APART),
                    (3, "three sounds, one starting the same", phonics.SAME_START),
-                   (3, "two letters for a sound", phonics.DIGRAPHS), (4, "any word, longer ones too", phonics.ANY_WORD)),
+                   (3, "words with a two-letter sound, such as ring or rain", phonics.DIGRAPHS),
+                   (4, "any picture word: mostly three sounds, a few of four or five", phonics.ANY_WORD)),
             most=phonics.MOST,
         ),
         Template(
@@ -1645,7 +1646,7 @@ TEMPLATES: dict[Mode, Template] = {
         # Words that start the same and the two sounds of oo (0.75.0, kinds/start_sounds.py): `alliteration` (L0.3) and
         # `oo_two_sounds` (L0.4), heard and tapped over pictures, each with a held-out form.
         Template(
-            Mode.ODD_START, 1, Mechanic.SELECT_ONE, "Odd one out by start", "Hear which picture starts with a different sound",
+            Mode.ODD_START, 2, Mechanic.SELECT_ONE, "Odd one out by start", "Hear which picture starts with a different sound",
             (("literacy.phonological.alliteration", P),), start_sounds.odd_start,
             _steps((2, "one to compare with", None), (3, "three pictures", None), (4, "four pictures, the odd one starts with a close sound", start_sounds.SIMILAR)),
             most=start_sounds.START_MOST,
