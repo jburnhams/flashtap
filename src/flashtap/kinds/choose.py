@@ -333,7 +333,12 @@ def sounds(rng: random.Random, choices: int, top: int | None = None) -> Body:
     rng.shuffle(shown)
     sound = sound_token(answer.phoneme)
     says = {g.grapheme: sound_token(g.phoneme) for g in reversed(gpcs)}  # a letter's first sound where it has two
-    *some, last = answer.words or ("",)
+    # The words the sound is heard in: never one that is spelt like a tile (a heard "ear" beside a tile ear is matched, not
+    # known; a Sounds review, 2026-12-17), in an order the seed picks so the same sound is not always introduced the same way.
+    tiles = {g for g, _ in shown}
+    heard_words = [w for w in answer.words if w not in tiles] or list(answer.words)
+    rng.shuffle(heard_words)
+    *some, last = heard_words or [""]
     heard_in = f", as in {', '.join(some)} and {last}" if some else f", as in {last}" if last else ""
     return Body(
         prompt="Listen, then tap the letters that make the sound.",
@@ -352,7 +357,9 @@ def sounds(rng: random.Random, choices: int, top: int | None = None) -> Body:
                 word=g,
                 correct=g == letters,
                 # a wrong tap says what the letters it was make: that is the correspondence being learnt
-                feedback=f"Yes! {letters} makes that sound." if g == letters else f"No, {g} says {says[g]}.",
+                feedback=f"Yes! {letters} makes that sound."
+                if g == letters
+                else f"No, {g} says {says[g]}. Find the letters that make {sound}.",
                 distractor=why,
             )
             for g, why in shown

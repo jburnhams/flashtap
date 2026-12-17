@@ -201,10 +201,16 @@ def test_a_sounds_round_says_the_sound_again_and_in_words_and_never_its_letters(
         words = next(g.words for g in voice.lexicon.words().gpcs if g.grapheme == right.word and g.phoneme == ph)
         assert len(words) == 3
         lines = voice.segments(r.say)
-        heard_in = f"as in {words[0]}, {words[1]} and {words[2]}."
-        assert lines == ["Find the sound", token, token, token, heard_in, "Tap the sound", token]
+        # the words in the order the seed picks, never one spelt like a tile (a heard "ear" beside a tile ear)
+        tiles = {o.word for o in r.options}
+        heard = [w for w in words if w not in tiles] or list(words)
+        said = lines[4]
+        assert said.startswith("as in ")
+        assert sorted(re.findall(r"[a-z]+", said[len("as in ") :].replace(" and ", " "))) == sorted(heard)
+        assert lines == ["Find the sound", token, token, token, said, "Tap the sound", token]
+        assert not set(heard) & tiles or set(heard) == set(words)
         assert r.hear == token  # the speaker says the sound alone
-        # the letters are never said on their own or shown; the example word is heard ("ear" is its own example)
+        # the letters are never said on their own or shown
         spoken = (
             " ".join(x for x in lines if not voice.phoneme_of(x) and not x.startswith("as in"))
             + " "
