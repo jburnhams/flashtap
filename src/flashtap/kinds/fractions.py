@@ -195,9 +195,17 @@ SHARE_TWO = 10
 GAP = " | "  # between two plates' shares on a tile
 
 
-def _share_amount(rng: random.Random, top: int | None) -> tuple[int, int]:
+NONE_TILE = "Can’t be shared equally"
+NONE_ID = "none"
+CANT_SHARE_ONE_IN = 3  # from the second step, about one round in this many has an amount that cannot be shared fairly
+
+
+def _share_amount(rng: random.Random, top: int | None, remainder: bool = False) -> tuple[int, int]:
+    """The amount and the plates; with `remainder` an amount that leaves some over whatever the shares."""
     most = SHARE_FIRST if top is None else top
     plates = 3 if most > SHARE_TWO else 2
+    if remainder:
+        return rng.choice([n for n in range(plates * 2 + 1, most + 1) if n % plates]), plates
     return rng.choice(range(plates * 2, most + 1, plates)), plates
 
 
@@ -217,13 +225,38 @@ def _shares(rng: random.Random, whole: int, plates: int, choices: int) -> list[t
     return [(fair, ""), *dx.fill(rng, choices - 1, preferred, [p for p in pool if p != fair], {fair})]
 
 
+def _uneven_shares(rng: random.Random, whole: int, plates: int, count: int) -> list[tuple[tuple[int, ...], str]]:
+    """Shares of an amount that cannot be shared fairly: all of it given out unevenly (UNEQUAL_SHARE), or the same on
+    each plate with some left over (LEFT_OVER, 3 and 3 of 7). Each is wrong whichever the learner thinks."""
+    even_left = (whole // plates,) * plates
+    if plates == 2:
+        unique = [(a, whole - a) for a in range(1, whole // 2 + 1) if a != whole - a]
+    else:
+        unique = [(a, b, whole - a - b) for a in range(1, whole) for b in range(a, whole) if whole - a - b >= b]
+    rng.shuffle(unique)
+    near = [u for u in unique if max(u) - min(u) <= 2] or unique
+    shown: list[tuple[tuple[int, ...], str]] = [(even_left, dx.LEFT_OVER)]
+    for u in [*near, *unique]:
+        if len(shown) >= count:
+            break
+        if all(u != s for s, _ in shown):
+            shown.append((u, dx.UNEQUAL_SHARE))
+    return shown[:count]
+
+
 def fair_share(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """Which tile shares the amount fairly between the plates. From the second step a tile "Can’t be shared equally" is
+    always among them: right when the amount leaves some over whatever the shares (7 between 2), wrong when it shares
+    fairly, so a learner cannot take its presence as the answer (Share fairly review: the skill names that case)."""
     choices = min(choices, MOST)
-    whole, plates = _share_amount(rng, top)
+    none_tile = choices >= 3
+    cannot = none_tile and rng.random() < 1 / CANT_SHARE_ONE_IN
+    whole, plates = _share_amount(rng, top, cannot)
     thing = rng.choice(lexicon.words().countable)
-    shown = _shares(rng, whole, plates, choices)
-    rng.shuffle(shown)
     fair = (whole // plates,) * plates
+    wanted = choices - 1 if none_tile else choices
+    shown = _uneven_shares(rng, whole, plates, wanted) if cannot else _shares(rng, whole, plates, wanted)
+    rng.shuffle(shown)
 
     def tile(share: tuple[int, ...]) -> str:
         return GAP.join(" ".join([thing.picture] * k) for k in share)
@@ -231,28 +264,48 @@ def fair_share(rng: random.Random, choices: int, top: int | None = None) -> Body
     def said(share: tuple[int, ...]) -> str:
         return " and ".join(map(str, share)) if len(set(share)) > 1 else f"{share[0]} on each"
 
-    return Body(
-        prompt=f"Which shares the {whole} {thing.many} fairly between {plates} plates?",
-        show=" ".join([thing.picture] * whole),
-        options=[
+    def wrong(s: tuple[int, ...]) -> str:
+        left = f" It leaves {whole - sum(s)} over." if sum(s) < whole else ""
+        if len(set(s)) > 1:  # uneven, and perhaps short as well: the plates differ first
+            return f"No, that’s not the same on each plate.{left}"
+        return f"No, that leaves {whole - sum(s)} over." if left else "No, that’s not the same on each plate."
+
+    options = [
+        Option(
+            id="s" + "_".join(map(str, s)),
+            picture=tile(s),
+            word=said(s),
+            correct=(not cannot) and s == fair,
+            feedback=f"Yes! {whole // plates} on each plate." if (not cannot and s == fair) else wrong(s),
+            distractor=why,
+            reveal=f"The right one was {whole // plates} on each plate." if (not cannot and s == fair) else "",
+        )
+        for s, why in shown
+    ]
+    if none_tile:
+        options.append(
             Option(
-                id="s" + "_".join(map(str, s)),
-                picture=tile(s),
-                word=said(s),
-                correct=s == fair,
+                id=NONE_ID,
+                picture=NONE_TILE,
+                word=NONE_TILE.lower(),
+                correct=cannot,
                 feedback=(
-                    f"Yes! {whole // plates} on each plate."
-                    if s == fair
-                    else "No, that’s not the same on each plate."
-                    if why == dx.UNEQUAL_SHARE or len(set(s)) > 1
-                    else f"No, that leaves some over: {sum(s)}, not {whole}."
+                    f"Yes! {whole} {thing.many} cannot be shared equally between {plates} plates: some are left over."
+                    if cannot
+                    else f"No, {whole} can be shared: {whole // plates} on each plate."
                 ),
-                distractor=why,
-                reveal=f"The right one was {whole // plates} on each plate." if s == fair else "",
+                distractor="" if cannot else dx.CANT_SHARE,
+                reveal="Some are always left over, so it cannot be shared equally." if cannot else "",
             )
-            for s, why in shown
-        ],
-        answer="s" + "_".join(map(str, fair)),
+        )
+        rng.shuffle(options)
+    return Body(
+        prompt=f"Which shares the {whole} {thing.many} fairly between {plates} plates?"
+        if not none_tile
+        else f"Which shares the {whole} {thing.many} fairly between {plates} plates, or can’t they be shared equally?",
+        show=" ".join([thing.picture] * whole),
+        options=options,
+        answer=NONE_ID if cannot else "s" + "_".join(map(str, fair)),
     )
 
 

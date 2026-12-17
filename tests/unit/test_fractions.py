@@ -69,11 +69,18 @@ def test_a_fair_share_is_the_same_on_each_plate_among_unfair_ones_and_shares_tha
         r = rounds.at_level(Mode.FAIR_SHARE, 3, seed)
         plates = r.prompt.split(" between ")[1].split()[0]
         assert plates == "3"
-        shares = {o.id: tuple(int(x) for x in o.id[1:].split("_")) for o in r.options}
+        shares = {o.id: tuple(int(x) for x in o.id[1:].split("_")) for o in r.options if o.id != "none"}
+        whole = r.show.count(" ") + 1
+        if r.answer == "none":  # an amount that cannot be shared fairly: every share tile is wrong
+            assert whole % 3
+            assert not any(o.correct for o in r.options if o.id != "none")
+            continue
         good = shares[r.answer]
         assert len(set(good)) == 1
-        assert sum(good) == r.show.count(" ") + 1
+        assert sum(good) == whole
         for o in r.options:
+            if o.id == "none":
+                continue
             if o.distractor == dx.UNEQUAL_SHARE:
                 assert len(set(shares[o.id])) > 1
                 assert sum(shares[o.id]) == sum(good)
@@ -150,3 +157,44 @@ def test_a_kind_lays_out_four_tiles_at_most():
     for mode in (Mode.HALVES, Mode.FAIR_SHARE, Mode.NAME_HALF, Mode.HALF_COUNT, Mode.SHARE_COUNT):
         assert len(rounds.generate(mode, rounds.MAX_CHOICES, 3).options) == fractions.MOST
         assert rounds.TEMPLATES[mode].most == fractions.MOST
+
+
+def test_a_fair_share_miss_counts_what_is_left_over_or_says_the_plates_differ() -> None:
+    for seed in SEEDS:
+        r = rounds.at_level(Mode.FAIR_SHARE, 3, seed)
+        whole = int(r.prompt.split("shares the ")[1].split(" ")[0])
+        for o in r.options:
+            if o.correct or o.id == "none":
+                continue
+            shared = sum(int(x) for x in o.id[1:].split("_"))
+            uneven = len(set(o.id[1:].split("_"))) > 1
+            if uneven:
+                assert o.feedback.startswith("No, that’s not the same on each plate.")
+                assert ("leaves" in o.feedback) == (shared < whole)
+            elif shared < whole:
+                assert o.feedback == f"No, that leaves {whole - shared} over."
+            else:
+                assert "not the same on each plate" in o.feedback
+
+
+def test_from_the_second_step_a_tile_says_it_cannot_be_shared_equally_and_is_right_only_when_it_cannot():
+    cannot = can = 0
+    for seed in SEEDS:
+        assert all(o.id != "none" for o in rounds.at_level(Mode.FAIR_SHARE, 0, seed).options)  # the first step has none
+        for lvl in (1, 2, 3):
+            r = rounds.at_level(Mode.FAIR_SHARE, lvl, seed)
+            whole = r.show.count(" ") + 1
+            plates = int(r.prompt.split(" between ")[1].split()[0])
+            none = next(o for o in r.options if o.id == "none")
+            assert none.correct == (whole % plates != 0) == (r.answer == "none")
+            assert sum(o.correct for o in r.options) == 1
+            if none.correct:
+                cannot += 1
+                assert "left over" in none.feedback
+                assert all(sum(int(x) for x in o.id[1:].split("_")) <= whole for o in r.options if o.id != "none")
+            else:
+                can += 1
+                assert none.distractor == dx.CANT_SHARE
+                assert "can be shared" in none.feedback
+    assert cannot > 0
+    assert can > cannot

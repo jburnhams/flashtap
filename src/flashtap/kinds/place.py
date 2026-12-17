@@ -44,10 +44,15 @@ def give(rng: random.Random, choices: int, top: int | None = None) -> Body:
 
 ORDINALS = ("first", "second", "third", "fourth", "fifth")
 ORDER_RANGE = (0, 10)
+ZERO_ONE_IN = 1 / 8  # the share of Order rounds that may include 0
 
 
 def order(rng: random.Random, choices: int, top: int | None = None) -> Body:
     low, high = ORDER_RANGE if top is None else (0, top)
+    if (
+        rng.random() >= ZERO_ONE_IN
+    ):  # zero is a special case a learner can place first without comparing: only now and then
+        low += 1
     k = max(3, min(len(ORDINALS), choices))
     numbers = sorted(rng.sample(range(low, high + 1), k))
     pieces = [Piece(id=f"n{n}", picture=str(n), word=str(n)) for n in numbers]
@@ -93,7 +98,7 @@ def sort_sounds(rng: random.Random, choices: int) -> Body:
     total = max(SORT_PIECES[0], min(SORT_PIECES[1], choices))
     by_sound: dict[str, list[lexicon.Thing]] = {}
     for t in words.sound_words:
-        if t.onset:
+        if t.onset and not t.ambiguous:  # a picture with two first sounds could go in either pile
             by_sound.setdefault(t.onset.phoneme, []).append(t)
     # Group by sound, then show each group as the letter its pictures share: a sound spelt two ways (c and k) has
     # words under both, so keep only the sounds whose pictures all start with one letter.
@@ -190,7 +195,7 @@ def letter_box(rng: random.Random, choices: int) -> Body:
     letter = rng.choice(sorted({t.onset.grapheme for t in words if t.onset}))
     fits = [t for t in words if t.onset and t.onset.grapheme == letter]
     sound = fits[0].onset.phoneme if fits[0].onset else ""
-    inside, outside = _boxed(rng, choices, fits, [t for t in words if t.onset and t.onset.phoneme != sound])
+    inside, outside = _boxed(rng, choices, fits, [t for t in words if t.onset and not t.starts_with(sound)])
     return _box_round(
         rng,
         f"Put everything that starts with {letter} in the box.",

@@ -14,7 +14,7 @@
 # Phonetic segmentations were drafted, not checked by a phonics teacher: the pack stays "draft" until they are.
 
 pack = "words"
-version = 11
+version = 12
 title = "Words and pictures"
 status = "draft"
 
@@ -24,7 +24,7 @@ words = [
   { id = "cow", word = "cow", category = "animals", picture = "noto:cow", segments = ["c", "ow"] },
   { id = "pig", word = "pig", category = "animals", picture = "noto:pig", segments = ["p", "i", "g"] },
   { id = "horse", word = "horse", category = "animals", picture = "noto:horse", onset = "h" },
-  { id = "chicken", word = "chicken", category = "animals", picture = "noto:rooster", segments = ["ch", "i", "ck", "e", "n"] },
+  { id = "chicken", word = "chicken", category = "animals", picture = "noto:rooster", aliases = [{ word = "rooster", onset = "r" }], segments = ["ch", "i", "ck", "e", "n"] },
   { id = "dog", word = "dog", category = "animals", picture = "noto:dog", segments = ["d", "o:ɒ", "g"] },
   { id = "cat", word = "cat", category = "animals", picture = "noto:cat", segments = ["c", "a:æ", "t"] },
   { id = "duck", word = "duck", category = "animals", picture = "noto:duck", segments = ["d", "u", "ck"] },
@@ -40,7 +40,7 @@ words = [
   { id = "watermelon", word = "watermelon", category = "food", picture = "noto:watermelon", onset = "w" },
   { id = "carrot", word = "carrot", category = "food", picture = "noto:carrot", onset = "c" },
   { id = "corn", word = "corn", category = "food", picture = "noto:ear-of-corn", plural = "corn cobs", article = "some", segments = ["c", "or", "n"] },
-  { id = "pepper", word = "pepper", category = "food", picture = "noto:hot-pepper", onset = "p" },
+  { id = "pepper", word = "pepper", category = "food", picture = "noto:hot-pepper", aliases = [{ word = "chilli", onset = "ch" }], onset = "p" },
   { id = "cheese", word = "cheese", category = "food", picture = "noto:cheese-wedge", plural = "cheeses", article = "some", onset = "ch" },
 
   # Vehicles
@@ -75,9 +75,9 @@ words = [
   { id = "map", word = "map", category = "things", picture = "noto:world-map", segments = ["m", "a:æ", "p"] },
   { id = "cap", word = "cap", category = "things", picture = "noto:billed-cap", segments = ["c", "a:æ", "p"] },
   { id = "bat", word = "bat", category = "animals", picture = "noto:bat", segments = ["b", "a:æ", "t"] },
-  { id = "rat", word = "rat", category = "animals", picture = "noto:rat", segments = ["r", "a:æ", "t"] },
+  { id = "rat", word = "rat", category = "animals", picture = "noto:rat", aliases = [{ word = "mouse", onset = "m" }], segments = ["r", "a:æ", "t"] },
   { id = "ten", word = "ten", category = "things", picture = "noto:keycap-10", segments = ["t", "e", "n"] },
-  { id = "nut", word = "nut", category = "food", picture = "noto:peanuts", segments = ["n", "u", "t"] },
+  { id = "nut", word = "nut", category = "food", picture = "noto:peanuts", aliases = [{ word = "peanut", onset = "p" }], segments = ["n", "u", "t"] },
   { id = "sock", word = "sock", category = "things", picture = "noto:socks", segments = ["s", "o:ɒ", "ck"] },
   { id = "bell", word = "bell", category = "things", picture = "noto:bell", segments = ["b", "e", "ll"] },
   { id = "log", word = "log", category = "things", picture = "noto:wood", segments = ["l", "o:ɒ", "g"] },

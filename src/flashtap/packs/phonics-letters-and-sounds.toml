@@ -4,7 +4,7 @@
 # Phonemes are written in the traditional British transcription (/e/ in "bed", /r/ in "red", length marks).
 
 pack = "phonics.letters_and_sounds"
-version = 5
+version = 6
 title = "Phonics sequence: Letters and Sounds, Phases 2 and 3"
 status = "draft"
 
@@ -96,7 +96,7 @@ title = "Phase 3, consonant digraphs"
 gpcs = [
   { grapheme = "ch", phoneme = "tʃ", example = "chip", examples = ["chin", "rich"] },
   { grapheme = "sh", phoneme = "ʃ", example = "ship", examples = ["shop", "fish"] },
-  { grapheme = "th", phoneme = "θ", example = "thin", examples = ["thumb", "bath"] },
+  { grapheme = "th", phoneme = "θ", example = "thin", examples = ["thumb", "three"] },
   { grapheme = "th", phoneme = "ð", example = "then", examples = ["this", "that"] },
   { grapheme = "ng", phoneme = "ŋ", example = "ring", examples = ["sing", "king"] },
 ]

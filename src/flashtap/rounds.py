@@ -368,7 +368,7 @@ TEMPLATES: dict[Mode, Template] = {
             _aided(_picks(2, 3, 4, 6, 8), until=99, heard_from=2),
         ),
         Template(
-            Mode.LETTERS, 2, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
+            Mode.LETTERS, 3, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _plain(choose.letters), _aided(_picks(2, 3, 4, 6), until=3), hover=True,
         ),
@@ -409,7 +409,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(3, "up to 3", 3), Level(5, "up to 5", 5), Level(6, "up to 8", 8), Level(8, "up to 10", 10), Level(8, "up to 20", 20)),
         ),
         Template(
-            Mode.ORDER, 2, Mechanic.SEQUENCE, "Order", "Put numbers in order, smallest first",
+            Mode.ORDER, 3, Mechanic.SEQUENCE, "Order", "Put numbers in order, smallest first",
             (("maths.comparison.order", P), ("maths.numerals.recognise", C)), place.order,
             (Level(3, "3 numbers to 5", 5), Level(4, "4 numbers to 10", 10), Level(5, "5 numbers to 10", 10), Level(5, "5 numbers to 20", 20)),
         ),
@@ -419,7 +419,7 @@ TEMPLATES: dict[Mode, Template] = {
             tuple(Level(n, f"{n} pairs") for n in (2, 3, 4, 5)),
         ),
         Template(
-            Mode.SORT_SOUNDS, 3, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
+            Mode.SORT_SOUNDS, 4, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
             (("literacy.phonemic.initial_sound", P), ("literacy.gpc.sound_from_grapheme", S), ("language.vocabulary.receptive", C)),
             _plain(place.sort_sounds), _worded((4, "4 pictures", WS), (4, "4 pictures", W), (5, "5 pictures", W),
                                                (6, "6 pictures", W0)),
@@ -645,12 +645,12 @@ TEMPLATES: dict[Mode, Template] = {
             _picks(2, 3, 4, 6), held_out=True,
         ),
         Template(
-            Mode.LETTER_BOX, 1, Mechanic.SORT, "Letter box", "Put every picture that starts with the letter in its box",
+            Mode.LETTER_BOX, 2, Mechanic.SORT, "Letter box", "Put every picture that starts with the letter in its box",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _plain(place.letter_box), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)), held_out=True,
         ),
         Template(
-            Mode.SAME_SOUND, 3, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
+            Mode.SAME_SOUND, 4, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
             (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), _plain(choose.same_sound),
             _worded((2, "2 to pick from", WS), (3, "3 to pick from", WS), (3, "3 to pick from", W),
                     (4, "4 to pick from", W0)),
@@ -819,7 +819,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(4, "quarters of 4 and 8", 8), Level(6, "quarters of numbers to 12", 12), Level(8, "quarters of numbers to 16", 16)),
         ),
         Template(
-            Mode.FAIR_SHARE, 1, Mechanic.SELECT_ONE, "Share fairly", "Find the plates that share the pictures fairly",
+            Mode.FAIR_SHARE, 3, Mechanic.SELECT_ONE, "Share fairly", "Find the plates that share the pictures fairly",
             (("maths.patterns.equal_sharing", P),), fractions.fair_share,
             (Level(2, "2 plates, up to 6, 2 to pick from", 6), Level(3, "2 plates, up to 10, 3 to pick from", 10),
              Level(3, "3 plates, up to 12, 3 to pick from", 12), Level(4, "3 plates, up to 15, 4 to pick from", 15)),
@@ -1006,7 +1006,8 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.phonemic.blend_oral", P), ("language.vocabulary.receptive", C)), phonics.sound_talk,
             _steps((2, "three sounds, each starting differently", phonics.APART),
                    (3, "three sounds, one starting the same", phonics.SAME_START),
-                   (3, "two letters for a sound", phonics.DIGRAPHS), (4, "any word, longer ones too", phonics.ANY_WORD)),
+                   (3, "words with a two-letter sound, such as ring or rain", phonics.DIGRAPHS),
+                   (4, "any picture word: mostly three sounds, a few of four or five", phonics.ANY_WORD)),
             most=phonics.MOST,
         ),
         Template(
@@ -1645,7 +1646,7 @@ TEMPLATES: dict[Mode, Template] = {
         # Words that start the same and the two sounds of oo (0.75.0, kinds/start_sounds.py): `alliteration` (L0.3) and
         # `oo_two_sounds` (L0.4), heard and tapped over pictures, each with a held-out form.
         Template(
-            Mode.ODD_START, 1, Mechanic.SELECT_ONE, "Odd one out by start", "Hear which picture starts with a different sound",
+            Mode.ODD_START, 2, Mechanic.SELECT_ONE, "Odd one out by start", "Hear which picture starts with a different sound",
             (("literacy.phonological.alliteration", P),), start_sounds.odd_start,
             _steps((2, "one to compare with", None), (3, "three pictures", None), (4, "four pictures, the odd one starts with a close sound", start_sounds.SIMILAR)),
             most=start_sounds.START_MOST,
@@ -1959,7 +1960,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _plain(story_structure.scene), tuple(Level(n, f"{n} things") for n in (2, 3, 4)),
         ),
         Template(
-            Mode.SAME_START, 1, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
+            Mode.SAME_START, 2, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
             (("literacy.phonological.alliteration", P),), _plain(start_sounds.same_start), _picks(2, 3, 4), held_out=True,
             most=start_sounds.START_MOST,
         ),
