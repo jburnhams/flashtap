@@ -8,8 +8,10 @@ scripts/spec_parity.py) and the one board each `shape` makes. A new kind of pool
 them is a file. `rounds.TEMPLATES` still declares the kind (version, mechanic, skills, steps) and names its builder
 `specs.builder("<mode>")`.
 
-Templates are filled in with the answer: `{word}` `{picture}` `{a}` ("a cow") `{label}` `{colour}` `{COLOUR}` (shapes only).
-A wrong tile's line is filled in with that tile's own picture word. A change to a spec's wording that changes a round is
+Templates are filled in with the answer: `{word}` `{picture}` `{a}` ("a cow") `{label}` `{colour}` `{COLOUR}` (shapes only)
+`{letter}` (a letter tile), `{answer_word}` and `{answer_label}` (the answer, which the tile line may name too), and the
+fields the pool names (`POOLS`). A wrong tile's line is filled in with that tile's own picture word, and may also name
+`{mate_word}` in a pool that gives a wrong tile a mate (`MATE_POOLS`). A change to a spec's wording that changes a round is
 a new template version, as for any kind.
 """
 
@@ -220,6 +222,7 @@ def _same_shape(rng: random.Random, top: int | None, choices: int, why: str) -> 
     return Scene(answer, shown, {"cue_picture": seen.picture})
 
 
+MATE_POOLS = ("odd_start",)  # pools whose wrong tiles have a `mate_word`
 WITH_DISTRACTOR = ("one_category", "one_of_a_colour", "all_shapes", "same_picture", "same_colour", "same_shape")
 Pool = Callable[[random.Random, "int | None", int, str], Scene]
 # Each pool, with the variants of wording it can ask for ("" when it has one wording) and the fields its templates may name.
@@ -264,16 +267,22 @@ class PickSpec(BaseModel):
             raise ValueError(f"spec {self.mode}: {self.distractor!r} is not one of the distractor generators")
         if not self.distractor and self.pool in WITH_DISTRACTOR:
             raise ValueError(f"spec {self.mode}: the pool {self.pool} needs a `distractor`")
-        probe = _Probe((*extra, "mate_word", "answer_word", "answer_label"))
+        if self.distractor and self.pool not in WITH_DISTRACTOR:
+            raise ValueError(f"spec {self.mode}: the pool {self.pool} chooses its own wrong tiles, so it takes no `distractor`")
+        names = (*extra, "answer_word", "answer_label")
+        probe = _Probe(names)
+        wrong_probe = _Probe((*names, "mate_word") if self.pool in MATE_POOLS else names)
         texts: list[tuple[str, Text]] = [("prompt", self.prompt), ("show", self.show), ("say", self.say)]
         for name, text in texts:
             if isinstance(text, dict) and set(text) != set(variants):
                 raise ValueError(f"spec {self.mode}: {name} must give one wording for each of {', '.join(variants)}")
             if isinstance(text, str) and len(variants) > 1 and text:
                 raise ValueError(f"spec {self.mode}: {name} must give one wording for each of {', '.join(variants)}")
-        for template in [self.success, self.wrong, *self.lead, *_all(self.prompt), *_all(self.show), *_all(self.say)]:
+        templates = [(self.success, probe), (self.wrong, wrong_probe)]
+        templates += [(t, probe) for t in [*self.lead, *_all(self.prompt), *_all(self.show), *_all(self.say)]]
+        for template, p in templates:
             try:
-                fill(template, probe.tile, probe.fields)  # a field that does not exist fails here, not in a round
+                fill(template, p.tile, p.fields)  # a field that does not exist fails here, not in a round
             except (KeyError, IndexError, ValueError) as e:
                 raise ValueError(
                     f"spec {self.mode}: the template {template!r} is not one the fields fill in ({e})"
@@ -358,7 +367,21 @@ def load() -> dict[str, PickSpec]:
     return specs
 
 
+@dataclass(frozen=True)
+class SpecBuild:
+    """A kind's body builder, which knows the spec it is made from (so a test can tell the kind uses it)."""
+
+    spec: PickSpec
+
+    def __call__(self, rng: random.Random, choices: int, top: int | None) -> Body:
+        return build_pick(self.spec, rng, choices, top)
+
+
 def builder(mode: str) -> Build:
     """The body builder for a kind described by a spec, in the form `rounds.Template` takes."""
     spec = load()[mode]
-    return lambda rng, choices, top: build_pick(spec, rng, choices, top)
+
+    return SpecBuild(spec)_pick(spec, rng, choices, top)
+
+    build.spec = spec  # type: ignore[attr-defined]  # so a test can see which spec a kind is built from
+    return build

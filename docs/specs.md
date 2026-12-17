@@ -13,7 +13,7 @@ wrong = "No, that's {a}."  # filled in with the tapped tile's own word
 distractor = "same_category"  # the generator that chose the wrong tiles (flashtap.distractors)
 ```
 
-Fields in a template: `{word}`, `{picture}`, `{a}` ("a cow"), `{label}`, `{colour}`, `{COLOUR}`. A file that names a pool, a shape or a distractor that does not exist, an unknown key or a template with another field is refused when it loads.
+Fields in a template: `{word}`, `{picture}`, `{a}` ("a cow"), `{label}`, `{colour}`, `{COLOUR}`, `{letter}` (the tile's own, filled in for the answer in a prompt), `{answer_word}` and `{answer_label}`, plus the pool's own fields. `{mate_word}` is only for the `wrong` line of a pool whose wrong tiles have a mate (`odd_start`). A `distractor` is only taken by the pools that draw their wrong tiles with one; the others choose their own and refuse it. A file that names a pool, a shape or a distractor that does not exist, an unknown key or a template with another field is refused when it loads.
 
 **Parity.** A pool draws from the seeded generator in a fixed order, so a spec makes the same round as the function it replaced for the same seed. `scripts/spec_parity.py` records a hash of every step's round for 124 seeds in `tests/fixtures/spec-parity.json`, first from the hand-written builders; `tests/unit/test_specs.py` checks the specs against it. Changing a spec's wording changes rounds, so it bumps the template's `version` in `rounds.py` and re-records the hashes (`uv run python scripts/spec_parity.py <mode>`), as for any change to a kind.
 

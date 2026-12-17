@@ -27,7 +27,7 @@ def test_a_spec_makes_the_round_the_function_it_replaced_made(mode: str) -> None
 def test_every_spec_file_is_a_kind_that_uses_it() -> None:
     for mode in specs.load():
         assert mode in GOLDEN["modes"]  # a spec with no recorded rounds has no parity check
-        assert rounds.TEMPLATES[Mode(mode)]
+        assert getattr(rounds.TEMPLATES[Mode(mode)].build, "spec", None) is specs.load()[mode]
 
 
 def _spec(**over: str) -> dict[str, str]:
@@ -46,6 +46,9 @@ def test_a_spec_that_names_something_that_does_not_exist_is_refused() -> None:
         {"pool": "everything"},
         {"shape": "clock"},
         {"colour": "x"},
+        {"wrong": "No, {mate_word} is the pair."},  # only a pool with mates supplies it
+        {"success": "Yes, {mate_word}."},
+        {"pool": "same_start", "distractor": "random"},  # that pool chooses its own wrong tiles
     ):
         with pytest.raises(ValidationError):
             specs.PickSpec.model_validate(_spec(**bad))

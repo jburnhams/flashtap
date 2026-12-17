@@ -1,6 +1,6 @@
 """The golden rounds of the kinds described by spec files (src/flashtap/specs/), as hashes.
 
-`uv run python scripts/spec_parity.py --write` records, for each kind named below, a hash of every round at every step
+`uv run python scripts/spec_parity.py <mode> ...` records, for each kind named on the command line, a hash of every round at every step
 for a fixed list of seeds into tests/fixtures/spec-parity.json; tests/unit/test_specs.py checks the current code against
 it. The hashes were first made from the hand-written builders the specs replaced, so a spec that passes makes the same
 round for the same seed (and a changed round, on purpose, means a new template version and a re-recorded fixture).
@@ -16,10 +16,6 @@ from flashtap.mechanics import Mode
 
 FIXTURE = Path(__file__).resolve().parents[1] / "tests/fixtures/spec-parity.json"
 SEEDS = (*range(120), 4096, 77777, 512311, 9999991)
-
-
-def modes() -> list[Mode]:
-    return [Mode(m) for m in json.loads(FIXTURE.read_text())["modes"]] if FIXTURE.exists() else []
 
 
 def digest(mode: Mode) -> dict[str, str]:
