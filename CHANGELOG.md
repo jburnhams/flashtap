@@ -4,7 +4,7 @@
 
 **More Sounds fixes from the re-review (0.113.0; Jonathan: "do all").** Run #5705 of the round review found the spoken example words could spell a tile, an abrupt top step and thin feedback.
 - `src/flashtap/kinds/choose.py` `sounds`: an example word spelt like a tile is not said ("ear" beside a tile ear); the words come in an order the seed picks; a wrong tap also asks for the sound again ("No, d says /d/. Find the letters that make /t/."). `src/flashtap/rounds.py`: Sounds version 4 with a fifth step, Phase 2 and the Phase 3 letters (34 sounds, 5 to pick from), before every sound.
-- `src/flashtap/reviewkit.py`: the guide says a speaker round asks for a sound that is only heard, so `heard` is false there (the finding that the aids config did not match was the kit not saying so; setting `heard` would swap the prompt). The kit's ck, ff, ss gap was three seeds a step: use `--seeds` for more.
+- `src/flashtap/reviewkit.py`: the guide says a speaker round asks for a sound that is only heard, so `heard` is false there (the finding that the aids config did not match was the kit not saying so, for a round with a `hear` sound; where `heard` is true the target is a word or number; setting `heard` on Sounds would swap the prompt). The kit's ck, ff, ss gap was three seeds a step: use `--seeds` for more.
 - Tests: `test_phonics.py` (no spelt example, five steps, feedback), `test_voice.py` (the order and exclusion). After deploy: `flashtap voice build` for the reordered example lines (about 340 short sentences, not the 18k).
 
 ## 2026-12-16 (Sounds only from what a step has taught)
