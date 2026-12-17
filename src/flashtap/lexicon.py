@@ -24,6 +24,8 @@ class Thing:
     plural: str = ""  # empty: word + "s"
     article: str = ""  # empty: "an" before a vowel letter, else "a"
     onset: GPC | None = None  # the first sound, when the phonics inventory has it
+    aliases: tuple[str, ...] = ()  # other names for the picture (packs/words.toml `aliases`): "peanut" for the nut
+    alias_onsets: tuple[GPC, ...] = ()  # how each alias starts
     colour: str | None = None  # shapes only
     shape: str | None = None  # shapes only
     # Every sound in order, when the pack segments the word (0.42.0): the decodable words, for the kinds that hear,
@@ -45,6 +47,20 @@ class Thing:
     def letter(self) -> str | None:
         """The capital letter for the Letters round: the first grapheme when it is a single letter, else None."""
         return self.onset.grapheme.upper() if self.onset and len(self.onset.grapheme) == 1 else None
+
+    @property
+    def onsets(self) -> frozenset[str]:
+        """The first sound of every name the picture goes by: a question about a first sound counts them all."""
+        own: set[str] = {self.onset.phoneme} if self.onset else set()
+        return frozenset(own | {g.phoneme for g in self.alias_onsets})
+
+    @property
+    def ambiguous(self) -> bool:
+        """Its names do not all start with the same sound, so a first-sound question could take it either way."""
+        return len(self.onsets) > 1
+
+    def starts_with(self, phoneme: str) -> bool:
+        return phoneme in self.onsets
 
     @property
     def label(self) -> str:
@@ -166,6 +182,8 @@ def words() -> Lexicon:
             plural=w.plural,
             article=w.article,
             onset=r.onset(w),
+            aliases=tuple(a.word for a in w.aliases),
+            alias_onsets=r.alias_onsets(w),
             colour=w.colour or None,
             shape=w.shape or None,
             sounds=tuple(r.word_gpcs(w)) if w.segments else (),

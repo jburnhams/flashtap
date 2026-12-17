@@ -8,7 +8,9 @@
 - `kinds/fractions.py` `fair_share` (version 2): a tile that shares out fewer than the whole says how many are left over ("leaves 2 over", not the shared count); an uneven share says it is not the same on each plate.
 - `rounds.py` Sound talk: step texts say what the step draws (words with a two-letter sound, any picture word: mostly three sounds, a few of four or five; only 3 of 42 words are longer).
 - `packs/phonics-letters-and-sounds.toml` (version 6): /θ/ offers "three" in place of "bath" (many accents say bath without /θ/).
-- Reviewed and not changed: Order draws 0 often because its small ranges start at 0; Letters' peanut, rat and pepper pictures and Tricky words' tile sizes are for the owner or a picture check. After deploy: `flashtap voice build` for the new lines.
+- `lexicon.py`, `content/`: a picture may have `aliases` (other names, each with its first sound; packs/words.toml version 12, docs/words.md). `Thing.starts_with` / `ambiguous`: Letters, Same first sound, Same start, Odd one out by start and Letter box never offer a picture as a wrong answer for a sound any of its names starts with; Sort by sound leaves such a picture out. Aliases for nut (peanut), pepper (chilli), rat (mouse), chicken (rooster); Letters 3, Same first sound 4, Same start 2, Odd one out by start 2, Letter box 2, Sort by sound 4. Jonathan: "multiple names / aliases for pictures with a preferred one … all names taken into account".
+- `web/play/fit.ts` `wordsShareASize`, `Board.tsx`: printed words of different lengths on one question's tiles share one size (ChoiceGrid `fitText`). strata-react sized each word by its own length, so in Tricky words "where" was drawn smaller than were, what and when and the odd size gave the answer away. Checked on the step 3 board.
+- Reviewed and not changed: Order draws 0 often because its small ranges start at 0. After deploy: `flashtap voice build` for the new lines.
 
 ## 2026-12-17 (Sounds, second review)
 

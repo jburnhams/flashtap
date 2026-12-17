@@ -103,7 +103,7 @@ def letters(rng: random.Random, choices: int) -> Body:
     answer = rng.choice(words.letter_words)
     letter = answer.letter or ""
     phoneme = answer.onset.phoneme if answer.onset else ""
-    others = [t for t in words.letter_words if t.onset and t.onset.phoneme != phoneme]  # never a second right word
+    others = [t for t in words.letter_words if not t.starts_with(phoneme)]  # never a second right word, under any name
     rng.shuffle(others)
     look = set(dx.confusable_graphemes(letter.lower()))
     near = set(dx.phonological_neighbours(phoneme))
@@ -522,7 +522,7 @@ def same_sound(rng: random.Random, choices: int) -> Body:
     cue = rng.choice([t for t in words if t.onset and len(by_sound[t.onset.phoneme]) >= 2])
     sound = cue.onset.phoneme if cue.onset else ""
     answer = rng.choice([t for t in by_sound[sound] if t is not cue])
-    others = sorted((t for t in words if t.onset and t.onset.phoneme != sound), key=lambda t: t.id)
+    others = sorted((t for t in words if t.onset and not t.starts_with(sound)), key=lambda t: t.id)
     near = set(dx.phonological_neighbours(sound))
     preferred = [(t, dx.PHONOLOGICAL_NEIGHBOUR) for t in others if t.onset and t.onset.phoneme in near]
     rng.shuffle(preferred)

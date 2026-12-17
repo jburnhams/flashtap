@@ -205,6 +205,14 @@ class Phonics(Strict):
     sets: tuple[GPCSet, ...] = Field(min_length=1)
 
 
+class Alias(Strict):
+    """Another name for a picture ("peanut" for the nut picture) and how it starts, so a question about first sounds
+    counts every name: a picture is never a wrong answer for a sound one of its names starts with."""
+
+    word: str
+    onset: str  # a GPC segment as for Word.segments: "p", or "ch:tʃ"
+
+
 class Word(Strict):
     """A word a round can use. `segments` splits the spelling into graphemes; a bare grapheme resolves through the GPC
     inventory when only one correspondence has it, otherwise it is written "th:ð". A word with no segmentation yet gives
@@ -218,6 +226,7 @@ class Word(Strict):
     article: str = ""  # empty: "an" before a vowel letter, else "a"
     segments: tuple[str, ...] = ()
     onset: str = ""
+    aliases: tuple[Alias, ...] = ()  # other names the picture goes by, each with its first sound
     colour: str = ""  # shapes only
     shape: str = ""
     # 0: a word every kind may use. 1 to 3: a later word, by the earliest of its sources (`source`), that only the kinds

@@ -28,6 +28,15 @@ export function tileText(picture: string): TileText {
   return 'plain'
 }
 
+/** Printed words of different lengths among one question's tiles (were, what, where): the library sizes a word by its
+ * own length, so the longer one is drawn smaller and the odd size points at the answer. True when they should share one
+ * size (ChoiceGrid's `fitText`, which sizes every tile by the longest). */
+export function wordsShareASize(pictures: readonly string[]): boolean {
+  if (pictures.length < 2) return false
+  if (!pictures.every(p => tileText(p) === 'plain' && /^\p{L}{3,}$/u.test(p))) return false
+  return new Set(pictures.map(p => [...p].length)).size > 1
+}
+
 export type PromptSize = 'normal' | 'long' | 'longer'
 /** A prompt's size step, from its length: the title's size follows it down so a question of a sentence or two fits the phone. */
 export function promptSize(prompt: string): PromptSize {

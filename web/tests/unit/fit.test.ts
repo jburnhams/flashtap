@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { promptSize, tileText, WRAPS_FROM } from '../../play/fit'
+import { promptSize, tileText, WRAPS_FROM, wordsShareASize } from '../../play/fit'
 
 describe('tileText: what a tile string is drawn as', () => {
   it.each([
@@ -37,5 +37,18 @@ describe('promptSize: a prompt steps its title down with its length', () => {
     expect(promptSize('a'.repeat(46))).toBe('long')
     expect(promptSize('a'.repeat(90))).toBe('long')
     expect(promptSize('a'.repeat(91))).toBe('longer')
+  })
+})
+
+describe('wordsShareASize', () => {
+  it('is true for printed words of different lengths, so no tile is drawn smaller than the rest', () => {
+    expect(wordsShareASize(['were', 'what', 'where', 'when'])).toBe(true)
+  })
+  it('is false for words of one length, a numeral, a letter, a picture name or a single tile', () => {
+    expect(wordsShareASize(['were', 'what', 'when'])).toBe(false)
+    expect(wordsShareASize(['12', '345'])).toBe(false)
+    expect(wordsShareASize(['b', 'dd'])).toBe(false)
+    expect(wordsShareASize(['noto:cat', 'noto:dog-face'])).toBe(false)
+    expect(wordsShareASize(['where'])).toBe(false)
   })
 })

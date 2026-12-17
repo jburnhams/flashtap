@@ -419,7 +419,7 @@ TEMPLATES: dict[Mode, Template] = {
             tuple(Level(n, f"{n} pairs") for n in (2, 3, 4, 5)),
         ),
         Template(
-            Mode.SORT_SOUNDS, 3, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
+            Mode.SORT_SOUNDS, 4, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
             (("literacy.phonemic.initial_sound", P), ("literacy.gpc.sound_from_grapheme", S), ("language.vocabulary.receptive", C)),
             _plain(place.sort_sounds), _worded((4, "4 pictures", WS), (4, "4 pictures", W), (5, "5 pictures", W),
                                                (6, "6 pictures", W0)),
@@ -645,12 +645,12 @@ TEMPLATES: dict[Mode, Template] = {
             _picks(2, 3, 4, 6), held_out=True,
         ),
         Template(
-            Mode.LETTER_BOX, 1, Mechanic.SORT, "Letter box", "Put every picture that starts with the letter in its box",
+            Mode.LETTER_BOX, 2, Mechanic.SORT, "Letter box", "Put every picture that starts with the letter in its box",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _plain(place.letter_box), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)), held_out=True,
         ),
         Template(
-            Mode.SAME_SOUND, 3, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
+            Mode.SAME_SOUND, 4, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
             (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), _plain(choose.same_sound),
             _worded((2, "2 to pick from", WS), (3, "3 to pick from", WS), (3, "3 to pick from", W),
                     (4, "4 to pick from", W0)),
@@ -1960,7 +1960,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _plain(story_structure.scene), tuple(Level(n, f"{n} things") for n in (2, 3, 4)),
         ),
         Template(
-            Mode.SAME_START, 1, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
+            Mode.SAME_START, 2, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
             (("literacy.phonological.alliteration", P),), _plain(start_sounds.same_start), _picks(2, 3, 4), held_out=True,
             most=start_sounds.START_MOST,
         ),

@@ -229,6 +229,10 @@ class Registry:
         gs = self.word_gpcs(w)
         return gs[0] if gs else None
 
+    def alias_onsets(self, w: Word) -> tuple[GPC, ...]:
+        """The first GPC of each alias of the word."""
+        return tuple(g for g in (self.resolve(a.onset) for a in w.aliases) if g is not None)
+
     def decodable_after(self, w: Word, sequence: str) -> str | None:
         """The first set of `sequence` after which every GPC in the segmented word has been taught, or None."""
         if not w.segments:
@@ -325,6 +329,11 @@ def _words(r: Registry) -> list[Problem]:
     problems: list[Problem] = []
     pictures: dict[str, str] = {}
     for w in r.words.values():
+        for a in w.aliases:
+            if r.resolve(a.onset) is None:
+                problems.append(Problem(w.id, f"alias {a.word!r}: {a.onset!r} is not one GPC in the inventory"))
+            elif not _spelling(a.word).startswith(a.onset.partition(":")[0]):
+                problems.append(Problem(w.id, f"alias {a.word!r} does not start with {a.onset!r}"))
         if w.picture:
             if w.picture in pictures:
                 problems.append(Problem(w.id, f"picture {w.picture} is also {pictures[w.picture]}"))

@@ -93,7 +93,7 @@ def sort_sounds(rng: random.Random, choices: int) -> Body:
     total = max(SORT_PIECES[0], min(SORT_PIECES[1], choices))
     by_sound: dict[str, list[lexicon.Thing]] = {}
     for t in words.sound_words:
-        if t.onset:
+        if t.onset and not t.ambiguous:  # a picture with two first sounds could go in either pile
             by_sound.setdefault(t.onset.phoneme, []).append(t)
     # Group by sound, then show each group as the letter its pictures share: a sound spelt two ways (c and k) has
     # words under both, so keep only the sounds whose pictures all start with one letter.
@@ -190,7 +190,7 @@ def letter_box(rng: random.Random, choices: int) -> Body:
     letter = rng.choice(sorted({t.onset.grapheme for t in words if t.onset}))
     fits = [t for t in words if t.onset and t.onset.grapheme == letter]
     sound = fits[0].onset.phoneme if fits[0].onset else ""
-    inside, outside = _boxed(rng, choices, fits, [t for t in words if t.onset and t.onset.phoneme != sound])
+    inside, outside = _boxed(rng, choices, fits, [t for t in words if t.onset and not t.starts_with(sound)])
     return _box_round(
         rng,
         f"Put everything that starts with {letter} in the box.",

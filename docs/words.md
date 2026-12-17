@@ -49,3 +49,7 @@ The owner asked (2026-12-08) for strata-models' language model to write sentence
 - They live in a pack and not in a store beside the clips like the talk lines, because a round must rebuild from its seed and the pack versions it records (`rounds.content_of` includes `words.sentences` for Hear and find, the only kind that says one).
 - `sentences.check` runs on every pack read and in `flashtap content check`: one plain statement of at most 10 words ending with a full stop, saying the word (or its plural), with no digits or question, none of a short list of unsuitable words, and **no other picture word of the lexicon**, since that word could be a tile and give the answer away. A sentence that fails is a content error.
 - The voice build picks the new lines up from `voice.lines()` like any other; a line that ends in a noun is made as two clips as before.
+
+## Other names
+
+A picture can go by more than one name: `aliases = [{ word = "peanut", onset = "p" }]` on the nut picture (an alias gives its first GPC as `onset` does, and the check refuses one that does not start with it). The first name is the one said and shown; the others only count in questions about a first sound. A picture whose names start with different sounds is never a wrong answer for a sound any of them starts with, so "Which picture begins with P?" never offers the nut as wrong, and Sort by sound leaves such a picture out of the piles. Aliases so far: nut (peanut), pepper (chilli), rat (mouse), chicken (rooster).

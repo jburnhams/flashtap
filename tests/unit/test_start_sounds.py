@@ -91,3 +91,19 @@ def test_a_wrong_odd_start_tap_says_which_word_it_starts_like() -> None:
                 if not o.correct:
                     assert "start the same" in o.feedback
                     assert o.word in o.feedback
+
+
+def test_a_picture_with_two_names_is_never_a_wrong_answer_for_a_sound_either_name_starts_with() -> None:
+    nut = next(t for t in lexicon.words().everything if t.id == "nut")
+    assert nut.aliases == ("peanut",)
+    assert nut.ambiguous
+    assert nut.starts_with("n")
+    assert nut.starts_with("p")
+    for seed in range(300):
+        r = rounds.at_level(Mode.LETTERS, 1, seed)
+        if r.prompt.endswith(" P?") or r.prompt.endswith("letter P?"):
+            assert "nut" not in {o.id for o in r.options}, seed
+        r = rounds.at_level(Mode.ODD_START, 1, seed)
+        sounds = {_onset(o.id) for o in r.options if o.id != "nut"}
+        if "p" in sounds and len(sounds) == 1:  # a round of p words: the odd one is never the nut
+            assert "nut" not in {o.id for o in r.options if o.correct}

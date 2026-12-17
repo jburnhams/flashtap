@@ -44,7 +44,7 @@ def odd_start(rng: random.Random, choices: int, top: int | None = None) -> Body:
     shared = 2 if choices < 3 else min(choices, START_MOST) - 1  # with two to pick from, one of the pair is the cue
     sound = rng.choice(sorted(p for p, ts in by_sound.items() if len(ts) >= shared))
     same = rng.sample(by_sound[sound], shared)
-    others = sorted((t for t in words if t.onset and t.onset.phoneme != sound), key=lambda t: t.id)
+    others = sorted((t for t in words if t.onset and not t.starts_with(sound)), key=lambda t: t.id)
     close = [t for t in others if t.onset and t.onset.phoneme in dx.phonological_neighbours(sound)]
     odd = rng.choice(close if top == SIMILAR and close else others)
     given = same[0] if choices < 3 else None
@@ -82,7 +82,7 @@ def same_start(rng: random.Random, choices: int) -> Body:
     sound = rng.choice(sorted(p for p, ts in by_sound.items() if len(ts) >= 2))
     cue, answer = rng.sample(by_sound[sound], 2)
     wrong = rng.sample(
-        sorted((t for t in words if t.onset and t.onset.phoneme != sound), key=lambda t: t.id),
+        sorted((t for t in words if t.onset and not t.starts_with(sound)), key=lambda t: t.id),
         min(choices, START_MOST) - 1,
     )
     shown = [(answer, ""), *((t, dx.RANDOM) for t in wrong)]

@@ -41,7 +41,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Picture, withBase, Balance, BeatTap, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, scoreTaps, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
-import { PICTURE_NAME, promptSize, tileText } from './fit'
+import { PICTURE_NAME, promptSize, tileText, wordsShareASize } from './fit'
 import { useTalk } from './talk'
 import { arrangedRight, beatVerdict, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
 import { dropQueued, LANG, useVoice } from './voice'
@@ -312,7 +312,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         marks={marks}
         onChoose={o => tap(o.id)}
         stretch
-        fitText={round.options.some(o => tileText(o.picture) === 'wrapped')}
+        fitText={round.options.some(o => tileText(o.picture) === 'wrapped') || wordsShareASize(round.options.map(o => o.picture))}
         beckon={seen && !waiting}
         renderCaption={round.options.some(o => o.caption) ? o => o.caption : undefined}
         onHover={reading.hover && (o => reading.hover?.(o.word))}
