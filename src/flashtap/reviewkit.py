@@ -153,7 +153,7 @@ def round_id(mode: Mode, level: int | None, seed: int) -> str:
 
 def sample(mode: Mode, seeds: Sequence[int] | int, levels: Sequence[int] | None = None) -> list[Round]:
     """Rounds of `mode`: each step of difficulty at each seed (a kind with no steps, at its default number of choices).
-    A count of seeds, not a list, gives every step its own seeds out of `SAMPLE_SEEDS` (a kind that draws its target from
+    A count of seeds, not a list, gives every step its own seeds out of `SAMPLE_SEEDS` (each step starts three further along, 3 being coprime with the eight, so no two steps share a start at any count) (a kind that draws its target from
     the seed then shows more than two targets in a kit; the same seeds at every step showed /z/ and /t/ only)."""
     t = rounds.TEMPLATES[mode]
     out: list[Round] = []
@@ -162,7 +162,7 @@ def sample(mode: Mode, seeds: Sequence[int] | int, levels: Sequence[int] | None 
         for seed in (
             seeds
             if not isinstance(seeds, int)
-            else [SAMPLE_SEEDS[(n * seeds + i) % len(SAMPLE_SEEDS)] for i in range(seeds)]
+            else [SAMPLE_SEEDS[(n * 3 + i) % len(SAMPLE_SEEDS)] for i in range(seeds)]
         ):
             r = rounds.at_level(mode, lv, seed) if lv is not None else rounds.generate(mode, 4, seed)
             out.append(r)
