@@ -74,13 +74,13 @@ def test_a_spec_file_outside_the_repository_is_swept_and_replaces_the_kind_for_t
     from flashtap import speccheck
 
     path = tmp_path / "matching.toml"
-    path.write_text(_matching_text(**{"Find the {word}.": "Where is the {word}?"}), encoding="utf-8")
+    path.write_text(_matching_text(**{"Where is the {word}?": "Find the {word}."}), encoding="utf-8")
     got = speccheck.sweep(path, 50)
     assert got["ok"], got["problems"]
     assert got["mode"] == "matching"
-    assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith("Where is the ")
-    specs.OVERRIDES.clear()
     assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith("Find the ")
+    specs.OVERRIDES.clear()
+    assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith("Where is the ")
 
 
 @pytest.mark.usefixtures("no_overrides")
@@ -88,7 +88,7 @@ def test_a_sweep_finds_a_spec_that_makes_malformed_rounds_or_does_not_load(tmp_p
     from flashtap import speccheck
 
     empty = tmp_path / "matching.toml"
-    empty.write_text(_matching_text(**{'wrong = "No, that\'s {a}."': 'wrong = ""'}), encoding="utf-8")
+    empty.write_text(_matching_text(**{'wrong = "Not quite. Listen again and have another look."': 'wrong = ""'}), encoding="utf-8")
     got = speccheck.sweep(empty, 20)
     assert not got["ok"]
     assert any("no feedback line" in p for p in got["problems"])
@@ -193,7 +193,7 @@ def test_a_spec_with_the_wrong_file_name_or_two_files_for_a_kind_or_the_wrong_wo
 @pytest.mark.usefixtures("no_overrides")
 def test_a_server_takes_spec_files_from_the_environment(tmp_path, monkeypatch) -> None:
     one, two = tmp_path / "matching.toml", tmp_path / "colours.toml"
-    one.write_text(_matching_text(**{"Find the {word}.": "Show me the {word}."}), encoding="utf-8")
+    one.write_text(_matching_text(**{"Where is the {word}?": "Show me the {word}."}), encoding="utf-8")
     two.write_text((specs.SPEC_DIR / "colours.toml").read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.delenv("FLASHTAP_SPEC_FILES", raising=False)
     assert specs.use_env() == []
@@ -202,7 +202,7 @@ def test_a_server_takes_spec_files_from_the_environment(tmp_path, monkeypatch) -
     assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith("Show me the ")
     monkeypatch.delenv("FLASHTAP_SPEC_FILES")
     assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith(
-        "Find the "
+        "Where is the "
     )  # dropping the variable drops the override
 
 
@@ -228,7 +228,7 @@ def test_serve_applies_the_environment_before_starting_and_the_voice_lines_depen
     from flashtap.server import app as server_app
 
     path = tmp_path / "matching.toml"
-    path.write_text(_matching_text(**{"Find the {word}.": "Show me the {word}."}), encoding="utf-8")
+    path.write_text(_matching_text(**{"Where is the {word}?": "Show me the {word}."}), encoding="utf-8")
     seen: list[str] = []
     monkeypatch.setattr(server_app, "main", lambda argv: seen.append(rounds.at_level(Mode.MATCHING, 0, 3).prompt))
     monkeypatch.setenv("FLASHTAP_SPEC_FILES", str(path))
@@ -300,10 +300,10 @@ def test_adopting_a_spec_copies_it_raises_only_that_kinds_version_and_records_pa
     root = _checkout(tmp_path / "repo")
     new = Path("src/flashtap/specs/matching.toml").read_text(encoding="utf-8")
     spec = tmp_path / "matching.toml"
-    spec.write_text(new.replace("Find the {word}.", "Where is the {word}?"), encoding="utf-8")
+    spec.write_text(new.replace("Where is the {word}?", "Find the {word}."), encoding="utf-8")
     said = adopt.adopt(spec, root, seeds=20)
     assert said == "matching: spec replaced, template version 3 -> 4, parity re-recorded"
-    assert "Where is the {word}?" in (root / "src/flashtap/specs/matching.toml").read_text(encoding="utf-8")
+    assert "Find the {word}." in (root / "src/flashtap/specs/matching.toml").read_text(encoding="utf-8")
     rounds_py = (root / "src/flashtap/rounds.py").read_text(encoding="utf-8")
     assert "Mode.MATCHING, 4," in rounds_py
     assert "Mode.COUNTING, 2," in rounds_py  # another kind's version is not touched
@@ -317,7 +317,7 @@ def test_a_spec_that_fails_the_sweep_or_has_no_place_in_the_checkout_is_not_adop
 
     good = Path("src/flashtap/specs/matching.toml").read_text(encoding="utf-8")
     bad = tmp_path / "matching.toml"
-    bad.write_text(good.replace('wrong = "No, that\'s {a}."', 'wrong = ""'), encoding="utf-8")
+    bad.write_text(good.replace('wrong = "Not quite. Listen again and have another look."', 'wrong = ""'), encoding="utf-8")
     with pytest.raises(ValueError, match="does not pass the sweep"):
         adopt.adopt(bad, _checkout(tmp_path / "a"), seeds=20)
     ok = tmp_path / "ok.toml"

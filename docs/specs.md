@@ -6,10 +6,10 @@ A kind of round can be a **spec file** (`src/flashtap/specs/<mode>.toml`) instea
 mode = "matching"          # the file is named for it: matching.toml
 shape = "pick_picture"     # the board: a picture word asked for among others
 pool = "one_category"      # where the answer and the wrong tiles come from (specs.POOLS)
-prompt = "Find the {word}."
-show = "{picture}"         # the big picture above the tiles
+prompt = "Where is the {word}?"
+show = ""                  # the big picture above the tiles ("{picture}" shows it; empty shows none)
 success = "Yes! You found the {word}."
-wrong = "No, that's {a}."  # filled in with the tapped tile's own word
+wrong = "Not quite. Listen again and have another look."  # may use the tapped tile's own word, e.g. {a}
 distractor = "same_category"  # the generator that chose the wrong tiles (flashtap.distractors)
 ```
 
