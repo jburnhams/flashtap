@@ -403,7 +403,7 @@ def use_file(path: Path) -> str:
     return spec.mode
 
 
-_ENV: tuple[str, dict[str, PickSpec]] = ("", {})
+_env_cache: tuple[str, dict[str, PickSpec]] = ("", {})
 
 
 def env_files() -> list[Path]:
@@ -414,17 +414,17 @@ def env_files() -> list[Path]:
 def env_specs() -> dict[str, PickSpec]:
     """The specs `FLASHTAP_SPEC_FILES` names, by mode: how a throwaway server (and the voice-sweep processes it spawns,
     which inherit the variable) draw a candidate spec's rounds for the review screenshots."""
-    global _ENV
+    global _env_cache
     raw = os.environ.get("FLASHTAP_SPEC_FILES", "")
-    if raw != _ENV[0]:
+    if raw != _env_cache[0]:
         found: dict[str, PickSpec] = {}
         for path in env_files():
             spec = PickSpec.model_validate(tomllib.loads(path.read_text(encoding="utf-8")))
             if spec.mode not in load():
                 raise ValueError(f"{path.name}: {spec.mode} is not a kind that is built from a spec")
             found[spec.mode] = spec
-        _ENV = (raw, found)
-    return _ENV[1]
+        _env_cache = (raw, found)
+    return _env_cache[1]
 
 
 def use_env() -> list[str]:
