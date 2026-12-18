@@ -16,6 +16,7 @@ a new template version, as for any kind.
 """
 
 import math
+import os
 import random
 import tomllib
 from collections.abc import Callable
@@ -400,6 +401,13 @@ def use_file(path: Path) -> str:
         )
     OVERRIDES[spec.mode] = spec
     return spec.mode
+
+
+def use_env() -> list[str]:
+    """Take spec files from `FLASHTAP_SPEC_FILES` (paths separated by `os.pathsep`): how a throwaway server draws a
+    candidate spec's rounds for the review screenshots. Returns the modes replaced."""
+    paths = [p for p in os.environ.get("FLASHTAP_SPEC_FILES", "").split(os.pathsep) if p]
+    return [use_file(Path(p)) for p in paths]
 
 
 @dataclass(frozen=True)

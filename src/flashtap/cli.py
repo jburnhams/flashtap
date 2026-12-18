@@ -33,7 +33,10 @@ def _create_app() -> "FastAPI":
 
 
 def run_server(host: str, port: int) -> None:
+    from flashtap import specs
     from flashtap.server import app as server_app
+
+    specs.use_env()  # FLASHTAP_SPEC_FILES: a throwaway review server draws a candidate spec's rounds
 
     server_app.main(["--host", host, "--port", str(port)])
 

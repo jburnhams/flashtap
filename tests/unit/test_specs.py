@@ -187,3 +187,14 @@ def test_a_spec_with_the_wrong_file_name_or_two_files_for_a_kind_or_the_wrong_wo
         specs.PickSpec.model_validate({**_spec(pool="odd_start", distractor=""), "prompt": {"given": "a", "pair": "b"}})
     with pytest.raises(ValidationError, match="needs a `distractor`"):
         specs.PickSpec.model_validate({**_spec(), "distractor": ""})
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_a_server_takes_spec_files_from_the_environment(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "matching.toml"
+    path.write_text(_matching_text(**{"Find the {word}.": "Show me the {word}."}), encoding="utf-8")
+    monkeypatch.delenv("FLASHTAP_SPEC_FILES", raising=False)
+    assert specs.use_env() == []
+    monkeypatch.setenv("FLASHTAP_SPEC_FILES", str(path))
+    assert specs.use_env() == ["matching"]
+    assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith("Show me the ")
