@@ -6,7 +6,7 @@
 For the authoring engine's Round spec kind (strata-agent `docs/authoring.md`): an author writes a spec file that is not merged, so its rounds must be checked and a review kit made from it.
 - `specs.use_file(path)`: validates the file like any spec and uses it, for this process, in place of the kind's own (`specs.OVERRIDES`; `SpecBuild` now looks its spec up by mode). It replaces an existing spec kind only: a new kind also needs its template in `rounds.py`, which is code.
 - `src/flashtap/speccheck.py` and `flashtap kinds check --spec FILE [--seeds N]` (default 1000): makes N rounds at every step and lists malformed ones (not one right tile, answer not the right tile, shared ids or printed words, a tile with no feedback line, an empty prompt, a nondeterministic seed, fewer than three different answers); exit 1 when anything is wrong. `flashtap kinds kit --spec FILE` makes the kit from that spec.
-- `tests/unit/test_specs.py`: an outside file replaces the kind for the run and is swept; a spec with empty feedback, a bad pool or a non-spec kind is reported. `docs/specs.md`.
+- `tests/unit/test_specs.py`: an outside file replaces the kind for the run and is swept; each kind of malformed round, a nondeterministic seed, too few answers, empty feedback, a bad pool, a non-spec kind, a wrongly named or duplicated spec file and wrong wordings are reported (the 99% coverage gate). `docs/specs.md`.
 
 ## 2026-12-17 (spec-driven kinds: Hear and find)
 

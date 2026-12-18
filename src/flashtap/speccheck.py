@@ -4,7 +4,6 @@
 writing can be checked before anyone merges it. The structure checks are the kind-neutral ones; whether a round is
 *good* (the picture matches the word, the wrong tiles are wrong) is the review's job (docs/round-review.md)."""
 
-import json
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -58,7 +57,3 @@ def sweep(path: Path, seeds: int = 1000) -> dict[str, Any]:
 
 def _share(counts: Counter[str], total: int) -> float:
     return round(max(counts.values()) / total, 3) if counts else 0.0
-
-
-def report(path: Path, seeds: int) -> str:
-    return json.dumps(sweep(path, seeds), indent=1)
