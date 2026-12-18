@@ -276,3 +276,77 @@ def test_sources_take_a_spec_file_and_refuse_a_kind_that_does_not_exist(tmp_path
     assert cli.main(["kinds", "sources", "matching", "--spec", str(spec), "--out", str(tmp_path / "o")]) == 0
     assert cli.main(["kinds", "sources", "nonsense", "--out", str(tmp_path / "p")]) == 2
     assert "flashtap kinds:" in capsys.readouterr().err
+
+
+def _checkout(tmp_path: Path, version: int = 3) -> Path:
+    (tmp_path / "src/flashtap/specs").mkdir(parents=True)
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "src/flashtap/specs/matching.toml").write_text("old", encoding="utf-8")
+    (tmp_path / "src/flashtap/rounds.py").write_text(
+        f"A = (\n    Template(\n        Mode.MATCHING, {version}, Mechanic.SELECT_ONE, 'Matching',\n    ),\n    Template(Mode.COUNTING, 2, M),\n)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "scripts/spec_parity.py").write_text(
+        "import os, sys, pathlib\npathlib.Path('recorded').write_text(sys.argv[1] + ' ' + os.environ['PYTHONPATH'])\n",
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_adopting_a_spec_copies_it_raises_only_that_kinds_version_and_records_parity(tmp_path) -> None:
+    from flashtap import adopt
+
+    root = _checkout(tmp_path / "repo")
+    new = Path("src/flashtap/specs/matching.toml").read_text(encoding="utf-8")
+    spec = tmp_path / "matching.toml"
+    spec.write_text(new.replace("Find the {word}.", "Where is the {word}?"), encoding="utf-8")
+    said = adopt.adopt(spec, root, seeds=20)
+    assert said == "matching: spec replaced, template version 3 -> 4, parity re-recorded"
+    assert "Where is the {word}?" in (root / "src/flashtap/specs/matching.toml").read_text(encoding="utf-8")
+    rounds_py = (root / "src/flashtap/rounds.py").read_text(encoding="utf-8")
+    assert "Mode.MATCHING, 4," in rounds_py
+    assert "Mode.COUNTING, 2," in rounds_py  # another kind's version is not touched
+    # the hashes are made from the checkout's own src, first on the path
+    assert (root / "recorded").read_text(encoding="utf-8").startswith(f"matching {root / 'src'}")
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_a_spec_that_fails_the_sweep_or_has_no_place_in_the_checkout_is_not_adopted(tmp_path) -> None:
+    from flashtap import adopt
+
+    good = Path("src/flashtap/specs/matching.toml").read_text(encoding="utf-8")
+    bad = tmp_path / "matching.toml"
+    bad.write_text(good.replace('wrong = "No, that\'s {a}."', 'wrong = ""'), encoding="utf-8")
+    with pytest.raises(ValueError, match="does not pass the sweep"):
+        adopt.adopt(bad, _checkout(tmp_path / "a"), seeds=20)
+    ok = tmp_path / "ok.toml"
+    ok.write_text(good, encoding="utf-8")
+    empty = tmp_path / "b"
+    empty.mkdir()
+    with pytest.raises(ValueError, match="only a kind built from a spec"):
+        adopt.adopt(ok, empty, seeds=20)
+    nothing = _checkout(tmp_path / "c")
+    (nothing / "src/flashtap/rounds.py").write_text("x = 1", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"no template for Mode\.MATCHING"):
+        adopt.adopt(ok, nothing, seeds=20)
+    failing = _checkout(tmp_path / "d")
+    (failing / "scripts/spec_parity.py").write_text("raise SystemExit(3)", encoding="utf-8")
+    with pytest.raises(ValueError, match="parity hashes could not be re-recorded"):
+        adopt.adopt(ok, failing, seeds=20)
+    # nothing is left half adopted: the spec and the version are as they were
+    assert (failing / "src/flashtap/specs/matching.toml").read_text(encoding="utf-8") == "old"
+    assert "Mode.MATCHING, 3," in (failing / "src/flashtap/rounds.py").read_text(encoding="utf-8")
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_the_adopt_command_reports_a_problem_and_adopts(tmp_path, capsys) -> None:
+    from flashtap import cli
+
+    root = _checkout(tmp_path / "repo")
+    ok = tmp_path / "ok.toml"
+    ok.write_text(Path("src/flashtap/specs/matching.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    assert cli.main(["kinds", "adopt", "--spec", str(ok), "--root", str(root), "--seeds", "20"]) == 0
+    assert "template version 3 -> 4" in capsys.readouterr().out
+    assert cli.main(["kinds", "adopt", "--spec", str(ok), "--root", str(tmp_path / "missing")]) == 2
+    assert "flashtap kinds:" in capsys.readouterr().err
