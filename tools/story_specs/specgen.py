@@ -197,7 +197,8 @@ def names_in(text):
 def has_word(text, word):
     """Whether `word` (a whole word or the stem of one, as 'swims' for 'swimming') is said in `text`."""
     base = re.sub(r"(ing|ed|es|s)$", "", word.lower()) if len(word) > 4 else word.lower()
-    return re.search(rf"\b{re.escape(base)}(?:s|es|ed|d|ing|ly|er)?\b", text.lower()) is not None
+    last = re.escape(base[-1:])  # swim -> swimming
+    return re.search(rf"\b{re.escape(base)}{last}?(?:s|es|ed|d|ing|ly|er)?\b", text.lower()) is not None
 
 
 def have(rows):
