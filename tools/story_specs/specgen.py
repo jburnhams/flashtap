@@ -2,6 +2,8 @@
 
   specgen.py plan  [-k N]            print the N most needed requirements (deterministic; no model)
   specgen.py make  [-k N] [-o DIR]   plan, ask the spec writer for each, validate, write DIR/<id>.json
+  specgen.py repair [-o DIR]         shorten the key facts that are longer than their spec's sentence limit, in every spec file of DIR
+                                     (-o is the directory of existing specs here; each rewritten file keeps its first original as .json.orig)
 
 The script owns: which slot is short of stories (subject, hook, band, level), the structure each story must carry
 (relations the round kinds need), limits, the reading level, item types, British English and fictional-only rules,
@@ -181,6 +183,23 @@ PLACES = [
 TARGET = 3  # stories wanted per (subject, hook, level)
 
 
+def names_in(text):
+    """Character names in a text: a capitalised word that is not just the start of a sentence, or one introduced as 'Pip the mole'."""
+    out = set()
+    for m in re.finditer(r"\b[A-Z][a-z]{2,}\b", text):
+        start = text[: m.start()].rstrip()
+        sentence_start = not start or start[-1] in ".!?:\"'"
+        if not sentence_start or re.match(r" the [a-z]+", text[m.end() :]):
+            out.add(m.group())
+    return out
+
+
+def has_word(text, word):
+    """Whether `word` (a whole word or the stem of one, as 'swims' for 'swimming') is said in `text`."""
+    base = re.sub(r"(ing|ed|es|s)$", "", word.lower()) if len(word) > 4 else word.lower()
+    return re.search(rf"\b{re.escape(base)}\w*", text.lower()) is not None
+
+
 def have(rows):
     """rows: (id, status, spec) of every story not retired -> Counter of (hook, level) and the names used."""
     from collections import Counter
@@ -192,7 +211,7 @@ def have(rows):
         for sk in spec.get("_skills") or []:
             c[sk] += 1
         brief = spec.get("brief", "")
-        names |= set(re.findall(r"\b[A-Z][a-z]{2,}\b", brief))
+        names |= names_in(brief)
     return c, names
 
 
@@ -204,7 +223,8 @@ def plan(rows, k, seed=0):
     for subject, hook, skill, band, level, struct, kinds in short:
         if c[skill] >= TARGET or len(out) >= k:
             continue
-        n = c[skill] + 1
+        c[skill] += 1  # counted now: a skill that two hooks share must not go past the target
+        n = c[skill]
         out.append(
             {
                 "id": re.sub(r"[^a-z0-9]+", "-", hook.lower()).strip("-")[:28] + f"-{level}{n}-v2",
@@ -217,8 +237,8 @@ def plan(rows, k, seed=0):
                 "kinds": kinds,
                 "species": rnd.sample(SPECIES, 2),
                 "place": rnd.choice(PLACES),
-                "avoid_names": sorted(names)[:60],
-                "have": c[skill],
+                "avoid_names": sorted(names),
+                "have": n - 1,
             }
         )
     return out
@@ -260,15 +280,17 @@ def build(req, got):
     for f in facts:
         if not f["must_say"] or not all(isinstance(w, str) and w.strip() for w in f["must_say"]):
             raise ValueError("a key fact has no required words")
-    if not any(w.lower() in low for f in facts for w in f["must_say"]):
-        raise ValueError("required words are not in the brief at all")
+    for f in facts:
+        missing = [w for w in f["must_say"] if not has_word(brief, w)]
+        if missing:
+            raise ValueError(f"the brief never says {', '.join(missing)}, which a key fact requires")
     cap = L.LEVELS[req["level"]][1]["max_words_per_sentence"]
     for f in facts:  # a key fact is stated outright in one sentence, so it must fit the sentence limit
         if len(str(f["text"]).split()) > cap:
             raise ValueError(f"key fact over the {cap}-word sentence limit: {f['text']}")
     if re.search(r"\b(\d+ ?years?|aged? \d+|year \d)\b", low):
         raise ValueError("the brief names an age")
-    if set(re.findall(r"\b[A-Z][a-z]{2,}\b", brief)) & set(req["avoid_names"]):
+    if names_in(brief) & set(req["avoid_names"]):
         raise ValueError("reuses a name")
     lv, lim, tgt = L.LEVELS[req["level"]]
     clauses = "; ".join(f"({i}) {CLAUSE[s]}" for i, s in enumerate(req["structure"], 1))
@@ -357,6 +379,20 @@ SHORT_SCHEMA = {
 }
 
 
+def refusal(text, cap, must_say):
+    """Why a rewritten key fact is not taken, or an empty string when it is."""
+    if not text:
+        return "no sentence was given"
+    if len(text.split()) > cap:
+        return f"{len(text.split())} words; at most {cap}"
+    if not text.endswith(".") or ";" in text:
+        return "it must be one complete sentence ending with a full stop, with no semicolon"
+    missing = [w for w in must_say if not has_word(text, w)]
+    if missing:
+        return f"it must say {', '.join(missing)}"
+    return ""
+
+
 def repair(spec, tries=3):
     """Shorten the over-long key facts of a spec in place; ValueError if they still do not fit."""
     from strata_python.clients import models as m
@@ -379,27 +415,40 @@ def repair(spec, tries=3):
             temperature=0.3,
         )
         got = {str(f["id"]): str(f["text"]).strip() for f in (r.get("json") or json.loads(r["text"]))["facts"]}
+        why = []
         for f in bad:
             t = got.get(f["id"], "")
-            low = t.lower()
-            if (
-                t
-                and len(t.split()) <= cap
-                and t.endswith(".")
-                and ";" not in t
-                and all(w in low for w in f["must_say"])
-            ):
+            reason = refusal(t, cap, f["must_say"])
+            if reason:
+                why.append(f"{f['id']}: {reason}")
+            else:
                 f["text"] = t
-        left = over_limit(spec)
-        err = (
-            "\nStill refused: "
-            + "; ".join(f"{f['id']} must be at most {cap} words and say {f['must_say']}" for f in left)
-            if left
-            else ""
-        )
+        err = "\nYour last answer was refused: " + "; ".join(why) + "." if why else ""
     if over_limit(spec):
         raise ValueError(f"still over {cap} words: " + "; ".join(f["id"] for f in over_limit(spec)))
     return spec
+
+
+def repair_dir(directory):
+    """Shorten the over-long key facts of every spec file in `directory` (a file within its limits is left alone, one that cannot be
+    fixed is reported and left as it is; the first original of a rewritten file stays as .json.orig). Returns a line per file touched."""
+    lines = []
+    for p in sorted(directory.glob("*.json")):
+        spec = json.loads(p.read_text(encoding="utf-8"))
+        if not over_limit(spec):
+            continue
+        n = len(over_limit(spec))
+        try:
+            fixed = repair(spec)
+        except Exception as e:
+            lines.append(f"FAILED {p.name} {e}")
+            continue
+        orig = p.with_suffix(".json.orig")
+        if not orig.exists():
+            orig.write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
+        p.write_text(json.dumps(fixed, indent=1, ensure_ascii=False), encoding="utf-8")
+        lines.append(f"repaired {p.name} {n}")
+    return lines
 
 
 if __name__ == "__main__":
@@ -409,20 +458,9 @@ if __name__ == "__main__":
     ap.add_argument("-o", default=str(OUT_DEFAULT))
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
-    if a.cmd == "repair":  # shorten over-long key facts in every spec file of -o (originals kept as .orig)
-        for p in sorted(pathlib.Path(a.o).glob("*.json")):
-            spec = json.loads(p.read_text(encoding="utf-8"))
-            if not over_limit(spec):
-                continue
-            n = len(over_limit(spec))
-            try:
-                fixed = repair(spec)
-            except Exception as e:
-                print("FAILED", p.name, e)
-                continue
-            p.with_suffix(".json.orig").write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
-            p.write_text(json.dumps(fixed, indent=1, ensure_ascii=False), encoding="utf-8")
-            print("repaired", p.name, n)
+    if a.cmd == "repair":
+        for line in repair_dir(pathlib.Path(a.o)):
+            print(line)
         raise SystemExit
     from flashtap import stories
     from flashtap.learners import db

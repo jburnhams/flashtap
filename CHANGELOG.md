@@ -6,7 +6,8 @@
 Jonathan: `specgen` should surely be in the repo. It was a loose script in `~/work/flashtap-stories` (not under git); its first specs (14 Dec) predate its sentence-limit check, so 17 of 27 generated specs had key facts longer than their own words-per-sentence limit (20 words against 7), which a story writer cannot meet because a key fact is stated unchanged in one sentence.
 - `tools/story_specs/specgen.py` (**new**, from the loose script): `plan` and `make` as before; a refused answer is now fed back into the retry prompt; **new** `over_limit` and `repair` (`specgen.py repair -o DIR` shortens over-long key facts of every spec file in DIR to full sentences that keep the required words, originals kept as `.json.orig`).
 - `tools/story_specs/make_specs_lib.py` (**new**): the levels, limits and shared wording the maker imports.
-- `tests/unit/test_story_specs.py` (**new**): the check, the refusal at build, repair with a fake model (including a refused fragment and giving up), the retry carrying the refusal.
+- Review round: character names are found as names (a capitalised word that is not a sentence start, or `Pip the mole`), so `The` and `Then` no longer refuse every brief, and the whole list is kept; `plan` counts what it has planned so a skill two hooks share stays within its target; each key fact's required words must be in the brief (whole word or stem); a repair retry says why each rewrite was refused; a second `repair` run keeps the first `.json.orig`; `repair_dir` holds the command's file handling; the docstring lists `repair`.
+- `tests/unit/test_story_specs.py` (**new**): the check, the refusal at build, repair with a fake model (including a refused fragment and giving up), the retry carrying the refusal, `plan` and `have`, the required-word match, `repair_dir`.
 
 ## 2026-12-18 (`claude/adopt-spec`)
 
