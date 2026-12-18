@@ -52,3 +52,138 @@ def test_a_spec_that_names_something_that_does_not_exist_is_refused() -> None:
     ):
         with pytest.raises(ValidationError):
             specs.PickSpec.model_validate(_spec(**bad))
+
+
+@pytest.fixture
+def no_overrides():
+    yield
+    specs.OVERRIDES.clear()
+
+
+def _matching_text(**swap: str) -> str:
+    text = (specs.SPEC_DIR / "matching.toml").read_text(encoding="utf-8")
+    for old, new in swap.items():
+        assert old in text
+        text = text.replace(old, new)
+    return text
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_a_spec_file_outside_the_repository_is_swept_and_replaces_the_kind_for_the_run(tmp_path) -> None:
+    from flashtap import speccheck
+
+    path = tmp_path / "matching.toml"
+    path.write_text(_matching_text(**{"Find the {word}.": "Where is the {word}?"}), encoding="utf-8")
+    got = speccheck.sweep(path, 50)
+    assert got["ok"], got["problems"]
+    assert got["mode"] == "matching"
+    assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith("Where is the ")
+    specs.OVERRIDES.clear()
+    assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith("Find the ")
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_a_sweep_finds_a_spec_that_makes_malformed_rounds_or_does_not_load(tmp_path) -> None:
+    from flashtap import speccheck
+
+    empty = tmp_path / "matching.toml"
+    empty.write_text(_matching_text(**{'wrong = "No, that\'s {a}."': 'wrong = ""'}), encoding="utf-8")
+    got = speccheck.sweep(empty, 20)
+    assert not got["ok"]
+    assert any("no feedback line" in p for p in got["problems"])
+    specs.OVERRIDES.clear()
+    broken = tmp_path / "x.toml"
+    broken.write_text(_matching_text(**{'pool = "one_category"': 'pool = "nowhere"'}), encoding="utf-8")
+    assert "does not load" in speccheck.sweep(broken, 20)["problems"][0]
+    stranger = tmp_path / "y.toml"
+    stranger.write_text(_matching_text(**{'mode = "matching"': 'mode = "counting"'}), encoding="utf-8")
+    assert "not a kind that is built from a spec" in speccheck.sweep(stranger, 20)["problems"][0]
+
+
+def _defect(name: str, base):
+    """A round of Matching made wrong in one way, to see the sweep name it."""
+    a, b, *rest = base.options
+    if name == "one_tile":
+        return base.model_copy(update={"options": [a]})
+    if name == "same_id":
+        return base.model_copy(update={"options": [a, b.model_copy(update={"id": a.id}), *rest]})
+    if name == "two_right":
+        return base.model_copy(
+            update={"options": [a.model_copy(update={"correct": True}), b.model_copy(update={"correct": True}), *rest]}
+        )
+    if name == "none_right":
+        return base.model_copy(update={"options": [o.model_copy(update={"correct": False}) for o in base.options]})
+    if name == "answer_elsewhere":
+        return base.model_copy(update={"answer": "nothing"})
+    if name == "same_word":
+        return base.model_copy(update={"options": [a, b.model_copy(update={"word": a.word}), *rest]})
+    if name == "empty_prompt":
+        return base.model_copy(update={"prompt": " "})
+    raise AssertionError(name)
+
+
+@pytest.mark.usefixtures("no_overrides")
+@pytest.mark.parametrize(
+    ("defect", "said"),
+    [
+        ("one_tile", "fewer than two tiles"),
+        ("same_id", "share an id"),
+        ("two_right", "2 tiles are right"),
+        ("none_right", "0 tiles are right"),
+        ("answer_elsewhere", "answer is not the right tile"),
+        ("same_word", "print the same word"),
+        ("empty_prompt", "prompt is empty"),
+    ],
+)
+def test_the_sweep_names_each_kind_of_malformed_round(tmp_path, monkeypatch, defect: str, said: str) -> None:
+    from flashtap import speccheck
+
+    path = tmp_path / "matching.toml"
+    path.write_text(_matching_text(), encoding="utf-8")
+    bad = _defect(defect, rounds.at_level(Mode.MATCHING, 0, 1))
+    monkeypatch.setattr(rounds, "at_level", lambda *_a, **_k: bad)
+    got = speccheck.sweep(path, 5)
+    assert not got["ok"]
+    assert any(said in p for p in got["problems"]), got["problems"]
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_a_sweep_notices_a_seed_that_makes_two_rounds_and_too_few_different_answers(tmp_path, monkeypatch) -> None:
+    from flashtap import speccheck
+
+    path = tmp_path / "matching.toml"
+    path.write_text(_matching_text(), encoding="utf-8")
+    calls = iter(range(10**6))
+    base = rounds.at_level(Mode.MATCHING, 0, 1)
+    monkeypatch.setattr(rounds, "at_level", lambda *_a, **_k: base.model_copy(update={"prompt": f"p{next(calls)}"}))
+    got = speccheck.sweep(path, 100)
+    assert any("two different rounds" in p for p in got["problems"])
+    assert any("only 1 different answers" in p for p in got["problems"])
+
+
+def test_a_spec_with_the_wrong_file_name_or_two_files_for_a_kind_or_the_wrong_wordings_is_refused(
+    tmp_path, monkeypatch
+) -> None:
+    text = (specs.SPEC_DIR / "matching.toml").read_text(encoding="utf-8")
+    (tmp_path / "other.toml").write_text(text, encoding="utf-8")
+    monkeypatch.setattr(specs, "SPEC_DIR", tmp_path)
+    specs.load.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="named for its kind"):
+            specs.load()
+        specs.load.cache_clear()
+        (tmp_path / "other.toml").unlink()
+        (tmp_path / "matching.toml").write_text(text, encoding="utf-8")
+        assert set(specs.load()) == {"matching"}
+        specs.load.cache_clear()
+        (tmp_path / "other.toml").write_text(text, encoding="utf-8")
+        with pytest.raises(ValueError, match="two spec files"):
+            specs.load()
+    finally:
+        specs.load.cache_clear()
+    with pytest.raises(ValidationError, match="one wording for each"):
+        specs.PickSpec.model_validate(_spec(pool="odd_start", prompt="Find it.", distractor=""))
+    with pytest.raises(ValidationError, match="one wording for each"):
+        specs.PickSpec.model_validate({**_spec(pool="odd_start", distractor=""), "prompt": {"given": "a", "pair": "b"}})
+    with pytest.raises(ValidationError, match="needs a `distractor`"):
+        specs.PickSpec.model_validate({**_spec(), "distractor": ""})
