@@ -287,7 +287,8 @@ def _checkout(tmp_path: Path, version: int = 3) -> Path:
         encoding="utf-8",
     )
     (tmp_path / "scripts/spec_parity.py").write_text(
-        "import sys, pathlib\npathlib.Path('recorded').write_text(sys.argv[1])\n", encoding="utf-8"
+        "import os, sys, pathlib\npathlib.Path('recorded').write_text(sys.argv[1] + ' ' + os.environ['PYTHONPATH'])\n",
+        encoding="utf-8",
     )
     return tmp_path
 
@@ -306,7 +307,8 @@ def test_adopting_a_spec_copies_it_raises_only_that_kinds_version_and_records_pa
     rounds_py = (root / "src/flashtap/rounds.py").read_text(encoding="utf-8")
     assert "Mode.MATCHING, 4," in rounds_py
     assert "Mode.COUNTING, 2," in rounds_py  # another kind's version is not touched
-    assert (root / "recorded").read_text(encoding="utf-8") == "matching"
+    # the hashes are made from the checkout's own src, first on the path
+    assert (root / "recorded").read_text(encoding="utf-8").startswith(f"matching {root / 'src'}")
 
 
 @pytest.mark.usefixtures("no_overrides")
@@ -332,6 +334,9 @@ def test_a_spec_that_fails_the_sweep_or_has_no_place_in_the_checkout_is_not_adop
     (failing / "scripts/spec_parity.py").write_text("raise SystemExit(3)", encoding="utf-8")
     with pytest.raises(ValueError, match="parity hashes could not be re-recorded"):
         adopt.adopt(ok, failing, seeds=20)
+    # nothing is left half adopted: the spec and the version are as they were
+    assert (failing / "src/flashtap/specs/matching.toml").read_text(encoding="utf-8") == "old"
+    assert "Mode.MATCHING, 3," in (failing / "src/flashtap/rounds.py").read_text(encoding="utf-8")
 
 
 @pytest.mark.usefixtures("no_overrides")
@@ -341,7 +346,7 @@ def test_the_adopt_command_reports_a_problem_and_adopts(tmp_path, capsys) -> Non
     root = _checkout(tmp_path / "repo")
     ok = tmp_path / "ok.toml"
     ok.write_text(Path("src/flashtap/specs/matching.toml").read_text(encoding="utf-8"), encoding="utf-8")
-    assert cli.main(["kinds", "adopt", "--spec", str(ok), "--root", str(root)]) == 0
+    assert cli.main(["kinds", "adopt", "--spec", str(ok), "--root", str(root), "--seeds", "20"]) == 0
     assert "template version 3 -> 4" in capsys.readouterr().out
     assert cli.main(["kinds", "adopt", "--spec", str(ok), "--root", str(tmp_path / "missing")]) == 2
     assert "flashtap kinds:" in capsys.readouterr().err

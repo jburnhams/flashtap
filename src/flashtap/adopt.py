@@ -7,6 +7,7 @@ version). It touches a checkout, not a running server: commit the result and ope
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -28,8 +29,9 @@ def bump_version(rounds_py: Path, mode: str) -> tuple[int, int]:
     return old, old + 1
 
 
-def adopt(spec_file: Path, root: Path, *, seeds: int = 300, record: bool = True) -> str:
-    """Adopt `spec_file` into the checkout at `root`; returns a line saying what changed. Raises ValueError on a problem."""
+def adopt(spec_file: Path, root: Path, *, seeds: int = 1000) -> str:
+    """Adopt `spec_file` into the checkout at `root`; returns a line saying what changed. Raises ValueError on a problem,
+    and then leaves the checkout as it was (the spec, `rounds.py` and the parity fixture are put back)."""
     mode = specs.use_file(spec_file)
     swept = speccheck.sweep(spec_file, seeds)
     if not swept["ok"]:
@@ -39,12 +41,28 @@ def adopt(spec_file: Path, root: Path, *, seeds: int = 300, record: bool = True)
     target = root / "src/flashtap/specs" / f"{mode}.toml"
     if not target.is_file():
         raise ValueError(f"{target} is not in the checkout {root}: only a kind built from a spec can be adopted")
-    target.write_text(spec_file.read_text(encoding="utf-8"), encoding="utf-8")
-    old, new = bump_version(root / "src/flashtap/rounds.py", mode)
-    if record:
+    kept = {
+        p: p.read_bytes()
+        for p in (target, root / "src/flashtap/rounds.py", root / "tests/fixtures/spec-parity.json")
+        if p.is_file()
+    }
+    try:
+        target.write_text(spec_file.read_text(encoding="utf-8"), encoding="utf-8")
+        old, new = bump_version(root / "src/flashtap/rounds.py", mode)
+        # The hashes come from the checkout's own code, not the environment's installed flashtap: put its src first.
+        env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(root / "src"), os.environ.get("PYTHONPATH", "")])}
         done = subprocess.run(  # noqa: S603 - our own interpreter and script
-            [sys.executable, "scripts/spec_parity.py", mode], cwd=root, capture_output=True, text=True, check=False
+            [sys.executable, "scripts/spec_parity.py", mode],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if done.returncode != 0:
             raise ValueError("the parity hashes could not be re-recorded: " + (done.stderr or done.stdout)[-300:])
-    return f"{mode}: spec replaced, template version {old} -> {new}" + (", parity re-recorded" if record else "")
+    except BaseException:
+        for p, data in kept.items():
+            p.write_bytes(data)
+        raise
+    return f"{mode}: spec replaced, template version {old} -> {new}, parity re-recorded"

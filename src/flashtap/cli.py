@@ -256,7 +256,7 @@ def cmd_kinds_adopt(args: argparse.Namespace) -> int:
     _utf8()
     root = Path(args.root) if args.root else Path(__file__).resolve().parents[2]
     try:
-        print(adopt.adopt(Path(args.spec), root))
+        print(adopt.adopt(Path(args.spec), root, seeds=args.seeds))
     except (ValueError, OSError) as e:
         print(f"flashtap kinds: {e}", file=sys.stderr)
         return 2
@@ -1104,6 +1104,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     ka.add_argument("--spec", required=True, help="the spec file")
     ka.add_argument("--root", help="the checkout to change (default: the one this runs from)")
+    ka.add_argument(
+        "--seeds", type=int, default=1000, help="rounds per step for the sweep (default 1000, as `kinds check`)"
+    )
     ka.set_defaults(fn=cmd_kinds_adopt)
     kc = ksub.add_parser("check", help="sweep a spec file's rounds at every step for malformed or unvaried rounds")
     kc.add_argument("--spec", required=True, help="the spec file (it replaces the kind's spec for this run)")
