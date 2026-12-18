@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18 (`claude/serve-spec`)
+
+**A throwaway server can draw a candidate spec's rounds: `FLASHTAP_SPEC_FILES` (0.118.0)**
+For the authoring engine's Round spec kind: the review screenshots come from a server, which also has to use the candidate spec, not the repository's.
+- `specs.use_env()` reads `FLASHTAP_SPEC_FILES` (paths separated by the OS path separator) and replaces those kinds' specs for the process; `flashtap serve` calls it before starting. Nothing changes when the variable is unset.
+- Review fixes: the variable is read lazily in every process (`specs.env_specs`), so the voice-sweep processes a server spawns, which inherit it, draw the candidate too; the voice lines' fingerprint includes the files it names, so a review server's lines never share a key with the normal server's; `FLASHTAP_SPEC_FILES` is removed from the environment for every test.
+- `tests/unit/test_specs.py`: two paths, dropping the variable, serve applying it before it starts, a missing file and a non-spec kind stopping the server, the fingerprint; `docs/specs.md` names the variable.
+
 ## 2026-12-17 (`claude/kinds-spec-path`)
 
 **`flashtap kinds check --spec FILE` and `kinds kit --spec FILE`: a spec outside the repository can be swept and reviewed (0.117.0)**
