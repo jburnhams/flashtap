@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18 (`claude/specgen-in-repo`)
+
+**The story spec maker lives in the repo, and refuses key facts that cannot be met**
+Jonathan: `specgen` should surely be in the repo. It was a loose script in `~/work/flashtap-stories` (not under git); its first specs (14 Dec) predate its sentence-limit check, so 17 of 27 generated specs had key facts longer than their own words-per-sentence limit (20 words against 7), which a story writer cannot meet because a key fact is stated unchanged in one sentence.
+- `tools/story_specs/specgen.py` (**new**, from the loose script): `plan` and `make` as before; a refused answer is now fed back into the retry prompt; **new** `over_limit` and `repair` (`specgen.py repair -o DIR` shortens over-long key facts of every spec file in DIR to full sentences that keep the required words, originals kept as `.json.orig`).
+- `tools/story_specs/make_specs_lib.py` (**new**): the levels, limits and shared wording the maker imports.
+- `tests/unit/test_story_specs.py` (**new**): the check, the refusal at build, repair with a fake model (including a refused fragment and giving up), the retry carrying the refusal.
+
 ## 2026-12-18 (`claude/adopt-spec`)
 
 **`flashtap kinds adopt`: take a reviewed spec file into the checkout (0.120.0)**
