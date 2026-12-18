@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 (`claude/adopt-spec`)
+
+**`flashtap kinds adopt`: take a reviewed spec file into the checkout (0.120.0)**
+The last step the authoring agent leaves to a person: put its result into Flashtap.
+- `adopt.py`, `flashtap kinds adopt --spec FILE [--root DIR]`: sweep, copy over `specs/<mode>.toml`, bump the template version in `rounds.py`, re-record the parity hashes (fresh process); refuses a file that fails the sweep or a kind not built from a spec.
+- `tests/unit/test_specs.py`: version bump touches only that kind, the parity script runs, each refusal, the command; `docs/specs.md`.
+
 ## 2026-12-18 (`claude/kit-sources`)
 
 **`flashtap kinds sources`: what a spec author may check against (0.119.0)**
