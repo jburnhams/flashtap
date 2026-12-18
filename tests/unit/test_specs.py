@@ -267,6 +267,7 @@ def test_a_kind_that_draws_no_words_by_category_gets_only_its_dossier(tmp_path) 
     assert [s["name"] for s in kitsources.sources(Mode.LETTERS)] == ["kind-dossier"]
 
 
+@pytest.mark.usefixtures("no_overrides")
 def test_sources_take_a_spec_file_and_refuse_a_kind_that_does_not_exist(tmp_path, capsys) -> None:
     from flashtap import cli
 
