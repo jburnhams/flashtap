@@ -144,6 +144,7 @@ def test_a_required_word_matches_a_whole_word_or_its_stem(specgen: Any) -> None:
     assert specgen.has_word("The ducks were swimming.", "swims")
     assert specgen.has_word("Five plums sit in a bowl.", "plum")
     assert not specgen.has_word("A plant grows.", "ant")
+    assert not specgen.has_word("A plumber waits.", "plum")  # a longer word that only starts with it is another word
 
 
 def test_build_wants_every_facts_required_words_in_the_brief(specgen: Any) -> None:
