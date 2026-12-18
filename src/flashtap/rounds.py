@@ -354,7 +354,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.numerals.same", P),), starter.same_number, _numbers((2, 3), (3, 3), (3, 5), (4, 5)),
         ),
         Template(
-            Mode.MATCHING, 3, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
+            Mode.MATCHING, 4, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
             (("language.vocabulary.receptive", P),), specs.builder("matching"),
             _aided(_words_at((2, 0), (3, 0), (4, 1), (6, 2), (8, 3)), until=99, heard_from=2),
         ),
