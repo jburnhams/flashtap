@@ -3,6 +3,7 @@ wrong is refused when it loads."""
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -191,10 +192,51 @@ def test_a_spec_with_the_wrong_file_name_or_two_files_for_a_kind_or_the_wrong_wo
 
 @pytest.mark.usefixtures("no_overrides")
 def test_a_server_takes_spec_files_from_the_environment(tmp_path, monkeypatch) -> None:
-    path = tmp_path / "matching.toml"
-    path.write_text(_matching_text(**{"Find the {word}.": "Show me the {word}."}), encoding="utf-8")
+    one, two = tmp_path / "matching.toml", tmp_path / "colours.toml"
+    one.write_text(_matching_text(**{"Find the {word}.": "Show me the {word}."}), encoding="utf-8")
+    two.write_text((specs.SPEC_DIR / "colours.toml").read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.delenv("FLASHTAP_SPEC_FILES", raising=False)
     assert specs.use_env() == []
-    monkeypatch.setenv("FLASHTAP_SPEC_FILES", str(path))
-    assert specs.use_env() == ["matching"]
+    monkeypatch.setenv("FLASHTAP_SPEC_FILES", os.pathsep.join([str(one), str(two)]))
+    assert sorted(specs.use_env()) == ["colours", "matching"]
     assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith("Show me the ")
+    monkeypatch.delenv("FLASHTAP_SPEC_FILES")
+    assert rounds.at_level(Mode.MATCHING, 0, 3).prompt.startswith(
+        "Find the "
+    )  # dropping the variable drops the override
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_a_spec_file_that_is_missing_or_not_a_spec_kind_stops_the_server_at_start(tmp_path, monkeypatch) -> None:
+    from flashtap import cli
+    from flashtap.server import app as server_app
+
+    monkeypatch.setattr(server_app, "main", lambda argv: None)
+    monkeypatch.setenv("FLASHTAP_SPEC_FILES", str(tmp_path / "matching.toml"))
+    with pytest.raises(FileNotFoundError):
+        cli.main(["serve"])
+    stranger = tmp_path / "counting.toml"
+    stranger.write_text(_matching_text(**{'mode = "matching"': 'mode = "counting"'}), encoding="utf-8")
+    monkeypatch.setenv("FLASHTAP_SPEC_FILES", str(stranger))
+    with pytest.raises(ValueError, match="not a kind that is built from a spec"):
+        cli.main(["serve"])
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_serve_applies_the_environment_before_starting_and_the_voice_lines_depend_on_it(tmp_path, monkeypatch) -> None:
+    from flashtap import cli, voice
+    from flashtap.server import app as server_app
+
+    path = tmp_path / "matching.toml"
+    path.write_text(_matching_text(**{"Find the {word}.": "Show me the {word}."}), encoding="utf-8")
+    seen: list[str] = []
+    monkeypatch.setattr(server_app, "main", lambda argv: seen.append(rounds.at_level(Mode.MATCHING, 0, 3).prompt))
+    monkeypatch.setenv("FLASHTAP_SPEC_FILES", str(path))
+    assert cli.main(["serve"]) == 0
+    assert seen[0].startswith("Show me the ")
+    voice.fingerprint.cache_clear()
+    with_spec = voice.fingerprint()
+    monkeypatch.delenv("FLASHTAP_SPEC_FILES")
+    voice.fingerprint.cache_clear()
+    assert voice.fingerprint() != with_spec
+    voice.fingerprint.cache_clear()
