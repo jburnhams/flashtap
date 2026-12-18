@@ -240,3 +240,39 @@ def test_serve_applies_the_environment_before_starting_and_the_voice_lines_depen
     voice.fingerprint.cache_clear()
     assert voice.fingerprint() != with_spec
     voice.fingerprint.cache_clear()
+
+
+def test_a_kind_that_draws_words_by_category_gets_its_dossier_and_a_word_table_and_no_more(tmp_path) -> None:
+    from flashtap import cli, kitsources
+
+    got = {s["name"]: s for s in kitsources.sources(Mode.MATCHING)}
+    assert list(got) == ["kind-dossier", "word-table"]
+    assert json.loads(got["kind-dossier"]["text"])["mode"] == "matching"
+    table = got["word-table"]["text"]
+    assert "| cat | animals | 0 | a starting word |" in table
+    assert "| chicken | animals | 0 | a starting word | rooster |" in table
+    assert "shapes" not in table  # never a word these kinds draw
+    top = max(int(lv["top"] or 0) for lv in json.loads(got["kind-dossier"]["text"])["levels"])
+    assert f"| {top + 1} |" not in table  # nothing above the highest level its steps open
+    assert cli.main(["kinds", "sources", "matching", "--out", str(tmp_path)]) == 0
+    assert [s["name"] for s in json.loads((tmp_path / "sources.json").read_text(encoding="utf-8"))] == [
+        "kind-dossier",
+        "word-table",
+    ]
+
+
+def test_a_kind_that_draws_no_words_by_category_gets_only_its_dossier(tmp_path) -> None:
+    from flashtap import kitsources
+
+    assert [s["name"] for s in kitsources.sources(Mode.LETTERS)] == ["kind-dossier"]
+
+
+@pytest.mark.usefixtures("no_overrides")
+def test_sources_take_a_spec_file_and_refuse_a_kind_that_does_not_exist(tmp_path, capsys) -> None:
+    from flashtap import cli
+
+    spec = tmp_path / "matching.toml"
+    spec.write_text(Path("src/flashtap/specs/matching.toml").read_text(encoding="utf-8"), encoding="utf-8")
+    assert cli.main(["kinds", "sources", "matching", "--spec", str(spec), "--out", str(tmp_path / "o")]) == 0
+    assert cli.main(["kinds", "sources", "nonsense", "--out", str(tmp_path / "p")]) == 2
+    assert "flashtap kinds:" in capsys.readouterr().err
