@@ -223,6 +223,30 @@ def cmd_kinds_kit(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_kinds_sources(args: argparse.Namespace) -> int:
+    """Write the material a spec author may read for a kind (src/flashtap/kitsources.py) as <out>/sources.json."""
+    import json
+    from pathlib import Path
+
+    from flashtap import kitsources, reviewkit, specs
+
+    _utf8()
+    try:
+        if args.spec:
+            args.mode = specs.use_file(Path(args.spec))
+        (mode,) = reviewkit.parse_modes([args.mode])
+    except ValueError as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 2
+    got = kitsources.sources(mode)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "sources.json").write_text(json.dumps(got, indent=1, ensure_ascii=False), encoding="utf-8")
+    for s in got:
+        print(f"{s['name']}: {len(s['text'])} characters")
+    return 0
+
+
 def cmd_kinds_set(args: argparse.Namespace) -> int:
     from sqlalchemy.orm import Session
 
@@ -1052,6 +1076,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     kk.add_argument("--out", required=True, help="folder to write <kind>/kit.json into")
     kk.add_argument("--seeds", type=_seeds, default=3, help="rounds per step (1 to 8)")
     kk.set_defaults(fn=cmd_kinds_kit)
+    kx = ksub.add_parser(
+        "sources", help="write the material a spec author may read for a kind (its dossier, its words)"
+    )
+    kx.add_argument("mode", help="a kind value")
+    kx.add_argument("--spec", help="a spec file to use for its kind instead of the one in the repository")
+    kx.add_argument("--out", required=True, help="folder to write sources.json into")
+    kx.set_defaults(fn=cmd_kinds_sources)
     kc = ksub.add_parser("check", help="sweep a spec file's rounds at every step for malformed or unvaried rounds")
     kc.add_argument("--spec", required=True, help="the spec file (it replaces the kind's spec for this run)")
     kc.add_argument("--seeds", type=int, default=1000, help="rounds made at every step")

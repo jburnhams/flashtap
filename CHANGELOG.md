@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 (`claude/kit-sources`)
+
+**`flashtap kinds sources`: what a spec author may check against (0.119.0)**
+Jonathan: the authoring agent should read all the supporting material for a spec (curriculum, word list), and no more.
+- `kitsources.py`, `flashtap kinds sources MODE [--spec FILE] --out DIR` writes `sources.json`: the kind's dossier (skills with the programmes' text, step ladder) and, for kinds drawing words by category, a word table up to the highest level the kind's steps open (category, level, source, other names).
+- `tests/unit/test_specs.py`: both sources, the level bound, a kind with no words, a spec file, an unknown kind; `docs/specs.md` names the command.
+
 ## 2026-12-18 (`claude/serve-spec`)
 
 **A throwaway server can draw a candidate spec's rounds: `FLASHTAP_SPEC_FILES` (0.118.0)**
