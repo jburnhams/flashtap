@@ -8558,7 +8558,7 @@
   {
    "round": {
     "mode": "matching",
-    "version": 3,
+    "version": 4,
     "content": {
      "language": 3,
      "phonics.letters_and_sounds": 6,
@@ -8574,11 +8574,11 @@
       "role": "primary"
      }
     ],
-    "prompt": "Find the pig.",
-    "say": "Find the pig.",
+    "prompt": "Where is the pig?",
+    "say": "Where is the pig?",
     "lead": [],
     "hear": "",
-    "show": "noto:pig",
+    "show": "",
     "clock": null,
     "until": null,
     "fraction": null,
@@ -8602,7 +8602,7 @@
       "picture": "noto:tiger",
       "word": "tiger",
       "correct": false,
-      "feedback": "No, that's a tiger.",
+      "feedback": "Not quite. Listen again and have another look.",
       "distractor": "same_category",
       "reveal": "",
       "caption": "",

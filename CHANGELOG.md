@@ -9,6 +9,14 @@ Jonathan: `specgen` should surely be in the repo. It was a loose script in `~/wo
 - Review round: character names are found as names (a capitalised word that is not a sentence start, or `Pip the mole`), so `The` and `Then` no longer refuse every brief, and the whole list is kept; `plan` counts what it has planned so a skill two hooks share stays within its target; each key fact's required words must be in the brief (the word or its stem with an ending such as -s, -ed, -ing, not a longer word that merely starts with it); a repair retry says why each rewrite was refused; a second `repair` run keeps the first `.json.orig`; `repair_dir` holds the command's file handling; the docstring lists `repair`.
 - `tests/unit/test_story_specs.py` (**new**): the check, the refusal at build, repair with a fake model (including a refused fragment and giving up), the retry carrying the refusal, `plan` and `have`, the required-word match, `repair_dir`.
 
+## 2026-12-18 (`claude/matching-where-is`)
+
+**Matching asks "Where is the …?", shows no picture above the tiles, and a wrong tap does not name the tile (0.121.0, template version 4)**
+The first spec written by the authoring agent (strata-agent `round_spec`, all Haiku, run 9: passed the sweep, the round review and the wording check) and taken in with `flashtap kinds adopt`.
+- `specs/matching.toml`: `prompt = "Where is the {word}?"` (was "Find the {word}."); `show = ""` (steps 0 and 1 showed the answer's own picture above the tiles, so a learner could match picture to picture without the word: the review's one real finding); `wrong = "Not quite. Listen again and have another look."` (was "No, that's {a}.", which named the tapped tile and taught the answer by elimination). Nothing else changed.
+- Template version 3 to 4, parity hashes re-recorded for Matching. New spoken lines: the voice build makes them.
+- Known and left alone (the readers marked them as the pool's, not the spec's): the template says "Where is the scissors?" for the plural; the picture labelled nut is a peanut.
+
 ## 2026-12-18 (`claude/adopt-spec`)
 
 **`flashtap kinds adopt`: take a reviewed spec file into the checkout (0.120.0)**

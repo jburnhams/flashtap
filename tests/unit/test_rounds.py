@@ -148,7 +148,7 @@ def test_matching_stays_in_one_category_and_uses_articles():
         r = rounds.generate(Mode.MATCHING, 4, seed)
         cats = {t.category for t in lexicon.words().all if t.id in {o.id for o in r.options}}
         assert len(cats) == 1
-        assert r.show == next(o.picture for o in r.options if o.correct)
+        assert r.show == ""  # 0.121.0: the picture is not shown above the tiles, so the round is not copying
     elephant = next(t for t in lexicon.words().animals if t.id == "elephant")
     assert elephant.a == "an elephant"
 
@@ -1234,11 +1234,11 @@ def test_the_picture_is_only_shown_at_the_first_steps_and_after_that_only_heard(
                 assert not r.say_on_hover  # naming a tile would be the answer
                 assert not r.read_aloud
             else:
-                assert r.show == right.picture
+                assert r.show == ("" if mode is Mode.MATCHING else right.picture)  # Matching shows none (0.121.0)
 
 
 def test_a_round_played_by_hand_keeps_its_picture():
-    assert rounds.generate(Mode.MATCHING, 4, 1).show.startswith("noto:")
+    assert rounds.generate(Mode.SHAPES, 4, 1).show.startswith("noto:")
 
 
 HOVER = [m for m, t in TEMPLATES.items() if t.hover]
