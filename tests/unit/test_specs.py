@@ -88,7 +88,9 @@ def test_a_sweep_finds_a_spec_that_makes_malformed_rounds_or_does_not_load(tmp_p
     from flashtap import speccheck
 
     empty = tmp_path / "matching.toml"
-    empty.write_text(_matching_text(**{'wrong = "Not quite. Listen again and have another look."': 'wrong = ""'}), encoding="utf-8")
+    empty.write_text(
+        _matching_text(**{'wrong = "Not quite. Listen again and have another look."': 'wrong = ""'}), encoding="utf-8"
+    )
     got = speccheck.sweep(empty, 20)
     assert not got["ok"]
     assert any("no feedback line" in p for p in got["problems"])
@@ -317,7 +319,9 @@ def test_a_spec_that_fails_the_sweep_or_has_no_place_in_the_checkout_is_not_adop
 
     good = Path("src/flashtap/specs/matching.toml").read_text(encoding="utf-8")
     bad = tmp_path / "matching.toml"
-    bad.write_text(good.replace('wrong = "Not quite. Listen again and have another look."', 'wrong = ""'), encoding="utf-8")
+    bad.write_text(
+        good.replace('wrong = "Not quite. Listen again and have another look."', 'wrong = ""'), encoding="utf-8"
+    )
     with pytest.raises(ValueError, match="does not pass the sweep"):
         adopt.adopt(bad, _checkout(tmp_path / "a"), seeds=20)
     ok = tmp_path / "ok.toml"
