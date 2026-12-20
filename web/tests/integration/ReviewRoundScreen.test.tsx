@@ -11,6 +11,12 @@ describe('Review round, one exact round for the review kit', () => {
     expect(mock.examples).toContainEqual({ mode: 'counting', level: 0, seed: 5 })
   })
 
+  it('draws a kind a grown-up cannot pick, a held-out one', async () => {
+    openApp('/review/round?mode=same_start&seed=5&level=0')
+    expect(await screen.findByTestId('review-round')).toBeInTheDocument()
+    expect(mock.examples).toContainEqual({ mode: 'same_start', level: 0, seed: 5 })
+  })
+
   it('keeps the same round on screen when Next is pressed, and asks the server for the step only when one is named', async () => {
     const { user } = openApp('/review/round?mode=counting&seed=5')
     expect(await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })).toBeInTheDocument()

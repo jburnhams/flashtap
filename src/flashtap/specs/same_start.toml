@@ -9,3 +9,4 @@ show = "{cue_picture}"
 success = "Yes! {answer_label} and {cue_word} start the same."
 read_aloud = true
 say_on_hover = true
+wrong = "No, that's {a}. Listen for how {cue_word} starts."

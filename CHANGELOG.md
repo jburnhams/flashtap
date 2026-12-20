@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-20 (`claude/rounds-review`)
+
+**Same start, Same first sound and Hear and find reviewed by the round review agent; the review page can draw held-out kinds**
+Jonathan: use the round review agent to put more rounds live, config-driven ones first, repeating reviews until nothing more improves. Five reviews of each (Haiku reviewer), every transcript read.
+- `ReviewRoundScreen`: `/review/round` took only the kinds a grown-up can pick, so a held-out kind (Same start, Hear and find, Same first sound) could not be drawn and its kit had no screenshots. It now draws any kind the server knows (test added).
+- `specs/same_sound.toml` (version 5) and `specs/same_start.toml` (version 3): a wrong tap now says what to listen for ("Listen again for /b/." / "Listen for how pen starts."), a reviewer finding on both. Parity hashes re-recorded.
+- `Hear and find` (version 4): its steps are declared `heard` (the target was already only said, but the level table said otherwise, a reviewer finding on every run); it now draws the speaker picture, not the 🔊 glyph a font draws differently on each machine.
+- `ReviewRoundScreen` also draws the board still: the read-aloud lights each tile in turn, and a screenshot caught one tile outlined in dark green (a reviewer reported it as a major fault, an answer cue, on five runs; it is the tile being read).
+- Findings left for a person, not config: the ship/boat pair and the nut/peanuts, sheep/ewe and chicken/rooster pictures (word data), and the first steps' wrong tiles being random.
+
 ## 2026-12-20 (`dependabot/npm_and_yarn/player/player-14af31ea57`)
 
 **The player's tests move to Miniflare 5**
