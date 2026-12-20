@@ -5,6 +5,13 @@
 **Storybook 11 builds again: `@storybook/builder-vite` is a direct dependency**
 The web group's Storybook 11 imports its Vite builder from `storybook`, but npm nested the copy that `@storybook/react-vite` pulls in out of its reach, so `build-storybook` stopped with "Cannot find package '@storybook/builder-vite'".
 - `web/package.json`, `web/package-lock.json`: `@storybook/builder-vite` 11.0.5 is a dev dependency, the exact version `@storybook/react-vite` 11.0.5 pins, so one copy is installed where Storybook looks. The Storybook build, the web typecheck and the 453 web tests pass.
+## 2026-12-20 (`claude/daily-snapshot`)
+
+**Each shared-log decision names a daily snapshot**
+Jonathan: stamps for consistency with Tubes (recommending-research `design/engine.md` D24).
+- `engine/shared.py`: new `stamp`: the first decision of each day writes snapshot `flashtap-YYYY-MM-DD` (the policy version, `fitted: false`) to the shared log, and every decision of the day names it (a snapshot the engine's own fit gives still wins). Nothing is fitted yet. A failure leaves a decision with no version and never reaches a learner.
+- `tests/unit/test_engine.py`: the copy test checks the stamp.
+
 ## 2026-12-20 (`dependabot/npm_and_yarn/player/player-14af31ea57`)
 
 **The player's tests move to Miniflare 5**
