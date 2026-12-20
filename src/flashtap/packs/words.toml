@@ -14,7 +14,7 @@
 # Phonetic segmentations were drafted, not checked by a phonics teacher: the pack stays "draft" until they are.
 
 pack = "words"
-version = 13
+version = 15
 title = "Words and pictures"
 status = "draft"
 
@@ -75,7 +75,7 @@ words = [
   { id = "map", word = "map", category = "things", picture = "noto:world-map", segments = ["m", "a:æ", "p"] },
   { id = "cap", word = "cap", category = "things", picture = "noto:billed-cap", segments = ["c", "a:æ", "p"] },
   { id = "bat", word = "bat", category = "animals", picture = "noto:bat", segments = ["b", "a:æ", "t"] },
-  { id = "rat", word = "rat", category = "animals", picture = "noto:rat", aliases = [{ word = "mouse", onset = "m" }], segments = ["r", "a:æ", "t"] },
+  { id = "rat", word = "rat", differs = "the larger rodent, with a long bare tail", category = "animals", picture = "noto:rat", confusable = ["mouse"], segments = ["r", "a:æ", "t"] },
   { id = "ten", word = "ten", category = "things", picture = "noto:keycap-10", segments = ["t", "e", "n"] },
   { id = "nut", word = "nut", category = "food", picture = "noto:peanuts", aliases = [{ word = "peanut", onset = "p" }], segments = ["n", "u", "t"] },
   { id = "sock", word = "sock", category = "things", picture = "noto:socks", segments = ["s", "o:ɒ", "ck"] },
@@ -86,7 +86,7 @@ words = [
   { id = "web", word = "web", category = "things", picture = "noto:spider-web", segments = ["w", "e", "b"] },
   { id = "van", word = "van", category = "vehicles", picture = "noto:minibus", segments = ["v", "a:æ", "n"] },
   { id = "fish", word = "fish", category = "animals", picture = "noto:fish", plural = "fish", segments = ["f", "i", "sh"] },
-  { id = "ship", word = "ship", category = "vehicles", picture = "noto:ship", segments = ["sh", "i", "p"] },
+  { id = "ship", word = "ship", differs = "a large vessel for many people or goods, shown as a liner", category = "vehicles", picture = "noto:ship", segments = ["sh", "i", "p"] },
   { id = "chips", word = "chips", category = "food", picture = "noto:french-fries", plural = "chips", article = "some", segments = ["ch", "i", "p", "s"] },
   { id = "ring", word = "ring", category = "things", picture = "noto:ring", segments = ["r", "i", "ng"] },
   { id = "moon", word = "moon", category = "things", picture = "noto:crescent-moon", segments = ["m", "oo:uː", "n"] },
@@ -97,7 +97,7 @@ words = [
   { id = "star", word = "star", category = "things", picture = "noto:star", segments = ["s", "t", "ar"] },
   { id = "coin", word = "coin", category = "things", picture = "noto:coin", segments = ["c", "oi", "n"] },
   { id = "light", word = "light", category = "things", picture = "noto:light-bulb", segments = ["l", "igh", "t"] },
-  { id = "boat", word = "boat", category = "vehicles", picture = "noto:sailboat", aliases = [{ word = "ship", onset = "sh" }], segments = ["b", "oa", "t"] },
+  { id = "boat", word = "boat", differs = "a small vessel for a few people, shown as a sailboat", category = "vehicles", picture = "noto:sailboat", confusable = ["ship"], segments = ["b", "oa", "t"] },
   { id = "fork", word = "fork", category = "things", picture = "noto:fork-and-knife", segments = ["f", "or", "k"] },
 
   # animals (level 1+: Matching, Hear and find and Listen only)
@@ -105,7 +105,7 @@ words = [
   { id = "frog", word = "frog", category = "animals", picture = "noto:frog", segments = ["f", "r", "o:ɒ", "g"], level = 1, source = "CDI 48%; L&S p1" },
   { id = "snake", word = "snake", category = "animals", picture = "noto:snake", onset = "s", level = 1, source = "L&S p1" },
   { id = "spider", word = "spider", category = "animals", picture = "noto:spider", onset = "s", level = 1, source = "CDI 49%; L&S p1" },
-  { id = "mouse", word = "mouse", category = "animals", picture = "noto:mouse", plural = "mice", onset = "m", level = 1, source = "CDI 50%; L&S p1" },
+  { id = "mouse", word = "mouse", differs = "the smaller rodent, with round ears and a thin tail", category = "animals", picture = "noto:mouse", plural = "mice", onset = "m", level = 1, source = "CDI 50%; L&S p1" },
   { id = "rabbit", word = "rabbit", category = "animals", picture = "noto:rabbit", onset = "r", level = 1, source = "CDI 58%; Dolch nouns; L&S p2; NC App 1" },
   { id = "donkey", word = "donkey", category = "animals", picture = "noto:donkey", onset = "d", level = 1, source = "CDI 32%; L&S p1; NC App 1" },
   { id = "wolf", word = "wolf", category = "animals", picture = "noto:wolf", plural = "wolves", onset = "w", level = 1, source = "L&S p1" },

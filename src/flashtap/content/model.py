@@ -227,6 +227,13 @@ class Word(Strict):
     segments: tuple[str, ...] = ()
     onset: str = ""
     aliases: tuple[Alias, ...] = ()  # other names the picture goes by, each with its first sound
+    # Words a learner could fairly take this one for (the boat and the ship), by id. Overlapping aliases are a red flag
+    # (two words that go by each other's name are not told apart): the differentiator is this link and each word's own
+    # definition. It is symmetric (naming it on one word is enough) and the two are never on one board.
+    confusable: tuple[Id, ...] = ()
+    differs: str = (
+        ""  # how it differs from the words it is confusable with: required when it is (either side names the link)
+    )
     colour: str = ""  # shapes only
     shape: str = ""
     # 0: a word every kind may use. 1 to 3: a later word, by the earliest of its sources (`source`), that only the kinds
