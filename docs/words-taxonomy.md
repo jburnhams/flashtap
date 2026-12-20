@@ -12,7 +12,7 @@ Round reviews keep finding faults in the word list, not in a round: ship beside 
 | --- | --- |
 | the word's id and preferred label | `level` (a teaching decision, derived today from the earliest source) |
 | other names it goes by (aliases) and how each starts is derived, not stored | `onset`, `segments`, `plural`, `article` (phonics and grammar) |
-| its category (a facet) | `sentences` (`packs/sentences.toml`) |
+| its category (a facet), status, scope note, history and who approved | `sentences` (`packs/sentences.toml`) |
 | `source`: where in the curriculum or word lists it came from (as `words.toml` has it today) | which picture it uses (an opaque picture id; pictures get their own repo later) |
 
 Rule of thumb: **naming and categorising is the taxonomy's; teaching is Flashtap's.** Flashtap reads only approved terms; a candidate can be used in a round played by hand but never drawn by the engine.
