@@ -363,6 +363,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kinds/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Kind Status
+         * @description Every kind of round, draft or live, with the right answers it has had (a live kind is chosen for learners).
+         */
+        get: operations["get_kind_status_api_v1_kinds_status_get"];
+        /**
+         * Put Kind Status
+         * @description Publish kinds (`live`) or take them back to drafts. Sessions already started keep the kinds they began with.
+         */
+        put: operations["put_kind_status_api_v1_kinds_status_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kinds/{mode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Kind
+         * @description One kind for review: its steps, skills and how it has been played, step by step.
+         */
+        get: operations["get_kind_api_v1_kinds__mode__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learners/{learner_id}/appraisal": {
         parameters: {
             query?: never;
@@ -1153,6 +1197,20 @@ export interface components {
             step?: number | null;
         };
         /**
+         * CoinsDrawing
+         * @description Several coins side by side (`Money` each, to scale beside one another): the coins that pay an amount, or that are
+         *     to be added up. Their values in pence, the largest first.
+         */
+        CoinsDrawing: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "coins";
+            /** Pence */
+            pence: (1 | 2 | 5 | 10 | 20 | 50 | 100 | 200 | 500 | 1000 | 2000)[];
+        };
+        /**
          * Config
          * @description A session's settings, snapshotted when it starts (§15 "consent/config snapshot"), so a replay uses the same.
          */
@@ -1162,6 +1220,8 @@ export interface components {
              * @default 10
              */
             break_every: number;
+            /** Broken */
+            broken?: string[];
             /**
              * Choice Every
              * @default 0
@@ -1170,6 +1230,8 @@ export interface components {
             /** Choices */
             choices: number;
             fit?: components["schemas"]["Learned"] | null;
+            /** Live */
+            live?: string[] | null;
             /**
              * Max Minutes
              * @default 15
@@ -1445,7 +1507,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "blend_continuous" | "onset_rime" | "which_word" | "sound_position" | "beats" | "change_sound" | "robot_end" | "beats_picture" | "find_number" | "hear_number" | "robot_change" | "capital_sound" | "double_letters" | "robot_capital" | "double_count" | "book_parts" | "robot_book" | "read_cluster" | "cluster_word_for_picture" | "count_cluster_sounds" | "cluster_sounds_picture" | "read_long_word" | "long_word_for_picture" | "spell_word" | "spelled_right" | "letter_name" | "next_letter" | "robot_letter_name" | "robot_alphabet" | "digraph_sounds" | "long_vowel_sounds" | "r_vowel_sounds" | "diphthong_sounds" | "centring_sounds" | "word_with_letters" | "two_sounds_letters" | "robot_digraph" | "robot_vowel_letters" | "robot_r_letters" | "robot_diphthong" | "robot_centring" | "robot_word_with" | "robot_two_sounds" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "robot_bits" | "robot_blend" | "same_different" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "ten_frame" | "rekenrek" | "number_bond" | "left_right" | "next_to" | "hop" | "name_place" | "true_sentence" | "hop_back" | "tally_count" | "pictogram_most" | "pictogram_read" | "tens_ones" | "number_line" | "groups_of" | "blocks_for_number" | "line_for_number" | "groups_sum" | "pictogram_count" | "tally_for_number" | "sign" | "which_true" | "sum_gap" | "ten_more" | "sign_words" | "make_balance" | "gap_filled" | "ten_apart" | "count_none" | "two_parts" | "five_and" | "same_number_group" | "empty_frame" | "which_bond" | "five_frame" | "same_or_more" | "what_next" | "pay_exactly" | "missing_in_pattern" | "coins_total" | "opposite_of" | "opposite_heard" | "order_sizes" | "sort_in_two" | "next_longer" | "long_or_short" | "match_number" | "frames_and_numbers" | "how_many_more" | "frame_for_number" | "frame_needs" | "odd_start" | "oo_sound" | "same_start" | "same_oo" | "read_er" | "er_word_for_picture" | "th_sound" | "same_th" | "story_answer" | "story_heard" | "story_order" | "story_first" | "story_route" | "story_scene" | "story_count" | "story_compare" | "story_who" | "story_cause" | "story_truefalse" | "story_gap" | "story_fix" | "story_clue" | "story_ordinal" | "story_sum" | "story_difference" | "story_feelings" | "story_notin" | "story_next" | "story_problem_fix" | "story_change" | "find_country" | "find_continent" | "which_country" | "which_continent" | "seasons_ring" | "life_ring" | "season_after" | "stage_after" | "make_tally" | "make_pictogram" | "steer_robot" | "robot_commands" | "robot_ends" | "robot_where" | "make_mirror" | "mirror_side" | "mix_colours" | "mix_makes" | "predict_float" | "which_floats" | "tap_beat" | "which_steady" | "hear_higher" | "which_higher" | "hear_louder" | "which_louder" | "copy_rhythm" | "which_rhythm" | "mixed";
+            mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "blend_continuous" | "onset_rime" | "which_word" | "sound_position" | "beats" | "change_sound" | "robot_end" | "beats_picture" | "find_number" | "hear_number" | "robot_change" | "capital_sound" | "double_letters" | "robot_capital" | "double_count" | "book_parts" | "robot_book" | "read_cluster" | "cluster_word_for_picture" | "count_cluster_sounds" | "cluster_sounds_picture" | "read_long_word" | "long_word_for_picture" | "spell_word" | "spelled_right" | "letter_name" | "next_letter" | "robot_letter_name" | "robot_alphabet" | "digraph_sounds" | "long_vowel_sounds" | "r_vowel_sounds" | "diphthong_sounds" | "centring_sounds" | "word_with_letters" | "two_sounds_letters" | "robot_digraph" | "robot_vowel_letters" | "robot_r_letters" | "robot_diphthong" | "robot_centring" | "robot_word_with" | "robot_two_sounds" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "robot_bits" | "robot_blend" | "same_different" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "ten_frame" | "rekenrek" | "number_bond" | "left_right" | "next_to" | "hop" | "name_place" | "true_sentence" | "hop_back" | "tally_count" | "pictogram_most" | "pictogram_read" | "tens_ones" | "number_line" | "groups_of" | "blocks_for_number" | "line_for_number" | "groups_sum" | "pictogram_count" | "tally_for_number" | "sign" | "which_true" | "sum_gap" | "ten_more" | "sign_words" | "make_balance" | "gap_filled" | "ten_apart" | "count_none" | "two_parts" | "five_and" | "same_number_group" | "empty_frame" | "which_bond" | "five_frame" | "same_or_more" | "what_next" | "pay_exactly" | "missing_in_pattern" | "coins_total" | "opposite_of" | "opposite_heard" | "order_sizes" | "sort_in_two" | "next_longer" | "long_or_short" | "match_number" | "frames_and_numbers" | "how_many_more" | "frame_for_number" | "frame_needs" | "odd_start" | "oo_sound" | "same_start" | "same_oo" | "read_er" | "er_word_for_picture" | "th_sound" | "same_th" | "story_answer" | "story_heard" | "story_order" | "story_first" | "story_route" | "story_scene" | "story_count" | "story_compare" | "story_who" | "story_cause" | "story_truefalse" | "story_gap" | "story_fix" | "story_clue" | "story_ordinal" | "story_sum" | "story_difference" | "story_feelings" | "story_notin" | "story_next" | "story_problem_fix" | "story_change" | "find_country" | "find_continent" | "which_country" | "which_continent" | "seasons_ring" | "life_ring" | "season_after" | "stage_after" | "make_tally" | "make_pictogram" | "steer_robot" | "robot_commands" | "robot_ends" | "robot_where" | "make_mirror" | "mirror_side" | "mix_colours" | "mix_makes" | "predict_float" | "which_floats" | "tap_beat" | "which_steady" | "hear_higher" | "which_higher" | "hear_louder" | "which_louder" | "copy_rhythm" | "which_rhythm" | "mixed" | "lesson_detail_science_biology_animal_food_water" | "lesson_truefalse_science_biology_animal_food_water" | "lesson_gap_science_biology_animal_food_water" | "lesson_new_science_biology_animal_food_water" | "lesson_detail_science_biology_common_plants_and_structure" | "lesson_truefalse_science_biology_common_plants_and_structure" | "lesson_gap_science_biology_common_plants_and_structure" | "lesson_new_science_biology_common_plants_and_structure" | "lesson_detail_science_biology_explore_senses" | "lesson_truefalse_science_biology_explore_senses" | "lesson_gap_science_biology_explore_senses" | "lesson_new_science_biology_explore_senses" | "lesson_detail_science_biology_human_body_and_senses" | "lesson_truefalse_science_biology_human_body_and_senses" | "lesson_gap_science_biology_human_body_and_senses" | "lesson_new_science_biology_human_body_and_senses" | "lesson_detail_science_biology_living_dead_never_alive" | "lesson_truefalse_science_biology_living_dead_never_alive" | "lesson_gap_science_biology_living_dead_never_alive" | "lesson_new_science_biology_living_dead_never_alive" | "lesson_detail_science_biology_plant_parts" | "lesson_truefalse_science_biology_plant_parts" | "lesson_gap_science_biology_plant_parts" | "lesson_new_science_biology_plant_parts" | "lesson_detail_science_biology_plants_need_water_light" | "lesson_truefalse_science_biology_plants_need_water_light" | "lesson_gap_science_biology_plants_need_water_light" | "lesson_new_science_biology_plants_need_water_light" | "lesson_detail_science_earth_seasons" | "lesson_truefalse_science_earth_seasons" | "lesson_gap_science_earth_seasons" | "lesson_new_science_earth_seasons" | "lesson_detail_science_earth_weather_observation" | "lesson_truefalse_science_earth_weather_observation" | "lesson_gap_science_earth_weather_observation" | "lesson_new_science_earth_weather_observation" | "lesson_detail_science_eyfs_contrasting_environments_changes" | "lesson_truefalse_science_eyfs_contrasting_environments_changes" | "lesson_gap_science_eyfs_contrasting_environments_changes" | "lesson_new_science_eyfs_contrasting_environments_changes" | "lesson_detail_science_forces_early_push_pull" | "lesson_truefalse_science_forces_early_push_pull" | "lesson_gap_science_forces_early_push_pull" | "lesson_new_science_forces_early_push_pull" | "lesson_detail_science_forces_light_and_sound_early" | "lesson_truefalse_science_forces_light_and_sound_early" | "lesson_gap_science_forces_light_and_sound_early" | "lesson_new_science_forces_light_and_sound_early" | "lesson_detail_science_materials_name_everyday_materials" | "lesson_truefalse_science_materials_name_everyday_materials" | "lesson_gap_science_materials_name_everyday_materials" | "lesson_new_science_materials_name_everyday_materials" | "lesson_detail_science_materials_properties" | "lesson_truefalse_science_materials_properties" | "lesson_gap_science_materials_properties" | "lesson_new_science_materials_properties";
             /** Next After */
             next_after: number;
             /** Rate Every */
@@ -1662,6 +1724,56 @@ export interface components {
             tries: number;
         };
         /**
+         * KindDetail
+         * @description Everything known about one kind, for the grown-up reviewing it before it goes live.
+         */
+        KindDetail: {
+            /** By Engine */
+            by_engine: number;
+            /** By Hand */
+            by_hand: number;
+            /** Changed At */
+            changed_at: string | null;
+            /** Description */
+            description: string;
+            /** First Played */
+            first_played: string | null;
+            /** Has Cue */
+            has_cue: boolean;
+            /** Held Out */
+            held_out: boolean;
+            /** Hover */
+            hover: boolean;
+            /** Last Played */
+            last_played: string | null;
+            /** Learners */
+            learners: number;
+            /** Mechanic */
+            mechanic: string;
+            mode: components["schemas"]["Mode"];
+            /** Most Choices */
+            most_choices: number;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Played */
+            played: number;
+            /** Read Aloud */
+            read_aloud: boolean;
+            /** Skills */
+            skills: components["schemas"]["SkillRole"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "live";
+            /** Steps */
+            steps: components["schemas"]["KindStep"][];
+            /** Version */
+            version: number;
+        };
+        /**
          * KindRow
          * @description One kind of round as this learner has played it: how it went, how it was rated, how often picked.
          */
@@ -1692,6 +1804,63 @@ export interface components {
             rounds: number;
             /** Title */
             title: string;
+        };
+        /** KindStatus */
+        KindStatus: {
+            /** Mechanic */
+            mechanic: string;
+            mode: components["schemas"]["Mode"];
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Played */
+            played: number;
+            /** Right */
+            right: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "live";
+            /** Steps */
+            steps: number;
+        };
+        /**
+         * KindStep
+         * @description One step of difficulty: what the template says of it, and how it has gone.
+         */
+        KindStep: {
+            /** Choices */
+            choices: number;
+            /** Cue */
+            cue: number | null;
+            /** Exposure Ms */
+            exposure_ms: number | null;
+            /** First Right */
+            first_right: number;
+            /** Heard */
+            heard: boolean;
+            /** Left */
+            left: number;
+            /** Level */
+            level: number;
+            /** Mean Tries */
+            mean_tries: number | null;
+            /** Missed */
+            missed: number;
+            /** Peeks */
+            peeks: number;
+            /** Played */
+            played: number;
+            /** Right */
+            right: number;
+            /** Says */
+            says: string;
+            /** Top */
+            top: number | null;
+            /** Unaided */
+            unaided: boolean;
         };
         /**
          * LadderPicture
@@ -1931,7 +2100,7 @@ export interface components {
          *     saved settings still name them).
          * @enum {string}
          */
-        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "blend_continuous" | "onset_rime" | "which_word" | "sound_position" | "beats" | "change_sound" | "robot_end" | "beats_picture" | "find_number" | "hear_number" | "robot_change" | "capital_sound" | "double_letters" | "robot_capital" | "double_count" | "book_parts" | "robot_book" | "read_cluster" | "cluster_word_for_picture" | "count_cluster_sounds" | "cluster_sounds_picture" | "read_long_word" | "long_word_for_picture" | "spell_word" | "spelled_right" | "letter_name" | "next_letter" | "robot_letter_name" | "robot_alphabet" | "digraph_sounds" | "long_vowel_sounds" | "r_vowel_sounds" | "diphthong_sounds" | "centring_sounds" | "word_with_letters" | "two_sounds_letters" | "robot_digraph" | "robot_vowel_letters" | "robot_r_letters" | "robot_diphthong" | "robot_centring" | "robot_word_with" | "robot_two_sounds" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "robot_bits" | "robot_blend" | "same_different" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "ten_frame" | "rekenrek" | "number_bond" | "left_right" | "next_to" | "hop" | "name_place" | "true_sentence" | "hop_back" | "tally_count" | "pictogram_most" | "pictogram_read" | "tens_ones" | "number_line" | "groups_of" | "blocks_for_number" | "line_for_number" | "groups_sum" | "pictogram_count" | "tally_for_number" | "sign" | "which_true" | "sum_gap" | "ten_more" | "sign_words" | "make_balance" | "gap_filled" | "ten_apart" | "count_none" | "two_parts" | "five_and" | "same_number_group" | "empty_frame" | "which_bond" | "five_frame" | "same_or_more" | "what_next" | "pay_exactly" | "missing_in_pattern" | "coins_total" | "opposite_of" | "opposite_heard" | "order_sizes" | "sort_in_two" | "next_longer" | "long_or_short" | "match_number" | "frames_and_numbers" | "how_many_more" | "frame_for_number" | "frame_needs" | "odd_start" | "oo_sound" | "same_start" | "same_oo" | "read_er" | "er_word_for_picture" | "th_sound" | "same_th" | "story_answer" | "story_heard" | "story_order" | "story_first" | "story_route" | "story_scene" | "story_count" | "story_compare" | "story_who" | "story_cause" | "story_truefalse" | "story_gap" | "story_fix" | "story_clue" | "story_ordinal" | "story_sum" | "story_difference" | "story_feelings" | "story_notin" | "story_next" | "story_problem_fix" | "story_change" | "find_country" | "find_continent" | "which_country" | "which_continent" | "seasons_ring" | "life_ring" | "season_after" | "stage_after" | "make_tally" | "make_pictogram" | "steer_robot" | "robot_commands" | "robot_ends" | "robot_where" | "make_mirror" | "mirror_side" | "mix_colours" | "mix_makes" | "predict_float" | "which_floats" | "tap_beat" | "which_steady" | "hear_higher" | "which_higher" | "hear_louder" | "which_louder" | "copy_rhythm" | "which_rhythm" | "mixed";
+        Mode: "matching" | "colours" | "shapes" | "letters" | "counting" | "missing" | "quick_look" | "listen" | "give" | "order" | "capitals" | "sort_sounds" | "sounds" | "hear_find" | "colour_box" | "shape_box" | "which_group" | "quick_dots" | "one_more" | "biggest" | "number_card" | "small_letters" | "letter_box" | "same_sound" | "first_sounds" | "same_picture" | "same_colour" | "same_letter" | "same_number" | "picture_twins" | "colour_twins" | "letter_twins" | "number_twins" | "same_shape" | "shape_twins" | "days" | "missing_day" | "tomorrow" | "months" | "missing_month" | "first_day" | "day_after" | "today" | "first_month" | "month_after" | "clock_hours" | "clock_quarters" | "clock_fives" | "read_hours" | "read_quarters" | "read_fives" | "set_hours" | "set_quarters" | "set_fives" | "clock_digits" | "clock_minutes" | "later" | "how_long" | "time_facts" | "day_parts" | "day_order" | "twenty_four" | "roman_clock" | "station_hours" | "station_quarters" | "station_fives" | "digits_for_clock" | "read_minutes" | "earlier" | "how_long_digits" | "facts_back" | "day_doing" | "day_first" | "twenty_four_words" | "roman_number" | "halves" | "quarters" | "half_of" | "quarter_of" | "fair_share" | "name_half" | "name_quarter" | "half_count" | "quarter_count" | "share_count" | "more_fewer" | "bonds_5" | "bonds_10" | "doubles" | "odd_even" | "add" | "take_away" | "more_or_same" | "pairs_5" | "pairs_10" | "double_what" | "find_even" | "add_missing" | "take_missing" | "count_on" | "count_steps" | "number_words" | "next_number" | "count_groups" | "word_to_number" | "sound_talk" | "blend_continuous" | "onset_rime" | "which_word" | "sound_position" | "beats" | "change_sound" | "robot_end" | "beats_picture" | "find_number" | "hear_number" | "robot_change" | "capital_sound" | "double_letters" | "robot_capital" | "double_count" | "book_parts" | "robot_book" | "read_cluster" | "cluster_word_for_picture" | "count_cluster_sounds" | "cluster_sounds_picture" | "read_long_word" | "long_word_for_picture" | "spell_word" | "spelled_right" | "letter_name" | "next_letter" | "robot_letter_name" | "robot_alphabet" | "digraph_sounds" | "long_vowel_sounds" | "r_vowel_sounds" | "diphthong_sounds" | "centring_sounds" | "word_with_letters" | "two_sounds_letters" | "robot_digraph" | "robot_vowel_letters" | "robot_r_letters" | "robot_diphthong" | "robot_centring" | "robot_word_with" | "robot_two_sounds" | "rhyme" | "count_sounds" | "read_word" | "tricky_words" | "robot_talk" | "robot_bits" | "robot_blend" | "same_different" | "odd_rhyme" | "sounds_picture" | "word_for_picture" | "missing_word" | "longer" | "heavier" | "fuller" | "find_coin" | "worth_more" | "shapes_3d" | "turns" | "how_many_cubes" | "which_balance" | "how_full" | "name_coin" | "more_pence" | "name_shape_3d" | "name_turn" | "ten_frame" | "rekenrek" | "number_bond" | "left_right" | "next_to" | "hop" | "name_place" | "true_sentence" | "hop_back" | "tally_count" | "pictogram_most" | "pictogram_read" | "tens_ones" | "number_line" | "groups_of" | "blocks_for_number" | "line_for_number" | "groups_sum" | "pictogram_count" | "tally_for_number" | "sign" | "which_true" | "sum_gap" | "ten_more" | "sign_words" | "make_balance" | "gap_filled" | "ten_apart" | "count_none" | "two_parts" | "five_and" | "same_number_group" | "empty_frame" | "which_bond" | "five_frame" | "same_or_more" | "what_next" | "pay_exactly" | "missing_in_pattern" | "coins_total" | "opposite_of" | "opposite_heard" | "order_sizes" | "sort_in_two" | "next_longer" | "long_or_short" | "match_number" | "frames_and_numbers" | "how_many_more" | "frame_for_number" | "frame_needs" | "odd_start" | "oo_sound" | "same_start" | "same_oo" | "read_er" | "er_word_for_picture" | "th_sound" | "same_th" | "story_answer" | "story_heard" | "story_order" | "story_first" | "story_route" | "story_scene" | "story_count" | "story_compare" | "story_who" | "story_cause" | "story_truefalse" | "story_gap" | "story_fix" | "story_clue" | "story_ordinal" | "story_sum" | "story_difference" | "story_feelings" | "story_notin" | "story_next" | "story_problem_fix" | "story_change" | "find_country" | "find_continent" | "which_country" | "which_continent" | "seasons_ring" | "life_ring" | "season_after" | "stage_after" | "make_tally" | "make_pictogram" | "steer_robot" | "robot_commands" | "robot_ends" | "robot_where" | "make_mirror" | "mirror_side" | "mix_colours" | "mix_makes" | "predict_float" | "which_floats" | "tap_beat" | "which_steady" | "hear_higher" | "which_higher" | "hear_louder" | "which_louder" | "copy_rhythm" | "which_rhythm" | "mixed" | "lesson_detail_science_biology_animal_food_water" | "lesson_truefalse_science_biology_animal_food_water" | "lesson_gap_science_biology_animal_food_water" | "lesson_new_science_biology_animal_food_water" | "lesson_detail_science_biology_common_plants_and_structure" | "lesson_truefalse_science_biology_common_plants_and_structure" | "lesson_gap_science_biology_common_plants_and_structure" | "lesson_new_science_biology_common_plants_and_structure" | "lesson_detail_science_biology_explore_senses" | "lesson_truefalse_science_biology_explore_senses" | "lesson_gap_science_biology_explore_senses" | "lesson_new_science_biology_explore_senses" | "lesson_detail_science_biology_human_body_and_senses" | "lesson_truefalse_science_biology_human_body_and_senses" | "lesson_gap_science_biology_human_body_and_senses" | "lesson_new_science_biology_human_body_and_senses" | "lesson_detail_science_biology_living_dead_never_alive" | "lesson_truefalse_science_biology_living_dead_never_alive" | "lesson_gap_science_biology_living_dead_never_alive" | "lesson_new_science_biology_living_dead_never_alive" | "lesson_detail_science_biology_plant_parts" | "lesson_truefalse_science_biology_plant_parts" | "lesson_gap_science_biology_plant_parts" | "lesson_new_science_biology_plant_parts" | "lesson_detail_science_biology_plants_need_water_light" | "lesson_truefalse_science_biology_plants_need_water_light" | "lesson_gap_science_biology_plants_need_water_light" | "lesson_new_science_biology_plants_need_water_light" | "lesson_detail_science_earth_seasons" | "lesson_truefalse_science_earth_seasons" | "lesson_gap_science_earth_seasons" | "lesson_new_science_earth_seasons" | "lesson_detail_science_earth_weather_observation" | "lesson_truefalse_science_earth_weather_observation" | "lesson_gap_science_earth_weather_observation" | "lesson_new_science_earth_weather_observation" | "lesson_detail_science_eyfs_contrasting_environments_changes" | "lesson_truefalse_science_eyfs_contrasting_environments_changes" | "lesson_gap_science_eyfs_contrasting_environments_changes" | "lesson_new_science_eyfs_contrasting_environments_changes" | "lesson_detail_science_forces_early_push_pull" | "lesson_truefalse_science_forces_early_push_pull" | "lesson_gap_science_forces_early_push_pull" | "lesson_new_science_forces_early_push_pull" | "lesson_detail_science_forces_light_and_sound_early" | "lesson_truefalse_science_forces_light_and_sound_early" | "lesson_gap_science_forces_light_and_sound_early" | "lesson_new_science_forces_light_and_sound_early" | "lesson_detail_science_materials_name_everyday_materials" | "lesson_truefalse_science_materials_name_everyday_materials" | "lesson_gap_science_materials_name_everyday_materials" | "lesson_new_science_materials_name_everyday_materials" | "lesson_detail_science_materials_properties" | "lesson_truefalse_science_materials_properties" | "lesson_gap_science_materials_properties" | "lesson_new_science_materials_properties";
         /** ModeInfo */
         ModeInfo: {
             /** Description */
@@ -2139,7 +2308,7 @@ export interface components {
              */
             distractor: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["BookDrawing"]) | null;
             /** Feedback */
             feedback: string;
             fraction?: components["schemas"]["Fraction"] | null;
@@ -2366,7 +2535,7 @@ export interface components {
              */
             caption: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["BookDrawing"]) | null;
             /** Id */
             id: string;
             /** Picture */
@@ -2588,7 +2757,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@57
+             * @default utility@61
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -2645,7 +2814,7 @@ export interface components {
              */
             done_feedback: string;
             /** Drawing */
-            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["BookDrawing"]) | null;
             experiment: components["schemas"]["ExperimentPicture"] | null;
             /** Exposure Ms */
             exposure_ms: number | null;
@@ -2929,7 +3098,7 @@ export interface components {
          * SetAside
          * @enum {string}
          */
-        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately" | "later_on_path" | "learning_enough" | "familiar_due" | "sounds_unvoiced" | "disabled";
+        SetAside: "prerequisite_gap" | "frustration_guard" | "just_played" | "held_out" | "not_yet" | "area_full" | "new_lately" | "later_on_path" | "learning_enough" | "familiar_due" | "sounds_unvoiced" | "draft" | "disabled" | "kind_full" | "taste_turn" | "coverage";
         /** SimReport */
         SimReport: {
             /** Attempts */
@@ -3130,11 +3299,6 @@ export interface components {
          * @enum {string}
          */
         State: "unobserved" | "introduced" | "emerging" | "independent" | "generalised" | "retained";
-        /** StatusIn */
-        StatusIn: {
-            /** Status */
-            status: string;
-        };
         /**
          * Stop
          * @description One practice kind on the pathway.
@@ -3454,7 +3618,7 @@ export interface components {
          * @description Rationale codes (§15 "validated item + rationale codes"): what a decision is for.
          * @enum {string}
          */
-        Why: "placement_probe" | "introduce" | "practise" | "spaced_review" | "consolidate" | "diagnostic_contrast" | "easier_after_misses" | "exploration" | "break_due" | "frustration_break" | "session_cap_rounds" | "session_cap_minutes" | "offered_choice" | "liked" | "step_up" | "step_down" | "misconception_probe" | "transfer_probe" | "longer_run" | "eased_after_slow" | "breather" | "variety_override" | "warm_up";
+        Why: "placement_probe" | "introduce" | "practise" | "spaced_review" | "consolidate" | "diagnostic_contrast" | "easier_after_misses" | "exploration" | "break_due" | "frustration_break" | "session_cap_rounds" | "session_cap_minutes" | "offered_choice" | "liked" | "step_up" | "step_down" | "misconception_probe" | "transfer_probe" | "longer_run" | "eased_after_slow" | "breather" | "variety_override" | "taste_of_harder" | "warm_up";
         /**
          * Step
          * @description One step of a kind's difficulty, in a grown-up's words.
@@ -3465,6 +3629,21 @@ export interface components {
             /** Says */
             says: string;
         };
+        /** StatusIn */
+        flashtap__kindstatus__StatusIn: {
+            /** Modes */
+            modes: components["schemas"]["Mode"][];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "live";
+        };
         /** Step */
         flashtap__player__journey__Step: {
             /** Level */
@@ -3473,6 +3652,11 @@ export interface components {
             rounds: components["schemas"]["Round"][];
             /** Says */
             says: string;
+        };
+        /** StatusIn */
+        flashtap__stories_api__StatusIn: {
+            /** Status */
+            status: string;
         };
     };
     responses: never;
@@ -4194,6 +4378,90 @@ export interface operations {
             };
         };
     };
+    get_kind_status_api_v1_kinds_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KindStatus"][];
+                };
+            };
+        };
+    };
+    put_kind_status_api_v1_kinds_status_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["flashtap__kindstatus__StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KindStatus"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_kind_api_v1_kinds__mode__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mode: components["schemas"]["Mode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KindDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_appraisal_api_v1_learners__learner_id__appraisal_get: {
         parameters: {
             query?: never;
@@ -4819,7 +5087,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StatusIn"];
+                "application/json": components["schemas"]["flashtap__stories_api__StatusIn"];
             };
         };
         responses: {

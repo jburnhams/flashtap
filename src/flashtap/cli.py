@@ -33,7 +33,10 @@ def _create_app() -> "FastAPI":
 
 
 def run_server(host: str, port: int) -> None:
+    from flashtap import specs
     from flashtap.server import app as server_app
+
+    specs.use_env()  # FLASHTAP_SPEC_FILES: a throwaway review server draws a candidate spec's rounds
 
     server_app.main(["--host", host, "--port", str(port)])
 
@@ -167,6 +170,143 @@ def cmd_learners_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_kinds_status(args: argparse.Namespace) -> int:
+    from sqlalchemy.orm import Session
+
+    from flashtap import kindstatus
+    from flashtap.learners import db
+
+    _utf8()
+    engine = db.open_engine()
+    with Session(engine) as s:
+        rows = kindstatus.statuses(s)
+    engine.dispose()
+    for x in rows:
+        if args.only is None or x.status == args.only:
+            print(f"{x.status:5}  {x.mode.value:44} {x.right:5} right  {x.name}")
+    live = sum(1 for x in rows if x.status == "live")
+    print(f"{live} live, {len(rows) - live} draft")
+    return 0
+
+
+def cmd_kinds_check(args: argparse.Namespace) -> int:
+    """Sweep a spec file's rounds at every step (src/flashtap/speccheck.py); exit 1 when something is wrong."""
+    import json
+    from pathlib import Path
+
+    from flashtap import speccheck
+
+    _utf8()
+    got = speccheck.sweep(Path(args.spec), args.seeds)
+    print(json.dumps(got, indent=1))
+    return 0 if got["ok"] else 1
+
+
+def cmd_kinds_kit(args: argparse.Namespace) -> int:
+    """Write a review kit for each kind (src/flashtap/reviewkit.py, docs/round-review.md)."""
+    import json
+    from pathlib import Path
+
+    from flashtap import reviewkit, specs
+
+    _utf8()
+    try:
+        if args.spec:
+            args.modes = [specs.use_file(Path(args.spec)), *args.modes]
+        modes = reviewkit.parse_modes(args.modes)
+    except ValueError as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 2
+    out = Path(args.out)
+    for folder in reviewkit.make(modes, out, seeds=args.seeds):
+        print(f"{folder.name}: {reviewkit.describe(json.loads((folder / 'kit.json').read_text(encoding='utf-8')))}")
+    return 0
+
+
+def cmd_kinds_sources(args: argparse.Namespace) -> int:
+    """Write the material a spec author may read for a kind (src/flashtap/kitsources.py) as <out>/sources.json."""
+    import json
+    from pathlib import Path
+
+    from flashtap import kitsources, reviewkit, specs
+
+    _utf8()
+    try:
+        if args.spec:
+            args.mode = specs.use_file(Path(args.spec))
+        (mode,) = reviewkit.parse_modes([args.mode])
+    except ValueError as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 2
+    got = kitsources.sources(mode)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "sources.json").write_text(json.dumps(got, indent=1, ensure_ascii=False), encoding="utf-8")
+    for s in got:
+        print(f"{s['name']}: {len(s['text'])} characters")
+    return 0
+
+
+def cmd_kinds_adopt(args: argparse.Namespace) -> int:
+    """Take a reviewed spec file into this checkout (src/flashtap/adopt.py): copy, version bump, parity hashes."""
+    from pathlib import Path
+
+    from flashtap import adopt
+
+    _utf8()
+    root = Path(args.root) if args.root else Path(__file__).resolve().parents[2]
+    try:
+        print(adopt.adopt(Path(args.spec), root, seeds=args.seeds))
+    except (ValueError, OSError) as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def cmd_kinds_set(args: argparse.Namespace) -> int:
+    from sqlalchemy.orm import Session
+
+    from flashtap import kindstatus
+    from flashtap.learners import db
+    from flashtap.mechanics import Mode
+
+    try:
+        modes = [Mode(m) for m in args.modes]
+    except ValueError as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 2
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            kindstatus.set_status(s, modes, args.status, args.note)
+    except ValueError as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    print(f"{len(modes)} kind(s) now {args.status}; sessions started from now on use them")
+    return 0
+
+
+def cmd_kinds_seed(args: argparse.Namespace) -> int:
+    from sqlalchemy.orm import Session
+
+    from flashtap import kindstatus
+    from flashtap.learners import db
+
+    engine = db.open_engine()
+    try:
+        with Session(engine) as s:
+            live, draft = kindstatus.seed(s, args.min_right)
+    except ValueError as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    print(f"{live} kind(s) live ({args.min_right} or more right answers), {draft} draft")
+    return 0
+
+
 def cmd_learners_rebuild(args: argparse.Namespace) -> int:
     """Rebuild the estimates in an export from its events (the PR 4 exit criterion: the log reproduces them exactly).
     Exit 1 and name each difference when it does not."""
@@ -207,6 +347,13 @@ def cmd_engine_simulate(args: argparse.Namespace) -> int:
         for line in simulate.describe(r):
             print(line)
     return 0 if r.beats_rule else 1
+
+
+def _seeds(text: str) -> int:
+    n = _positive(text)
+    if n > 8:
+        raise argparse.ArgumentTypeError(f"at most 8 rounds per step, not {n}")
+    return n
 
 
 def _positive(text: str) -> int:
@@ -635,6 +782,61 @@ def cmd_stories_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lessons_import(args: argparse.Namespace) -> int:
+    """Keep `strata-agent lesson` output (JSON files or folders) in `packs/lessons-heard.toml`, with the specs' skill titles."""
+    import json
+    import tomllib
+
+    from flashtap import lessons
+    from flashtap.content import bundle
+
+    _utf8()
+    files = [f for p in args.lessons for f in (sorted(Path(p).glob("*.json")) if Path(p).is_dir() else [Path(p)])]
+    found = [json.loads(f.read_text(encoding="utf-8")) for f in files]
+    specs: dict[str, dict[str, Any]] = {}
+    for f in sorted(Path(args.specs).glob("*.json")) if args.specs else []:
+        spec = json.loads(f.read_text(encoding="utf-8"))
+        specs[str(spec["skill"])] = spec
+    out = Path(args.out) if args.out else Path(content.__file__).parent.parent / "packs" / lessons.PACK_FILE
+    if out.exists():  # a lesson already kept stays unless a new file has its id
+        old = tomllib.loads(out.read_text(encoding="utf-8"))
+        ids = {str(x["id"]) for x in found}
+        found += [json.loads(x["lesson"]) for x in old.get("lessons", []) if x["id"] not in ids]
+        back = {
+            v: k for k, v in bundle.load_ids().skills.items()
+        }  # the pack's skills are Flashtap ids; specs are by research id
+        for s in old.get("skills", []):
+            specs.setdefault(
+                back.get(str(s["id"]), str(s["id"])), {"title": s["title"], "description": s.get("description", "")}
+            )
+    ids = dict(bundle.load_ids().skills)
+    new = sorted({str(x["skill"]) for x in found} - set(ids))
+    ids_before = bundle.IDS.read_text(encoding="utf-8")
+    if new:  # a research skill with no Flashtap id of its own keeps its id (`curriculum/ids.toml`), so `content sync` keeps it
+        bundle.IDS.write_text(lessons.add_ids(bundle.IDS.read_text(encoding="utf-8"), new), encoding="utf-8")
+        bundle.load_ids.cache_clear()
+        ids = dict(bundle.load_ids().skills)
+        print(f"ids.toml: {len(new)} skill ids added; run `flashtap content sync <export>` for the bundle")
+    own = {
+        s.id
+        for p in bundle.build(Path(content.__file__).parent.parent / "packs")[0].packs
+        if p.pack != lessons.PACK_ID
+        for s in p.skills
+    }
+    version = int(tomllib.loads(out.read_text(encoding="utf-8")).get("version", 1)) if out.exists() else 1
+    if out.exists() and out.read_text(encoding="utf-8") != lessons.render_pack(found, specs, version, ids, own):
+        version += 1
+    text = lessons.render_pack(found, specs, version, ids, own)
+    if problems := lessons.check_pack(text):
+        if new:  # a refused import leaves the tree as it was, ids.toml too
+            bundle.IDS.write_text(ids_before, encoding="utf-8")
+            bundle.load_ids.cache_clear()
+        raise SystemExit("import: the pack would not load, so the file is left as it was:\n  " + "\n  ".join(problems))
+    out.write_text(text, encoding="utf-8")
+    print(f"{len(found)} lessons written to {out} (version {version})")
+    return 0
+
+
 def cmd_stories_list(args: argparse.Namespace) -> int:
     from flashtap import stories
 
@@ -824,6 +1026,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     ts = tsub.add_parser("strike", help="never say a written line again")
     ts.add_argument("line", help="the line as written, with {name} where the nickname goes")
     ts.set_defaults(fn=cmd_talk_strike)
+    ly = sub.add_parser("lessons", help="lessons: keep what `strata-agent lesson` wrote in the lessons pack")
+    lsub = ly.add_subparsers(dest="lessons_cmd", required=True)
+    li = lsub.add_parser("import", help="keep lesson JSON files or folders in packs/lessons-heard.toml")
+    li.add_argument("lessons", nargs="+")
+    li.add_argument("--specs", default="", help="the folder of specs they were written from (skill titles)")
+    li.add_argument("--out", default="", help="the pack file (default: the packaged one)")
+    li.set_defaults(fn=cmd_lessons_import)
     sy = sub.add_parser("stories", help="stories: write one with strata-models, list, show and choose a candidate")
     ssub = sy.add_subparsers(dest="stories_cmd", required=True)
     sw = ssub.add_parser(
@@ -865,6 +1074,49 @@ def main(argv: Sequence[str] | None = None) -> int:
     sc.add_argument("candidate", type=int, nargs="?")
     sc.add_argument("--clear", action="store_true")
     sc.set_defaults(fn=cmd_stories_choose)
+    kd = sub.add_parser("kinds", help="which kinds of round are draft and which are live")
+    ksub = kd.add_subparsers(dest="kinds_cmd", required=True)
+    ks = ksub.add_parser("status", help="every kind, draft or live, with its right answers")
+    ks.add_argument("--only", choices=["draft", "live"])
+    ks.set_defaults(fn=cmd_kinds_status)
+    for name, status in (("publish", "live"), ("draft", "draft")):
+        kp = ksub.add_parser(
+            name, help=f"make these kinds {status}" + (" (the engine may choose them)" if status == "live" else "")
+        )
+        kp.add_argument("modes", nargs="+")
+        kp.add_argument("--note", default="")
+        kp.set_defaults(fn=cmd_kinds_set, status=status)
+    kk = ksub.add_parser("kit", help="write a review kit (kind, curriculum, sample rounds, clips) for each kind")
+    kk.add_argument("modes", nargs="*", help="kind values, or `all`")
+    kk.add_argument("--spec", help="a spec file to use for its kind instead of the one in the repository")
+    kk.add_argument("--out", required=True, help="folder to write <kind>/kit.json into")
+    kk.add_argument("--seeds", type=_seeds, default=3, help="rounds per step (1 to 8)")
+    kk.set_defaults(fn=cmd_kinds_kit)
+    kx = ksub.add_parser(
+        "sources", help="write the material a spec author may read for a kind (its dossier, its words)"
+    )
+    kx.add_argument("mode", help="a kind value")
+    kx.add_argument("--spec", help="a spec file to use for its kind instead of the one in the repository")
+    kx.add_argument("--out", required=True, help="folder to write sources.json into")
+    kx.set_defaults(fn=cmd_kinds_sources)
+    ka = ksub.add_parser(
+        "adopt", help="take a reviewed spec file into this checkout (copy, version bump, parity hashes)"
+    )
+    ka.add_argument("--spec", required=True, help="the spec file")
+    ka.add_argument("--root", help="the checkout to change (default: the one this runs from)")
+    ka.add_argument(
+        "--seeds", type=int, default=1000, help="rounds per step for the sweep (default 1000, as `kinds check`)"
+    )
+    ka.set_defaults(fn=cmd_kinds_adopt)
+    kc = ksub.add_parser("check", help="sweep a spec file's rounds at every step for malformed or unvaried rounds")
+    kc.add_argument("--spec", required=True, help="the spec file (it replaces the kind's spec for this run)")
+    kc.add_argument("--seeds", type=int, default=1000, help="rounds made at every step")
+    kc.set_defaults(fn=cmd_kinds_check)
+    kseed = ksub.add_parser(
+        "seed", help="every kind a draft except those with enough right answers (replaces every row)"
+    )
+    kseed.add_argument("--min-right", type=int, default=5)
+    kseed.set_defaults(fn=cmd_kinds_seed)
     wd = sub.add_parser("words", help="the picture words")
     wsub = wd.add_subparsers(dest="words_cmd", required=True)
     ws = wsub.add_parser(

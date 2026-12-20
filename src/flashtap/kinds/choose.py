@@ -3,6 +3,8 @@
 The number kinds (Counting, Quick look, Missing) also take `top`, the largest number a step of difficulty asks about
 (`rounds.Level`); None keeps the fixed ranges they had before steps, so older rounds rebuild unchanged.
 
+Matching, Colours and Shapes are not here: they are spec files (`src/flashtap/specs/`, `flashtap/specs.py`).
+
 The first five are the original rounds (ported from the TypeScript library in 0.2.0), now with their wrong options
 chosen by named generators (`flashtap.distractors`). The last three are new with the mechanics (plan PR 3):
 
@@ -28,99 +30,7 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import SPEAKER, Body
-from flashtap.lexicon import Thing
 from flashtap.mechanics import InvalidRound, Option
-
-
-def _pick(
-    rng: random.Random, pool: tuple[Thing, ...], answer: Thing, choices: int, why: str
-) -> list[tuple[Thing, str]]:
-    """The answer and `choices - 1` others from `pool`, shuffled; the others are named `why`. Callers pass a pool that
-    holds no second right answer."""
-    others = [t for t in pool if t.id != answer.id]
-    shown = [(answer, ""), *((t, why) for t in rng.sample(others, min(choices - 1, len(others))))]
-    rng.shuffle(shown)
-    return shown
-
-
-def _options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> list[Option]:
-    return [
-        Option(
-            id=t.id,
-            picture=t.picture,
-            word=t.word,
-            correct=t is answer,
-            feedback=success if t is answer else f"No, that's {t.a}.",
-            distractor="" if t is answer else why,
-        )
-        for t, why in shown
-    ]
-
-
-def matching(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """`top` is the latest word level the step draws from (packs/words.toml `level`); None draws from all."""
-    pool = rng.choice(lexicon.words().pools(top, choices))  # one category per round: a cow among buses is too easy
-    answer = rng.choice(pool)
-    shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
-    return Body(
-        prompt=f"Find the {answer.word}.",
-        show=answer.picture,
-        options=_options(shown, answer, f"Yes! You found the {answer.word}."),
-        answer=answer.id,
-    )
-
-
-def colours(rng: random.Random, choices: int) -> Body:
-    shapes = lexicon.words().shapes
-    answer = rng.choice(shapes)
-    colour = answer.colour or ""
-    pool = tuple(t for t in shapes if t.colour != colour or t is answer)  # exactly one shape of that colour
-    shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
-    return Body(
-        prompt=f"Which one is {colour}?",
-        show=colour.upper(),
-        options=_options(shown, answer, f"Yes! That one is {colour}."),
-        answer=answer.id,
-    )
-
-
-def shapes(rng: random.Random, choices: int) -> Body:
-    pool = lexicon.words().shapes
-    answer = rng.choice(pool)
-    shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
-    return Body(
-        prompt=f"Find the {answer.word}.",
-        show=answer.picture,
-        options=_options(shown, answer, f"Yes! You found the {answer.word}."),
-        answer=answer.id,
-    )
-
-
-def letters(rng: random.Random, choices: int) -> Body:
-    """ "What starts with D?": the pictures whose letters look like D's small letter (b, p, q) or whose sounds are
-    D's neighbours (/t/, /n/) come first among the wrong ones."""
-    words = lexicon.words()
-    answer = rng.choice(words.letter_words)
-    letter = answer.letter or ""
-    phoneme = answer.onset.phoneme if answer.onset else ""
-    others = [t for t in words.letter_words if t.onset and t.onset.phoneme != phoneme]  # never a second right word
-    rng.shuffle(others)
-    look = set(dx.confusable_graphemes(letter.lower()))
-    near = set(dx.phonological_neighbours(phoneme))
-    preferred = [(t, dx.CONFUSABLE_GRAPHEME) for t in others if t.onset and t.onset.grapheme in look]
-    preferred += [(t, dx.PHONOLOGICAL_NEIGHBOUR) for t in others if t.onset and t.onset.phoneme in near]
-    # Half the wrong pictures at most come from the near ones, so the round is not all hard.
-    wanted = choices - 1
-    shown = dx.fill(rng, math.ceil(wanted / 2), preferred, [], {answer})
-    shown += dx.fill(rng, wanted - len(shown), [], others, {answer, *(t for t, _ in shown)})
-    both = [(answer, ""), *shown]
-    rng.shuffle(both)
-    return Body(
-        prompt=f"What starts with the letter {letter}?",
-        show=letter,
-        options=_options(both, answer, f"Yes! {answer.label} starts with {letter}."),
-        answer=answer.id,
-    )
 
 
 def _numerals(
@@ -310,8 +220,11 @@ def sound_token(phoneme: str) -> str:
     return f"/{phoneme}/"
 
 
-def sounds(rng: random.Random, choices: int) -> Body:
-    gpcs = lexicon.words().gpcs
+def sounds(rng: random.Random, choices: int, top: int | None = None) -> Body:
+    """`top` is how many of the inventory's correspondences, in the sequence's order (Phase 2 set 1 first), the round
+    draws its sound and its wrong letters from: a step asks only for what a learner at it has been taught, so a
+    beginner never meets `z` or `ure` (a Sounds review, 2026-12-16)."""
+    gpcs = lexicon.words().gpcs[:top]
     answer = rng.choice(gpcs)
     graphemes = sorted({g.grapheme for g in gpcs})
     same_sound = {g.grapheme for g in gpcs if g.phoneme == answer.phoneme}  # c, k, ck for /k/: each would be right
@@ -329,7 +242,13 @@ def sounds(rng: random.Random, choices: int) -> Body:
     shown = [(letters, ""), *wrong]
     rng.shuffle(shown)
     sound = sound_token(answer.phoneme)
-    *some, last = answer.words or ("",)
+    says = {g.grapheme: sound_token(g.phoneme) for g in reversed(gpcs)}  # a letter's first sound where it has two
+    # The words the sound is heard in: never one that is spelt like a tile (a heard "ear" beside a tile ear is matched, not
+    # known; a Sounds review, 2026-12-17), in an order the seed picks so the same sound is not always introduced the same way.
+    tiles = {g for g, _ in shown}
+    heard_words = [w for w in answer.words if w not in tiles] or list(answer.words)
+    rng.shuffle(heard_words)
+    *some, last = heard_words or [""]
     heard_in = f", as in {', '.join(some)} and {last}" if some else f", as in {last}" if last else ""
     return Body(
         prompt="Listen, then tap the letters that make the sound.",
@@ -347,7 +266,10 @@ def sounds(rng: random.Random, choices: int) -> Body:
                 picture=g,
                 word=g,
                 correct=g == letters,
-                feedback=f"Yes! {letters} makes that sound." if g == letters else f"No, that's {g}.",
+                # a wrong tap says what the letters it was make: that is the correspondence being learnt
+                feedback=f"Yes! {letters} makes that sound."
+                if g == letters
+                else f"No, {g} says {says[g]}. Find the letters that make {sound}.",
                 distractor=why,
             )
             for g, why in shown
@@ -360,22 +282,6 @@ def sounds(rng: random.Random, choices: int) -> Body:
 # practice (`rounds.Template.held_out`) so that a right answer here is evidence the skill carries over to something
 # new, not that one game was learnt (spec §9 "holdout families for transfer evaluation", §11 "strong skill in one
 # mechanic only", §13 "transfer probes pass").
-
-
-def hear_find(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """Matching shows the named picture above the tiles, so it can be answered by matching pictures; here the word is
-    only heard, so a right tap is the word understood (`language.vocabulary.receptive`). A word with sentences
-    (sentences.py) is said in one first, picked by the seed: 'The bear is very sleepy. Find the bear.'"""
-    pool = rng.choice(lexicon.words().pools(top, choices))
-    answer = rng.choice(pool)
-    shown = _pick(rng, pool, answer, choices, dx.SAME_CATEGORY)
-    return Body(
-        prompt="Listen, then tap the picture.",  # printed: never the word, which a reader would match by its letters
-        say=(f"{rng.choice(answer.sentences)} " if answer.sentences else "") + f"Find the {answer.word}.",
-        show="\U0001f50a",  # speaker: the word is heard, never shown
-        options=_options(shown, answer, f"Yes! You found the {answer.word}."),
-        answer=answer.id,
-    )
 
 
 def which_group(rng: random.Random, choices: int, top: int | None = None) -> Body:
@@ -491,40 +397,4 @@ def small_letters(rng: random.Random, choices: int) -> Body:
             for g, why in shown
         ],
         answer=f"l_{letter}",
-    )
-
-
-def same_sound(rng: random.Random, choices: int) -> Body:
-    """The first sound with no letter anywhere: a picture is named and the learner finds the one that starts the same
-    way. Sort by sound and Letters show letters, so a learner could get them right from letter names alone; here only
-    the sound helps. Wrong pictures whose first sound is a neighbour (/p/ for /b/) come first."""
-    words = tuple(t for t in lexicon.words().everything if t.onset is not None and t.category != "shapes")
-    by_sound: dict[str, list[Thing]] = {}
-    for t in words:
-        if t.onset:
-            by_sound.setdefault(t.onset.phoneme, []).append(t)
-    cue = rng.choice([t for t in words if t.onset and len(by_sound[t.onset.phoneme]) >= 2])
-    sound = cue.onset.phoneme if cue.onset else ""
-    answer = rng.choice([t for t in by_sound[sound] if t is not cue])
-    others = sorted((t for t in words if t.onset and t.onset.phoneme != sound), key=lambda t: t.id)
-    near = set(dx.phonological_neighbours(sound))
-    preferred = [(t, dx.PHONOLOGICAL_NEIGHBOUR) for t in others if t.onset and t.onset.phoneme in near]
-    rng.shuffle(preferred)
-    wanted = choices - 1
-    wrong = dx.fill(rng, math.ceil(wanted / 2), preferred, [], {answer, cue})
-    wrong += dx.fill(rng, wanted - len(wrong), [], others, {answer, cue, *(t for t, _ in wrong)})
-    shown = [(answer, ""), *wrong]
-    rng.shuffle(shown)
-    # Set out in two steps before it is asked (0.44.0): the picture named, then its first sound on its own, so the
-    # question that follows has one thing in it, a sound. Asked at once ("What starts with the same sound as bus?"),
-    # the pictures were up while it was said and the learner had to hold the word, find its sound and compare it with
-    # each picture's at once (the owner, 2026-11-30: "too confusing").
-    sound_line = f"/{sound}/"
-    return Body(
-        prompt=f"What starts with the same sound as {cue.word}?",
-        lead=[f"This is {cue.a}.", f"Listen to how {cue.word} starts."],
-        say=f"This is {cue.a}. {cue.word.capitalize()} starts with {sound_line}. What else starts with {sound_line}?",
-        show=cue.picture,
-        options=_options(shown, answer, f"Yes! {answer.label} and {cue.word} start the same."),
-        answer=answer.id,
     )

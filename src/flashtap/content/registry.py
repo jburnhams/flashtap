@@ -32,6 +32,7 @@ from flashtap.content.model import (
     Objective,
     Pack,
     PackCycle,
+    PackLesson,
     PackMap,
     PackStory,
     Phonics,
@@ -172,6 +173,15 @@ class Registry:
         return out
 
     @property
+    def lessons(self) -> dict[str, PackLesson]:
+        """Lesson id -> the lesson, from every pack's `lessons` (checked by `check_lessons`; the first of a repeated id wins)."""
+        out: dict[str, PackLesson] = {}
+        for p in self.packs:
+            for x in p.lessons:
+                out.setdefault(x.id, x)
+        return out
+
+    @property
     def edges(self) -> list[Edge]:
         """Every skill edge: the packs' and the bundle's."""
         return self.pack_edges + self.imported
@@ -218,6 +228,10 @@ class Registry:
     def onset(self, w: Word) -> GPC | None:
         gs = self.word_gpcs(w)
         return gs[0] if gs else None
+
+    def alias_onsets(self, w: Word) -> tuple[GPC, ...]:
+        """The first GPC of each alias of the word."""
+        return tuple(g for g in (self.resolve(a.onset) for a in w.aliases) if g is not None)
 
     def decodable_after(self, w: Word, sequence: str) -> str | None:
         """The first set of `sequence` after which every GPC in the segmented word has been taught, or None."""
@@ -283,6 +297,7 @@ def check(r: Registry) -> list[Problem]:
     problems.extend(_words(r))
     problems.extend(_sentences(r))
     problems.extend(check_stories(r))
+    problems.extend(check_lessons(r))
     problems.extend(check_maps(r))
     problems.extend(check_cycles(r))
     for o in r.objectives.values():
@@ -314,6 +329,11 @@ def _words(r: Registry) -> list[Problem]:
     problems: list[Problem] = []
     pictures: dict[str, str] = {}
     for w in r.words.values():
+        for a in w.aliases:
+            if r.resolve(a.onset) is None:
+                problems.append(Problem(w.id, f"alias {a.word!r}: {a.onset!r} is not one GPC in the inventory"))
+            elif not _spelling(a.word).startswith(a.onset.partition(":")[0]):
+                problems.append(Problem(w.id, f"alias {a.word!r} does not start with {a.onset!r}"))
         if w.picture:
             if w.picture in pictures:
                 problems.append(Problem(w.id, f"picture {w.picture} is also {pictures[w.picture]}"))
@@ -417,6 +437,36 @@ def check_maps(r: Registry) -> list[Problem]:
                     problems.append(Problem(where, "a corner is outside the picture (0 to 1 across and down)"))
                 if _area(g.points) < 0.003:
                     problems.append(Problem(where, "a region this small cannot be tapped"))
+    return problems
+
+
+def check_lessons(r: Registry) -> list[Problem]:
+    """A lesson must load as a `strata_python.lessons.Lesson`, pass the library's own checks (`problems`: wording, sources, a
+    wrong version for every claim) and be tested well enough (`coverage`: two round kinds, one on a new example), and credit a
+    skill of the packs; a hand edit of the pack must not break a round."""
+    from strata_python import lessons as sl
+    from strata_python import readaloud
+
+    from flashtap.content import bundle  # here, not at the top: bundle.py imports this module
+
+    problems: list[Problem] = []
+    seen: set[str] = set()
+    for p in r.packs:
+        for x in p.lessons:
+            if x.id in seen:
+                problems.append(Problem(x.id, "lesson id used twice"))
+            seen.add(x.id)
+            if x.skill not in r.skills:
+                problems.append(Problem(x.id, f"skill {x.skill!r} is not a skill of the packs"))
+            try:
+                lesson = readaloud.decode(sl.Lesson, json.loads(x.lesson), "lesson")
+            except (ValueError, readaloud.ReadAloudError) as e:
+                problems.append(Problem(x.id, f"the lesson cannot be read: {e}"))
+                continue
+            if lesson.id != x.id or bundle.load_ids().skills.get(lesson.skill, lesson.skill) != x.skill:
+                problems.append(Problem(x.id, "the lesson's own id and skill must be the pack entry's"))
+            problems.extend(Problem(x.id, m) for m in sl.problems(lesson))
+            problems.extend(Problem(x.id, f"claim {c.claim}: {c.problem}") for c in sl.coverage(lesson) if c.problem)
     return problems
 
 

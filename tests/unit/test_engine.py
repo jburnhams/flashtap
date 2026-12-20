@@ -6,12 +6,13 @@ import random
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from flashtap import content, rounds
+from flashtap import content, kindstatus, rounds
 from flashtap.content.model import Relation
 from flashtap.engine import compare, evaluate, model, pathway, policy, replay, sessions, simulate
 from flashtap.engine.model import Graph, Knowledge, Params, fold
@@ -59,6 +60,7 @@ MEASURES = (
     | policy.BUILD_KINDS
     | policy.EXPLORE_KINDS
     | policy.MUSIC_KINDS
+    | policy.LESSON_KINDS
 )  # every kind after utility@21, except the structured ones (kept since 0.53.0)
 CONFIG = Config(choices=4, tries=0)
 COUNT = "maths.counting.objects"
@@ -312,7 +314,7 @@ def test_after_two_misses_only_likely_rounds_are_offered_and_never_the_same_thre
     log = [event(Mode.MATCHING, at=T0 + timedelta(minutes=i)) for i in range(5)]
     k = fold(log, G, told=started(COUNT))
     two = past((Mode.COUNTING, False), (Mode.COUNTING, False))
-    c = decide(k, two, CONFIG, "s:2", T0)
+    c = decide(k, two, CONFIG, "s:2", T0, policy=policy.kept("utility@57"))
     assert Why.EASIER in c.rationale
     cands = {x.mode: x for x in c.candidates}
     assert cands[Mode.GIVE].set_aside is SetAside.FRUSTRATION
@@ -323,14 +325,16 @@ def test_after_two_misses_only_likely_rounds_are_offered_and_never_the_same_thre
         c, {}, CONFIG, 2
     )  # whether or not the draw was the top pick
     again = past((Mode.MATCHING, True), (Mode.MATCHING, True))
-    assert {x.mode: x for x in decide(k, again, CONFIG, "s:2", T0).candidates}[
+    assert {x.mode: x for x in decide(k, again, CONFIG, "s:2", T0, policy=policy.kept("utility@57")).candidates}[
         Mode.MATCHING
     ].set_aside is SetAside.REPEAT
 
 
 def test_when_every_round_is_set_aside_the_softer_filters_give_way() -> None:
     k = Knowledge(G)  # nothing known: every round is unlikely to go right
-    c = decide(k, past((Mode.COUNTING, False), (Mode.COUNTING, False)), CONFIG, "s:2", T0)
+    c = decide(
+        k, past((Mode.COUNTING, False), (Mode.COUNTING, False)), CONFIG, "s:2", T0, policy=policy.kept("utility@57")
+    )
     assert all(x.set_aside is not None for x in c.candidates)
     assert c.action is Action.ROUND
     assert sum(x.probability for x in c.candidates) == pytest.approx(1.0)
@@ -344,7 +348,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
     assert c.mode in policy.STARTER
     assert (c.level, c.choices) == (0, 2)
     cands = {x.mode: x for x in c.candidates}
-    for m in rounds.PRACTICE:
+    for m in (m for m in rounds.PRACTICE if m in cands):  # utility@60 does not weigh the story and lesson kinds
         assert (cands[m].set_aside is None) == (m in policy.STARTER), m
         if m not in policy.STARTER:
             # Matching by word no longer waits on a first step (picture matching only helps it, the owner 2026-12-03,
@@ -372,6 +376,7 @@ def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
                     *policy.STORY3_KINDS,  # likewise (0.95.0): the same skill
                     *policy.STORY6_KINDS,  # likewise (0.103.0): the same skill
                     *policy.STORY7_KINDS,  # likewise (0.105.0): the same skill
+                    *policy.LESSON_KINDS,  # likewise (0.106.0): the lessons' skills wait on the pathway's lesson band
                     *policy.MAP_KINDS,  # likewise (0.98.0): the geography skills have no prerequisite
                     *policy.RING_KINDS,  # likewise (0.99.0): the science cycle skills have no prerequisite
                 )
@@ -479,7 +484,7 @@ def test_letters_wait_on_the_first_words_and_sounds_on_the_letters() -> None:
 def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> None:
     """Nothing waits on itself: answering every round right opens every practice kind, a few at a time."""
     k, answers, opened = Knowledge(G), list[tuple[Mode, bool]](), dict[Mode, int]()
-    endless = Config(choices=4, tries=0, max_rounds=999, max_minutes=999, break_every=0)
+    endless = Config(choices=4, tries=0, max_rounds=1999, max_minutes=1999, break_every=0)
     # first steps, first words, letters, then sounds: under 100 rounds from utility@9, which steps up on every right
     # answer and puts the next thing to learn first (it was about 250); under 120 from utility@16, whose three clock
     # kinds share the rounds from round 35 (the last sound kinds opened at 107); under 300 from utility@17, which
@@ -488,7 +493,8 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     # sharing the number area's third (the last, a station clock, opened at 451); under 650 from 0.60.0, with the spoken
     # sound kinds back on and two more phonics kinds (Two bits, Which word) taking their share of the literacy third;
     # under 900 from 0.64.0, with Phase 2 and 3's eight more sound and letter kinds sharing that third
-    for n in range(900):
+    # and under 1000 from 0.106.0, with the lesson kinds opened after the story listening skill sharing the draw (the last at 919)
+    for n in range(1000):
         now = T0 + timedelta(minutes=n)
         so_far = Past(started=T0, decisions=[(Action.ROUND, m) for m, _ in answers], answers=answers)
         c = decide(k, so_far, endless, f"w:{n}", now)
@@ -497,7 +503,9 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
         k.observe(event(c.mode, at=now, level=c.level))
         answers.append((c.mode, True))
     # Disabled spoken-phoneme kinds stay closed, along with Read the word whose prerequisite is Sound talk.
-    assert set(rounds.PRACTICE) - rounds.DISABLED - {Mode.READ_WORD} <= set(opened)
+    # The lesson kinds (0.106.0) are many and open after the story listening skill, so they are left out of the 900: the rounds tests
+    # build every one.
+    assert set(rounds.PRACTICE) - rounds.DISABLED - {Mode.READ_WORD} - policy.STORY_AND_LESSON_KINDS <= set(opened)
     assert not (rounds.DISABLED & set(opened))
     assert {m for m, n in opened.items() if n == 0} == policy.STARTER - set(rounds.HELD_OUT)
     assert opened[Mode.MISSING] > opened[Mode.COUNTING] > 0
@@ -589,6 +597,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
         | policy.SKILLS_SINCE[54]
+        | policy.SKILLS_SINCE[58]
     )
     assert (
         policy.later_skills(17)
@@ -616,6 +625,7 @@ def test_telling_the_time_in_full_waits_on_the_clocks_it_builds_on() -> None:
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
         | policy.SKILLS_SINCE[54]
+        | policy.SKILLS_SINCE[58]
     )
     assert not policy.OFFERS["utility@16"] & FULL_TIME
     assert policy.OFFERS["utility@17"] >= FULL_TIME
@@ -953,7 +963,7 @@ def test_replay_names_a_decision_that_comes_out_different(db_session: Session, f
     assert replay.replay(log, retired, {}, G) == (
         0,
         [
-            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57)"
+            f"decision 0 of session {old[0].session_id}: made by utility@0, which is not kept (now utility@1, utility@2, utility@3, utility@4, utility@5, utility@6, utility@7, utility@8, utility@9, utility@10, utility@11, utility@13, utility@14, utility@15, utility@16, utility@17, utility@18, utility@19, utility@20, utility@21, utility@22, utility@23, utility@24, utility@25, utility@26, utility@27, utility@28, utility@29, utility@30, utility@31, utility@32, utility@33, utility@34, utility@35, utility@36, utility@37, utility@38, utility@39, utility@40, utility@41, utility@42, utility@43, utility@44, utility@45, utility@46, utility@47, utility@48, utility@49, utility@50, utility@51, utility@52, utility@53, utility@54, utility@55, utility@56, utility@57, utility@58, utility@59, utility@60, utility@61)"
         ],
     )
     assert replay.replay(log, old[:1], {}, G)[1] == [
@@ -1261,7 +1271,7 @@ def test_what_a_learner_likes_nudges_the_kinds_offered(db_session: Session, fox:
     assert liked[Mode.COUNTING].enjoyment == pytest.approx(plain[Mode.COUNTING].enjoyment + POLICY.weights.liked)
     assert liked[Mode.COUNTING].probability > plain[Mode.COUNTING].probability
     assert liked[Mode.LISTEN].liked == 0.0
-    picks = [decide(k, past(), CONFIG, f"s:{i}", T0, likes={"counting": 1.0}) for i in range(200)]
+    picks = [decide(k, past(), CONFIG, f"s:{i}", T0, likes={"counting": 1.0}) for i in range(600)]
     assert any(Why.LIKED in c.rationale for c in picks if c.mode is Mode.COUNTING)
     assert all(Why.LIKED not in c.rationale for c in picks if c.mode is not Mode.COUNTING)
     assert explain(next(c for c in picks if Why.LIKED in c.rationale), {}, CONFIG, 0).count("They have liked") == 1
@@ -1353,6 +1363,7 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
     assert Mode.SOUNDS not in {s.mode for s in policy.kept("utility@2").shapes}
     assert policy.kept("utility@1").shapes == policy.kept("utility@2").shapes
     assert {s.mode for s in POLICY.shapes} == set(rounds.TEMPLATES)
+    assert {s.mode for s in policy.kept("utility@60").shapes} == set(rounds.TEMPLATES) - policy.STORY_AND_LESSON_KINDS
     # no transfer kinds before 6, no first steps before 7
     starts = {m for m in rounds.TEMPLATES if m.value.startswith("same_") or m.value.endswith("_twins")}
     starts -= {Mode.SAME_SOUND}  # a transfer kind of 0.13.0, not a first step
@@ -1409,7 +1420,11 @@ def test_each_policy_version_weighs_the_kinds_it_had() -> None:
             "utility@41",  # 0.76.0: no longer the current version, so it replays (Read the er word came at 42)
             "utility@52",  # 0.101.0: no longer the current version, so it replays (the shared engine's draw came at 53)
             "utility@53",  # 0.102.0: no longer the current version, so it replays (the beat, pitch, loudness and rhythm kinds came at 54)
+            "utility@57",  # 0.105.0: no longer the current version, so it replays (the lesson kinds came at 58)
             "utility@56",  # 0.104.0: no longer the current version, so it replays (what they did about it and then and now came at 57)
+            "utility@60",  # 0.108.0: no longer the current version, so it replays (the story and lesson kinds, left out at 60, are offered again at 61 and are drafts)
+            "utility@59",  # 0.107.0: no longer the current version, so it replays (the story and lesson kinds stopped being offered at 60)
+            "utility@58",  # 0.106.0: no longer the current version, so it replays (a stuck skill, a cap on one kind and a novelty bonus came at 59)
             "utility@55",  # 0.103.0: no longer the current version, so it replays (the five held-back story kinds opened at 56)
             "utility@54",  # 0.103.0: no longer the current version, so it replays (how they feel, not in the story and what happens next came at 55)
             "utility@51",  # 0.101.0: no longer the current version, so it replays (the robot, mirror, paint and float kinds came at 52)
@@ -1827,6 +1842,7 @@ def test_halves_and_quarters_wait_on_what_they_build_on_and_hold_the_clock_quart
         | policy.SKILLS_SINCE[50]
         | policy.SKILLS_SINCE[52]
         | policy.SKILLS_SINCE[54]
+        | policy.SKILLS_SINCE[58]
     )
     assert not policy.OFFERS["utility@17"] & FRACTIONS
     assert policy.OFFERS["utility@18"] >= FRACTIONS
@@ -1902,20 +1918,34 @@ def test_a_run_mixes_known_topics_in_and_brings_in_few_new_ones_at_once() -> Non
     two = [Mode.CAPITALS, Mode.MORE_FEWER]
     k = fold(answered + learnt(*two), G, told=started(*known))
     assert not any(policy._shown(k, model.SHAPE[m].primary) for m in two)  # pyright: ignore[reportPrivateUsage]
-    c = decide(k, past(*((m, True) for m in two)), CONFIG, "s:0", T0)
+    c = decide(k, past(*((m, True) for m in two)), CONFIG, "s:0", T0, policy=policy.kept("utility@57"))
     opened = [x for x in c.candidates if x.set_aside is None]
     assert opened
     assert all(policy._shown(k, x.skill) for x in opened)  # pyright: ignore[reportPrivateUsage]
     assert {x.mode for x in c.candidates if x.set_aside is SetAside.FAMILIAR_DUE} >= set(two)
     # after a round they know, the ones being learnt come back
-    c = decide(k, past((Mode.CAPITALS, True), (Mode.MATCHING, True), (Mode.COUNTING, True)), CONFIG, "s:1", T0)
+    c = decide(
+        k,
+        past((Mode.CAPITALS, True), (Mode.MATCHING, True), (Mode.COUNTING, True)),
+        CONFIG,
+        "s:1",
+        T0,
+        policy=policy.kept("utility@57"),
+    )
     assert not any(x.set_aside is SetAside.FAMILIAR_DUE for x in c.candidates)
     # two of the last three still being learnt: one they know again
-    c = decide(k, past((Mode.CAPITALS, True), (Mode.MORE_FEWER, True), (Mode.COUNTING, True)), CONFIG, "s:1", T0)
+    c = decide(
+        k,
+        past((Mode.CAPITALS, True), (Mode.MORE_FEWER, True), (Mode.COUNTING, True)),
+        CONFIG,
+        "s:1",
+        T0,
+        policy=policy.kept("utility@57"),
+    )
     assert any(x.set_aside is SetAside.FAMILIAR_DUE for x in c.candidates)
     # three skills being learnt: nothing new comes in, and those three and the known ones do
     k = fold(answered + learnt(*two, Mode.DOUBLES), G, told=started(*known))
-    c = decide(k, past(), CONFIG, "s:2", T0)
+    c = decide(k, past(), CONFIG, "s:2", T0, policy=policy.kept("utility@57"))
     new = [x for x in c.candidates if x.action in (Why.INTRODUCE, Why.PLACEMENT)]
     assert new
     assert all(x.set_aside is not None for x in new)
@@ -2056,7 +2086,7 @@ def test_the_variety_override_shows_in_the_decision_and_only_from_utility_39(mon
     monkeypatch.setattr(policy, "_pathway", hold_back)
     seen = 0
     for n in range(8):
-        c39 = decide(k, past(), CONFIG, f"s:{n}", T0)
+        c39 = decide(k, past(), CONFIG, f"s:{n}", T0, policy=policy.kept("utility@57"))
         c38 = decide(k, past(), CONFIG, f"s:{n}", T0, policy.kept("utility@38"))
         assert Why.VARIETY not in c38.rationale
         assert c38.mode is not None
@@ -2066,7 +2096,7 @@ def test_the_variety_override_shows_in_the_decision_and_only_from_utility_39(mon
         seen += Why.VARIETY in c39.rationale
     assert seen
     choosing = CONFIG.model_copy(update={"choice_every": 1})
-    c = decide(k, past(), choosing, "s:0", T0)
+    c = decide(k, past(), choosing, "s:0", T0, policy=policy.kept("utility@57"))
     if c.offers:
         for o in c.offers:
             action = next(x.action for x in c.candidates if x.mode is o.mode)
@@ -2254,8 +2284,291 @@ def test_the_five_held_back_story_kinds_are_set_aside_to_utility_55_and_open_at_
     known = band_skills(*range(len(pathway.SKILLS)))
     k = fold([], G, told=started(*known))
     old = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0, policy=policy.kept("utility@55")).candidates}
-    new = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
+    new = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0, policy=policy.kept("utility@59")).candidates}
     for m in policy.STORY_HELD_KINDS:
         assert old[m].set_aside is SetAside.DISABLED
         assert old[m].probability == 0.0
         assert new[m].set_aside is not SetAside.DISABLED
+
+
+def _utility59_scene():
+    """A learner placed on the first bands, two kinds being learnt and half right, as the mix test above sets up."""
+    known = band_skills(0, 1)
+    answered = [event(Mode.MATCHING, at=T0 - timedelta(minutes=60 - i)) for i in range(12)]
+    learnt = [
+        event(m, right=i % 2 == 0, at=T0 - timedelta(minutes=40 - 8 * j - i))
+        for j, m in enumerate((Mode.CAPITALS, Mode.MORE_FEWER, Mode.DOUBLES))
+        for i in range(6)
+    ]
+    return fold(answered + learnt, G, told=started(*known))
+
+
+def test_utility_59_has_no_learning_enough_and_replays_58_and_before() -> None:
+    """The owner (2026-12-15): a skill sitting at about 55% counted as "being learnt" and held every new kind back."""
+    k = _utility59_scene()
+    played = past(*((m, True) for m in (Mode.CAPITALS, Mode.MORE_FEWER, Mode.CAPITALS)))
+    old = decide(k, played, CONFIG, "s:0", T0, policy=policy.kept("utility@57"))
+    new = decide(k, played, CONFIG, "s:0", T0, policy=policy.kept("utility@59"))
+    assert any(x.set_aside is SetAside.LEARNING_ENOUGH for x in old.candidates)
+    assert not any(x.set_aside is SetAside.LEARNING_ENOUGH for x in new.candidates)
+    assert new.policy == "utility@59"
+
+
+def test_a_kind_with_two_of_the_last_six_rounds_waits_while_another_is_open() -> None:
+    k = _utility59_scene()
+    c = decide(k, past(), CONFIG, "s:0", T0)
+    open_ = [x for x in c.candidates if x.set_aside is None]
+    assert len(open_) >= 2
+    first, other = open_[0].mode, open_[1].mode
+    held = policy._kinds(open_, [first, other, first], k)  # pyright: ignore[reportPrivateUsage]
+    assert next(x for x in held if x.mode is first).set_aside is SetAside.KIND_FULL
+    assert next(x for x in held if x.mode is other).set_aside is None
+    assert policy._kinds(open_, [first, other], k) == open_  # pyright: ignore[reportPrivateUsage]
+    only = [x for x in open_ if x.mode is first]
+    assert policy._kinds(only, [first, first], k) == only  # nothing else open: the cap never leaves no round  # pyright: ignore[reportPrivateUsage]
+
+
+def test_every_fourth_round_is_a_kind_never_given_while_one_is_open() -> None:
+    k = _utility59_scene()
+    seen = set(k.stairs)
+    c = decide(k, past(*((Mode.MATCHING, True) for _ in range(3))), CONFIG, "s:0", T0)
+    unseen = {x.mode for x in c.candidates if x.mode not in seen and x.set_aside is None}
+    assert unseen
+    assert c.mode in unseen  # the turn goes to a kind they have not met
+    others = [x for x in c.candidates if x.mode in seen and x.mode is not c.mode]
+    assert all(x.set_aside is not None for x in others)
+    quiet = decide(k, past(*((Mode.MATCHING, True) for _ in range(2))), CONFIG, "s:0", T0)
+    assert not any(x.set_aside is SetAside.COVERAGE for x in quiet.candidates)  # not the fourth round
+    assert policy.kept("utility@57").version == 57
+    old = decide(
+        k, past(*((Mode.MATCHING, True) for _ in range(3))), CONFIG, "s:0", T0, policy=policy.kept("utility@57")
+    )
+    assert not any(x.set_aside is SetAside.COVERAGE for x in old.candidates)
+
+
+def test_the_chance_of_a_taste_of_a_harder_band_follows_the_results_on_harder_kinds() -> None:
+    k = _utility59_scene()
+    band = pathway.reached(lambda s: policy._shown(k, s), 59)  # pyright: ignore[reportPrivateUsage]
+    base = policy.taste_chance(k, band, 59)
+    assert policy.STRETCH_MIN <= base <= policy.STRETCH_MAX
+    above = next(m for m, b in pathway.band_of(59).items() if b > band)
+    skill = model.SHAPE[above].primary
+    right = fold([event(above, at=T0 - timedelta(minutes=i)) for i in range(10)], G, told=started(*band_skills(0, 1)))
+    wrong = fold(
+        [event(above, right=False, at=T0 - timedelta(minutes=i)) for i in range(10)],
+        G,
+        told=started(*band_skills(0, 1)),
+    )
+    assert right.state(skill).own == wrong.state(skill).own == 10
+    assert policy.taste_chance(right, band, 59) > base > policy.taste_chance(wrong, band, 59)
+
+
+def test_misses_in_one_kind_cost_its_utility_even_when_retries_break_the_streak() -> None:
+    """The guard needed misses in a row; a first try missed and a retry right never made a row (the owner, 2026-12-15)."""
+    k = _utility59_scene()
+    missed = [(Mode.CAPITALS, False), (Mode.MATCHING, True), (Mode.CAPITALS, False), (Mode.MATCHING, True)]
+    base = decide(k, past(), CONFIG, "s:0", T0)
+    after = decide(k, past(*missed), CONFIG, "s:0", T0)
+    cap = lambda c: next(x for x in c.candidates if x.mode is Mode.CAPITALS)  # noqa: E731
+    assert cap(after).set_aside is not SetAside.FRUSTRATION  # no streak, no guard
+    assert cap(after).utility < cap(base).utility
+    old = decide(k, past(*missed), CONFIG, "s:0", T0, policy=policy.kept("utility@57"))
+    assert cap(old).utility > cap(after).utility - 1.0  # the older rule had no such penalty
+
+
+def test_a_taste_lifts_the_lowest_closed_band_and_not_while_placing_or_missing() -> None:
+    k = _utility59_scene()
+    band = pathway.reached(lambda s: policy._shown(k, s), 59)  # pyright: ignore[reportPrivateUsage]
+    found = None
+    for n in range(400):  # a draw below the taste chance: about one in six
+        c = decide(k, past(), CONFIG, f"s:{n}", T0)
+        if Why.TASTE in c.rationale:
+            found = c
+            break
+    assert found is not None
+    pick = next(x for x in found.candidates if x.mode is found.mode)
+    assert pathway.band_of(59).get(found.mode, 0) > band
+    assert found.mode not in k.stairs
+    assert pick.set_aside is None
+    assert all(
+        x.set_aside is not None
+        for x in found.candidates
+        if x.mode is not found.mode and pathway.band_of(59).get(x.mode, 0) <= band
+    )
+    lows = {pathway.band_of(59).get(x.mode, 0) for x in found.candidates if x.set_aside is None}
+    assert len(lows) == 1  # only the lowest closed band came in
+    # a learner still being placed, or one missing twice in a row, is never given one
+    fresh = Knowledge(G)
+    assert not any(Why.TASTE in decide(fresh, past(), CONFIG, f"s:{n}", T0).rationale for n in range(200))
+    two = past((Mode.CAPITALS, False), (Mode.MORE_FEWER, False))
+    assert not any(Why.TASTE in decide(k, two, CONFIG, f"s:{n}", T0).rationale for n in range(200))
+    assert not any(
+        Why.TASTE in decide(k, past(), CONFIG, f"s:{n}", T0, policy=policy.kept("utility@57")).rationale
+        for n in range(200)
+    )
+
+
+def test_nothing_decided_means_every_kind_is_live(db_session: Session) -> None:
+    assert kindstatus.live_modes(db_session) is None
+    assert {x.status for x in kindstatus.statuses(db_session)} == {"live"}
+
+
+def test_the_first_change_settles_the_others_as_live_and_a_later_kind_is_a_draft(db_session: Session) -> None:
+    kindstatus.set_status(db_session, [Mode.COUNTING], "draft", "being reviewed")
+    live = kindstatus.live_modes(db_session)
+    assert live is not None
+    assert Mode.COUNTING.value not in live
+    assert len(live) == len(rounds.TEMPLATES) - 1
+    kindstatus.set_status(db_session, [Mode.COUNTING], "live")
+    assert Mode.COUNTING.value in (kindstatus.live_modes(db_session) or [])
+
+
+def test_seed_makes_live_only_the_kinds_with_five_right_answers_and_never_a_story_or_lesson(
+    db_session: Session, fox: str
+) -> None:
+    at = T0
+    info = sessions.start(db_session, fox, CONFIG, at=at)
+    for seq in range(14):
+        n = sessions.next_decision(db_session, info.id, seq, G, {}, at=at)
+        if n.action is Action.ROUND:
+            answer(db_session, n, fox, right=True, at=at + timedelta(seconds=1))
+        at += timedelta(seconds=30)
+    live, draft = kindstatus.seed(db_session, 1)
+    assert live >= 1
+    assert live + draft == len(rounds.TEMPLATES)
+    marked = kindstatus.live_modes(db_session) or []
+    assert marked
+    assert not any(m.startswith(("story_", "lesson_")) for m in marked)
+    assert all(x.right >= 1 for x in kindstatus.statuses(db_session) if x.status == "live")
+
+
+def test_a_draft_kind_is_never_chosen_and_says_so() -> None:
+    k = Knowledge(G)
+    live = [Mode.MATCHING.value, Mode.SAME_PICTURE.value, Mode.SAME_COLOUR.value]
+    config = Config(choices=CONFIG.choices, tries=CONFIG.tries, live=live)
+    for n in range(40):
+        c = decide(k, past(), config, f"s:{n}", T0)
+        assert c.mode is not None
+        assert c.mode.value in live
+    drafts = [x for x in decide(k, past(), config, "s:0", T0).candidates if x.mode.value not in live]
+    assert drafts
+    assert all(x.set_aside is SetAside.DRAFT and x.probability == 0 for x in drafts)
+
+
+def test_an_older_policy_ignores_the_live_kinds_and_none_means_all() -> None:
+    k = Knowledge(G)
+    config = Config(choices=CONFIG.choices, tries=CONFIG.tries, live=[Mode.MATCHING.value])
+    old = decide(k, past(), config, "s:0", T0, policy=policy.kept("utility@60"))
+    assert not any(x.set_aside is SetAside.DRAFT for x in old.candidates)
+    new = decide(k, past(), CONFIG, "s:0", T0)
+    assert not any(x.set_aside is SetAside.DRAFT for x in new.candidates)
+
+
+def test_a_kind_that_cannot_be_built_is_skipped_for_the_session_and_the_session_goes_on(
+    db_session: Session, fox: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One broken kind used to end the session at its first pick (an insert or a build that failed); now it is logged,
+    set aside as disabled for the rest of the session, and the next kind is decided in its place."""
+    real = sessions._out
+    failing: list[Mode] = []
+
+    def broken(d: policy.Logged, *a: Any, **kw: Any) -> Any:
+        if d.mode is not None and not failing:
+            failing.append(d.mode)  # the first kind a decision picks breaks
+        if d.mode is not None and d.mode is failing[0]:
+            raise ValueError("this kind cannot be built")
+        return real(d, *a, **kw)
+
+    monkeypatch.setattr(sessions, "_out", broken)
+    info = sessions.start(db_session, fox, CONFIG, at=T0)
+    got: list[sessions.Next] = []
+    at = T0
+    for seq in range(10):
+        n = sessions.next_decision(db_session, info.id, seq, G, TITLES, at=at)
+        got.append(n)
+        if n.action is Action.ROUND:
+            answer(db_session, n, fox, right=True, at=at + timedelta(seconds=1))
+        at += timedelta(seconds=30)
+    played = [n for n in got if n.action is Action.ROUND]
+    assert len(got) == 10  # the session did not stop
+    assert played
+    assert all(n.round is not None and n.round.mode is not failing[0] for n in played)
+    stored = db_session.get(Sitting, info.id)
+    assert stored is not None
+    assert stored.config is not None
+    assert stored.config["broken"] == [failing[0].value]
+
+
+def test_the_last_live_kind_cannot_be_drafted_and_a_seed_must_leave_one(db_session: Session) -> None:
+    kindstatus.set_status(db_session, [m for m in rounds.TEMPLATES if m is not Mode.COUNTING], "draft")
+    with pytest.raises(ValueError, match="stay live"):
+        kindstatus.set_status(db_session, [Mode.COUNTING], "draft")
+    assert kindstatus.live_modes(db_session) == [Mode.COUNTING.value]
+    with pytest.raises(ValueError, match="nothing live"):
+        kindstatus.seed(db_session, 10_000)
+
+
+def test_the_right_answers_that_make_a_kind_live_skip_the_ones_a_grown_up_struck(db_session: Session, fox: str) -> None:
+    info = sessions.start(db_session, fox, CONFIG, at=T0)
+    n = sessions.next_decision(db_session, info.id, 0, G, TITLES, at=T0)
+    first = answer(db_session, n, fox, right=True, at=T0 + timedelta(seconds=1))
+    assert n.round is not None
+    mode = n.round.mode
+    assert next(x for x in kindstatus.statuses(db_session) if x.mode is mode).right == 1
+    store.strike(db_session, first.event_id, "someone else was playing", at=T0 + timedelta(days=1))
+    assert next(x for x in kindstatus.statuses(db_session) if x.mode is mode).right == 0
+
+
+def test_a_choice_whose_offer_cannot_be_built_names_that_kind_to_skip(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A choice of two has no mode of its own: the offer that fails to build alone is the kind to skip, and one already
+    skipped is not named again."""
+    config = CONFIG.model_copy(update={"choice_every": 1})
+    k = Knowledge(G)
+    c = next(
+        x
+        for n in range(200)
+        if (x := decide(k, past(*((Mode.COUNTING, True),) * 3), config, f"s:{n}", T0)).action is Action.CHOICE
+    )
+    assert c.offers
+    bad = c.offers[0].mode
+    real = sessions._round  # pyright: ignore[reportPrivateUsage]
+
+    def broken(o: policy.Offer, cfg: Config) -> Any:
+        if o.mode is bad:
+            raise ValueError("cannot build")
+        return real(o, cfg)
+
+    monkeypatch.setattr(sessions, "_round", broken)
+    assert sessions._unbuildable(c, config) == [bad.value]  # pyright: ignore[reportPrivateUsage]
+    skipped = config.model_copy(update={"broken": [bad.value]})
+    assert sessions._unbuildable(c, skipped) == []  # pyright: ignore[reportPrivateUsage]
+
+
+def test_a_journey_is_planned_with_the_live_kinds() -> None:
+    from flashtap.player import journey
+
+    assert journey.config().live is None
+    assert journey.config([Mode.MATCHING.value]).live == [Mode.MATCHING.value]
+
+
+def test_a_kind_for_review_shows_its_steps_skills_and_how_each_step_has_gone(db_session: Session, fox: str) -> None:
+    play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=10, break_every=0), T0, rights=1.0)
+    played = {x.mode: x for x in kindstatus.statuses(db_session)}
+    mode = next(m for m, x in played.items() if x.played)
+    d = kindstatus.detail(db_session, mode)
+    assert d.name == rounds.TEMPLATES[mode].name
+    assert [s.level for s in d.steps] == list(range(len(rounds.TEMPLATES[mode].levels)))
+    assert d.played == played[mode].played
+    assert d.played >= sum(s.played for s in d.steps)
+    assert d.learners == 1
+    assert d.first_played is not None
+    assert d.last_played is not None
+    assert d.by_engine == d.played
+    assert d.by_hand == 0
+    assert d.skills
+    assert all(s.mean_tries is None for s in d.steps if not s.played)
+    unplayed = next(m for m, x in played.items() if not x.played)
+    blank = kindstatus.detail(db_session, unplayed)
+    assert (blank.played, blank.learners, blank.first_played, blank.last_played) == (0, 0, None, None)
+    with pytest.raises(ValueError, match="not a kind of round"):
+        kindstatus.detail(db_session, Mode.MIXED)

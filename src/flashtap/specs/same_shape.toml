@@ -1,0 +1,9 @@
+# Same shape: a shape shown, a shape of its kind found. From three tiles the right tile is the shape in another colour,
+# beside a wrong one in the shown colour, so the step up asks for the shape and not the colour.
+mode = "same_shape"
+shape = "pick_picture"
+pool = "same_shape"
+prompt = "Find the same shape."
+show = "{cue_picture}"
+success = "Yes! That's the same shape."
+distractor = "random"

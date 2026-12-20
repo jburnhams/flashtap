@@ -17,7 +17,7 @@ from flashtap.engine import learned, model, policy, replay, sessions, simulate
 from flashtap.engine.features import EXTRA, FEATURES, HAND, STATE, Learned, prior, score
 from flashtap.engine.learned import Row
 from flashtap.engine.model import Knowledge
-from flashtap.engine.policy import POLICY, Action, Config, Past, Policy, decide
+from flashtap.engine.policy import Action, Config, Past, Policy, decide
 from flashtap.learners import store
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
@@ -25,6 +25,9 @@ from flashtap.server.app import create_app
 T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
 G = model.graph()
 CONFIG = Config(choices=4, tries=0)
+POLICY = Policy(
+    version=57
+)  # the hand-set utility these tests check the prior against (utility@59 adds terms the fit does not weigh)
 HAND_W = prior(asdict(POLICY.weights))
 
 
@@ -55,7 +58,7 @@ def test_the_prior_scores_each_candidate_as_the_hand_set_learning_terms():
 
 
 def test_asking_for_features_changes_nothing():
-    plain = decide(Knowledge(G), Past(started=T0), CONFIG, "s:0", T0)
+    plain = decide(Knowledge(G), Past(started=T0), CONFIG, "s:0", T0, POLICY)
     assert first()[0] == plain
 
 

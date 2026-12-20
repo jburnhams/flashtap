@@ -8,6 +8,10 @@ import { openApp, screen } from '../utils/render'
 // `ColourMixer` and a tank in its `Experiment` frame. Each is judged as a choose round: the robot's tiles are the
 // options, a stamped grid and a pair of paints are the option whose id they make, and Run it sends the prediction.
 
+// The board's own big Run it; strata-react's small one is hidden by a class that jsdom does not apply, so both are in the
+// tree here and in a browser only this one is.
+const runIt = () => screen.getAllByRole('button', { name: 'Run it' }).at(-1) as HTMLElement
+
 describe('Steer the robot and Where does the robot end up', () => {
   it('draws the grid above the commands, and takes the run that reaches the star', async () => {
     const { user } = openApp('/?mode=steer_robot')
@@ -155,9 +159,9 @@ describe('Will it float', () => {
     const { user } = openApp('/?mode=predict_float')
     await screen.findByRole('heading', { level: 1, name: 'Will the duck float or sink?' })
     expect(screen.getByRole('img', { name: /duck above the water/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Run it' })).toBeDisabled() // nothing to run until there is a prediction
+    expect(runIt()).toBeDisabled() // nothing to run until there is a prediction
     await user.click(screen.getByRole('button', { name: 'floats' }))
-    await user.click(screen.getByRole('button', { name: 'Run it' }))
+    await user.click(runIt())
     expect(await screen.findByRole('button', { name: /^Next/ })).toBeVisible()
     expect(screen.getByText('The duck floats.')).toBeInTheDocument()
   })
@@ -166,7 +170,7 @@ describe('Will it float', () => {
     const { user } = openApp('/?mode=predict_float')
     await screen.findByRole('heading', { level: 1, name: 'Will the duck float or sink?' })
     await user.click(screen.getByRole('button', { name: 'sinks' }))
-    await user.click(screen.getByRole('button', { name: 'Run it' }))
+    await user.click(runIt())
     expect(await screen.findByRole('button', { name: /^Next/ })).toBeVisible()
     expect(screen.getByText('The duck floats.')).toBeInTheDocument()
   })

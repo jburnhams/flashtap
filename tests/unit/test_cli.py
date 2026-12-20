@@ -30,7 +30,7 @@ def test_doctor_success_and_missing_module(capsys, monkeypatch):
 def test_round_prints_the_same_round_for_a_seed(capsys):
     assert cli.main(["round", "--mode", "matching", "--seed", "7"]) == 0
     first = capsys.readouterr().out
-    assert "(matching v3, select_one, seed 7)" in first
+    assert "(matching v4, select_one, seed 7)" in first
     assert "(same_category)" in first
     assert first.count("\n  * ") == 1
     assert cli.main(["round", "--mode", "matching", "--seed", "7"]) == 0
@@ -71,8 +71,8 @@ def test_serve_starts_the_server_on_the_default_port(monkeypatch):
 def test_content_check_passes_on_the_shipped_packs(capsys):
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
-    assert out.startswith("ok: 19 packs, ")
-    assert "110 objectives from the bundle" in out
+    assert out.startswith("ok: 20 packs, ")
+    assert "120 objectives from the bundle" in out
 
 
 def test_content_check_reports_an_unreadable_bundle(tmp_path, capsys, monkeypatch):
@@ -123,7 +123,7 @@ def test_content_list_json_is_the_api_shape(capsys):
     assert cli.main(["content", "list", "--json"]) == 0
     s = json.loads(capsys.readouterr().out)
     assert set(s) == {"packs", "skills", "objectives", "phonics"}
-    assert len(s["objectives"]) == 110
+    assert len(s["objectives"]) == 120
 
 
 def test_learners_list_and_rebuild(capsys, tmp_path):
@@ -280,3 +280,31 @@ def test_talk_write_list_and_strike(capsys, monkeypatch):
     monkeypatch.setenv("STRATA_MODELS_URL", "http://127.0.0.1:9")  # the discard port: nothing answers
     assert cli.main(["talk", "write", "right"]) == 1
     assert "FAILED right:" in capsys.readouterr().out
+
+
+def test_kinds_commands_list_draft_publish_and_refuse(capsys, monkeypatch, tmp_path):
+    monkeypatch.setenv("FLASHTAP_HOME", str(tmp_path))
+    assert cli.main(["kinds", "status", "--only", "live"]) == 0
+    assert "live, 0 draft" in capsys.readouterr().out  # nothing decided: every kind is live
+    assert cli.main(["kinds", "draft", "counting", "--note", "check it"]) == 0
+    capsys.readouterr()
+    assert cli.main(["kinds", "status", "--only", "draft"]) == 0
+    out = capsys.readouterr().out
+    assert "counting" in out
+    assert "1 draft" in out
+    assert cli.main(["kinds", "publish", "counting"]) == 0
+    capsys.readouterr()
+    assert cli.main(["kinds", "status", "--only", "draft"]) == 0
+    assert "0 draft" in capsys.readouterr().out
+    assert cli.main(["kinds", "draft", "not_a_kind"]) == 2  # a typo is a message, not a traceback
+    assert "not_a_kind" in capsys.readouterr().err
+    assert cli.main(["kinds", "seed", "--min-right", "5"]) == 1  # nothing has been answered: nothing would be live
+    assert "nothing live" in capsys.readouterr().err
+
+
+def test_kinds_kit_refuses_mixed_and_a_seeds_count_outside_one_to_eight(tmp_path, capsys) -> None:
+    assert cli.main(["kinds", "kit", "mixed", "--out", str(tmp_path)]) == 2
+    assert "mixed" in capsys.readouterr().err
+    for n in ("0", "-1", "9"):
+        with pytest.raises(SystemExit):
+            cli.main(["kinds", "kit", "counting", "--out", str(tmp_path), "--seeds", n])

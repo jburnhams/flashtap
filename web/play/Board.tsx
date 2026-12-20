@@ -37,11 +37,11 @@
 // its tiles, or the pieces of an arrangement, pulse one at a time in a random order (`beckon`, strata-react), so a
 // learner who does not know what to do sees what to press.
 
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Picture, withBase, Balance, BeatTap, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, scoreTaps, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
-import { PICTURE_NAME, promptSize, tileText } from './fit'
+import { longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
 import { useTalk } from './talk'
 import { arrangedRight, beatVerdict, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
 import { dropQueued, LANG, useVoice } from './voice'
@@ -307,7 +307,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => (GROUP_TILES.has(round.mode) ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : tilePicture(o, done))}
+        renderPicture={o => (GROUP_TILES.has(round.mode) ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : longestSharedWord(round.options.map(x => x.picture)) ? <span style={{ fontSize: sharedWordSize(longestSharedWord(round.options.map(x => x.picture))) }}>{o.picture}</span> : tilePicture(o, done))}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -596,6 +596,7 @@ type RoundDrawing = NonNullable<Round['drawing']>
 /** What a big drawing is called for a screen reader (0.44.0): what it is, never what it shows, which is the answer. */
 const DRAWN: Record<RoundDrawing['kind'], string> = {
   money: 'A coin or note',
+  coins: 'Some coins',
   solid: 'A 3-D shape',
   fill: 'A glass of water',
   balance: 'A balance',
@@ -613,24 +614,64 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
 }
 
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
-  money: 'w-48', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
+  money: 'w-48', coins: 'w-96', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
   tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', book: 'w-96',
+}
+
+/**
+ * strata-react's Balance draws what it is given in a pan as text (an emoji or a short word), so a catalogue picture name
+ * (`noto:elephant`) came out as the name itself. The pans are left empty and each picture is laid over its pan, at the
+ * spot the Balance puts its text (its 200-unit square: the pivot at (100, 62), arms of 60 tipped 14 degrees).
+ */
+const BALANCE_TILT = 14
+const BALANCE_ARM = 60
+const BALANCE_PIVOT = [100, 62] as const
+export function PicturedBalance({ left, right, down, label, className }: { left: string; right: string; down: 'left' | 'right' | 'level'; label?: string; className?: string }) {
+  const named = PICTURE_NAME.test(left) && PICTURE_NAME.test(right)
+  if (!named) return <Balance left={left} right={right} down={down} label={label} className={className} />
+  const a = ((down === 'left' ? -1 : down === 'right' ? 1 : 0) * BALANCE_TILT * Math.PI) / 180
+  const pan = (side: -1 | 1) => ({
+    x: BALANCE_PIVOT[0] + side * BALANCE_ARM * Math.cos(a),
+    y: BALANCE_PIVOT[1] + side * BALANCE_ARM * Math.sin(a) + 36, // where Balance puts the text
+  })
+  const at = (side: -1 | 1, name: string) => {
+    const { x, y } = pan(side)
+    return (
+      <span key={side} aria-hidden className="absolute" style={{ left: `${((x - 17) / 200) * 100}%`, top: `${((y - 17) / 200) * 100}%`, width: '17%', height: '17%' }}>
+        <Picture name={name} label="" className="h-full w-full object-contain" />
+      </span>
+    )
+  }
+  return (
+    <span className={cn('relative block aspect-square w-full', className)}>
+      <Balance left="" right="" down={down} label={label ?? 'A balance'} className="w-full" />
+      {at(-1, left)}
+      {at(1, right)}
+    </span>
+  )
 }
 
 /**
  * A measure, a coin or note, a 3-D shape or a turn (0.44.0, the server's `kinds/measures.py`), each drawn by its
  * strata-react component: on a tile, filling it, or as the big picture.
  */
-function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; label?: string; className?: string }) {
+export function DrawingView({ drawing, label, className }: { drawing: RoundDrawing; label?: string; className?: string }) {
   switch (drawing.kind) {
     case 'money':
       return <Money pence={drawing.pence} toScale={drawing.to_scale} label={label} className={className} />
+    case 'coins':
+      // Each coin to scale beside the others, in a row that wraps; on a tile (no label) they share its width.
+      return (
+        <span role="img" aria-label={label ?? 'Some coins'} className={cn('flex flex-wrap items-center justify-center gap-1', className)}>
+          {drawing.pence.map((p, i) => <Money key={i} pence={p} toScale label="" className="w-[28%] min-w-8" />)}
+        </span>
+      )
     case 'solid':
       return <Solid shape={drawing.shape} label={label} className={className} />
     case 'fill':
       return <FillLevel level={drawing.level} label={label} className={className} />
     case 'balance':
-      return <Balance left={drawing.left} right={drawing.right} down={drawing.down} label={label} className={className} />
+      return <PicturedBalance left={drawing.left} right={drawing.right} down={drawing.down} label={label} className={className} />
     case 'length':
       return <LengthBar length={drawing.length} max={drawing.max} look={drawing.look} upright={drawing.upright} label={label} className={className} />
     case 'turn': {
@@ -841,21 +882,35 @@ function ExperimentView({ round, picked, onRun }: { round: Round; picked: string
   const exp = round.experiment as NonNullable<Round['experiment']> // an experiment round always has its experiment (mechanics.check)
   const [prediction, setPrediction] = useState<string | null>(null)
   const ran = picked !== null
+  const run = () => onRun(prediction as string) // Run it is disabled until a prediction is made
+  // Run it is drawn as every other round's Check: the same big green button with a tick each side (strata-react's
+  // Experiment has only its small own, so that one is hidden and this one sits under it).
   return (
-    <Experiment
-      label={exp.title}
-      question={round.prompt}
-      options={round.options.map(o => ({ key: o.id, label: o.word }))}
-      prediction={picked ?? prediction}
-      onPredict={setPrediction}
-      onRun={() => onRun(prediction as string)} // Run it is disabled until a prediction is made
-      ran={ran}
-      outcome={ran ? round.answer : undefined}
-      resultText={ran ? `The ${exp.label} ${round.answer}.` : undefined}
-      words={{ run: 'Run it', right: 'Right', notYet: 'Not yet' }}
-      scene={shown => <SinkFloat label={exp.title} ran={shown} items={[{ key: exp.thing, label: exp.label, floats: round.answer === 'floats', draw: <Picture name={exp.thing} label="" className="size-10" /> }]} />}
-      className="w-full max-w-lg justify-self-center"
-    />
+    <div className="grid w-full max-w-lg justify-self-center gap-4">
+      <Experiment
+        label={exp.title}
+        question={round.prompt}
+        options={round.options.map(o => ({ key: o.id, label: o.word }))}
+        prediction={picked ?? prediction}
+        onPredict={setPrediction}
+        onRun={run} // strata-react's own Run it is hidden below, but it is still the library's way to run
+        ran={ran}
+        outcome={ran ? round.answer : undefined}
+        resultText={ran ? `The ${exp.label} ${round.answer}.` : undefined}
+        words={{ run: 'Run it', right: 'Right', notYet: 'Not yet' }}
+        scene={shown => <SinkFloat label={exp.title} ran={shown} items={[{ key: exp.thing, label: exp.label, floats: round.answer === 'floats', draw: <Picture name={exp.thing} label="" className="size-10" /> }]} />}
+        className="w-full [&>button.self-start]:hidden"
+      />
+      {!ran && (
+        <div className="grid justify-items-center">
+          <Button variant="default" size="lg" onClick={run} disabled={prediction === null}>
+            <Check aria-hidden strokeWidth={3} />
+            Run it
+            <Check aria-hidden strokeWidth={3} />
+          </Button>
+        </div>
+      )}
+    </div>
   )
 }
 

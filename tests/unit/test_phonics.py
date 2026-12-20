@@ -2,11 +2,12 @@
 answers each slip would give."""
 
 import random
+import re
 
 import pytest
 
 from flashtap import distractors as dx
-from flashtap import lexicon, mistakes, rounds
+from flashtap import lexicon, mistakes, rounds, voice
 from flashtap.kinds import phonics as ph
 from flashtap.mechanics import Mode
 
@@ -555,3 +556,53 @@ def test_a_robot_never_says_a_wrong_sound_that_the_shown_letters_also_make():
         for seed in range(400):
             r = rounds.generate(mode, 2, seed)
             assert (r.hear[1:-1] in sounds[r.show]) == (r.answer == "yes")
+
+
+def test_sounds_draws_its_sound_and_its_wrong_letters_only_from_what_the_step_has_taught() -> None:
+    gpcs = lexicon.words().gpcs
+    for level, step in enumerate(rounds.TEMPLATES[Mode.SOUNDS].levels):
+        taught = {g.grapheme for g in gpcs[: step.top]}
+        for seed in range(40):
+            r = rounds.at_level(Mode.SOUNDS, level, seed)
+            assert {o.word for o in r.options} <= taught
+    first = rounds.TEMPLATES[Mode.SOUNDS].levels[0]
+    assert first.top is not None
+    assert "z" not in {g.grapheme for g in gpcs[: first.top]}  # a beginner is not asked for a Phase 3 sound
+
+
+def test_a_wrong_tap_in_sounds_says_what_the_letters_it_was_make() -> None:
+    r = rounds.at_level(Mode.SOUNDS, 0, 11)
+    wrong = next(o for o in r.options if not o.correct)
+    assert wrong.feedback.startswith(f"No, {wrong.word} says /")
+    assert wrong.feedback.endswith("/.")
+
+
+def test_sounds_never_says_an_example_word_spelt_like_a_tile_and_the_steps_climb_in_five() -> None:
+    levels = rounds.TEMPLATES[Mode.SOUNDS].levels
+    assert [lv.choices for lv in levels] == [2, 3, 4, 5, 6]
+    assert [lv.top for lv in levels] == [8, 12, 23, 34, None]
+    said: set[str] = set()
+    for level in range(len(levels)):
+        for seed in range(200):
+            r = rounds.at_level(Mode.SOUNDS, level, seed)
+            tiles = {o.word for o in r.options}
+            line = next(x for x in voice.segments(r.say) if x.startswith("as in "))
+            said.add(line)
+            assert not set(re.findall(r"[a-z]+", line[6:])) & tiles - {"and"}
+    assert len(said) > 100  # the same sound is not always introduced in the same order
+
+
+def test_a_wrong_tap_in_sounds_also_asks_for_the_sound_again() -> None:
+    r = rounds.at_level(Mode.SOUNDS, 1, 11)
+    token = next(x for x in voice.segments(r.say) if voice.phoneme_of(x))
+    wrong = next(o for o in r.options if not o.correct)
+    assert wrong.feedback.endswith(f"Find the letters that make {token}.")
+
+
+def test_a_wrong_letters_tap_names_the_letter_that_picture_starts_with() -> None:
+    for seed in range(40):
+        r = rounds.at_level(Mode.LETTERS, 1, seed)
+        for o in r.options:
+            if not o.correct:
+                assert "starts with" in o.feedback
+                assert r.prompt.rsplit(" ", 1)[1].rstrip("?") in o.feedback

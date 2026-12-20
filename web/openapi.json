@@ -897,6 +897,42 @@
     "title": "Clock",
     "type": "object"
    },
+   "CoinsDrawing": {
+    "description": "Several coins side by side (`Money` each, to scale beside one another): the coins that pay an amount, or that are\nto be added up. Their values in pence, the largest first.",
+    "properties": {
+     "kind": {
+      "const": "coins",
+      "default": "coins",
+      "title": "Kind",
+      "type": "string"
+     },
+     "pence": {
+      "items": {
+       "enum": [
+        1,
+        2,
+        5,
+        10,
+        20,
+        50,
+        100,
+        200,
+        500,
+        1000,
+        2000
+       ],
+       "type": "integer"
+      },
+      "title": "Pence",
+      "type": "array"
+     }
+    },
+    "required": [
+     "pence"
+    ],
+    "title": "CoinsDrawing",
+    "type": "object"
+   },
    "Config": {
     "description": "A session's settings, snapshotted when it starts (§15 \"consent/config snapshot\"), so a replay uses the same.",
     "properties": {
@@ -905,6 +941,13 @@
       "minimum": 0.0,
       "title": "Break Every",
       "type": "integer"
+     },
+     "broken": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Broken",
+      "type": "array"
      },
      "choice_every": {
       "default": 0,
@@ -927,6 +970,20 @@
         "type": "null"
        }
       ]
+     },
+     "live": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Live"
      },
      "max_minutes": {
       "default": 15,
@@ -1892,7 +1949,63 @@
        "which_louder",
        "copy_rhythm",
        "which_rhythm",
-       "mixed"
+       "mixed",
+       "lesson_detail_science_biology_animal_food_water",
+       "lesson_truefalse_science_biology_animal_food_water",
+       "lesson_gap_science_biology_animal_food_water",
+       "lesson_new_science_biology_animal_food_water",
+       "lesson_detail_science_biology_common_plants_and_structure",
+       "lesson_truefalse_science_biology_common_plants_and_structure",
+       "lesson_gap_science_biology_common_plants_and_structure",
+       "lesson_new_science_biology_common_plants_and_structure",
+       "lesson_detail_science_biology_explore_senses",
+       "lesson_truefalse_science_biology_explore_senses",
+       "lesson_gap_science_biology_explore_senses",
+       "lesson_new_science_biology_explore_senses",
+       "lesson_detail_science_biology_human_body_and_senses",
+       "lesson_truefalse_science_biology_human_body_and_senses",
+       "lesson_gap_science_biology_human_body_and_senses",
+       "lesson_new_science_biology_human_body_and_senses",
+       "lesson_detail_science_biology_living_dead_never_alive",
+       "lesson_truefalse_science_biology_living_dead_never_alive",
+       "lesson_gap_science_biology_living_dead_never_alive",
+       "lesson_new_science_biology_living_dead_never_alive",
+       "lesson_detail_science_biology_plant_parts",
+       "lesson_truefalse_science_biology_plant_parts",
+       "lesson_gap_science_biology_plant_parts",
+       "lesson_new_science_biology_plant_parts",
+       "lesson_detail_science_biology_plants_need_water_light",
+       "lesson_truefalse_science_biology_plants_need_water_light",
+       "lesson_gap_science_biology_plants_need_water_light",
+       "lesson_new_science_biology_plants_need_water_light",
+       "lesson_detail_science_earth_seasons",
+       "lesson_truefalse_science_earth_seasons",
+       "lesson_gap_science_earth_seasons",
+       "lesson_new_science_earth_seasons",
+       "lesson_detail_science_earth_weather_observation",
+       "lesson_truefalse_science_earth_weather_observation",
+       "lesson_gap_science_earth_weather_observation",
+       "lesson_new_science_earth_weather_observation",
+       "lesson_detail_science_eyfs_contrasting_environments_changes",
+       "lesson_truefalse_science_eyfs_contrasting_environments_changes",
+       "lesson_gap_science_eyfs_contrasting_environments_changes",
+       "lesson_new_science_eyfs_contrasting_environments_changes",
+       "lesson_detail_science_forces_early_push_pull",
+       "lesson_truefalse_science_forces_early_push_pull",
+       "lesson_gap_science_forces_early_push_pull",
+       "lesson_new_science_forces_early_push_pull",
+       "lesson_detail_science_forces_light_and_sound_early",
+       "lesson_truefalse_science_forces_light_and_sound_early",
+       "lesson_gap_science_forces_light_and_sound_early",
+       "lesson_new_science_forces_light_and_sound_early",
+       "lesson_detail_science_materials_name_everyday_materials",
+       "lesson_truefalse_science_materials_name_everyday_materials",
+       "lesson_gap_science_materials_name_everyday_materials",
+       "lesson_new_science_materials_name_everyday_materials",
+       "lesson_detail_science_materials_properties",
+       "lesson_truefalse_science_materials_properties",
+       "lesson_gap_science_materials_properties",
+       "lesson_new_science_materials_properties"
       ],
       "title": "Mode",
       "type": "string"
@@ -2460,6 +2573,153 @@
     "title": "Journey",
     "type": "object"
    },
+   "KindDetail": {
+    "description": "Everything known about one kind, for the grown-up reviewing it before it goes live.",
+    "properties": {
+     "by_engine": {
+      "title": "By Engine",
+      "type": "integer"
+     },
+     "by_hand": {
+      "title": "By Hand",
+      "type": "integer"
+     },
+     "changed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Changed At"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "first_played": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Played"
+     },
+     "has_cue": {
+      "title": "Has Cue",
+      "type": "boolean"
+     },
+     "held_out": {
+      "title": "Held Out",
+      "type": "boolean"
+     },
+     "hover": {
+      "title": "Hover",
+      "type": "boolean"
+     },
+     "last_played": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Played"
+     },
+     "learners": {
+      "title": "Learners",
+      "type": "integer"
+     },
+     "mechanic": {
+      "title": "Mechanic",
+      "type": "string"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "most_choices": {
+      "title": "Most Choices",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "played": {
+      "title": "Played",
+      "type": "integer"
+     },
+     "read_aloud": {
+      "title": "Read Aloud",
+      "type": "boolean"
+     },
+     "skills": {
+      "items": {
+       "$ref": "#/components/schemas/SkillRole"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "live"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/KindStep"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "mode",
+     "name",
+     "description",
+     "status",
+     "note",
+     "changed_at",
+     "mechanic",
+     "version",
+     "skills",
+     "held_out",
+     "most_choices",
+     "read_aloud",
+     "hover",
+     "has_cue",
+     "steps",
+     "played",
+     "learners",
+     "first_played",
+     "last_played",
+     "by_hand",
+     "by_engine"
+    ],
+    "title": "KindDetail",
+    "type": "object"
+   },
    "KindRow": {
     "description": "One kind of round as this learner has played it: how it went, how it was rated, how often picked.",
     "properties": {
@@ -2546,6 +2806,169 @@
      "preference"
     ],
     "title": "KindRow",
+    "type": "object"
+   },
+   "KindStatus": {
+    "properties": {
+     "mechanic": {
+      "title": "Mechanic",
+      "type": "string"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/Mode"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "played": {
+      "title": "Played",
+      "type": "integer"
+     },
+     "right": {
+      "title": "Right",
+      "type": "integer"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "live"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "steps": {
+      "title": "Steps",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "mode",
+     "name",
+     "status",
+     "note",
+     "right",
+     "played",
+     "steps",
+     "mechanic"
+    ],
+    "title": "KindStatus",
+    "type": "object"
+   },
+   "KindStep": {
+    "description": "One step of difficulty: what the template says of it, and how it has gone.",
+    "properties": {
+     "choices": {
+      "title": "Choices",
+      "type": "integer"
+     },
+     "cue": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cue"
+     },
+     "exposure_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exposure Ms"
+     },
+     "first_right": {
+      "title": "First Right",
+      "type": "integer"
+     },
+     "heard": {
+      "title": "Heard",
+      "type": "boolean"
+     },
+     "left": {
+      "title": "Left",
+      "type": "integer"
+     },
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "mean_tries": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mean Tries"
+     },
+     "missed": {
+      "title": "Missed",
+      "type": "integer"
+     },
+     "peeks": {
+      "title": "Peeks",
+      "type": "integer"
+     },
+     "played": {
+      "title": "Played",
+      "type": "integer"
+     },
+     "right": {
+      "title": "Right",
+      "type": "integer"
+     },
+     "says": {
+      "title": "Says",
+      "type": "string"
+     },
+     "top": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Top"
+     },
+     "unaided": {
+      "title": "Unaided",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "level",
+     "says",
+     "choices",
+     "top",
+     "exposure_ms",
+     "peeks",
+     "cue",
+     "heard",
+     "unaided",
+     "played",
+     "first_right",
+     "right",
+     "missed",
+     "left",
+     "mean_tries"
+    ],
+    "title": "KindStep",
     "type": "object"
    },
    "LadderPicture": {
@@ -3437,7 +3860,63 @@
      "which_louder",
      "copy_rhythm",
      "which_rhythm",
-     "mixed"
+     "mixed",
+     "lesson_detail_science_biology_animal_food_water",
+     "lesson_truefalse_science_biology_animal_food_water",
+     "lesson_gap_science_biology_animal_food_water",
+     "lesson_new_science_biology_animal_food_water",
+     "lesson_detail_science_biology_common_plants_and_structure",
+     "lesson_truefalse_science_biology_common_plants_and_structure",
+     "lesson_gap_science_biology_common_plants_and_structure",
+     "lesson_new_science_biology_common_plants_and_structure",
+     "lesson_detail_science_biology_explore_senses",
+     "lesson_truefalse_science_biology_explore_senses",
+     "lesson_gap_science_biology_explore_senses",
+     "lesson_new_science_biology_explore_senses",
+     "lesson_detail_science_biology_human_body_and_senses",
+     "lesson_truefalse_science_biology_human_body_and_senses",
+     "lesson_gap_science_biology_human_body_and_senses",
+     "lesson_new_science_biology_human_body_and_senses",
+     "lesson_detail_science_biology_living_dead_never_alive",
+     "lesson_truefalse_science_biology_living_dead_never_alive",
+     "lesson_gap_science_biology_living_dead_never_alive",
+     "lesson_new_science_biology_living_dead_never_alive",
+     "lesson_detail_science_biology_plant_parts",
+     "lesson_truefalse_science_biology_plant_parts",
+     "lesson_gap_science_biology_plant_parts",
+     "lesson_new_science_biology_plant_parts",
+     "lesson_detail_science_biology_plants_need_water_light",
+     "lesson_truefalse_science_biology_plants_need_water_light",
+     "lesson_gap_science_biology_plants_need_water_light",
+     "lesson_new_science_biology_plants_need_water_light",
+     "lesson_detail_science_earth_seasons",
+     "lesson_truefalse_science_earth_seasons",
+     "lesson_gap_science_earth_seasons",
+     "lesson_new_science_earth_seasons",
+     "lesson_detail_science_earth_weather_observation",
+     "lesson_truefalse_science_earth_weather_observation",
+     "lesson_gap_science_earth_weather_observation",
+     "lesson_new_science_earth_weather_observation",
+     "lesson_detail_science_eyfs_contrasting_environments_changes",
+     "lesson_truefalse_science_eyfs_contrasting_environments_changes",
+     "lesson_gap_science_eyfs_contrasting_environments_changes",
+     "lesson_new_science_eyfs_contrasting_environments_changes",
+     "lesson_detail_science_forces_early_push_pull",
+     "lesson_truefalse_science_forces_early_push_pull",
+     "lesson_gap_science_forces_early_push_pull",
+     "lesson_new_science_forces_early_push_pull",
+     "lesson_detail_science_forces_light_and_sound_early",
+     "lesson_truefalse_science_forces_light_and_sound_early",
+     "lesson_gap_science_forces_light_and_sound_early",
+     "lesson_new_science_forces_light_and_sound_early",
+     "lesson_detail_science_materials_name_everyday_materials",
+     "lesson_truefalse_science_materials_name_everyday_materials",
+     "lesson_gap_science_materials_name_everyday_materials",
+     "lesson_new_science_materials_name_everyday_materials",
+     "lesson_detail_science_materials_properties",
+     "lesson_truefalse_science_materials_properties",
+     "lesson_gap_science_materials_properties",
+     "lesson_new_science_materials_properties"
     ],
     "title": "Mode",
     "type": "string"
@@ -3965,6 +4444,7 @@
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "coins": "#/components/schemas/CoinsDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -3982,6 +4462,9 @@
         "oneOf": [
          {
           "$ref": "#/components/schemas/MoneyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CoinsDrawing"
          },
          {
           "$ref": "#/components/schemas/SolidDrawing"
@@ -4607,6 +5090,7 @@
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "coins": "#/components/schemas/CoinsDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -4624,6 +5108,9 @@
         "oneOf": [
          {
           "$ref": "#/components/schemas/MoneyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CoinsDrawing"
          },
          {
           "$ref": "#/components/schemas/SolidDrawing"
@@ -5194,7 +5681,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@57",
+      "default": "utility@61",
       "title": "Policy",
       "type": "string"
      },
@@ -5355,6 +5842,7 @@
           "base_ten": "#/components/schemas/BaseTenDrawing",
           "bond": "#/components/schemas/BondDrawing",
           "book": "#/components/schemas/BookDrawing",
+          "coins": "#/components/schemas/CoinsDrawing",
           "fill": "#/components/schemas/FillDrawing",
           "groups": "#/components/schemas/GroupsDrawing",
           "length": "#/components/schemas/LengthDrawing",
@@ -5372,6 +5860,9 @@
         "oneOf": [
          {
           "$ref": "#/components/schemas/MoneyDrawing"
+         },
+         {
+          "$ref": "#/components/schemas/CoinsDrawing"
          },
          {
           "$ref": "#/components/schemas/SolidDrawing"
@@ -6167,7 +6658,11 @@
      "learning_enough",
      "familiar_due",
      "sounds_unvoiced",
-     "disabled"
+     "draft",
+     "disabled",
+     "kind_full",
+     "taste_turn",
+     "coverage"
     ],
     "title": "SetAside",
     "type": "string"
@@ -6733,19 +7228,6 @@
     ],
     "title": "State",
     "type": "string"
-   },
-   "StatusIn": {
-    "properties": {
-     "status": {
-      "title": "Status",
-      "type": "string"
-     }
-    },
-    "required": [
-     "status"
-    ],
-    "title": "StatusIn",
-    "type": "object"
    },
    "Stop": {
     "description": "One practice kind on the pathway.",
@@ -7561,6 +8043,7 @@
      "eased_after_slow",
      "breather",
      "variety_override",
+     "taste_of_harder",
      "warm_up"
     ],
     "title": "Why",
@@ -7583,6 +8066,36 @@
      "says"
     ],
     "title": "Step",
+    "type": "object"
+   },
+   "flashtap__kindstatus__StatusIn": {
+    "properties": {
+     "modes": {
+      "items": {
+       "$ref": "#/components/schemas/Mode"
+      },
+      "title": "Modes",
+      "type": "array"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "live"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "modes",
+     "status"
+    ],
+    "title": "StatusIn",
     "type": "object"
    },
    "flashtap__player__journey__Step": {
@@ -7609,6 +8122,19 @@
      "rounds"
     ],
     "title": "Step",
+    "type": "object"
+   },
+   "flashtap__stories_api__StatusIn": {
+    "properties": {
+     "status": {
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "StatusIn",
     "type": "object"
    }
   }
@@ -8695,6 +9221,109 @@
     "summary": "Post Replay"
    }
   },
+  "/api/v1/kinds/status": {
+   "get": {
+    "description": "Every kind of round, draft or live, with the right answers it has had (a live kind is chosen for learners).",
+    "operationId": "get_kind_status_api_v1_kinds_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/KindStatus"
+         },
+         "title": "Response Get Kind Status Api V1 Kinds Status Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Kind Status"
+   },
+   "put": {
+    "description": "Publish kinds (`live`) or take them back to drafts. Sessions already started keep the kinds they began with.",
+    "operationId": "put_kind_status_api_v1_kinds_status_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/flashtap__kindstatus__StatusIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/KindStatus"
+         },
+         "title": "Response Put Kind Status Api V1 Kinds Status Put",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Kind Status"
+   }
+  },
+  "/api/v1/kinds/{mode}": {
+   "get": {
+    "description": "One kind for review: its steps, skills and how it has been played, step by step.",
+    "operationId": "get_kind_api_v1_kinds__mode__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "mode",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/Mode"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/KindDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Kind"
+   }
+  },
   "/api/v1/learners/{learner_id}/appraisal": {
    "get": {
     "operationId": "get_appraisal_api_v1_learners__learner_id__appraisal_get",
@@ -9549,7 +10178,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/StatusIn"
+        "$ref": "#/components/schemas/flashtap__stories_api__StatusIn"
        }
       }
      },

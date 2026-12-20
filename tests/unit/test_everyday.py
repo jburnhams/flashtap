@@ -7,7 +7,7 @@ import pytest
 from flashtap import rounds
 from flashtap.engine import pathway, policy
 from flashtap.kinds import everyday
-from flashtap.mechanics import Mode
+from flashtap.mechanics import CoinsDrawing, Mode
 
 PRACTICE = [Mode.WHAT_NEXT, Mode.PAY_EXACTLY]
 HELD_OUT = [Mode.MISSING_IN_PATTERN, Mode.COINS_TOTAL]
@@ -89,3 +89,15 @@ def test_each_kind_has_a_held_out_form_and_a_band(mode):
 def test_held_out_kinds_are_held_out_and_the_units_are_known():
     assert all(rounds.TEMPLATES[m].held_out for m in HELD_OUT)
     assert set(everyday.UNITS) == {"AB", "AAB", "ABB", "ABC"}
+
+
+def test_pay_exactly_and_the_coin_total_draw_their_coins():
+    for seed in range(100):
+        r = rounds.generate(Mode.PAY_EXACTLY, 3, seed)
+        for o in r.options:
+            assert isinstance(o.drawing, CoinsDrawing)
+            assert o.word.startswith(f"{o.drawing.pence[0]}p")  # the largest first, as the words say them
+            assert sum(o.drawing.pence) == int(o.id.removeprefix("c"))
+        t = rounds.generate(Mode.COINS_TOTAL, 3, seed)
+        assert isinstance(t.drawing, CoinsDrawing)
+        assert [f"{c}p" for c in t.drawing.pence] == t.show.split(" ")

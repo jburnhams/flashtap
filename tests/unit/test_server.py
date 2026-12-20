@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from strata_python.db.web import database
 
-from flashtap import rounds
+from flashtap import lessonmodes, rounds
 from flashtap.mechanics import Mode
 from flashtap.server import app as server_app
 from flashtap.server.app import create_app
@@ -67,6 +67,7 @@ def test_modes_lists_every_mode(client):
         "what_next", "pay_exactly", "missing_in_pattern", "coins_total",
         "opposite_of", "opposite_heard",
         "order_sizes", "sort_in_two", "next_longer", "long_or_short",
+        *(v for _, v in lessonmodes.members()),  # 0.106.0: four per skill the lessons pack teaches, after the rest
         "mixed",
     ]  # fmt: skip
     assert modes[0] == {
@@ -192,7 +193,7 @@ def test_content_lists_skills_objectives_and_phonics(client):
     skills = {k["id"]: k for k in s["skills"]}
     assert skills["literacy.gpc.initial_letter"]["modes"] == ["letter_box", "letters"]
     assert skills["maths.subitising.perceptual"]["stages"] == ["EYFS"]
-    assert len(s["objectives"]) == 110
+    assert len(s["objectives"]) == 120
     assert all(o["skills"] for o in s["objectives"])
     assert not {"goal", "out_of_scope", "note"} & set(s["objectives"][0])
     assert s["phonics"][0]["sets"][0]["gpcs"][1] == {"grapheme": "a", "phoneme": "æ", "example": "ant"}
@@ -303,8 +304,10 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@57"
+    assert s["policy"] == "utility@61"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
+    assert s["config"].pop("live") is None  # nothing decided on a fresh home: every kind
+    assert s["config"].pop("broken") == []  # no kind has failed in a new session
     assert s["config"] == {
         "choices": 3,
         "tries": 1,
@@ -511,3 +514,29 @@ def test_a_learners_journey_and_the_players_activity_over_http(client):
     again = client.post("/api/v1/player/activity", json=body).json()
     assert (again["attempts"], again["duplicates"]) == (0, 2)
     assert client.get(f"/api/v1/learners/{'0' * 32}/journey").status_code == 404
+
+
+def test_one_kind_is_read_for_review(client):
+    got = client.get("/api/v1/kinds/counting")
+    assert got.status_code == 200
+    body = got.json()
+    assert body["name"] == "Counting"
+    assert body["steps"]
+    assert body["status"] == "live"
+    assert client.get("/api/v1/kinds/mixed").status_code == 400
+
+
+def test_the_kinds_routes_list_and_publish(client):
+    got = client.get("/api/v1/kinds/status")
+    assert got.status_code == 200
+    assert {x["status"] for x in got.json()} == {"live"}
+    r = client.put("/api/v1/kinds/status", json={"modes": ["counting"], "status": "draft", "note": "review"})
+    assert r.status_code == 200
+    by = {x["mode"]: x for x in r.json()}
+    assert by["counting"]["status"] == "draft"
+    assert by["counting"]["note"] == "review"
+    assert by["matching"]["status"] == "live"
+    started = client.post(
+        "/api/v1/sessions", json={"learner_id": client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]}
+    )
+    assert "counting" not in started.json()["config"]["live"]
