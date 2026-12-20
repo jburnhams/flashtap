@@ -12,10 +12,12 @@ and are not written. A failure here is logged and never reaches the learner: the
 """
 
 import logging
+from contextlib import suppress
 from dataclasses import replace
 from datetime import datetime
 
 from sqlalchemy import Engine, delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from strata_python import recommend
 from strata_python.recommend.store import DecisionLog
@@ -95,11 +97,27 @@ def _log(db: Session) -> DecisionLog:
     return DecisionLog(bind if isinstance(bind, Engine) else bind.engine, RECOMMEND)
 
 
+def stamp(db: Session, policy: str, at: datetime) -> str | None:
+    """The version of the day's snapshot (design/engine.md D24 in recommending-research), written the first time a decision of the day asks:
+    for now only the policy version, as nothing is fitted in the shared engine, so every decision names the settings it was made under and a day
+    is one unit to compare. A failure leaves the decision without a version."""
+    version = f"flashtap-{at.date().isoformat()}"
+    try:
+        with suppress(
+            IntegrityError
+        ):  # a version is written once: a second try, in whatever order the day's decisions are copied, is this
+            _log(db).save_snapshot(version, {"policy": policy, "fitted": False}, at=at.timestamp())
+        return version
+    except Exception:
+        LOG.exception("Flashtap could not write the day's snapshot")
+        return None
+
+
 def log_decision(
     db: Session, c: Choice, session_id: str, seq: int, learner_id: str, at: datetime, snapshot: str | None
 ) -> None:
     try:
-        d = mirror(c, session_id, seq, learner_id, at, snapshot)
+        d = mirror(c, session_id, seq, learner_id, at, snapshot or stamp(db, c.policy, at))
         if d is not None:
             _log(db).record(d)
     except Exception:
