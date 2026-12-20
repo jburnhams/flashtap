@@ -29,3 +29,7 @@ The kit is the whole contract: the reviewer never imports Flashtap, and the kit 
 Findings name a round (or the kind) and are one of: a wrong keyed answer, an ambiguous round, one that gives its answer away, a level mismatch (too hard, too easy, steps that do not climb), a skill mismatch, aids that do not match the skill credited, bad speech (the transcript of a clip differs from its line), a visual fault, odd content, feedback that is wrong or unkind, wrong tiles that are silly, or a bias across the sampled rounds. The review runs in `strata-agent round-review <kit>...`; its output is `<kind>.json` and `<kind>.md` per kind.
 
 Nothing in a kit or a finding may name or describe a person: say "a learner".
+
+## The word list in the kit
+
+A kit of a kind that draws picture words holds `words` in `kit.json`: `table` (every word the kind can draw, up to the highest level of its steps, with picture, category, level, source and other names) and `how`. strata-agent's reviewer reads it with `ShowWords` and reports a fault in the list as a finding of category `words` carrying a `word_change` (word, change, detail). A person adopts it in `packs/words.toml` (docs/words.md "Adding more", "Other names", with the pack version raised).

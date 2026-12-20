@@ -46,12 +46,12 @@ def word_table(top: int) -> str:
     out = [
         LEVELS_NOTE,
         "",
-        "| word | category | level | where it turns up | other names |",
-        "| --- | --- | --- | --- | --- |",
+        "| word | picture | category | level | where it turns up | other names |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for w in rows:
         names = ", ".join(a.word for a in w.aliases)
-        out.append(f"| {w.word} | {w.category} | {w.level} | {w.source or 'a starting word'} | {names} |")
+        out.append(f"| {w.word} | {w.picture} | {w.category} | {w.level} | {w.source or 'a starting word'} | {names} |")
     return "\n".join(out)
 
 

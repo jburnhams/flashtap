@@ -232,6 +232,13 @@ def _band(mode: Mode) -> dict[str, Any]:
     return {"index": None, "title": "off the pathway (a held-out transfer kind or one not yet offered)"}
 
 
+WORDS_HOW = (
+    "The picture words this kind can draw (packs/words.toml). A reviewer may propose a change to a word: another picture, "
+    "an alias (another name the picture goes by, with how it starts), a different category or level, or taking the word out "
+    "(docs/words.md). Propose it as a finding in the category `words` with a `word_change`; a person adopts it."
+)
+
+
 def kind_dossier(mode: Mode, summary: content.ContentSummary, g: model.Graph) -> dict[str, Any]:
     t = rounds.TEMPLATES[mode]
     titles = {s.id: s.title for s in summary.skills}
@@ -272,7 +279,8 @@ def make(
         folder = out / mode.value
         folder.mkdir(parents=True, exist_ok=True)
         rs: list[dict[str, Any]] = []
-        for r in sample(mode, seeds, levels):
+        rounds_made = list(sample(mode, seeds, levels))
+        for r in rounds_made:
             rid = round_id(r.mode, r.level, r.seed)
             lines = list(voice.round_lines(r))
             rs.append(
@@ -289,7 +297,12 @@ def make(
                     + ("" if r.level is None else f"&level={r.level}"),
                 }
             )
-        doc = {"kit_version": KIT_VERSION, "guide": GUIDE, "kind": kind_dossier(mode, summary, g), "rounds": rs}
+        doc: dict[str, Any] = {"kit_version": KIT_VERSION, "guide": GUIDE, "kind": kind_dossier(mode, summary, g), "rounds": rs}
+        if any(str(o.picture).startswith("noto:") for r in rounds_made for o in r.options):
+            from flashtap import kitsources  # here: kitsources imports this module
+
+            tops = [int(lv["top"] or 0) for lv in doc["kind"]["levels"]]
+            doc["words"] = {"how": WORDS_HOW, "table": kitsources.word_table(max(tops or [0]))}
         (folder / "kit.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
         made.append(folder)
     return made
