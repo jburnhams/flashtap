@@ -54,7 +54,7 @@ def word_table(top: int, *, things: bool = False) -> str:
         names = ", ".join(a.word for a in w.aliases)
         mixed = ", ".join(reg.words[c].word for c in reg.confusable_ids(w))
         out.append(
-            f"| {w.word} | {w.picture} | {w.category} | {w.level} | {w.source or 'a starting word'} | {names} | {mixed} |"
+            f"| {w.word} | {w.picture} | {w.category} | {w.level} | {w.source or 'a starting word'} | {names} | {mixed} | {w.differs} |"
         )
     return "\n".join(out)
 

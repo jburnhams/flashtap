@@ -53,7 +53,8 @@ class Thing:
 
     @property
     def onsets(self) -> frozenset[str]:
-        """The first sound of every name the picture goes by: a question about a first sound counts them all."""
+        """The first sound of every name the picture goes by and of every word it is confusable with: a question about a
+        first sound counts them all, since a learner could fairly say either."""
         own: set[str] = {self.onset.phoneme} if self.onset else set()
         return frozenset(own | {g.phoneme for g in self.alias_onsets})
 
@@ -69,7 +70,8 @@ class Thing:
 
     @property
     def ambiguous(self) -> bool:
-        """Its names do not all start with the same sound, so a first-sound question could take it either way."""
+        """Its names, or those of words it is confusable with, do not all start with the same sound, so a first-sound
+        question could take it either way."""
         return len(self.onsets) > 1
 
     def starts_with(self, phoneme: str) -> bool:
