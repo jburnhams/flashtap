@@ -229,6 +229,12 @@ class Registry:
         gs = self.word_gpcs(w)
         return gs[0] if gs else None
 
+    def confusable_ids(self, w: Word) -> tuple[str, ...]:
+        """The ids of the words confusable with `w`, named on either side."""
+        mine = set(w.confusable)
+        mine |= {o.id for o in self.words.values() if w.id in o.confusable}
+        return tuple(sorted(mine - {w.id}))
+
     def alias_onsets(self, w: Word) -> tuple[GPC, ...]:
         """The first GPC of each alias of the word."""
         return tuple(g for g in (self.resolve(a.onset) for a in w.aliases) if g is not None)
@@ -328,8 +334,22 @@ def _dimension_values(dim: Dimension, values: tuple[int, int] | tuple[str, ...])
 def _words(r: Registry) -> list[Problem]:
     problems: list[Problem] = []
     pictures: dict[str, str] = {}
+    labels = {w.word: w.id for w in r.words.values()}
     for w in r.words.values():
+        for c in w.confusable:
+            if c not in r.words:
+                problems.append(Problem(w.id, f"confusable {c!r} is not a word"))
+            elif c == w.id:
+                problems.append(Problem(w.id, "a word is not confusable with itself"))
         for a in w.aliases:
+            if a.word in labels and labels[a.word] != w.id:
+                problems.append(
+                    Problem(
+                        w.id,
+                        f"alias {a.word!r} is also the word {labels[a.word]!r}: overlapping names are not told apart; "
+                        "make the two `confusable` instead",
+                    )
+                )
             if r.resolve(a.onset) is None:
                 problems.append(Problem(w.id, f"alias {a.word!r}: {a.onset!r} is not one GPC in the inventory"))
             elif not _spelling(a.word).startswith(a.onset.partition(":")[0]):

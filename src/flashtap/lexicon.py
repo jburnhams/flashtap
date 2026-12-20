@@ -25,7 +25,10 @@ class Thing:
     article: str = ""  # empty: "an" before a vowel letter, else "a"
     onset: GPC | None = None  # the first sound, when the phonics inventory has it
     aliases: tuple[str, ...] = ()  # other names for the picture (packs/words.toml `aliases`): "peanut" for the nut
-    alias_onsets: tuple[GPC, ...] = ()  # how each alias starts
+    alias_onsets: tuple[GPC, ...] = ()  # how each alias starts, and each confusable word's own first sound
+    confusable_ids: frozenset[str] = (
+        frozenset()
+    )  # words a learner could take this one for (packs/words.toml `confusable`)
     colour: str | None = None  # shapes only
     shape: str | None = None  # shapes only
     # Every sound in order, when the pack segments the word (0.42.0): the decodable words, for the kinds that hear,
@@ -62,7 +65,7 @@ class Thing:
     def confusable(self, other: "Thing") -> bool:
         """A name of this picture is a name of the other: a learner could fairly take either for the word (a boat that
         is also called "ship" beside the ship). Such a pair is never on one board as answer and wrong tile."""
-        return self.id != other.id and bool(self.names & other.names)
+        return self.id != other.id and (other.id in self.confusable_ids or bool(self.names & other.names))
 
     @property
     def ambiguous(self) -> bool:
@@ -193,7 +196,11 @@ def words() -> Lexicon:
             article=w.article,
             onset=r.onset(w),
             aliases=tuple(a.word for a in w.aliases),
-            alias_onsets=r.alias_onsets(w),
+            alias_onsets=(
+                *r.alias_onsets(w),
+                *(g for g in (r.onset(r.words[c]) for c in r.confusable_ids(w)) if g is not None),
+            ),
+            confusable_ids=frozenset(r.confusable_ids(w)),
             colour=w.colour or None,
             shape=w.shape or None,
             sounds=tuple(r.word_gpcs(w)) if w.segments else (),

@@ -197,6 +197,19 @@ edges = [{ relation = "prerequisite_strong", from = "maths.composition.bonds_to_
             "x_dot: segments spell 'dog', not 'dot'",
         ),
         (
+            'words = [{ id = "x_dot", word = "dot", category = "things", confusable = ["x_nowhere"] }]\n',
+            "x_dot: confusable 'x_nowhere' is not a word",
+        ),
+        (
+            'words = [{ id = "x_dot", word = "dot", category = "things", confusable = ["x_dot"] }]\n',
+            "x_dot: a word is not confusable with itself",
+        ),
+        (
+            'words = [{ id = "x_dot", word = "dot", category = "things", aliases = [{ word = "dog", onset = "d" }] },'
+            ' { id = "x_dog", word = "dog", category = "things" }]\n',
+            "x_dot: alias 'dog' is also the word 'x_dog': overlapping names are not told apart; make the two `confusable` instead",
+        ),
+        (
             'words = [{ id = "x_dot", word = "dot", category = "things", onset = "t" }]\n',
             "x_dot: onset 't' is not how 'dot' starts",
         ),

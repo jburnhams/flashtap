@@ -408,3 +408,16 @@ def test_a_spec_with_an_unknown_names_rule_is_refused() -> None:
             success="y",
             names="guessed",
         )
+
+
+def test_confusable_words_are_symmetric_and_keep_each_others_first_sounds() -> None:
+    from flashtap import content, lexicon
+
+    r = content.load()
+    assert r.confusable_ids(r.words["ship"]) == ("boat",)  # named on the boat only
+    assert r.confusable_ids(r.words["boat"]) == ("ship",)
+    ws = {t.id: t for t in lexicon.words().at(None)}
+    assert ws["boat"].confusable(ws["ship"])
+    assert ws["ship"].confusable(ws["boat"])
+    assert ws["boat"].ambiguous  # a boat could be taken for a ship: b or sh
+    assert ws["ship"].ambiguous
