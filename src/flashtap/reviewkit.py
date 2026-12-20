@@ -22,7 +22,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from flashtap import content, rounds, specs, voice
+from flashtap import content, rounds, voice
 from flashtap.engine import model, outline, pathway
 from flashtap.mechanics import CHOOSE, Mechanic, Mode, Round
 
@@ -242,7 +242,9 @@ WORDS_HOW = (
 
 def _names(mode: Mode) -> str | None:
     """How the kind meets the pictures' names, for a kind built from a spec (`specs.PickSpec.names`): told, inferred, unnamed."""
-    spec = specs.load().get(mode.value)
+    spec = getattr(
+        rounds.TEMPLATES[mode].build, "spec", None
+    )  # the resolved spec: a candidate file replaces the repository's
     return spec.names if spec else None
 
 
@@ -311,11 +313,11 @@ def make(
             "kind": kind_dossier(mode, summary, g),
             "rounds": rs,
         }
-        if any(str(o.picture).startswith("noto:") for r in rounds_made for o in r.options):
+        if any(str(o.picture).startswith("noto:") for r in rounds_made for o in [*r.options, *r.pieces, *r.places]):
             from flashtap import kitsources  # here: kitsources imports this module
 
             tops = [int(lv["top"] or 0) for lv in doc["kind"]["levels"]]
-            doc["words"] = {"how": WORDS_HOW, "table": kitsources.word_table(max(tops or [0]))}
+            doc["words"] = {"how": WORDS_HOW, "table": kitsources.word_table(max(tops or [0]), things=True)}
         (folder / "kit.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
         made.append(folder)
     return made

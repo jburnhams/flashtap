@@ -1,4 +1,6 @@
 # Hear and find: the word is only said, never shown, so a right tap is the word understood; a word with sentences is said in one first.
+# Every step is declared `heard` (rounds.py), and `kinds.heard` then draws the speaker picture and the printed prompt itself:
+# `show` and `prompt` below are what a round played by hand with no step would show.
 mode = "hear_find"
 shape = "pick_picture"
 names = "told"

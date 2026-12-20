@@ -171,6 +171,9 @@ def _words_at(*steps: tuple[int, int]) -> tuple[Level, ...]:
     return tuple(Level(n, f"{n} to pick from", top) for n, top in steps)
 
 
+_HEAR_FIND_STEPS = _words_at((2, 0), (3, 1), (4, 2), (6, 3))
+
+
 def _numbers(*steps: tuple[int, int]) -> tuple[Level, ...]:
     return tuple(Level(n, f"numbers to {top}, {n} to pick from", top) for n, top in steps)
 
@@ -600,7 +603,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.HEAR_FIND, 4, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
-            (("language.vocabulary.receptive", P),), specs.builder("hear_find"), _aided(_words_at((2, 0), (3, 1), (4, 2), (6, 3)), until=99, heard_from=0), held_out=True,
+            (("language.vocabulary.receptive", P),), specs.builder("hear_find"), _aided(_HEAR_FIND_STEPS, until=len(_HEAR_FIND_STEPS), heard_from=0), held_out=True,
         ),
         Template(
             Mode.COLOUR_BOX, 1, Mechanic.SORT, "Colour box", "Put every shape of the named colour in the box",

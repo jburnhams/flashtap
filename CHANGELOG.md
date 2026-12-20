@@ -7,11 +7,23 @@ Jonathan: use the round review agent to put more rounds live, config-driven ones
 - `ReviewRoundScreen`: `/review/round` took only the kinds a grown-up can pick, so a held-out kind (Same start, Hear and find, Same first sound) could not be drawn and its kit had no screenshots. It now draws any kind the server knows (test added).
 - `specs/same_sound.toml` (version 5) and `specs/same_start.toml` (version 3): a wrong tap now says what to listen for ("Listen again for /b/." / "Listen for how pen starts."), a reviewer finding on both. Parity hashes re-recorded.
 - `Hear and find` (version 4): its steps are declared `heard` (the target was already only said, but the level table said otherwise, a reviewer finding on every run); it now draws the speaker picture, not the 🔊 glyph a font draws differently on each machine.
-- `ReviewRoundScreen` also draws the board still: the read-aloud lights each tile in turn, and a screenshot caught one tile outlined in dark green (a reviewer reported it as a major fault, an answer cue, on five runs; it is the tile being read).
+- `ReviewRoundScreen` also draws the board still: the read-aloud lights each tile in turn, and a screenshot caught one tile outlined in dark green (a reviewer reported it as a major fault, an answer cue, on five runs; it is the tile being read). A run of parts (Missing number's) is still read in turn: it is the round's own content.
 - Aliases keep confusable words apart (Jonathan: aliases should be taken into account so a board has no confusing answers): a picture that goes by another word's name is never its wrong tile (`Thing.confusable`, `specs.pick`), and `boat` gets the alias `ship` (words pack 13). Parity re-recorded for every spec kind (the pack version is in every round).
 - Specs declare `names` = `told` / `inferred` / `unnamed` (Jonathan: rounds decide whether an alias is acceptable, by whether the learner was told the word or infers it). `told`: the word is the answer and no wrong tile goes by its name; `inferred`: any name counts (sound questions already take every alias's first sound); the kit's dossier carries it, so a reviewer can tell an acceptable alias from a real ambiguity.
 - Review kits of picture-word kinds carry the word list (`words`), which strata-agent's reviewer reads with `ShowWords` and answers with `words` findings carrying a `word_change` (strata-agent PR 187).
 - Findings left for a person: the nut/peanuts, sheep/ewe and chicken/rooster pictures, and the first steps' wrong tiles being random.
+
+## 2026-12-20 (`dependabot/npm_and_yarn/web/web-3aac432547`)
+
+**Storybook 11 builds again: `@storybook/builder-vite` is a direct dependency**
+The web group's Storybook 11 imports its Vite builder from `storybook`, but npm nested the copy that `@storybook/react-vite` pulls in out of its reach, so `build-storybook` stopped with "Cannot find package '@storybook/builder-vite'".
+- `web/package.json`, `web/package-lock.json`: `@storybook/builder-vite` 11.0.5 is a dev dependency, the exact version `@storybook/react-vite` 11.0.5 pins, so one copy is installed where Storybook looks. The Storybook build, the web typecheck and the 453 web tests pass.
+## 2026-12-20 (`claude/daily-snapshot`)
+
+**Each shared-log decision names a daily snapshot**
+Jonathan: stamps for consistency with Tubes (recommending-research `design/engine.md` D24).
+- `engine/shared.py`: new `stamp`: the first decision of each day writes snapshot `flashtap-YYYY-MM-DD` (the policy version, `fitted: false`) to the shared log, and every decision of the day names it (a snapshot the engine's own fit gives still wins). Nothing is fitted yet. A failure leaves a decision with no version and never reaches a learner.
+- `tests/unit/test_engine.py`: the copy test checks the stamp.
 
 ## 2026-12-20 (`dependabot/npm_and_yarn/player/player-14af31ea57`)
 
