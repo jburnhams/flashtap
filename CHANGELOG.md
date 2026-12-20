@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 (`dependabot/npm_and_yarn/player/player-14af31ea57`)
+
+**The player's tests move to Miniflare 5**
+Jonathan: do the Dependabot upgrades properly. Miniflare 5 no longer takes the old option shape.
+- `player/tests/worker.test.ts`: the Miniflare options go through `convertV4MiniflareOptions`, Miniflare's own upgrade path, so the worker test runs unchanged on 5.x. The player typecheck and its 24 tests pass.
+
 ## 2026-12-18 (`claude/specgen-in-repo`)
 
 **The story spec maker lives in the repo, and refuses key facts that cannot be met**
