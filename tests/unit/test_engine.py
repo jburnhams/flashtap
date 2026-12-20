@@ -2130,6 +2130,10 @@ def test_each_round_is_copied_to_the_shared_log_with_its_answer_and_replays_ther
         for a, b in zip(d.candidates, again.candidates, strict=True):
             assert a == b, (a, b)
         assert again == d  # the shared engine's own record of the draw makes it again
+    assert {d.snapshot for d in copied} == {f"flashtap-{T0.date().isoformat()}"}  # the day's stamp, written once
+    snap = log.latest_snapshot()
+    assert snap is not None
+    assert snap.data["fitted"] is False
     events = log.events()
     assert [e.name for e in events] == ["answered"] * len(rounds_made)
     assert {e.activity for e in events} == {n.round.mode.value for n in rounds_made}

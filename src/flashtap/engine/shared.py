@@ -95,11 +95,27 @@ def _log(db: Session) -> DecisionLog:
     return DecisionLog(bind if isinstance(bind, Engine) else bind.engine, RECOMMEND)
 
 
+def stamp(db: Session, policy: str, at: datetime) -> str | None:
+    """The version of the day's snapshot (design/engine.md D24 in recommending-research), written the first time a decision of the day asks:
+    for now only the policy version, as nothing is fitted in the shared engine, so every decision names the settings it was made under and a day
+    is one unit to compare. A failure leaves the decision without a version."""
+    version = f"flashtap-{at.date().isoformat()}"
+    try:
+        log = _log(db)
+        latest = log.latest_snapshot()
+        if latest is None or latest.version != version:
+            log.save_snapshot(version, {"policy": policy, "fitted": False}, at=at.timestamp())
+        return version
+    except Exception:
+        LOG.exception("Flashtap could not write the day's snapshot")
+        return None
+
+
 def log_decision(
     db: Session, c: Choice, session_id: str, seq: int, learner_id: str, at: datetime, snapshot: str | None
 ) -> None:
     try:
-        d = mirror(c, session_id, seq, learner_id, at, snapshot)
+        d = mirror(c, session_id, seq, learner_id, at, snapshot or stamp(db, c.policy, at))
         if d is not None:
             _log(db).record(d)
     except Exception:
