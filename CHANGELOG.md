@@ -1,5 +1,187 @@
 # Changelog
 
+## 2026-12-18 (`claude/specgen-in-repo`)
+
+**The story spec maker lives in the repo, and refuses key facts that cannot be met**
+Jonathan: `specgen` should surely be in the repo. It was a loose script in `~/work/flashtap-stories` (not under git); its first specs (14 Dec) predate its sentence-limit check, so 17 of 27 generated specs had key facts longer than their own words-per-sentence limit (20 words against 7), which a story writer cannot meet because a key fact is stated unchanged in one sentence.
+- `tools/story_specs/specgen.py` (**new**, from the loose script): `plan` and `make` as before; a refused answer is now fed back into the retry prompt; **new** `over_limit` and `repair` (`specgen.py repair -o DIR` shortens over-long key facts of every spec file in DIR to full sentences that keep the required words, originals kept as `.json.orig`).
+- `tools/story_specs/make_specs_lib.py` (**new**): the levels, limits and shared wording the maker imports.
+- Review round: character names are found as names (a capitalised word that is not a sentence start, or `Pip the mole`), so `The` and `Then` no longer refuse every brief, and the whole list is kept; `plan` counts what it has planned so a skill two hooks share stays within its target; each key fact's required words must be in the brief (the word or its stem with an ending such as -s, -ed, -ing, not a longer word that merely starts with it); a repair retry says why each rewrite was refused; a second `repair` run keeps the first `.json.orig`; `repair_dir` holds the command's file handling; the docstring lists `repair`.
+- `tests/unit/test_story_specs.py` (**new**): the check, the refusal at build, repair with a fake model (including a refused fragment and giving up), the retry carrying the refusal, `plan` and `have`, the required-word match, `repair_dir`.
+
+## 2026-12-18 (`claude/matching-where-is`)
+
+**Matching asks "Where is the …?", shows no picture above the tiles, and a wrong tap does not name the tile (0.121.0, template version 4)**
+The first spec written by the authoring agent (strata-agent `round_spec`, all Haiku, run 9: passed the sweep, the round review and the wording check) and taken in with `flashtap kinds adopt`.
+- `specs/matching.toml`: `prompt = "Where is the {word}?"` (was "Find the {word}."); `show = ""` (steps 0 and 1 showed the answer's own picture above the tiles, so a learner could match picture to picture without the word: the review's one real finding); `wrong = "Not quite. Listen again and have another look."` (was "No, that's {a}.", which named the tapped tile and taught the answer by elimination). Nothing else changed.
+- Template version 3 to 4, parity hashes re-recorded for Matching. New spoken lines: the voice build makes them.
+- Known and left alone (the readers marked them as the pool's, not the spec's): the template says "Where is the scissors?" for the plural; the picture labelled nut is a peanut.
+
+## 2026-12-18 (`claude/adopt-spec`)
+
+**`flashtap kinds adopt`: take a reviewed spec file into the checkout (0.120.0)**
+The last step the authoring agent leaves to a person: put its result into Flashtap.
+- `adopt.py`, `flashtap kinds adopt --spec FILE [--root DIR]`: sweep, copy over `specs/<mode>.toml`, bump the template version in `rounds.py`, re-record the parity hashes (fresh process); refuses a file that fails the sweep or a kind not built from a spec.
+- `tests/unit/test_specs.py`: version bump touches only that kind, the parity script runs, each refusal, the command; `docs/specs.md`.
+
+## 2026-12-18 (`claude/kit-sources`)
+
+**`flashtap kinds sources`: what a spec author may check against (0.119.0)**
+Jonathan: the authoring agent should read all the supporting material for a spec (curriculum, word list), and no more.
+- `kitsources.py`, `flashtap kinds sources MODE [--spec FILE] --out DIR` writes `sources.json`: the kind's dossier (skills with the programmes' text, step ladder) and, for kinds drawing words by category, a word table up to the highest level the kind's steps open (category, level, source, other names).
+- `tests/unit/test_specs.py`: both sources, the level bound, a kind with no words, a spec file, an unknown kind; `docs/specs.md` names the command.
+
+## 2026-12-18 (`claude/serve-spec`)
+
+**A throwaway server can draw a candidate spec's rounds: `FLASHTAP_SPEC_FILES` (0.118.0)**
+For the authoring engine's Round spec kind: the review screenshots come from a server, which also has to use the candidate spec, not the repository's.
+- `specs.use_env()` reads `FLASHTAP_SPEC_FILES` (paths separated by the OS path separator) and replaces those kinds' specs for the process; `flashtap serve` calls it before starting. Nothing changes when the variable is unset.
+- Review fixes: the variable is read lazily in every process (`specs.env_specs`), so the voice-sweep processes a server spawns, which inherit it, draw the candidate too; the voice lines' fingerprint includes the files it names, so a review server's lines never share a key with the normal server's; `FLASHTAP_SPEC_FILES` is removed from the environment for every test.
+- `tests/unit/test_specs.py`: two paths, dropping the variable, serve applying it before it starts, a missing file and a non-spec kind stopping the server, the fingerprint; `docs/specs.md` names the variable.
+
+## 2026-12-17 (`claude/kinds-spec-path`)
+
+**`flashtap kinds check --spec FILE` and `kinds kit --spec FILE`: a spec outside the repository can be swept and reviewed (0.117.0)**
+For the authoring engine's Round spec kind (strata-agent `docs/authoring.md`): an author writes a spec file that is not merged, so its rounds must be checked and a review kit made from it.
+- `specs.use_file(path)`: validates the file like any spec and uses it, for this process, in place of the kind's own (`specs.OVERRIDES`; `SpecBuild` now looks its spec up by mode). It replaces an existing spec kind only: a new kind also needs its template in `rounds.py`, which is code.
+- `src/flashtap/speccheck.py` and `flashtap kinds check --spec FILE [--seeds N]` (default 1000): makes N rounds at every step and lists malformed ones (not one right tile, answer not the right tile, shared ids or printed words, a tile with no feedback line, an empty prompt, a nondeterministic seed, fewer than three different answers); exit 1 when anything is wrong. `flashtap kinds kit --spec FILE` makes the kit from that spec.
+- `tests/unit/test_specs.py`: an outside file replaces the kind for the run and is swept; each kind of malformed round, a nondeterministic seed, too few answers, empty feedback, a bad pool, a non-spec kind, a wrongly named or duplicated spec file and wrong wordings are reported (the 99% coverage gate). `docs/specs.md`.
+
+## 2026-12-17 (spec-driven kinds: Hear and find)
+
+**Hear and find is a spec file too (0.116.0).** A new pool, `one_category_heard`, draws the category, the answer and the tiles as Matching does and then the answer's sentence (if it has any), in the old order, so the rounds are unchanged for every seed (parity recorded from the old function first). `choose.hear_find` and the now unused `choose._pick` are removed. Next kinds need pools of their own.
+
+## 2026-12-17 (spec-driven kinds, first three)
+
+**Ten kinds are spec files: Matching, Colours, Shapes, the first-sound kinds, Letters and the first-steps Same kinds (0.115.0; Jonathan: "convert the existing rounds … with tests to ensure parity then clean up old code and deploy", from the round reviews, whose findings were all wording, pools and rules).**
+- `src/flashtap/specs.py` and `src/flashtap/specs/*.toml`: a spec holds the prompt, the big picture, the success and wrong-tap lines, the pool and the distractor generator; the code holds the pools and the board. No round changes: same versions, same rounds for the same seeds.
+- Parity: `scripts/spec_parity.py` and `tests/fixtures/spec-parity.json` (a hash of every step's round for 124 seeds, recorded from the old functions), `tests/unit/test_specs.py` checks it and that a bad spec is refused. The old `matching`, `colours` and `shapes` functions are removed from `kinds/choose.py`.
+- Same first sound, Same start and Odd one out by start are specs too (their pools draw in the old order; wording variants for Odd one out's two-, three- and four-tile steps); their old functions are removed from `kinds/choose.py` and `kinds/start_sounds.py`. Parity recorded for them first.
+- Letters and the first-steps Same animal, Same colour and Same shape too (their pools, with the old wrong-tile logic, moved into `flashtap/specs.py`; `{letter}` and `{answer_letter}` fields for Letters' wrong-tap line); old functions removed from `kinds/choose.py` and `kinds/starter.py`. Parity recorded first.
+- Docs: `docs/specs.md`.
+
+## 2026-12-17 (feedback that teaches, from round reviews)
+
+**Wrong-tap feedback names the sound or the amount (0.114.0; Jonathan: "now look into the issues found").** Round reviews of the kinds with the most wrong answers (odd_start, fair_share, letters, sound_talk, digraph_sounds) agreed on thin feedback and a few descriptions that did not match the round.
+- `kinds/start_sounds.py` `odd_start` (version 2): a wrong tap says which word it starts like ("No, tiger and taxi start the same").
+- `kinds/choose.py` `letters` (version 3): a wrong tap says the letter that picture starts with.
+- `kinds/fractions.py` `fair_share` (version 2): a tile that shares out fewer than the whole says how many are left over ("leaves 2 over", not the shared count); an uneven share says it is not the same on each plate.
+- `rounds.py` Sound talk: step texts say what the step draws (words with a two-letter sound, any picture word: mostly three sounds, a few of four or five; only 3 of 42 words are longer).
+- `packs/phonics-letters-and-sounds.toml` (version 6): /θ/ offers "three" in place of "bath" (many accents say bath without /θ/).
+- `lexicon.py`, `content/`: a picture may have `aliases` (other names, each with its first sound; packs/words.toml version 12, docs/words.md). `Thing.starts_with` / `ambiguous`: Letters, Same first sound, Same start, Odd one out by start and Letter box never offer a picture as a wrong answer for a sound any of its names starts with; Sort by sound leaves such a picture out. Aliases for nut (peanut), pepper (chilli), rat (mouse), chicken (rooster); Letters 3, Same first sound 4, Same start 2, Odd one out by start 2, Letter box 2, Sort by sound 4. Jonathan: "multiple names / aliases for pictures with a preferred one … all names taken into account".
+- `web/play/fit.ts` `wordsShareASize`, `Board.tsx`: printed words of different lengths on one question's tiles share one size, the one strata-react gives the longest of them (`sharedWordSize`). strata-react sized each word by its own length, so in Tricky words "where" was drawn smaller than were, what and when and the odd size gave the answer away. Checked on the step 3 board.
+- `kinds/fractions.py` `fair_share` (version 3, supersedes 2 above): from the second step a tile "Can’t be shared equally" is always among the tiles, right when the amount leaves some over whatever the shares (7 between 2 or 3, about one round in three; the share tiles then are all wrong: equal with some left over, or uneven), wrong when it shares fairly, so its presence is no cue. The skill names "see when it cannot be shared equally" and no round asked it (round review). New distractor `cant_share`. The first step stays as it was. Checked on the step 3 board.
+- `kinds/place.py` `order` (version 3): 0 is in about 1 round in 8, not half of them (the small ranges began at 0, so a learner could place 0 first without comparing; round review of Order, Jonathan: "can still be bad if it gives bad outcome"). After deploy: `flashtap voice build` for the new lines.
+
+## 2026-12-17 (Sounds, second review)
+
+**More Sounds fixes from the re-review (0.113.0; Jonathan: "do all").** Run #5705 of the round review found the spoken example words could spell a tile, an abrupt top step and thin feedback.
+- `src/flashtap/kinds/choose.py` `sounds`: an example word spelt like a tile is not said ("ear" beside a tile ear); the words come in an order the seed picks; a wrong tap also asks for the sound again ("No, d says /d/. Find the letters that make /t/."). `src/flashtap/rounds.py`: Sounds version 4 with a fifth step, Phase 2 and the Phase 3 letters (34 sounds, 5 to pick from), before every sound.
+- `src/flashtap/reviewkit.py`: the guide says a speaker round asks for a sound that is only heard, so `heard` is false there (the finding that the aids config did not match was the kit not saying so, for a round with a `hear` sound; where `heard` is true the target is a word or number; setting `heard` on Sounds would swap the prompt). The kit's ck, ff, ss gap was three seeds a step: use `--seeds` for more.
+- Tests: `test_phonics.py` (no spelt example, five steps, feedback), `test_voice.py` (the order and exclusion). After deploy: `flashtap voice build` for the reordered example lines (about 340 short sentences, not the 18k).
+
+## 2026-12-16 (Sounds only from what a step has taught)
+
+**The Sounds kind draws only from sounds already taught (0.112.0; Jonathan, from a round review of Sounds).** The reviewer found step 0 asking for /z/ (Phase 3) and steps 2 and 3 offering `ure`, `ng`, `oi` as wrong letters to a learner who had had none of them, a wrong tap that only named the letter, and a kit that showed two targets.
+- `src/flashtap/kinds/choose.py` `sounds`: takes `top`, the number of the sequence's correspondences (Phase 2 set 1 first) the sound and the wrong letters come from; a wrong tap says what the letters make ("No, d says /d/.") instead of naming the tile. `src/flashtap/rounds.py`: Sounds is version 3, steps of the first 8 sounds (2 to pick from), the first 12 (3), all of Phase 2 (23, 4), then every sound (6).
+- `src/flashtap/reviewkit.py`: `flashtap kinds kit --seeds N` gives each step its own seeds, so a kit shows a spread of targets (the same three seeds at every step showed /z/ and /t/ only).
+- Tests: `tests/unit/test_phonics.py` (nothing outside what a step has taught, the new feedback), `tests/unit/test_rounds.py` (Sounds' `top` listed with the others). After deploy run `flashtap voice build` for the new "No, x says" lines.
+
+## 2026-12-16 (round review kit, audio opt-in)
+
+**Each said line in a review kit says where its clip came from (0.111.1).** Jonathan: a pre-recorded sound such as /t/ is known to be correct, so the reviewer should not be asked to listen to it (a speech model mishears a bare sound), and the audio should only be reviewed for kinds that benefit.
+- `src/flashtap/reviewkit.py`: each said line has `source`: `recorded` when every clip is a person's recording of the sound, `generated` otherwise, `null` with no clip. strata-agent's reviewer reads it (`Listen` is off by default there; recorded lines and clips under half a second are never listened to).
+- `docs/round-review.md`: the field, and that the reviewer reads `notes` (kit-wide, per step, per round) when a kit holds them (Flashtap writes none yet). `tests/unit/test_reviewkit.py`: both sources.
+
+## 2026-12-16 (round review kit)
+
+**A review kit for each kind of round, for a reviewer agent (0.111.0).** Jonathan: a round review agent, "similar to code review but for rounds / kinds", given all the metadata about the game, ways to see a round (what is shown, said, answers, screenshots, audio clips) and to try it, with the curriculum part and levels described; it returns findings.
+- `src/flashtap/reviewkit.py` (**new**): `flashtap kinds kit <kind...|all> --out DIR [--seeds N]` writes `kit.json` (guide, the kind with its skills, curriculum text, steps, aids, pathway band and what it waits on; each sampled round as a blind view, a key, its said lines and clips), `audio/` copied from the voice store. `cli.py` gets the command.
+- `web/src/screens/ReviewRoundScreen.tsx` (**new**), route `/review/round?mode=&seed=&level=` (`routes.tsx`, `api.roundAt`): one exact round on the board and nothing else, for screenshots. `web/scripts/review-shots.mjs` (**new**) takes a screenshot of each round of a kit with the local Chromium.
+- `docs/round-review.md` (**new**). Tests: `tests/unit/test_reviewkit.py` (the blind view holds no answer, the key does, place rounds, determinism, clips), `web/tests/integration/ReviewRoundScreen.test.tsx`.
+- Review fixes: the blind view of Mix two paints no longer holds `mixer.mixes` (every pair's result colour, shown by the board only once done), `parse_modes` refuses `mixed`, `--seeds` must be 1 to 8, `before_answer` now covers a run's parts and read-aloud tile words (`reviewkit._asked`), `kits/` is gitignored; tests for each, and the web tests check the mode, step and seed reach the server and that Next does nothing (the 100% coverage gate needed both).
+- The reviewer itself is strata-agent's `round-review` task; findings change no kind's status.
+
+## 2026-12-16 (kinds review)
+
+**A Kinds screen to review new kinds before they go live (0.110.0; the owner, 2026-12-16).** Kinds in the web app lists every kind with its state (live or draft), how it is answered, its steps, how often it has been played and answered right, and its note; it filters to drafts or live kinds (`?show=`). A kind opens to its own screen:
+- It plays a round of the kind as a learner would (nothing recorded), with a button for each step of difficulty to show one round from it, and Next question for another of the same step.
+- Under the round, the round's own parameters (kind and version, seed, step, choices, skills, packs) and everything known of the kind: how it is answered, its skills and their roles, whether it is held out, who chose it (a grown-up or the engine), when it was first and last played, and for each step how often it was played and how it went (right first time, ended right, missed, left, tries).
+- Publish and Back to draft, each with a note.
+- Review mode (`?review=1`, from "Review drafts" on the list) steps through the drafts only, one after another.
+
+The review of the PR also fixed: a draft kind's "chosen by hand" count (it counted player and offline rounds), and the review count (drafts only). The coin pictures (0.108.1) had a type error that failed pyright and ty on Python 3.13; fixed here.
+
+`GET /api/v1/kinds/{mode}` gives the detail; the list route now also gives `played`, `steps` and `mechanic`.
+
+## 2026-12-16 (draft and live, review round)
+
+**Draft and live: the review's findings (0.109.1).** The automated review of the draft and live PR (#203) found five things, all fixed here:
+- Journeys: `journey.config()` never set `live`, so a player's journey could still hold a draft kind; the preview route and the player push now pass `kindstatus.live_modes`.
+- The last live kind cannot be drafted, and a seed that would leave none live is refused (a session with nothing live would have crashed on its first decision); the CLI and API say so.
+- Right answers that make a kind live skip the ones a grown-up struck out (as every other tally does); the migration's SQL too.
+- A choice of two with an unbuildable offer: `sessions._unbuildable` names the offer that fails alone, so the skip also works for choices.
+- `flashtap kinds` is tested, and a typo in a kind name is a message, not a traceback.
+
+## 2026-12-15 (draft and live)
+
+**Each kind of round is a draft or live (0.109.0, utility@61).** Jonathan: "a draft / live setting per round, so we only put live new round kinds once reviewed; set all to draft except those where the learner has previously got 5 of them correct."
+- `kindstatus.py` (**new**), table `round_status` (migration `7c3e9d1f2a60`): `live` kinds may be chosen for a learner, `draft` kinds can be built and played by hand but never chosen. The migration makes live every kind with 5 or more right answers (48 on this install) and not a story or lesson kind (paused, 2026-12-15); every other kind, and any kind added later, is a draft. An install with no rows decided plays every kind.
+- `engine/policy.py`: version 61; `Config.live` is the list marked live when the session started, so a replay uses the same; `SetAside.DRAFT` (hard). Utility@60 and before ignore it. The story and lesson kinds are offered again at 61 but are drafts.
+- `flashtap kinds status|publish|draft|seed` and `GET`/`PUT /api/v1/kinds/status`. Sessions already started keep the kinds they began with. A kind picked by hand in Play still plays.
+- `tests/`: draft, live, seed, the routes, the replay of 60; the journey fixture, OpenAPI and types regenerated.
+## 2026-12-15 (skip a kind that fails)
+
+**A kind that cannot be built or saved is skipped, not the session (0.108.3).** Jonathan, after the lesson rounds that did not fit the `mode` column ended learners' sessions with "No rounds kept on this device": a failing round should be skipped.
+- `engine/sessions.py` `next_decision`: the round is built and the decision saved in one try; on any failure it rolls back, logs the kind, session and error, adds the kind to the session's `Config.broken` and decides again (up to 3 kinds for one decision, then the error is raised). The failed decision is never logged.
+- `engine/policy.py`: `Config.broken` (utility@59 on) sets those kinds aside as `disabled`; replays of older versions ignore it. A replay uses the session's final list, so a decision made before the kind broke can differ in a replay of that session.
+- `web/openapi.json`, `api.generated.ts` regenerated. Test: a kind that fails to build is skipped and the session goes on.
+
+## 2026-12-15 (Run it)
+
+**Will it float: Run it is the green Check button (0.108.2).** Jonathan: for the experiment the Run it button should be the same green button with ticks as the normal rounds'.
+- `web/play/Board.tsx` `ExperimentView`: strata-react's `Experiment` has only its own small Run it, so that one is hidden (`[&>button.self-start]:hidden`) and the board draws the Check button's own look under it: a large default `Button` with a tick each side, greyed out until there is a prediction, gone once run. `tests/integration/explore.test.tsx` presses the board's.
+
+## 2026-12-15 (pictures on scales and coins)
+
+**The balance shows its pictures, and the coins are drawn (0.108.1).** Jonathan: "Which is heavier" showed `noto:elephant` text on the scales instead of the pictures, and "Pay exactly" showed only words for the coins.
+- `web/play/Board.tsx` `PicturedBalance`: strata-react's `Balance` draws a pan's content as text, so a catalogue name came out as itself; the pans are left empty and each picture is laid over its pan where the text would be (emoji and words go to `Balance` as before). Test: `tests/integration/balance-pictures.test.tsx`.
+- `mechanics.py` `CoinsDrawing` (new, several `Money` coins to scale): Pay exactly's tiles and How much are the coins altogether's big picture draw their coins (`kinds/everyday.py`); the words stay for the screen reader and the tests. `DrawingView` `coins` case. Not deliberate before: the first version had text only. OpenAPI and types regenerated.
+
+## 2026-12-15 (stories and lessons paused)
+
+**Stories and lessons are not offered for now (0.108.0, utility@60).** Jonathan: "Disable stories and lessons for now. The content is good, I think the issue is how they are presented and potentially difficulty levels."
+- `engine/policy.py`: version 60; `STORY_AND_LESSON_KINDS` (every `story_*` and `lesson_*` kind) is left out of `OFFERS["utility@60"]`; 59 and before replay with them. The packs, the Stories screens, `flashtap stories`/`lessons` and a kind picked by hand are unchanged, so turning them back on is a later version that offers them again (after the presentation and levels are reworked).
+- `tests/`: tests that pinned the current version to everything offered name `utility@59`; the kept-version lists and the journey fixture follow; `web/openapi.json` and `api.generated.ts` regenerated.
+
+## 2026-12-15 (mode columns)
+
+**A lesson round could not be saved (0.107.1).** The lesson kinds are named `lesson_<sort>_<skill id>` (up to 60 characters); the `mode` columns of `attempts`, `decisions` and `player_events` held 32, so the insert of a decision for a lesson round failed ("value too long for type character varying(32)") and the learner saw "No rounds kept on this device". Seen at 0.107.0, when the coverage rule began giving lesson kinds every fourth round; the lessons pack had the fault from 0.106.0.
+- `learners/models.py`: `MODE_LENGTH = 120` for the three columns; migration `5a1c7e2b9d04` widens them. `tests/unit/test_database.py`: every `Mode` fits.
+
+## 2026-12-16 (picker)
+
+**Variety, coverage and a taste of harder material (0.107.0, utility@59).** Jonathan, after "Same first sound" took 29 of 52 rounds of one learner: the skill sat at about 55% right, counted as "being learnt", and kept `learning_enough` shut, so story, map, chart and music kinds were held back (94 of 156 banded kinds never served; band 1: 19 of 34, band 2: 8 of 27). The frustration guard fired 56 times in about 64,000 checks, as a first try missed and a retry right never made a streak.
+- `engine/policy.py`: version 59 (58 is the lessons pack, #193); `learning_enough` no longer applies; a kind with 2 of the last 6 rounds waits while another is open (`kind_full`); every fourth round is a kind the learner has never been given while one is open or held only by a soft rule (`coverage`); a draw of 5 to 25% (by the results on harder kinds) is a taste of the lowest closed band (`taste_of_harder`, `taste_turn`); `Weights.novelty` 0.8 for a never-given kind; `Weights.kind_misses` 0.5 per first-try miss on the kind among its last 8 answers, and only 4 in a row still set it aside. None of the three applies while placing a new learner. Decisions of utility@57 and before replay as made.
+- `docs/engine-rules.md` (**new**): every hard rule of the picker with its proposed conversion to a weight.
+- `tests/`: the tests that pin a rule of an older version now name it (`utility@57`); new tests for each rule; the journey fixture, OpenAPI and API types follow.
+
+## 2026-12-15 (night, lessons)
+
+**Lessons open: 14 science lessons, 42 kinds of round (0.106.0, utility@58).** Jonathan: look at writing lessons and putting them and their rounds live. The lessons the agent wrote under the stricter judge are in a pack, with a round of four sorts for each.
+- `packs/lessons-heard.toml` (**new**, version 1): 14 lessons. `flashtap lessons import` (`lessons.py`, `cli.py`) makes and merges it.
+- `lessonmodes.py` (**new**), `mechanics.py`: `lesson_<kind>_<skill>` kinds, one each of detail, true or false, gap and new example for each lesson skill, so a kind keeps its one skill. `kinds/lesson_rounds.py` builds them; `rounds.py` has their templates and pictures.
+- `engine/policy.py`: version 58, `OFFERS["utility@58"]`; utility@57 and earlier set them aside. `engine/pathway.py`: they open after the story listening skill.
+- `content/`: packs may hold lessons, checked at load. `curriculum/ids.toml` and the bundle: 12 new skills, 120 goals.
+- `web/`: the kinds are listed, named by sort; `Listed` and `Made` types keep the hand-written fixtures to the old kinds. `openapi.json` and `api.generated.ts` regenerated.
+- strata-python `>=1.0.7,<2` (locked 1.0.8). `docs/lessons.md` (**new**). `voice build` makes the lines after the deploy.
+
+## 2026-12-16 (pronouns)
+
+**Stories pack version 8: every character has a pronoun, and a species where the story names one (0.105.1).** Jonathan, after strata-models learned to read them (#355, #356) and strata-python to use them (1.0.8): "How is she now?" needs the reading to say who is she; the rounds come from strata-python's `change_item`, so no Flashtap code reads the fields.
+- `packs/stories-heard.toml`: version 8, all 69 stories read again (a species stays empty where the story names none, as for "Mo" and "Nan"); the two hand fixes of version 7 reapplied (`fix-milk-R` keeps the cloth as a remedy, `change-snowman-2` has no tall to short change).
+- `pyproject.toml`, `uv.lock`, `AGENTS.md`: strata-python `>=1.0.8,<2` (locked 1.0.8).
+
 ## 2026-12-16
 
 **Two readings in pack version 6 gave weak rounds (pack version 7, 0.104.1).** From the CodeRabbit findings on #191: `fix-milk-R` did not declare getting the cloth (`e2`) as a remedy, so it showed up as the wrong card; `change-snowman-2` keyed tall to short as the answer to "What is it now?" although the story ends with a puddle.

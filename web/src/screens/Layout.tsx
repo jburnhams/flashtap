@@ -1,6 +1,6 @@
 // The frame every screen shares: product name, side nav (a scrolling row on phones) and the main
 // region, from Strata's AppShell, inside the app's voice (../voice.ts: the clips list, read once). Play is the
-// learner's screen; Learners, Pathway, Content, Sounds and Settings are for the grown-up. `Bare` is the frame of the Break
+// learner's screen; Learners, Pathway, Kinds, Content, Sounds, Stories and Settings are for the grown-up. `Bare` is the frame of the Break
 // screen, shown inside another app: the voice and the answers' queue, nothing else.
 // Answers waiting on this device (the server out of reach, or refusing one) are said above every screen, in words for
 // the grown-up, so they can check before closing the tab; the queue starts here, so what an earlier visit left is sent
@@ -9,7 +9,7 @@
 // The grown-up's screens keep to a reading width; Play takes the whole main region and centres itself in it (the
 // owner, 2026-11-27: "grow with viewport to fill ... centre content"), since a round is pictures, not lines to read.
 import { useQueryClient } from '@tanstack/react-query'
-import { AudioLines, BookOpen, Gamepad2, Library, Route, Settings, Users } from 'lucide-react'
+import { AudioLines, BookOpen, ClipboardCheck, Gamepad2, Library, Route, Settings, Users } from 'lucide-react'
 import { useEffect } from 'react'
 import { Outlet, useMatch } from 'react-router'
 import { AppShell, cn, OutboxStatus, useOutboxStarted, type NavItem } from 'strata-react'
@@ -20,6 +20,7 @@ export const nav: NavItem[] = [
   { to: '/', label: 'Play', icon: Gamepad2, end: true },
   { to: '/learners', label: 'Learners', icon: Users },
   { to: '/pathway', label: 'Pathway', icon: Route },
+  { to: '/kinds', label: 'Kinds', icon: ClipboardCheck },
   { to: '/content', label: 'Content', icon: Library },
   { to: '/sounds', label: 'Sounds', icon: AudioLines },
   { to: '/stories', label: 'Stories', icon: BookOpen },

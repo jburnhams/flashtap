@@ -32,7 +32,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
 
-from flashtap import content, kinds
+from flashtap import content, kinds, specs
 from flashtap.kinds import (
     Body,
     beats,
@@ -50,6 +50,7 @@ from flashtap.kinds import (
     everyday,
     floating,
     fractions,
+    lesson_rounds,
     maps,
     measures,
     mirror,
@@ -285,6 +286,43 @@ class Template:
     hover: bool = False
 
 
+LESSON_LABELS = {
+    "detail": ("Which did the lesson say", "Hear a short lesson and tap what it said"),
+    "truefalse": ("True or not true", "Hear a short lesson and a sentence, and tap true or false"),
+    "gap": ("The missing word", "Hear a short lesson and a sentence with a word missing, and tap the word"),
+    "new": (
+        "Shown by a new example",
+        "Hear a short lesson and a new example, and tap what the lesson said that it shows",
+    ),
+}
+
+
+def _lesson_templates() -> list[Template]:
+    """One template per lesson kind (0.106.0, kinds/lesson_rounds.py): the four round types for each skill the pack's lessons teach, each
+    crediting that skill; the `new` form of each is its skill's held-out kind. The names carry the skill so a grown-up's list can tell them apart."""
+    out: list[Template] = []
+    for mode, (kind, skill) in lesson_rounds.MODES.items():
+        label, does = LESSON_LABELS[kind]
+        what = skill.rsplit(".", 1)[-1].replace("_", " ")
+        out.append(
+            Template(
+                mode,
+                1,
+                Mechanic.AUDIO_RESPOND,
+                f"{label}: {what}",
+                does,
+                ((skill, P),),
+                lambda rng, choices, _top, m=mode: lesson_rounds.build(m, rng, choices),
+                _picks(2, 3) if kind in ("detail", "new") else _picks(2),
+                held_out=kind == "new",
+                most=lesson_rounds.MOST
+                if kind in ("detail", "new")
+                else 2,  # true or not has two answers; a gap offers the lesson's other phrases
+            )
+        )
+    return out
+
+
 TEMPLATES: dict[Mode, Template] = {
     t.mode: t
     # A list, not a tuple: pyright infers no tuple of more than 256 entries, and the templates passed that (0.99.0).
@@ -297,15 +335,15 @@ TEMPLATES: dict[Mode, Template] = {
         # first words (engine/policy.py, `FIRST_WORDS`).
         Template(
             Mode.SAME_PICTURE, 2, Mechanic.SELECT_ONE, "Same animal", "See an animal and tap the same one",
-            (("language.matching.picture", P),), _plain(starter.same_picture), _picks(2, 3, 4),
+            (("language.matching.picture", P),), specs.builder("same_picture"), _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_COLOUR, 1, Mechanic.SELECT_ONE, "Same colour", "See a colour and tap the one of the same colour",
-            (("language.matching.colour", P),), _plain(starter.same_colour), _picks(2, 3, 4),
+            (("language.matching.colour", P),), specs.builder("same_colour"), _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_SHAPE, 1, Mechanic.SELECT_ONE, "Same shape", "See a shape and tap the same shape",
-            (("maths.geometry.same_shape", P),), _plain(starter.same_shape), _picks(2, 3, 4),
+            (("maths.geometry.same_shape", P),), specs.builder("same_shape"), _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_LETTER, 3, Mechanic.SELECT_ONE, "Same letter", "See a letter and tap the same letter",
@@ -316,23 +354,23 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.numerals.same", P),), starter.same_number, _numbers((2, 3), (3, 3), (3, 5), (4, 5)),
         ),
         Template(
-            Mode.MATCHING, 3, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
-            (("language.vocabulary.receptive", P),), choose.matching,
+            Mode.MATCHING, 4, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
+            (("language.vocabulary.receptive", P),), specs.builder("matching"),
             _aided(_words_at((2, 0), (3, 0), (4, 1), (6, 2), (8, 3)), until=99, heard_from=2),
         ),
         Template(
             Mode.COLOURS, 1, Mechanic.SELECT_ONE, "Colours", "Find the shape of the named colour",
-            (("language.vocabulary.colours", P),), _plain(choose.colours), _picks(2, 3, 4, 6, 8),
+            (("language.vocabulary.colours", P),), specs.builder("colours"), _picks(2, 3, 4, 6, 8),
         ),
         Template(
             Mode.SHAPES, 2, Mechanic.SELECT_ONE, "Shapes", "Find the named coloured shape",
-            (("maths.geometry.name_2d", P), ("language.vocabulary.colours", C)), _plain(choose.shapes),
+            (("maths.geometry.name_2d", P), ("language.vocabulary.colours", C)), specs.builder("shapes"),
             _aided(_picks(2, 3, 4, 6, 8), until=99, heard_from=2),
         ),
         Template(
-            Mode.LETTERS, 2, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
+            Mode.LETTERS, 3, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
-            _plain(choose.letters), _aided(_picks(2, 3, 4, 6), until=3), hover=True,
+            specs.builder("letters"), _aided(_picks(2, 3, 4, 6), until=3), hover=True,
         ),
         Template(
             Mode.COUNTING, 1, Mechanic.SELECT_ONE, "Counting", "Count the pictures and tap the number",
@@ -371,7 +409,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(3, "up to 3", 3), Level(5, "up to 5", 5), Level(6, "up to 8", 8), Level(8, "up to 10", 10), Level(8, "up to 20", 20)),
         ),
         Template(
-            Mode.ORDER, 2, Mechanic.SEQUENCE, "Order", "Put numbers in order, smallest first",
+            Mode.ORDER, 3, Mechanic.SEQUENCE, "Order", "Put numbers in order, smallest first",
             (("maths.comparison.order", P), ("maths.numerals.recognise", C)), place.order,
             (Level(3, "3 numbers to 5", 5), Level(4, "4 numbers to 10", 10), Level(5, "5 numbers to 10", 10), Level(5, "5 numbers to 20", 20)),
         ),
@@ -381,15 +419,24 @@ TEMPLATES: dict[Mode, Template] = {
             tuple(Level(n, f"{n} pairs") for n in (2, 3, 4, 5)),
         ),
         Template(
-            Mode.SORT_SOUNDS, 3, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
+            Mode.SORT_SOUNDS, 4, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
             (("literacy.phonemic.initial_sound", P), ("literacy.gpc.sound_from_grapheme", S), ("language.vocabulary.receptive", C)),
             _plain(place.sort_sounds), _worded((4, "4 pictures", WS), (4, "4 pictures", W), (5, "5 pictures", W),
                                                (6, "6 pictures", W0)),
             cue=kinds.words,
         ),
         Template(
-            Mode.SOUNDS, 2, Mechanic.AUDIO_RESPOND, "Sounds", "Hear a sound on its own and tap the letters that make it",
-            (("literacy.gpc.grapheme_from_sound", P),), _plain(choose.sounds), _picks(2, 3, 4, 6),
+            Mode.SOUNDS, 4, Mechanic.AUDIO_RESPOND, "Sounds", "Hear a sound on its own and tap the letters that make it",
+            (("literacy.gpc.grapheme_from_sound", P),), choose.sounds,
+            # The sounds a step draws from are the first `top` of the sequence (packs/phonics-letters-and-sounds.toml:
+            # 8 are Phase 2 sets 1 and 2, 23 all of Phase 2, 34 the Phase 3 letters too, then all of them with the digraphs and trigraphs).
+            (
+                Level(2, "the first 8 sounds, 2 to pick from", 8),
+                Level(3, "the first 12 sounds, 3 to pick from", 12),
+                Level(4, "all of Phase 2, 4 to pick from", 23),
+                Level(5, "Phase 2 and the Phase 3 letters, 5 to pick from", 34),
+                Level(6, "every sound, with the digraphs, 6 to pick from"),
+            ),
         ),
         # Days and months (0.32.0, packs/time.toml, kinds/dates.py). A step's `top` is where a run may start: 0 on
         # Monday (January), the way the names are first learnt by heart; 6 (11) anywhere, round past the end. Its `cue`
@@ -553,7 +600,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.HEAR_FIND, 3, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
-            (("language.vocabulary.receptive", P),), choose.hear_find, _words_at((2, 0), (3, 1), (4, 2), (6, 3)), held_out=True,
+            (("language.vocabulary.receptive", P),), specs.builder("hear_find"), _words_at((2, 0), (3, 1), (4, 2), (6, 3)), held_out=True,
         ),
         Template(
             Mode.COLOUR_BOX, 1, Mechanic.SORT, "Colour box", "Put every shape of the named colour in the box",
@@ -598,13 +645,13 @@ TEMPLATES: dict[Mode, Template] = {
             _picks(2, 3, 4, 6), held_out=True,
         ),
         Template(
-            Mode.LETTER_BOX, 1, Mechanic.SORT, "Letter box", "Put every picture that starts with the letter in its box",
+            Mode.LETTER_BOX, 2, Mechanic.SORT, "Letter box", "Put every picture that starts with the letter in its box",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
             _plain(place.letter_box), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)), held_out=True,
         ),
         Template(
-            Mode.SAME_SOUND, 3, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
-            (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), _plain(choose.same_sound),
+            Mode.SAME_SOUND, 4, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
+            (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), specs.builder("same_sound"),
             _worded((2, "2 to pick from", WS), (3, "3 to pick from", WS), (3, "3 to pick from", W),
                     (4, "4 to pick from", W0)),
             held_out=True, cue=kinds.words,
@@ -772,7 +819,7 @@ TEMPLATES: dict[Mode, Template] = {
             (Level(4, "quarters of 4 and 8", 8), Level(6, "quarters of numbers to 12", 12), Level(8, "quarters of numbers to 16", 16)),
         ),
         Template(
-            Mode.FAIR_SHARE, 1, Mechanic.SELECT_ONE, "Share fairly", "Find the plates that share the pictures fairly",
+            Mode.FAIR_SHARE, 3, Mechanic.SELECT_ONE, "Share fairly", "Find the plates that share the pictures fairly",
             (("maths.patterns.equal_sharing", P),), fractions.fair_share,
             (Level(2, "2 plates, up to 6, 2 to pick from", 6), Level(3, "2 plates, up to 10, 3 to pick from", 10),
              Level(3, "3 plates, up to 12, 3 to pick from", 12), Level(4, "3 plates, up to 15, 4 to pick from", 15)),
@@ -959,7 +1006,8 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.phonemic.blend_oral", P), ("language.vocabulary.receptive", C)), phonics.sound_talk,
             _steps((2, "three sounds, each starting differently", phonics.APART),
                    (3, "three sounds, one starting the same", phonics.SAME_START),
-                   (3, "two letters for a sound", phonics.DIGRAPHS), (4, "any word, longer ones too", phonics.ANY_WORD)),
+                   (3, "words with a two-letter sound, such as ring or rain", phonics.DIGRAPHS),
+                   (4, "any picture word: mostly three sounds, a few of four or five", phonics.ANY_WORD)),
             most=phonics.MOST,
         ),
         Template(
@@ -1598,8 +1646,8 @@ TEMPLATES: dict[Mode, Template] = {
         # Words that start the same and the two sounds of oo (0.75.0, kinds/start_sounds.py): `alliteration` (L0.3) and
         # `oo_two_sounds` (L0.4), heard and tapped over pictures, each with a held-out form.
         Template(
-            Mode.ODD_START, 1, Mechanic.SELECT_ONE, "Odd one out by start", "Hear which picture starts with a different sound",
-            (("literacy.phonological.alliteration", P),), start_sounds.odd_start,
+            Mode.ODD_START, 2, Mechanic.SELECT_ONE, "Odd one out by start", "Hear which picture starts with a different sound",
+            (("literacy.phonological.alliteration", P),), specs.builder("odd_start"),
             _steps((2, "one to compare with", None), (3, "three pictures", None), (4, "four pictures, the odd one starts with a close sound", start_sounds.SIMILAR)),
             most=start_sounds.START_MOST,
         ),
@@ -1912,8 +1960,8 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _plain(story_structure.scene), tuple(Level(n, f"{n} things") for n in (2, 3, 4)),
         ),
         Template(
-            Mode.SAME_START, 1, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
-            (("literacy.phonological.alliteration", P),), _plain(start_sounds.same_start), _picks(2, 3, 4), held_out=True,
+            Mode.SAME_START, 2, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
+            (("literacy.phonological.alliteration", P),), specs.builder("same_start"), _picks(2, 3, 4), held_out=True,
             most=start_sounds.START_MOST,
         ),
         Template(
@@ -1974,6 +2022,7 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.LONG_OR_SHORT, 1, Mechanic.SELECT_ONE, "Long or short", "See one length and say whether it is long or short",
             (("maths.data.sort_by_attribute", P),), _plain(sizes.long_or_short), _picks(2), held_out=True, most=2,
         ),
+        *_lesson_templates(),
     ]
 }  # fmt: skip
 
@@ -2285,6 +2334,17 @@ PICTURES: dict[Mode, str] = {
     Mode.NEXT_LONGER: "noto:straight-ruler",
     Mode.LONG_OR_SHORT: "noto:straight-ruler",
 }
+PICTURES.update(  # the lesson kinds: one picture a round type, whichever skill
+    {
+        m: {
+            "detail": "noto:open-book",
+            "truefalse": "noto:check-mark-button",
+            "gap": "noto:memo",
+            "new": "noto:light-bulb",
+        }[k]
+        for m, (k, _) in lesson_rounds.MODES.items()
+    }
+)
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
 MODE_NAMES: dict[Mode, tuple[str, str]] = {
     **{m: (t.name, t.description) for m, t in TEMPLATES.items()},
@@ -2317,6 +2377,7 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
             or (stories and p.stories)
             or (mode in maps.MODES and p.maps)  # a pack that only supplies the maps still changes a seeded round
             or (mode in cycles.MODES and p.cycles)  # likewise the cycles
+            or (mode in lesson_rounds.MODES and p.lessons)  # and the lessons, whose skill another pack may define
             or any(s.id in named for s in p.skills)
         )
     )

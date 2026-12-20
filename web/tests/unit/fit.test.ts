@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { promptSize, tileText, WRAPS_FROM } from '../../play/fit'
+import { promptSize, tileText, WRAPS_FROM, longestSharedWord, sharedWordSize } from '../../play/fit'
 
 describe('tileText: what a tile string is drawn as', () => {
   it.each([
@@ -37,5 +37,19 @@ describe('promptSize: a prompt steps its title down with its length', () => {
     expect(promptSize('a'.repeat(46))).toBe('long')
     expect(promptSize('a'.repeat(90))).toBe('long')
     expect(promptSize('a'.repeat(91))).toBe('longer')
+  })
+})
+
+describe('longestSharedWord', () => {
+  it('gives the longest length for printed words of different lengths, so no tile is drawn smaller than the rest', () => {
+    expect(longestSharedWord(['were', 'what', 'where', 'when'])).toBe(5)
+    expect(sharedWordSize(5)).toBe('min(var(--type-picture-size, 4.5rem), 75cqi, 28cqi)')
+  })
+  it('is 0 for words of one length, a numeral, a letter, a picture name or a single tile', () => {
+    expect(longestSharedWord(['were', 'what', 'when'])).toBe(0)
+    expect(longestSharedWord(['12', '345'])).toBe(0)
+    expect(longestSharedWord(['b', 'dd'])).toBe(0)
+    expect(longestSharedWord(['noto:cat', 'noto:dog-face'])).toBe(0)
+    expect(longestSharedWord(['where'])).toBe(0)
   })
 })

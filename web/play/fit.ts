@@ -28,6 +28,21 @@ export function tileText(picture: string): TileText {
   return 'plain'
 }
 
+/** Printed words of different lengths among one question's tiles (were, what, where): the library sizes a word by its
+ * own length, so the longer one is drawn smaller and the odd size points at the answer. When they differ, every word is
+ * drawn at the size the longest would get (`sharedWordSize`), as the library sizes a word of that length. */
+export function longestSharedWord(pictures: readonly string[]): number {
+  if (pictures.length < 2) return 0
+  if (!pictures.every(p => tileText(p) === 'plain' && /^\p{L}{3,}$/u.test(p))) return 0
+  const lengths = pictures.map(p => [...p].length)
+  return new Set(lengths).size > 1 ? Math.max(...lengths) : 0
+}
+
+/** The CSS font size of a word among tiles whose longest word has `n` letters (strata-react's own word rule, 140 / n of the tile's width). */
+export function sharedWordSize(n: number): string {
+  return `min(var(--type-picture-size, 4.5rem), 75cqi, ${Math.round((140 / n) * 10) / 10}cqi)`
+}
+
 export type PromptSize = 'normal' | 'long' | 'longer'
 /** A prompt's size step, from its length: the title's size follows it down so a question of a sentence or two fits the phone. */
 export function promptSize(prompt: string): PromptSize {

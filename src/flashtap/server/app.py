@@ -50,7 +50,7 @@ from strata_python.tasks.queue import Queue
 from strata_python.tasks.ticker import Ticker
 from strata_python.tasks.web import add_jobs
 
-from flashtap import __version__, content, jobs, rounds, settings, stories_api, talk, voice
+from flashtap import __version__, content, jobs, kindstatus, rounds, settings, stories_api, talk, voice
 from flashtap.engine import appraisal, learned, model, outline, sessions
 from flashtap.engine.policy import Config
 from flashtap.learners import db as learner_db
@@ -253,11 +253,28 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
             # the latest fit whose offline check passed (`flashtap engine fit`, engine/learned.py), else none
             fit=learned.serving(Path(settings.SETTINGS.home())),
             unvoiced=voice.unvoiced(voice.Store(voice.home()).read()),
+            live=kindstatus.live_modes(s),  # the kinds marked live now; a draft is never chosen (`kindstatus`)
         )
         # The voice is made for the kinds learners can reach (jobs.voice_build), and a session is where a learner moves
         # on: one more build after it, which makes nothing when every reachable line already has its clip.
         jobs.queue_learner_build(job_queue(app))
         return sessions.start(s, body.learner_id, config)
+
+    @app.get("/api/v1/kinds/status", response_model=list[kindstatus.KindStatus])
+    def get_kind_status(s: Db) -> list[kindstatus.KindStatus]:  # pyright: ignore[reportUnusedFunction]
+        """Every kind of round, draft or live, with the right answers it has had (a live kind is chosen for learners)."""
+        return kindstatus.statuses(s)
+
+    @app.get("/api/v1/kinds/{mode}", response_model=kindstatus.KindDetail)
+    def get_kind(mode: Mode, s: Db) -> kindstatus.KindDetail:  # pyright: ignore[reportUnusedFunction]
+        """One kind for review: its steps, skills and how it has been played, step by step."""
+        return kindstatus.detail(s, mode)
+
+    @app.put("/api/v1/kinds/status", response_model=list[kindstatus.KindStatus])
+    def put_kind_status(body: kindstatus.StatusIn, s: Db) -> list[kindstatus.KindStatus]:  # pyright: ignore[reportUnusedFunction]
+        """Publish kinds (`live`) or take them back to drafts. Sessions already started keep the kinds they began with."""
+        kindstatus.set_status(s, body.modes, body.status, body.note)
+        return kindstatus.statuses(s)
 
     @app.get("/api/v1/learners/{learner_id}/journey", response_model=journey.Journey)
     def get_journey(learner_id: str, s: Db) -> journey.Journey:  # pyright: ignore[reportUnusedFunction]
@@ -267,7 +284,7 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
             s,
             learner_id,
             g,
-            journey.config(),
+            journey.config(kindstatus.live_modes(s)),
             store.now(),
             book=talk.Store(voice.home()).read(),
             manifest=voice.Store(voice.home()).read(),

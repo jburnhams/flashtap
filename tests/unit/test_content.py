@@ -40,8 +40,8 @@ def test_the_shipped_packs_pass_every_rule():
 def test_the_curriculum_goals_come_from_the_bundle_and_all_map_to_skills():
     r = content.load()
     eyfs = [o for o in r.objectives.values() if o.framework == "england-eyfs-2026"]
-    assert len(r.objectives) == 110
-    assert len(eyfs) == 18
+    assert len(r.objectives) == 120
+    assert len(eyfs) == 19
     assert all(o.skills and all(k in r.skills for k in o.skills) for o in r.objectives.values())
     assert {o.stage for o in eyfs} == {"EYFS"}
     assert set(r.frameworks) >= {o.framework for o in r.objectives.values()}

@@ -1,7 +1,7 @@
 // Sample data for the mock server (handlers.ts): the same records answer the unit and integration
 // tests, every Storybook story and the visual suite's screenshots, so a screen looks the same in
 // each. Rounds are fixed (one per mode), so screenshots do not change from run to run.
-import type { Mechanic, ModeInfo, Round, Settings } from '../api'
+import type { Made, Mechanic, ModeInfo, Round, Settings } from '../api'
 
 // next_after is 0 here, where the server's default is 3: a finished round then waits for Next, so a test, story or
 // screenshot of one stays on it. Tests of the countdown set it (tests/integration/PlayScreen.test.tsx).
@@ -295,7 +295,7 @@ export const modes: ModeInfo[] = [
 
 const opt = (id: string, picture: string, word: string, correct: boolean, feedback: string) => ({ id, picture, word, correct, feedback, distractor: correct ? '' : 'random', reveal: '', caption: '' })
 /** The content packs each kind of round draws from and their versions, as `rounds.content_of` gives them. */
-const CONTENT: Record<Round['mode'], Record<string, number>> = {
+const CONTENT: Record<Made, Record<string, number>> = {
   same_picture: {"phonics.letters_and_sounds": 2, "starter": 2, "words": 1},
   same_colour: {"phonics.letters_and_sounds": 2, "starter": 2, "words": 1},
   same_shape: {"phonics.letters_and_sounds": 2, "starter": 2, "words": 1},
@@ -582,15 +582,15 @@ const CONTENT: Record<Round['mode'], Record<string, number>> = {
   long_or_short: {"maths.structure": 2, "phonics.letters_and_sounds": 2, "words": 4},
 }
 /** The fields a one-tap round carries besides its question and options. */
-const tap = (mode: Round['mode'], seed: number, skill: string, mechanic: Mechanic = 'select_one') => ({
-  mode, seed, level: null, version: 1, content: CONTENT[mode], choices: 4, mechanic, skills: [{ skill, role: 'primary' as const }], hear: '', exposure_ms: null, peeks: 0, pieces: [], places: [], done_feedback: '', read_aloud: false, say_on_hover: false, run: [], clock: null, drawing: null, map: null, ring: null, chart: null, grid: null, stamps: null, mixer: null, experiment: null, beat: null, ladder: null, sequencer: null, lead: [], until: null, fraction: null,
+const tap = (mode: Made, seed: number, skill: string, mechanic: Mechanic = 'select_one') => ({
+  mode, seed, level: null, version: 1, content: CONTENT[mode as Made], choices: 4, mechanic, skills: [{ skill, role: 'primary' as const }], hear: '', exposure_ms: null, peeks: 0, pieces: [], places: [], done_feedback: '', read_aloud: false, say_on_hover: false, run: [], clock: null, drawing: null, map: null, ring: null, chart: null, grid: null, stamps: null, mixer: null, experiment: null, beat: null, ladder: null, sequencer: null, lead: [], until: null, fraction: null,
 })
 
 /** One round per mode, in the server's shape. The first five are kept from 0.2 (tests and baselines name their
  * pictures); the rest are `flashtap round --mode <kind> --choices 4 --seed <n> --json` as printed, but for
  * the number kinds of 0.36.0, which are `rounds.at_level` at their first step (pictures), More or fewer at its last (the trap), and
  * the counting kinds of 0.37.0, `rounds.at_level` at a step that shows what each asks. */
-export const rounds: Record<Round['mode'], Round> = {
+export const rounds: Record<Made, Round> = {
   matching: {
     ...tap('matching', 7, 'language.vocabulary.receptive'), prompt: 'Find the cow.', say: 'Find the cow.', show: 'noto:cow', answer: 'cow', tries: null,
     options: [

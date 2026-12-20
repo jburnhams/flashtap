@@ -1,0 +1,10 @@
+# Hear and find: the word is only said, never shown, so a right tap is the word understood; a word with sentences is said in one first.
+mode = "hear_find"
+shape = "pick_picture"
+pool = "one_category_heard"
+prompt = "Listen, then tap the picture."  # printed: never the word, which a reader would match by its letters
+say = "{sentence}Find the {word}."
+show = "🔊"                              # the speaker: the word is heard, never shown
+success = "Yes! You found the {word}."
+wrong = "No, that's {a}."
+distractor = "same_category"

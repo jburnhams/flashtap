@@ -148,7 +148,7 @@ def test_matching_stays_in_one_category_and_uses_articles():
         r = rounds.generate(Mode.MATCHING, 4, seed)
         cats = {t.category for t in lexicon.words().all if t.id in {o.id for o in r.options}}
         assert len(cats) == 1
-        assert r.show == next(o.picture for o in r.options if o.correct)
+        assert r.show == ""  # 0.121.0: the picture is not shown above the tiles, so the round is not copying
     elephant = next(t for t in lexicon.words().animals if t.id == "elephant")
     assert elephant.a == "an elephant"
 
@@ -249,7 +249,7 @@ def test_sort_by_sound_puts_each_picture_with_one_letter_of_its_first_sound(choi
 
 
 def test_mixed_plays_every_practice_kind_and_never_a_transfer_kind():
-    played = {rounds.generate(Mode.MIXED, 4, s).mode for s in range(600)}
+    played = {rounds.generate(Mode.MIXED, 4, s).mode for s in range(2500)}
     assert played == set(rounds.ENABLED_PRACTICE)
     assert not played & set(rounds.HELD_OUT)
     assert not played & rounds.DISABLED
@@ -559,6 +559,7 @@ def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
                     Mode.WHICH_WORD,  # `top` is how far apart the words may be, tested in test_phonics
                     Mode.ONSET_RIME,  # `top` is which pictures sit beside it, tested in test_phonics
                     Mode.BLEND_CONTINUOUS,  # `top` is the overlap in percent, tested in test_phonics
+                    Mode.SOUNDS,  # `top` is how many of the sequence's sounds it draws from, tested in test_phonics
                     Mode.SOUND_POSITION,  # `top` is which place the sound is asked at, tested in test_phonics
                     Mode.BEATS,  # answers are numbers of beats, tested in test_phonics
                     Mode.CHANGE_SOUND,  # `top` is which sound may change, tested in test_phonics
@@ -1136,7 +1137,9 @@ def test_only_word_and_first_sound_tiles_are_read_aloud():
             }
         )
         assert r.read_aloud == words, mode
-        story = mode.value.startswith("story_")  # 0.88.0: the phrases say themselves on hover, never read in turn
+        story = mode.value.startswith(
+            ("story_", "lesson_")
+        )  # 0.88.0: the phrases say themselves on hover, never read in turn (lessons, 0.106.0, likewise)
         assert r.say_on_hover == (r.read_aloud or TEMPLATES[mode].hover or story), (
             mode
         )  # 0.64.0: a hover-only kind says on hover
@@ -1231,11 +1234,11 @@ def test_the_picture_is_only_shown_at_the_first_steps_and_after_that_only_heard(
                 assert not r.say_on_hover  # naming a tile would be the answer
                 assert not r.read_aloud
             else:
-                assert r.show == right.picture
+                assert r.show == ("" if mode is Mode.MATCHING else right.picture)  # Matching shows none (0.121.0)
 
 
 def test_a_round_played_by_hand_keeps_its_picture():
-    assert rounds.generate(Mode.MATCHING, 4, 1).show.startswith("noto:")
+    assert rounds.generate(Mode.SHAPES, 4, 1).show.startswith("noto:")
 
 
 HOVER = [m for m, t in TEMPLATES.items() if t.hover]
@@ -1264,3 +1267,13 @@ def test_the_kinds_with_a_hover_aid_lose_it_at_their_top_steps():
             r = rounds.at_level(mode, level, 3)
             assert r.say_on_hover == (not lv.unaided), (mode, level)
         assert rounds.generate(mode, 4, 3).say_on_hover  # by hand, the aid is on
+
+
+def test_order_includes_zero_only_now_and_then():
+    zero = sum(
+        1
+        for seed in range(800)
+        for lvl in range(4)
+        if "n0" in {p.id for p in rounds.at_level(Mode.ORDER, lvl, seed).pieces}
+    )
+    assert 0 < zero < 800 * 4 * 0.3  # it can still appear (the numeral is taught), but is no cue

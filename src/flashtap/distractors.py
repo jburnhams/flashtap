@@ -49,6 +49,7 @@ OTHER_FRACTION = "other_fraction"
 WHOLE_AMOUNT = "whole_amount"
 UNEQUAL_SHARE = "unequal_share"
 LEFT_OVER = "left_over"
+CANT_SHARE = "cant_share"  # "can't be shared equally" tapped when the amount does share fairly (Share fairly)
 # Comparing, bonds, doubles, odd and even, adding and taking away (0.36.0, kinds/calculation.py): a set that looks
 # bigger because it is spread out (or looks smaller because it is bunched up); the other operation (added for take
 # away, taken away for add); a number not doubled; odd for even and even for odd.

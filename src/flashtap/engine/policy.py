@@ -161,6 +161,18 @@ one decision: a round, a choice between two rounds for the learner to pick, an o
    for those kinds, the next band only, and not for a kind the frustration guard or missing sounds also hold back. A
    prerequisite not shown (`not_yet`), a gap and held-out kinds stay closed. Its picks say `variety_override`.
 
+59. **Variety, coverage and a taste of harder** (from `utility@59`): the owner (2026-12-15), after "Same first sound" took 29
+   of 52 rounds: `learning_enough` is gone; a kind with `KIND_MOST` of the last `KIND_WINDOW` rounds waits while another is
+   open (`kind_full`); every `COVER_EVERY`th round is a kind never given, whatever the soft rules say (`coverage`); a draw of
+   `taste_chance` is a taste of the lowest closed band, its chance following the results on such kinds (`taste_of_harder`);
+   a kind never given earns `Weights.novelty`; misses on a kind among its last `MISS_WINDOW` answers cost `Weights.kind_misses`
+   each, and only `HARD_MISSES` in a row still set it aside. The hard rules that remain and the ones to turn into weights
+   are listed in docs/engine-rules.md.
+
+60. **Stories and lessons paused** (from `utility@60`): the owner (2026-12-15): "disable stories and lessons for now; the content
+   is good, the issue is how they are presented and the difficulty levels". No story kind (`story_*`) and no lesson kind
+   (`lesson_*`) is offered; 59 and before replay with them. The content, the pack and the Stories screens stay.
+
 **Diagnostic contrasts** (§12): after a missed round, a candidate that shares a skill with it but leaves out another
 (Missing number after Counting: the numerals without the counting) isolates a cause; it gets a bonus for how uncertain
 the shared skills still are, and the rationale says so. A frustrated learner gets a break first, never more diagnosis.
@@ -180,7 +192,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 from strata_python import recommend
 
-from flashtap import content, mistakes, rounds
+from flashtap import content, lessonmodes, mistakes, rounds
 from flashtap.engine import pathway
 from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
@@ -196,6 +208,7 @@ from flashtap.engine.model import (
     RoundShape,
 )
 from flashtap.engine.pace import Usual, length, stretch
+from flashtap.kinds import lesson_rounds
 from flashtap.learners.misconceptions import MisconceptionStatus as Status
 from flashtap.mechanics import SEED_LIMIT, Mode
 
@@ -243,6 +256,7 @@ class Why(StrEnum):
     VARIETY = (
         "variety_override"  # nothing to learn was open, so new topics the pacing rules held back came in (utility@39)
     )
+    TASTE = "taste_of_harder"  # a kind from a band they have not reached, for a taste: its result says how much more to show (utility@59)
     WARM_UP = "warm_up"  # a step below its stair as the session's first round (utility@13 on)
 
 
@@ -258,11 +272,27 @@ class SetAside(StrEnum):
     LEARNING_ENOUGH = "learning_enough"  # enough skills are being learnt already to bring in another (utility@23 on)
     FAMILIAR_DUE = "familiar_due"  # the run is due a round on a skill they know (utility@23 on)
     UNVOICED = "sounds_unvoiced"  # it says sounds in a row and one has no clip yet (utility@23 on)
+    DRAFT = (
+        "draft"  # the kind is not marked live (`kindstatus`): built and playable by hand, never chosen (utility@61 on)
+    )
     DISABLED = "disabled"  # temporarily disabled while spoken-phoneme recordings are prepared (utility@24 on)
+    KIND_FULL = "kind_full"  # this kind had its share of the last rounds while another is open (utility@59 on)
+    STRETCH_OTHER = "taste_turn"  # a taste of a harder band is this round's turn, so the others wait (utility@59 on)
+    COVERAGE = "coverage"  # it is a round for a kind they have never been given, the run's turn (utility@59 on)
 
 
 # The set-asides that only space things out: the second of a choice may come from them (utility@17, @23).
-SOFT = frozenset({SetAside.AREA_FULL, SetAside.NEW_LATELY, SetAside.LEARNING_ENOUGH, SetAside.FAMILIAR_DUE})
+SOFT = frozenset(
+    {
+        SetAside.AREA_FULL,
+        SetAside.NEW_LATELY,
+        SetAside.LEARNING_ENOUGH,
+        SetAside.FAMILIAR_DUE,
+        SetAside.KIND_FULL,
+        SetAside.COVERAGE,
+        SetAside.STRETCH_OTHER,
+    }
+)
 
 # What makes a round played not a stretch, for utility@13's mix: a breather, a step eased, or a skill already known.
 EASY = frozenset({Why.BREATHER, Why.WARM_UP, Why.EASIER, Why.STEP_DOWN, Why.SLOWER, Why.CONSOLIDATE, Why.REVIEW})
@@ -286,6 +316,12 @@ class Config(BaseModel):
     # for them (`SAYS_SOUNDS`): the browser can only describe a sound by a word it is heard in, and in Sound talk that
     # word is often the answer ("the first sound in bus" for the b of bus; the owner, 2026-11-30)
     unvoiced: list[str] = Field(default_factory=list[str])
+    # utility@61 on: the kinds marked live when the session started (`kindstatus.live_modes`); any other kind is a draft and
+    # is never chosen. None: nothing has been decided (a fresh install, a test, a session from before 0.109.0): every kind.
+    live: list[str] | None = None
+    # utility@59 on: the kinds whose round could not be built or saved for this session (`sessions.next_decision` adds
+    # one when a decision fails and decides again), set aside as `disabled` so the learner skips it, not the session.
+    broken: list[str] = Field(default_factory=list[str])
 
 
 class Candidate(BaseModel):
@@ -462,6 +498,11 @@ class Weights:
     # utility@9 on: a bonus for a kind whose skill is open and not yet known, so the next thing to learn comes before
     # one more round of what is known (the owner: "keep increasing all the time they are got right")
     ahead: float = 0.6
+    # utility@59 on: a kind the learner has never been given, so one who keeps to a skill is offered others
+    novelty: float = 0.8
+    # utility@59 on: per first-try miss on this kind among its last `MISS_WINDOW` answers (at most `MISS_CAP`): the frustration
+    # guard needed misses in a row, and a first-try miss followed by a right retry never made a row
+    kind_misses: float = 0.5
 
 
 @dataclass(frozen=True)
@@ -552,7 +593,11 @@ class Policy:
     # 55 (0.103.0): how a character felt, the thing a story never named and what happened right after an event (`story_feelings`, `story_notin`, `story_next`), each credited with the story skill.
     # 56 (0.104.0): the five story kinds held back through 55 (a scene, a cause, a comparison, a sum, a difference) open; 30 to 55 still set them aside (`STORY_HELD_KINDS`), so a replay does not change.
     # 57 (0.105.0): what they did about a problem and how a thing was then and is now (`story_problem_fix`, `story_change`), each credited with the story skill.
-    version: int = 57
+    # 58 (0.106.0): the lesson kinds, four round types for each skill the lessons pack teaches (`kinds/lesson_rounds.py`), each crediting the lesson's own skill.
+    # 59 (0.106.0): `learning_enough` is gone (a skill sitting at about 55% held every new kind back), a kind that had `KIND_MOST` of the last `KIND_WINDOW` rounds waits while another is open (`kind_full`), and a kind never given has a novelty bonus (`Weights.novelty`) and every `COVER_EVERY`th round is one of them while one is open (`coverage`), and a draw of `taste_chance` is a taste of the lowest closed band (`taste_of_harder`); 58 and before replay.
+    # 60 (0.108.0): the story and lesson kinds are not offered while their presentation and levels are reworked (the owner, 2026-12-15: the content is good, the way it is shown and its difficulty are not); 59 and before replay with them.
+    # 61 (0.109.0): a kind is a draft or live (`kindstatus`): only the kinds marked live when the session started are chosen (`Config.live`, `draft`); the story and lesson kinds are offered again but are drafts; 60 and before replay as they were.
+    version: int = 61
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -773,6 +818,36 @@ EXPLORE_KINDS = frozenset(
 STORY6_KINDS = frozenset({Mode.STORY_FEELINGS, Mode.STORY_NOTIN, Mode.STORY_NEXT})
 # What they did about a problem and then and now (0.105.0), the first of utility@57; they credit the story skill.
 STORY7_KINDS = frozenset({Mode.STORY_PROBLEM_FIX, Mode.STORY_CHANGE})
+# The lesson kinds (0.106.0), the first of utility@58: four per skill the lessons pack teaches, the `new` form held out. A skill the pack
+# adds later needs its own version (a kind added to utility@58 would change what it offered), so this set is what the pack held at 58.
+LESSON_KINDS = frozenset(lesson_rounds.MODES)
+# Every kind that plays a story or a lesson: a story told and asked about, or a lesson read. Not offered from utility@60.
+STORY_AND_LESSON_KINDS = LESSON_KINDS | frozenset(m for m in Mode if m.value.startswith("story_"))
+# The skills whose lesson kinds utility@58 offers, frozen here: a lesson added to the pack makes kinds this version does not offer
+# (`OFFERS`), so a pack that has grown needs the next version, which `test_policy_offers_the_lessons_the_pack_held` asks for.
+LESSON_SKILLS_AT: dict[int, tuple[str, ...]] = {
+    58: (
+        "science.biology.animal_food_water",
+        "science.biology.common_plants_and_structure",
+        "science.biology.explore_senses",
+        "science.biology.human_body_and_senses",
+        "science.biology.living_dead_never_alive",
+        "science.biology.plant_parts",
+        "science.biology.plants_need_water_light",
+        "science.earth.seasons",
+        "science.earth.weather_observation",
+        "science.eyfs.contrasting_environments_changes",
+        "science.forces.early_push_pull",
+        "science.forces.light_and_sound_early",
+        "science.materials.name_everyday_materials",
+        "science.materials.properties",
+    )
+}
+_LESSON_KINDS_58 = frozenset(
+    m
+    for m in LESSON_KINDS
+    if any(m.value in (lessonmodes.value(k, sk) for k in lessonmodes.KINDS) for sk in LESSON_SKILLS_AT[58])
+)
 # Music (0.102.0), the first of utility@54: a beat to tap, the higher and the louder sound and a rhythm to copy, each with a
 # held-out form. Their four skills joined the graph with them (`SKILLS_SINCE[54]`).
 MUSIC_KINDS = frozenset(
@@ -865,7 +940,8 @@ EQUATION_KINDS = frozenset(
         Mode.OPPOSITE_HEARD,
     }
 )  # the early number kinds (kinds/early.py), signs, equals, the missing number in a sum, ten more or less (0.58.0)
-_TO_56 = _ALL - STORY7_KINDS  # every kind utility@55 and 56 weighed
+_TO_57 = _ALL - LESSON_KINDS  # every kind utility@57 weighed
+_TO_56 = _TO_57 - STORY7_KINDS  # every kind utility@55 and 56 weighed
 _TO_54 = _TO_56 - STORY6_KINDS  # every kind utility@54 weighed
 _TO_53 = _TO_54 - MUSIC_KINDS  # every kind utility@52 and 53 weighed
 _TO_51 = _TO_53 - EXPLORE_KINDS  # every kind utility@51 weighed
@@ -960,7 +1036,11 @@ OFFERS: dict[str, frozenset[Mode]] = {
     "utility@54": _TO_54,
     "utility@55": _TO_56,
     "utility@56": _TO_56,
-    "utility@57": _ALL,
+    "utility@57": _TO_57,
+    "utility@58": _ALL - (LESSON_KINDS - _LESSON_KINDS_58),
+    "utility@59": _ALL,
+    "utility@60": _ALL - STORY_AND_LESSON_KINDS,
+    "utility@61": _ALL,
 }
 ENGINE_FROM = 53  # the first version whose draw is the shared engine's
 STEPS_FROM = 4  # the first version that chooses a step of difficulty
@@ -1029,6 +1109,7 @@ STORY_HELD_KINDS = frozenset(
 )
 OPENS_HELD_FROM = 56
 PATH_FROM = 23  # the first version that follows the pathway and mixes known topics in (`pathway.py`, `_pathway`)
+LIVE_FROM = 61  # the first version that sets a kind not in `Config.live` aside as a draft
 DISABLED_FROM = 24  # the first version that sets `rounds.DISABLED` aside (never opened by the fallback)
 SPOKEN_FROM = 30  # the first version that plays the spoken-sound kinds, once the phoneme_audio recordings are in use
 # The kinds utility@24 to @29 set aside while recordings were prepared (`rounds.DISABLED` then); from 30 the set is
@@ -1082,10 +1163,30 @@ CLOSED = frozenset(
         SetAside.PREREQUISITE,
         SetAside.UNVOICED,
         SetAside.DISABLED,
+        SetAside.DRAFT,
     }
 )
 FAMILIAR_WINDOW = 3
 FAMILIAR_AFTER = 2
+# utility@59 (the owner, 2026-12-15, after "Same first sound" took 29 of 52 rounds): `learning_enough` is gone (a skill
+# sitting at 55% counted as being learnt and held every new kind back; the familiar mix still keeps the run comfortable);
+# a kind that had `KIND_MOST` of the last `KIND_WINDOW` rounds waits while another is open;
+# a kind the learner has never been given gets `Weights.novelty`, and every `COVER_EVERY`th round of a run is one of those
+# (`_coverage`) while one is open, whatever `learning_enough`, the area or the cap say: the owner wants every kind of an
+# open band seen.
+MIX2_FROM = 59
+KIND_WINDOW = 6
+KIND_MOST = 2
+COVER_EVERY = 4
+MISS_WINDOW = 8
+MISS_CAP = 4
+HARD_MISSES = 4  # from utility@59 only this many misses in a row set a kind aside (before: `GUARDED`)
+# utility@59 (the owner, 2026-12-15): "allow small amounts of higher-band material ... the results should act as a score,
+# used as the probability of showing more of the harder material". A round in `STRETCH_MIN` to `STRETCH_MAX` of draws is
+# a taste of the lowest band not yet open (set aside `later_on_path`: its prerequisites shown, its band not reached); the
+# chance is the share of the learner's answers on such kinds that were right, with one right and one wrong in hand.
+STRETCH_MIN = 0.05
+STRETCH_MAX = 0.25
 
 
 def area(skill: str) -> str:
@@ -1147,6 +1248,85 @@ def _variety(
     return [c.model_copy(update={"set_aside": None}) if c.mode in freed else c for c in cands], frozenset(freed)
 
 
+def _kinds(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> list[Candidate]:
+    """utility@59's cap: an open candidate whose kind had `KIND_MOST` of the last `KIND_WINDOW` rounds is set aside while
+    another kind is open, so a run is never mostly one kind when anything else can be played."""
+    if k.counted < PLACING:
+        return cands  # not while placing a new learner, who knows nothing yet
+    recent = played[-KIND_WINDOW:]
+    full = {m for m in set(recent) if recent.count(m) >= KIND_MOST}
+    open_ = [c for c in cands if c.set_aside is None]
+    if full and any(c.mode not in full for c in open_):
+        return [
+            c.model_copy(update={"set_aside": SetAside.KIND_FULL}) if c.set_aside is None and c.mode in full else c
+            for c in cands
+        ]
+    return cands
+
+
+_COVERABLE = SOFT | {None}
+
+
+def taste_chance(k: Knowledge, band: int, version: int) -> float:
+    """utility@59: the chance a round is a taste of a harder band: `STRETCH_MIN` to `STRETCH_MAX` by the share right of
+    the learner's answers on kinds above the band they have reached (a right and a wrong one in hand)."""
+    above = {SHAPE[m].primary for m, b in pathway.band_of(version).items() if b > band and m in SHAPE}
+    own = sum(k.state(s).own for s in above)
+    right = sum(k.state(s).right for s in above)
+    score = (right + 1) / (own + 2)
+    return STRETCH_MIN + (STRETCH_MAX - STRETCH_MIN) * score
+
+
+def _taste(
+    cands: list[Candidate], band: int, k: Knowledge, version: int, key: str, misses: int, config: Config
+) -> tuple[list[Candidate], frozenset[Mode]]:
+    """utility@59: on the draw `taste_chance` sets, the kinds of the lowest closed band (`later_on_path`, never given
+    first) are lifted and every other open kind waits (`taste_turn`); not while the guard on misses holds."""
+    if (
+        k.counted < PLACING
+        or misses >= GUARDED
+        or random.Random(f"{key}:taste").random() >= taste_chance(k, band, version)
+    ):
+        return cands, frozenset()
+    later = [
+        c for c in cands if c.set_aside is SetAside.LATER and c.mode not in k.stairs and not _masked(c, config, misses)
+    ]
+    if not later:
+        return cands, frozenset()
+    low = min(pathway.band_of(version)[c.mode] for c in later)
+    lift = {c.mode for c in later if pathway.band_of(version)[c.mode] == low}
+    out = [
+        c.model_copy(update={"set_aside": None})
+        if c.mode in lift
+        else c.model_copy(update={"set_aside": SetAside.STRETCH_OTHER})
+        if c.set_aside is None
+        else c
+        for c in cands
+    ]
+    return out, frozenset(lift)
+
+
+def _coverage(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> list[Candidate]:
+    """utility@59: every `COVER_EVERY`th round of a run, a kind the learner has never been given comes first when one is
+    open or held back only by a soft set-aside (`learning_enough`, the area, the cap, a familiar one due): those are
+    lifted and every other open kind waits (`coverage`). A kind closed for a reason that stays (its prerequisite,
+    its band, the frustration guard, held out, disabled) is left as it is."""
+    if len(played) % COVER_EVERY != COVER_EVERY - 1 or k.counted < PLACING:
+        return cands
+    unseen = [c for c in cands if c.mode not in k.stairs and c.set_aside in _COVERABLE]
+    if not unseen:
+        return cands
+    ids = {id(c) for c in unseen}
+    return [
+        c.model_copy(update={"set_aside": None})
+        if id(c) in ids and c.set_aside is not None
+        else c.model_copy(update={"set_aside": SetAside.COVERAGE})
+        if c.set_aside is None and id(c) not in ids
+        else c
+        for c in cands
+    ]
+
+
 def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge, version: int) -> list[Candidate]:
     """utility@23's mix: while `LEARNING_MOST` skills are being learnt no other is introduced, and after
     `FAMILIAR_AFTER` of the last `FAMILIAR_WINDOW` rounds on skills not yet shown the next is on one they know. Each is
@@ -1165,7 +1345,7 @@ def _pathway(cands: list[Candidate], played: Sequence[Mode], k: Knowledge, versi
     stranded = closed - open_skills if version >= STRANDED_FROM else set[str]()
     learning = sum(1 for s in taught if k.state(s).own and not _shown(k, s) and s not in stranded)
     open_ = [c for c in cands if c.set_aside is None]
-    if learning >= LEARNING_MOST and any(c.action not in new for c in open_):
+    if version < MIX2_FROM and learning >= LEARNING_MOST and any(c.action not in new for c in open_):
         cands = [aside(c, SetAside.LEARNING_ENOUGH) if c.set_aside is None and c.action in new else c for c in cands]
     stretching = sum(not _shown(k, SHAPE[m].primary) for m in played[-FAMILIAR_WINDOW:])
     open_ = [c for c in cands if c.set_aside is None]
@@ -1196,6 +1376,7 @@ UNASSESSED_BEFORE_29 = frozenset(
 # so Find the number is a skill shown beside them and a later change to that order is a decision for the owner.
 UNASSESSED_BEFORE_34 = frozenset({"maths.numerals.recognise"})
 NOT_WAITED_ON = UNASSESSED_BEFORE_34
+_TAUGHT_BEFORE_58 = frozenset(sh.primary for sh in SHAPES if sh.mode not in LESSON_KINDS)
 SKILLS_SINCE: dict[int, frozenset[str]] = {
     v: frozenset(
         s.primary
@@ -1203,6 +1384,9 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         if s.mode in added
         and (v != 29 or s.primary not in UNASSESSED_BEFORE_29)
         and (v != 34 or s.primary not in UNASSESSED_BEFORE_34)
+        and (
+            v != 58 or s.primary not in _TAUGHT_BEFORE_58
+        )  # a lesson on a skill another kind already assessed adds none
     )
     for v, added in (
         (7, _ADDED_7),
@@ -1235,6 +1419,7 @@ SKILLS_SINCE: dict[int, frozenset[str]] = {
         (50, RING_KINDS),
         (52, EXPLORE_KINDS),
         (54, MUSIC_KINDS),
+        (58, LESSON_KINDS),
     )
 }
 # Every first-steps skill (joined with utility@7 and @8): what a decision before the first steps is remade without,
@@ -1249,7 +1434,9 @@ def later_skills(version: int) -> frozenset[str]:
 
 # The skills a practice kind is written to assess: the ones a learner can show, and so the only ones a kind waits on
 # (a skill no practice kind teaches, such as reading a numeral, could never be shown and would close a kind for good).
-TAUGHT = frozenset(s.primary for s in SHAPES if s.mode not in rounds.HELD_OUT)
+# A lesson kind is not counted (0.106.0): lessons are an addition to the pathway, never something an older kind waits on, so adding
+# one cannot close a kind a learner could play before.
+TAUGHT = frozenset(s.primary for s in SHAPES if s.mode not in rounds.HELD_OUT and s.mode not in LESSON_KINDS)
 # What every letter kind waits on from utility@8 (§13 "progress when mastery evidence ... is sufficient"): the first
 # words, each a practice kind's primary: animals and other things named (Matching), colours, shapes and counting to a
 # few. The owner found letter rounds ("What starts with the letter H?") came too soon after Same letter and Same
@@ -1389,11 +1576,15 @@ def decide(
     freed: frozenset[Mode] = frozenset()
     if policy.version >= VARIETY_FROM:
         cands, freed = _variety(cands, band, policy.version, config, misses)
+    tasted: frozenset[Mode] = frozenset()
+    if policy.version >= MIX2_FROM:
+        cands = _coverage(_kinds(cands, played, k), played, k)
+        cands, tasted = _taste(cands, band, k, policy.version, key, misses, config)
     open_ = [c for c in cands if c.set_aside is None]
     if (
         not open_
     ):  # never stuck: drop the softer filters first, the prerequisite gap, then not yet; held-out and disabled never
-        playable = [c for c in cands if c.set_aside not in (SetAside.HELD_OUT, SetAside.DISABLED)]
+        playable = [c for c in cands if c.set_aside not in (SetAside.HELD_OUT, SetAside.DISABLED, SetAside.DRAFT)]
         opened = [c for c in playable if c.set_aside not in (SetAside.NOT_YET, SetAside.LATER, SetAside.UNVOICED)]
         open_ = [c for c in opened if c.set_aside is not SetAside.PREREQUISITE] or opened or playable
     if policy.version >= ENGINE_FROM:
@@ -1440,9 +1631,16 @@ def decide(
     if second is not None:
         # The second is put forward as the best of the rest, not by chance, so it never says "exploration".
         offers = [
-            _offer(pick, config, seed, misses, top, key, not played, pick.mode in freed),
+            _offer(pick, config, seed, misses, top, key, not played, _mark(pick.mode, freed, tasted)),
             _offer(
-                second, config, rng.randrange(SEED_LIMIT), misses, second.utility, key, not played, second.mode in freed
+                second,
+                config,
+                rng.randrange(SEED_LIMIT),
+                misses,
+                second.utility,
+                key,
+                not played,
+                _mark(second.mode, freed, tasted),
             ),
         ]
         return Choice(
@@ -1454,7 +1652,7 @@ def decide(
             offers=offers,
             rate=rate,
         )
-    o = _offer(pick, config, seed, misses, top, key, not played, pick.mode in freed)
+    o = _offer(pick, config, seed, misses, top, key, not played, _mark(pick.mode, freed, tasted))
     return Choice(
         policy=policy.id,
         action=Action.ROUND,
@@ -1511,8 +1709,19 @@ def _why(c: Candidate, misses: int, top: float, probed: bool = False, first: boo
     return why
 
 
+def _mark(mode: Mode, freed: frozenset[Mode], tasted: frozenset[Mode]) -> Why | None:
+    return Why.TASTE if mode in tasted else Why.VARIETY if mode in freed else None
+
+
 def _offer(
-    c: Candidate, config: Config, seed: int, misses: int, top: float, key: str, first: bool = False, freed: bool = False
+    c: Candidate,
+    config: Config,
+    seed: int,
+    misses: int,
+    top: float,
+    key: str,
+    first: bool = False,
+    mark: Why | None = None,
 ) -> Offer:
     shape = next(s for s in SHAPES if s.mode is c.mode)
     found = _probe_seed(c.mode, c.level, c.probe, key) if c.probe is not None and c.level is not None else None
@@ -1525,7 +1734,7 @@ def _offer(
         level=c.level,
         probe=None if found is None else c.probe,
         skill=c.skill,
-        rationale=[*_why(c, misses, top, found is not None, first), *([Why.VARIETY] if freed else [])],
+        rationale=[*_why(c, misses, top, found is not None, first), *([mark] if mark else [])],
     )
 
 
@@ -1622,9 +1831,13 @@ def _candidate(
     set_aside: SetAside | None = None
     held_back = shape.mode in STORY_HELD_KINDS and policy.version < OPENS_HELD_FROM
     if policy.version >= DISABLED_FROM and (
-        held_back or shape.mode in (rounds.DISABLED if policy.version >= SPOKEN_FROM else SPOKEN)
+        held_back
+        or shape.mode in (rounds.DISABLED if policy.version >= SPOKEN_FROM else SPOKEN)
+        or (policy.version >= MIX2_FROM and shape.mode.value in config.broken)
     ):
         set_aside = SetAside.DISABLED
+    elif policy.version >= LIVE_FROM and config.live is not None and shape.mode.value not in config.live:
+        set_aside = SetAside.DRAFT
     elif held and not due:
         set_aside = SetAside.HELD_OUT
     elif any((k.state(q).own >= 2 or k.state(q).told) and k.p(q) < 0.3 for q in before):
@@ -1635,7 +1848,7 @@ def _candidate(
         set_aside = SetAside.LATER
     elif policy.version >= PATH_FROM and shape.mode in SAYS_SOUNDS and _unvoiced(config, shape.mode):
         set_aside = SetAside.UNVOICED
-    elif misses >= GUARDED and p_right < 0.6:
+    elif misses >= (HARD_MISSES if policy.version >= MIX2_FROM else GUARDED) and p_right < 0.6:
         set_aside = SetAside.FRUSTRATION
     elif played[-2:] == [shape.mode, shape.mode]:
         set_aside = SetAside.REPEAT
@@ -1654,6 +1867,15 @@ def _candidate(
         + w.transfer * due
         + (w.ahead if ahead else 0.0)
     )
+    novel = policy.version >= MIX2_FROM and shape.mode not in k.stairs and not held
+    if novel:
+        utility += w.novelty
+    kind_missed = (
+        min(MISS_CAP, sum(1 for r in [r for m, r in past.answers if m is shape.mode][-MISS_WINDOW:] if not r))
+        if policy.version >= MIX2_FROM
+        else 0
+    )
+    utility -= w.kind_misses * kind_missed
     if fit is not None or seen is not None:
         steps = len(rounds.TEMPLATES[shape.mode].levels)
         x = {
@@ -1690,7 +1912,7 @@ def _candidate(
             seen[shape.mode] = {f: round(v, 6) for f, v in x.items()}
         if fit is not None:  # the learning terms by the fit's weights; enjoyment, frustration and repetition as set
             rest = w.enjoyment * enjoyment - w.frustration * frustration - w.repetition * repetition
-            utility = learned_score(fit.weights, x) + rest
+            utility = learned_score(fit.weights, x) + rest + (w.novelty if novel else 0.0) - w.kind_misses * kind_missed
     return Candidate(
         mode=shape.mode,
         skill=shape.primary,
@@ -1828,6 +2050,7 @@ _SAY: dict[Why, str] = {
     Why.TRANSFER: "Known in its own kind of round, so checked in a new one, to see that it carries over: {skill}.",
     Why.LONGER: "Going better than usual, so this run is longer.",
     Why.VARIETY: "Nothing new was open, so here is something new to try.",
+    Why.TASTE: "A small taste of something harder, to see how far they could go.",
     Why.SLOWER: "A step easier, as the last one of these took them much longer than usual: {step}.",
     Why.BREATHER: "The last {mix} rounds were hard ones, so this one is a step easier, to balance them out: {step}.",
     Why.WARM_UP: "The first round of the session, so a step easier, to start gently: {step}.",

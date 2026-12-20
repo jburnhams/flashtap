@@ -11,13 +11,13 @@ import { createOutbox, createTypedApi, fetchJson, withBase, type Delivery } from
 // a list ranked lowest first.
 import type { paths as ApiPaths, Schema } from './api.generated'
 // A round's own shapes are the shared play UI's (../play/round.ts), which both players draw from.
-import type { Face, FirstAnswer, Mechanic, Mode, Option, Piece, Place, Round } from '../play/round'
-export { PLACE_MECHANICS } from '../play/round'
-export type { Face, FirstAnswer, Mechanic, Mode, Option, Piece, Place, Round }
+import type { Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round } from '../play/round'
+export { isLesson, PLACE_MECHANICS } from '../play/round'
+export type { Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round }
 
 /** The kinds of round, as the server lists them (src/flashtap/mechanics.py `Mode`), Mixed last. */
 // The kinds a grown-up picks from: the transfer kinds are left out, being held out of practice (0.13.0).
-export const MODES = ['same_picture', 'same_colour', 'same_shape', 'same_letter', 'same_number', 'matching', 'colours', 'shapes', 'letters', 'counting', 'find_number', 'match_number', 'frames_and_numbers', 'how_many_more', 'odd_start', 'oo_sound', 'read_er', 'th_sound', 'story_answer', 'story_first', 'story_who', 'story_truefalse', 'story_gap', 'story_fix', 'story_clue', 'story_ordinal', 'story_feelings', 'story_notin', 'story_next', 'story_problem_fix', 'story_change', 'find_country', 'find_continent', 'seasons_ring', 'life_ring', 'make_tally', 'make_pictogram', 'steer_robot', 'robot_ends', 'make_mirror', 'mix_colours', 'predict_float', 'tap_beat', 'hear_higher', 'hear_louder', 'copy_rhythm', 'story_count', 'story_compare', 'story_order', 'story_route', 'story_cause', 'story_scene', 'story_sum', 'story_difference', 'missing', 'quick_look', 'listen', 'give', 'order', 'capitals', 'sort_sounds', 'sounds', 'days', 'missing_day', 'tomorrow', 'months', 'missing_month', 'clock_hours', 'clock_quarters', 'clock_fives', 'set_hours', 'set_quarters', 'set_fives', 'clock_digits', 'clock_minutes', 'later', 'how_long', 'time_facts', 'day_parts', 'day_order', 'twenty_four', 'roman_clock', 'halves', 'quarters', 'half_of', 'quarter_of', 'fair_share', 'more_fewer', 'bonds_5', 'bonds_10', 'doubles', 'odd_even', 'add', 'take_away', 'count_on', 'count_steps', 'number_words', 'sound_talk', 'blend_continuous', 'onset_rime', 'which_word', 'sound_position', 'beats', 'change_sound', 'capital_sound', 'double_letters', 'letter_name', 'next_letter', 'digraph_sounds', 'long_vowel_sounds', 'r_vowel_sounds', 'diphthong_sounds', 'centring_sounds', 'word_with_letters', 'two_sounds_letters', 'rhyme', 'count_sounds', 'read_word', 'tricky_words', 'longer', 'heavier', 'fuller', 'find_coin', 'worth_more', 'shapes_3d', 'turns', 'order_sizes', 'sort_in_two', 'read_cluster', 'count_cluster_sounds', 'read_long_word', 'spell_word', 'book_parts', 'mixed'] as const satisfies readonly Mode[]
+export const MODES = ['same_picture', 'same_colour', 'same_shape', 'same_letter', 'same_number', 'matching', 'colours', 'shapes', 'letters', 'counting', 'find_number', 'match_number', 'frames_and_numbers', 'how_many_more', 'odd_start', 'oo_sound', 'read_er', 'th_sound', 'story_answer', 'story_first', 'story_who', 'story_truefalse', 'story_gap', 'story_fix', 'story_clue', 'story_ordinal', 'story_feelings', 'story_notin', 'story_next', 'story_problem_fix', 'story_change', 'find_country', 'find_continent', 'seasons_ring', 'life_ring', 'make_tally', 'make_pictogram', 'steer_robot', 'robot_ends', 'make_mirror', 'mix_colours', 'predict_float', 'tap_beat', 'hear_higher', 'hear_louder', 'copy_rhythm', 'story_count', 'story_compare', 'story_order', 'story_route', 'story_cause', 'story_scene', 'story_sum', 'story_difference', 'missing', 'quick_look', 'listen', 'give', 'order', 'capitals', 'sort_sounds', 'sounds', 'days', 'missing_day', 'tomorrow', 'months', 'missing_month', 'clock_hours', 'clock_quarters', 'clock_fives', 'set_hours', 'set_quarters', 'set_fives', 'clock_digits', 'clock_minutes', 'later', 'how_long', 'time_facts', 'day_parts', 'day_order', 'twenty_four', 'roman_clock', 'halves', 'quarters', 'half_of', 'quarter_of', 'fair_share', 'more_fewer', 'bonds_5', 'bonds_10', 'doubles', 'odd_even', 'add', 'take_away', 'count_on', 'count_steps', 'number_words', 'sound_talk', 'blend_continuous', 'onset_rime', 'which_word', 'sound_position', 'beats', 'change_sound', 'capital_sound', 'double_letters', 'letter_name', 'next_letter', 'digraph_sounds', 'long_vowel_sounds', 'r_vowel_sounds', 'diphthong_sounds', 'centring_sounds', 'word_with_letters', 'two_sounds_letters', 'rhyme', 'count_sounds', 'read_word', 'tricky_words', 'longer', 'heavier', 'fuller', 'find_coin', 'worth_more', 'shapes_3d', 'turns', 'order_sizes', 'sort_in_two', 'read_cluster', 'count_cluster_sounds', 'read_long_word', 'spell_word', 'book_parts', 'lesson_detail_science_biology_animal_food_water', 'lesson_truefalse_science_biology_animal_food_water', 'lesson_gap_science_biology_animal_food_water', 'lesson_detail_science_biology_common_plants_and_structure', 'lesson_truefalse_science_biology_common_plants_and_structure', 'lesson_gap_science_biology_common_plants_and_structure', 'lesson_detail_science_biology_explore_senses', 'lesson_truefalse_science_biology_explore_senses', 'lesson_gap_science_biology_explore_senses', 'lesson_detail_science_biology_human_body_and_senses', 'lesson_truefalse_science_biology_human_body_and_senses', 'lesson_gap_science_biology_human_body_and_senses', 'lesson_detail_science_biology_living_dead_never_alive', 'lesson_truefalse_science_biology_living_dead_never_alive', 'lesson_gap_science_biology_living_dead_never_alive', 'lesson_detail_science_biology_plant_parts', 'lesson_truefalse_science_biology_plant_parts', 'lesson_gap_science_biology_plant_parts', 'lesson_detail_science_biology_plants_need_water_light', 'lesson_truefalse_science_biology_plants_need_water_light', 'lesson_gap_science_biology_plants_need_water_light', 'lesson_detail_science_earth_seasons', 'lesson_truefalse_science_earth_seasons', 'lesson_gap_science_earth_seasons', 'lesson_detail_science_earth_weather_observation', 'lesson_truefalse_science_earth_weather_observation', 'lesson_gap_science_earth_weather_observation', 'lesson_detail_science_eyfs_contrasting_environments_changes', 'lesson_truefalse_science_eyfs_contrasting_environments_changes', 'lesson_gap_science_eyfs_contrasting_environments_changes', 'lesson_detail_science_forces_early_push_pull', 'lesson_truefalse_science_forces_early_push_pull', 'lesson_gap_science_forces_early_push_pull', 'lesson_detail_science_forces_light_and_sound_early', 'lesson_truefalse_science_forces_light_and_sound_early', 'lesson_gap_science_forces_light_and_sound_early', 'lesson_detail_science_materials_name_everyday_materials', 'lesson_truefalse_science_materials_name_everyday_materials', 'lesson_gap_science_materials_name_everyday_materials', 'lesson_detail_science_materials_properties', 'lesson_truefalse_science_materials_properties', 'lesson_gap_science_materials_properties', 'mixed'] as const satisfies readonly Mode[]
 // Every practice kind the server offers is playable. `rounds.DISABLED` holds the story kinds no story can build yet (scene, compare, cause): they are in the generated Mode type but not here, and not in the server's mode list.
 export const PLAYABLE_MODES: readonly Mode[] = MODES
 /** A saved default that is not a kind a grown-up can pick (a held-out kind set by `FLASHTAP_MODE`) plays as Mixed. */
@@ -26,6 +26,11 @@ export const isMode = (v: string | null): v is Mode => (MODES as readonly (strin
 
 /** `GET /api/settings`: the kind of round, and how many choices and tries, as numbers. */
 export type Settings = Schema<'FlashtapSettings'>
+/** `GET /api/v1/kinds/status`: every kind with whether it is live or a draft, and how much it has been played. */
+export type KindStatus = Schema<'KindStatus'>
+/** `GET /api/v1/kinds/{mode}`: one kind for review, with how each step of it has gone. */
+export type KindDetail = Schema<'KindDetail'>
+export type KindStep = Schema<'KindStep'>
 /** `GET /api/modes`: a kind of round and how it is answered. */
 export type ModeInfo = Schema<'ModeInfo'>
 
@@ -126,6 +131,7 @@ export const paths = {
   overrides: '/api/v1/learners',
   voice: '/api/v1/voice',
   pathway: '/api/v1/pathway',
+  kinds: '/api/v1/kinds',
   stories: '/api/v1/stories',
 } as const
 
@@ -145,6 +151,8 @@ export const keys = {
   evidence: (id: string, skill: string) => ['learners', id, 'evidence', skill],
   voice: ['voice'],
   pathway: ['pathway'],
+  kinds: ['kinds'],
+  kind: (mode: string) => ['kinds', mode],
   // A teacher's example: a kind at a step, by seed (screens/PathwayScreen.tsx).
   example: (mode: Mode, level: number, seed: number) => ['example', mode, level, seed],
   overlay: (ids: string[]) => ['pathway', 'learners', ids],
@@ -166,6 +174,9 @@ export const api = {
   saveSettings: (s: Partial<Settings>) => http.put('/api/settings', { json: s }),
   modes: () => http.get('/api/modes'),
   // The server answers the kind actually played (never Mixed), which the schema's whole-enum `mode` cannot say.
+  /** One exact round (a kind, a seed and a step), as the review kit's screenshots draw it (`/review/round`). */
+  roundAt: (mode: Mode, seed: number, level: number | null, signal?: AbortSignal) =>
+    http.get('/api/round', { query: level === null ? { mode, seed } : { mode, seed, level }, signal }) as Promise<Round>,
   round: (mode: Mode, signal?: AbortSignal) => http.get('/api/round', { query: { mode }, signal }) as Promise<Round>,
   /** Fresh rounds for the device to keep for when it cannot reach the server (src/reserve.ts). */
   rounds: (mode: Mode, count: number) => http.get('/api/rounds', { query: { mode, count } }) as Promise<Round[]>,
@@ -175,6 +186,10 @@ export const api = {
   appraisal: (id: string) => http.get('/api/v1/learners/{learner_id}/appraisal', { path: { learner_id: id } }),
   /** A round of a kind at a step of its difficulty, for a grown-up to see (the same round the engine would make). */
   example: (mode: Mode, level: number, seed: number, signal?: AbortSignal) => http.get('/api/round', { query: { mode, level, seed }, signal }) as Promise<Round>,
+  kinds: () => http.get('/api/v1/kinds/status'),
+  kind: (mode: Mode) => http.get('/api/v1/kinds/{mode}', { path: { mode } }),
+  /** Publishes kinds (`live`) or takes them back to drafts, with a note on why. */
+  setKinds: (modes: Mode[], status: 'live' | 'draft', note: string) => http.put('/api/v1/kinds/status', { json: { modes, status, note } }),
   voice: () => http.get('/api/v1/voice'),
   stories: () => http.get('/api/v1/stories'),
   story: (id: string) => http.get('/api/v1/stories/{story_id}', { path: { story_id: id } }),

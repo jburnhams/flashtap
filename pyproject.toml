@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "flashtap"
-version = "0.105.0"        # the single source of truth: `flashtap.__version__` reads it back with importlib.metadata
+version = "0.121.0"        # the single source of truth: `flashtap.__version__` reads it back with importlib.metadata
 description = "Flashtap: learning games that progress by ability, a FastAPI + strata-react web app"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "strata-python[db]>=1.0.6,<2",   # brings FastAPI, uvicorn, pydantic and pytest; [db] SQLAlchemy, Alembic and psycopg for the learner records. Capped below the next major
+    "strata-python[db]>=1.0.8,<2",   # brings FastAPI, uvicorn, pydantic and pytest; [db] SQLAlchemy, Alembic and psycopg for the learner records. Capped below the next major
 ]
 
 [project.scripts]
@@ -45,7 +45,7 @@ artifacts = ["src/flashtap/server/static/**"]
 
 [tool.pytest.ini_options]
 strata_env_prefix = "FLASHTAP"                                        # strata-python plugin: FLASHTAP_HOME and FLASHTAP_DATA point into a tmp dir for every test
-strata_tuning_vars = ["FLASHTAP_MODE", "FLASHTAP_CHOICES", "FLASHTAP_TRIES", "FLASHTAP_SESSION_ROUNDS", "FLASHTAP_SESSION_MINUTES", "FLASHTAP_BREAK_EVERY", "FLASHTAP_CHOICE_EVERY", "FLASHTAP_RATE_EVERY"]   # removed from the environment for every test
+strata_tuning_vars = ["FLASHTAP_MODE", "FLASHTAP_CHOICES", "FLASHTAP_TRIES", "FLASHTAP_SESSION_ROUNDS", "FLASHTAP_SESSION_MINUTES", "FLASHTAP_BREAK_EVERY", "FLASHTAP_CHOICE_EVERY", "FLASHTAP_RATE_EVERY", "FLASHTAP_SPEC_FILES"]   # removed from the environment for every test
 testpaths = ["tests/unit"]
 addopts = "-ra --timeout=300 --strict-markers --strict-config"
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]       # TestClient noise from the installed starlette; remove when the dependency moves on

@@ -7,11 +7,14 @@ import type { RouteObject } from 'react-router'
 import { ContentScreen } from './screens/ContentScreen'
 import { BreakScreen } from './screens/BreakScreen'
 import { Bare, Layout } from './screens/Layout'
+import { KindScreen } from './screens/KindScreen'
+import { KindsScreen } from './screens/KindsScreen'
 import { LearnerScreen } from './screens/LearnerScreen'
 import { LearnersScreen } from './screens/LearnersScreen'
 import { NotFoundScreen } from './screens/NotFoundScreen'
 import { PathwayScreen } from './screens/PathwayScreen'
 import { PlayScreen } from './screens/PlayScreen'
+import { ReviewRoundScreen } from './screens/ReviewRoundScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SoundsScreen } from './screens/SoundsScreen'
 import { StoriesScreen } from './screens/StoriesScreen'
@@ -21,6 +24,8 @@ import { StoryScreen } from './screens/StoryScreen'
 export const routes: RouteObject[] = [
   // Play inside another app's frame (a video player's break): no nav, ends by telling the parent page.
   { path: 'break', element: <Bare />, children: [{ index: true, element: <BreakScreen /> }] },
+  // One exact round on its own, for the round review kit's screenshots (src/flashtap/reviewkit.py).
+  { path: 'review/round', element: <Bare />, children: [{ index: true, element: <ReviewRoundScreen /> }] },
   {
     element: <Layout />,
     children: [
@@ -28,6 +33,8 @@ export const routes: RouteObject[] = [
       { path: 'learners', element: <LearnersScreen /> },
       { path: 'learners/:id', element: <LearnerScreen /> },
       { path: 'pathway', element: <PathwayScreen /> },
+      { path: 'kinds', element: <KindsScreen /> },
+      { path: 'kinds/:mode', element: <KindScreen /> },
       { path: 'content', element: <ContentScreen /> },
       { path: 'sounds', element: <SoundsScreen /> },
       { path: 'stories', element: <StoriesScreen /> },

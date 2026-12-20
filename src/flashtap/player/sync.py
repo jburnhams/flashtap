@@ -172,14 +172,14 @@ Build = Callable[[Session, str, datetime], journey.Journey]
 def build_journey(db: Session, learner_id: str, now: datetime, per_step: int = journey.PER_STEP) -> journey.Journey:
     """A learner's next journey (`flashtap player journey` and the push): the engine's graph and Flashtap's settings,
     the talk and clips on this server, the skills' titles from the packs."""
-    from flashtap import content, rounds
+    from flashtap import content, kindstatus, rounds
 
     packs = content.summarise(content.load(), {m.value: ids for m, ids in rounds.MODE_SKILLS.items()})
     return journey.build(
         db,
         learner_id,
         model.graph(),
-        journey.config(),
+        journey.config(kindstatus.live_modes(db)),
         now,
         book=talk.Store(voice.home()).read(),
         manifest=voice.Store(voice.home()).read(),

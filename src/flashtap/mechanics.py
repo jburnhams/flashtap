@@ -32,6 +32,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field
 from strata_python.contracts import ApiModel
 
+from flashtap import lessonmodes
+
 SEED_LIMIT = 2**31  # seeds fit a JavaScript number and a 32-bit column
 
 
@@ -360,6 +362,11 @@ class Mode(StrEnum):
     WHICH_RHYTHM = "which_rhythm"
     MIXED = "mixed"
 
+    # The lesson kinds (0.106.0): four per skill the pack's lessons teach, generated from `packs/lessons-heard.toml` (a lesson
+    # credits its own skill and a round's kind fixes its skill). Added to the namespace so the enum has them like the rest;
+    # code that wants them as a set asks `lesson_rounds.MODES`.
+    lessonmodes.add_members(locals())
+
 
 class Mechanic(StrEnum):
     SELECT_ONE = "select_one"
@@ -470,6 +477,14 @@ class MoneyDrawing(BaseModel):
     kind: Literal["money"] = "money"
     pence: MoneyValue
     to_scale: bool = False
+
+
+class CoinsDrawing(BaseModel):
+    """Several coins side by side (`Money` each, to scale beside one another): the coins that pay an amount, or that are
+    to be added up. Their values in pence, the largest first."""
+
+    kind: Literal["coins"] = "coins"
+    pence: list[MoneyValue]
 
 
 class SolidDrawing(BaseModel):
@@ -601,6 +616,7 @@ class BookDrawing(BaseModel):
 
 Drawing = Annotated[
     MoneyDrawing
+    | CoinsDrawing
     | SolidDrawing
     | FillDrawing
     | BalanceDrawing

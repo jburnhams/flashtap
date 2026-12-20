@@ -14,6 +14,7 @@ records which, once (the same pick again is acknowledged, another refused), and 
 latest decision, so the next decision and a replay of it see the same pick. The round played is then the picked offer.
 """
 
+import logging
 import uuid
 from datetime import datetime
 from typing import Self
@@ -26,7 +27,19 @@ from flashtap import rounds
 from flashtap.engine import shared, simulate
 from flashtap.engine.evaluate import Score, scores
 from flashtap.engine.model import Graph, fold
-from flashtap.engine.policy import POLICY, REPLAYS, Action, Candidate, Config, Logged, Offer, Why, decide, explain
+from flashtap.engine.policy import (
+    POLICY,
+    REPLAYS,
+    Action,
+    Candidate,
+    Choice,
+    Config,
+    Logged,
+    Offer,
+    Why,
+    decide,
+    explain,
+)
 from flashtap.engine.replay import as_of, likes_from, past_of, replay
 from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
@@ -90,6 +103,10 @@ class Next(BaseModel):
     offers: list[OfferOut] | None = None  # a choice's two rounds; `round` is the picked one's once picked
     picked: int | None = None
     rate: bool = False  # ask how the round was (three faces) once it is over
+
+
+log_ = logging.getLogger(__name__)
+MAX_SKIPS = 3  # kinds skipped for one decision before the failure is raised
 
 
 def start(db: Session, learner_id: str, config: Config, at: datetime | None = None) -> SessionInfo:
@@ -172,6 +189,50 @@ def _out(d: Logged, earlier: list[Logged], config: Config, titles: dict[str, str
     )
 
 
+def _row(d: Logged, c: Choice, learner_id: str) -> Decision:
+    return Decision(
+        id=d.id,
+        learner_id=learner_id,
+        session_id=d.session_id,
+        seq=d.seq,
+        at=d.at,
+        policy=c.policy,
+        action=c.action.value,
+        mode=c.mode.value if c.mode else None,
+        version=c.version,
+        choices=c.choices,
+        seed=c.seed,
+        level=c.level,
+        probe=c.probe,
+        content=c.content,
+        skill=c.skill,
+        rationale=[w.value for w in c.rationale],
+        probability=c.probability,
+        candidates=[x.model_dump(mode="json") for x in c.candidates],
+        offers=[o.model_dump(mode="json") for o in c.offers] if c.offers is not None else None,
+        rate=c.rate,
+    )
+
+
+def _unbuildable(c: Choice, config: Config) -> list[str]:
+    """The kinds of a failed decision that cannot be built: its round's, or, for a choice of two, each offer's that fails
+    to build alone. Empty when none can be named (the failure is not a kind's, or it is already set aside)."""
+    modes = [c.mode] if c.mode is not None else [o.mode for o in c.offers or []]
+    bad: list[str] = []
+    for m in modes:
+        if m.value in config.broken:
+            continue
+        if c.mode is not None:
+            bad.append(m.value)
+            continue
+        offer = next(o for o in c.offers or [] if o.mode is m)
+        try:
+            _round(offer, config)
+        except Exception:  # any failure to build is the kind's
+            bad.append(m.value)
+    return bad
+
+
 def next_decision(
     db: Session, session_id: str, seq: int, g: Graph, titles: dict[str, str], at: datetime | None = None
 ) -> Next:
@@ -198,42 +259,35 @@ def next_decision(
     when = at or now()
     log = store.events(db, sitting.learner_id)
     started = utc(sitting.started_at)
-    c = decide(
-        fold(as_of(log, when), g, told=told_as_of(store.told(db, sitting.learner_id), when)),
-        past_of(started, made, log, session_id, when, seq),
-        config,
-        f"{session_id}:{seq}",
-        when,
-        likes=likes_from(store.ratings(db, sitting.learner_id), store.picks_of(db, sitting.learner_id), when),
-    )
-    d = Logged(id=uuid.uuid4().hex, session_id=session_id, seq=seq, at=when, **c.model_dump())
-    db.add(
-        Decision(
-            id=d.id,
-            learner_id=sitting.learner_id,
-            session_id=session_id,
-            seq=seq,
-            at=when,
-            policy=c.policy,
-            action=c.action.value,
-            mode=c.mode.value if c.mode else None,
-            version=c.version,
-            choices=c.choices,
-            seed=c.seed,
-            level=c.level,
-            probe=c.probe,
-            content=c.content,
-            skill=c.skill,
-            rationale=[w.value for w in c.rationale],
-            probability=c.probability,
-            candidates=[x.model_dump(mode="json") for x in c.candidates],
-            offers=[o.model_dump(mode="json") for o in c.offers] if c.offers is not None else None,
-            rate=c.rate,
+    likes = likes_from(store.ratings(db, sitting.learner_id), store.picks_of(db, sitting.learner_id), when)
+    for attempt in range(MAX_SKIPS + 1):
+        c = decide(
+            fold(as_of(log, when), g, told=told_as_of(store.told(db, sitting.learner_id), when)),
+            past_of(started, made, log, session_id, when, seq),
+            config,
+            f"{session_id}:{seq}",
+            when,
+            likes=likes,
         )
-    )
-    db.commit()  # the unique (session, seq) backs up the lock
-    shared.log_decision(db, c, session_id, seq, sitting.learner_id, when, config.fit.id if config.fit else None)
-    return _out(d, [*made, d], config, titles)
+        d = Logged(id=uuid.uuid4().hex, session_id=session_id, seq=seq, at=when, **c.model_dump())
+        try:
+            out = _out(d, [*made, d], config, titles)  # builds the round: a kind that cannot be built fails here
+            db.add(_row(d, c, sitting.learner_id))
+            db.commit()  # the unique (session, seq) backs up the lock
+        except Exception as e:
+            db.rollback()
+            bad = _unbuildable(c, config)
+            if not bad or attempt == MAX_SKIPS:
+                raise
+            # One kind failing must not end the session: skip it for the rest of this session, say so, and decide again.
+            log_.error("skipping %s in session %s decision %d: %s: %s", bad, session_id, seq, type(e).__name__, e)
+            config = config.model_copy(update={"broken": [*config.broken, *bad]})
+            sitting.config = config.model_dump()
+            db.commit()
+            continue
+        shared.log_decision(db, c, session_id, seq, sitting.learner_id, when, config.fit.id if config.fit else None)
+        return out
+    raise AssertionError("unreachable")
 
 
 def pick(

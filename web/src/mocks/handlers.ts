@@ -7,8 +7,9 @@
 // state: `server.use(roundError)` in a test, `msw.use(roundError)` in a story's beforeEach,
 // `states: { error: [roundError] }` in the visual config.
 import { delay, http, HttpResponse } from 'msw'
-import { isMode, paths, type AttemptIn, type TalkOut, type LearnerRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type Told } from '../api'
+import { isMode, paths, type AttemptIn, type Made, type TalkOut, type LearnerRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type Told } from '../api'
 import { content } from './content'
+import { kindDetails, kindList } from './kinds'
 import { appraisals, outline, overlayOf } from './pathway'
 import { defaultSettings, modes, rounds } from './fixtures'
 import { countingEvidence, foxProfile, FOX, learners, owlProfile } from './learners'
@@ -16,7 +17,7 @@ import { storyDetails } from './stories'
 import { voice } from './voice'
 
 /** A round of a kind, a choice between two kinds (`pick:a/b`), a break or the end. `+rate` asks for the faces after it. */
-type Plan = Round['mode'] | `${Round['mode']}+rate` | `pick:${Round['mode']}/${Round['mode']}` | 'break' | 'end'
+type Plan = Made | `${Made}+rate` | `pick:${Made}/${Made}` | 'break' | 'end'
 /** Fox has played before, so a score shows both colours; anyone else starts at nothing. */
 const scores: Record<string, Score> = { [FOX]: { right: 12, wrong: 3 } }
 
@@ -55,6 +56,8 @@ export const mock = {
   scores: { ...scores } as Record<string, Score>,
   /** The examples a grown-up asked for on the Pathway screen (a kind at a step, by seed), in order. */
   examples: [] as { mode: string; level: number; seed: number }[],
+  /** The kinds as the server holds them: each one's state and note. Publishing changes them. */
+  kinds: structuredClone(kindList),
   /** The learners laid over the pathway, as asked for (their ids), in order. */
   overlays: [] as string[][],
   /** The stories as the server holds them (src/mocks/stories.ts). Writes change them. */
@@ -91,6 +94,7 @@ export function resetMock() {
   mock.roundRequests = 0
   mock.keptRequests = []
   mock.examples = []
+  mock.kinds = structuredClone(kindList)
   mock.overlays = []
   mock.learners = [...learners]
   mock.stories = structuredClone(storyDetails)
@@ -125,7 +129,7 @@ const titles: Record<string, string> = { counting: 'Count a set of things', give
 const names: Record<string, string> = Object.fromEntries(modes.map(m => [m.mode, m.name]))
 const pictures: Record<string, string> = { counting: 'noto:input-numbers', give: 'noto:basket', matching: 'noto:cow', listen: 'noto:ear' }
 
-function offerFor(mode: Round['mode']): OfferOut {
+function offerFor(mode: Made): OfferOut {
   const r = roundFor(mode)
   const skill = r.skills[0]?.skill ?? ''
   return { mode, title: names[mode] ?? mode, picture: pictures[mode] ?? 'noto:red-question-mark', skill, skill_title: titles[mode] ?? skill, round: r, why: `Practising: ${titles[mode] ?? skill}.` }
@@ -139,7 +143,7 @@ export function decisionFor(seq: number): Next {
   const played = mock.plan.slice(0, seq).filter(p => p !== 'break' && p !== 'end').length
   const base = { id: `d${seq}`.padEnd(32, '0'), session_id: SESSION, seq, at: '2026-11-23T09:00:00Z', policy: 'utility@4', probability: 1, rounds_played: played, candidates: [], offers: null, picked: null, rate }
   if (step.startsWith('pick:')) {
-    const offers = step.slice(5).split('/').map(m => offerFor(m as Round['mode']))
+    const offers = step.slice(5).split('/').map(m => offerFor(m as Made))
     const picked = mock.picks[seq] ?? null
     const o = picked === null ? null : offers[picked]
     return { ...base, action: 'choice', offers, picked, round: o?.round ?? null, skill: o?.skill ?? null, skill_title: o?.skill_title ?? null, rationale: ['offered_choice'], why: `Two to pick from, so they choose what comes next.${o ? ` ${o.why}` : ''}`, probability: 0.3, rate: true }
@@ -159,9 +163,10 @@ const at = (path: string) => `*${path}`
 /** The fixed round for a mode (a transfer kind too, which only the engine plays); Mixed plays Matching, so it is the
  * same picture every time. */
 export function roundFor(mode: string | null): Round {
-  const m = mode !== null && mode in rounds ? (mode as Round['mode']) : isMode(mode) ? mode : mock.settings.mode
+  const wanted = mode !== null && mode in rounds ? mode : isMode(mode) ? mode : mock.settings.mode
+  const m: Made = wanted in rounds ? (wanted as Made) : 'matching' // Mixed and the lesson kinds draw the matching mock
   const tries = mock.tries ?? (Number(mock.settings.tries) || null)
-  return { ...rounds[m === 'mixed' ? 'matching' : m], tries }
+  return { ...rounds[m], tries }
 }
 
 export const handlers = [
@@ -230,7 +235,7 @@ export const handlers = [
     mock.roundRequests += 1
     const q = new URL(request.url).searchParams
     if (q.has('level')) mock.examples.push({ mode: q.get('mode') ?? '', level: Number(q.get('level')), seed: Number(q.get('seed')) })
-    return HttpResponse.json(roundFor(q.get('mode')))
+    return HttpResponse.json(q.has('level') ? { ...roundFor(q.get('mode')), level: Number(q.get('level')) } : roundFor(q.get('mode')))
   }),
   http.get(at(paths.rounds), ({ request }) => {
     const q = new URL(request.url).searchParams
@@ -241,6 +246,19 @@ export const handlers = [
   }),
   http.get(at(paths.content), () => HttpResponse.json(content)),
   http.get(at(paths.pathway), () => HttpResponse.json(outline)),
+  http.get(at(`${paths.kinds}/status`), () => HttpResponse.json(mock.kinds)),
+  http.put(at(`${paths.kinds}/status`), async ({ request }) => {
+    const body = (await request.json()) as { modes: string[]; status: 'live' | 'draft'; note: string }
+    mock.kinds = mock.kinds.map(k => (body.modes.includes(k.mode) ? { ...k, status: body.status, note: body.note } : k))
+    return HttpResponse.json(mock.kinds)
+  }),
+  http.get(at(`${paths.kinds}/:mode`), ({ params }) => {
+    const mode = String(params.mode)
+    const held = mock.kinds.find(k => k.mode === mode)
+    const base = kindDetails[mode]
+    if (!held || !base) return HttpResponse.json({ detail: `${mode} is not a kind of round with a review of its own` }, { status: 400 })
+    return HttpResponse.json({ ...base, status: held.status, note: held.note })
+  }),
   http.get(at(`${paths.pathway}/learners`), ({ request }) => {
     const ids = new URL(request.url).searchParams.getAll('ids')
     mock.overlays.push(ids)
@@ -362,6 +380,13 @@ export const appraisalLoading = http.get(at(`${paths.overrides}/:id/appraisal`),
 export const appraisalError = http.get(at(`${paths.overrides}/:id/appraisal`), down)
 export const overlayError = http.get(at(`${paths.pathway}/learners`), down)
 export const pathwayError = http.get(at(paths.pathway), down)
+export const kindsEmpty = http.get(at(`${paths.kinds}/status`), () => HttpResponse.json([]))
+export const kindsLoading = http.get(at(`${paths.kinds}/status`), async () => { await delay('infinite'); return HttpResponse.json(null) })
+export const kindsError = http.get(at(`${paths.kinds}/status`), down)
+export const kindLoading = http.get(at(`${paths.kinds}/:mode`), async () => { await delay('infinite'); return HttpResponse.json(null) })
+export const kindError = http.get(at(`${paths.kinds}/:mode`), down)
+/** The server refuses to draft the last live kind. */
+export const kindRefused = http.put(at(`${paths.kinds}/status`), () => HttpResponse.json({ detail: 'At least one kind must stay live: a learner would have nothing to play.' }, { status: 400 }))
 /** A server with no packs to show (a fresh install whose packs failed to ship). */
 export const contentEmpty = http.get(at(paths.content), () => HttpResponse.json({ ...content, skills: [], objectives: [], phonics: [] }))
 /** Every pack reviewed: the header's warning goes. */

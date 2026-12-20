@@ -1,0 +1,316 @@
+"""The review kit of a kind of round: everything a reviewer needs to judge the kind, on disk, for an agent or a person
+(the owner, 2026-12-16: "a round review agent similar to code review but for rounds / kinds").
+
+A kit is a folder:
+
+    kit.json          the kind (what it is, its skills and what the programmes say of them, where it sits on the
+                      pathway, its steps of difficulty and their aids), a guide to how Flashtap rounds work, and every
+                      sampled round: a `blind` view (what the learner meets, with nothing that gives the answer), a
+                      `key` (what is right, and what each wrong tap says), the lines said with their clips, and the
+                      screenshot's file name
+    audio/<hash>.wav  the voice clips of the sampled rounds' lines, copied from the voice store (only lines already built)
+    shots/<id>.png    the board as drawn, one per round: made by `web/scripts/review-shots.mjs` against a running server
+
+The kit holds no learner data and nothing personal: rounds are made from the packs and a seed. The reviewer is
+strata-agent's `round-review` task, which reads this folder and nothing else of Flashtap (it never imports Flashtap), so
+this file is the whole contract between the two (`docs/round-review.md`).
+"""
+
+import json
+import shutil
+from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from flashtap import content, rounds, voice
+from flashtap.engine import model, outline, pathway
+from flashtap.mechanics import CHOOSE, Mechanic, Mode, Round
+
+KIT_VERSION = 1
+SAMPLE_SEEDS = (11, 207, 3113, 40009, 512311, 6061, 77777, 8081)  # fixed, so a kit is the same every time it is made
+
+GUIDE = """\
+Flashtap is a game of short rounds for learners of every ability, from the very first skills up, progressing by
+ability and never by age. A round is one question; a KIND of round is a template that makes many such rounds from the
+content packs and a seed. A kind has STEPS of difficulty (easiest first): a step changes how many options there are, the
+range of numbers, how long a picture shows, and which aids it takes away.
+
+How a learner meets a round: the heading (`prompt`) is shown; `say` is read aloud (it may differ from the prompt where
+printing it would give the answer to a reader); a `lead` is a premise set out in steps before the choices appear; `show`
+is the big picture or word above the answer (`noto:cow` is a picture of a cow; several are drawn side by side); a `run`
+is read a part at a time with `?` for the gap. The learner then taps an option (a choose round), or arranges pieces into
+places (sequence, sort, match pairs, give n), or sets a clock, builds a chart, stamps a grid, mixes paints, or switches
+beats on (the options of those are every state the board can reach). A tap says its option's `feedback`. Tiles are
+pictures: a tile's `word` is for a screen reader and for saying, and is never printed on it, because that would give the
+answer away.
+
+Aids: `heard` means the target is only said, never shown, so a right tap is the word understood and not a picture copied;
+`unaided` means no tile is read out or said on hover, so a tile read is a tile the learner can read. A kind is credited
+with the skill that is LEFT once its aids are taken away: every round's aids must match the skill level it is credited to. A round with a `hear` sound (the big speaker plays it again on every tap) asks for a sound, which is only ever
+heard: `heard` is false there because there is no picture to take away, not because the target is shown. Where `heard` is
+true, the target is a word or number and its picture was swapped for a speaker.
+Roles: the PRIMARY skill is what a right answer is credited to; a SECONDARY skill is also used; a CONFOUND is a skill the
+round leans on that a miss may be caused by instead of the primary one.
+
+A good round: has exactly one right answer a learner who has the skill reaches, and that no learner without it reaches by
+a trick (the picture or the speech gives the answer away, the same option is always right or always first, the wrong
+options are silly, or one wrong option is also arguably right); asks what its skill asks and nothing else; is at the level
+of its step (not harder because of an unfamiliar word, an unclear picture, a too-long sentence or too much to hold); is
+said clearly (every said line reads naturally aloud, with numbers, letters, sounds and punctuation spoken as a person would,
+a sound shown as /IPA/ said as the sound); looks right (nothing cut off, overlapping or unreadable, the picture the right
+picture for the word, enough contrast, tiles big enough, no text that gives the answer away); and is kind (no feedback that
+blames, no unsafe content, nothing that names or ages a learner).
+
+Never name a person, a learner or an age in anything you write: say "a learner".
+"""
+
+
+def _strip_answer(r: Round) -> dict[str, Any]:
+    """The round as the learner meets it: everything the board draws and says, none of what tells the answer."""
+    d = r.model_dump(mode="json", exclude_none=True)
+    d.pop("answer", None)
+    d.pop("done_feedback", None)
+    d.pop("content", None)  # which pack versions it was made from: nothing to see, and it holds no answer
+    d["options"] = [
+        {k: v for k, v in o.items() if k not in ("correct", "feedback", "distractor", "reveal")}
+        for o in d.get("options", [])
+    ]
+    d["places"] = [{k: v for k, v in p.items() if k not in ("takes", "holds")} for p in d.get("places", [])]
+    if "mixer" in d:  # every pair's result colour: the board shows it only once done (Board.tsx), else it is the answer
+        d["mixer"] = {k: v for k, v in d["mixer"].items() if k != "mixes"}
+    return d
+
+
+def _asked(r: Round) -> frozenset[str]:
+    """Lines said before any tap: the question, a run's parts read after it, and each tile's word when Play reads the
+    tiles in turn or on hover (the same sources as `voice.round_lines`)."""
+    said = set(voice.segments(r.say))
+    if r.run:
+        said.update(voice.RUN_GAP_SAID if p == "?" else p for p in r.run)
+    if r.read_aloud or r.say_on_hover:
+        said.update(t.word for t in (*r.options, *r.pieces, *r.places))
+    return frozenset(said)
+
+
+def _key(r: Round) -> dict[str, Any]:
+    """What is right, and what each wrong tap says (the agent tries a round, then is told)."""
+    if r.mechanic in CHOOSE and r.options:
+        return {
+            "kind": "choose",
+            "answer": r.answer,
+            "options": [
+                {
+                    "id": o.id,
+                    "correct": o.correct,
+                    "feedback": o.feedback,
+                    "distractor": o.distractor,
+                    "reveal": o.reveal,
+                }
+                for o in r.options
+            ],
+            "done_feedback": r.done_feedback,
+        }
+    return {
+        "kind": "place",
+        "places": [{"id": p.id, "word": p.word, "takes": list(p.takes), "holds": p.holds} for p in r.places],
+        "done_feedback": r.done_feedback,
+    }
+
+
+def _clips(
+    lines: Iterable[str], store: voice.Store, out: Path, asked: frozenset[str] = frozenset()
+) -> list[dict[str, Any]]:
+    """Each line a round says, with the clip(s) the player says it with, copied beside the kit; a line with none is said
+    by the browser's own voice (no file). `asked` are the lines said before any answer (the question); the rest is said
+    after a tap and would give the answer away."""
+    manifest = store.read()
+    result: list[dict[str, Any]] = []
+    for line in dict.fromkeys(lines):
+        names = voice.parts(line, manifest.clips)
+        files: list[str] = []
+        sources: set[str] = set()
+        seconds = 0.0
+        for n in names or []:
+            c = manifest.clips[n]
+            src = store.root / c.file
+            if src.is_file():
+                dst = out / "audio" / Path(c.file).name
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(src, dst)
+                files.append(f"audio/{dst.name}")
+                sources.add(c.source)
+                seconds += c.seconds
+        result.append(
+            {
+                "line": line,
+                "before_answer": line in asked,
+                "clips": files,
+                # "recorded" when every clip is a person's recording of the sound (known correct: the reviewer is told
+                # not to listen to it), "generated" otherwise, None when there is no clip
+                "source": None if not files else "recorded" if sources == {"recorded"} else "generated",
+                "seconds": round(seconds, 2) if files else None,
+            }
+        )
+    return result
+
+
+def round_id(mode: Mode, level: int | None, seed: int) -> str:
+    return f"{mode.value}-{'x' if level is None else f'L{level}'}-s{seed}"
+
+
+def sample(mode: Mode, seeds: Sequence[int] | int, levels: Sequence[int] | None = None) -> list[Round]:
+    """Rounds of `mode`: each step of difficulty at each seed (a kind with no steps, at its default number of choices).
+    A count of seeds, not a list, gives every step its own seeds out of `SAMPLE_SEEDS` (each step starts three further along, 3 being coprime with the eight, so no two steps share a start at any count) (a kind that draws its target from
+    the seed then shows more than two targets in a kit; the same seeds at every step showed /z/ and /t/ only)."""
+    t = rounds.TEMPLATES[mode]
+    out: list[Round] = []
+    steps: list[int | None] = list(levels if levels is not None else range(len(t.levels))) or [None]
+    for n, lv in enumerate(steps):
+        for seed in (
+            seeds
+            if not isinstance(seeds, int)
+            else [SAMPLE_SEEDS[(n * 3 + i) % len(SAMPLE_SEEDS)] for i in range(seeds)]
+        ):
+            r = rounds.at_level(mode, lv, seed) if lv is not None else rounds.generate(mode, 4, seed)
+            out.append(r)
+    return out
+
+
+def _skills(mode: Mode, summary: content.ContentSummary) -> list[dict[str, Any]]:
+    by_id = {s.id: s for s in summary.skills}
+    objectives = list(summary.objectives)
+    t = rounds.TEMPLATES[mode]
+    out: list[dict[str, Any]] = []
+    for sid, role in t.skills:
+        s = by_id.get(sid)
+        if s is None:
+            out.append({"id": sid, "role": role.value})
+            continue
+        out.append(
+            {
+                "id": s.id,
+                "role": role.value,
+                "title": s.title,
+                "description": s.description,
+                "domain": s.domain,
+                "strand": s.strand,
+                "stages": s.stages,
+                "needs": [e.model_dump() for e in s.needs],
+                "leads_to": [e.model_dump() for e in s.leads_to],
+                "misconceptions": s.misconceptions,
+                "curriculum": [
+                    {"curriculum": o.curriculum, "stage": o.stage, "area": o.area, "text": o.text}
+                    for o in objectives
+                    if s.title in o.skills
+                ][:12],
+            }
+        )
+    return out
+
+
+def _levels(mode: Mode) -> list[dict[str, Any]]:
+    t = rounds.TEMPLATES[mode]
+    return [
+        {
+            "level": n,
+            "choices": lv.choices,
+            "says": lv.says,
+            "top": lv.top,
+            "exposure_ms": lv.exposure_ms,
+            "peeks": lv.peeks,
+            "heard": lv.heard,
+            "unaided": lv.unaided,
+        }
+        for n, lv in enumerate(t.levels)
+    ]
+
+
+def _band(mode: Mode) -> dict[str, Any]:
+    for i, (title, modes) in enumerate(pathway.BANDS):
+        if mode in modes:
+            return {"index": i, "title": title, "of": len(pathway.BANDS)}
+    return {"index": None, "title": "off the pathway (a held-out transfer kind or one not yet offered)"}
+
+
+def kind_dossier(mode: Mode, summary: content.ContentSummary, g: model.Graph) -> dict[str, Any]:
+    t = rounds.TEMPLATES[mode]
+    titles = {s.id: s.title for s in summary.skills}
+    stops = {s.mode: s for b in outline.outline(g, titles).bands for s in b.stops}
+    stop = stops.get(mode)
+    return {
+        "mode": mode.value,
+        "name": t.name,
+        "description": t.description,
+        "version": t.version,
+        "mechanic": t.mechanic.value,
+        "held_out": t.held_out,
+        "disabled": mode in rounds.DISABLED,
+        "read_aloud": t.read_aloud,
+        "hover": t.hover,
+        "band": _band(mode),
+        "skills": _skills(mode, summary),
+        "levels": _levels(mode),
+        "needs": [{"mode": n.mode.value, "name": n.name, "skill": n.title} for n in stop.needs] if stop else [],
+        "transfer_check": {"mode": stop.check.value, "name": stop.check_name} if stop and stop.check else None,
+    }
+
+
+def make(
+    modes: Sequence[Mode],
+    out: Path,
+    *,
+    seeds: Sequence[int] | int = 3,
+    levels: Sequence[int] | None = None,
+    store: voice.Store | None = None,
+) -> list[Path]:
+    """Write a kit for each kind into `out/<mode>/`; the paths of the kit folders."""
+    summary = content.summarise(content.load(), {m.value: ids for m, ids in rounds.MODE_SKILLS.items()})
+    g = model.graph()
+    store = store or voice.Store(voice.home())
+    made: list[Path] = []
+    for mode in modes:
+        folder = out / mode.value
+        folder.mkdir(parents=True, exist_ok=True)
+        rs: list[dict[str, Any]] = []
+        for r in sample(mode, seeds, levels):
+            rid = round_id(r.mode, r.level, r.seed)
+            lines = list(voice.round_lines(r))
+            rs.append(
+                {
+                    "id": rid,
+                    "level": r.level,
+                    "seed": r.seed,
+                    "mechanic": r.mechanic.value,
+                    "blind": _strip_answer(r),
+                    "key": _key(r),
+                    "said": _clips(lines, store, folder, _asked(r)),
+                    "shot": f"shots/{rid}.png",
+                    "url": f"review/round?mode={r.mode.value}&seed={r.seed}"
+                    + ("" if r.level is None else f"&level={r.level}"),
+                }
+            )
+        doc = {"kit_version": KIT_VERSION, "guide": GUIDE, "kind": kind_dossier(mode, summary, g), "rounds": rs}
+        (folder / "kit.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
+        made.append(folder)
+    return made
+
+
+def parse_modes(names: Sequence[str]) -> list[Mode]:
+    """Kinds by value; `all` is every kind that can be built (not Mixed, not a disabled kind)."""
+    if list(names) == ["all"]:
+        return [m for m in rounds.TEMPLATES if m not in rounds.DISABLED]
+    modes = [Mode(n) for n in names]
+    if Mode.MIXED in modes:
+        raise ValueError("mixed has no kind of its own: it draws on the others")
+    return modes
+
+
+def describe(kit: Mapping[str, Any]) -> str:
+    """A line for the CLI: how many rounds, levels and said lines with and without a clip."""
+    rs = kit["rounds"]
+    lines = [s for r in rs for s in r["said"]]
+    voiced = sum(1 for s in lines if s["clips"])
+    return f"{len(rs)} rounds, {len(kit['kind']['levels'])} steps, {voiced}/{len(lines)} said lines with a clip"
+
+
+__all__ = ["Mechanic", "describe", "kind_dossier", "make", "parse_modes", "round_id", "sample"]
