@@ -8,7 +8,9 @@ Jonathan: use the round review agent to put more rounds live, config-driven ones
 - `specs/same_sound.toml` (version 5) and `specs/same_start.toml` (version 3): a wrong tap now says what to listen for ("Listen again for /b/." / "Listen for how pen starts."), a reviewer finding on both. Parity hashes re-recorded.
 - `Hear and find` (version 4): its steps are declared `heard` (the target was already only said, but the level table said otherwise, a reviewer finding on every run); it now draws the speaker picture, not the 🔊 glyph a font draws differently on each machine.
 - `ReviewRoundScreen` also draws the board still: the read-aloud lights each tile in turn, and a screenshot caught one tile outlined in dark green (a reviewer reported it as a major fault, an answer cue, on five runs; it is the tile being read).
-- Findings left for a person, not config: the ship/boat pair and the nut/peanuts, sheep/ewe and chicken/rooster pictures (word data), and the first steps' wrong tiles being random.
+- Aliases keep confusable words apart (Jonathan: aliases should be taken into account so a board has no confusing answers): a picture that goes by another word's name is never its wrong tile (`Thing.confusable`, `specs.pick`), and `boat` gets the alias `ship` (words pack 13). Parity re-recorded for every spec kind (the pack version is in every round).
+- Review kits of picture-word kinds carry the word list (`words`), which strata-agent's reviewer reads with `ShowWords` and answers with `words` findings carrying a `word_change` (strata-agent PR 187).
+- Findings left for a person: the nut/peanuts, sheep/ewe and chicken/rooster pictures, and the first steps' wrong tiles being random.
 
 ## 2026-12-20 (`dependabot/npm_and_yarn/player/player-14af31ea57`)
 

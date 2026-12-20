@@ -14,7 +14,7 @@
 # Phonetic segmentations were drafted, not checked by a phonics teacher: the pack stays "draft" until they are.
 
 pack = "words"
-version = 12
+version = 13
 title = "Words and pictures"
 status = "draft"
 
@@ -97,7 +97,7 @@ words = [
   { id = "star", word = "star", category = "things", picture = "noto:star", segments = ["s", "t", "ar"] },
   { id = "coin", word = "coin", category = "things", picture = "noto:coin", segments = ["c", "oi", "n"] },
   { id = "light", word = "light", category = "things", picture = "noto:light-bulb", segments = ["l", "igh", "t"] },
-  { id = "boat", word = "boat", category = "vehicles", picture = "noto:sailboat", segments = ["b", "oa", "t"] },
+  { id = "boat", word = "boat", category = "vehicles", picture = "noto:sailboat", aliases = [{ word = "ship", onset = "sh" }], segments = ["b", "oa", "t"] },
   { id = "fork", word = "fork", category = "things", picture = "noto:fork-and-knife", segments = ["f", "or", "k"] },
 
   # animals (level 1+: Matching, Hear and find and Listen only)

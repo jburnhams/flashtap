@@ -251,8 +251,8 @@ def test_a_kind_that_draws_words_by_category_gets_its_dossier_and_a_word_table_a
     assert list(got) == ["kind-dossier", "word-table"]
     assert json.loads(got["kind-dossier"]["text"])["mode"] == "matching"
     table = got["word-table"]["text"]
-    assert "| cat | animals | 0 | a starting word |" in table
-    assert "| chicken | animals | 0 | a starting word | rooster |" in table
+    assert "| cat | noto:cat | animals | 0 | a starting word |" in table
+    assert "| chicken | noto:rooster | animals | 0 | a starting word | rooster |" in table
     assert "shapes" not in table  # never a word these kinds draw
     top = max(int(lv["top"] or 0) for lv in json.loads(got["kind-dossier"]["text"])["levels"])
     assert f"| {top + 1} |" not in table  # nothing above the highest level its steps open
@@ -354,3 +354,32 @@ def test_the_adopt_command_reports_a_problem_and_adopts(tmp_path, capsys) -> Non
     assert "template version 3 -> 4" in capsys.readouterr().out
     assert cli.main(["kinds", "adopt", "--spec", str(ok), "--root", str(tmp_path / "missing")]) == 2
     assert "flashtap kinds:" in capsys.readouterr().err
+
+
+def test_a_picture_that_goes_by_another_words_name_is_never_on_a_board_with_it() -> None:
+    import random
+
+    from flashtap import lexicon
+
+    ws = lexicon.words()
+    boat = next(t for t in ws.at(None) if t.word == "boat")
+    ship = next(t for t in ws.at(None) if t.word == "ship")
+    assert boat.confusable(ship)
+    assert ship.confusable(boat)
+    assert not boat.confusable(boat)
+    pool = tuple(t for t in ws.at(None) if t.category == boat.category)
+    for seed in range(300):
+        shown = specs.pick(random.Random(seed), pool, ship, 3, "same_category")
+        assert not {t.word for t, _ in shown} >= {"boat", "ship"}
+
+
+def test_a_confusable_tile_is_kept_when_no_other_would_fill_the_board() -> None:
+    import random
+
+    from flashtap import lexicon
+
+    ws = lexicon.words()
+    boat = next(t for t in ws.at(None) if t.word == "boat")
+    ship = next(t for t in ws.at(None) if t.word == "ship")
+    shown = specs.pick(random.Random(1), (boat, ship), ship, 2, "same_category")
+    assert {t.word for t, _ in shown} == {"boat", "ship"}

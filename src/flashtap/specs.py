@@ -59,6 +59,8 @@ def pick(rng: random.Random, pool: tuple[Thing, ...], answer: Thing, choices: in
     """The answer and `choices - 1` others from `pool`, shuffled; the others are named `why`. Callers pass a pool that
     holds no second right answer."""
     others = [t for t in pool if t.id != answer.id]
+    clear = [t for t in others if not t.confusable(answer)]  # no wrong tile a learner could fairly call the answer
+    others = clear if len(clear) >= choices - 1 else others
     shown = [(answer, ""), *((t, why) for t in rng.sample(others, min(choices - 1, len(others))))]
     rng.shuffle(shown)
     return shown
