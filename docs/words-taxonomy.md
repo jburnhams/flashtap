@@ -10,10 +10,10 @@ Round reviews keep finding faults in the word list, not in a round: ship beside 
 
 | In the taxonomy (a `flashtap-words` domain) | Stays in Flashtap (`packs/words.toml`) |
 | --- | --- |
-| the word's id and preferred label | `level` and `source` (a teaching decision) |
+| the word's id and preferred label | `level` (a teaching decision, derived today from the earliest source) |
 | other names it goes by (aliases) and how each starts is derived, not stored | `onset`, `segments`, `plural`, `article` (phonics and grammar) |
 | its category (a facet) | `sentences` (`packs/sentences.toml`) |
-| status, scope note, history, who approved | which picture it uses (an opaque picture id; pictures get their own repo later) |
+| `source`: where in the curriculum or word lists it came from (as `words.toml` has it today) | which picture it uses (an opaque picture id; pictures get their own repo later) |
 
 Rule of thumb: **naming and categorising is the taxonomy's; teaching is Flashtap's.** Flashtap reads only approved terms; a candidate can be used in a round played by hand but never drawn by the engine.
 
@@ -45,7 +45,7 @@ Rule of thumb: **naming and categorising is the taxonomy's; teaching is Flashtap
 
 - Is the taxonomy the **source** (Flashtap generates from it) or a **record** (Flashtap stays the source and the taxonomy is checked against it)? Recommendation: record first (step 2), source later (step 4), so a bad import cannot break the game.
 - Is the category facet the one in `words.toml` today (animals, food, vehicles, home, clothes, nature) or should it be re-derived by the taxonomy's own method? Recommendation: adopt today's, let the method refine it.
-- Does `level` belong in the taxonomy? Recommendation: no.
+- `level` (decided by the owner, 2026-12-20): left out for now, only `source` is stored so we know where in the curriculum a word came from. The aim is to **converge**: once the taxonomy is the source for the word list, `level` (and the other teaching metadata) should move into it, derived from `source` and the stage facets, so a word's record is complete in one place. Until then Flashtap derives `level` from the sources as it does today.
 
 ## Risks
 
