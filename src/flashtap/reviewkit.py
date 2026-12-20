@@ -22,7 +22,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from flashtap import content, rounds, voice
+from flashtap import content, rounds, specs, voice
 from flashtap.engine import model, outline, pathway
 from flashtap.mechanics import CHOOSE, Mechanic, Mode, Round
 
@@ -49,6 +49,7 @@ Aids: `heard` means the target is only said, never shown, so a right tap is the 
 with the skill that is LEFT once its aids are taken away: every round's aids must match the skill level it is credited to. A round with a `hear` sound (the big speaker plays it again on every tap) asks for a sound, which is only ever
 heard: `heard` is false there because there is no picture to take away, not because the target is shown. Where `heard` is
 true, the target is a word or number and its picture was swapped for a speaker.
+`names` (in a spec kind): `told` the word is said, so only that word is the answer and no wrong tile may go by its name; `inferred` the learner names the pictures, so any name a picture goes by is fair (an alias is not a fault); `unnamed` matched by look.
 Roles: the PRIMARY skill is what a right answer is credited to; a SECONDARY skill is also used; a CONFOUND is a skill the
 round leans on that a miss may be caused by instead of the primary one.
 
@@ -239,6 +240,12 @@ WORDS_HOW = (
 )
 
 
+def _names(mode: Mode) -> str | None:
+    """How the kind meets the pictures' names, for a kind built from a spec (`specs.PickSpec.names`): told, inferred, unnamed."""
+    spec = specs.load().get(mode.value)
+    return spec.names if spec else None
+
+
 def kind_dossier(mode: Mode, summary: content.ContentSummary, g: model.Graph) -> dict[str, Any]:
     t = rounds.TEMPLATES[mode]
     titles = {s.id: s.title for s in summary.skills}
@@ -251,6 +258,7 @@ def kind_dossier(mode: Mode, summary: content.ContentSummary, g: model.Graph) ->
         "version": t.version,
         "mechanic": t.mechanic.value,
         "held_out": t.held_out,
+        "names": _names(mode),
         "disabled": mode in rounds.DISABLED,
         "read_aloud": t.read_aloud,
         "hover": t.hover,

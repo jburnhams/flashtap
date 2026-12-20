@@ -2,6 +2,7 @@
 # the letters.
 mode = "same_start"
 shape = "pick_picture"
+names = "inferred"
 pool = "same_start"
 prompt = "Which one starts like {cue_word}?"
 say = "{cue_label}. Which one starts like {cue_word}?"

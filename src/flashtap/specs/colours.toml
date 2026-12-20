@@ -1,6 +1,7 @@
 # Colours: a colour named, the one shape of that colour found among shapes of other colours.
 mode = "colours"
 shape = "pick_picture"
+names = "told"
 pool = "one_of_a_colour"    # exactly one shape of the named colour among the tiles
 prompt = "Which one is {colour}?"
 show = "{COLOUR}"

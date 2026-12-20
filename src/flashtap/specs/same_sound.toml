@@ -3,6 +3,7 @@
 # has one thing in it, a sound.
 mode = "same_sound"
 shape = "pick_picture"
+names = "inferred"
 pool = "same_sound"          # a picture and one with its first sound among others, the neighbours of that sound first
 prompt = "What starts with the same sound as {cue_word}?"
 lead = ["This is {cue_a}.", "Listen to how {cue_word} starts."]

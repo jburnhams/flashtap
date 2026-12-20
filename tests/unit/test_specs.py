@@ -383,3 +383,28 @@ def test_a_confusable_tile_is_kept_when_no_other_would_fill_the_board() -> None:
     ship = next(t for t in ws.at(None) if t.word == "ship")
     shown = specs.pick(random.Random(1), (boat, ship), ship, 2, "same_category")
     assert {t.word for t, _ in shown} == {"boat", "ship"}
+
+
+def test_every_spec_says_how_its_pictures_names_are_met_and_the_kit_passes_it_on() -> None:
+    from flashtap import reviewkit
+
+    assert {m: s.names for m, s in specs.load().items()} == {
+        "matching": "told", "hear_find": "told", "colours": "told", "shapes": "told",
+        "letters": "inferred", "same_sound": "inferred", "same_start": "inferred", "odd_start": "inferred",
+        "same_picture": "unnamed", "same_colour": "unnamed", "same_shape": "unnamed",
+    }  # fmt: skip
+    assert reviewkit._names(Mode.HEAR_FIND) == "told"
+    assert reviewkit._names(Mode.COUNTING) is None
+
+
+def test_a_spec_with_an_unknown_names_rule_is_refused() -> None:
+    with pytest.raises(ValidationError):
+        specs.PickSpec(
+            mode="matching",
+            shape="pick_picture",
+            pool="one_category",
+            prompt="x",
+            show="",
+            success="y",
+            names="guessed",
+        )

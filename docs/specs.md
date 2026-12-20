@@ -7,6 +7,7 @@ mode = "matching"          # the file is named for it: matching.toml
 shape = "pick_picture"     # the board: a picture word asked for among others
 pool = "one_category"      # where the answer and the wrong tiles come from (specs.POOLS)
 prompt = "Where is the {word}?"
+names = "told"             # how the learner meets the names: told (said, so only that word is the answer), inferred (the learner names the pictures, so aliases count), unnamed (matched by look)
 show = ""                  # the big picture above the tiles ("{picture}" shows it; empty shows none)
 success = "Yes! You found the {word}."
 wrong = "Not quite. Listen again and have another look."  # may use the tapped tile's own word, e.g. {a}
