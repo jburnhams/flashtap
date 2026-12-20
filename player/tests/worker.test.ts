@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build } from 'esbuild'
-import { Miniflare } from 'miniflare'
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MOST_FAILURES } from '../src/auth'
 import { fixture } from './journey.test'
@@ -20,14 +20,14 @@ let mf: Miniflare
 
 beforeAll(async () => {
   const out = await build({ entryPoints: [join(import.meta.dirname, '../src/worker.ts')], bundle: true, format: 'esm', write: false, platform: 'neutral', target: 'es2024' })
-  mf = new Miniflare({
+  mf = new Miniflare(convertV4MiniflareOptions({
     modules: true,
     script: out.outputFiles[0].text,
     compatibilityDate: '2026-07-01', // as wrangler.toml
     d1Databases: ['DB'],
     r2Buckets: ['CLIPS'],
     bindings: { ADMIN_TOKEN: TOKEN, COOKIE_SECRET: 'a test secret, not a real one' },
-  })
+  }))
   const db = await mf.getD1Database('DB')
   const dir = join(import.meta.dirname, '../migrations')
   for (const f of readdirSync(dir).sort()) {
@@ -104,7 +104,7 @@ describe('the Flashtap player', () => {
 
   it('limits wrong passwords per name', async () => {
     await call('/api/sign-in', { body: { nickname: 'Owl', password: 'owl1' } })
-    for (let i = 0; i < MOST_FAILURES; i++) expect((await call('/api/sign-in', { body: { nickname: 'Owl', password: 'wrong' } })).status).toBe(401)
+    for (let i = 0; i < MOST_FAILURES; i++) expect((await call('/api/sign-in', { body: { nickname: 'Owl', password: 'wrong' } })).status).toBe(401) // gitleaks:allow (a test password, not a secret)
     expect((await call('/api/sign-in', { body: { nickname: 'Owl', password: 'owl1' } })).status).toBe(429)
     expect((await call('/api/sign-in', { body: { nickname: 'Fox', password: 'fox1' } })).status).toBe(200) // another name is not held up
     expect((await call('/api/next', { cookie: (await call('/api/sign-in', { body: { nickname: 'Fox', password: 'fox1' } })).cookie, body: { visit: 'x', n: 0 } })).status).toBe(400)
