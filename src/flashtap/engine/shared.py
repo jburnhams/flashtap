@@ -12,10 +12,12 @@ and are not written. A failure here is logged and never reaches the learner: the
 """
 
 import logging
+from contextlib import suppress
 from dataclasses import replace
 from datetime import datetime
 
 from sqlalchemy import Engine, delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from strata_python import recommend
 from strata_python.recommend.store import DecisionLog
@@ -101,10 +103,10 @@ def stamp(db: Session, policy: str, at: datetime) -> str | None:
     is one unit to compare. A failure leaves the decision without a version."""
     version = f"flashtap-{at.date().isoformat()}"
     try:
-        log = _log(db)
-        latest = log.latest_snapshot()
-        if latest is None or latest.version != version:
-            log.save_snapshot(version, {"policy": policy, "fitted": False}, at=at.timestamp())
+        with suppress(
+            IntegrityError
+        ):  # a version is written once: a second try, in whatever order the day's decisions are copied, is this
+            _log(db).save_snapshot(version, {"policy": policy, "fitted": False}, at=at.timestamp())
         return version
     except Exception:
         LOG.exception("Flashtap could not write the day's snapshot")

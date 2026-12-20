@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from flashtap import content, kindstatus, rounds
@@ -2134,6 +2134,7 @@ def test_each_round_is_copied_to_the_shared_log_with_its_answer_and_replays_ther
     snap = log.latest_snapshot()
     assert snap is not None
     assert snap.data["fitted"] is False
+    assert db_session.execute(select(func.count()).select_from(RECOMMEND.snapshots)).scalar() == 1  # written once
     events = log.events()
     assert [e.name for e in events] == ["answered"] * len(rounds_made)
     assert {e.activity for e in events} == {n.round.mode.value for n in rounds_made}
@@ -2576,3 +2577,26 @@ def test_a_kind_for_review_shows_its_steps_skills_and_how_each_step_has_gone(db_
     assert (blank.played, blank.learners, blank.first_played, blank.last_played) == (0, 0, None, None)
     with pytest.raises(ValueError, match="not a kind of round"):
         kindstatus.detail(db_session, Mode.MIXED)
+
+
+def test_the_days_stamp_is_written_once_even_out_of_order_and_a_failure_leaves_none(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import timedelta
+
+    from flashtap.engine import shared
+    from flashtap.learners.models import RECOMMEND
+
+    assert shared.stamp(db_session, "utility@61", T0) == f"flashtap-{T0.date().isoformat()}"
+    yesterday = shared.stamp(db_session, "utility@61", T0 - timedelta(days=1))
+    assert (
+        shared.stamp(db_session, "utility@61", T0) == f"flashtap-{T0.date().isoformat()}"
+    )  # not rewritten after a copy of an earlier day
+    assert yesterday
+    assert db_session.execute(select(func.count()).select_from(RECOMMEND.snapshots)).scalar() == 2
+
+    def broken(self, *a, **k):
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(shared.DecisionLog, "save_snapshot", broken)
+    assert shared.stamp(db_session, "utility@61", T0) is None
