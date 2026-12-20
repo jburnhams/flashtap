@@ -29,14 +29,14 @@ Rule of thumb: **naming and categorising is the taxonomy's; teaching is Flashtap
 | `category` | move |
 | `remove` | deprecate (never delete) |
 | `add` | add |
-| `pair` (two words a learner would confuse) | an alias in each direction, which Flashtap already turns into "never on one board" |
+| `pair` (two words a learner would confuse) | `Related` in each direction (the taxonomy allows an alias on one term only), which Flashtap turns into the alias that keeps the two off one board |
 | `picture` | not here: a picture change goes to the picture repo; the word record only holds the picture id |
 
 4. Flashtap picks up what changed (`term.py changes flashtap-words --since DATE`) and regenerates the naming part of its word table. The owner settles anything an agent cannot, as for every domain.
 
 ## Build order (each step a PR, none started)
 
-1. **Scope and facets** in taxonomies: `domains/flashtap-words/scope.md` (owner, readers, status), one facet (category) and a glossary seeded by script from the 192 words in `words.toml`, all `approved` (they are in use). Needs the owner's yes on scope.
+1. **Scope and facets** in taxonomies (done: taxonomies PR 199): `domains/flashtap-words/scope.md` (owner, readers, status), one facet (category) and a glossary seeded by script from the 192 words in `words.toml`, all `approved` (they are in use). Needs the owner's yes on scope.
 2. **Sync check** in Flashtap: a test that the names, aliases and categories in `words.toml` equal the taxonomy's export, so drift fails loudly. One direction first: the taxonomy is the source, and an export file is vendored into Flashtap.
 3. **Reviewer lookup**: `ShowWords` gains the taxonomy's `lookup` answer for a word (status, scope note, history), and a `words` finding is filed as a `term-request` by the agent.
 4. **Generation**: only when 2 has held for a while, generate the naming columns of `words.toml` from the export instead of checking them.
