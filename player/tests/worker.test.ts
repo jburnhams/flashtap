@@ -104,7 +104,7 @@ describe('the Flashtap player', () => {
 
   it('limits wrong passwords per name', async () => {
     await call('/api/sign-in', { body: { nickname: 'Owl', password: 'owl1' } })
-    for (let i = 0; i < MOST_FAILURES; i++) expect((await call('/api/sign-in', { body: { nickname: 'Owl', password: 'wrong' } })).status).toBe(401)
+    for (let i = 0; i < MOST_FAILURES; i++) expect((await call('/api/sign-in', { body: { nickname: 'Owl', password: 'wrong' } })).status).toBe(401) // gitleaks:allow (a test password, not a secret)
     expect((await call('/api/sign-in', { body: { nickname: 'Owl', password: 'owl1' } })).status).toBe(429)
     expect((await call('/api/sign-in', { body: { nickname: 'Fox', password: 'fox1' } })).status).toBe(200) // another name is not held up
     expect((await call('/api/next', { cookie: (await call('/api/sign-in', { body: { nickname: 'Fox', password: 'fox1' } })).cookie, body: { visit: 'x', n: 0 } })).status).toBe(400)
