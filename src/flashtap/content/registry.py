@@ -341,6 +341,14 @@ def _words(r: Registry) -> list[Problem]:
                 problems.append(Problem(w.id, f"confusable {c!r} is not a word"))
             elif c == w.id:
                 problems.append(Problem(w.id, "a word is not confusable with itself"))
+        if r.confusable_ids(w) and not w.differs:
+            problems.append(
+                Problem(
+                    w.id,
+                    f"is confusable with {', '.join(r.confusable_ids(w))} but does not say how it `differs` "
+                    "(two words kept apart need a differentiator; words that are interchangeable are one word and an alias)",
+                )
+            )
         for a in w.aliases:
             if a.word in labels and labels[a.word] != w.id:
                 problems.append(

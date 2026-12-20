@@ -4,9 +4,9 @@
 
 **Overlapping aliases are refused; confusable words are linked instead (0.123.0)**
 Jonathan: overlapping aliases are a red flag, they need a differentiator. `boat` went by "ship" and `rat` by "mouse" while ship and mouse are words of their own.
-- `content/model.py`, `registry.py`: a word may name `confusable` words (by id, symmetric); `flashtap content check` refuses an alias that is another word's name, an unknown id, and a word confusable with itself.
+- `content/model.py`, `registry.py`: a word may name `confusable` words (by id, symmetric); `differs` is required on a confusable word (how it differs; interchangeable words are one word and an alias). `flashtap content check` refuses an alias that is another word's name, an unknown id, and a word confusable with itself.
 - `lexicon.py`: `Thing.confusable` uses the link; a confusable word's first sound counts as an alias's did, now for both words (a mouse could be taken for a rat as well as the rat for a mouse).
-- `packs/words.toml` (14): `boat` and `rat` drop the aliases and take `confusable`; the review kit's word table has a "confusable with" column. Parity and the player fixture re-recorded (the pack version is in every round).
+- `packs/words.toml` (15): `boat` and `rat` drop the aliases and take `confusable`; the review kit's word table has a "confusable with" column. Parity and the player fixture re-recorded (the pack version is in every round).
 
 ## 2026-12-20 (`claude/rounds-review`)
 

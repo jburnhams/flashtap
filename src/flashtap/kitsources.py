@@ -47,8 +47,8 @@ def word_table(top: int, *, things: bool = False) -> str:
     out = [
         LEVELS_NOTE,
         "",
-        "| word | picture | category | level | where it turns up | other names | confusable with |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| word | picture | category | level | where it turns up | other names | confusable with | how it differs |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for w in rows:
         names = ", ".join(a.word for a in w.aliases)
