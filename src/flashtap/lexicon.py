@@ -55,6 +55,16 @@ class Thing:
         return frozenset(own | {g.phoneme for g in self.alias_onsets})
 
     @property
+    def names(self) -> frozenset[str]:
+        """Every name the picture goes by."""
+        return frozenset({self.word, *self.aliases})
+
+    def confusable(self, other: "Thing") -> bool:
+        """A name of this picture is a name of the other: a learner could fairly take either for the word (a boat that
+        is also called "ship" beside the ship). Such a pair is never on one board as answer and wrong tile."""
+        return self.id != other.id and bool(self.names & other.names)
+
+    @property
     def ambiguous(self) -> bool:
         """Its names do not all start with the same sound, so a first-sound question could take it either way."""
         return len(self.onsets) > 1

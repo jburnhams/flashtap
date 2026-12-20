@@ -1,6 +1,7 @@
 # Shapes: a coloured shape named, found among the others.
 mode = "shapes"
 shape = "pick_picture"
+names = "told"
 pool = "all_shapes"
 prompt = "Find the {word}."
 show = "{picture}"

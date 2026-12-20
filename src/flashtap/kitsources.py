@@ -33,25 +33,25 @@ def dossier(mode: Mode) -> dict[str, Any]:
     return reviewkit.kind_dossier(mode, summary, model.graph())
 
 
-def word_table(top: int) -> str:
-    """Every word up to level `top`, by category, as a markdown table (the aliases are other names a picture goes by)."""
+def word_table(top: int, *, things: bool = False) -> str:
+    """Every word up to level `top`, by category (`things` keeps the words of no category, which the sound kinds draw), as a markdown table (the aliases are other names a picture goes by)."""
     rows = sorted(
         (
             w
             for w in content.load().words.values()
-            if w.picture and w.category not in ("shapes", "things") and w.level <= top
+            if w.picture and w.category not in ("shapes", *(() if things else ("things",))) and w.level <= top
         ),
         key=lambda w: (w.category, w.level, w.word),
     )
     out = [
         LEVELS_NOTE,
         "",
-        "| word | category | level | where it turns up | other names |",
-        "| --- | --- | --- | --- | --- |",
+        "| word | picture | category | level | where it turns up | other names |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for w in rows:
         names = ", ".join(a.word for a in w.aliases)
-        out.append(f"| {w.word} | {w.category} | {w.level} | {w.source or 'a starting word'} | {names} |")
+        out.append(f"| {w.word} | {w.picture} | {w.category} | {w.level} | {w.source or 'a starting word'} | {names} |")
     return "\n".join(out)
 
 

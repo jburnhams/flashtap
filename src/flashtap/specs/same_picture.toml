@@ -1,6 +1,7 @@
 # Same animal: a picture shown, the same one found among animals. The wrong tiles are always unlike it.
 mode = "same_picture"
 shape = "pick_picture"
+names = "unnamed"
 pool = "same_picture"
 prompt = "Find the same one."
 show = "{cue_picture}"

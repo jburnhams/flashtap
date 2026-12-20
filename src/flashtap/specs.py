@@ -59,6 +59,8 @@ def pick(rng: random.Random, pool: tuple[Thing, ...], answer: Thing, choices: in
     """The answer and `choices - 1` others from `pool`, shuffled; the others are named `why`. Callers pass a pool that
     holds no second right answer."""
     others = [t for t in pool if t.id != answer.id]
+    clear = [t for t in others if not t.confusable(answer)]  # no wrong tile a learner could fairly call the answer
+    others = clear if len(clear) >= choices - 1 else others
     shown = [(answer, ""), *((t, why) for t in rng.sample(others, min(choices - 1, len(others))))]
     rng.shuffle(shown)
     return shown
@@ -274,6 +276,10 @@ class PickSpec(BaseModel):
     distractor: str = ""  # the generator that chose the wrong tiles, for a pool that uses one
     read_aloud: bool = False  # the tiles are read out when the round is shown
     say_on_hover: bool = False  # a tile is said when it is touched
+    # How the learner meets the pictures' names (docs/words.md "Other names"): `told` the word is said, so it alone is the
+    # answer and no wrong tile may go by that name; `inferred` the learner names the pictures themselves, so every name a
+    # picture goes by counts (a sound question takes any alias's first sound); `unnamed` the round matches by look.
+    names: Literal["told", "inferred", "unnamed"] = "told"
 
     @model_validator(mode="after")
     def _known(self) -> "PickSpec":

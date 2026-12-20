@@ -2,6 +2,7 @@
 # of the pair is shown as the cue ("given"); with three the pair is said to start the same ("pair"); with more it is not.
 mode = "odd_start"
 shape = "pick_picture"
+names = "inferred"
 pool = "odd_start"
 read_aloud = true
 say_on_hover = true

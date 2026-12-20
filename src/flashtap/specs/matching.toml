@@ -1,6 +1,7 @@
 # Matching: a picture named, found among others of its kind (animal, food, vehicle; later categories as the step opens them).
 mode = "matching"
 shape = "pick_picture"
+names = "told"
 pool = "one_category"       # one category a round, so a cow among buses is never the easy way
 prompt = "Where is the {word}?"
 show = ""

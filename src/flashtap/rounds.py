@@ -171,6 +171,9 @@ def _words_at(*steps: tuple[int, int]) -> tuple[Level, ...]:
     return tuple(Level(n, f"{n} to pick from", top) for n, top in steps)
 
 
+_HEAR_FIND_STEPS = _words_at((2, 0), (3, 1), (4, 2), (6, 3))
+
+
 def _numbers(*steps: tuple[int, int]) -> tuple[Level, ...]:
     return tuple(Level(n, f"numbers to {top}, {n} to pick from", top) for n, top in steps)
 
@@ -599,8 +602,8 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.numerals.recognise", P),), choose.hear_number, _numbers((2, 3), (3, 5), (4, 10), (5, 10)), held_out=True,
         ),
         Template(
-            Mode.HEAR_FIND, 3, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
-            (("language.vocabulary.receptive", P),), specs.builder("hear_find"), _words_at((2, 0), (3, 1), (4, 2), (6, 3)), held_out=True,
+            Mode.HEAR_FIND, 4, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
+            (("language.vocabulary.receptive", P),), specs.builder("hear_find"), _aided(_HEAR_FIND_STEPS, until=len(_HEAR_FIND_STEPS), heard_from=0), held_out=True,
         ),
         Template(
             Mode.COLOUR_BOX, 1, Mechanic.SORT, "Colour box", "Put every shape of the named colour in the box",
@@ -650,7 +653,7 @@ TEMPLATES: dict[Mode, Template] = {
             _plain(place.letter_box), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)), held_out=True,
         ),
         Template(
-            Mode.SAME_SOUND, 4, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
+            Mode.SAME_SOUND, 5, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
             (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), specs.builder("same_sound"),
             _worded((2, "2 to pick from", WS), (3, "3 to pick from", WS), (3, "3 to pick from", W),
                     (4, "4 to pick from", W0)),
@@ -1960,7 +1963,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("language.listening.story", P),), _plain(story_structure.scene), tuple(Level(n, f"{n} things") for n in (2, 3, 4)),
         ),
         Template(
-            Mode.SAME_START, 2, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
+            Mode.SAME_START, 3, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
             (("literacy.phonological.alliteration", P),), specs.builder("same_start"), _picks(2, 3, 4), held_out=True,
             most=start_sounds.START_MOST,
         ),

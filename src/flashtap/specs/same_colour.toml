@@ -2,6 +2,7 @@
 # three, another shape of that colour where there is one, so the step up asks for the colour and not the picture.
 mode = "same_colour"
 shape = "pick_picture"
+names = "unnamed"
 pool = "same_colour"
 prompt = "Find the same colour."
 show = "{cue_picture}"

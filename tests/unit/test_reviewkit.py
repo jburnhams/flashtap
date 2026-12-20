@@ -150,3 +150,14 @@ def test_a_count_of_seeds_gives_each_step_its_own_seeds_at_every_count() -> None
         assert len(set(by_step)) == steps  # no two steps repeat the same seeds (the same order, at 8)
     first = {r.seed for r in reviewkit.sample(Mode.SOUNDS, 3)}
     assert len(first) > 3  # more than three seeds are drawn across the steps
+
+
+def test_a_kit_of_picture_words_carries_the_word_table_and_how_to_propose_a_change(kit_for) -> None:
+    words = kit_for(Mode.SAME_START)["words"]
+    assert "| nut | noto:peanuts |" in words["table"]
+    assert "peanut" in words["table"]
+    assert "word_change" in words["how"]
+
+
+def test_a_kit_of_numbers_carries_no_word_table(kit_for) -> None:
+    assert "words" not in kit_for(Mode.COUNTING)

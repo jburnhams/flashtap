@@ -49,6 +49,7 @@ Aids: `heard` means the target is only said, never shown, so a right tap is the 
 with the skill that is LEFT once its aids are taken away: every round's aids must match the skill level it is credited to. A round with a `hear` sound (the big speaker plays it again on every tap) asks for a sound, which is only ever
 heard: `heard` is false there because there is no picture to take away, not because the target is shown. Where `heard` is
 true, the target is a word or number and its picture was swapped for a speaker.
+`names` (in a spec kind): `told` the word is said, so only that word is the answer and no wrong tile may go by its name; `inferred` the learner names the pictures, so any name a picture goes by is fair (an alias is not a fault); `unnamed` matched by look.
 Roles: the PRIMARY skill is what a right answer is credited to; a SECONDARY skill is also used; a CONFOUND is a skill the
 round leans on that a miss may be caused by instead of the primary one.
 
@@ -232,6 +233,21 @@ def _band(mode: Mode) -> dict[str, Any]:
     return {"index": None, "title": "off the pathway (a held-out transfer kind or one not yet offered)"}
 
 
+WORDS_HOW = (
+    "The picture words this kind can draw (packs/words.toml). A reviewer may propose a change to a word: another picture, "
+    "an alias (another name the picture goes by, with how it starts), a different category or level, or taking the word out "
+    "(docs/words.md). Propose it as a finding in the category `words` with a `word_change`; a person adopts it."
+)
+
+
+def _names(mode: Mode) -> str | None:
+    """How the kind meets the pictures' names, for a kind built from a spec (`specs.PickSpec.names`): told, inferred, unnamed."""
+    spec = getattr(
+        rounds.TEMPLATES[mode].build, "spec", None
+    )  # the resolved spec: a candidate file replaces the repository's
+    return spec.names if spec else None
+
+
 def kind_dossier(mode: Mode, summary: content.ContentSummary, g: model.Graph) -> dict[str, Any]:
     t = rounds.TEMPLATES[mode]
     titles = {s.id: s.title for s in summary.skills}
@@ -244,6 +260,7 @@ def kind_dossier(mode: Mode, summary: content.ContentSummary, g: model.Graph) ->
         "version": t.version,
         "mechanic": t.mechanic.value,
         "held_out": t.held_out,
+        "names": _names(mode),
         "disabled": mode in rounds.DISABLED,
         "read_aloud": t.read_aloud,
         "hover": t.hover,
@@ -272,7 +289,8 @@ def make(
         folder = out / mode.value
         folder.mkdir(parents=True, exist_ok=True)
         rs: list[dict[str, Any]] = []
-        for r in sample(mode, seeds, levels):
+        rounds_made = list(sample(mode, seeds, levels))
+        for r in rounds_made:
             rid = round_id(r.mode, r.level, r.seed)
             lines = list(voice.round_lines(r))
             rs.append(
@@ -289,7 +307,17 @@ def make(
                     + ("" if r.level is None else f"&level={r.level}"),
                 }
             )
-        doc = {"kit_version": KIT_VERSION, "guide": GUIDE, "kind": kind_dossier(mode, summary, g), "rounds": rs}
+        doc: dict[str, Any] = {
+            "kit_version": KIT_VERSION,
+            "guide": GUIDE,
+            "kind": kind_dossier(mode, summary, g),
+            "rounds": rs,
+        }
+        if any(str(o.picture).startswith("noto:") for r in rounds_made for o in [*r.options, *r.pieces, *r.places]):
+            from flashtap import kitsources  # here: kitsources imports this module
+
+            tops = [int(lv["top"] or 0) for lv in doc["kind"]["levels"]]
+            doc["words"] = {"how": WORDS_HOW, "table": kitsources.word_table(max(tops or [0]), things=True)}
         (folder / "kit.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
         made.append(folder)
     return made
