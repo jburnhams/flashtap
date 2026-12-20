@@ -154,7 +154,8 @@ def test_a_count_of_seeds_gives_each_step_its_own_seeds_at_every_count() -> None
 
 def test_a_kit_of_picture_words_carries_the_word_table_and_how_to_propose_a_change(kit_for) -> None:
     words = kit_for(Mode.SAME_START)["words"]
-    assert "| nut | noto:peanuts |" in words["table"] and "peanut" in words["table"]
+    assert "| nut | noto:peanuts |" in words["table"]
+    assert "peanut" in words["table"]
     assert "word_change" in words["how"]
 
 

@@ -297,7 +297,12 @@ def make(
                     + ("" if r.level is None else f"&level={r.level}"),
                 }
             )
-        doc: dict[str, Any] = {"kit_version": KIT_VERSION, "guide": GUIDE, "kind": kind_dossier(mode, summary, g), "rounds": rs}
+        doc: dict[str, Any] = {
+            "kit_version": KIT_VERSION,
+            "guide": GUIDE,
+            "kind": kind_dossier(mode, summary, g),
+            "rounds": rs,
+        }
         if any(str(o.picture).startswith("noto:") for r in rounds_made for o in r.options):
             from flashtap import kitsources  # here: kitsources imports this module
 
