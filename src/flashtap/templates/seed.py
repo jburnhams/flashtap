@@ -438,7 +438,7 @@ def build_verification_context(
             for k, v in sorted(etch_assets.items())
         }
     )
-    snapshots = {
+    snapshot_versions = {
         "curriculum_bundle": bundle_hash,
         "taxonomy:learning/picture-words": wordlist_hash,
         "etch_manifest": etch_hash,
@@ -453,7 +453,7 @@ def build_verification_context(
         )
         if cur_snap is not None:
             skills, misconceptions, scales = _restore_curriculum(cur_snap.payload)
-            snapshots["curriculum_bundle"] = cur_snap.version_hash
+            snapshot_versions["curriculum_bundle"] = cur_snap.version_hash
         wl_snap = (
             store.get_snapshot("wordlist:picture-words", pinned["taxonomy:learning/picture-words"])
             if "taxonomy:learning/picture-words" in pinned
@@ -461,7 +461,7 @@ def build_verification_context(
         )
         if wl_snap is not None:
             word_entries = _restore_wordlist(wl_snap.payload)
-            snapshots["taxonomy:learning/picture-words"] = wl_snap.version_hash
+            snapshot_versions["taxonomy:learning/picture-words"] = wl_snap.version_hash
         etch_snap = (
             store.get_snapshot("etch_manifest", pinned["etch_manifest"])
             if "etch_manifest" in pinned
@@ -469,7 +469,7 @@ def build_verification_context(
         )
         if etch_snap is not None:
             etch_assets = _restore_etch(etch_snap.payload)
-            snapshots["etch_manifest"] = etch_snap.version_hash
+            snapshot_versions["etch_manifest"] = etch_snap.version_hash
         for ov_source in ("overlays:story", "overlays:spoken_lesson"):
             ov_snap = (
                 store.get_snapshot(ov_source, pinned[ov_source])
@@ -477,7 +477,7 @@ def build_verification_context(
                 else store.latest_snapshot(ov_source)
             )
             if ov_snap is not None:
-                snapshots[ov_source] = ov_snap.version_hash
+                snapshot_versions[ov_source] = ov_snap.version_hash
     clips: frozenset[str] | None = None
     if voice_store is not None:
         manifest = voice_store.read()
@@ -490,7 +490,7 @@ def build_verification_context(
         etch_assets=etch_assets,
         wordlists={"taxonomy:learning/picture-words": word_entries},
         available_clips=clips,
-        snapshots=snapshots,
+        snapshots=snapshot_versions,
     )
 
 

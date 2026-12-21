@@ -183,10 +183,24 @@ def picture_pool() -> tuple[Thing, ...]:
     )
 
 
-def _alias_onset(alias: str, r: content.Registry) -> GPC | None:
-    """Resolve an alias's first GPC from the longest matching grapheme in the phonics inventory."""
-    graphemes = sorted({g.grapheme for g in r.gpcs() if alias.startswith(g.grapheme)}, key=len, reverse=True)
-    return r.resolve(graphemes[0]) if graphemes else None
+# Upstream `picture-words.csv` and `picture-words-provenance.json` do not yet carry per-alias onset GPC segments;
+# keep them explicit here rather than guessing by bare grapheme prefix (which can pick the wrong phoneme for digraphs).
+_ALIAS_ONSETS: dict[str, str] = {
+    "rooster": "r",
+    "chilli": "ch",
+    "peanut": "p",
+}
+
+
+def _alias_onset(alias: str, r: content.Registry) -> GPC:
+    """Resolve an alias's explicit first GPC segment from the phonics inventory."""
+    seg = _ALIAS_ONSETS.get(alias)
+    if seg is None:
+        raise ValueError(f"Alias {alias!r} has no explicit onset GPC segment in _ALIAS_ONSETS.")
+    resolved = r.resolve(seg)
+    if resolved is None:
+        raise ValueError(f"Alias {alias!r} onset segment {seg!r} is not an unambiguous GPC in the inventory.")
+    return resolved
 
 
 @cache
@@ -220,7 +234,7 @@ def words() -> Lexicon:
             onset=onset_by_id[w.id],
             aliases=w.aliases,
             alias_onsets=(
-                *(g for g in (_alias_onset(a, r) for a in w.aliases) if g is not None),
+                *(_alias_onset(a, r) for a in w.aliases),
                 *(g for cid in sorted(confusables_by_id[w.id] - {w.id}) if (g := onset_by_id.get(cid)) is not None),
             ),
             confusable_ids=frozenset(id_map[cid] for cid in confusables_by_id[w.id] - {w.id} if cid in id_map),

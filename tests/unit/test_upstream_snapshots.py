@@ -296,3 +296,10 @@ def test_snapshot_helper_error_and_fallback_branches(monkeypatch: pytest.MonkeyP
             snapshots.load_picture_words()
     finally:
         snapshots.load_picture_words.cache_clear()
+
+    reg = content.load()
+    with pytest.raises(ValueError, match="no explicit onset GPC segment"):
+        lexicon._alias_onset("unknown_alias", reg)
+    monkeypatch.setitem(lexicon._ALIAS_ONSETS, "ambig_alias", "oo")
+    with pytest.raises(ValueError, match="not an unambiguous GPC"):
+        lexicon._alias_onset("ambig_alias", reg)

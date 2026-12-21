@@ -156,18 +156,13 @@ def _resolve_map(ctx: VerificationContext, map_id: str) -> MapPicture:
             regions=regions,
         )
     if packaged is not None:
-        return MapPicture(
-            title=packaged.title,
-            aspect=packaged.aspect,
-            regions=[
-                MapRegion(
-                    id=str(g["id"]),
-                    label=str(g["label"]),
-                    points=[(float(pt[0]), float(pt[1])) for pt in cast("list[list[float]]", g["points"])],
-                )
-                for g in packaged.regions
-            ],
-        )
+        packaged_regions = _parse_region_dicts(packaged.regions)
+        if packaged_regions is not None:
+            return MapPicture(
+                title=packaged.title,
+                aspect=packaged.aspect,
+                regions=packaged_regions,
+            )
     raise ValueError(f"Unknown map {map_id!r}.")
 
 
