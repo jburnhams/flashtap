@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -70,13 +71,15 @@ describe('TemplateBoard', () => {
       .mockResolvedValueOnce({ correct: false, score: 0, reason: '' })
       .mockResolvedValueOnce({ correct: true, score: 1, reason: null })
     const { user } = mount(
-      <TemplateBoard
-        round={samplePyramidRound}
-        onNext={onNext}
-        onAnswered={onAnswered}
-        onRated={onRated}
-        onCheck={onCheck}
-      />,
+      <StrictMode>
+        <TemplateBoard
+          round={samplePyramidRound}
+          onNext={onNext}
+          onAnswered={onAnswered}
+          onRated={onRated}
+          onCheck={onCheck}
+        />
+      </StrictMode>,
     )
     expect(await screen.findByRole('heading', { level: 1, name: samplePyramidRound.prompt })).toBeInTheDocument()
     // Fill all three hidden bricks: (0,0)=7, (1,0)=3, (1,1)=9 (wrong first try)
@@ -276,12 +279,14 @@ describe('TemplateBoard', () => {
     const pending = new Promise<{ correct: boolean; score: number; reason: string | null }>(r => { resolveCheck = r })
     const onAnswered = vi.fn()
     const { user, unmount } = mount(
-      <TemplateBoard
-        round={{ ...samplePyramidRound, tries: 3 }}
-        onNext={() => undefined}
-        onAnswered={onAnswered}
-        onCheck={() => pending}
-      />,
+      <StrictMode>
+        <TemplateBoard
+          round={{ ...samplePyramidRound, tries: 3 }}
+          onNext={() => undefined}
+          onAnswered={onAnswered}
+          onCheck={() => pending}
+        />
+      </StrictMode>,
     )
     await user.type(screen.getByLabelText('Row 1, brick 1'), '1')
     await user.click(screen.getByRole('button', { name: /^Row 2, brick 1,/i }))

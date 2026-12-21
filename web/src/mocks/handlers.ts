@@ -316,7 +316,7 @@ export const handlers = [
     const idx = mock.templates.findIndex(t => t.id === id)
     if (idx < 0) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
     const report = mock.templateVerify[id] ?? { template_id: id, content_hash: 'abc', mode: 'publish', ok: true, duration_ms: 5, issues: [], steps: [], snapshots: {} }
-    if (!report.ok) return HttpResponse.json(report, { status: 422 })
+    if (!report.ok) return HttpResponse.json(report, { status: 400 })
     const updated: TemplateSummary = { ...mock.templates[idx]!, status: 'live', live_version: body.version, note: body.note ?? '' }
     mock.templates = mock.templates.map((t, i) => (i === idx ? updated : t))
     if (body.sync_legacy) mock.kinds = mock.kinds.map(k => (k.mode === id ? { ...k, status: 'live', note: body.note ?? '' } : k))

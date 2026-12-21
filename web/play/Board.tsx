@@ -389,8 +389,6 @@ export function pictureNode(picture: string, className = 'mx-auto h-full w-full 
   return <Picture name={picture} label="" className={className} />
 }
 
-/** Between two plates' shares — removed in favour of typed `Option.plates`. */
-
 /**
  * A Share fairly tile (0.35.0): each plate's share on a round plate of its own, the plates filling the tile, so a
  * learner compares the plates at a glance. Drawn as one wrapping row of pictures with bars between, the shares ran into

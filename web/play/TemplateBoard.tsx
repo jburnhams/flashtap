@@ -129,9 +129,12 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     )
   }, [log])
 
-  useEffect(() => () => {
-    leftRef.current = true
-    ended('left')
+  useEffect(() => {
+    leftRef.current = false
+    return () => {
+      leftRef.current = true
+      ended('left')
+    }
   }, [ended])
 
   const submit = async (response: Record<string, unknown>, checkFn: NonNullable<TemplateBoardProps['onCheck']>): Promise<boolean | null> => {
@@ -362,23 +365,26 @@ function ColourMixerVerifier({ round, mixer, onNext, onAnswered, onRated, onChec
 function BeatTapVerifier({ round, beat, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { beat: NonNullable<Round['beat']> }) {
   const turn = useVerifierTurn(round, onAnswered)
   const [run, setRun] = useState(0)
+  const done = turn.over !== null
   return (
     <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
-      <div className="grid justify-items-center gap-4">
-        <BeatTap
-          key={run}
-          label={beat.title}
-          pulse={beat.pulse}
-          beats={beat.beats}
-          onFinish={taps => {
-            setRun(n => n + 1)
-            if (onCheck) void turn.submit({ onsets_ms: taps, start_ms: 0 }, onCheck)
-          }}
-          startLabel="Start"
-          tapLabel="Tap"
-          className="items-center"
-        />
-      </div>
+      {!done && (
+        <div className="grid justify-items-center gap-4" inert={turn.checking}>
+          <BeatTap
+            key={run}
+            label={beat.title}
+            pulse={beat.pulse}
+            beats={beat.beats}
+            onFinish={taps => {
+              setRun(n => n + 1)
+              if (onCheck) void turn.submit({ onsets_ms: taps, start_ms: 0 }, onCheck)
+            }}
+            startLabel="Start"
+            tapLabel="Tap"
+            className="items-center"
+          />
+        </div>
+      )}
     </VerifierShell>
   )
 }

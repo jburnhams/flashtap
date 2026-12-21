@@ -1050,20 +1050,33 @@ def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkey
 
     # Typed display / group / plates payloads match legacy string encodings without dropping legacy fields.
     mf = generate(Mode.MORE_FEWER, choices=3, seed=7)
-    assert all(o.group is not None and len(o.group.items) >= 1 for o in mf.options)
+    for o in mf.options:
+        assert o.group is not None
+        sep = "\u2003\u2003" if o.group.spread else " "
+        assert sep.join(o.group.items) == o.picture
     fs = generate(Mode.FAIR_SHARE, choices=3, seed=7)
-    assert all(o.id == "none" or (o.plates is not None and len(o.plates) >= 2) for o in fs.options)
+    for o in fs.options:
+        if o.id == "none":
+            assert o.plates is None
+        else:
+            assert o.plates is not None
+            assert " | ".join(" ".join(p) for p in o.plates) == o.picture
     assert any(o.plates is not None for o in fs.options)
     ta = generate(Mode.TAKE_AWAY, choices=3, seed=7, level=0)
     assert isinstance(ta.display, TakeAwayDisplay)
+    assert " ".join(("\u274c" if it.gone else "") + it.picture for it in ta.display.items) == ta.show
     ms = generate(Mode.MORE_OR_SAME, choices=3, seed=7)
     assert isinstance(ms.display, RowsDisplay)
+    assert "\u2003\u2003\u2003".join(" ".join(r) for r in ms.display.rows) == ms.show
     lr = generate(Mode.LEFT_RIGHT, choices=3, seed=7)
     assert isinstance(lr.display, PictureRowDisplay)
+    assert "  ".join(lr.display.items) == lr.show
     cg = generate(Mode.COUNT_GROUPS, choices=4, seed=7)
     assert isinstance(cg.display, GroupsDisplay)
+    assert " | ".join(" ".join(g) for g in cg.display.groups) == cg.show
     mw = generate(Mode.MISSING_WORD, choices=4, seed=7)
     assert isinstance(mw.display, SentenceDisplay)
+    assert mw.display.text == mw.show
 
     # POST /api/v1/templates/{id}/status toggles live -> draft -> retired and returns 404 for unknown IDs.
     monkeypatch.setenv("FLASHTAP_HOME", str(tmp_path / "home"))

@@ -50,7 +50,7 @@ export function ReviewRoundScreen() {
         {r => (
           <div className={PLAY_AREA} data-testid="review-round">
             <TemplateBoard
-              key={`${r.template_id}-${r.template_version}-${r.seed}`}
+              key={`${r.template_id}-${r.template_version}-${r.level}-${r.seed}`}
               round={r}
               still
               onNext={() => undefined}

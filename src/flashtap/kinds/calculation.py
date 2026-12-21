@@ -77,12 +77,22 @@ def _numerals(
     return shown
 
 
-def _pick_number(prompt: str, say: str, show: str, n: int, shown: list[tuple[int, str]], done: str) -> Body:
+def _pick_number(
+    prompt: str,
+    say: str,
+    show: str,
+    n: int,
+    shown: list[tuple[int, str]],
+    done: str,
+    *,
+    display: RowsDisplay | TakeAwayDisplay | None = None,
+) -> Body:
     """A round answered with a numeral: `done` is said after a right tap ("3 and 2 make 5.")."""
     return Body(
         prompt=prompt,
         say=say,
         show=show,
+        display=display,
         options=[
             Option(
                 id=f"n{k}",
@@ -381,14 +391,15 @@ def take_away(rng: random.Random, choices: int, top: int | None = None) -> Body:
     )
     preferred = [(a + b, dx.WRONG_OPERATION), (b, dx.GIVEN), (a, dx.WHOLE_AMOUNT)]
     shown = _numerals(rng, n, choices, preferred, 0, max(a + b, 5))
-    body = _pick_number(
-        f"{a} {MINUS} {b} = ?", f"{a} take away {b} leaves how many?", show, n, shown, f"{a} take away {b} leaves {n}."
+    return _pick_number(
+        f"{a} {MINUS} {b} = ?",
+        f"{a} take away {b} leaves how many?",
+        show,
+        n,
+        shown,
+        f"{a} take away {b} leaves {n}.",
+        display=display,
     )
-    if display is None:
-        return body
-    from dataclasses import replace
-
-    return replace(body, display=display)
 
 
 def add_missing(rng: random.Random, choices: int) -> Body:
