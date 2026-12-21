@@ -170,24 +170,26 @@ function useTemplateVerify(id: string) {
   return { forVersion, verifying, error, verify }
 }
 
-function specSteps(detail: TemplateDetail): { label: string }[] {
-  const raw = detail.latest?.spec.steps
+function specSteps(spec: Record<string, unknown> | undefined): { label: string }[] {
+  const raw = spec?.steps
   return Array.isArray(raw) ? raw.map((s, i) => ({ label: typeof s === 'object' && s !== null && 'label' in s ? String((s as { label: unknown }).label) : `Step ${i + 1}` })) : [{ label: 'Default' }]
 }
 
-function specText(detail: TemplateDetail, field: 'title' | 'description', fallback: string): string {
-  const val = detail.latest?.spec[field]
+function specText(spec: Record<string, unknown> | undefined, field: 'title' | 'description', fallback: string): string {
+  const val = spec?.[field]
   return typeof val === 'string' && val ? val : fallback
 }
 
 function TemplateKind({ detail }: { detail: TemplateDetail }) {
   const queryClient = useQueryClient()
   const versions = useLoad({ queryKey: keys.templateVersions(detail.id), queryFn: () => api.templateVersions(detail.id) })
-  const steps = specSteps(detail)
+  const [selectedVersion, setSelectedVersion] = useState(detail.latest_version)
+  const selectedRev = versions.status === 'ready' ? versions.data.find(v => v.version === selectedVersion) : undefined
+  const activeSpec = selectedRev?.spec ?? detail.latest?.spec
+  const steps = specSteps(activeSpec)
   const [chosen, setChosen] = useSearchParam<string>('step', { default: '1' })
   const level = Math.min(Math.max(Math.trunc(Number(chosen)) || 1, 1), steps.length) - 1
   const [seed, setSeed] = useState(1)
-  const [selectedVersion, setSelectedVersion] = useState(detail.latest_version)
   const [statusNote, setStatusNote] = useState('')
   const [pending, setPending] = useState(false)
   const [refusal, setRefusal] = useState<string | undefined>()
@@ -235,8 +237,8 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
   return (
     <>
       <PageHeader
-        title={specText(detail, 'title', detail.id)}
-        scope={specText(detail, 'description', `Template ${detail.id}`)}
+        title={specText(activeSpec, 'title', detail.id)}
+        scope={specText(activeSpec, 'description', `Template ${detail.id}`)}
         finding={{ text: `${detail.status}: latest v${detail.latest_version}${detail.live_version === null ? ', never published' : `, live v${detail.live_version}`}.` }}
         actions={
           <div className="flex flex-wrap items-end gap-2">
@@ -274,14 +276,14 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
           live_version: detail.live_version,
           latest_version: detail.latest_version,
           note: detail.note,
-          title: specText(detail, 'title', detail.id),
-          description: specText(detail, 'description', `Template ${detail.id}`),
+          title: specText(activeSpec, 'title', detail.id),
+          description: specText(activeSpec, 'description', `Template ${detail.id}`),
           updated_at: detail.updated_at,
         }}
         revisions={revisions}
         report={activeReport ? toStrataReport(activeReport) : null}
         selectedVersion={selectedVersion}
-        onSelectVersion={version => { setSelectedVersion(version); setSeed(1) }}
+        onSelectVersion={version => { setSelectedVersion(version); setChosen(null); setSeed(1) }}
         verifyMode="publish"
         onVerify={version => check.verify(version)}
         onPublish={publish}

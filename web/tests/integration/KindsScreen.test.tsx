@@ -242,10 +242,13 @@ describe('Kind', () => {
     await user.click(screen.getByRole('button', { name: 'Check' }))
     await user.click(await screen.findByRole('button', { name: 'Next' }))
 
-    // Select revision v1 then switch back to v2
+    // Select revision v1 (1 step only) resets step selection, then switch back to v2 (2 steps)
     const revisions = screen.getByRole('list', { name: 'Revisions' })
     await user.click(within(revisions).getByRole('button', { name: /^v1/ }))
+    await waitFor(() => expect(within(steps).queryByRole('button', { name: 'Step 2' })).not.toBeInTheDocument())
+    expect(screen.getByText(/Step 1 of 1: Three rows up to 10/)).toBeInTheDocument()
     await user.click(within(revisions).getByRole('button', { name: /^v2/ }))
+    await waitFor(() => expect(within(steps).getByRole('button', { name: 'Step 2' })).toBeInTheDocument())
 
     // Verify fails -> Publish stays disabled and error list is shown
     await user.click(screen.getByRole('button', { name: 'Verify' }))

@@ -168,3 +168,15 @@ def test_clock_set_and_read_edge_branches() -> None:
     assert "clock" in built_read.stimulus
     assert "option_clocks" not in built_read.stimulus
     assert all(o.clock is None for o in built_read.options)
+
+
+def test_clock_read_honors_manual_choices_when_first_step_omits_count() -> None:
+    from flashtap.templates.runtime import build_template_round
+    from flashtap.templates.seed import NATIVE_BUILDERS
+
+    spec = NATIVE_BUILDERS[Mode.CLOCK_HOURS](Mode.CLOCK_HOURS)
+    no_count = spec.model_copy(update={"steps": (spec.steps[0].model_copy(update={"choices": None}), *spec.steps[1:])})
+    built = build_template_round(None, no_count.id, level=None, choices=4, seed=5, spec_override=no_count)
+    assert built.choices == 4
+    assert len(built.built.options) == 4
+    assert all(o.clock is not None for o in built.built.options)

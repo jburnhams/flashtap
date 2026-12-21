@@ -207,7 +207,16 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
 function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
   const turn = useVerifierTurn(round, onAnswered)
   const done = turn.over !== null
-  const shownVerdict = turn.verdict ? (done ? { ...turn.verdict, feedback: null } : turn.verdict) : null
+  // Keep `verdict` intact for board correctness styling while overriding `VerdictNotice`'s fallback copy on completion
+  // (until `strata-react` adds `showVerdictNotice?: boolean` on `ExerciseBoard`).
+  const shownVerdict = turn.verdict
+    ? done
+      ? {
+          ...turn.verdict,
+          feedback: turn.over === 'missed' ? turn.feedback : 'Well done — every part matches.',
+        }
+      : turn.verdict
+    : null
   return (
     <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} hideFeedback>
       <ExerciseBoard

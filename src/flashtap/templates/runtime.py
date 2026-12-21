@@ -286,11 +286,19 @@ def build_template_round(
         ctx = build_verification_context(
             engine, voice_store=voice_store, snapshot_hashes=snapshot_hashes or resolved_snaps
         )
-    # Clear inherited step level on `flashtap.legacy` so LegacyGenerator honors manual `choices`.
+    # Copy manual choices when legacy clears `level` or a first step omits its count.
     gen_spec = spec
-    if spec.generator.ref == "flashtap.legacy" and level is None and choices is not None:
+    if (
+        level is None
+        and choices is not None
+        and (spec.generator.ref == "flashtap.legacy" or spec.steps[0].choices is None)
+    ):
         base = spec.steps[0]
-        base_params = {k: v for k, v in base.params.items() if k != "level"}
+        base_params = (
+            {k: v for k, v in base.params.items() if k != "level"}
+            if spec.generator.ref == "flashtap.legacy"
+            else dict(base.params)
+        )
         gen_spec = spec.model_copy(
             update={"steps": (base.model_copy(update={"choices": choices, "params": base_params}), *spec.steps[1:])}
         )

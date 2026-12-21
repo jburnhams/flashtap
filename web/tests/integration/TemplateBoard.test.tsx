@@ -128,6 +128,7 @@ describe('TemplateBoard', () => {
     expect(await screen.findByText('Could not check that answer.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('Out of tries for this one.')).toBeInTheDocument()
+    expect(screen.queryByText(/try again/i)).not.toBeInTheDocument()
     expect(onAnswered).toHaveBeenCalledWith(expect.objectContaining({ tries: 1, outcome: 'missed' }), false)
     unmount()
   })
