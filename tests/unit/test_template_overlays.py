@@ -251,13 +251,21 @@ def test_overlay_store_seeding_pinned_replay_and_release_bundle_roundtrip(db_bac
             )
             assert verdict.correct is True
 
-            # Verify overlay-backed templates via templates API (`verify_version`).
+            # Verify overlay-backed templates via templates API (`verify_version`) and assert `snapshot_pins`.
+            story_snap = tpl_store.latest_snapshot(OVERLAY_SOURCE_STORY)
+            lesson_snap = tpl_store.latest_snapshot(OVERLAY_SOURCE_LESSON)
+            assert story_snap is not None
+            assert lesson_snap is not None
             v_story = templates_api.verify_version(src_eng, "story_answer", 1, mode="draft", seeds=20)
             assert v_story is not None
             assert v_story.ok
+            assert v_story.snapshots[OVERLAY_SOURCE_STORY] == story_snap.version_hash
+            assert v_story.snapshot_pins[OVERLAY_SOURCE_STORY] == (story_snap.version_hash,)
             v_lesson = templates_api.verify_version(src_eng, "lesson_new", 1, mode="draft", seeds=20)
             assert v_lesson is not None
             assert v_lesson.ok
+            assert v_lesson.snapshots[OVERLAY_SOURCE_LESSON] == lesson_snap.version_hash
+            assert v_lesson.snapshot_pins[OVERLAY_SOURCE_LESSON] == (lesson_snap.version_hash,)
 
             # Pinned `load_db_overlays` rejects unknown snapshot hashes.
             with pytest.raises(KeyError, match="Unknown overlays:story"):
@@ -336,17 +344,19 @@ def test_overlay_edge_cases_and_error_guards(monkeypatch: pytest.MonkeyPatch) ->
         == "unknown_piece_or_place"
     )
     assert gen.check({"kind": "option", "option": "c0", "distractors": {}}, {"option": "c0"}).correct is True
-    assert ov_fam._sample_overlay_responses(
-        gen.generate(
-            build_verification_context(),
-            StoryOverlayParams(round_kind="answer"),
-            gen.DataModel(),
-            STORY_BUILDERS[Mode.STORY_ANSWER](Mode.STORY_ANSWER).wording,
-            STORY_BUILDERS[Mode.STORY_ANSWER](Mode.STORY_ANSWER).steps[0],
-            random.Random(1),
-        ),
-        {"kind": "option", "option": "c0"},
-    ).valid
+    story_built = gen.generate(
+        build_verification_context(),
+        StoryOverlayParams(round_kind="answer"),
+        gen.DataModel(),
+        STORY_BUILDERS[Mode.STORY_ANSWER](Mode.STORY_ANSWER).wording,
+        STORY_BUILDERS[Mode.STORY_ANSWER](Mode.STORY_ANSWER).steps[0],
+        random.Random(1),
+    )
+    story_samples = ov_fam._sample_overlay_responses(story_built, story_built.key)
+    assert story_samples.valid
+    assert story_samples.invalid
+    assert all(gen.check(story_built.key, resp).correct is True for resp in story_samples.valid)
+    assert all(gen.check(story_built.key, resp).correct is False for resp in story_samples.invalid)
 
     # Empty / ineligible overlay guards for story and lesson builders.
     bare_cache = ov_fam._StoryPoolCache(())
@@ -356,7 +366,9 @@ def test_overlay_edge_cases_and_error_guards(monkeypatch: pytest.MonkeyPatch) ->
         ov_fam._build_heard(bare_cache, random.Random(0), 2)
     with pytest.raises(CannotBuild, match="detail questions"):
         ov_fam._build_answer(ov_fam._StoryPoolCache(stories[:1]), random.Random(0), 2, overlay_id="missing")
-    assert ov_fam._active_story_cache(stories[:1]).pool("first", overlay_id=stories[0].id)
+    assert [ov.id for ov, _ in ov_fam._active_story_cache(stories[:1]).pool("first", overlay_id=stories[0].id)] == [
+        stories[0].id
+    ]
 
     empty_story = Story(id="empty", title="Empty", level="L0.1", sentences=())
     with pytest.raises(CannotBuild, match="two characters"):
@@ -402,19 +414,22 @@ def test_overlay_edge_cases_and_error_guards(monkeypatch: pytest.MonkeyPatch) ->
     tiny_cache.sentences[stories[0].id] = ()
     with pytest.raises(CannotBuild, match="no sentences of 3"):
         ov_fam._build_heard(tiny_cache, random.Random(0), 2)
-    lgen = default_registry().get("flashtap.lesson_overlay", 1)
-    assert lgen.sample_responses(
-        gen.generate(
-            build_verification_context(),
-            StoryOverlayParams(round_kind="answer"),
-            gen.DataModel(),
-            STORY_BUILDERS[Mode.STORY_ANSWER](Mode.STORY_ANSWER).wording,
-            STORY_BUILDERS[Mode.STORY_ANSWER](Mode.STORY_ANSWER).steps[0],
-            random.Random(1),
-        ),
-        {"kind": "option", "option": "c0"},
-    ).valid
     monkeypatch.undo()
+    lgen = default_registry().get("flashtap.lesson_overlay", 1)
+    ltpl = LESSON_BUILDERS["lesson_detail"]()
+    lesson_built = lgen.generate(
+        build_verification_context(),
+        LessonOverlayParams(round_kind="detail"),
+        lgen.DataModel(),
+        ltpl.wording,
+        ltpl.steps[0],
+        random.Random(1),
+    )
+    lesson_samples = lgen.sample_responses(lesson_built, lesson_built.key)
+    assert lesson_samples.valid
+    assert lesson_samples.invalid
+    assert all(lgen.check(lesson_built.key, resp).correct is True for resp in lesson_samples.valid)
+    assert all(lgen.check(lesson_built.key, resp).correct is False for resp in lesson_samples.invalid)
     monkeypatch.setattr(
         ov_fam,
         "_lesson_built_from_item",

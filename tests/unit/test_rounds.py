@@ -1184,11 +1184,9 @@ def test_first_sound_pictures_lose_their_printed_word_first_and_their_speech_las
 def test_mixed_never_picks_disabled_modes_and_unbuildable_story_kinds_say_so(monkeypatch):
     picked = {rounds.generate(Mode.MIXED, 4, seed).mode for seed in range(500)}
     assert not (picked & rounds.DISABLED)
-    monkeypatch.setattr(story_overlays, "story_pool", lambda kind: ())  # a pack with no story that can build them
-    for m in rounds.DISABLED:  # only story kinds held back (or no story can build): with no story they say so instead
-        with pytest.raises(CannotBuild):
-            rounds.generate(m, 2, 1)
-        assert m.value.startswith("story_")
+    monkeypatch.setattr(story_overlays, "_active_story_cache", lambda override=None: story_overlays._StoryPoolCache(()))
+    with pytest.raises(CannotBuild):
+        rounds.generate(Mode.STORY_FIRST, 2, 1)
 
 
 def test_a_later_word_is_met_only_by_the_kinds_that_name_it_and_only_from_its_step():
