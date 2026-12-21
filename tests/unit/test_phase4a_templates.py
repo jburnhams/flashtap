@@ -1166,5 +1166,47 @@ def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkey
             assert restored is not None
             assert restored.status == "draft"
             assert restored.note == "draft both"
+
+            # Intervening withdrawal during verify_version: rollback reads `prior` after verification and preserves draft.
+            store.publish("counting", 1, note="live before verify")
+            orig_verify = tpl_api.verify_version
+
+            def _verify_with_withdrawal(*args: Any, **kwargs: Any) -> Any:
+                out = orig_verify(*args, **kwargs)
+                store.set_status("counting", "draft", note="withdrawn during verify")
+                return out
+
+            monkeypatch.setattr(tpl_api, "verify_version", _verify_with_withdrawal)
+            with Session(eng) as s, pytest.raises(RuntimeError, match="legacy boom"):
+                tpl_api.publish_version(
+                    eng,
+                    "counting",
+                    tpl_api.PublishIn(version=1, note="bad2", sync_legacy=True),
+                    db=s,
+                )
+            after_race = store.get_template("counting")
+            assert after_race is not None
+            assert after_race.status == "draft"
+            assert after_race.note == "withdrawn during verify"
+
+            # Intervening change after store.publish: conditional rollback preserves the newer status.
+            monkeypatch.setattr(tpl_api, "verify_version", orig_verify)
+
+            def _withdraw_then_boom(*_args: object, **_kwargs: object) -> int:
+                store.set_status("counting", "draft", note="withdrawn before rollback")
+                raise RuntimeError("legacy boom 2")
+
+            monkeypatch.setattr(kindstatus, "set_status", _withdraw_then_boom)
+            with Session(eng) as s, pytest.raises(RuntimeError, match="legacy boom 2"):
+                tpl_api.publish_version(
+                    eng,
+                    "counting",
+                    tpl_api.PublishIn(version=1, note="bad3", sync_legacy=True),
+                    db=s,
+                )
+            after_post_race = store.get_template("counting")
+            assert after_post_race is not None
+            assert after_post_race.status == "draft"
+            assert after_post_race.note == "withdrawn before rollback"
         finally:
             eng.dispose()

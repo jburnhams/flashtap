@@ -184,12 +184,21 @@ def verify_version(
     return _service(engine, voice_store=voice_store).verify_version(template_id, version, mode=mode, seeds=seeds)
 
 
-def _restore_template_row(engine: Engine, prior: StoredTemplate) -> None:
-    """Best-effort rollback of `round_templates` when a paired `kindstatus` write fails."""
+def _restore_template_row(engine: Engine, prior: StoredTemplate, promoted: StoredTemplate) -> None:
+    """Best-effort rollback of `round_templates` when a paired `kindstatus` write fails.
+
+    Conditional on `promoted`'s exact `(status, live_version, updated_at)` so a failed rollback never overwrites an
+    intervening status change (for example another operator taking the kind back to draft).
+    """
     with engine.begin() as conn:
         conn.execute(
             update(models.TEMPLATES.templates)
-            .where(models.TEMPLATES.templates.c.id == prior.id)
+            .where(
+                models.TEMPLATES.templates.c.id == prior.id,
+                models.TEMPLATES.templates.c.status == promoted.status,
+                models.TEMPLATES.templates.c.live_version == promoted.live_version,
+                models.TEMPLATES.templates.c.updated_at == promoted.updated_at,
+            )
             .values(
                 status=prior.status,
                 live_version=prior.live_version,
@@ -203,6 +212,7 @@ def _sync_legacy_status(
     engine: Engine,
     db: Session,
     prior: StoredTemplate,
+    promoted: StoredTemplate,
     target_mode: Mode,
     legacy_status: Literal["live", "draft"],
     note: str,
@@ -211,7 +221,7 @@ def _sync_legacy_status(
         kindstatus.set_status(db, [target_mode], legacy_status, note)
     except Exception:
         db.rollback()
-        _restore_template_row(engine, prior)
+        _restore_template_row(engine, prior, promoted)
         raise
 
 
@@ -225,17 +235,36 @@ def publish_version(
 ) -> tuple[PublishOut | None, VerificationReport | None]:
     """Verify `body.version` in `publish` mode before promoting it to live.
 
-    `round_template_versions.review_summary` retains the draft summary recorded when the version was saved
-    (per `TemplateStore.publish`); the publish-mode verification report is returned in `PublishOut.report`.
+    Reads `prior` after verification (right before `store.publish`) and guards rollback against intervening writes so
+    a failed paired `kindstatus` write never undoes a concurrent withdrawal. `round_template_versions.review_summary`
+    retains the draft summary recorded when the version was saved (per `TemplateStore.publish`); the publish-mode
+    verification report is returned in `PublishOut.report`.
     """
+    report = verify_version(
+        engine,
+        template_id,
+        body.version,
+        mode="publish",
+        seeds=body.seeds,
+        voice_store=voice_store,
+    )
+    if report is None:
+        return None, None
+    if not report.ok:
+        return None, report
     store = TemplateStore(engine, models.TEMPLATES)
     prior = store.get_template(template_id)
-    out, report = _service(engine, voice_store=voice_store).publish_version(template_id, body)
-    if out is None or report is None:
-        return out, report
-    if body.sync_legacy and db is not None and prior is not None and template_id in _MODE_VALUES:
-        _sync_legacy_status(engine, db, prior, Mode(template_id), "live", body.note)
-    return out, report
+    if prior is None:
+        return None, None
+    updated = store.publish(
+        template_id,
+        body.version,
+        review_summary=verification_summary(report),
+        note=body.note,
+    )
+    if body.sync_legacy and db is not None and template_id in _MODE_VALUES:
+        _sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note)
+    return PublishOut(template=_summary(updated), report=report), report
 
 
 def set_template_status(
@@ -265,7 +294,7 @@ def set_template_status(
         raise ValueError("At least one kind must stay live: a learner would have nothing to play.")
     updated = store.set_status(template_id, body.status, note=body.note)
     if sync_mode is not None and db is not None:
-        _sync_legacy_status(engine, db, prior, sync_mode, "draft", body.note)
+        _sync_legacy_status(engine, db, prior, updated, sync_mode, "draft", body.note)
     return _summary(updated)
 
 
