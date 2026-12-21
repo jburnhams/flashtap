@@ -9,6 +9,7 @@
 // A Worker's module may export only its handlers, so its numbers live beside the code they belong to (./auth.ts).
 import { checkPassword, cookieFor, cookieLearner, hashPassword, MIN_PASSWORD, MOST_FAILURES, nickKey, signedOut, WINDOW_MS } from './auth'
 import { judge, split, type Activity, type FirstAnswer, type Journey, type Meta, type PathEvent, type PlayerAttempt, type Round } from './journey'
+import { AWARE, assetContentType, assetHeaders, canonicalJson, decodeAssetKey, isValidAssetKey, isValidReleaseId, parseRelease, resolveUploadContentType } from './releases'
 import { answer as answerRule, next as nextRule, start, type Moved, type Walk, type WalkState } from './rule'
 
 export type Env = {
@@ -31,8 +32,6 @@ type Kept = { journey_id: string; visit: string; n: number; play_id: string | nu
 const IF_OURS = 'WHERE (SELECT walk FROM learners WHERE id = ?) = ?'
 
 const ID = /^[0-9a-fA-F-]{8,36}$/ // an id as Flashtap takes one (store.IdText)
-// A time with its offset, as Flashtap's AwareDatetime takes it: a time without one would refuse the whole import
-const AWARE = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/i
 const CLIP = /^[0-9a-f]{8,64}\.wav$/ // a clip as the voice store names it: the hash of its sound
 
 class Refused extends Error {
@@ -63,6 +62,7 @@ export default {
       if (url.pathname.startsWith('/api/')) return await api(req, env, url)
       const clip = /^\/clips\/([^/]+)$/.exec(url.pathname)
       if (clip && req.method === 'GET') return await getClip(env, clip[1])
+      if (url.pathname.startsWith('/assets/') && req.method === 'GET') return await getAsset(req, env, url.pathname.slice('/assets/'.length))
       return env.ASSETS ? env.ASSETS.fetch(req) : json({ detail: 'Not found.' }, 404)
     } catch (e) {
       if (e instanceof Refused) return json({ detail: e.message }, e.status)
@@ -78,6 +78,9 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   if (route === 'POST /api/nickname') return nickname(env, await body<{ nickname?: string }>(req))
   if (route === 'POST /api/sign-in') return signIn(env, await body<{ nickname?: string; password?: string }>(req))
   if (route === 'POST /api/sign-out') return json({}, 200, { 'set-cookie': signedOut })
+  if (route === 'GET /api/releases/latest') return getLatestRelease(env)
+  const release = /^\/api\/releases\/([^/]+)$/.exec(url.pathname)
+  if (release && req.method === 'GET') return getRelease(req, env, release[1])
   const learner = await signedIn(req, env)
   if (route === 'GET /api/me') return me(env, learner)
   if (route === 'POST /api/next') return next(env, learner, await body<{ visit?: string; n?: number }>(req))
@@ -290,6 +293,71 @@ async function getClip(env: Env, file: string): Promise<Response> {
   return new Response(o.body, { headers: { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=31536000, immutable' } })
 }
 
+async function getAsset(req: Request, env: Env, rawTail: string): Promise<Response> {
+  const key = decodeAssetKey(rawTail)
+  if (!key) {
+    // Vite emits the player page's JS/CSS into player/public/assets/, so non-etch paths fall through to ASSETS unless
+    // they target R2 namespaces or look like traversal/encoding probes.
+    let decoded: string | null = null
+    try {
+      decoded = rawTail ? decodeURIComponent(rawTail) : null
+    } catch {
+      decoded = null
+    }
+    if (
+      decoded === null ||
+      decoded.startsWith('etch/') ||
+      decoded.startsWith('clips/') ||
+      decoded.includes('..') ||
+      decoded.includes('\\') ||
+      decoded.includes('%')
+    ) {
+      throw new Refused(404, 'Not found.')
+    }
+    return env.ASSETS ? env.ASSETS.fetch(req) : json({ detail: 'Not found.' }, 404)
+  }
+  const o = await env.CLIPS.get(key)
+  if (!o) throw new Refused(404, 'Not found.')
+  return new Response(o.body, { headers: assetHeaders(assetContentType(key)!) })
+}
+
+function etagMatches(header: string | null, tag: string): boolean {
+  if (!header) return false
+  return header.split(',').some(part => {
+    const candidate = part.trim()
+    return candidate === '*' || candidate === tag || candidate === `W/${tag}`
+  })
+}
+
+async function getLatestRelease(env: Env): Promise<Response> {
+  const manifest = await env.DB.prepare(
+    `SELECT r.manifest_json
+     FROM active_template_release a
+     JOIN template_releases r ON r.release_id = a.release_id
+     WHERE a.slot = 1`,
+  ).first<string>('manifest_json')
+  if (!manifest) throw new Refused(404, 'No active release yet.')
+  return new Response(manifest, {
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+  })
+}
+
+async function getRelease(req: Request, env: Env, releaseId: string): Promise<Response> {
+  if (!isValidReleaseId(releaseId)) throw new Refused(404, 'Not found.')
+  const manifest = await env.DB.prepare('SELECT manifest_json FROM template_releases WHERE release_id = ?')
+    .bind(releaseId)
+    .first<string>('manifest_json')
+  if (!manifest) throw new Refused(404, 'Not found.')
+  const etag = `"${releaseId}"`
+  const cacheControl = 'public, max-age=31536000, immutable'
+  if (etagMatches(req.headers.get('if-none-match'), etag)) {
+    return new Response(null, { status: 304, headers: { 'cache-control': cacheControl, etag } })
+  }
+  return new Response(manifest, {
+    headers: { 'content-type': 'application/json', 'cache-control': cacheControl, etag },
+  })
+}
+
 // --- Flashtap's sync (bearer token) ---
 
 type LearnerIn = { id: string; nickname: string; clear_password?: boolean }
@@ -304,6 +372,12 @@ async function admin(req: Request, env: Env, url: URL): Promise<Response> {
   if (route === 'POST /admin/clips/missing') return missingClips(env, await body<{ files?: string[] }>(req))
   const clip = /^\/admin\/clips\/([^/]+)$/.exec(url.pathname)
   if (clip && req.method === 'PUT') return putClip(env, clip[1], req)
+  const activateReleaseRoute = /^\/admin\/releases\/([^/]+)\/activate$/.exec(url.pathname)
+  if (activateReleaseRoute && req.method === 'POST') return activateRelease(env, activateReleaseRoute[1])
+  const release = /^\/admin\/releases\/([^/]+)$/.exec(url.pathname)
+  if (release && req.method === 'PUT') return putRelease(env, release[1], url.searchParams.get('activate'), await body<unknown>(req))
+  if (route === 'POST /admin/assets/missing') return missingAssets(env, await body<{ keys?: unknown }>(req))
+  if (url.pathname.startsWith('/admin/assets/') && req.method === 'PUT') return putAsset(env, url.pathname.slice('/admin/assets/'.length), req)
   if (route === 'GET /admin/activity') {
     const q = url.searchParams
     return activity(env, Number(q.get('limit') ?? 500), Number(q.get('attempts_after') ?? 0), Number(q.get('events_after') ?? 0))
@@ -364,6 +438,146 @@ async function putClip(env: Env, file: string, req: Request): Promise<Response> 
   if (!CLIP.test(file)) throw new Refused(400, 'A clip is named by its hash, as the voice store names it.')
   await env.CLIPS.put(`clips/${file}`, await req.arrayBuffer(), { httpMetadata: { contentType: 'audio/wav' } })
   return json({ clip: file }, 201)
+}
+
+function parseActivateParam(param: string | null): boolean {
+  if (param === null || param === '0' || param === 'false') return false
+  if (param === '1' || param === 'true') return true
+  throw new Refused(400, 'activate must be 1, 0, true or false.')
+}
+
+/** Stores an immutable template release bundle idempotently; returns 409 if release_id already holds different content. */
+async function putRelease(env: Env, releaseId: string, activateParam: string | null, raw: unknown): Promise<Response> {
+  const activate = parseActivateParam(activateParam)
+  let release: ReturnType<typeof parseRelease>
+  try {
+    release = parseRelease(releaseId, raw)
+  } catch (e) {
+    throw new Refused(400, (e as Error).message)
+  }
+  const manifest = canonicalJson(release)
+  const at = now()
+  const statements: D1PreparedStatement[] = [
+    env.DB.prepare(
+      'INSERT OR IGNORE INTO template_releases (release_id, created_at, app_version, manifest_json) VALUES (?, ?, ?, ?)',
+    ).bind(release.release_id, release.created_at, release.app_version, manifest),
+    ...release.templates.map(t =>
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO release_templates (release_id, template_id, version, content_hash, role, area, spec_json)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+         WHERE (SELECT manifest_json FROM template_releases WHERE release_id = ?1) = ?8`,
+      ).bind(
+        release.release_id,
+        t.template_id,
+        t.version,
+        t.content_hash,
+        typeof t.spec.role === 'string' ? t.spec.role : null,
+        typeof t.spec.area === 'string' ? t.spec.area : null,
+        canonicalJson(t.spec),
+        manifest,
+      ),
+    ),
+    ...Object.entries(release.input_snapshots).map(([source, snap]) =>
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO release_snapshots (release_id, source, version_hash, meta_json)
+         SELECT ?1, ?2, ?3, ?4
+         WHERE (SELECT manifest_json FROM template_releases WHERE release_id = ?1) = ?5`,
+      ).bind(release.release_id, source, snap.version_hash, canonicalJson(snap.meta), manifest),
+    ),
+  ]
+  if (activate) {
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO active_template_release (slot, release_id, activated_at)
+         SELECT 1, ?1, ?2
+         WHERE (SELECT manifest_json FROM template_releases WHERE release_id = ?1) = ?3
+         ON CONFLICT (slot) DO UPDATE SET release_id = excluded.release_id, activated_at = excluded.activated_at`,
+      ).bind(release.release_id, at, manifest),
+    )
+  }
+  const results = await env.DB.batch(statements)
+  const created = (results[0].meta.changes ?? 0) > 0
+  if (!created) {
+    const existing = await env.DB.prepare('SELECT manifest_json FROM template_releases WHERE release_id = ?')
+      .bind(release.release_id)
+      .first<string>('manifest_json')
+    if (existing !== manifest) throw new Refused(409, 'That release already exists with different content.')
+  }
+  return json(
+    {
+      release_id: release.release_id,
+      created,
+      activated: activate,
+      templates: release.templates.length,
+      snapshots: Object.keys(release.input_snapshots).length,
+      etch_assets: release.etch_assets.length,
+      voice_clips: Object.keys(release.voice_manifest).length,
+    },
+    created ? 201 : 200,
+  )
+}
+
+async function activateRelease(env: Env, releaseId: string): Promise<Response> {
+  if (!isValidReleaseId(releaseId)) throw new Refused(400, 'release_id is invalid.')
+  const exists = await env.DB.prepare('SELECT release_id FROM template_releases WHERE release_id = ?').bind(releaseId).first<string>('release_id')
+  if (!exists) throw new Refused(404, 'No such release.')
+  const at = now()
+  await env.DB.prepare(
+    `INSERT INTO active_template_release (slot, release_id, activated_at) VALUES (1, ?, ?)
+     ON CONFLICT (slot) DO UPDATE SET release_id = excluded.release_id, activated_at = excluded.activated_at`,
+  )
+    .bind(releaseId, at)
+    .run()
+  return json({ release_id: releaseId, activated_at: at })
+}
+
+async function missingAssets(env: Env, b: { keys?: unknown }): Promise<Response> {
+  if (b.keys !== undefined && (!Array.isArray(b.keys) || !b.keys.every(k => typeof k === 'string'))) {
+    throw new Refused(400, 'keys must be a list of asset keys.')
+  }
+  const seen = new Set<string>()
+  const missing: string[] = []
+  for (const key of (b.keys as string[] | undefined) ?? []) {
+    if (!isValidAssetKey(key) || seen.has(key)) continue
+    seen.add(key)
+    if (!(await env.CLIPS.head(key))) missing.push(key)
+  }
+  return json({ missing })
+}
+
+async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Stores an immutable Etch asset in R2; idempotent (200) for identical bytes, 409 for conflicting content. */
+async function putAsset(env: Env, rawTail: string, req: Request): Promise<Response> {
+  const key = decodeAssetKey(rawTail)
+  if (!key) throw new Refused(400, 'An asset key must be a safe etch/*.svg or etch/*.png path.')
+  let contentType: ReturnType<typeof resolveUploadContentType>
+  try {
+    contentType = resolveUploadContentType(key, req.headers.get('content-type'))
+  } catch (e) {
+    throw new Refused(400, (e as Error).message)
+  }
+  const bytes = await req.arrayBuffer()
+  if (bytes.byteLength === 0) throw new Refused(400, 'An asset body cannot be empty.')
+  const sha256 = await sha256Hex(bytes)
+  // Atomic create-if-absent keeps immutable Cache-Control honest: existing keys are never overwritten.
+  const created = await env.CLIPS.put(key, bytes, {
+    onlyIf: { etagDoesNotMatch: '*' },
+    httpMetadata: { contentType },
+    customMetadata: { sha256 },
+  })
+  if (created !== null) return json({ key, content_type: contentType, created: true, sha256 }, 201)
+  const existing = await env.CLIPS.head(key)
+  let existingSha = existing?.customMetadata?.sha256
+  if (!existingSha && existing) {
+    const obj = await env.CLIPS.get(key)
+    if (obj) existingSha = await sha256Hex(await obj.arrayBuffer())
+  }
+  if (existingSha === sha256) return json({ key, content_type: contentType, created: false, sha256 }, 200)
+  throw new Refused(409, 'That asset already exists with different content.')
 }
 
 /** What the player recorded and Flashtap has not taken yet, as `flashtap player import` reads it, a page at a time.
