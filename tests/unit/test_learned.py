@@ -215,6 +215,8 @@ def test_the_play_off_refuses_a_fit_that_teaches_simulated_learners_less():
     assert simulate.guard(refused) is refused  # nothing to play off
 
 
+# Double `learned_report` run takes ~184s on Ubuntu 3.13 and exceeds 300s under Windows coverage + xdist contention.
+@pytest.mark.timeout(600)
 def test_the_simulated_study_fits_checks_and_plays_off():
     r = simulate.learned_report(6, 2, seed=3, horizon=3)
     assert r.proxy

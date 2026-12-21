@@ -10,6 +10,29 @@ Adds `src/flashtap/templates/track_b_mep/` registering all nine shared `strata.m
 - `tests/unit/test_templates_mep_maths.py` (**new**), `tests/unit/test_templates.py`: verifies all 9 MEP maths templates pass `verify_template(..., mode="draft", seeds=200)` with 0 errors and idempotent DB seeding.
 - `AGENTS.md`: documented `src/flashtap/templates/track_b_mep/`.
 
+## 2026-12-21 (`track-b-curriculum-templates`)
+
+**Track B Part 1: 17 native `RoundTemplate`s and 8 reusable `Generator`s for unserved and diagnostic literacy, early maths, and science skills**
+Covers zero-round literacy (`gpc_initial_clusters`, `gpc_final_clusters`, `read_sentences_fluently`), secondary/diagnostic literacy and early maths (`letters_identify` mirror confusables `b/d/p/q`, `sound_from_grapheme`, `last_number`, `one_to_one`, `forwards_backwards`), and all nine zero-round early science skills (`plant_parts`, `living_dead_never_alive` with `misc.science.fire_is_alive` trap, `animal_food_water`, `plants_need_water_light`, `human_body_and_senses`, `name_everyday_materials`, `early_push_pull`, `light_and_sound_early`, `weather_observation`). Story/comprehension overlays and `letter_formation` stay deferred per the learning architecture doc; `plant_parts` uses verified concept illustrations until `diagram:plant-parts` lands in `strata-etch`.
+- `src/flashtap/templates/track_b/__init__.py`, `literacy.py`, `early_maths.py`, `science.py` (**new**): native `Generator`s (`flashtap.cluster_decode@1`, `flashtap.sentence_read@1`, `flashtap.mirror_letters@1`, `flashtap.grapheme_sound@1`, `flashtap.last_number_check@1`, `flashtap.one_to_one_check@1`, `flashtap.verbal_direction@1`, `flashtap.science_classify@1`), `build_track_b_templates()`, and idempotent `seed_track_b(engine)`.
+- `src/flashtap/templates/registry.py`: registered `TRACK_B_GENERATORS` in `default_registry()` (zero overlap with Track A family files or `seed_database()` counts).
+- `tests/unit/test_templates_track_b.py` (**new**): verifies all 17 templates pass `verify_template(..., mode="draft", seeds=200)` with zero errors, verifies every required scope skill ID and descriptive Etch icon, tests misconception trap reasons, and verifies idempotent DB seeding.
+- `AGENTS.md`: documented `src/flashtap/templates/track_b/`.
+
+## 2026-12-21 (`claude/templates-track-a`)
+
+**Track A native template generators and builders for 28 existing modes (121 native total with Wave 2)**
+Migrates four existing round families from `flashtap.legacy@1` onto native `strata_python.templates` `Generator`s with full `verify_template(..., seeds=200)` and seed-for-seed `check_parity` coverage (including stimulus, pictures, and exhaustive `Verdict` parity):
+- `src/flashtap/templates/families/__init__.py`, `maps_cycles.py` (**new**): `flashtap.hotspot_map@1` (`find_country`, `find_continent`, `which_country`, `which_continent`; `check_hotspot`) and `flashtap.cycle_wheel@1` (`seasons_ring`, `life_ring`, `season_after`, `stage_after`; `check_cycle`).
+- `src/flashtap/templates/families/clocks.py` (**new**): `flashtap.clock_set@1` (`set_hours`, `set_quarters`, `set_fives`, `station_hours`, `station_quarters`, `station_fives`) and `flashtap.clock_read@1` (`clock_hours`, `clock_quarters`, `clock_fives`, `read_hours`, `read_quarters`, `read_fives`).
+- `src/flashtap/templates/families/experiments_paints.py` (**new**): `flashtap.experiment@1` (`predict_float`, `which_floats`; `strata_python.exercises.floats` + inline `generator.data`) and `flashtap.colour_mix@1` (`mix_colours`, `mix_makes`; inline `generator.data`, `mixer.mixes` omitted from stimulus).
+- `src/flashtap/templates/families/builds_mirrors_rhythm.py` (**new**): `flashtap.chart_build@1` (`make_tally`, `make_pictogram`; `check_counts`), `flashtap.stamp_mirror@1` (`make_mirror`; `check_symmetry`/`mirror`), and `flashtap.step_rhythm@1` (`copy_rhythm`).
+- `src/flashtap/templates/registry.py`, `src/flashtap/templates/seed.py`: registered all 9 new generators in `default_registry()` and wired all 28 new builders into `NATIVE_BUILDERS` (combined with Wave 2: 37 generators, 121 native modes).
+- `tests/unit/test_templates_maps_cycles.py`, `test_templates_clocks.py`, `test_templates_experiments_paints.py`, `test_templates_builds_mirrors_rhythm.py` (**new**), `tests/unit/test_templates.py`, `tests/integration/test_templates_api.py`: full per-family verification, parity, and edge-branch tests; updated seed count assertions to `len(NATIVE_BUILDERS)`.
+- `AGENTS.md`: updated template generator/mode counts.
+- Review fixes (`strata-agent` review of `ca8e47a`): shared `scaffolding()` exported from `seed.py` (removed duplicate `_scaffolding` helpers across all 4 family modules); mapped `ChartBuildGenerator` and `StampMirrorGenerator` wrong-answer `Verdict.reason` values onto legacy `flashtap.distractors` constants (`GATES_COUNTED`, `NEAR_NUMBER`, `ROWS_SWAPPED`, `ONE_ROW_OFF`, `MIRROR_COPIED`, `ONE_CELL_OFF`, `RANDOM`) with exhaustive reason-parity assertions; documented `stimulus["option_clocks"]` on `ClockReadGenerator` (because `strata_python.templates.BuiltOption` 1.0.14 has no `clock` field) and asserted per-option `Clock` parity against `legacy.options`.
+- `tests/unit/test_learned.py`: added `@pytest.mark.timeout(600)` on `test_the_simulated_study_fits_checks_and_plays_off` (its double `learned_report` run exceeded the 300s default under Windows coverage + xdist contention).
+
 ## 2026-12-21 (`claude/templates-track-a-w2`)
 
 **Track A Wave 2 native template generators and builders for 82 existing modes (93 native total)**
