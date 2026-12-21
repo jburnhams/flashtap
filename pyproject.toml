@@ -17,10 +17,18 @@ dependencies = [
 [project.scripts]
 flashtap = "flashtap.cli:main"
 
+[tool.uv.sources]
+etch = { git = "https://github.com/jburnhams/strata-etch.git", rev = "66bd57c1e3c734606c31655ec0bb1afba7503152" }
+
+[tool.uv]
+# The pinned Etch test service requests an older client; use main's compatible released client for both.
+override-dependencies = ["strata-python[db,dev,svg]>=1.0.14,<2"]
+
 [dependency-groups]
 dev = [
-    "strata-python[dev]",   # ruff, pyright, ty, httpx and the pytest plugins at the versions strata-check expects
-    "hypothesis>=6",        # property tests: every seeded round is valid (tests/unit/test_rounds.py)
+    "hypothesis>=6",     # property tests: every seeded round is valid (tests/unit/test_rounds.py)
+    "strata-python[dev,svg]",   # tests, Etch's real loopback service and native SVG-to-PNG rendering
+    "etch @ git+https://github.com/jburnhams/strata-etch.git@66bd57c1e3c734606c31655ec0bb1afba7503152",
 ]
 
 [tool.strata-db]
