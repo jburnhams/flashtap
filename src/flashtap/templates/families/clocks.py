@@ -41,9 +41,9 @@ from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.kinds import clocks
-from flashtap.kinds import timekeeping as tk
 from flashtap.mechanics import Clock, ClockNumbers, Mode, QRole
+from flashtap.templates.domains import clocks
+from flashtap.templates.domains import timekeeping as tk
 from flashtap.templates.registry import strip_icon_prefix
 from flashtap.templates.seed import canonical_skill, scaffolding
 

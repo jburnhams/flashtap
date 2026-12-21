@@ -8,8 +8,8 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import lexicon, mistakes, rounds, voice
-from flashtap.kinds import phonics as ph
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import phonics as ph
 
 SEEDS = range(300)
 

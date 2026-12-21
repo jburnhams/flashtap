@@ -7,8 +7,8 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import lexicon, mistakes, rounds
-from flashtap.kinds import calculation as calc
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import calculation as calc
 
 SEEDS = range(300)
 

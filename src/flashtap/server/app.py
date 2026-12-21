@@ -394,11 +394,6 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
             voice_store=voice_store,
         )
 
-    @app.post("/api/v1/templates/parity", response_model=templates_api.ParityReport)
-    def post_template_parity(body: templates_api.ParityIn, s: Db) -> templates_api.ParityReport:  # pyright: ignore[reportUnusedFunction]
-        del s
-        return templates_api.check_template_parity(database(app).engine(), body)
-
     @app.get("/api/v1/templates", response_model=list[templates_api.TemplateSummary])
     def get_templates(s: Db, status: templates_api.TemplateStatus | None = None) -> list[templates_api.TemplateSummary]:  # pyright: ignore[reportUnusedFunction]
         del s

@@ -1,4 +1,4 @@
-"""Unit, verification, and seed-parity tests for `flashtap.templates.families.charts_dates_timekeeping`."""
+"""Unit and verification tests for `flashtap.templates.families.charts_dates_timekeeping`."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from strata_python.templates.verify import strip_answer
 
 from flashtap import rounds
 from flashtap.mechanics import Mode, arranged_right
-from flashtap.templates import PARITY_SEEDS, build_verification_context, check_parity
+from flashtap.templates import build_verification_context
 from flashtap.templates.families.charts_dates_timekeeping import (
     BUILDERS,
     GENERATORS,
@@ -66,14 +66,6 @@ def test_verify_template_draft_passes(mode: Mode) -> None:
     assert report.ok, f"{mode.value} failed verification: {[i.model_dump() for i in report.issues]}"
     assert all(not link.skill.startswith(("maths.data.", "maths.time.")) for link in tpl.curriculum.skills)
     assert not tpl.icon.picture.lower().startswith(("noto:", "lucide:"))
-
-
-@pytest.mark.parametrize("mode", ALL_MODES)
-def test_check_parity_passes_across_golden_seeds(mode: Mode) -> None:
-    tpl = BUILDERS[mode](mode)
-    report = check_parity(tpl, mode, registry=_registry(), ctx=build_verification_context(), seeds=PARITY_SEEDS)
-    assert report.ok, f"{mode.value} parity mismatches: {[m.model_dump() for m in report.mismatches]}"
-    assert report.verdicts_checked > 0
 
 
 @pytest.mark.parametrize("mode", ALL_MODES)

@@ -16,8 +16,8 @@ from strata_python.testing import sine_wav
 from strata_python.wav import WavError
 
 from flashtap import blend, rounds, voice
-from flashtap.kinds import choose
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import choose
 
 ROOT = Path(__file__).resolve().parents[2]
 # The real sweep's reach: minutes of CPU over two million rounds, so run on one CI leg, not on every test run; the
@@ -155,6 +155,7 @@ def test_a_build_for_some_kinds_makes_only_their_lines_and_every_sound(voice_lin
 
 
 @FULL_SWEEP
+@pytest.mark.timeout(600)
 def test_rounds_beyond_the_sweep_say_nothing_new(full_sweep: set[str]):
     """The sweep is exhaustive in practice: seeds it never saw add no line, so no line is left to the browser."""
     assert voice.sweep(range(10**6, 10**6 + 150)) <= full_sweep
@@ -171,6 +172,7 @@ def test_the_sweep_says_the_same_in_one_process_as_shared_out(monkeypatch):
 
 
 @FULL_SWEEP
+@pytest.mark.timeout(600)
 def test_every_step_of_difficulty_is_in_the_lines(full_sweep: set[str]):
     """The engine's steps ask about numbers rounds by hand never do (up to 10 for Give, to 20 for Missing and Order),
     so the sweep walks every step too; rounds at a step from seeds outside the sweep add nothing either."""

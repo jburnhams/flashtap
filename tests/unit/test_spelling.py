@@ -4,8 +4,8 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import lexicon, rounds
-from flashtap.kinds import spelling
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import spelling
 
 
 def _graphemes(word: str) -> list[str]:

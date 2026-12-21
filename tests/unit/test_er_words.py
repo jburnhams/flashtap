@@ -4,8 +4,8 @@ import pytest
 
 from flashtap import rounds
 from flashtap.engine import pathway, policy
-from flashtap.kinds import er_words
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import er_words
 
 
 def test_the_pool_is_the_segmented_words_that_end_in_er():

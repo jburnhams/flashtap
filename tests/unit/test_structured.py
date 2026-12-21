@@ -8,8 +8,8 @@ from pydantic import ValidationError
 
 from flashtap import rounds
 from flashtap.engine import policy
-from flashtap.kinds import structured
 from flashtap.mechanics import BondDrawing, Mode, RekenrekDrawing, TenFrameDrawing
+from flashtap.templates.domains import structured
 
 
 def _answer(body: structured.Body) -> int:

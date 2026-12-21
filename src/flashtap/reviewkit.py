@@ -246,10 +246,10 @@ WORDS_HOW = (
 
 
 def _names(mode: Mode) -> str | None:
-    """How the kind meets the pictures' names, for a kind built from a spec (`specs.PickSpec.names`): told, inferred, unnamed."""
-    spec = getattr(
-        rounds.TEMPLATES[mode].build, "spec", None
-    )  # the resolved spec: a candidate file replaces the repository's
+    """How the kind meets the pictures' names, for a `pool_pick` kind: told, inferred, unnamed."""
+    from flashtap.templates.pool_pick import POOL_PICK_SPECS
+
+    spec = POOL_PICK_SPECS.get(mode.value)
     return spec.names if spec else None
 
 
