@@ -68,10 +68,21 @@ def transfer(skill: str, counted: Iterable[Use]) -> Transfer | None:
     mode = rounds.TRANSFER.get(skill)
     if mode is None:
         return None
-    results = [u.event.first_correct for u in counted if is_transfer(u.event, skill, u.role)]
+    uses = [u for u in counted if is_transfer(u.event, skill, u.role)]
+    results = [u.event.first_correct for u in uses]
+    seen_modes = list(dict.fromkeys(Mode(u.event.mode) for u in uses))
+    if len(seen_modes) == 1:
+        reported_mode = seen_modes[0]
+        reported_name = rounds.TEMPLATES[reported_mode].name
+    elif seen_modes:
+        reported_mode = mode if mode in seen_modes else seen_modes[0]
+        reported_name = ", ".join(rounds.TEMPLATES[m].name for m in seen_modes)
+    else:
+        reported_mode = mode
+        reported_name = rounds.TEMPLATES[mode].name
     return Transfer(
-        mode=mode,
-        name=rounds.TEMPLATES[mode].name,
+        mode=reported_mode,
+        name=reported_name,
         tried=len(results),
         right=sum(results),
         passed=passed(results),

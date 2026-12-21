@@ -45,7 +45,7 @@ from flashtap.templates.registry import (
     _pair_from_id,
     _pick_lead,
     _pick_text,
-    _picture_or_none,
+    picture_or_none,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -84,6 +84,51 @@ def test_transfer_shadowing_fixed_and_nm_preserved() -> None:
         )
         assert transfer.is_transfer(ev, "science.earth.seasons", "primary") is True
 
+    # Aggregated transfer labels reflect the modes that actually contributed attempts.
+    from flashtap.learners.evidence import Use
+
+    lesson_ev = Event(
+        event_id="e2",
+        session_id="s1",
+        mode="lesson_new_science_earth_seasons",
+        version=1,
+        choices=2,
+        seed=1,
+        mechanic="select_one",
+        options=2,
+        skills=[SkillUse(skill="science.earth.seasons", role="primary")],
+        asked="next",
+        presented_at=now,
+        answered_at=now,
+        first_answer={"option": "a"},
+        first_correct=True,
+        tries=1,
+        outcome="right",
+    )
+    dedicated_ev = lesson_ev.model_copy(update={"event_id": "e3", "mode": "season_after"})
+    lesson_only = transfer.transfer(
+        "science.earth.seasons",
+        [Use(event=lesson_ev, skill="science.earth.seasons", role="primary", counted=True, why="")],
+    )
+    assert lesson_only is not None
+    assert lesson_only.mode is Mode.LESSON_NEW_SCIENCE_EARTH_SEASONS
+    assert lesson_only.name == rounds.TEMPLATES[Mode.LESSON_NEW_SCIENCE_EARTH_SEASONS].name
+    both = transfer.transfer(
+        "science.earth.seasons",
+        [
+            Use(event=dedicated_ev, skill="science.earth.seasons", role="primary", counted=True, why=""),
+            Use(event=lesson_ev, skill="science.earth.seasons", role="primary", counted=True, why=""),
+        ],
+    )
+    assert both is not None
+    assert both.mode is Mode.SEASON_AFTER
+    assert rounds.TEMPLATES[Mode.SEASON_AFTER].name in both.name
+    assert rounds.TEMPLATES[Mode.LESSON_NEW_SCIENCE_EARTH_SEASONS].name in both.name
+    none_tried = transfer.transfer("science.earth.seasons", [])
+    assert none_tried is not None
+    assert none_tried.mode is Mode.SEASON_AFTER
+    assert none_tried.name == rounds.TEMPLATES[Mode.SEASON_AFTER].name
+
 
 def test_web_modes_match_enabled_practice_plus_mixed() -> None:
     api_ts = (REPO_ROOT / "web" / "src" / "api.ts").read_text(encoding="utf-8")
@@ -102,10 +147,16 @@ def test_canonical_skill_and_icon_helpers() -> None:
     assert strip_icon_prefix("noto:dog-face") == "dog-face"
     assert strip_icon_prefix("lucide:clock") == "clock"
     assert strip_icon_prefix("map:uk-countries") == "map:uk-countries"
-    assert _picture_or_none("") is None
-    assert _picture_or_none("plain word") is None
-    assert _picture_or_none("noto:cat") == "cat"
-    assert _picture_or_none("map:uk") == "map:uk"
+    from flashtap.templates.registry import normalize_show
+
+    assert normalize_show("") == ""
+    assert normalize_show("noto:cat noto:cat") == "cat cat"
+    assert normalize_show("noto:cat and dog") == "cat and dog"
+    assert normalize_show("3") == "3"
+    assert picture_or_none("") is None
+    assert picture_or_none("plain word") is None
+    assert picture_or_none("noto:cat") == "cat"
+    assert picture_or_none("map:uk") == "map:uk"
     assert _pick_text({"a": "alpha"}, "missing") == "alpha"
     assert _pick_lead({"a": ("one",)}, "a") == ("one",)
     assert _pick_lead({"a": ("one",)}, "missing") == ("one",)
@@ -208,6 +259,51 @@ def test_pool_pick_and_legacy_error_and_check_branches() -> None:
         for bad_resp in i_samples.invalid:
             assert lg.check(built_i.key, bad_resp).correct is False
         assert lg.check(built_i.key, {"option_id": "__bad__"}).correct is False
+    # Legacy stimulus preserves learner-facing payloads without leaking mixer.mixes answer keys.
+    num_built = lg.generate(
+        ctx, LegacyParams(mode="same_number", level=0), lg.DataModel(), Wording(), step, random.Random(1)
+    )
+    assert num_built.stimulus["show"]
+    clock_built = lg.generate(
+        ctx, LegacyParams(mode="set_hours", level=0), lg.DataModel(), Wording(), step, random.Random(1)
+    )
+    assert "clock" in clock_built.stimulus
+    chart_built = lg.generate(
+        ctx, LegacyParams(mode="make_tally", level=0), lg.DataModel(), Wording(), step, random.Random(1)
+    )
+    assert "chart" in chart_built.stimulus
+    stamp_built = lg.generate(
+        ctx, LegacyParams(mode="make_mirror", level=0), lg.DataModel(), Wording(), step, random.Random(1)
+    )
+    assert "stamps" in stamp_built.stimulus
+    mix_built = lg.generate(
+        ctx, LegacyParams(mode="mix_colours", level=0), lg.DataModel(), Wording(), step, random.Random(1)
+    )
+    assert "mixer" in mix_built.stimulus
+    assert "mixes" not in mix_built.stimulus["mixer"]
+    seq_built = lg.generate(
+        ctx, LegacyParams(mode="copy_rhythm", level=0), lg.DataModel(), Wording(), step, random.Random(1)
+    )
+    assert "sequencer" in seq_built.stimulus
+    from flashtap.templates.registry import legacy_stimulus
+
+    missing_num = rounds.at_level(Mode.MISSING, 0, 1)
+    assert "run" in legacy_stimulus(Mode.MISSING, missing_num)
+    flash_like = missing_num.model_copy(update={"exposure_ms": 800, "peeks": 2})
+    flash_stim = legacy_stimulus(Mode.MISSING, flash_like)
+    assert flash_stim["exposure_ms"] == 800
+    assert flash_stim["peeks"] == 2
+    # PoolPick preserves bare cue picture in BuiltRound.pictures (e.g. same_picture).
+    sp_tpl = spec_to_template(Mode.SAME_PICTURE)
+    sp_built = pp.generate(
+        ctx,
+        PoolPickParams.model_validate(sp_tpl.generator.params),
+        pp.DataModel(),
+        sp_tpl.wording,
+        sp_tpl.steps[0],
+        random.Random(0),
+    )
+    assert sp_built.pictures == (sp_built.stimulus["show"],)
 
     assert lg.sample_responses(
         built_opt, {"mechanic": "set_clock", "answer": "t_0300", "target_hours": 3, "target_minutes": 0, "step": 30}
@@ -251,7 +347,7 @@ def test_seed_export_import_and_snapshots(db_backend: str, tmp_path: Path) -> No
             ver = store.save_version(RoundTemplate.model_validate(map_tpl), author="human")
             store.publish("colours_with_pic", ver.version)
 
-            # Test export with a template that has a voice clip entry in the manifest.
+            # Test export excludes personalized talk lines and includes only public lines.
             vs.root.mkdir(parents=True, exist_ok=True)
             vs.manifest_path.write_text(
                 json.dumps(
@@ -264,40 +360,144 @@ def test_seed_export_import_and_snapshots(db_backend: str, tmp_path: Path) -> No
                                 "voice": "bf_emma",
                                 "seconds": 0.5,
                                 "made": "2026-12-21T00:00:00Z",
-                            }
+                            },
+                            "Brilliant, Fox!": {
+                                "file": "clips/priv.wav",
+                                "source": "generated",
+                                "voice": "bf_emma",
+                                "seconds": 0.5,
+                                "made": "2026-12-21T00:00:00Z",
+                            },
                         },
                     }
                 ),
                 encoding="utf-8",
             )
+            # Without lines.json, nothing from the voice manifest is exported.
+            assert (
+                export_release_bundle(src_eng, release_id="test-rel-no-lines", voice_store=vs)["voice_manifest"] == {}
+            )
+            (vs.root / voice.LINES_FILE).write_text(
+                json.dumps({"key": "k", "lines": ["hi"], "kinds": {}}),
+                encoding="utf-8",
+            )
             exported = export_release_bundle(src_eng, release_id="test-rel-1", voice_store=vs)
             assert export_release_bundle(src_eng, release_id="test-rel-no-voice")["voice_manifest"] == {}
+            assert export_release_bundle(
+                src_eng, release_id="test-rel-explicit", voice_store=vs, allowed_voice_lines=["hi"]
+            )["voice_manifest"] == {"hi": "voice/clips/abc.wav"}
             assert len(exported["templates"]) == 2
             assert exported["voice_manifest"] == {"hi": "voice/clips/abc.wav"}
             asset_names = {a["name"] for a in exported["etch_assets"]}
             assert {"cow", "map:uk"} <= asset_names
 
-            # Seed dst with a draft matching version so import promotes existing latest instead of duplicating.
+            # Snapshot restoration binds strictly to DB payloads (replaces packaged assets, rejects bad payloads).
+            bad_snap_url = src_url
+            del bad_snap_url
+            bad_store = TemplateStore(dst_eng, models.TEMPLATES)
+            bad_store.save_snapshot("curriculum_bundle", "bad1", {}, {"skills": []})
+            with pytest.raises(ValueError, match="skills, misconceptions, and scales"):
+                build_verification_context(dst_eng)
+            bad_store.save_snapshot("curriculum_bundle", "bad2", {}, "not-a-dict")
+            with pytest.raises(ValueError, match="must be an object"):
+                build_verification_context(dst_eng)
+            bad_store.save_snapshot(
+                "curriculum_bundle", "bad3", {}, {"skills": [], "misconceptions": [], "scales": {"s": "oops"}}
+            )
+            with pytest.raises(ValueError, match="must be a list"):
+                build_verification_context(dst_eng)
+            # Clear bad snapshots before real import.
+            with dst_eng.begin() as conn:
+                conn.execute(models.TEMPLATES.snapshots.delete())
+
+            # Seed dst with a draft matching version so import promotes existing latest after publish verification.
             dst_store = TemplateStore(dst_eng, models.TEMPLATES)
             dst_store.save_version(spec_to_template(Mode.MATCHING), author="migration")
-            imported = import_release_bundle(dst_eng, exported)
+            imported = import_release_bundle(dst_eng, exported, seeds=5)
             assert imported["templates"] == 1
             assert imported["skipped"] == 1
+            assert imported["published"] == 2
+            assert imported["staged"] == 0
+            assert imported["failed"] == []
             assert imported["snapshots"] == 3
             tpl = dst_store.get_template("matching")
             assert tpl is not None
             assert tpl.status == "live"
             assert tpl.live_version == 1
 
-            reimported = import_release_bundle(dst_eng, exported)
+            # Restored context uses DB snapshots strictly (etch_manifest replaces packaged assets rather than merging).
+            dst_store.save_snapshot("etch_manifest", "only-one", {}, {"only-pic": {"look": "early", "regions": []}})
+            restored_ctx = build_verification_context(dst_eng)
+            assert list(restored_ctx.etch_assets) == ["only-pic"]
+            dst_store.save_snapshot("etch_manifest", "bad-etch", {}, "oops")
+            with pytest.raises(ValueError, match="etch_manifest"):
+                build_verification_context(dst_eng)
+            dst_store.save_snapshot("etch_manifest", "bad-etch2", {}, {"a": "oops"})
+            with pytest.raises(ValueError, match="entry 'a'"):
+                build_verification_context(dst_eng)
+            dst_store.save_snapshot("wordlist:picture-words", "bad-wl", {}, "oops")
+            with pytest.raises(ValueError, match="wordlist:picture-words"):
+                build_verification_context(dst_eng)
+            dst_store.save_snapshot("wordlist:picture-words", "bad-wl2", {}, {"w": "oops"})
+            with pytest.raises(ValueError, match="entry 'w'"):
+                build_verification_context(dst_eng)
+            # Re-import original snapshots cleanly (remove bad test snapshots so latest_snapshot sees the valid ones).
+            with dst_eng.begin() as conn:
+                conn.execute(models.TEMPLATES.snapshots.delete())
+            with pytest.raises(ValueError, match="at least 1"):
+                import_release_bundle(dst_eng, exported, seeds=0)
+
+            reimported = import_release_bundle(dst_eng, exported, seeds=5)
             assert reimported["templates"] == 0
             assert reimported["skipped"] == 2
+            assert reimported["published"] == 0
+
+            # If a draft B is saved after live A, re-importing A skips without appending or moving either pointer.
+            draft_b = spec_to_template(Mode.MATCHING).model_dump(mode="json")
+            draft_b["title"] = "Matching Draft B"
+            draft_ver = dst_store.save_version(RoundTemplate.model_validate(draft_b), author="human")
+            reimport_a = import_release_bundle(dst_eng, exported, seeds=5)
+            assert reimport_a["templates"] == 0
+            assert reimport_a["skipped"] == 2
+            after_a = dst_store.get_template("matching")
+            assert after_a is not None
+            assert after_a.live_version == 1
+            assert after_a.latest_version == draft_ver.version
+
+            # Stage-only import (publish=False) does not promote live.
+            stage_spec = spec_to_template(Mode.COLOURS).model_dump(mode="json")
+            stage_spec["id"] = "staged_only"
+            stage_bundle = {
+                "input_snapshots": exported["input_snapshots"],
+                "templates": [{"spec": stage_spec, "content_hash": "stage-hash"}],
+            }
+            staged_res = import_release_bundle(dst_eng, stage_bundle, publish=False)
+            assert staged_res["staged"] == 1
+            assert staged_res["published"] == 0
+
+            # Destination publish verification failure keeps imported version staged instead of promoting live.
+            needs_clips = spec_to_template(Mode.MATCHING).model_dump(mode="json")
+            needs_clips["id"] = "needs_clips"
+            needs_clips["scheduling"]["requires_audio_clips"] = True
+            fail_bundle = {
+                "input_snapshots": exported["input_snapshots"],
+                "templates": [{"spec": needs_clips, "content_hash": "clips-hash"}],
+            }
+            empty_vs = voice.Store(tmp_path / "empty_voice")
+            failed_res = import_release_bundle(dst_eng, fail_bundle, voice_store=empty_vs, seeds=5)
+            assert failed_res["staged"] == 1
+            assert failed_res["published"] == 0
+            assert failed_res["failed"] == ["needs_clips"]
+            nc_tpl = dst_store.get_template("needs_clips")
+            assert nc_tpl is not None
+            assert nc_tpl.live_version is None
+
             # Mutate content_hash in bundle to exercise re-importing a new revision over an existing template.
             updated_bundle = {
                 **exported,
                 "templates": [{**exported["templates"][0], "content_hash": "changed"}],
             }
-            assert import_release_bundle(dst_eng, updated_bundle)["templates"] == 1
+            assert import_release_bundle(dst_eng, updated_bundle, seeds=5)["templates"] == 1
         finally:
             src_eng.dispose()
             dst_eng.dispose()
@@ -333,6 +533,19 @@ def test_templates_api_and_routes_unit() -> None:
         assert client.post("/api/v1/templates/matching/versions/1/verify", json={"seeds": 5}).status_code == 200
         assert client.post("/api/v1/templates/matching/versions/99/verify", json={"seeds": 5}).status_code == 404
         assert client.post("/api/v1/templates/matching/publish", json={"version": 99, "seeds": 5}).status_code == 404
+        # Zero seeds are rejected for save and publish so sweep/clip checks cannot be skipped.
+        assert client.post("/api/v1/templates/matching/versions", json={"spec": tpl, "seeds": 0}).status_code == 422
+        assert client.post("/api/v1/templates/matching/publish", json={"version": 1, "seeds": 0}).status_code == 422
+
+        # Concurrent save IntegrityError retries and maps persistent conflicts to HTTP 409.
+        from unittest.mock import patch
+
+        from sqlalchemy.exc import IntegrityError
+
+        err = IntegrityError("insert", {}, Exception("dup"))
+        with patch.object(TemplateStore, "save_version", side_effect=err):
+            conflict = client.post("/api/v1/templates/matching/versions", json={"spec": tpl, "seeds": 5})
+        assert conflict.status_code == 409
 
         # Publishing a version whose publish-mode check fails returns 400 with the report.
         unpublishable = spec_to_template(Mode.MATCHING).model_dump(mode="json")
@@ -376,6 +589,13 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert "WORDING_UNKNOWN_PLACEHOLDER" in capsys.readouterr().out
     assert cli.main(["templates", "verify", "--file", str(tpl_path), "--seeds", "5", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["ok"] is True
+    for bad_seeds in ("0", "-1"):
+        with pytest.raises(SystemExit) as exc_info:
+            cli.main(["templates", "verify", "--file", str(tpl_path), "--seeds", bad_seeds])
+        assert exc_info.value.code == 2
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main(["templates", "parity", "--mode", "matching", "--seeds", "0"])
+    assert exc_info.value.code == 2
 
     assert cli.main(["templates", "seed", "--native-only"]) == 0
     assert "seeded" in capsys.readouterr().out
@@ -388,6 +608,16 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert "imported" in capsys.readouterr().out
     assert cli.main(["templates", "import", str(bundle_path), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["snapshots"] == 3
+    fail_bundle_path = tmp_path / "fail_bundle.json"
+    bad_clip_spec = spec_to_template(Mode.MATCHING).model_dump(mode="json")
+    bad_clip_spec["id"] = "cli_needs_clips"
+    bad_clip_spec["scheduling"]["requires_audio_clips"] = True
+    fail_bundle_path.write_text(
+        json.dumps({"input_snapshots": {}, "templates": [{"spec": bad_clip_spec, "content_hash": "ch"}]}),
+        encoding="utf-8",
+    )
+    assert cli.main(["templates", "import", str(fail_bundle_path), "--seeds", "5"]) == 1
+    assert "failed publish verification" in capsys.readouterr().out
 
     assert cli.main(["templates", "parity", "--mode", "matching", "--seeds", "10"]) == 0
     assert "matching (flashtap.pool_pick@1): ok" in capsys.readouterr().out
@@ -463,6 +693,11 @@ def test_parity_detects_mismatches_and_checks_arrangement_and_verifier_modes() -
             idx = int(step.params.get("idx", 0))
             seed = int(step.params.get("seed", 0))
             r = rounds.at_level(self.target_mode, idx, seed)
+            from flashtap.templates.registry import legacy_stimulus
+
+            show_pic = picture_or_none(r.show)
+            pics = (show_pic,) if show_pic is not None else ()
+            stim = legacy_stimulus(self.target_mode, r)
             if self.mode_kind == "option_match":
                 bad = self.corrupt == "fields"
                 short = self.corrupt == "short"
@@ -484,9 +719,11 @@ def test_parity_detects_mismatches_and_checks_arrangement_and_verifier_modes() -
                     say=("bad_say" if bad else r.say),
                     lead=(("bad_lead",) if bad else tuple(r.lead)),
                     hear=("bad_hear" if bad else r.hear),
+                    pictures=pics,
                     options=opts[:1] if short else opts,
                     answer="wrong" if bad else r.answer,
                     key={"right": r.answer, "dists": {o.id: o.distractor for o in r.options if o.distractor}},
+                    stimulus=stim,
                 )
             if self.mode_kind == "arrangement_match":
                 pieces = tuple(
@@ -505,18 +742,22 @@ def test_parity_detects_mismatches_and_checks_arrangement_and_verifier_modes() -
                     say=r.say,
                     lead=tuple(r.lead),
                     hear=r.hear,
+                    pictures=pics,
                     pieces=() if self.corrupt else pieces,
                     places=() if self.corrupt else places,
                     done_feedback="wrong_fb" if self.corrupt else r.done_feedback,
                     key={"places": [{"id": p.id, "takes": list(p.takes), "holds": p.holds} for p in r.places]},
+                    stimulus=stim,
                 )
             return BuiltRound(
                 prompt=r.prompt,
                 say=r.say,
                 lead=tuple(r.lead),
                 hear=r.hear,
+                pictures=pics,
                 answer="t_9999" if self.corrupt else r.answer,
                 key={"answer": r.answer},
+                stimulus=stim,
             )
 
         def check(self, key: Any, response: Any) -> Verdict:
@@ -599,6 +840,37 @@ def test_parity_detects_mismatches_and_checks_arrangement_and_verifier_modes() -
     reg_ok2.register(MirrorGen(Mode.MATCHING, "option_match"))
     rep_aids = check_parity(RoundTemplate.model_validate(bad_aids), Mode.MATCHING, registry=reg_ok2, seeds=(0,))
     assert {"aids.hide_cue", "aids.read_aloud", "aids.say_on_hover"} <= {m.field for m in rep_aids.mismatches}
+
+    # Parity catches missing visual stimulus (`show` cleared or missing picture / mechanic payload).
+    no_show = spec_to_template(Mode.SAME_PICTURE).model_dump(mode="json")
+    no_show["generator"]["params"]["show"] = ""
+    rep_no_show = check_parity(RoundTemplate.model_validate(no_show), Mode.SAME_PICTURE, seeds=(0,))
+    assert not rep_no_show.ok
+    assert {"stimulus.show", "pictures"} <= {m.field for m in rep_no_show.mismatches}
+
+    from flashtap.templates.parity import _check_stimulus
+
+    seen_stim: list[str] = []
+    clock_legacy = rounds.at_level(Mode.SET_HOURS, 0, 0)
+    _check_stimulus(
+        BuiltRound(prompt=clock_legacy.prompt, stimulus={"show": "", "clock": {"bad": True}}),
+        clock_legacy,
+        Mode.SET_HOURS,
+        0,
+        0,
+        lambda _s, _sd, field, _l, _t: seen_stim.append(field),
+    )
+    assert "stimulus.clock" in seen_stim
+    seen_missing: list[str] = []
+    _check_stimulus(
+        BuiltRound(prompt=clock_legacy.prompt, stimulus={}),
+        clock_legacy,
+        Mode.SET_HOURS,
+        0,
+        0,
+        lambda _s, _sd, field, _l, _t: seen_missing.append(field),
+    )
+    assert "stimulus.clock" in seen_missing
 
     # HTTP parity endpoint works for registered native mode, explicit spec, and rejects unregistered mode.
     app = create_app()

@@ -412,7 +412,12 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
     @app.post("/api/v1/templates/{template_id}/versions", response_model=templates_api.SaveVersionOut, status_code=201)
     def post_template_version(template_id: str, body: templates_api.SaveVersionIn, s: Db) -> Any:  # pyright: ignore[reportUnusedFunction]
         del s
-        out, report = templates_api.save_version(database(app).engine(), template_id, body)
+        from sqlalchemy.exc import IntegrityError
+
+        try:
+            out, report = templates_api.save_version(database(app).engine(), template_id, body)
+        except IntegrityError as exc:
+            raise HTTPException(409, f"concurrent version conflict for template {template_id}") from exc
         if out is None:
             return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
         return out

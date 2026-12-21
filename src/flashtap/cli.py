@@ -1021,22 +1021,32 @@ def cmd_templates_export(args: argparse.Namespace) -> int:
 def cmd_templates_import(args: argparse.Namespace) -> int:
     import json
 
+    from flashtap import voice
     from flashtap.learners import db as learner_db
     from flashtap.templates import import_release_bundle
 
     data = json.loads(Path(args.bundle).read_text(encoding="utf-8"))
     eng = learner_db.open_engine()
     try:
-        counts = import_release_bundle(eng, data)
+        counts = import_release_bundle(
+            eng,
+            data,
+            voice_store=voice.Store(voice.home()),
+            seeds=args.seeds,
+            publish=not args.no_publish,
+        )
     finally:
         eng.dispose()
     if args.json:
         print(json.dumps(counts, indent=2, sort_keys=True))
     else:
         print(
-            f"imported {counts['templates']} template(s), skipped {counts['skipped']}, snapshots {counts['snapshots']}"
+            f"imported {counts['templates']} template(s), published {counts['published']}, "
+            f"staged {counts['staged']}, skipped {counts['skipped']}, snapshots {counts['snapshots']}"
         )
-    return 0
+        if counts["failed"]:
+            print("failed publish verification: " + ", ".join(counts["failed"]))
+    return 1 if counts["failed"] else 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -1267,13 +1277,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     tv = tpsub.add_parser("verify", help="verify a RoundTemplate JSON file across all six verification layers")
     tv.add_argument("--file", required=True, help="path to a RoundTemplate JSON file")
     tv.add_argument("--mode", choices=("draft", "publish"), default="draft")
-    tv.add_argument("--seeds", type=int, default=None)
+    tv.add_argument("--seeds", type=_positive, default=None)
     tv.add_argument("--json", action="store_true")
     tv.set_defaults(fn=cmd_templates_verify)
     tpa = tpsub.add_parser("parity", help="check seed-for-seed parity between a native template and rounds.at_level")
     tpa.add_argument("--mode", required=True, choices=[m.value for m in rounds.PLAYABLE])
     tpa.add_argument("--file", default=None, help="optional RoundTemplate JSON file (default: registered native)")
-    tpa.add_argument("--seeds", type=int, default=120)
+    tpa.add_argument("--seeds", type=_positive, default=120)
     tpa.add_argument("--json", action="store_true")
     tpa.set_defaults(fn=cmd_templates_parity)
     tseed = tpsub.add_parser("seed", help="seed snapshots and version 1 of templates into the database")
@@ -1286,6 +1296,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     tex.set_defaults(fn=cmd_templates_export)
     tim = tpsub.add_parser("import", help="import a portable release bundle into the database")
     tim.add_argument("bundle", help="input JSON bundle path")
+    tim.add_argument(
+        "--seeds", type=_positive, default=None, help="seeds per step for destination publish verification"
+    )
+    tim.add_argument("--no-publish", action="store_true", help="stage imported versions without promoting live")
     tim.add_argument("--json", action="store_true")
     tim.set_defaults(fn=cmd_templates_import)
     wd = sub.add_parser("words", help="the picture words")

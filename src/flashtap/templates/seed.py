@@ -290,12 +290,71 @@ def _wordlist_entries() -> dict[str, WordEntry]:
     return entries
 
 
+def _restore_curriculum(raw_payload: Any) -> tuple[frozenset[str], frozenset[str], dict[str, frozenset[str]]]:
+    if not isinstance(raw_payload, dict):
+        raise ValueError("curriculum_bundle snapshot payload must be an object.")
+    payload = cast("dict[str, Any]", raw_payload)
+    if (
+        not isinstance(payload.get("skills"), list)
+        or not isinstance(payload.get("misconceptions"), list)
+        or not isinstance(payload.get("scales"), dict)
+    ):
+        raise ValueError("curriculum_bundle snapshot payload must include skills, misconceptions, and scales.")
+    skills = frozenset(str(s) for s in cast("list[Any]", payload["skills"]))
+    misconceptions = frozenset(str(m) for m in cast("list[Any]", payload["misconceptions"]))
+    scales: dict[str, frozenset[str]] = {}
+    for sc_id, dims in cast("dict[str, Any]", payload["scales"]).items():
+        if not isinstance(dims, list):
+            raise ValueError(f"curriculum_bundle scale {sc_id!r} dimensions must be a list.")
+        scales[str(sc_id)] = frozenset(str(d) for d in cast("list[Any]", dims))
+    return skills, misconceptions, scales
+
+
+def _restore_wordlist(raw_payload: Any) -> dict[str, WordEntry]:
+    if not isinstance(raw_payload, dict):
+        raise ValueError("wordlist:picture-words snapshot payload must be an object mapping word id to entry.")
+    restored: dict[str, WordEntry] = {}
+    for word_id, raw_entry in cast("dict[str, Any]", raw_payload).items():
+        if not isinstance(raw_entry, dict):
+            raise ValueError(f"wordlist:picture-words entry {word_id!r} must be an object.")
+        entry = cast("dict[str, Any]", raw_entry)
+        restored[str(word_id)] = WordEntry(
+            id=str(word_id),
+            word=str(entry["word"]),
+            aliases=tuple(str(a) for a in cast("list[Any]", entry.get("aliases", ()))),
+            related_confusables=tuple(str(c) for c in cast("list[Any]", entry.get("related_confusables", ()))),
+            category=str(entry["category"]),
+            picture_ref=str(entry["picture_ref"]),
+            tier=int(entry["tier"]),
+        )
+    return restored
+
+
+def _restore_etch(raw_payload: Any) -> dict[str, EtchAsset]:
+    if not isinstance(raw_payload, dict):
+        raise ValueError("etch_manifest snapshot payload must be an object mapping asset name to metadata.")
+    restored: dict[str, EtchAsset] = {}
+    for name, raw_meta in cast("dict[str, Any]", raw_payload).items():
+        if not isinstance(raw_meta, dict):
+            raise ValueError(f"etch_manifest entry {name!r} must be an object.")
+        meta = cast("dict[str, Any]", raw_meta)
+        restored[str(name)] = EtchAsset(
+            name=str(name),
+            look=str(meta.get("look", "")),
+            regions=tuple(str(r) for r in cast("list[Any]", meta.get("regions", ()))),
+        )
+    return restored
+
+
 def build_verification_context(
     engine: Engine | None = None,
     *,
     voice_store: voice.Store | None = None,
 ) -> VerificationContext:
-    """Build a `VerificationContext` from pinned DB snapshots (when present) or packaged defaults."""
+    """Build a `VerificationContext` from pinned DB snapshots (when present) or packaged defaults.
+
+    Every snapshot hash in `snapshots` strictly corresponds to the restored payload in this context.
+    """
     raw_b = _raw_bundle()
     skills = frozenset(str(s["id"]) for s in cast("list[dict[str, Any]]", raw_b.get("skills", [])))
     misconceptions = frozenset(str(m["id"]) for m in cast("list[dict[str, Any]]", raw_b.get("misconceptions", [])))
@@ -327,21 +386,18 @@ def build_verification_context(
     }
     if engine is not None:
         store = TemplateStore(engine, models.TEMPLATES)
-        for src in ("curriculum_bundle", "etch_manifest", "wordlist:picture-words"):
-            snap = store.latest_snapshot(src)
-            if snap is not None:
-                key = "taxonomy:learning/picture-words" if src == "wordlist:picture-words" else src
-                snapshots[key] = snap.version_hash
-                raw_payload: Any = snap.payload
-                if src == "etch_manifest" and isinstance(raw_payload, dict):
-                    for name, meta in cast("dict[str, Any]", raw_payload).items():
-                        if isinstance(meta, dict):
-                            m_dict = cast("dict[str, Any]", meta)
-                            etch_assets[name] = EtchAsset(
-                                name=name,
-                                look=str(m_dict.get("look", "")),
-                                regions=tuple(str(r) for r in cast("list[Any]", m_dict.get("regions", ()))),
-                            )
+        cur_snap = store.latest_snapshot("curriculum_bundle")
+        if cur_snap is not None:
+            skills, misconceptions, scales = _restore_curriculum(cur_snap.payload)
+            snapshots["curriculum_bundle"] = cur_snap.version_hash
+        wl_snap = store.latest_snapshot("wordlist:picture-words")
+        if wl_snap is not None:
+            word_entries = _restore_wordlist(wl_snap.payload)
+            snapshots["taxonomy:learning/picture-words"] = wl_snap.version_hash
+        etch_snap = store.latest_snapshot("etch_manifest")
+        if etch_snap is not None:
+            etch_assets = _restore_etch(etch_snap.payload)
+            snapshots["etch_manifest"] = etch_snap.version_hash
     clips: frozenset[str] | None = None
     if voice_store is not None:
         manifest = voice_store.read()
@@ -372,14 +428,28 @@ def seed_database(engine: Engine, *, include_legacy: bool = True) -> dict[str, i
         "curriculum_bundle",
         ctx.snapshots["curriculum_bundle"],
         {"schema_version": raw_b["meta"]["schema_version"], "skills": len(ctx.curriculum_skills)},
-        {"skills": sorted(ctx.curriculum_skills), "misconceptions": sorted(ctx.curriculum_misconceptions)},
+        {
+            "skills": sorted(ctx.curriculum_skills),
+            "misconceptions": sorted(ctx.curriculum_misconceptions),
+            "scales": {k: sorted(v) for k, v in sorted(ctx.curriculum_scales.items())},
+        },
     )
     words = _wordlist_entries()
     store.save_snapshot(
         "wordlist:picture-words",
         ctx.snapshots["taxonomy:learning/picture-words"],
         {"count": len(words)},
-        sorted(words),
+        {
+            k: {
+                "word": v.word,
+                "aliases": list(v.aliases),
+                "related_confusables": list(v.related_confusables),
+                "category": v.category,
+                "picture_ref": v.picture_ref,
+                "tier": v.tier,
+            }
+            for k, v in sorted(words.items())
+        },
     )
     assets = catalogue_assets()
     store.save_snapshot(

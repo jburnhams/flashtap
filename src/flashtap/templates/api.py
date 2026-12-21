@@ -7,6 +7,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import IntegrityError
 from strata_python.templates import (
     RoundTemplate,
     VerificationReport,
@@ -45,13 +46,13 @@ class SaveVersionIn(BaseModel):
     author: TemplateAuthor = "human"
     author_run_id: str | None = None
     note: str | None = None
-    seeds: int | None = Field(default=None, ge=0, le=5000)
+    seeds: int | None = Field(default=None, ge=1, le=5000)
 
 
 class PublishIn(BaseModel):
     version: int = Field(ge=1)
     note: str = ""
-    seeds: int | None = Field(default=None, ge=0, le=5000)
+    seeds: int | None = Field(default=None, ge=1, le=5000)
 
 
 class ParityIn(BaseModel):
@@ -184,14 +185,20 @@ def save_version(
     if spec.id != template_id:
         raise ValueError(f"spec id {spec.id!r} does not match path template id {template_id!r}")
     store = TemplateStore(engine, models.TEMPLATES)
-    stored = store.save_version(
-        spec,
-        author=body.author,
-        author_run_id=body.author_run_id,
-        review_summary=_compact_summary(report),
-        note=body.note,
-    )
-    return SaveVersionOut(version=_version_out(stored), report=report), report
+    last_err: IntegrityError | None = None
+    for _ in range(3):
+        try:
+            stored = store.save_version(
+                spec,
+                author=body.author,
+                author_run_id=body.author_run_id,
+                review_summary=_compact_summary(report),
+                note=body.note,
+            )
+            return SaveVersionOut(version=_version_out(stored), report=report), report
+        except IntegrityError as exc:
+            last_err = exc
+    raise last_err if last_err is not None else RuntimeError("save_version retry loop exhausted")
 
 
 def verify_version(
@@ -218,6 +225,11 @@ def publish_version(
     *,
     voice_store: voice.Store | None = None,
 ) -> tuple[PublishOut | None, VerificationReport | None]:
+    """Verify `body.version` in `publish` mode before promoting it to live.
+
+    `round_template_versions.review_summary` retains the draft summary recorded when the version was saved
+    (per `TemplateStore.publish`); the publish-mode verification report is returned in `PublishOut.report`.
+    """
     report = verify_version(
         engine,
         template_id,

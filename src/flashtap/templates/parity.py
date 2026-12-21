@@ -18,7 +18,13 @@ from strata_python.templates import (
 from flashtap import rounds
 from flashtap.learners.store import arranged_right
 from flashtap.mechanics import Mechanic, Mode, QRole, Round
-from flashtap.templates.registry import default_registry, strip_icon_prefix
+from flashtap.templates.registry import (
+    default_registry,
+    legacy_stimulus,
+    normalize_show,
+    picture_or_none,
+    strip_icon_prefix,
+)
 from flashtap.templates.seed import build_verification_context, canonical_skill
 
 # Matches scripts/spec_parity.py so migrated native templates prove parity across the same golden seeds.
@@ -92,6 +98,31 @@ def _check_metadata(
         record(None, None, "curriculum.transfer_for", repr(want_transfer), repr(got_transfer))
     if len(template.steps) != len(tpl.levels):
         record(None, None, "steps.count", str(len(tpl.levels)), str(len(template.steps)))
+
+
+def _check_stimulus(
+    built: Any,
+    legacy: Round,
+    mode: Mode,
+    step_idx: int,
+    seed: int,
+    record: Any,
+) -> None:
+    want_show = normalize_show(legacy.show)
+    got_show = str(built.stimulus.get("show", ""))
+    if got_show != want_show:
+        record(step_idx, seed, "stimulus.show", want_show, got_show)
+    want_pic = picture_or_none(legacy.show)
+    if want_pic is not None and want_pic not in built.pictures:
+        record(step_idx, seed, "pictures", repr((want_pic,)), repr(tuple(built.pictures)))
+    want_stim = legacy_stimulus(mode, legacy)
+    for key, want_val in want_stim.items():
+        if key in ("mode", "mechanic", "show"):
+            continue
+        if key in built.stimulus and built.stimulus[key] != want_val:
+            record(step_idx, seed, f"stimulus.{key}", repr(want_val), repr(built.stimulus[key]))
+        elif key not in built.stimulus and "round" not in built.stimulus:
+            record(step_idx, seed, f"stimulus.{key}", repr(want_val), "<missing>")
 
 
 def _check_option_match(
@@ -247,6 +278,7 @@ def check_parity(
                 record(step_idx, seed, "lead", repr(list(legacy.lead)), repr(list(built.lead)))
             if built.hear != legacy.hear:
                 record(step_idx, seed, "hear", legacy.hear, built.hear)
+            _check_stimulus(built, legacy, mode, step_idx, seed, record)
             if scoring == "option_match":
                 verdicts += _check_option_match(built, legacy, gen, step_idx, seed, check_reasons, record)
             elif scoring == "arrangement_match":

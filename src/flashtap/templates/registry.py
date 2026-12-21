@@ -56,7 +56,17 @@ def strip_icon_prefix(ref: str) -> str:
     return stripped
 
 
-def _picture_or_none(ref: str) -> str | None:
+def normalize_show(raw: str) -> str:
+    """Strip raw `noto:` / `lucide:` prefixes on icon tokens while preserving plain text and map/diagram refs."""
+    parts = raw.split()
+    if not parts:
+        return ""
+    if len(parts) == 1:
+        return strip_icon_prefix(parts[0])
+    return " ".join(strip_icon_prefix(part) if part.lower().startswith(RAW_ICON_PREFIXES) else part for part in parts)
+
+
+def picture_or_none(ref: str) -> str | None:
     """Return a normalized Etch picture name when `ref` is a single asset ID, else None for text/multi-token strings."""
     clean = ref.strip()
     if not clean or any(ch.isspace() for ch in clean):
@@ -165,7 +175,7 @@ class PoolPickGenerator:
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data
+        del data
         p = cast("PoolPickParams", params)
         if p.pool not in specs.POOLS:
             raise ValueError(f"Unknown pool {p.pool!r}.")
@@ -179,6 +189,7 @@ class PoolPickGenerator:
         scene = specs.POOLS[p.pool][0](rng, p.top, choices, why)
         answer = scene.answer
         fields: dict[str, str] = {"answer_word": answer.word, "answer_label": answer.label, **scene.fields}
+        raw_fields = dict(fields)
         # Normalize picture fields inside placeholders so rendered `show` / `pictures` hold Etch names.
         for key in ("cue_picture", "given_picture"):
             if key in fields:
@@ -210,11 +221,21 @@ class PoolPickGenerator:
         say_text = specs.fill(say_tpl, answer, fields) if say_tpl else prompt_text
         lead_lines = tuple(specs.fill(line, answer, fields) for line in _pick_lead(wording.lead, variant))
         show_tpl = _pick_text(p.show, variant)
-        rendered_show = strip_icon_prefix(specs.fill(show_tpl, answer, fields)) if show_tpl else ""
+        raw_show = specs.fill(show_tpl, answer, raw_fields) if show_tpl else ""
+        rendered_show = normalize_show(raw_show) if raw_show else ""
         if step.aids.hide_cue:
             prompt_text = _HEARD_PROMPT
+            raw_show = "noto:speaker-high-volume"
             rendered_show = "speaker-high-volume"
-        show_pic = _picture_or_none(rendered_show)
+        show_pic = picture_or_none(raw_show)
+        if (
+            show_pic is None
+            and rendered_show
+            and not any(ch.isspace() for ch in rendered_show)
+            and ctx.etch_assets is not None
+            and rendered_show in ctx.etch_assets
+        ):
+            show_pic = rendered_show
         return BuiltRound(
             prompt=prompt_text,
             say=say_text,
@@ -381,6 +402,46 @@ def _interactive_samples(key: Mapping[str, Any]) -> SampleResponses:
     return SampleResponses(valid=({"option_id": answer},), invalid=({"option_id": "__invalid__"},))
 
 
+_STIMULUS_FIELDS = (
+    "clock",
+    "until",
+    "fraction",
+    "drawing",
+    "map",
+    "ring",
+    "chart",
+    "grid",
+    "stamps",
+    "experiment",
+    "beat",
+    "ladder",
+    "sequencer",
+)
+
+
+def legacy_stimulus(mode: Mode, r: Round) -> dict[str, Any]:
+    """Copy learner-facing stimulus fields from a legacy `Round` without exposing answer keys (`mixer.mixes`)."""
+    stim: dict[str, Any] = {"mode": mode.value, "mechanic": r.mechanic.value}
+    if r.show:
+        stim["show"] = normalize_show(r.show)
+    if r.run:
+        stim["run"] = list(r.run)
+    if r.exposure_ms is not None:
+        stim["exposure_ms"] = r.exposure_ms
+    if r.peeks:
+        stim["peeks"] = r.peeks
+    for name in _STIMULUS_FIELDS:
+        val: Any = getattr(r, name)
+        if val is not None:
+            stim[name] = val.model_dump(mode="json")
+    if r.mixer is not None:
+        stim["mixer"] = {
+            "title": r.mixer.title,
+            "paints": [paint.model_dump(mode="json") for paint in r.mixer.paints],
+        }
+    return stim
+
+
 class LegacyGenerator:
     """Transitional generator wrapping existing `flashtap.rounds` builders."""
 
@@ -428,7 +489,7 @@ class LegacyGenerator:
             r = rounds.at_level(mode, p.level, seed)
         else:
             r = rounds.generate(mode, p.choices or step.choices or rounds.MIN_CHOICES, seed)
-        show_pic = _picture_or_none(r.show)
+        show_pic = picture_or_none(r.show)
         is_interactive = r.mechanic.value in INTERACTIVE_MECHANICS
         if r.mechanic in PLACE:
             key: dict[str, Any] = {
@@ -443,9 +504,7 @@ class LegacyGenerator:
                 hear=r.hear,
                 pictures=(show_pic,) if show_pic is not None else (),
                 pieces=tuple(
-                    BuiltPiece(
-                        id=pc.id, label=pc.word or pc.picture, word=pc.word, picture=_picture_or_none(pc.picture)
-                    )
+                    BuiltPiece(id=pc.id, label=pc.word or pc.picture, word=pc.word, picture=picture_or_none(pc.picture))
                     for pc in r.pieces
                 ),
                 places=tuple(
@@ -453,7 +512,7 @@ class LegacyGenerator:
                         id=plc.id,
                         label=plc.word or plc.picture,
                         word=plc.word,
-                        picture=_picture_or_none(plc.picture),
+                        picture=picture_or_none(plc.picture),
                         takes=tuple(plc.takes),
                         holds=plc.holds,
                     )
@@ -472,14 +531,14 @@ class LegacyGenerator:
                 pictures=(show_pic,) if show_pic is not None else (),
                 answer=r.answer,
                 key=_build_interactive_key(r),
-                stimulus={"mode": mode.value, "mechanic": r.mechanic.value},
+                stimulus=legacy_stimulus(mode, r),
             )
         options = tuple(
             BuiltOption(
                 id=o.id,
                 label=o.word or o.picture,
                 word=o.word,
-                picture=_picture_or_none(o.picture),
+                picture=picture_or_none(o.picture),
                 correct=o.correct,
                 feedback=o.feedback,
                 distractor=o.distractor or None,
@@ -500,7 +559,7 @@ class LegacyGenerator:
                 "option": r.answer,
                 "distractors": {o.id: o.distractor for o in r.options if o.distractor},
             },
-            stimulus={"mode": mode.value, "mechanic": r.mechanic.value},
+            stimulus=legacy_stimulus(mode, r),
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:

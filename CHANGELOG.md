@@ -11,6 +11,8 @@ Phase 3B-1 of the learning ecosystem architecture (`docs/tech/code/learning-arch
 - `src/flashtap/rounds.py`, `src/flashtap/learners/transfer.py`: added N:M `TRANSFERS` preserving dedicated transfer modes (`season_after`, `which_floats`) at slot 0 of `TRANSFER` instead of letting lesson transfer modes shadow them, and updated `is_transfer` to accept any transfer mode for a skill.
 - `web/src/api.ts`, `web/tests/integration/PlayScreen.test.tsx`: restored all 23 missing practice modes in `MODES` (199 practice modes + `mixed`).
 - `tests/unit/test_templates.py` (**new**), `tests/integration/test_templates_api.py` (**new**): unit and end-to-end coverage for the registry, seeding, export/import, HTTP lifecycle, CLI commands, `TRANSFERS`, and `web/src/api.ts:MODES` parity.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated for the new `/api/v1/templates/*` routes and schemas.
+- `AGENTS.md`, `README.md`: documented the DB-backed round template architecture, `flashtap templates` commands, and parity/verification workflows.
 - `pyproject.toml`, `uv.lock`: bumped `strata-python[db]` to `>=1.0.14,<2` for `strata_python.templates` and `strata_python.clients.etch`; added `S311` ignore for `src/flashtap/templates/*.py`.
 
 ## 2026-12-20 (`claude/word-confusable`)
