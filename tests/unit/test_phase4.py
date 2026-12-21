@@ -4,9 +4,9 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.kinds import phase4
 from flashtap.lexicon import Thing
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import phase4
 
 
 def _words(things: tuple[Thing, ...]) -> set[str]:

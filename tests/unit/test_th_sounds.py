@@ -2,8 +2,8 @@
 
 from flashtap import rounds
 from flashtap.engine import pathway, policy
-from flashtap.kinds import th_sounds as ts
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import th_sounds as ts
 
 
 def test_both_th_sounds_have_words_and_every_one_has_a_picture():

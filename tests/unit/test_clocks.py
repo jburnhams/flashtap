@@ -5,8 +5,8 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import mistakes, rounds
-from flashtap.kinds import clocks
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import clocks
 
 FIND = (Mode.CLOCK_HOURS, Mode.CLOCK_QUARTERS, Mode.CLOCK_FIVES)
 READ = (Mode.READ_HOURS, Mode.READ_QUARTERS, Mode.READ_FIVES)

@@ -5,8 +5,8 @@ from itertools import pairwise
 import pytest
 
 from flashtap import lexicon, rounds
-from flashtap.kinds import sizes
 from flashtap.mechanics import LengthDrawing, Mechanic, Mode, arranged_right
+from flashtap.templates.domains import sizes
 
 
 def _length(p) -> int:  # type: ignore[no-untyped-def]

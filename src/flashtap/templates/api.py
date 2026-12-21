@@ -1,14 +1,14 @@
 """Thin Flashtap API wrapper over `strata_python.templates.api` for `/api/v1/templates`.
 
 Reuses shared DTOs, `verification_summary`, `TemplateConflictError`, and `TemplateService` from `strata_python`,
-adding Flashtap's `sync_legacy` `kindstatus` sync, `status` endpoint, `parity` check, and `TemplateRoundOut` shape.
+adding Flashtap's `sync_legacy` `kindstatus` sync, `status` endpoint, and `TemplateRoundOut` shape.
 """
 
 from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy import update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
@@ -37,7 +37,6 @@ from strata_python.templates.store import StoredTemplate, TemplateStore
 from flashtap import kindstatus, voice
 from flashtap.learners import models
 from flashtap.mechanics import Mode
-from flashtap.templates.parity import PARITY_SEEDS, ParityReport, check_parity
 from flashtap.templates.registry import default_registry
 from flashtap.templates.runtime import (
     TemplateCheckIn,
@@ -47,7 +46,7 @@ from flashtap.templates.runtime import (
     built_round_to_api,
     check_template_response,
 )
-from flashtap.templates.seed import DEFAULT_INPUT_SOURCES, NATIVE_BUILDERS, build_verification_context
+from flashtap.templates.seed import DEFAULT_INPUT_SOURCES, build_verification_context
 
 _MODE_VALUES = frozenset(m.value for m in Mode)
 
@@ -60,12 +59,6 @@ class StatusIn(BaseModel):
     status: Literal["draft", "retired"]
     note: str = ""
     sync_legacy: bool = False
-
-
-class ParityIn(BaseModel):
-    mode: Mode
-    spec: dict[str, Any] | None = None
-    seeds: int = Field(default=120, ge=1, le=500)
 
 
 def _service(engine: Engine, *, voice_store: voice.Store | None = None) -> TemplateService:
@@ -363,23 +356,8 @@ def set_template_status(
     return _summary(updated)
 
 
-def check_template_parity(engine: Engine, body: ParityIn) -> ParityReport:
-    if body.spec is not None:
-        template = RoundTemplate.model_validate(body.spec)
-    else:
-        builder = NATIVE_BUILDERS.get(body.mode)
-        if builder is None:
-            raise ValueError(f"no native template registered for mode {body.mode.value!r}")
-        template = builder(body.mode)
-    ctx = build_verification_context(engine)
-    seed_list = PARITY_SEEDS[: body.seeds] if body.seeds <= len(PARITY_SEEDS) else tuple(range(body.seeds))
-    return check_parity(template, body.mode, registry=default_registry(), ctx=ctx, seeds=seed_list)
-
-
 __all__ = [
     "CapabilitiesOut",
-    "ParityIn",
-    "ParityReport",
     "PublishIn",
     "PublishOut",
     "SaveVersionIn",
@@ -400,7 +378,6 @@ __all__ = [
     "VerifyVersionIn",
     "capabilities",
     "check_response",
-    "check_template_parity",
     "get_template",
     "list_templates",
     "list_versions",

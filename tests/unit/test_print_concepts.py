@@ -3,8 +3,8 @@
 import random
 
 from flashtap import rounds
-from flashtap.kinds import print_concepts as pc
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import print_concepts as pc
 
 SEEDS = range(200)
 

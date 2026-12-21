@@ -45,8 +45,10 @@ from strata_python.templates import (
 )
 
 from flashtap import rounds
-from flashtap.kinds import Body, phase4, phonics, start_sounds, th_sounds
+from flashtap.kinds import Body
 from flashtap.mechanics import Mechanic, Mode, QRole
+from flashtap.templates import helpers
+from flashtap.templates.domains import phase4, phonics, start_sounds, th_sounds
 from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
 from flashtap.templates.seed import canonical_skill, scaffolding
 
@@ -286,6 +288,18 @@ def _build_option_round(mode: Mode, body: Body) -> BuiltRound:
     stimulus: dict[str, Any] = {"mode": mode.value, "mechanic": mechanic}
     if body.show:
         stimulus["show"] = normalize_show(body.show)
+    if body.display is not None:
+        stimulus["display"] = helpers.strip_display_prefixes(body.display.model_dump(mode="json"))
+    option_groups = {o.id: o.group.model_dump(mode="json") for o in body.options if o.group is not None}
+    if option_groups:
+        stimulus["option_groups"] = option_groups
+    non_asset_pics = {
+        o.id: o.picture
+        for o in body.options
+        if picture_or_none(o.picture) is None and o.picture != o.word and o.picture != o.id
+    }
+    if non_asset_pics:
+        stimulus["option_pictures"] = non_asset_pics
     options = tuple(
         BuiltOption(
             id=o.id,

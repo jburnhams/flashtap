@@ -15,8 +15,8 @@ from strata_python.templates import (
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.kinds import builds, mirror, rhythm
 from flashtap.mechanics import Mode
+from flashtap.templates import helpers
 from flashtap.templates.families.builds_mirrors_rhythm import (
     BUILDERS,
     GENERATORS,
@@ -27,7 +27,6 @@ from flashtap.templates.families.builds_mirrors_rhythm import (
     StepRhythmGenerator,
     StepRhythmParams,
 )
-from flashtap.templates.parity import PARITY_SEEDS, check_parity
 from flashtap.templates.seed import build_verification_context
 
 FAMILY_MODES = (
@@ -73,17 +72,6 @@ def test_verify_template_draft_passes(mode: Mode):
     assert not errors
 
 
-@pytest.mark.parametrize("mode", FAMILY_MODES, ids=lambda m: m.value)
-def test_check_parity_passes(mode: Mode):
-    reg = _registry()
-    ctx = build_verification_context()
-    tpl = BUILDERS[mode](mode)
-    report = check_parity(tpl, mode, registry=reg, ctx=ctx, seeds=PARITY_SEEDS)
-    assert report.ok, f"{mode.value} parity mismatches: {report.mismatches}"
-    assert not report.mismatches
-    assert report.verdicts_checked > 0
-
-
 def test_chart_build_generator_contracts():
     gen = ChartBuildGenerator()
     ctx = build_verification_context()
@@ -102,7 +90,7 @@ def test_chart_build_generator_contracts():
         tpl_tally.steps[0],
         random.Random(7),
     )
-    assert built_tally_none.stimulus["chart"]["max"] == builds.TALLY_TO_30
+    assert built_tally_none.stimulus["chart"]["max"] == helpers.TALLY_TO_30
     assert built_tally_none.pictures == ()
 
     built_pic_none = gen.generate(
@@ -215,7 +203,7 @@ def test_stamp_mirror_generator_contracts():
 
     # Sample responses: asymmetric finish has mirror_copied trap; symmetric finish and mirror_helps omit it.
     dummy_built = gen.generate(
-        ctx, StampMirrorParams(top=mirror.FINISH_SMALL), EmptyModel(), tpl.wording, tpl.steps[1], random.Random(0)
+        ctx, StampMirrorParams(top=helpers.FINISH_SMALL), EmptyModel(), tpl.wording, tpl.steps[1], random.Random(0)
     )
     assert [t.misconception for t in gen.sample_responses(dummy_built, key_finish).traps] == [dx.MIRROR_COPIED]
     key_sym_given = {
@@ -263,7 +251,7 @@ def test_stamp_mirror_generator_contracts():
     for seed in range(500):
         b = gen.generate(
             ctx,
-            StampMirrorParams(top=mirror.MIRROR_HELPS),
+            StampMirrorParams(top=helpers.MIRROR_HELPS),
             EmptyModel(),
             tpl.wording,
             tpl.steps[0],
@@ -290,7 +278,7 @@ def test_step_rhythm_generator_contracts():
         b = gen.generate(ctx, StepRhythmParams(top=None), EmptyModel(), tpl.wording, tpl.steps[0], random.Random(seed))
         seen_shapes.add((b.key["rows"], b.key["steps"]))
         assert b.pictures == ()
-    assert seen_shapes == set(rhythm.SHAPES.values())
+    assert seen_shapes == set(helpers.RHYTHM_SHAPES.values())
 
     # Exhaustive distractor reason parity against legacy options across all 3 levels.
     for level in range(len(tpl.steps)):
@@ -319,4 +307,7 @@ def test_step_rhythm_generator_contracts():
     assert gen.check(key, {}).reason == "wrong_pattern"
 
     # Dummy Step check isn't coupled to wording formatting.
-    assert Step(label="x", scaffolding="independent", params={"top": rhythm.FOUR}).params["top"] == rhythm.FOUR
+    assert (
+        Step(label="x", scaffolding="independent", params={"top": helpers.RHYTHM_FOUR}).params["top"]
+        == helpers.RHYTHM_FOUR
+    )

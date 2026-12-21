@@ -6,8 +6,8 @@ import pytest
 
 from flashtap import rounds
 from flashtap.engine import pathway, policy
-from flashtap.kinds import everyday
 from flashtap.mechanics import CoinsDrawing, Mode
+from flashtap.templates.domains import everyday
 
 PRACTICE = [Mode.WHAT_NEXT, Mode.PAY_EXACTLY]
 HELD_OUT = [Mode.MISSING_IN_PATTERN, Mode.COINS_TOTAL]

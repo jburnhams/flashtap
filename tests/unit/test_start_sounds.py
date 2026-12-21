@@ -4,8 +4,8 @@ import pytest
 
 from flashtap import lexicon, rounds
 from flashtap.engine import pathway, policy
-from flashtap.kinds import start_sounds as ss
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import start_sounds as ss
 
 PRACTICE = [Mode.ODD_START, Mode.OO_SOUND]
 HELD_OUT = [Mode.SAME_START, Mode.SAME_OO]
