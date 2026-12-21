@@ -23,7 +23,8 @@ def test_templates_http_api_lifecycle(tmp_path: Path) -> None:
         assert caps.status_code == 200
         body = caps.json()
         refs = {g["ref"] for g in body["generators"]}
-        assert {"flashtap.pool_pick", "flashtap.legacy"} <= refs
+        assert {"flashtap.pool_pick", "flashtap.story_overlay", "flashtap.lesson_overlay"} <= refs
+        assert "flashtap.legacy" not in refs
         assert "curriculum_bundle" in body["snapshots"]
 
         tpl = spec_to_template(Mode.MATCHING).model_dump(mode="json")
@@ -97,7 +98,7 @@ def test_templates_cli_end_to_end(tmp_path: Path) -> None:
 
     seeded = run("seed", "--native-only", "--json")
     assert seeded.returncode == 0, seeded.stderr
-    assert json.loads(seeded.stdout)["native"] == len(NATIVE_BUILDERS)
+    assert json.loads(seeded.stdout)["native"] == len(NATIVE_BUILDERS) + 4
 
     # Publish matching indirectly via verify_template check + export/import round-trip.
     rep = verify_template(
@@ -111,4 +112,4 @@ def test_templates_cli_end_to_end(tmp_path: Path) -> None:
 
     imported = run("import", str(bundle_path), "--json")
     assert imported.returncode == 0, imported.stderr
-    assert json.loads(imported.stdout)["snapshots"] == 3
+    assert json.loads(imported.stdout)["snapshots"] == 5

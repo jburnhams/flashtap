@@ -17,7 +17,11 @@ from flashtap import cli, content
 from flashtap.content import bundle
 from flashtap.content.model import Pack, PackStory
 from flashtap.content.registry import Registry, check_lessons, check_maps, check_stories, read
-from flashtap.kinds.lesson_rounds import Taught, _body, _derive, taught
+from flashtap.templates.families.overlays import (
+    _derive_lesson_item,
+    _lesson_built_from_item,
+    lesson_pool,
+)
 
 
 def test_the_content_cli_reports_a_missing_folder_and_an_unreadable_pack(tmp_path: Path, capsys) -> None:
@@ -100,19 +104,20 @@ def test_drift_names_pack_skills_missing_from_a_neutral_research_graph(tmp_path:
 
 
 def test_no_claim_can_build_a_lesson_item() -> None:
-    original = next(iter(taught(next(iter(content.load().lessons.values())).skill)))
-    unsupported = Taught(original.id, original.title, replace(original.lesson, claims=()))
+    ov, lesson = lesson_pool("detail", next(iter(content.load().lessons.values())).skill)[0]
+    del ov
+    unsupported = replace(lesson, claims=())
     with pytest.raises(CannotBuild, match="cannot build"):
-        _derive("detail", unsupported, random.Random(0))
+        _derive_lesson_item("detail", unsupported, random.Random(0))
 
 
 def test_a_lesson_card_cannot_be_right_and_wrong_at_once() -> None:
-    original = next(iter(taught(next(iter(content.load().lessons.values())).skill)))
-    item = _derive("detail", original, random.Random(0))
+    ov, lesson = lesson_pool("detail", next(iter(content.load().lessons.values())).skill)[0]
+    item = _derive_lesson_item("detail", lesson, random.Random(0))
     keys = {str(k) for k in item.key}
     only_right = replace(item, cards=tuple(c for c in item.cards if str(c.id) in keys))
     with pytest.raises(CannotBuild, match="answer and a wrong card"):
-        _body("detail", original, only_right, random.Random(0), 3)
+        _lesson_built_from_item("detail", ov, only_right, random.Random(0), 3)
 
 
 @pytest.mark.parametrize("kind", ["strand", "dimension", "edge-end", "edge-source", "objective-framework"])

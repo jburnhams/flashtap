@@ -1121,7 +1121,7 @@ def cmd_templates_seed(args: argparse.Namespace) -> int:
 
     eng = learner_db.open_engine()
     try:
-        counts = seed_database(eng, include_legacy=not args.native_only)
+        counts = seed_database(eng)
         if args.track_b:
             tb = seed_track_b(eng)
             counts["track_b_seeded"] = tb["seeded"]

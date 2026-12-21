@@ -244,8 +244,21 @@ def verify_spec(
     seeds: int | None = None,
     voice_store: voice.Store | None = None,
 ) -> VerificationReport:
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from flashtap.templates.overlays import load_db_overlays
+
     ctx = build_verification_context(engine, voice_store=voice_store if mode == "publish" else None)
-    return verify_template(spec, default_registry(), ctx, mode=mode, seeds=seeds)
+    ov_stories = load_db_overlays(engine, overlay_kind="story")
+    ov_lessons = load_db_overlays(engine, overlay_kind="spoken_lesson")
+    with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
+        return verify_template(
+            spec,
+            default_registry(),
+            ctx,
+            mode=mode,
+            seeds=seeds,
+            overlays=(*ov_stories, *ov_lessons),
+        )
 
 
 def save_version(
@@ -286,12 +299,25 @@ def verify_version(
     seeds: int | None = None,
     voice_store: voice.Store | None = None,
 ) -> VerificationReport | None:
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from flashtap.templates.overlays import load_db_overlays
+
     store = TemplateStore(engine, models.TEMPLATES)
     stored = store.get_version(template_id, version)
     if stored is None:
         return None
     ctx = build_verification_context(engine, voice_store=voice_store if mode == "publish" else None)
-    return verify_template(stored.spec, default_registry(), ctx, mode=mode, seeds=seeds)
+    ov_stories = load_db_overlays(engine, overlay_kind="story")
+    ov_lessons = load_db_overlays(engine, overlay_kind="spoken_lesson")
+    with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
+        return verify_template(
+            stored.spec,
+            default_registry(),
+            ctx,
+            mode=mode,
+            seeds=seeds,
+            overlays=(*ov_stories, *ov_lessons),
+        )
 
 
 _MODE_VALUES = frozenset(m.value for m in Mode)

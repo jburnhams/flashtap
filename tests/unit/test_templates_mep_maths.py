@@ -50,7 +50,7 @@ def test_seed_mep_maths_idempotent() -> None:
         eng = scratch_engine(db_url)
         try:
             learner_db.PROJECT.upgrade(eng)
-            seed_database(eng, include_legacy=False)
+            seed_database(eng)
             assert seed_mep_maths(eng) == {"seeded": 9, "skipped": 0}
             assert seed_mep_maths(eng) == {"seeded": 0, "skipped": 9}
             store = TemplateStore(eng, models.TEMPLATES)

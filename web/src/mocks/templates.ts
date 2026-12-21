@@ -171,6 +171,7 @@ export const sampleVerifyPass: VerificationReport = {
   issues: [],
   steps: [],
   snapshots: { curriculum_bundle: 'c4f19af5146541f4' },
+  snapshot_pins: {},
 }
 
 export const sampleVerifyFail: VerificationReport = {
@@ -193,4 +194,5 @@ export const sampleVerifyFail: VerificationReport = {
   ],
   steps: [],
   snapshots: { curriculum_bundle: 'c4f19af5146541f4' },
+  snapshot_pins: {},
 }
