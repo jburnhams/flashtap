@@ -119,6 +119,15 @@ def test_track_b_generators_check_and_trap_reasons() -> None:
     )
     assert gpc_gen.check(rg.key, {"option": "name"}).reason == "misc.english.letter_name_for_sound"
     assert gpc_gen.check(rg.key, {"option": "schwa"}).reason == "misc.english.added_schwa"
+    with pytest.raises(ValueError, match="exceeds available grapheme sound options"):
+        gpc_gen.generate(
+            ctx,
+            gpc_gen.ParamsModel(include_schwa_trap=True),
+            gpc_gen.DataModel(),
+            Wording(),
+            Step(label="s", scaffolding="supported", choices=11),
+            random.Random(4),
+        )
 
     ln_gen = LastNumberGenerator()
     rln = ln_gen.generate(

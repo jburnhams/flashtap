@@ -80,7 +80,6 @@ _EXTRA_FINAL_CLUSTERS: tuple[_ClusterItem, ...] = (
     _ClusterItem(word="wind", picture="wind-face", cluster="nd", drop_word="win"),
     _ClusterItem(word="vest", picture="safety-vest", cluster="st", drop_word="ves"),
     _ClusterItem(word="salt", picture="salt", cluster="lt", drop_word="sat"),
-    _ClusterItem(word="harp", picture="harp", cluster="rp", drop_word="hap"),
 )
 
 
@@ -556,6 +555,9 @@ class GraphemeSoundGenerator:
                     distractor="misc.english.added_schwa",
                 )
             )
+        max_options = len(_SOUND_PROBES) + 1 + (1 if p.include_schwa_trap else 0)
+        if n > max_options:
+            raise ValueError(f"choices ({n}) exceeds available grapheme sound options ({max_options}).")
         while len(opts) < n:
             other = rng.choice([x for x in _SOUND_PROBES if x.grapheme != probe.grapheme])
             oid = f"other_{other.grapheme}"

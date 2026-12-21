@@ -55,8 +55,8 @@ class ScienceCategoryPrompt(BaseModel):
 class ScienceClassifyData(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    items: tuple[ScienceItem, ...] = Field(min_length=4)
-    prompts: tuple[ScienceCategoryPrompt, ...] = Field(min_length=2)
+    items: tuple[ScienceItem, ...] = Field(min_length=4, max_length=200)
+    prompts: tuple[ScienceCategoryPrompt, ...] = Field(min_length=2, max_length=50)
 
 
 class ScienceClassifyParams(BaseModel):
@@ -124,14 +124,19 @@ class ScienceClassifyGenerator:
         allowed = set(p.categories) if p.categories else {pr.category for pr in d.prompts}
         eligible_prompts = [pr for pr in d.prompts if pr.category in allowed]
         chosen_prompt = rng.choice(eligible_prompts)
-        targets = [it for it in d.items if it.category == chosen_prompt.category]
-        others = [
-            it for it in d.items if it.category != chosen_prompt.category and (p.include_traps or it.trap is None)
-        ]
+        targets: list[ScienceItem] = []
+        trap_items: list[ScienceItem] = []
+        plain_items: list[ScienceItem] = []
+        for it in d.items:
+            if it.category == chosen_prompt.category:
+                targets.append(it)
+            elif it.trap is not None:
+                if p.include_traps:
+                    trap_items.append(it)
+            else:
+                plain_items.append(it)
         answer = rng.choice(targets)
         n = step.choices or 3
-        trap_items = [it for it in others if it.trap is not None] if p.include_traps else []
-        plain_items = [it for it in others if it not in trap_items]
         rng.shuffle(trap_items)
         rng.shuffle(plain_items)
         ordered_wrongs = trap_items + plain_items
@@ -759,7 +764,7 @@ def build_science_templates() -> tuple[RoundTemplate, ...]:
             ],
             "prompts": [
                 {"category": "hearing", "prompt": "Which one do you listen to with your ears?"},
-                {"category": "sight", "prompt": "Which one helps you see with your eyes?"},
+                {"category": "sight", "prompt": "Which one goes with your sense of sight?"},
                 {"category": "smell", "prompt": "Which one do you smell with your nose?"},
                 {"category": "taste", "prompt": "Which one do you taste with your tongue?"},
                 {"category": "touch", "prompt": "Which one feels cold or prickly when you touch it?"},

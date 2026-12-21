@@ -446,7 +446,7 @@ def build_early_maths_templates() -> tuple[RoundTemplate, ...]:
                 label="forwards to 12",
                 scaffolding="supported",
                 choices=3,
-                params={"direction": "forwards", "min_start": 1, "max_start": 10},
+                params={"direction": "forwards", "min_start": 1, "max_start": 9},
             ),
             Step(
                 label="backwards from up to 15",
@@ -458,7 +458,7 @@ def build_early_maths_templates() -> tuple[RoundTemplate, ...]:
                 label="mixed across decades to 35",
                 scaffolding="stretch",
                 choices=4,
-                params={"direction": "mixed", "min_start": 7, "max_start": 35},
+                params={"direction": "mixed", "min_start": 7, "max_start": 32},
             ),
         ),
     )
