@@ -274,6 +274,7 @@ def fair_share(rng: random.Random, choices: int, top: int | None = None) -> Body
         Option(
             id="s" + "_".join(map(str, s)),
             picture=tile(s),
+            plates=[[thing.picture] * k for k in s],
             word=said(s),
             correct=(not cannot) and s == fair,
             feedback=f"Yes! {whole // plates} on each plate." if (not cannot and s == fair) else wrong(s),

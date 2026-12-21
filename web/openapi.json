@@ -2375,6 +2375,32 @@
     "title": "GridPicture",
     "type": "object"
    },
+   "GroupsDisplay": {
+    "properties": {
+     "groups": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Groups",
+      "type": "array"
+     },
+     "kind": {
+      "const": "groups",
+      "default": "groups",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "groups"
+    ],
+    "title": "GroupsDisplay",
+    "type": "object"
+   },
    "GroupsDrawing": {
     "description": "Equal groups (`EqualGroups`): `groups` outlines with `per_group` dots in each, up to ten of each.",
     "properties": {
@@ -4713,6 +4739,16 @@
        }
       ]
      },
+     "group": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TileGroup"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -4720,6 +4756,23 @@
      "picture": {
       "title": "Picture",
       "type": "string"
+     },
+     "plates": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plates"
      },
      "reveal": {
       "default": "",
@@ -5381,6 +5434,29 @@
     "title": "PictogramRow",
     "type": "object"
    },
+   "PictureRowDisplay": {
+    "properties": {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "const": "picture_row",
+      "default": "picture_row",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "items"
+    ],
+    "title": "PictureRowDisplay",
+    "type": "object"
+   },
    "Piece": {
     "properties": {
      "caption": {
@@ -5852,6 +5928,11 @@
       ],
       "title": "Seeds"
      },
+     "sync_legacy": {
+      "default": false,
+      "title": "Sync Legacy",
+      "type": "boolean"
+     },
      "version": {
       "minimum": 1.0,
       "title": "Version",
@@ -6185,6 +6266,43 @@
       },
       "title": "Content",
       "type": "object"
+     },
+     "display": {
+      "anyOf": [
+       {
+        "discriminator": {
+         "mapping": {
+          "groups": "#/components/schemas/GroupsDisplay",
+          "picture_row": "#/components/schemas/PictureRowDisplay",
+          "rows": "#/components/schemas/RowsDisplay",
+          "sentence": "#/components/schemas/SentenceDisplay",
+          "take_away": "#/components/schemas/TakeAwayDisplay"
+         },
+         "propertyName": "kind"
+        },
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/TakeAwayDisplay"
+         },
+         {
+          "$ref": "#/components/schemas/RowsDisplay"
+         },
+         {
+          "$ref": "#/components/schemas/PictureRowDisplay"
+         },
+         {
+          "$ref": "#/components/schemas/GroupsDisplay"
+         },
+         {
+          "$ref": "#/components/schemas/SentenceDisplay"
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Display"
      },
      "done_feedback": {
       "default": "",
@@ -6528,6 +6646,7 @@
      "ladder",
      "sequencer",
      "run",
+     "display",
      "exposure_ms",
      "peeks",
      "options",
@@ -6540,6 +6659,32 @@
      "say_on_hover"
     ],
     "title": "Round",
+    "type": "object"
+   },
+   "RowsDisplay": {
+    "properties": {
+     "kind": {
+      "const": "rows",
+      "default": "rows",
+      "title": "Kind",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "rows"
+    ],
+    "title": "RowsDisplay",
     "type": "object"
    },
    "Rule": {
@@ -6925,6 +7070,26 @@
      "struck"
     ],
     "title": "Seen",
+    "type": "object"
+   },
+   "SentenceDisplay": {
+    "properties": {
+     "kind": {
+      "const": "sentence",
+      "default": "sentence",
+      "title": "Kind",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "text"
+    ],
+    "title": "SentenceDisplay",
     "type": "object"
    },
    "SequencerPicture": {
@@ -8079,6 +8244,49 @@
     "title": "StructureOut",
     "type": "object"
    },
+   "TakeAwayDisplay": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/TakeAwayItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "const": "take_away",
+      "default": "take_away",
+      "title": "Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "items"
+    ],
+    "title": "TakeAwayDisplay",
+    "type": "object"
+   },
+   "TakeAwayItem": {
+    "description": "One pictured object in a take-away round; `gone` marks items crossed out.",
+    "properties": {
+     "gone": {
+      "default": false,
+      "title": "Gone",
+      "type": "boolean"
+     },
+     "picture": {
+      "title": "Picture",
+      "type": "string"
+     }
+    },
+    "required": [
+     "picture",
+     "gone"
+    ],
+    "title": "TakeAwayItem",
+    "type": "object"
+   },
    "TalkOut": {
     "properties": {
      "lines": {
@@ -8615,6 +8823,11 @@
       ],
       "title": "Answer"
      },
+     "candidate_key": {
+      "default": "",
+      "title": "Candidate Key",
+      "type": "string"
+     },
      "choices": {
       "title": "Choices",
       "type": "integer"
@@ -8913,6 +9126,29 @@
      "count"
     ],
     "title": "TenFrameDrawing",
+    "type": "object"
+   },
+   "TileGroup": {
+    "description": "A group of repeated pictures drawn on a tile (`More or fewer`, `Same number`, `Which group`, `Match the number`).",
+    "properties": {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "spread": {
+      "default": false,
+      "title": "Spread",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "items",
+     "spread"
+    ],
+    "title": "TileGroup",
     "type": "object"
    },
    "Told": {
@@ -9496,6 +9732,33 @@
      "status": {
       "title": "Status",
       "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "title": "StatusIn",
+    "type": "object"
+   },
+   "flashtap__templates__api__StatusIn": {
+    "properties": {
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "retired"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "sync_legacy": {
+      "default": false,
+      "title": "Sync Legacy",
+      "type": "boolean"
      }
     },
     "required": [
@@ -12078,6 +12341,55 @@
      }
     },
     "summary": "Get Template Round"
+   }
+  },
+  "/api/v1/templates/{template_id}/status": {
+   "post": {
+    "operationId": "post_template_status_api_v1_templates__template_id__status_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "template_id",
+      "required": true,
+      "schema": {
+       "title": "Template Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/flashtap__templates__api__StatusIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TemplateSummary"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Template Status"
    }
   },
   "/api/v1/templates/{template_id}/versions": {

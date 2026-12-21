@@ -28,7 +28,7 @@ from flashtap import lexicon
 from flashtap.kinds import Body
 from flashtap.kinds.counting import word
 from flashtap.kinds.structured import numeral_tiles
-from flashtap.mechanics import BondDrawing, Option, TenFrameDrawing
+from flashtap.mechanics import BondDrawing, Option, RowsDisplay, TenFrameDrawing, TileGroup
 
 MOST = 4  # tiles to pick from at most
 WIDE = "\u2003"  # an em space: what spreads a group out, as in More or fewer
@@ -222,6 +222,7 @@ def same_number(rng: random.Random, choices: int, top: int | None = None) -> Bod
             Option(
                 id=names[(k, s)],
                 picture=_group(thing.picture, k, s),
+                group=TileGroup(items=[thing.picture] * k, spread=s),
                 word=f"{k} {thing.word if k == 1 else thing.many}",
                 correct=k == n,
                 feedback=f"Yes! {right}" if k == n else f"No, that has {k}. Count them.",
@@ -258,6 +259,7 @@ def same_or_more(rng: random.Random, choices: int) -> Body:
         prompt="More in one row, or the same?",
         say="Are there more in one row, or the same in each?",
         show=f"{_group(a.picture, n, False)}{KINDS_GAP}{_group(b.picture, other, False)}",
+        display=RowsDisplay(rows=[[a.picture] * n, [b.picture] * other]),
         options=[
             Option(
                 id=i,

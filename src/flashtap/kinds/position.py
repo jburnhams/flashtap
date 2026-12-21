@@ -18,7 +18,7 @@ import random
 
 from flashtap import distractors as dx
 from flashtap.kinds import Body
-from flashtap.mechanics import Option
+from flashtap.mechanics import Option, PictureRowDisplay
 
 MOST = 4  # tiles at most: the pictures in the row, one tile for each
 
@@ -121,7 +121,13 @@ def left_right(rng: random.Random, choices: int, top: int | None = None) -> Body
         f"It was {answer[1]}, {where}.",
         exclude,
     )
-    return Body(prompt=prompt, show=_show(row), options=tiles, answer=answer[1].removeprefix("the "))
+    return Body(
+        prompt=prompt,
+        show=_show(row),
+        display=PictureRowDisplay(items=[p for p, _ in row]),
+        options=tiles,
+        answer=answer[1].removeprefix("the "),
+    )
 
 
 def next_to(rng: random.Random, choices: int, top: int | None = None) -> Body:
@@ -157,7 +163,13 @@ def next_to(rng: random.Random, choices: int, top: int | None = None) -> Body:
         elif len(nbrs) == 2:  # two neighbours are right, so the other is never offered as a wrong tile
             exclude = (named[1], row[nbrs[0] if nbrs[1] == j else nbrs[1]][1])
     tiles = _tiles(rng, row, answer, feedback, wrong, choices, f"It was {answer[1]}.", exclude)
-    return Body(prompt=prompt, show=_show(row), options=tiles, answer=answer[1].removeprefix("the "))
+    return Body(
+        prompt=prompt,
+        show=_show(row),
+        display=PictureRowDisplay(items=[p for p, _ in row]),
+        options=tiles,
+        answer=answer[1].removeprefix("the "),
+    )
 
 
 def hop(rng: random.Random, choices: int, top: int | None = None) -> Body:
@@ -196,6 +208,7 @@ def hop(rng: random.Random, choices: int, top: int | None = None) -> Body:
     return Body(
         prompt=f"The frog makes {steps} {unit} to the {direction}. What does it land on?",
         show=_show(cells),
+        display=PictureRowDisplay(items=[p for p, _ in cells]),
         options=tiles,
         answer=answer[1].removeprefix("the "),
     )
@@ -234,7 +247,13 @@ def name_place(rng: random.Random, choices: int) -> Body:
         for p in places
     ]
     rng.shuffle(tiles)
-    return Body(prompt=f"Where is {row[i][1]}?", show=_show(row), options=tiles, answer=right.replace(" ", "_"))
+    return Body(
+        prompt=f"Where is {row[i][1]}?",
+        show=_show(row),
+        display=PictureRowDisplay(items=[p for p, _ in row]),
+        options=tiles,
+        answer=right.replace(" ", "_"),
+    )
 
 
 def true_sentence(rng: random.Random, choices: int) -> Body:
@@ -258,7 +277,11 @@ def true_sentence(rng: random.Random, choices: int) -> Body:
     ]
     rng.shuffle(tiles)
     return Body(
-        prompt="Which is true?", show=_show(row), options=tiles, answer=tiles[[t.correct for t in tiles].index(True)].id
+        prompt="Which is true?",
+        show=_show(row),
+        display=PictureRowDisplay(items=[p for p, _ in row]),
+        options=tiles,
+        answer=tiles[[t.correct for t in tiles].index(True)].id,
     )
 
 
@@ -289,6 +312,7 @@ def hop_back(rng: random.Random, choices: int) -> Body:
     return Body(
         prompt=f"The frog made {steps} {unit} to the right and landed here. What did it start on?",
         show=_show(cells),
+        display=PictureRowDisplay(items=[p for p, _ in cells]),
         options=tiles,
         answer=answer[1].removeprefix("the "),
     )

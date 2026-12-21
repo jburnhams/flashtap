@@ -3,12 +3,33 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { roundFor } from '../../src/mocks/handlers'
-import { kept, refresh, RESERVE, take } from '../../src/reserve'
+import { kept, normalizeRound, refresh, RESERVE, take } from '../../src/reserve'
 import { mock, server } from '../utils/server'
 
 const counting = () => roundFor('counting')
 
 describe('rounds kept on the device', () => {
+  it('upgrades pre-PR-4A-2 offline rounds without typed group, plates, or display payloads', () => {
+    const strip = (mode: string) => {
+      const r = roundFor(mode)
+      return { ...r, display: null, options: r.options.map(o => ({ ...o, group: null, plates: null })) }
+    }
+    const mf = normalizeRound(strip('more_fewer'))
+    expect(mf.options.every(o => o.group && o.group.items.length > 0)).toBe(true)
+    const sng = normalizeRound(strip('same_number_group'))
+    expect(sng.options.every(o => o.group && o.group.items.length > 0)).toBe(true)
+    const fs = normalizeRound(strip('fair_share'))
+    expect(fs.options.some(o => o.plates && o.plates.length >= 2)).toBe(true)
+    expect(normalizeRound(strip('take_away')).display?.kind).toBe('take_away')
+    expect(normalizeRound(strip('more_or_same')).display?.kind).toBe('rows')
+    expect(normalizeRound(strip('same_or_more')).display?.kind).toBe('rows')
+    expect(normalizeRound(strip('left_right')).display?.kind).toBe('picture_row')
+    expect(normalizeRound(strip('count_groups')).display?.kind).toBe('groups')
+    expect(normalizeRound(strip('missing_word')).display?.kind).toBe('sentence')
+    expect(normalizeRound(roundFor('take_away')).display?.kind).toBe('take_away')
+    expect(normalizeRound(roundFor('more_fewer')).options[0]!.group).not.toBeNull()
+    expect(normalizeRound(strip('counting')).display).toBeNull()
+  })
   it('fills up in one request, gives each kept round once, and tops up only when fewer than half are left', async () => {
     expect(take('counting')).toBeNull()
     await refresh('counting', counting())

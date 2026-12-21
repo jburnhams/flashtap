@@ -784,6 +784,8 @@ def test_a_comparison_needs_someone_to_play_and_a_session() -> None:
             compare.compare("uniform", "bores", learners, played, g=G)
 
 
+# Forty learners x four sessions takes ~176s on Ubuntu 3.13 and exceeds 300s under Windows coverage + xdist contention.
+@pytest.mark.timeout(600)
 def test_on_simulated_learners_the_engine_predicts_held_out_answers_better_than_the_rule() -> None:
     """The plan's exit criterion for PR 5, at a size the unit suite can afford (`flashtap engine simulate` runs 200)."""
     r = simulate.report(learners=40, sessions=4, seed=1)

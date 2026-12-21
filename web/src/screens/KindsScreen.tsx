@@ -2,21 +2,22 @@
 // is the split: how many kinds are live and how many are drafts. A draft is never chosen for a learner (src/flashtap/
 // kindstatus.py); it is played here, by hand, until it has been looked over and published.
 //
-// A table of every kind with its state, how often it has been played and how often answered right. A kind opens to its
-// own review screen (./KindScreen.tsx). "Review drafts" opens the first draft in review mode, where the screen steps
-// through the drafts only, one after another. The filter (`?show=draft`) is in the URL so a view can be linked.
+// A table of every kind with its state, how often it has been played and how often answered right. When DB-backed
+// templates exist that are not legacy `Mode` entries, a second table lists them with their live/latest revisions.
+// A kind or template opens to its own review screen (./KindScreen.tsx).
 import { useMemo } from 'react'
 import { ButtonLink, DataTable, DataView, EmptyState, format, NativeSelect, PageHeader, Skeleton, Status, TableSkeleton, TextLink, useLoad, useSearchParam, type Column } from 'strata-react'
-import { api, keys, type KindStatus } from '../api'
+import { api, keys, type KindStatus, type TemplateSummary } from '../api'
 
 export type Show = 'all' | 'draft' | 'live'
 const SHOWN: readonly Show[] = ['all', 'draft', 'live']
 
 export function KindsScreen() {
   const kinds = useLoad({ queryKey: keys.kinds, queryFn: api.kinds })
+  const templates = useLoad({ queryKey: keys.templates, queryFn: api.templates })
   return (
     <DataView state={kinds} isEmpty={k => k.length === 0} skeleton={<KindsSkeleton />} empty={<EmptyState title="No kinds">The server has no kinds of round.</EmptyState>}>
-      {k => <Kinds kinds={k} />}
+      {k => <Kinds kinds={k} templates={templates.status === 'ready' ? templates.data : []} />}
     </DataView>
   )
 }
@@ -43,11 +44,31 @@ const columns: Column<KindStatus>[] = [
   { key: 'note', header: 'Note', value: k => k.note, sort: false },
 ]
 
-function Kinds({ kinds }: { kinds: KindStatus[] }) {
+const statusTone = (status: TemplateSummary['status']): 'success' | 'warning' | 'neutral' =>
+  status === 'live' ? 'success' : status === 'retired' ? 'neutral' : 'warning'
+
+const statusLabel = (status: TemplateSummary['status']): string =>
+  `${status[0]!.toUpperCase()}${status.slice(1)}`
+
+const templateColumns: Column<TemplateSummary>[] = [
+  { key: 'id', header: 'Template', value: t => t.id, cell: t => <TextLink to={`/kinds/${t.id}`}>{t.id}</TextLink> },
+  { key: 'status', header: 'State', value: t => t.status, cell: t => <Status tone={statusTone(t.status)}>{statusLabel(t.status)}</Status> },
+  { key: 'live_version', header: 'Live version', numeric: true, value: t => t.live_version ?? 0, cell: t => (t.live_version === null ? format.missing : `v${format.integer(t.live_version)}`) },
+  { key: 'latest_version', header: 'Latest version', numeric: true, value: t => t.latest_version, cell: t => `v${format.integer(t.latest_version)}` },
+  { key: 'note', header: 'Note', value: t => t.note, sort: false },
+]
+
+function Kinds({ kinds, templates }: { kinds: KindStatus[]; templates: TemplateSummary[] }) {
   const [chosen, setChosen] = useSearchParam<string>('show', { default: 'all' })
   const show: Show = SHOWN.find(s => s === chosen) ?? 'all'
   const drafts = kinds.filter(k => k.status === 'draft')
   const rows = useMemo(() => (show === 'all' ? kinds : kinds.filter(k => k.status === show)), [kinds, show])
+  const extraTemplates = useMemo(() => {
+    const known = new Set<string>(kinds.map(k => k.mode))
+    return templates
+      .filter(t => !known.has(t.id))
+      .filter(t => show === 'all' || (show === 'live' ? t.status === 'live' : t.status !== 'live' && t.status !== 'retired'))
+  }, [kinds, templates, show])
   const first = drafts[0]
   return (
     <>
@@ -66,6 +87,12 @@ function Kinds({ kinds }: { kinds: KindStatus[] }) {
         </NativeSelect>
       </label>
       <DataTable caption="Kinds of round" columns={columns} rows={rows} rowKey={k => k.mode} />
+      {extraTemplates.length > 0 && (
+        <section aria-labelledby="db-templates" className="grid gap-3">
+          <h2 id="db-templates" className="type-heading">DB templates</h2>
+          <DataTable caption="DB templates" columns={templateColumns} rows={extraTemplates} rowKey={t => t.id} />
+        </section>
+      )}
     </>
   )
 }

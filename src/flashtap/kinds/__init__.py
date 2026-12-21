@@ -22,6 +22,7 @@ from flashtap.mechanics import (
     Piece,
     Place,
     RingPicture,
+    RoundDisplay,
     SequencerPicture,
     StampPicture,
 )
@@ -51,6 +52,7 @@ class Body:
     ladder: LadderPicture | None = None  # sounds to compare (kinds/tones.py)
     sequencer: SequencerPicture | None = None  # a row of beats to switch on (kinds/rhythm.py)
     run: list[str] = field(default_factory=list[str])  # `show`'s parts, read one at a time ("?" the gap)
+    display: RoundDisplay | None = None  # typed display payload (Phase 4A-2)
     exposure_ms: int | None = None
     peeks: int = 0  # brief exposure: looks again the learner may ask for once it hides
     options: list[Option] = field(default_factory=list[Option])

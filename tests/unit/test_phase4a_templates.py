@@ -1035,3 +1035,136 @@ def test_review_fixes_attempts_snapshots_learned_and_upgrades(tmp_path: Path, mo
             assert upgraded_row.live_version == 2
         finally:
             eng.dispose()
+
+
+def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from flashtap.mechanics import (
+        GroupsDisplay,
+        Mode,
+        PictureRowDisplay,
+        RowsDisplay,
+        SentenceDisplay,
+        TakeAwayDisplay,
+    )
+    from flashtap.rounds import generate
+
+    # Typed display / group / plates payloads match legacy string encodings without dropping legacy fields.
+    mf = generate(Mode.MORE_FEWER, choices=3, seed=7)
+    for o in mf.options:
+        assert o.group is not None
+        sep = "\u2003\u2003" if o.group.spread else " "
+        assert sep.join(o.group.items) == o.picture
+    fs = generate(Mode.FAIR_SHARE, choices=3, seed=7)
+    for o in fs.options:
+        if o.id == "none":
+            assert o.plates is None
+        else:
+            assert o.plates is not None
+            assert " | ".join(" ".join(p) for p in o.plates) == o.picture
+    assert any(o.plates is not None for o in fs.options)
+    ta = generate(Mode.TAKE_AWAY, choices=3, seed=7, level=0)
+    assert isinstance(ta.display, TakeAwayDisplay)
+    assert " ".join(("\u274c" if it.gone else "") + it.picture for it in ta.display.items) == ta.show
+    ms = generate(Mode.MORE_OR_SAME, choices=3, seed=7)
+    assert isinstance(ms.display, RowsDisplay)
+    assert "\u2003\u2003\u2003".join(" ".join(r) for r in ms.display.rows) == ms.show
+    lr = generate(Mode.LEFT_RIGHT, choices=3, seed=7)
+    assert isinstance(lr.display, PictureRowDisplay)
+    assert "  ".join(lr.display.items) == lr.show
+    cg = generate(Mode.COUNT_GROUPS, choices=4, seed=7)
+    assert isinstance(cg.display, GroupsDisplay)
+    assert " | ".join(" ".join(g) for g in cg.display.groups) == cg.show
+    mw = generate(Mode.MISSING_WORD, choices=4, seed=7)
+    assert isinstance(mw.display, SentenceDisplay)
+    assert mw.display.text == mw.show
+
+    # POST /api/v1/templates/{id}/status toggles live -> draft -> retired and returns 404 for unknown IDs.
+    monkeypatch.setenv("FLASHTAP_HOME", str(tmp_path / "home"))
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/templates/capabilities").status_code == 200
+        eng = learner_db.open_engine()
+        try:
+            seed_mep_maths(eng)
+        finally:
+            eng.dispose()
+        pub = client.post("/api/v1/templates/number_pyramid/publish", json={"version": 1, "note": "live"})
+        assert pub.status_code == 200
+        assert pub.json()["template"]["status"] == "live"
+
+        # Last-live protection refuses drafting or retiring the only live template.
+        assert (
+            client.post("/api/v1/templates/number_pyramid/status", json={"status": "draft", "note": "no"}).status_code
+            == 400
+        )
+        assert (
+            client.post("/api/v1/templates/number_pyramid/status", json={"status": "retired", "note": "no"}).status_code
+            == 400
+        )
+
+        # Publish a second template so number_pyramid can move to draft and retired.
+        assert client.post("/api/v1/templates/bar_model_missing/publish", json={"version": 1}).status_code == 200
+
+        draft = client.post("/api/v1/templates/number_pyramid/status", json={"status": "draft", "note": "paused"})
+        assert draft.status_code == 200
+        assert draft.json()["status"] == "draft"
+        assert draft.json()["note"] == "paused"
+
+        retired = client.post("/api/v1/templates/number_pyramid/status", json={"status": "retired", "note": "done"})
+        assert retired.status_code == 200
+        assert retired.json()["status"] == "retired"
+
+        missing = client.post("/api/v1/templates/no_such_tpl/status", json={"status": "draft"})
+        assert missing.status_code == 404
+
+        # Atomic paired sync (`sync_legacy=True`) updates both round_templates and kindstatus, and rolls back on error.
+        from sqlalchemy.orm import Session
+
+        from flashtap import kindstatus
+        from flashtap.learners import models as learner_models
+        from flashtap.templates import api as tpl_api
+        from flashtap.templates.seed import legacy_to_template
+
+        store = TemplateStore(eng := learner_db.open_engine(), learner_models.TEMPLATES)
+        try:
+            cnt_spec = legacy_to_template(Mode.COUNTING)
+            store.save_version(cnt_spec, author="human", note="v1")
+            with Session(eng) as s:
+                kindstatus.set_status(s, [Mode.COUNTING], "draft", "init")
+            pub_sync = client.post(
+                "/api/v1/templates/counting/publish",
+                json={"version": 1, "note": "live both", "sync_legacy": True},
+            )
+            assert pub_sync.status_code == 200
+            with Session(eng) as s:
+                cnt_row = next(x for x in kindstatus.statuses(s) if x.mode == Mode.COUNTING)
+                assert cnt_row.status == "live"
+                assert cnt_row.note == "live both"
+
+            draft_sync = client.post(
+                "/api/v1/templates/counting/status",
+                json={"status": "draft", "note": "draft both", "sync_legacy": True},
+            )
+            assert draft_sync.status_code == 200
+            with Session(eng) as s:
+                cnt_row = next(x for x in kindstatus.statuses(s) if x.mode == Mode.COUNTING)
+                assert cnt_row.status == "draft"
+                assert cnt_row.note == "draft both"
+
+            # Simulate unexpected failure inside kindstatus.set_status -> template row is restored.
+            def _boom(*_args: object, **_kwargs: object) -> int:
+                raise RuntimeError("legacy boom")
+
+            monkeypatch.setattr(kindstatus, "set_status", _boom)
+            with Session(eng) as s, pytest.raises(RuntimeError, match="legacy boom"):
+                tpl_api.publish_version(
+                    eng,
+                    "counting",
+                    tpl_api.PublishIn(version=1, note="bad", sync_legacy=True),
+                    db=s,
+                )
+            restored = store.get_template("counting")
+            assert restored is not None
+            assert restored.status == "draft"
+            assert restored.note == "draft both"
+        finally:
+            eng.dispose()

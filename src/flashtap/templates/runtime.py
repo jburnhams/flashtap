@@ -355,6 +355,7 @@ class TemplateRoundOut(BaseModel):
 
     template_id: str
     template_version: int
+    candidate_key: str = ""
     content_hash: str
     snapshots: dict[str, str]
     seed: int
@@ -633,6 +634,7 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
     return TemplateRoundOut(
         template_id=b.template_id,
         template_version=b.template_version,
+        candidate_key=candidate_key(b.template_id, b.target_skill, dynamic=b.spec.curriculum.dynamic_skills),
         content_hash=b.content_hash,
         snapshots=dict(b.snapshots),
         seed=b.seed,
