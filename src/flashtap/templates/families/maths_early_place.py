@@ -23,7 +23,7 @@ from functools import partial
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
-from strata_python.exercises import Verdict, check_order, check_pairs
+from strata_python.exercises import Verdict, check_labels, check_order, check_pairs
 from strata_python.templates import (
     BuiltOption,
     BuiltPiece,
@@ -50,7 +50,7 @@ from strata_python.templates import (
 )
 from strata_python.templates.model import ScaffoldingStage
 
-from flashtap import rounds
+from flashtap import kinds, rounds
 from flashtap.kinds import Body, calculation, counting, early, equations, place, quantity, starter, structured
 from flashtap.mechanics import Mechanic, Mode, QRole, unsolved
 from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
@@ -68,9 +68,40 @@ StructuredVariant = Literal[
     "groups_sum",
     "tally_for_number",
 ]
-CalculationVariant = Literal["more_fewer", "bonds_5", "bonds_10", "doubles", "odd_even", "add", "take_away"]
-EquationVariant = Literal["sign", "which_true", "sum_gap", "ten_more"]
-CountingVariant = Literal["count_on", "count_steps", "number_words"]
+CalculationVariant = Literal[
+    "more_fewer",
+    "bonds_5",
+    "bonds_10",
+    "doubles",
+    "odd_even",
+    "add",
+    "take_away",
+    "more_or_same",
+    "pairs_5",
+    "pairs_10",
+    "double_what",
+    "find_even",
+    "add_missing",
+    "take_missing",
+]
+EquationVariant = Literal[
+    "sign",
+    "which_true",
+    "sum_gap",
+    "ten_more",
+    "sign_words",
+    "make_balance",
+    "gap_filled",
+    "ten_apart",
+]
+CountingVariant = Literal[
+    "count_on",
+    "count_steps",
+    "number_words",
+    "next_number",
+    "count_groups",
+    "word_to_number",
+]
 EarlyQuantityVariant = Literal[
     "match_number",
     "how_many_more",
@@ -79,8 +110,36 @@ EarlyQuantityVariant = Literal[
     "five_and",
     "same_number_group",
     "same_number",
+    "empty_frame",
+    "which_bond",
+    "five_frame",
+    "same_or_more",
+    "frame_for_number",
+    "frame_needs",
+    "same_letter",
 ]
-ArrangementVariant = Literal["give", "number_card", "order", "frames_and_numbers", "number_twins"]
+ArrangementVariant = Literal[
+    "give",
+    "number_card",
+    "order",
+    "frames_and_numbers",
+    "number_twins",
+    "capitals",
+    "sort_sounds",
+    "colour_box",
+    "shape_box",
+    "letter_box",
+    "first_sounds",
+    "picture_twins",
+    "colour_twins",
+    "shape_twins",
+    "letter_twins",
+]
+
+
+def _plain_body(fn: Callable[[random.Random, int], Body]) -> Callable[[random.Random, int, int | None], Body]:
+    return lambda rng, choices, _top: fn(rng, choices)
+
 
 _SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
     QRole.PRIMARY: "primary",
@@ -109,17 +168,31 @@ _CALCULATION_BUILDERS: Mapping[CalculationVariant, Callable[[random.Random, int,
     "odd_even": calculation.odd_even,
     "add": calculation.add,
     "take_away": calculation.take_away,
+    "more_or_same": _plain_body(calculation.more_or_same),
+    "pairs_5": _plain_body(calculation.pairs_5),
+    "pairs_10": _plain_body(calculation.pairs_10),
+    "double_what": _plain_body(calculation.double_what),
+    "find_even": _plain_body(calculation.find_even),
+    "add_missing": _plain_body(calculation.add_missing),
+    "take_missing": _plain_body(calculation.take_missing),
 }
 _EQUATION_BUILDERS: Mapping[EquationVariant, Callable[[random.Random, int, int | None], Body]] = {
     "sign": equations.sign,
     "which_true": equations.true_sentence,
     "sum_gap": equations.sum_gap,
     "ten_more": equations.ten_more,
+    "sign_words": _plain_body(equations.sign_words),
+    "make_balance": _plain_body(equations.make_balance),
+    "gap_filled": _plain_body(equations.gap_filled),
+    "ten_apart": _plain_body(equations.ten_apart),
 }
 _COUNTING_BUILDERS: Mapping[CountingVariant, Callable[[random.Random, int, int | None], Body]] = {
     "count_on": counting.count_on,
     "count_steps": counting.count_steps,
     "number_words": counting.number_words,
+    "next_number": _plain_body(counting.next_number),
+    "count_groups": _plain_body(counting.count_groups),
+    "word_to_number": _plain_body(counting.word_to_number),
 }
 _EARLY_QUANTITY_BUILDERS: Mapping[EarlyQuantityVariant, Callable[[random.Random, int, int | None], Body]] = {
     "match_number": quantity.match_number,
@@ -129,6 +202,13 @@ _EARLY_QUANTITY_BUILDERS: Mapping[EarlyQuantityVariant, Callable[[random.Random,
     "five_and": early.five_and,
     "same_number_group": early.same_number,
     "same_number": starter.same_number,
+    "empty_frame": _plain_body(early.empty_frame),
+    "which_bond": _plain_body(early.which_bond),
+    "five_frame": _plain_body(early.five_frame),
+    "same_or_more": _plain_body(early.same_or_more),
+    "frame_for_number": _plain_body(quantity.frame_for_number),
+    "frame_needs": _plain_body(quantity.frame_needs),
+    "same_letter": _plain_body(starter.same_letter),
 }
 _ARRANGEMENT_BUILDERS: Mapping[ArrangementVariant, Callable[[random.Random, int, int | None], Body]] = {
     "give": place.give,
@@ -136,6 +216,16 @@ _ARRANGEMENT_BUILDERS: Mapping[ArrangementVariant, Callable[[random.Random, int,
     "order": place.order,
     "frames_and_numbers": quantity.frames_and_numbers,
     "number_twins": starter.number_twins,
+    "capitals": _plain_body(place.capitals),
+    "sort_sounds": _plain_body(place.sort_sounds),
+    "colour_box": _plain_body(place.colour_box),
+    "shape_box": _plain_body(place.shape_box),
+    "letter_box": _plain_body(place.letter_box),
+    "first_sounds": _plain_body(place.first_sounds),
+    "picture_twins": _plain_body(starter.picture_twins),
+    "colour_twins": _plain_body(starter.colour_twins),
+    "shape_twins": _plain_body(starter.shape_twins),
+    "letter_twins": _plain_body(starter.letter_twins),
 }
 
 _DRAWING_OPTION_VARIANTS = frozenset({"blocks_for_number", "line_for_number", "tally_for_number"})
@@ -396,6 +486,8 @@ class CalculationGenerator:
         p = cast("CalculationParams", params)
         if p.variant == "odd_even":
             return 2
+        if p.variant == "more_or_same":
+            return 3
         return None
 
 
@@ -513,7 +605,9 @@ class CountingSequenceGenerator:
         del ctx, data, wording
         p = cast("CountingSequenceParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        mechanic = Mechanic.SELECT_ONE.value if p.variant == "number_words" else Mechanic.FILL_MISSING.value
+        mechanic = (
+            Mechanic.FILL_MISSING.value if p.variant in ("count_on", "count_steps") else Mechanic.SELECT_ONE.value
+        )
         body = _COUNTING_BUILDERS[p.variant](rng, choices, p.top)
         return _build_option_round(p.variant, mechanic, body)
 
@@ -587,6 +681,14 @@ class EarlyQuantityGenerator:
             return (quantity.MAKE_TEN if p.top is None else p.top) - 1
         if p.variant == "same_number" and p.top is not None:
             return p.top
+        if p.variant == "empty_frame":
+            return 1
+        if p.variant == "same_or_more":
+            return 3
+        if p.variant == "five_frame":
+            return 5
+        if p.variant == "which_bond":
+            return 6
         return None
 
 
@@ -596,10 +698,11 @@ class ArrangementMathsParams(BaseModel):
     variant: ArrangementVariant
     choices: int
     top: int | None = None
+    cue: int | None = None
 
 
 class ArrangementMathsGenerator:
-    """Native generator for the 5 maths arrangement rounds (`give`, `number_card`, `order`, `frames_and_numbers`, `number_twins`)."""
+    """Native generator for maths and starter arrangement rounds (`give_n`, `sequence`, `match_pairs`, `sort`)."""
 
     ref = "flashtap.arrangement_maths"
     version = 1
@@ -618,7 +721,9 @@ class ArrangementMathsGenerator:
 
     @property
     def allowed_mechanics(self) -> frozenset[str]:
-        return frozenset({Mechanic.GIVE_N.value, Mechanic.SEQUENCE.value, Mechanic.MATCH_PAIRS.value})
+        return frozenset(
+            {Mechanic.GIVE_N.value, Mechanic.SEQUENCE.value, Mechanic.MATCH_PAIRS.value, Mechanic.SORT.value}
+        )
 
     @property
     def allowed_scoring(self) -> frozenset[str]:
@@ -640,6 +745,8 @@ class ArrangementMathsGenerator:
         del ctx, data, wording, step
         p = cast("ArrangementMathsParams", params)
         body = _ARRANGEMENT_BUILDERS[p.variant](rng, p.choices, p.top)
+        if p.variant == "sort_sounds":
+            body = kinds.words(body, p.cue)
         pieces = unsolved(rng, body.pieces, body.places)
         mechanic = rounds.TEMPLATES[Mode(p.variant)].mechanic.value
         stimulus: dict[str, Any] = {"mode": p.variant, "mechanic": mechanic}
@@ -648,6 +755,9 @@ class ArrangementMathsGenerator:
         piece_drawings = {pc.id: pc.drawing.model_dump(mode="json") for pc in pieces if pc.drawing is not None}
         if piece_drawings:
             stimulus["piece_drawings"] = piece_drawings
+        captions = {pc.id: pc.caption for pc in pieces if pc.caption}
+        if captions:
+            stimulus["captions"] = captions
         key: dict[str, Any] = {
             "kind": mechanic,
             "piece_ids": [pc.id for pc in pieces],
@@ -657,6 +767,8 @@ class ArrangementMathsGenerator:
             key["expected_order"] = [plc.takes[0] for plc in body.places]
         elif mechanic == Mechanic.MATCH_PAIRS.value:
             key["expected_pairs"] = [[plc.takes[0], plc.id] for plc in body.places]
+        elif mechanic == Mechanic.SORT.value and len(body.places) >= 2:
+            key["expected_labels"] = {pid: plc.id for plc in body.places for pid in plc.takes}
         return BuiltRound(
             prompt=body.prompt,
             say=body.say or body.prompt,
@@ -724,6 +836,9 @@ class ArrangementMathsGenerator:
         if kind == Mechanic.MATCH_PAIRS.value:
             expected_pairs = [(str(a), str(b)) for a, b in cast("list[list[str]]", key["expected_pairs"])]
             return check_pairs(list(placement.items()), expected_pairs)
+        if kind == Mechanic.SORT.value and "expected_labels" in key:
+            expected_labels = {str(k): str(v) for k, v in cast("Mapping[Any, Any]", key["expected_labels"]).items()}
+            return check_labels(placement, expected_labels)
         for plc in places_raw:
             plc_id = str(plc["id"])
             holds = int(plc["holds"])
@@ -760,12 +875,25 @@ class ArrangementMathsGenerator:
                 invalid=({"placement": {}},),
                 traps=(TrapResponse(response={"placement": swapped}, misconception="crossed"),),
             )
+        if kind == Mechanic.SORT.value and "expected_labels" in key:
+            expected_labels = {str(k): str(v) for k, v in cast("Mapping[Any, Any]", key["expected_labels"]).items()}
+            groups = sorted(set(expected_labels.values()))
+            first_in_a = next(pc for pc, g in expected_labels.items() if g == groups[0])
+            first_in_b = next(pc for pc, g in expected_labels.items() if g == groups[1])
+            swapped_labels = dict(expected_labels)
+            swapped_labels[first_in_a], swapped_labels[first_in_b] = groups[1], groups[0]
+            return SampleResponses(
+                valid=({"placement": expected_labels},),
+                invalid=({"placement": {}},),
+                traps=(TrapResponse(response={"placement": swapped_labels}, misconception="swapped"),),
+            )
         place_id = str(cast("list[dict[str, Any]]", key["places"])[0]["id"])
         all_in = {str(pid): place_id for pid in cast("list[str]", key["piece_ids"])}
+        trap_reason = "wrong_place" if kind == Mechanic.SORT.value else "too_many"
         return SampleResponses(
             valid=({"placement": canonical},),
             invalid=({"placement": {}},),
-            traps=(TrapResponse(response={"placement": all_in}, misconception="too_many"),),
+            traps=(TrapResponse(response={"placement": all_in}, misconception=trap_reason),),
         )
 
 
@@ -893,11 +1021,48 @@ _build_equations = partial(_build_option_template, generator_ref="flashtap.equat
 _build_counting = partial(_build_option_template, generator_ref="flashtap.counting_sequence", area="counting")
 _build_early_quantity = partial(_build_option_template, generator_ref="flashtap.early_quantity", area="early_quantity")
 
+_WAVE2_CALCULATION_MODES: tuple[Mode, ...] = (
+    Mode.MORE_FEWER,
+    Mode.BONDS_5,
+    Mode.BONDS_10,
+    Mode.DOUBLES,
+    Mode.ODD_EVEN,
+    Mode.ADD,
+    Mode.TAKE_AWAY,
+)
+_WAVE2_EQUATION_MODES: tuple[Mode, ...] = (
+    Mode.SIGN,
+    Mode.WHICH_TRUE,
+    Mode.SUM_GAP,
+    Mode.TEN_MORE,
+)
+_WAVE2_COUNTING_MODES: tuple[Mode, ...] = (
+    Mode.COUNT_ON,
+    Mode.COUNT_STEPS,
+    Mode.NUMBER_WORDS,
+)
+_WAVE2_EARLY_QUANTITY_MODES: tuple[Mode, ...] = (
+    Mode.MATCH_NUMBER,
+    Mode.HOW_MANY_MORE,
+    Mode.COUNT_NONE,
+    Mode.TWO_PARTS,
+    Mode.FIVE_AND,
+    Mode.SAME_NUMBER_GROUP,
+    Mode.SAME_NUMBER,
+)
+_WAVE2_ARRANGEMENT_MODES: tuple[Mode, ...] = (
+    Mode.GIVE,
+    Mode.NUMBER_CARD,
+    Mode.ORDER,
+    Mode.FRAMES_AND_NUMBERS,
+    Mode.NUMBER_TWINS,
+)
+
 BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
     **dict.fromkeys((Mode(v) for v in _STRUCTURED_BUILDERS), _build_structured),
-    **dict.fromkeys((Mode(v) for v in _CALCULATION_BUILDERS), _build_calculation),
-    **dict.fromkeys((Mode(v) for v in _EQUATION_BUILDERS), _build_equations),
-    **dict.fromkeys((Mode(v) for v in _COUNTING_BUILDERS), _build_counting),
-    **dict.fromkeys((Mode(v) for v in _EARLY_QUANTITY_BUILDERS), _build_early_quantity),
-    **dict.fromkeys((Mode(v) for v in _ARRANGEMENT_BUILDERS), _build_arrangement_template),
+    **dict.fromkeys(_WAVE2_CALCULATION_MODES, _build_calculation),
+    **dict.fromkeys(_WAVE2_EQUATION_MODES, _build_equations),
+    **dict.fromkeys(_WAVE2_COUNTING_MODES, _build_counting),
+    **dict.fromkeys(_WAVE2_EARLY_QUANTITY_MODES, _build_early_quantity),
+    **dict.fromkeys(_WAVE2_ARRANGEMENT_MODES, _build_arrangement_template),
 }

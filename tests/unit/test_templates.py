@@ -635,7 +635,7 @@ def test_every_native_pool_pick_spec_matches_legacy_parity(spec_mode: str) -> No
     mode = Mode(spec_mode)
     report = check_parity(spec_to_template(mode), mode, seeds=PARITY_SEEDS)
     assert report.ok, f"{spec_mode} parity mismatch: {[m.model_dump() for m in report.mismatches]}"
-    assert len(NATIVE_BUILDERS) == 121
+    assert len(NATIVE_BUILDERS) == 262
     refs = {g["ref"] for g in default_registry().capabilities()}
     assert {
         "flashtap.pool_pick",
@@ -674,6 +674,19 @@ def test_every_native_pool_pick_spec_matches_legacy_parity(spec_mode: str) -> No
         "flashtap.counting_sequence",
         "flashtap.early_quantity",
         "flashtap.arrangement_maths",
+        "flashtap.choose",
+        "flashtap.er_words",
+        "flashtap.opposites",
+        "flashtap.print_concepts",
+        "flashtap.spelling_build",
+        "flashtap.spelling_choice",
+        "flashtap.phonics_blend",
+        "flashtap.phonics_letters",
+        "flashtap.phonics_words",
+        "flashtap.phonics_group",
+        "flashtap.phonics_robot",
+        "flashtap.phase4",
+        "flashtap.digraph_pair",
         "flashtap.legacy",
         "flashtap.cluster_decode",
         "flashtap.sentence_read",
@@ -937,5 +950,8 @@ def test_parity_detects_mismatches_and_checks_arrangement_and_verifier_modes() -
         ok_resp = client.post("/api/v1/templates/parity", json={"mode": "matching", "seeds": 5})
         assert ok_resp.status_code == 200
         assert ok_resp.json()["ok"] is True
-        no_native = client.post("/api/v1/templates/parity", json={"mode": "counting", "seeds": 5})
+        no_native = client.post(
+            "/api/v1/templates/parity",
+            json={"mode": "lesson_detail_science_biology_animal_food_water", "seeds": 5},
+        )
         assert no_native.status_code == 400
