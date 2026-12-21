@@ -24,7 +24,6 @@ Extends the thin player under `player/` to accept, store, activate, and serve im
 - `player/src/worker.ts`, `player/wrangler.toml`: adds `ADMIN_TOKEN`-authenticated `PUT /admin/releases/:release_id` (atomic idempotent insert in D1 with 409 on conflicting immutable content and optional `?activate=1|true`), `POST /admin/releases/:release_id/activate`, `POST /admin/assets/missing`, and `PUT /admin/assets/:key`; adds public read routes `GET /api/releases/latest` (`no-store`), `GET /api/releases/:release_id` (immutable), and `GET /assets/:key`; adds `"/assets/*"` to `run_worker_first` in `wrangler.toml`.
 - `player/tests/releases.test.ts` (**new**), `player/tests/fixtures.ts` (**new**), `player/tests/worker.test.ts`: unit and Miniflare/workerd integration tests covering D1 migration constraints, auth, release validation/idempotency/conflict/race safety/activation, `If-None-Match`/`304`, missing-asset diffing, immutable R2 asset create-if-absent/idempotency/conflict/retrieval/security headers/traversal rejection, `env.ASSETS` fallthrough for Vite page bundles under `/assets/*`, and backward compatibility of all existing routes.
 - Review fixes (`strata-agent[bot]` review of `4ee47c5c`): fell through to `env.ASSETS.fetch(req)` for non-R2 paths under `/assets/*` so Vite-built JS/CSS bundles are not shadowed (keeping `etch/`, `clips/`, traversal, and `%`-encoded probes blocked at 404); made `PUT /admin/assets/:key` immutable via atomic `onlyIf: { etagDoesNotMatch: '*' }` + SHA-256 `customMetadata` (`200` on identical bytes, `409` on conflict, including fallback hashing for legacy objects without metadata); dropped contradictory `ETag` from `GET /api/releases/latest` (`no-store`) and honoured `If-None-Match` (`304`) on `GET /api/releases/:release_id`; updated comments in `0002_template_releases.sql` and `releases.ts` to reference `docs/player.md`; moved `sampleRelease` into `player/tests/fixtures.ts` so Vitest runs each suite once.
->>>>>>> origin/main
 
 ## 2026-12-21 (`claude/templates-track-a-wave3`)
 
@@ -38,7 +37,6 @@ Completes Track A migration across three disjoint slices, reusing existing Wave 
 - `tests/unit/test_templates_wave3_twins.py`, `test_templates_wave3_choose_literacy.py`, `test_templates_wave3_phonics.py`, `test_templates_wave3.py` (**new**), `tests/unit/test_templates.py`: per-slice verification/parity tests plus Wave 3 completeness checks asserting 262 native modes, 67 unique generators, and 0 non-story/non-lesson modes left on `flashtap.legacy@1`.
 - `AGENTS.md`: updated generator and native mode counts.
 - Review fix (CodeRabbit `5002299997`): preserved non-asset Unicode event glyphs for `day_order` in `stimulus["piece_pictures"]` (matching `option_pictures` convention in `maths_early_place.py` and `wave3_choose_literacy.py`) while keeping prefixed asset IDs (`noto:alarm-clock`) in `BuiltPiece.picture`, with parity/assertion coverage in `tests/unit/test_templates_wave3_twins.py`.
->>>>>>> origin/main
 
 ## 2026-12-21 (`track-b-mep-maths`)
 
