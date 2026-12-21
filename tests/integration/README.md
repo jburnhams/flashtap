@@ -16,6 +16,11 @@ These run the program's boundaries end to end: the command line (in-process and 
 
 Not gated. `pytest tests/integration -n auto --cov --cov-fail-under=0 --cov-report=term-missing`.
 
+`test_etch_pilot_service.py` (`test_etch_pilot` already exists in `tests/unit/`; the suffix keeps standard module imports unambiguous) imports all 192 exact references with the real Etch importer, serves Etch on a loopback `live_app`
+with a temporary SQLite database, and checks SVG and PNG responses through the shared client. The pinned development
+service and public Noto input are documented in `docs/etch-pilot.md`. It never consults an ambient database or remote
+service.
+
 | Area | Tests |
 | --- | --- |
 | `cli.py` | `test_cli_end_to_end.py`: a seeded round in process and as a real subprocess, settings that persist |
