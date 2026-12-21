@@ -188,6 +188,7 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
   const level = Math.min(Math.max(Math.trunc(Number(chosen)) || 1, 1), steps.length) - 1
   const [seed, setSeed] = useState(1)
   const [selectedVersion, setSelectedVersion] = useState(detail.latest_version)
+  const [statusNote, setStatusNote] = useState('')
   const [pending, setPending] = useState(false)
   const [refusal, setRefusal] = useState<string | undefined>()
   const check = useTemplateVerify(detail.id)
@@ -220,7 +221,8 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
     setPending(true)
     setRefusal(undefined)
     try {
-      await api.setTemplateStatus(detail.id, status, detail.note)
+      await api.setTemplateStatus(detail.id, status, statusNote)
+      setStatusNote('')
       await refresh()
     } catch (e) {
       setRefusal((e as HttpError).reason)
@@ -237,7 +239,12 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
         scope={specText(detail, 'description', `Template ${detail.id}`)}
         finding={{ text: `${detail.status}: latest v${detail.latest_version}${detail.live_version === null ? ', never published' : `, live v${detail.live_version}`}.` }}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-end gap-2">
+            {detail.status !== 'retired' && (
+              <Field label="Status note">
+                <Input value={statusNote} maxLength={200} onChange={e => setStatusNote(e.target.value)} placeholder="Reason for status change" />
+              </Field>
+            )}
             {live && <Button variant="outline" disabled={pending} onClick={() => void setStatus('draft')}>Back to draft</Button>}
             {detail.status !== 'retired' && <Button variant="outline" disabled={pending} onClick={() => void setStatus('retired')}>Retire</Button>}
           </div>

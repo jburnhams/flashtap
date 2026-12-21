@@ -264,9 +264,10 @@ describe('Kind', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }))
     await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')).toMatchObject({ status: 'live', live_version: 2, note: 'checked by human' }))
 
-    // Back to draft then Retire
-    await user.click(await screen.findByRole('button', { name: 'Back to draft' }))
-    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.status).toBe('draft'))
+    // Back to draft with a fresh status note, then Retire
+    await user.type(await screen.findByLabelText('Status note'), 'needs tweaking')
+    await user.click(screen.getByRole('button', { name: 'Back to draft' }))
+    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')).toMatchObject({ status: 'draft', note: 'needs tweaking' }))
     await user.click(screen.getByRole('button', { name: 'Retire' }))
     await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.status).toBe('retired'))
   })
