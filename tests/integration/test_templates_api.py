@@ -10,10 +10,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from strata_python.templates import verify_template
 
-from flashtap import specs
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
-from flashtap.templates import build_verification_context, default_registry, spec_to_template
+from flashtap.templates import NATIVE_BUILDERS, build_verification_context, default_registry, spec_to_template
 
 
 def test_templates_http_api_lifecycle(tmp_path: Path) -> None:
@@ -98,7 +97,7 @@ def test_templates_cli_end_to_end(tmp_path: Path) -> None:
 
     seeded = run("seed", "--native-only", "--json")
     assert seeded.returncode == 0, seeded.stderr
-    assert json.loads(seeded.stdout)["native"] == len(specs.load())
+    assert json.loads(seeded.stdout)["native"] == len(NATIVE_BUILDERS)
 
     # Publish matching indirectly via verify_template check + export/import round-trip.
     rep = verify_template(

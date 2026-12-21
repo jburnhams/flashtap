@@ -24,6 +24,7 @@ from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
 from flashtap.templates import (
     LEGACY_SKILL_ALIASES,
+    NATIVE_BUILDERS,
     PARITY_SEEDS,
     LegacyParams,
     PoolPickParams,
@@ -323,8 +324,8 @@ def test_seed_export_import_and_snapshots(db_backend: str, tmp_path: Path) -> No
             learner_db.PROJECT.upgrade(src_eng)
             learner_db.PROJECT.upgrade(dst_eng)
             counts = seed_database(src_eng, include_legacy=True)
-            assert counts["native"] == len(specs.load())
-            assert counts["legacy"] == len(rounds.PLAYABLE) - len(specs.load())
+            assert counts["native"] == len(NATIVE_BUILDERS)
+            assert counts["legacy"] == len(rounds.PLAYABLE) - len(NATIVE_BUILDERS)
             assert counts["snapshots"] == 3
             again = seed_database(src_eng, include_legacy=False)
             assert again["native"] == 0
@@ -600,7 +601,7 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert cli.main(["templates", "seed", "--native-only"]) == 0
     assert "seeded" in capsys.readouterr().out
     assert cli.main(["templates", "seed", "--native-only", "--json"]) == 0
-    assert json.loads(capsys.readouterr().out)["skipped"] == len(specs.load())
+    assert json.loads(capsys.readouterr().out)["skipped"] == len(NATIVE_BUILDERS)
 
     assert cli.main(["templates", "export", "--out", str(bundle_path), "--release-id", "r1"]) == 0
     assert "exported" in capsys.readouterr().out
@@ -634,6 +635,38 @@ def test_every_native_pool_pick_spec_matches_legacy_parity(spec_mode: str) -> No
     mode = Mode(spec_mode)
     report = check_parity(spec_to_template(mode), mode, seeds=PARITY_SEEDS)
     assert report.ok, f"{spec_mode} parity mismatch: {[m.model_dump() for m in report.mismatches]}"
+    assert len(NATIVE_BUILDERS) == 93
+    refs = {g["ref"] for g in default_registry().capabilities()}
+    assert {
+        "flashtap.pool_pick",
+        "flashtap.robot_grid",
+        "flashtap.beat_tap",
+        "flashtap.steady_beat",
+        "flashtap.tone_compare",
+        "flashtap.tone_words",
+        "flashtap.mirror_side",
+        "flashtap.which_rhythm",
+        "flashtap.charts",
+        "flashtap.dates",
+        "flashtap.timekeeping",
+        "flashtap.fraction_shape",
+        "flashtap.fraction_give",
+        "flashtap.fair_share",
+        "flashtap.measure_pick",
+        "flashtap.money_pick",
+        "flashtap.solid_pick",
+        "flashtap.turn_pick",
+        "flashtap.pattern_next",
+        "flashtap.row_position",
+        "flashtap.size_arrange",
+        "flashtap.structured_maths",
+        "flashtap.calculation",
+        "flashtap.equations",
+        "flashtap.counting_sequence",
+        "flashtap.early_quantity",
+        "flashtap.arrangement_maths",
+        "flashtap.legacy",
+    } == refs
     assert report.verdicts_checked > 0
 
 

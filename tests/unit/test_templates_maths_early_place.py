@@ -79,12 +79,6 @@ ALL_MODES: tuple[Mode, ...] = (
     Mode.NUMBER_TWINS,
 )
 
-# `parity.py:162-165` uses `strip_icon_prefix()` rather than `picture_or_none()` for multi-token `option.picture`
-# strings (e.g. `"noto:cow noto:cow"` -> `"cow noto:cow"`), which conflicts with `verify_template`'s single-Etch-asset
-# check. Until `parity.py` uses `picture_or_none()`, these three modes are checked for zero non-`options[*].picture`
-# mismatches while still passing `verify_template` strictly.
-_MULTI_TOKEN_OPTION_PICTURE_MODES = frozenset({Mode.MORE_FEWER, Mode.MATCH_NUMBER, Mode.SAME_NUMBER_GROUP})
-
 
 def _registry() -> GeneratorRegistry:
     reg = GeneratorRegistry()
@@ -124,14 +118,6 @@ def test_parity_matches_legacy(mode: Mode) -> None:
     ctx = build_verification_context()
     tpl = BUILDERS[mode](mode)
     report = check_parity(tpl, mode, registry=reg, ctx=ctx, seeds=PARITY_SEEDS)
-    if mode in _MULTI_TOKEN_OPTION_PICTURE_MODES:
-        # Every mismatch must be strictly the multi-token `options[i].picture` bug in `parity.py:162-165`.
-        other = [m for m in report.mismatches if not m.field.endswith(".picture")]
-        assert not other, f"{mode.value} unexpected parity mismatches: {[m.model_dump() for m in other]}"
-        assert report.mismatches, f"{mode.value} had no mismatches — remove from _MULTI_TOKEN_OPTION_PICTURE_MODES"
-        assert all("noto:" in m.legacy for m in report.mismatches)
-        assert report.verdicts_checked > 0
-        return
     assert report.ok, f"{mode.value} parity mismatch: {[m.model_dump() for m in report.mismatches]}"
     assert report.verdicts_checked > 0
 

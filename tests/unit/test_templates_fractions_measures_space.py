@@ -58,7 +58,6 @@ ALL_MODES: tuple[Mode, ...] = (
     Mode.ORDER_SIZES,
     Mode.SORT_IN_TWO,
 )
-CLEAN_PARITY_MODES: tuple[Mode, ...] = tuple(m for m in ALL_MODES if m is not Mode.FAIR_SHARE)
 _SECRET_FIELDS = frozenset({"answer", "key", "done_feedback", "trap"})
 
 
@@ -116,7 +115,7 @@ def test_verify_template_draft_200_seeds(mode: Mode) -> None:
     assert not [i for i in report.issues if i.severity == "error"]
 
 
-@pytest.mark.parametrize("mode", CLEAN_PARITY_MODES)
+@pytest.mark.parametrize("mode", ALL_MODES)
 def test_check_parity_all_seeds(mode: Mode) -> None:
     reg = _registry()
     ctx = build_verification_context()
@@ -126,21 +125,13 @@ def test_check_parity_all_seeds(mode: Mode) -> None:
     assert report.verdicts_checked > 0
 
 
-def test_fair_share_parity_only_hits_multitoken_option_picture_bug() -> None:
-    # `parity.py:155-158` uses `strip_icon_prefix(lo.picture)` instead of `picture_or_none(lo.picture)`
-    # on multi-token `fair_share` tile strings starting with `noto:`. Verify every non-picture field
-    # and every verdict matches verbatim across all golden seeds.
+def test_fair_share_emits_no_single_option_picture_or_raw_prefix() -> None:
     reg = _registry()
     ctx = build_verification_context()
     tpl = BUILDERS[Mode.FAIR_SHARE](Mode.FAIR_SHARE)
-    report = check_parity(tpl, Mode.FAIR_SHARE, registry=reg, ctx=ctx, seeds=PARITY_SEEDS, max_mismatches=10000)
-    assert report.verdicts_checked > 0
-    assert [m for m in report.mismatches if not m.field.endswith(".picture")] == []
-    assert report.mismatches
-    built = BUILDERS[Mode.FAIR_SHARE](Mode.FAIR_SHARE)
-    gen = reg.get(built.generator.ref, built.generator.version)
-    params = gen.ParamsModel.model_validate({**built.generator.params, **built.steps[1].params})
-    sample = gen.generate(ctx, params, EmptyModel(), built.wording, built.steps[1], random.Random(0))
+    gen = reg.get(tpl.generator.ref, tpl.generator.version)
+    params = gen.ParamsModel.model_validate({**tpl.generator.params, **tpl.steps[1].params})
+    sample = gen.generate(ctx, params, EmptyModel(), tpl.wording, tpl.steps[1], random.Random(0))
     assert all(opt.picture is None for opt in sample.options)
     assert "noto:" not in str(sample.stimulus).lower()
 

@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import random
-from dataclasses import replace
 
 import pytest
-from strata_python.templates import EtchAsset, GeneratorRegistry, Step, VerificationContext, Wording, verify_template
+from strata_python.templates import GeneratorRegistry, Step, Wording, verify_template
 from strata_python.templates.verify import strip_answer
 
 from flashtap import rounds
@@ -45,7 +44,6 @@ TIMEKEEPING_MODES = (
     Mode.ROMAN_CLOCK,
 )
 ALL_MODES = (*CHART_MODES, *DATE_MODES, *TIMEKEEPING_MODES)
-MONTH_PICTURE_MODES = (Mode.MONTHS, Mode.MISSING_MONTH)
 
 
 def _registry() -> GeneratorRegistry:
@@ -53,20 +51,6 @@ def _registry() -> GeneratorRegistry:
     for gen in GENERATORS:
         reg.register(gen)
     return reg
-
-
-def _ctx_for(mode: Mode) -> VerificationContext:
-    ctx = build_verification_context()
-    # Temporary shim until seed.py:catalogue_assets() includes dates.MONTH_PICTURES ("noto:heart-with-ribbon").
-    if mode in MONTH_PICTURE_MODES and ctx.etch_assets is not None:
-        return replace(
-            ctx,
-            etch_assets={
-                **ctx.etch_assets,
-                "heart-with-ribbon": EtchAsset(name="heart-with-ribbon", look="early"),
-            },
-        )
-    return ctx
 
 
 def test_exports_cover_all_fifteen_modes() -> None:
@@ -78,7 +62,7 @@ def test_exports_cover_all_fifteen_modes() -> None:
 @pytest.mark.parametrize("mode", ALL_MODES)
 def test_verify_template_draft_passes(mode: Mode) -> None:
     tpl = BUILDERS[mode](mode)
-    report = verify_template(tpl, _registry(), _ctx_for(mode), mode="draft", seeds=200)
+    report = verify_template(tpl, _registry(), build_verification_context(), mode="draft", seeds=200)
     assert report.ok, f"{mode.value} failed verification: {[i.model_dump() for i in report.issues]}"
     assert all(not link.skill.startswith(("maths.data.", "maths.time.")) for link in tpl.curriculum.skills)
     assert not tpl.icon.picture.lower().startswith(("noto:", "lucide:"))
@@ -87,7 +71,7 @@ def test_verify_template_draft_passes(mode: Mode) -> None:
 @pytest.mark.parametrize("mode", ALL_MODES)
 def test_check_parity_passes_across_golden_seeds(mode: Mode) -> None:
     tpl = BUILDERS[mode](mode)
-    report = check_parity(tpl, mode, registry=_registry(), ctx=_ctx_for(mode), seeds=PARITY_SEEDS)
+    report = check_parity(tpl, mode, registry=_registry(), ctx=build_verification_context(), seeds=PARITY_SEEDS)
     assert report.ok, f"{mode.value} parity mismatches: {[m.model_dump() for m in report.mismatches]}"
     assert report.verdicts_checked > 0
 
@@ -97,7 +81,7 @@ def test_blind_stimulus_has_no_answer_leak_or_raw_icon_prefixes(mode: Mode) -> N
     tpl = BUILDERS[mode](mode)
     reg = _registry()
     gen = reg.get(tpl.generator.ref, tpl.generator.version)
-    ctx = _ctx_for(mode)
+    ctx = build_verification_context()
     for step_idx, step in enumerate(tpl.steps):
         params = gen.ParamsModel.model_validate({**tpl.generator.params, **step.params})
         built = gen.generate(ctx, params, gen.DataModel(), tpl.wording, step, random.Random(step_idx))
@@ -136,7 +120,7 @@ def test_charts_check_and_edge_branches() -> None:
 
 def test_dates_sequence_check_matches_arranged_right_and_edge_branches() -> None:
     gen = DatesGenerator()
-    ctx = _ctx_for(Mode.MONTHS)
+    ctx = build_verification_context()
     assert gen.ExtensionsModel().model_dump() == {}
     assert gen.placeholders(DatesParams(mode="days"), gen.DataModel()) == frozenset()
 
