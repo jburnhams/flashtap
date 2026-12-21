@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-21 (`claude/templates-track-a`)
+
+**Track A native template generators and builders for 28 existing modes (39 native total)**
+Migrates four existing round families from `flashtap.legacy@1` onto native `strata_python.templates` `Generator`s with full `verify_template(..., seeds=200)` and seed-for-seed `check_parity` coverage (including stimulus, pictures, and exhaustive `Verdict` parity):
+- `src/flashtap/templates/families/__init__.py`, `maps_cycles.py` (**new**): `flashtap.hotspot_map@1` (`find_country`, `find_continent`, `which_country`, `which_continent`; `check_hotspot`) and `flashtap.cycle_wheel@1` (`seasons_ring`, `life_ring`, `season_after`, `stage_after`; `check_cycle`).
+- `src/flashtap/templates/families/clocks.py` (**new**): `flashtap.clock_set@1` (`set_hours`, `set_quarters`, `set_fives`, `station_hours`, `station_quarters`, `station_fives`) and `flashtap.clock_read@1` (`clock_hours`, `clock_quarters`, `clock_fives`, `read_hours`, `read_quarters`, `read_fives`).
+- `src/flashtap/templates/families/experiments_paints.py` (**new**): `flashtap.experiment@1` (`predict_float`, `which_floats`; `strata_python.exercises.floats` + inline `generator.data`) and `flashtap.colour_mix@1` (`mix_colours`, `mix_makes`; inline `generator.data`, `mixer.mixes` omitted from stimulus).
+- `src/flashtap/templates/families/builds_mirrors_rhythm.py` (**new**): `flashtap.chart_build@1` (`make_tally`, `make_pictogram`; `check_counts`), `flashtap.stamp_mirror@1` (`make_mirror`; `check_symmetry`/`mirror`), and `flashtap.step_rhythm@1` (`copy_rhythm`).
+- `src/flashtap/templates/registry.py`, `src/flashtap/templates/seed.py`: registered all 9 new generators in `default_registry()` (11 total) and wired all 28 new builders into `NATIVE_BUILDERS` (39 native modes).
+- `tests/unit/test_templates_maps_cycles.py`, `test_templates_clocks.py`, `test_templates_experiments_paints.py`, `test_templates_builds_mirrors_rhythm.py` (**new**), `tests/unit/test_templates.py`, `tests/integration/test_templates_api.py`: full per-family verification, parity, and edge-branch tests; updated seed count assertions to `len(NATIVE_BUILDERS)`.
+- `AGENTS.md`: updated template generator/mode counts.
+
 ## 2026-12-21 (`claude/templates-phase3`)
 
 **DB-backed round templates, generator registry, 6-layer verifier, `TRANSFERS` shadowing fix, and 23 restored web modes**

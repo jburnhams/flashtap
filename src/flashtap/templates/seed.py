@@ -414,9 +414,16 @@ def build_verification_context(
     )
 
 
-NATIVE_BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    Mode(name): spec_to_template for name in sorted(specs.load())
-}
+def _native_builders() -> dict[Mode, Callable[[Mode], RoundTemplate]]:
+    from flashtap.templates.families import ALL_BUILDERS
+
+    return {
+        **{Mode(name): spec_to_template for name in sorted(specs.load())},
+        **ALL_BUILDERS,
+    }
+
+
+NATIVE_BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = _native_builders()
 
 
 def seed_database(engine: Engine, *, include_legacy: bool = True) -> dict[str, int]:
