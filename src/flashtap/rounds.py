@@ -2453,6 +2453,7 @@ def generate(
             tpl_words_shown=(
                 t.cue is kinds.words and (step is None or step.cue is None or step.cue >= kinds.WORDS_SHOWN)
             ),
+            rng=rng,
         )
     b = t.build(rng, choices, top)
     if t.cue is not None:

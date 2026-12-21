@@ -16,6 +16,7 @@ a learner who cannot read yet needs a grown-up to read the rows (the tiles of "w
 """
 
 import random
+from functools import cache
 
 from flashtap import distractors as dx
 from flashtap import pictures
@@ -59,7 +60,8 @@ def tally_count(rng: random.Random, choices: int, top: int | None = None) -> Bod
     )
 
 
-def _pool() -> list[pictures.Picture]:
+@cache
+def _pool() -> tuple[pictures.Picture, ...]:
     """Animals and living things whose title is one plain word ("Cats", never "Cow faces" or "Leaf fluttering in wind"),
     since a row's name is read by a learner and said by the voice."""
     seen: set[str] = set()  # two pictures can share a title (two dragons): a row's name must be one thing
@@ -69,7 +71,7 @@ def _pool() -> list[pictures.Picture]:
         if p.category == "animals-nature" and p.plural_checked and title_ok and p.title_plural not in seen:
             seen.add(p.title_plural)
             out.append(p)
-    return out
+    return tuple(out)
 
 
 def _rows(rng: random.Random, n: int) -> list[pictures.Picture]:

@@ -69,6 +69,8 @@ def normalize_show(raw: str) -> str:
 
 def picture_or_none(ref: str) -> str | None:
     """Return a normalized Etch picture name when `ref` is a single asset ID, else None for text/multi-token strings."""
+    if not ref or ":" not in ref:
+        return None
     clean = ref.strip()
     if not clean or any(ch.isspace() for ch in clean):
         return None

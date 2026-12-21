@@ -405,23 +405,28 @@ def _built_to_round(
     tpl_words_shown: bool = False,
 ) -> Round:
     stim = built.stimulus
-    opt_clocks = cast("Mapping[str, dict[str, Any]]", stim.get("option_clocks") or {})
-    opt_drawings = cast("Mapping[str, dict[str, Any]]", stim.get("option_drawings") or {})
-    opt_fractions = cast("Mapping[str, dict[str, Any]]", stim.get("option_fractions") or {})
-    opt_groups = cast("Mapping[str, dict[str, Any]]", stim.get("option_groups") or {})
-    opt_plates = cast("Mapping[str, list[list[str]]]", stim.get("option_plates") or {})
-    captions = cast("Mapping[str, str]", stim.get("captions") or {})
+    opt_clocks = cast("Mapping[str, dict[str, Any]] | None", stim.get("option_clocks"))
+    opt_drawings = cast("Mapping[str, dict[str, Any]] | None", stim.get("option_drawings"))
+    opt_fractions = cast("Mapping[str, dict[str, Any]] | None", stim.get("option_fractions"))
+    opt_groups = cast("Mapping[str, dict[str, Any]] | None", stim.get("option_groups"))
+    opt_plates = cast("Mapping[str, list[list[str]]] | None", stim.get("option_plates"))
+    captions = cast("Mapping[str, str] | None", stim.get("captions"))
     if built.options:
         options: list[Option] = []
+        remap_id = mode in (Mode.PICTOGRAM_MOST, Mode.WHICH_FLOATS)
         for bo in built.options:
-            oid = restore_icon_prefix(bo.id) if mode in (Mode.PICTOGRAM_MOST, Mode.WHICH_FLOATS) else bo.id
-            oc = Clock.model_validate(opt_clocks[bo.id]) if bo.id in opt_clocks else None
-            od = _DRAWING_ADAPTER.validate_python(opt_drawings[bo.id]) if bo.id in opt_drawings else None
-            of = Fraction.model_validate(opt_fractions[bo.id]) if bo.id in opt_fractions else None
-            og = TileGroup.model_validate(opt_groups[bo.id]) if bo.id in opt_groups else None
+            oid = restore_icon_prefix(bo.id) if remap_id else bo.id
+            oc = Clock.model_validate(opt_clocks[bo.id]) if opt_clocks and bo.id in opt_clocks else None
+            od = (
+                _DRAWING_ADAPTER.validate_python(opt_drawings[bo.id])
+                if opt_drawings and bo.id in opt_drawings
+                else None
+            )
+            of = Fraction.model_validate(opt_fractions[bo.id]) if opt_fractions and bo.id in opt_fractions else None
+            og = TileGroup.model_validate(opt_groups[bo.id]) if opt_groups and bo.id in opt_groups else None
             plates = (
                 [[restore_icon_prefix(item) for item in plate] for plate in opt_plates[bo.id]]
-                if bo.id in opt_plates
+                if opt_plates and bo.id in opt_plates
                 else None
             )
             pic = _restore_option_picture(
@@ -434,11 +439,11 @@ def _built_to_round(
                 opt_fraction=of,
                 opt_drawing=od,
             )
-            cap = captions.get(bo.id, "")
+            cap = captions.get(bo.id, "") if captions else ""
             if not cap and tpl_words_shown:
                 cap = bo.word
             options.append(
-                Option(
+                Option.model_construct(
                     id=oid,
                     picture=pic,
                     word=bo.word,
@@ -465,25 +470,33 @@ def _built_to_round(
     else:
         options = []
 
-    piece_drawings = cast("Mapping[str, dict[str, Any]]", stim.get("piece_drawings") or {})
-    piece_pictures = cast("Mapping[str, str]", stim.get("piece_pictures") or {})
-    place_pictures = cast("Mapping[str, str]", stim.get("place_pictures") or {})
+    piece_drawings = cast("Mapping[str, dict[str, Any]] | None", stim.get("piece_drawings"))
+    piece_pictures = cast("Mapping[str, str] | None", stim.get("piece_pictures"))
+    place_pictures = cast("Mapping[str, str] | None", stim.get("place_pictures"))
     pieces = [
-        Piece(
+        Piece.model_construct(
             id=pc.id,
             picture=restore_icon_prefix(pc.picture)
             if pc.picture is not None
-            else piece_pictures.get(pc.id, pc.id if pc.id in piece_drawings else pc.word),
+            else (
+                piece_pictures[pc.id]
+                if piece_pictures and pc.id in piece_pictures
+                else (pc.id if piece_drawings and pc.id in piece_drawings else pc.word)
+            ),
             word=pc.word,
-            caption=captions.get(pc.id, ""),
-            drawing=_DRAWING_ADAPTER.validate_python(piece_drawings[pc.id]) if pc.id in piece_drawings else None,
+            caption=captions.get(pc.id, "") if captions else "",
+            drawing=_DRAWING_ADAPTER.validate_python(piece_drawings[pc.id])
+            if piece_drawings and pc.id in piece_drawings
+            else None,
         )
         for pc in built.pieces
     ]
     places = [
-        Place(
+        Place.model_construct(
             id=pl.id,
-            picture=restore_icon_prefix(pl.picture) if pl.picture is not None else place_pictures.get(pl.id, pl.word),
+            picture=restore_icon_prefix(pl.picture)
+            if pl.picture is not None
+            else (place_pictures[pl.id] if place_pictures and pl.id in place_pictures else pl.word),
             word=pl.word,
             takes=list(pl.takes),
             holds=int(pl.holds or 0),
@@ -558,21 +571,16 @@ def _built_to_round(
     )
 
 
-def build_native_round(
+@cache
+def _prepared_spec(
     mode: Mode,
-    *,
-    version: int,
-    content_versions: Mapping[str, int],
-    choices: int,
-    seed: int,
     level: int | None,
-    mechanic: Mechanic,
-    skills: list[SkillRole],
+    choices: int,
     tpl_read_aloud: bool,
     tpl_hover: bool,
-    tpl_words_shown: bool = False,
-) -> Round:
-    """Generate a `Round` for a migrated mode straight through its native `RoundTemplate` + `Generator`."""
+    tpl_words_shown: bool,
+) -> tuple[VerificationContext, Any, BaseModel, BaseModel, Any, Step, bool, bool]:
+    """Cache registry lookup, validated generator data/params, and step aids per `(mode, level, choices, flags)`."""
     from flashtap.templates.registry import default_registry
 
     spec = _native_template(mode)
@@ -609,12 +617,34 @@ def build_native_round(
         read_aloud = tpl_read_aloud or mode in _READ_ALOUD_DEFAULT_MODES
         say_on_hover = tpl_read_aloud or tpl_hover or mode in _READ_ALOUD_DEFAULT_MODES
     params_model: BaseModel = gen.ParamsModel.model_validate(merged)
-    built = gen.generate(_cached_context(), params_model, data_model, spec.wording, step, random.Random(seed))
     # Preserve per-round `say_on_hover` / `read_aloud` when a generator applies `kinds.words` cues dynamically.
     if tpl_words_shown or (mode in _READ_ALOUD_DEFAULT_MODES and level is None):
         say_on_hover = True
         if level is None:
             read_aloud = True
+    return _cached_context(), gen, params_model, data_model, spec.wording, step, read_aloud, say_on_hover
+
+
+def build_native_round(
+    mode: Mode,
+    *,
+    version: int,
+    content_versions: Mapping[str, int],
+    choices: int,
+    seed: int,
+    level: int | None,
+    mechanic: Mechanic,
+    skills: list[SkillRole],
+    tpl_read_aloud: bool,
+    tpl_hover: bool,
+    tpl_words_shown: bool = False,
+    rng: random.Random | None = None,
+) -> Round:
+    """Generate a `Round` for a migrated mode straight through its native `RoundTemplate` + `Generator`."""
+    ctx, gen, params_model, data_model, wording, step, read_aloud, say_on_hover = _prepared_spec(
+        mode, level, choices, tpl_read_aloud, tpl_hover, tpl_words_shown
+    )
+    built = gen.generate(ctx, params_model, data_model, wording, step, random.Random(seed) if rng is None else rng)
     return _built_to_round(
         mode,
         version,
