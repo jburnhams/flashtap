@@ -66,7 +66,7 @@ class RuntimeTemplate(SharedRuntimeTemplate):
     """Flashtap metadata view of a DB-backed `RoundTemplate` revision used by `utility@62+` and runtime serving."""
 
     def __post_init__(self) -> None:
-        super().__post_init__()
+        SharedRuntimeTemplate.__post_init__(self)
         curr = self.spec.curriculum
         if self.spec.role == "transfer" and curr.dynamic_skills and self.primary_skill:
             object.__setattr__(self, "transfer_for", (self.primary_skill,))
