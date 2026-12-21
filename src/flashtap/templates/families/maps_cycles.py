@@ -37,7 +37,7 @@ from strata_python.templates import (
     Wording,
 )
 
-from flashtap import content, rounds
+from flashtap import content, rounds, snapshots
 from flashtap.content.model import PackCycle, card_id
 from flashtap.mechanics import MapPicture, MapRegion, Mode, Piece, Place, QRole, RingPicture, unsolved
 from flashtap.templates.registry import picture_or_none, strip_icon_prefix
@@ -114,6 +114,58 @@ def _option_verdict(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verd
     return Verdict(False, 0.0, reason=distractors.get(chosen or "") or None)
 
 
+def _parse_region_dicts(regions: Any) -> list[MapRegion] | None:
+    """Return full polygon `MapRegion`s from `EtchAsset.regions`, or None for legacy ID-only entries."""
+    items: list[Mapping[str, Any]] = []
+    if isinstance(regions, Mapping):
+        for rid, raw in cast("Mapping[Any, Any]", regions).items():
+            if not isinstance(raw, Mapping) or "points" not in raw:
+                return None
+            entry = dict(cast("Mapping[str, Any]", raw))
+            entry.setdefault("id", str(rid))
+            items.append(entry)
+    elif isinstance(regions, (list, tuple)):
+        for raw in cast("list[Any] | tuple[Any, ...]", regions):
+            if not isinstance(raw, Mapping) or "points" not in raw or "id" not in raw:
+                return None
+            items.append(cast("Mapping[str, Any]", raw))
+    else:
+        return None
+    if not items:
+        return None
+    return [
+        MapRegion(
+            id=str(r["id"]),
+            label=str(r.get("label", r["id"])),
+            points=[(float(pt[0]), float(pt[1])) for pt in cast("list[list[float]]", r["points"])],
+        )
+        for r in items
+    ]
+
+
+def _resolve_map(ctx: VerificationContext, map_id: str) -> MapPicture:
+    """Resolve map geometry from pinned `ctx.etch_assets` first, falling back to packaged Etch snapshots."""
+    map_name = f"map:{map_id}"
+    packaged = snapshots.load_etch_map(map_name)
+    asset = ctx.etch_assets.get(map_name) if ctx.etch_assets is not None else None
+    regions = _parse_region_dicts(asset.regions) if asset is not None else None
+    if regions is not None and asset is not None:
+        return MapPicture(
+            title=packaged.title if packaged is not None else asset.name,
+            aspect=packaged.aspect if packaged is not None else 1.0,
+            regions=regions,
+        )
+    if packaged is not None:
+        packaged_regions = _parse_region_dicts(packaged.regions)
+        if packaged_regions is not None:
+            return MapPicture(
+                title=packaged.title,
+                aspect=packaged.aspect,
+                regions=packaged_regions,
+            )
+    raise ValueError(f"Unknown map {map_id!r}.")
+
+
 class HotspotMapParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -168,20 +220,12 @@ class HotspotMapGenerator:
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del data, wording
         p = cast("HotspotMapParams", params)
-        all_maps = content.load().maps
-        if p.map_id not in all_maps:
-            raise ValueError(f"Unknown map {p.map_id!r}.")
+        map_pic = _resolve_map(ctx, p.map_id)
         choices = step.choices or rounds.MIN_CHOICES
         if p.variant == "find":
-            m = all_maps[p.map_id]
-            target = rng.choice(m.regions)
-            map_pic = MapPicture(
-                title=m.title,
-                aspect=m.aspect,
-                regions=[MapRegion(id=g.id, label=g.label, points=[(x, y) for x, y in g.points]) for g in m.regions],
-            )
+            target = rng.choice(map_pic.regions)
             prompt = f"Find {target.label} on the map."
             options = tuple(
                 BuiltOption(
@@ -194,10 +238,10 @@ class HotspotMapGenerator:
                     distractor=None if g is target else "other_place",
                     reveal=target.label,
                 )
-                for g in m.regions
+                for g in map_pic.regions
             )
             regions_key: dict[str, list[list[float]]] = {
-                g.id: [[float(x), float(y)] for x, y in g.points] for g in m.regions
+                g.id: [[float(x), float(y)] for x, y in g.points] for g in map_pic.regions
             }
             return BuiltRound(
                 prompt=prompt,
@@ -209,15 +253,14 @@ class HotspotMapGenerator:
                     "variant": "find",
                     "option": target.id,
                     "regions": regions_key,
-                    "distractors": {g.id: "other_place" for g in m.regions if g is not target},
+                    "distractors": {g.id: "other_place" for g in map_pic.regions if g is not target},
                 },
                 stimulus={"map": map_pic.model_dump(mode="json")},
             )
         noun = p.noun.strip()
         if not noun:
             raise ValueError("variant='which' requires a non-empty noun.")
-        m = all_maps[p.map_id]
-        target = rng.choice(m.regions)
+        target = rng.choice(map_pic.regions)
         shown = [target.label, *rng.sample(_ELSEWHERE, max(1, min(choices, 4) - 1))]
         rng.shuffle(shown)
         prompt = f"Which of these is {noun}?"

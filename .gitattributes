@@ -1,0 +1,3 @@
+# Keep pinned upstream data snapshots byte-for-byte identical across OSes so manifest SHA-256 digests match verbatim.
+src/flashtap/snapshots/*.json -text
+src/flashtap/snapshots/*.csv -text
