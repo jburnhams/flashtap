@@ -65,6 +65,44 @@ Adds `src/flashtap/templates/track_b_mep/` registering all nine shared `strata.m
 - `tests/unit/test_templates_mep_maths.py` (**new**), `tests/unit/test_templates.py`: verifies all 9 MEP maths templates pass `verify_template(..., mode="draft", seeds=200)` with 0 errors and idempotent DB seeding.
 - `AGENTS.md`: documented `src/flashtap/templates/track_b_mep/`.
 
+## 2026-12-21 (`track-b-mep-maths`)
+## 2026-12-21 (`etch-pilot`)
+
+**Etch pilot verifies exact names, SVG digests and PNG bytes for all 192 picture refs**
+
+The first-stage Flashtap→Etch slice proves the real shared-client inventory and byte/metadata boundary before
+template export or replay. It preserves the lexical word separately from the exact public Etch name and never
+silently selects a missing picture's closest match.
+
+- `src/flashtap/etch_pilot.py` (**new**): typed 71 level-0 + 121 later inventory using 175 catalogue names and 17
+  exact Etch seed names, retaining raw refs only as provenance. Sequential shared `EtchClient` requests check every
+  name/look/kind/spec, SVG SHA-256 and independently hashed requested-size PNG, continuing to report every failure.
+- `tests/unit/test_etch_pilot.py`, `tests/integration/test_etch_pilot_service.py` (**new**): 44 inventory, loopback
+  and byte-error tests; the real Etch importer, native renderer and temporary SQLite backend verify all 192 assets
+  over metadata/SVG/PNG requests, with exact installed-seed mappings and no personal learner data.
+- `tests/fixtures/etch-noto-icons.json`, `tests/fixtures/README.md` (**new**): exact used public Noto SVG subset,
+  reproducible source and Apache-2.0 licensing notes.
+- `pyproject.toml`, `uv.lock`: pinned development/test Etch at 66bd57c1e3c734606c31655ec0bb1afba7503152, with its
+  real native renderer and main's released shared client 1.0.14 from the earlier upstream slice. Latest main
+  advances it to 1.0.15 in the same bounded range, retaining `<2` and the deliberate client override. **Correction:** the
+  original git client pin is removed; no guessed `EtchAssetSnapshots` API is
+  imported and no alternate template writer is introduced.
+- `src/flashtap/migrations/20261221_3ea36fde8296_record_the_story_judge_preset.py` (**new**): retained auxiliary
+  migration, revised as a no-op descendant because upstream `149662db0048` now owns `judge_preset`; no duplicate add
+  or drop and no model change.
+- `docs/etch-pilot.md` (**new**), `README.md`, `tests/unit/README.md`, `tests/integration/README.md`: byte-only scope,
+  exact sources, explicit base URL, real-service procedure and the remaining shared snapshot/template boundary.
+- Coverage investigation: pristine `e421fc5`, with its freshly synced locked environment and without any pilot file,
+  ran CI's `uv run pytest tests/unit -n auto --durations=15 --cov -q --cov-report=term-missing
+  --cov-report=json`: **13,459 passed**, two pre-existing opt-in sweep skips, 132 missed statements and 122 partial
+  branch arcs (3,722 total; branch data 0 means none missed), **98.83%** versus the unchanged 99.0% floor. The
+  original locked `f9517f0` baseline likewise ran **13,165 passed** with the same two opt-in skips, 130 missed
+  statements and 114 partial branch arcs, **98.60%**. The shortfall therefore already existed on main: it was not
+  caused by the pilot, updating main or test concurrency.
+- `tests/unit/test_public_validation_errors.py` (**new**): covers existing user-visible CLI refusal output, content
+  reference and sound decoding checks, map/cardinality checks and lesson-claim derivation/card consistency, using
+  the actual packs and public functions. These tests restore the missing gate coverage without excluding code,
+  weakening the floor or removing tests; no template-generator or template-ownership source is changed.
 ## 2026-12-21 (`track-b-curriculum-templates`)
 
 **Track B Part 1: 17 native `RoundTemplate`s and 8 reusable `Generator`s for unserved and diagnostic literacy, early maths, and science skills**
