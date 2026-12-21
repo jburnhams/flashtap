@@ -39,12 +39,22 @@ from flashtap import content, kinds, lexicon, rounds, specs, voice
 from flashtap.content import bundle
 from flashtap.kinds import dates
 from flashtap.learners import models
-from flashtap.mechanics import PLACE, Mode, QRole
-from flashtap.templates.registry import INTERACTIVE_MECHANICS, strip_icon_prefix
+from flashtap.mechanics import Mode, QRole
+from flashtap.templates.registry import strip_icon_prefix
 
 CATALOGUE_PATH = Path(__file__).resolve().parent.parent / "pictures" / "catalogue.json"
 DEFAULT_INPUT_SOURCES = frozenset(
-    {"curriculum_bundle", "taxonomy:learning/picture-words", "etch", "phonics", "procedural", "stories", "lessons"}
+    {
+        "curriculum_bundle",
+        "taxonomy:learning/picture-words",
+        "etch",
+        "phonics",
+        "procedural",
+        "stories",
+        "lessons",
+        "overlay:story",
+        "overlay:spoken_lesson",
+    }
 )
 _SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
     QRole.PRIMARY: "primary",
@@ -270,73 +280,6 @@ def spec_to_template(mode: Mode) -> RoundTemplate:
     )
 
 
-def legacy_to_template(mode: Mode) -> RoundTemplate:
-    """Wrap any `rounds.TEMPLATES[mode]` entry in a transitional `flashtap.legacy` `RoundTemplate`."""
-    tpl = rounds.TEMPLATES[mode]
-    is_interactive = tpl.mechanic.value in INTERACTIVE_MECHANICS
-    scoring: Literal["option_match", "arrangement_match", "verifier_check"]
-    if is_interactive:
-        scoring = "verifier_check"
-    elif tpl.mechanic in PLACE:
-        scoring = "arrangement_match"
-    else:
-        scoring = "option_match"
-    steps: list[Step] = []
-    total = len(tpl.levels)
-    for idx, lv in enumerate(tpl.levels):
-        steps.append(
-            Step(
-                label=lv.says,
-                scaffolding=scaffolding(idx, total, heard=lv.heard),
-                choices=lv.choices,
-                aids=StepAids(
-                    read_aloud=tpl.read_aloud and not lv.unaided,
-                    say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                    hide_cue=lv.heard,
-                    worked_example=False,
-                ),
-                params={"level": idx},
-                traps=(),
-            )
-        )
-    return _apply_engine_defaults(
-        mode,
-        RoundTemplate(
-            schema_version=1,
-            id=mode.value,
-            role="transfer" if tpl.held_out else "practice",
-            title=tpl.name,
-            description=tpl.description,
-            icon=_icon_for(mode),
-            area=tpl.mechanic.value,
-            curriculum=_curriculum_for(mode),
-            mechanics=MechanicsSpec(
-                stimulus=StimulusSpec(
-                    stage=tpl.mechanic.value if is_interactive else "none",
-                    exposure=None,
-                    prompt_modality="spoken_and_text",
-                ),
-                interaction=tpl.mechanic.value,
-                scoring=scoring,
-                option_renderer=None if scoring != "option_match" else "picture_tile",
-            ),
-            inputs={"items": InputBinding(source="procedural")},
-            generator=GeneratorSpec(ref="flashtap.legacy", version=1, params={"mode": mode.value}, data={}),
-            wording=Wording(),
-            steps=tuple(steps),
-            scheduling=SchedulingSpec(
-                band_override=None,
-                wait_on_skills=(),
-                requires_audio_clips=False,
-                manual_choices=None
-                if is_interactive
-                else ManualChoices(min=rounds.MIN_CHOICES, max=rounds.MAX_CHOICES),
-            ),
-            extensions={},
-        ),
-    )
-
-
 @cache
 def _raw_bundle() -> dict[str, Any]:
     return cast("dict[str, Any]", json.loads(bundle.BUNDLE.read_text(encoding="utf-8")))
@@ -509,6 +452,14 @@ def build_verification_context(
         if etch_snap is not None:
             etch_assets = _restore_etch(etch_snap.payload)
             snapshots["etch_manifest"] = etch_snap.version_hash
+        for ov_source in ("overlays:story", "overlays:spoken_lesson"):
+            ov_snap = (
+                store.get_snapshot(ov_source, pinned[ov_source])
+                if ov_source in pinned
+                else store.latest_snapshot(ov_source)
+            )
+            if ov_snap is not None:
+                snapshots[ov_source] = ov_snap.version_hash
     clips: frozenset[str] | None = None
     if voice_store is not None:
         manifest = voice_store.read()
@@ -537,8 +488,11 @@ def _native_builders() -> dict[Mode, Callable[[Mode], RoundTemplate]]:
 NATIVE_BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = _native_builders()
 
 
-def seed_database(engine: Engine, *, include_legacy: bool = True) -> dict[str, int]:
-    """Idempotently seed snapshots and version 1 of native `pool_pick` (and optionally legacy) templates."""
+def seed_database(engine: Engine) -> dict[str, int]:
+    """Idempotently seed snapshots, overlays, and 100% native DB-backed templates (zero `flashtap.legacy@1`)."""
+    from flashtap.templates.families import LESSON_BUILDERS
+    from flashtap.templates.overlays import seed_overlays
+
     store = TemplateStore(engine, models.TEMPLATES)
     ctx = build_verification_context()
     raw_b = _raw_bundle()
@@ -576,29 +530,36 @@ def seed_database(engine: Engine, *, include_legacy: bool = True) -> dict[str, i
         {"count": len(assets)},
         {k: {"look": v.look, "regions": list(v.regions)} for k, v in sorted(assets.items())},
     )
+    ov_counts = seed_overlays(engine)
 
     seeded_native = 0
-    seeded_legacy = 0
     upgraded = 0
     skipped = 0
-    for mode in rounds.PLAYABLE:
-        builder = NATIVE_BUILDERS.get(mode)
-        fresh = _apply_engine_defaults(mode, builder(mode) if builder is not None else legacy_to_template(mode))
-        existing = store.get_template(mode.value)
+    specs_to_seed: list[RoundTemplate] = [
+        _apply_engine_defaults(mode, builder(mode))
+        for mode in rounds.PLAYABLE
+        if (builder := NATIVE_BUILDERS.get(mode)) is not None
+    ]
+    specs_to_seed.extend(builder() for _, builder in sorted(LESSON_BUILDERS.items()))
+    for fresh in specs_to_seed:
+        existing = store.get_template(fresh.id)
         if existing is not None:
-            latest = store.get_version(mode.value, existing.latest_version)
+            latest = store.get_version(fresh.id, existing.latest_version)
             if latest is not None and latest.author == "migration" and latest.spec != fresh:
-                ver = store.save_version(fresh, author="migration", note="upgraded scheduler metadata")
+                ver = store.save_version(fresh, author="migration", note="upgraded template metadata")
                 if existing.status == "live":
-                    store.publish(mode.value, ver.version, note="upgraded scheduler metadata")
+                    store.publish(fresh.id, ver.version, note="upgraded template metadata")
                 upgraded += 1
             else:
                 skipped += 1
             continue
-        if builder is not None:
-            store.save_version(fresh, author="migration", note="seeded native template")
-            seeded_native += 1
-        elif include_legacy:
-            store.save_version(fresh, author="migration", note="wrapped in flashtap.legacy")
-            seeded_legacy += 1
-    return {"native": seeded_native, "legacy": seeded_legacy, "upgraded": upgraded, "skipped": skipped, "snapshots": 3}
+        store.save_version(fresh, author="migration", note="seeded native template")
+        seeded_native += 1
+    return {
+        "native": seeded_native,
+        "legacy": 0,
+        "upgraded": upgraded,
+        "skipped": skipped,
+        "snapshots": 3 + ov_counts["snapshots"],
+        "overlays": ov_counts["seeded"],
+    }

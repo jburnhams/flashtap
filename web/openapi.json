@@ -9494,6 +9494,16 @@
       "title": "Ok",
       "type": "boolean"
      },
+     "snapshot_pins": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Snapshot Pins",
+      "type": "object"
+     },
      "snapshots": {
       "additionalProperties": {
        "type": "string"
@@ -9526,6 +9536,7 @@
      "template_id",
      "content_hash",
      "snapshots",
+     "snapshot_pins",
      "duration_ms",
      "steps",
      "issues"

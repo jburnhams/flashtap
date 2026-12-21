@@ -32,7 +32,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
 
-from flashtap import content, kinds, specs
+from flashtap import content, kinds, lessonmodes, specs
 from flashtap.kinds import (
     Body,
     beats,
@@ -50,7 +50,6 @@ from flashtap.kinds import (
     everyday,
     floating,
     fractions,
-    lesson_rounds,
     maps,
     measures,
     mirror,
@@ -68,8 +67,6 @@ from flashtap.kinds import (
     spelling,
     start_sounds,
     starter,
-    story_rounds,
-    story_structure,
     structured,
     th_sounds,
     timekeeping,
@@ -90,6 +87,21 @@ from flashtap.mechanics import (
     check,
     unsolved,
 )
+
+
+def _story_body(kind: str, rng: random.Random, choices: int) -> Body:
+    from typing import Any, cast
+
+    from flashtap.templates.families import overlays as story_lesson_overlays
+
+    return story_lesson_overlays.build_story_body(cast("Any", kind), rng, choices)
+
+
+def _lesson_body(mode: Mode, rng: random.Random, choices: int) -> Body:
+    from flashtap.templates.families import overlays as story_lesson_overlays
+
+    return story_lesson_overlays.build_lesson_body(mode, rng, choices)
+
 
 __all__ = [
     "DISABLED",
@@ -302,28 +314,29 @@ LESSON_LABELS = {
 
 
 def _lesson_templates() -> list[Template]:
-    """One template per lesson kind (0.106.0, kinds/lesson_rounds.py): the four round types for each skill the pack's lessons teach, each
-    crediting that skill; the `new` form of each is its skill's held-out kind. The names carry the skill so a grown-up's list can tell them apart."""
+    """One legacy template per `(kind, skill)` lesson mode for `utility@1..61` replay, backed by native lesson overlays."""
     out: list[Template] = []
-    for mode, (kind, skill) in lesson_rounds.MODES.items():
-        label, does = LESSON_LABELS[kind]
-        what = skill.rsplit(".", 1)[-1].replace("_", " ")
-        out.append(
-            Template(
-                mode,
-                1,
-                Mechanic.AUDIO_RESPOND,
-                f"{label}: {what}",
-                does,
-                ((skill, P),),
-                lambda rng, choices, _top, m=mode: lesson_rounds.build(m, rng, choices),
-                _picks(2, 3) if kind in ("detail", "new") else _picks(2),
-                held_out=kind == "new",
-                most=lesson_rounds.MOST
-                if kind in ("detail", "new")
-                else 2,  # true or not has two answers; a gap offers the lesson's other phrases
+    for s in lessonmodes.skills():
+        for kind in lessonmodes.KINDS:
+            mode = Mode(lessonmodes.value(kind, s))
+            label, does = LESSON_LABELS[kind]
+            what = s.rsplit(".", 1)[-1].replace("_", " ")
+            out.append(
+                Template(
+                    mode,
+                    1,
+                    Mechanic.AUDIO_RESPOND,
+                    f"{label}: {what}",
+                    does,
+                    ((s, P),),
+                    lambda rng, choices, _top, m=mode: _lesson_body(m, rng, choices),
+                    _picks(2, 3) if kind in ("detail", "new") else _picks(2),
+                    held_out=kind == "new",
+                    most=3
+                    if kind in ("detail", "new")
+                    else 2,  # true or not has two answers; a gap offers the lesson's other phrases
+                )
             )
-        )
     return out
 
 
@@ -1686,82 +1699,81 @@ TEMPLATES: dict[Mode, Template] = {
             (("literacy.gpc.th_voiced_unvoiced", P),), _plain(th_sounds.same_th), _picks(2, 3), held_out=True,
             most=th_sounds.MOST,
         ),
-        # Stories (0.88.0, kinds/story_rounds.py): `language.listening.story` (L0.2), over the pack `stories-heard.toml`.
+        # Stories (0.88.0): `language.listening.story` (L0.2), over `TemplateOverlay` story records from `stories-heard.toml`.
         Template(
             Mode.STORY_ANSWER, 1, Mechanic.AUDIO_RESPOND, "Hear a story and answer", "Hear a short story and a question about it, and tap the answer",
-            (("language.listening.story", P),), _plain(story_rounds.hear_story), _picks(2, 3), most=story_rounds.MOST,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("answer", rng, ch)), _picks(2, 3), most=3,
         # No read_aloud: a story and its question take longer to say than the board's prompt wait (`PROMPT_AT_MOST`, 20 s), and
         # reading the answers once the wait ran out would cut the story short (CodeRabbit on #168).
         ),
         Template(
             Mode.STORY_HEARD, 1, Mechanic.AUDIO_RESPOND, "Heard in the story", "Hear a short story and tap which sentence was in it",
-            (("language.listening.story", P),), _plain(story_rounds.heard_in_story), _picks(2, 3), held_out=True,
-            most=story_rounds.MOST,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("heard", rng, ch)), _picks(2, 3), held_out=True,
+            most=3,
         ),
-        # Rounds from a story's structure (0.90.0, kinds/story_structure.py): the nine round types strata-python derives from a
-        # read story, over the stories of `stories-heard.toml` that carry a reading, crediting the one story-listening skill.
+        # Rounds from a story's structure (0.90.0): backed by `flashtap.story_overlay@1` and `TemplateOverlay` records.
         Template(
             Mode.STORY_FIRST, 1, Mechanic.AUDIO_RESPOND, "Which came first", "Hear a story and tap what happened first",
-            (("language.listening.story", P),), _plain(story_structure.first), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("first", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_WHO, 1, Mechanic.AUDIO_RESPOND, "Who did it", "Hear a story and tap who did something in it",
-            (("language.listening.story", P),), _plain(story_structure.who), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("who", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_TRUEFALSE, 1, Mechanic.AUDIO_RESPOND, "True or false story", "Hear a story and a sentence, and tap true or false",
-            (("language.listening.story", P),), _plain(story_structure.truefalse), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("truefalse", rng, ch)), _picks(2), most=2,
         ),
         # Four text kinds from the same readings (0.95.0, utility@46), items from strata-python's `stories.rounds`.
         Template(
             Mode.STORY_GAP, 1, Mechanic.AUDIO_RESPOND, "Fill the story gap", "Hear a story and a sentence with a word missing, and tap the word",
-            (("language.listening.story", P),), _plain(story_structure.gap), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("gap", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_FIX, 1, Mechanic.AUDIO_RESPOND, "Fix the story", "Hear a story with one sentence changed, and tap the sentence that is wrong",
-            (("language.listening.story", P),), _plain(story_structure.fix), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("fix", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_CLUE, 1, Mechanic.AUDIO_RESPOND, "Which sentence said it", "Hear a story, then tap the sentence that says a thing",
-            (("language.listening.story", P),), _plain(story_structure.clue), _picks(2, 3), most=3,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("clue", rng, ch)), _picks(2, 3), most=3,
         ),
         Template(
             Mode.STORY_ORDINAL, 1, Mechanic.AUDIO_RESPOND, "Second or third", "Hear a story and tap what happened second or third",
-            (("language.listening.story", P),), _plain(story_structure.ordinal), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("ordinal", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_SUM, 1, Mechanic.AUDIO_RESPOND, "How many altogether", "Hear a story and add up what it counted",
-            (("maths.calculation.add", P), ("language.listening.story", S)), _plain(story_structure.altogether),
-            _picks(2, 3, 4), most=story_structure.PICK_MOST,
+            (("maths.calculation.add", P), ("language.listening.story", S)), _plain(lambda rng, ch: _story_body("sum", rng, ch)),
+            _picks(2, 3, 4), most=4,
         ),
         Template(
             Mode.STORY_DIFFERENCE, 1, Mechanic.AUDIO_RESPOND, "How many more", "Hear a story and tap how many more of one thing there were",
-            (("maths.calculation.subtract", P), ("language.listening.story", S)), _plain(story_structure.how_many_more),
-            _picks(2, 3, 4), most=story_structure.PICK_MOST,
+            (("maths.calculation.subtract", P), ("language.listening.story", S)), _plain(lambda rng, ch: _story_body("difference", rng, ch)),
+            _picks(2, 3, 4), most=4,
         ),
         # Three more kinds from the same readings (0.103.0, utility@55), composed here from the reading (no library item): how a
         # character felt, which thing the story never named, and what happened right after an event.
         Template(
             Mode.STORY_FEELINGS, 1, Mechanic.AUDIO_RESPOND, "How do they feel", "Hear a story and tap how a character felt",
-            (("language.listening.story", P),), _plain(story_structure.feelings), _picks(2, 3), most=3,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("feelings", rng, ch)), _picks(2, 3), most=3,
         ),
         Template(
             Mode.STORY_NOTIN, 1, Mechanic.AUDIO_RESPOND, "Not in the story", "Hear a story and tap the one thing it never named",
-            (("language.listening.story", P),), _plain(story_structure.notin), _picks(2, 3), most=3,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("notin", rng, ch)), _picks(2, 3), most=3,
         ),
         Template(
             Mode.STORY_NEXT, 1, Mechanic.AUDIO_RESPOND, "What happens next", "Hear a story and tap what happened right after something",
-            (("language.listening.story", P),), _plain(story_structure.next_event), _picks(2, 3), most=3,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("next", rng, ch)), _picks(2, 3), most=3,
         ),
         # Two kinds from the library's items over the new fix and change links of a reading (0.105.0): what was done about a
         # problem, and how a thing was then and is now.
         Template(
             Mode.STORY_PROBLEM_FIX, 1, Mechanic.AUDIO_RESPOND, "What did they do about it", "Hear a story and tap what was done about a problem",
-            (("language.listening.story", P),), _plain(story_structure.problem_fix), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("problem_fix", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_CHANGE, 1, Mechanic.AUDIO_RESPOND, "Then and now", "Hear a story and tap how a thing is now that it was another way",
-            (("language.listening.story", P),), _plain(story_structure.change), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("change", rng, ch)), _picks(2), most=2,
         ),
         # Find it on the map (0.98.0, kinds/maps.py): one step each, since every region of the map is in play; the steps'
         # `choices` are the maps' region counts (the tests hold them to the pack).
@@ -1940,28 +1952,28 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.STORY_COUNT, 1, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",
-            (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(story_structure.count),
-            _picks(2, 3, 4), most=story_structure.PICK_MOST,
+            (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(lambda rng, ch: _story_body("count", rng, ch)),
+            _picks(2, 3, 4), most=4,
         ),
         Template(
             Mode.STORY_COMPARE, 1, Mechanic.AUDIO_RESPOND, "More in the story", "Hear a story and tap which there were more of",
-            (("language.listening.story", P),), _plain(story_structure.compare), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("compare", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_ORDER, 1, Mechanic.SEQUENCE, "Story in order", "Hear a story and put what happened in order",
-            (("language.listening.story", P),), _plain(story_structure.order), tuple(Level(n, f"{n} events") for n in (3, 4, 5)),
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("order", rng, ch)), tuple(Level(n, f"{n} events") for n in (3, 4, 5)),
         ),
         Template(
             Mode.STORY_ROUTE, 1, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
-            (("language.listening.story", P),), _plain(story_structure.route), tuple(Level(n, f"{n} places") for n in (3,)),  # the library gives every place the story visits: the shipped stories visit three
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("route", rng, ch)), tuple(Level(n, f"{n} places") for n in (3,)),  # the library gives every place the story visits: the shipped stories visit three
         ),
         Template(
             Mode.STORY_CAUSE, 1, Mechanic.MATCH_PAIRS, "Cause and effect", "Hear a story and match each cause to what it made happen",
-            (("language.listening.story", P),), _plain(story_structure.cause), tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)),
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("cause", rng, ch)), tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)),
         ),
         Template(
             Mode.STORY_SCENE, 1, Mechanic.SORT, "Where things were", "Hear a story and put each thing where the story put it",
-            (("language.listening.story", P),), _plain(story_structure.scene), tuple(Level(n, f"{n} things") for n in (2, 3, 4)),
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("scene", rng, ch)), tuple(Level(n, f"{n} things") for n in (2, 3, 4)),
         ),
         Template(
             Mode.SAME_START, 3, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
@@ -2344,13 +2356,14 @@ PICTURES: dict[Mode, str] = {
 }
 PICTURES.update(  # the lesson kinds: one picture a round type, whichever skill
     {
-        m: {
+        Mode(lessonmodes.value(k, s)): {
             "detail": "noto:open-book",
             "truefalse": "noto:check-mark-button",
             "gap": "noto:memo",
             "new": "noto:light-bulb",
         }[k]
-        for m, (k, _) in lesson_rounds.MODES.items()
+        for s in lessonmodes.skills()
+        for k in lessonmodes.KINDS
     }
 )
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
@@ -2385,7 +2398,7 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
             or (stories and p.stories)
             or (mode in maps.MODES and p.maps)  # a pack that only supplies the maps still changes a seeded round
             or (mode in cycles.MODES and p.cycles)  # likewise the cycles
-            or (mode in lesson_rounds.MODES and p.lessons)  # and the lessons, whose skill another pack may define
+            or (mode.value.startswith("lesson_") and p.lessons)  # and the lessons, whose skill another pack may define
             or any(s.id in named for s in p.skills)
         )
     )

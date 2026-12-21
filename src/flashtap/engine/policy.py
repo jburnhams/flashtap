@@ -209,7 +209,6 @@ from flashtap.engine.model import (
     RoundShape,
 )
 from flashtap.engine.pace import Usual, length, stretch
-from flashtap.kinds import lesson_rounds
 from flashtap.learners.misconceptions import MisconceptionStatus as Status
 from flashtap.mechanics import SEED_LIMIT, Mode
 
@@ -835,7 +834,7 @@ STORY6_KINDS = frozenset({Mode.STORY_FEELINGS, Mode.STORY_NOTIN, Mode.STORY_NEXT
 STORY7_KINDS = frozenset({Mode.STORY_PROBLEM_FIX, Mode.STORY_CHANGE})
 # The lesson kinds (0.106.0), the first of utility@58: four per skill the lessons pack teaches, the `new` form held out. A skill the pack
 # adds later needs its own version (a kind added to utility@58 would change what it offered), so this set is what the pack held at 58.
-LESSON_KINDS = frozenset(lesson_rounds.MODES)
+LESSON_KINDS = frozenset(Mode(val) for _, val in lessonmodes.members())
 # Every kind that plays a story or a lesson: a story told and asked about, or a lesson read. Not offered from utility@60.
 STORY_AND_LESSON_KINDS = LESSON_KINDS | frozenset(m for m in Mode if m.value.startswith("story_"))
 # The skills whose lesson kinds utility@58 offers, frozen here: a lesson added to the pack makes kinds this version does not offer

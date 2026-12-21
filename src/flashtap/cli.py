@@ -1121,7 +1121,7 @@ def cmd_templates_seed(args: argparse.Namespace) -> int:
 
     eng = learner_db.open_engine()
     try:
-        counts = seed_database(eng, include_legacy=not args.native_only)
+        counts = seed_database(eng)
         if args.track_b:
             tb = seed_track_b(eng)
             counts["track_b_seeded"] = tb["seeded"]
@@ -1451,7 +1451,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     tpa.add_argument("--json", action="store_true")
     tpa.set_defaults(fn=cmd_templates_parity)
     tseed = tpsub.add_parser("seed", help="seed snapshots and version 1 of templates into the database")
-    tseed.add_argument("--native-only", action="store_true", help="only seed native pool_pick templates")
+    tseed.add_argument(
+        "--native-only",
+        action="store_true",
+        help="deprecated no-op: all templates are now native",
+    )
     tseed.add_argument("--track-b", action="store_true", help="also seed Track B native templates as drafts")
     tseed.add_argument("--mep-maths", action="store_true", help="also seed Track B MEP maths templates as drafts")
     tseed.add_argument("--json", action="store_true")
