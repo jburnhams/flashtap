@@ -369,7 +369,7 @@ def test_http_template_versions_round_and_check_routes(tmp_path: Path, monkeypat
         try:
             seed_track_b(eng)
             seed_mep_maths(eng)
-            seed_database(eng, include_legacy=False)
+            seed_database(eng)
         finally:
             eng.dispose()
 
@@ -772,7 +772,7 @@ def test_review_fixes_attempts_snapshots_learned_and_upgrades(tmp_path: Path, mo
     from flashtap.learners import store as learner_store
     from flashtap.mechanics import Mode
     from flashtap.templates.runtime import resolve_template_spec
-    from flashtap.templates.seed import build_verification_context, legacy_to_template
+    from flashtap.templates.seed import NATIVE_BUILDERS, build_verification_context
 
     # 1. `policy.step_says` resolves dynamic keys, and `seen` keeps DB-only + dynamic candidate keys.
     plant = next(t for t in build_track_b_templates() if t.id == "science_plant_parts")
@@ -875,11 +875,11 @@ def test_review_fixes_attempts_snapshots_learned_and_upgrades(tmp_path: Path, mo
     assert dossier["levels"][0]["top"] == 2
     assert dossier["levels"][1]["top"] == 0
 
-    # 5. Manual legacy choices request clears inherited step level.
-    legacy_cnt = legacy_to_template(Mode.COUNTING)
-    b_leg = build_template_round(None, "counting", choices=6, seed=3, spec_override=legacy_cnt)
-    assert b_leg.choices == 6
-    assert len(b_leg.built.options) == 6
+    # 5. Native `counting` template honors manual choices request (capped by step 0's `top=5`).
+    native_cnt = NATIVE_BUILDERS[Mode.COUNTING](Mode.COUNTING)
+    b_cnt = build_template_round(None, "counting", choices=6, seed=3, spec_override=native_cnt)
+    assert b_cnt.choices == 6
+    assert len(b_cnt.built.options) == 5
 
     # 6. DB-authority in resolve_template_spec, pinned snapshot loading, empty live snapshot, tries clamping,
     #    dynamic target_skill promotion, and DB-only attempt recording (option_match + verifier_check).
@@ -1025,10 +1025,10 @@ def test_review_fixes_attempts_snapshots_learned_and_upgrades(tmp_path: Path, mo
                 assert ack_pyr.first_correct is True
 
             # 7. `seed_database` upgrades stale migration-authored templates without touching human-authored ones.
-            stale = legacy_cnt.model_copy(update={"area": "old_area"})
+            stale = native_cnt.model_copy(update={"area": "old_area"})
             store.save_version(stale, author="migration", note="old")
             store.publish("counting", 1, note="live")
-            counts = seed_database(eng, include_legacy=False)
+            counts = seed_database(eng)
             assert counts["upgraded"] >= 1
             upgraded_row = store.get_template("counting")
             assert upgraded_row is not None
@@ -1122,11 +1122,11 @@ def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkey
         from flashtap import kindstatus
         from flashtap.learners import models as learner_models
         from flashtap.templates import api as tpl_api
-        from flashtap.templates.seed import legacy_to_template
+        from flashtap.templates.seed import NATIVE_BUILDERS as native_builders
 
         store = TemplateStore(eng := learner_db.open_engine(), learner_models.TEMPLATES)
         try:
-            cnt_spec = legacy_to_template(Mode.COUNTING)
+            cnt_spec = native_builders[Mode.COUNTING](Mode.COUNTING)
             store.save_version(cnt_spec, author="human", note="v1")
             with Session(eng) as s:
                 kindstatus.set_status(s, [Mode.COUNTING], "draft", "init")

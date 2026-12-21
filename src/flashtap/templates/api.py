@@ -12,8 +12,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
-from strata_python.templates import RoundTemplate, VerificationReport
+from strata_python.templates import RoundTemplate, VerificationReport, verify_template
 from strata_python.templates.api import (
+    SAVE_RETRY_ATTEMPTS,
     CapabilitiesOut,
     PublishOut,
     SaveVersionIn,
@@ -160,7 +161,21 @@ def verify_spec(
     seeds: int | None = None,
     voice_store: voice.Store | None = None,
 ) -> VerificationReport:
-    return _service(engine, voice_store=voice_store).verify_spec(spec, mode=mode, seeds=seeds)
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from flashtap.templates.overlays import load_db_overlays
+
+    ctx = build_verification_context(engine, voice_store=voice_store if mode == "publish" else None)
+    ov_stories = load_db_overlays(engine, overlay_kind="story")
+    ov_lessons = load_db_overlays(engine, overlay_kind="spoken_lesson")
+    with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
+        return verify_template(
+            spec,
+            default_registry(),
+            ctx,
+            mode=mode,
+            seeds=seeds,
+            overlays=(*ov_stories, *ov_lessons),
+        )
 
 
 def save_version(
@@ -168,8 +183,40 @@ def save_version(
     template_id: str,
     body: SaveVersionIn,
 ) -> tuple[SaveVersionOut | None, VerificationReport]:
-    """Verify `body.spec` in `draft` mode and persist a new immutable revision when `report.ok`."""
-    return _service(engine).save_version(template_id, body)
+    """Verify `body.spec` in `draft` mode (with overlays) and persist a new immutable revision when `report.ok`."""
+    report = verify_spec(engine, body.spec, mode="draft", seeds=body.seeds)
+    if not report.ok:
+        return None, report
+    spec = RoundTemplate.model_validate(body.spec)
+    if spec.id != template_id:
+        raise ValueError(f"spec id {spec.id!r} does not match path template id {template_id!r}")
+    from sqlalchemy.exc import IntegrityError
+
+    store = TemplateStore(engine, models.TEMPLATES)
+    last_err: IntegrityError | None = None
+    for _ in range(SAVE_RETRY_ATTEMPTS):
+        try:
+            stored = store.save_version(
+                spec,
+                author=body.author,
+                author_run_id=body.author_run_id,
+                review_summary=verification_summary(report),
+                note=body.note,
+            )
+            ver_out = TemplateVersionOut(
+                template_id=stored.template_id,
+                version=stored.version,
+                content_hash=stored.content_hash,
+                author=stored.author,
+                author_run_id=stored.author_run_id,
+                review_summary=stored.review_summary,
+                spec=stored.spec.model_dump(mode="json"),
+                created_at=stored.created_at,
+            )
+            return SaveVersionOut(version=ver_out, report=report), report
+        except IntegrityError as exc:
+            last_err = exc
+    raise TemplateConflictError(f"concurrent version conflict for template {template_id}") from last_err
 
 
 def verify_version(
@@ -181,7 +228,25 @@ def verify_version(
     seeds: int | None = None,
     voice_store: voice.Store | None = None,
 ) -> VerificationReport | None:
-    return _service(engine, voice_store=voice_store).verify_version(template_id, version, mode=mode, seeds=seeds)
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from flashtap.templates.overlays import load_db_overlays
+
+    store = TemplateStore(engine, models.TEMPLATES)
+    stored = store.get_version(template_id, version)
+    if stored is None:
+        return None
+    ctx = build_verification_context(engine, voice_store=voice_store if mode == "publish" else None)
+    ov_stories = load_db_overlays(engine, overlay_kind="story")
+    ov_lessons = load_db_overlays(engine, overlay_kind="spoken_lesson")
+    with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
+        return verify_template(
+            stored.spec,
+            default_registry(),
+            ctx,
+            mode=mode,
+            seeds=seeds,
+            overlays=(*ov_stories, *ov_lessons),
+        )
 
 
 def _restore_template_row(engine: Engine, prior: StoredTemplate, promoted: StoredTemplate) -> None:

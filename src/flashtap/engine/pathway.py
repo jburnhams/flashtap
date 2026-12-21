@@ -19,9 +19,9 @@ the packs (docs/content.md).
 from collections.abc import Callable
 from functools import cache
 
+from flashtap import lessonmodes
 from flashtap.content import bundle
 from flashtap.engine.model import SHAPE
-from flashtap.kinds import lesson_rounds
 from flashtap.mechanics import Mode
 
 # Each band's title in Flashtap's words, by the curriculum bundle's band id (the bundle's own titles for the later bands
@@ -198,12 +198,15 @@ ORDER: tuple[Mode, ...] = (
     Mode.HEAR_LOUDER,
     Mode.COPY_RHYTHM,
     *sorted(
-        m for m in lesson_rounds.MODES if m not in lesson_rounds.HELD_OUT
+        Mode(lessonmodes.value(k, s)) for s in lessonmodes.skills() for k in lessonmodes.KINDS if k != "new"
     ),  # the lesson kinds (0.106.0), last: the bundle puts each in its skill's band
 )
 
 
 LISTENING = "language.listening.story"  # the skill of hearing a story, whose band is the earliest a lesson is heard in
+
+
+_LESSON_ALL = frozenset(Mode(val) for _, val in lessonmodes.members())
 
 
 def _bands() -> tuple[tuple[str, tuple[Mode, ...]], ...]:
@@ -218,7 +221,7 @@ def _bands() -> tuple[tuple[str, tuple[Mode, ...]], ...]:
 
     def at(m: Mode) -> int:
         i = place[band_of[SHAPE[m].primary]]
-        return max(i, floor) if m in lesson_rounds.MODES else i
+        return max(i, floor) if m in _LESSON_ALL else i
 
     return tuple((TITLES[x.id], tuple(m for m in ORDER if at(m) == i)) for i, x in enumerate(bands))
 
@@ -226,7 +229,7 @@ def _bands() -> tuple[tuple[str, tuple[Mode, ...]], ...]:
 BANDS: tuple[tuple[str, tuple[Mode, ...]], ...] = _bands()
 LESSON_FROM = 58  # the first policy version whose bands hold the lesson kinds (`LESSON_MODES`, 0.106.0)
 LESSON_MODES = frozenset(
-    m for m in lesson_rounds.MODES if m not in lesson_rounds.HELD_OUT
+    Mode(lessonmodes.value(k, s)) for s in lessonmodes.skills() for k in lessonmodes.KINDS if k != "new"
 )  # practice kinds only; the held-out forms are out of the bands
 # The bands without the lesson kinds, which every version before `LESSON_FROM` decided by (the older `BANDS_BEFORE_*` build on this).
 BANDS_BEFORE_LESSON: tuple[tuple[str, tuple[Mode, ...]], ...] = tuple(
