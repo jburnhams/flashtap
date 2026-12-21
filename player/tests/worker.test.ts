@@ -7,7 +7,7 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MOST_FAILURES } from '../src/auth'
 import { fixture } from './journey.test'
-import { sampleRelease } from './releases.test'
+import { sampleRelease } from './fixtures'
 import type { Activity, Journey, Round } from '../src/journey'
 
 const TOKEN = 'a test token, not a real one'
@@ -235,13 +235,21 @@ describe('the Flashtap player', () => {
     })
     expect((await call('/api/releases/latest')).status).toBe(404)
 
-    // GET specific release returns immutable headers and exact bundle shape
+    // GET specific release returns immutable headers, ETag, and 304 on matching If-None-Match
     const got1 = await mf.dispatchFetch(`${BASE}/api/releases/${rel1.release_id}`)
     expect(got1.status).toBe(200)
     expect(got1.headers.get('content-type')).toBe('application/json')
     expect(got1.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
     expect(got1.headers.get('etag')).toBe(`"${rel1.release_id}"`)
     expect(await got1.json()).toEqual(rel1)
+    for (const inm of [`"${rel1.release_id}"`, `W/"${rel1.release_id}"`, `"other", "${rel1.release_id}"`, '*']) {
+      const notMod = await mf.dispatchFetch(`${BASE}/api/releases/${rel1.release_id}`, { headers: { 'if-none-match': inm } })
+      expect(notMod.status, inm).toBe(304)
+      expect(notMod.headers.get('etag')).toBe(`"${rel1.release_id}"`)
+      expect(notMod.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    }
+    expect((await mf.dispatchFetch(`${BASE}/api/releases/${rel1.release_id}`, { headers: { 'if-none-match': '"other"' } })).status).toBe(200)
+    expect((await mf.dispatchFetch(`${BASE}/api/releases/missing-rel`, { headers: { 'if-none-match': '*' } })).status).toBe(404)
 
     // indexed D1 rows created and active pointer enforces single slot
     const db = await mf.getD1Database('DB')
@@ -278,7 +286,7 @@ describe('the Flashtap player', () => {
     const latest1 = await mf.dispatchFetch(`${BASE}/api/releases/latest`)
     expect(latest1.status).toBe(200)
     expect(latest1.headers.get('cache-control')).toBe('no-store')
-    expect(latest1.headers.get('etag')).toBe(`"${rel1.release_id}"`)
+    expect(latest1.headers.get('etag')).toBeNull()
     expect(await latest1.json()).toEqual(rel1)
     await expect(db.prepare('INSERT INTO active_template_release (slot, release_id, activated_at) VALUES (2, ?, ?)').bind(rel1.release_id, '2026-12-21T15:00:00Z').run()).rejects.toThrow()
 
@@ -337,11 +345,26 @@ describe('the Flashtap player', () => {
     // upload SVG via raw path (string body defaults to text/plain) and PNG via percent-encoded key
     expect(await call(`/admin/assets/${svgKey}`, { method: 'PUT', raw: svgBody })).toMatchObject({
       status: 201,
-      body: { key: svgKey, content_type: 'image/svg+xml' },
+      body: { key: svgKey, content_type: 'image/svg+xml', created: true },
     })
+    // re-uploading identical bytes is idempotent (200 created=false); different bytes under the same key conflict (409)
+    expect(await call(`/admin/assets/${svgKey}`, { method: 'PUT', raw: svgBody })).toMatchObject({
+      status: 200,
+      body: { key: svgKey, content_type: 'image/svg+xml', created: false },
+    })
+    expect((await call(`/admin/assets/${svgKey}`, { method: 'PUT', raw: '<svg xmlns="http://www.w3.org/2000/svg"/>' })).status).toBe(409)
+    // pre-existing R2 object without customMetadata.sha256 still compares content bytes
+    const r2 = await mf.getR2Bucket('CLIPS')
+    const legacyKey = 'etch/legacy.svg'
+    await r2.put(legacyKey, svgBody, { httpMetadata: { contentType: 'image/svg+xml' } })
+    expect(await call(`/admin/assets/${legacyKey}`, { method: 'PUT', raw: svgBody })).toMatchObject({
+      status: 200,
+      body: { key: legacyKey, content_type: 'image/svg+xml', created: false },
+    })
+    expect((await call(`/admin/assets/${legacyKey}`, { method: 'PUT', raw: '<svg/>' })).status).toBe(409)
     expect(await call(`/admin/assets/${encodeURIComponent(pngKey)}`, { method: 'PUT', raw: pngBytes, headers: { 'content-type': 'image/png' } })).toMatchObject({
       status: 201,
-      body: { key: pngKey, content_type: 'image/png' },
+      body: { key: pngKey, content_type: 'image/png', created: true },
     })
     expect((await call('/admin/assets/missing', { body: { keys: [svgKey, pngKey] } })).body).toEqual({ missing: [] })
 
@@ -369,6 +392,31 @@ describe('the Flashtap player', () => {
     // missing and traversal reads return 404 without touching clips
     for (const path of ['/assets/etch/missing.svg', '/assets/etch/%2e%2e/clips/abc123de.wav', '/assets/clips/abc123de.wav', '/assets/etch/x.html']) {
       expect((await call(path)).status, path).toBe(404)
+    }
+  })
+
+  it('falls through to ASSETS for Vite page bundles under /assets/* without shadowing R2 guards', async () => {
+    const out = await build({ entryPoints: [join(import.meta.dirname, '../src/worker.ts')], bundle: true, format: 'esm', write: false, platform: 'neutral', target: 'es2024' })
+    const withAssets = new Miniflare(convertV4MiniflareOptions({
+      modules: true,
+      script: out.outputFiles[0].text,
+      compatibilityDate: '2026-07-01',
+      d1Databases: ['DB'],
+      r2Buckets: ['CLIPS'],
+      bindings: { ADMIN_TOKEN: TOKEN, COOKIE_SECRET: 'a test secret, not a real one' },
+      serviceBindings: {
+        ASSETS: async (req: Request) => new Response(`static:${new URL(req.url).pathname}`, { headers: { 'content-type': 'text/javascript' } }),
+      },
+    }))
+    try {
+      const js = await withAssets.dispatchFetch(`${BASE}/assets/index-abc123.js`)
+      expect(js.status).toBe(200)
+      expect(await js.text()).toBe('static:/assets/index-abc123.js')
+      for (const blocked of ['/assets/etch/missing.svg', '/assets/etch/%2e%2e/clips/abc123de.wav', '/assets/clips/abc123de.wav', '/assets/etch/x.html', '/assets/%252e%252e/x']) {
+        expect((await withAssets.dispatchFetch(`${BASE}${blocked}`)).status, blocked).toBe(404)
+      }
+    } finally {
+      await withAssets.dispose()
     }
   })
 })

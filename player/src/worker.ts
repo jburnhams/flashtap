@@ -62,7 +62,7 @@ export default {
       if (url.pathname.startsWith('/api/')) return await api(req, env, url)
       const clip = /^\/clips\/([^/]+)$/.exec(url.pathname)
       if (clip && req.method === 'GET') return await getClip(env, clip[1])
-      if (url.pathname.startsWith('/assets/') && req.method === 'GET') return await getAsset(env, url.pathname.slice('/assets/'.length))
+      if (url.pathname.startsWith('/assets/') && req.method === 'GET') return await getAsset(req, env, url.pathname.slice('/assets/'.length))
       return env.ASSETS ? env.ASSETS.fetch(req) : json({ detail: 'Not found.' }, 404)
     } catch (e) {
       if (e instanceof Refused) return json({ detail: e.message }, e.status)
@@ -80,7 +80,7 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
   if (route === 'POST /api/sign-out') return json({}, 200, { 'set-cookie': signedOut })
   if (route === 'GET /api/releases/latest') return getLatestRelease(env)
   const release = /^\/api\/releases\/([^/]+)$/.exec(url.pathname)
-  if (release && req.method === 'GET') return getRelease(env, release[1])
+  if (release && req.method === 'GET') return getRelease(req, env, release[1])
   const learner = await signedIn(req, env)
   if (route === 'GET /api/me') return me(env, learner)
   if (route === 'POST /api/next') return next(env, learner, await body<{ visit?: string; n?: number }>(req))
@@ -293,35 +293,68 @@ async function getClip(env: Env, file: string): Promise<Response> {
   return new Response(o.body, { headers: { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=31536000, immutable' } })
 }
 
-async function getAsset(env: Env, rawTail: string): Promise<Response> {
+async function getAsset(req: Request, env: Env, rawTail: string): Promise<Response> {
   const key = decodeAssetKey(rawTail)
-  if (!key) throw new Refused(404, 'Not found.')
+  if (!key) {
+    // Vite emits the player page's JS/CSS into player/public/assets/, so non-etch paths fall through to ASSETS unless
+    // they target R2 namespaces or look like traversal/encoding probes.
+    let decoded: string | null = null
+    try {
+      decoded = rawTail ? decodeURIComponent(rawTail) : null
+    } catch {
+      decoded = null
+    }
+    if (
+      decoded === null ||
+      decoded.startsWith('etch/') ||
+      decoded.startsWith('clips/') ||
+      decoded.includes('..') ||
+      decoded.includes('\\') ||
+      decoded.includes('%')
+    ) {
+      throw new Refused(404, 'Not found.')
+    }
+    return env.ASSETS ? env.ASSETS.fetch(req) : json({ detail: 'Not found.' }, 404)
+  }
   const o = await env.CLIPS.get(key)
   if (!o) throw new Refused(404, 'Not found.')
   return new Response(o.body, { headers: assetHeaders(assetContentType(key)!) })
 }
 
-async function getLatestRelease(env: Env): Promise<Response> {
-  const row = await env.DB.prepare(
-    `SELECT r.release_id, r.manifest_json
-     FROM active_template_release a
-     JOIN template_releases r ON r.release_id = a.release_id
-     WHERE a.slot = 1`,
-  ).first<{ release_id: string; manifest_json: string }>()
-  if (!row) throw new Refused(404, 'No active release yet.')
-  return new Response(row.manifest_json, {
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', etag: `"${row.release_id}"` },
+function etagMatches(header: string | null, tag: string): boolean {
+  if (!header) return false
+  return header.split(',').some(part => {
+    const candidate = part.trim()
+    return candidate === '*' || candidate === tag || candidate === `W/${tag}`
   })
 }
 
-async function getRelease(env: Env, releaseId: string): Promise<Response> {
+async function getLatestRelease(env: Env): Promise<Response> {
+  const manifest = await env.DB.prepare(
+    `SELECT r.manifest_json
+     FROM active_template_release a
+     JOIN template_releases r ON r.release_id = a.release_id
+     WHERE a.slot = 1`,
+  ).first<string>('manifest_json')
+  if (!manifest) throw new Refused(404, 'No active release yet.')
+  return new Response(manifest, {
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+  })
+}
+
+async function getRelease(req: Request, env: Env, releaseId: string): Promise<Response> {
   if (!isValidReleaseId(releaseId)) throw new Refused(404, 'Not found.')
   const manifest = await env.DB.prepare('SELECT manifest_json FROM template_releases WHERE release_id = ?')
     .bind(releaseId)
     .first<string>('manifest_json')
   if (!manifest) throw new Refused(404, 'Not found.')
+  const etag = `"${releaseId}"`
+  const cacheControl = 'public, max-age=31536000, immutable'
+  if (etagMatches(req.headers.get('if-none-match'), etag)) {
+    return new Response(null, { status: 304, headers: { 'cache-control': cacheControl, etag } })
+  }
   return new Response(manifest, {
-    headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=31536000, immutable', etag: `"${releaseId}"` },
+    headers: { 'content-type': 'application/json', 'cache-control': cacheControl, etag },
   })
 }
 
@@ -512,6 +545,12 @@ async function missingAssets(env: Env, b: { keys?: unknown }): Promise<Response>
   return json({ missing })
 }
 
+async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Stores an immutable Etch asset in R2; idempotent (200) for identical bytes, 409 for conflicting content. */
 async function putAsset(env: Env, rawTail: string, req: Request): Promise<Response> {
   const key = decodeAssetKey(rawTail)
   if (!key) throw new Refused(400, 'An asset key must be a safe etch/*.svg or etch/*.png path.')
@@ -523,8 +562,22 @@ async function putAsset(env: Env, rawTail: string, req: Request): Promise<Respon
   }
   const bytes = await req.arrayBuffer()
   if (bytes.byteLength === 0) throw new Refused(400, 'An asset body cannot be empty.')
-  await env.CLIPS.put(key, bytes, { httpMetadata: { contentType } })
-  return json({ key, content_type: contentType }, 201)
+  const sha256 = await sha256Hex(bytes)
+  // Atomic create-if-absent keeps immutable Cache-Control honest: existing keys are never overwritten.
+  const created = await env.CLIPS.put(key, bytes, {
+    onlyIf: { etagDoesNotMatch: '*' },
+    httpMetadata: { contentType },
+    customMetadata: { sha256 },
+  })
+  if (created !== null) return json({ key, content_type: contentType, created: true, sha256 }, 201)
+  const existing = await env.CLIPS.head(key)
+  let existingSha = existing?.customMetadata?.sha256
+  if (!existingSha && existing) {
+    const obj = await env.CLIPS.get(key)
+    if (obj) existingSha = await sha256Hex(await obj.arrayBuffer())
+  }
+  if (existingSha === sha256) return json({ key, content_type: contentType, created: false, sha256 }, 200)
+  throw new Refused(409, 'That asset already exists with different content.')
 }
 
 /** What the player recorded and Flashtap has not taken yet, as `flashtap player import` reads it, a page at a time.

@@ -1,6 +1,6 @@
--- Immutable template release bundles exported by Flashtap (src/flashtap/templates/export.py,
--- docs/tech/code/learning-architecture/round-templates.md §7). Releases are append-only and never overwritten under the
--- same release_id; a single-row pointer selects the active release served to edge/offline clients.
+-- Immutable template release bundles exported by Flashtap (src/flashtap/templates/export.py; see docs/player.md).
+-- Releases are append-only and never overwritten under the same release_id; a single-row pointer selects the active
+-- release served to edge/offline clients.
 
 CREATE TABLE template_releases (
   release_id TEXT PRIMARY KEY,        -- e.g. flashtap-20261221T141500Z

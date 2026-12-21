@@ -1,5 +1,5 @@
-// Portable template release bundles exported by Flashtap (`src/flashtap/templates/export.py`,
-// docs/tech/code/learning-architecture/round-templates.md §7) and R2-backed Etch asset validation/headers.
+// Portable template release bundles exported by Flashtap (`src/flashtap/templates/export.py`; see `docs/player.md`)
+// and R2-backed Etch asset validation/headers.
 
 /** A timezone-aware ISO-8601 timestamp (matches Flashtap's AwareDatetime). */
 export const AWARE = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/i
