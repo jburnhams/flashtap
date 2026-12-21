@@ -37,6 +37,7 @@ from strata_python.templates.store import TemplateStore
 
 from flashtap import content, kinds, lexicon, rounds, specs, voice
 from flashtap.content import bundle
+from flashtap.kinds import dates
 from flashtap.learners import models
 from flashtap.mechanics import PLACE, Mode, QRole
 from flashtap.templates.registry import INTERACTIVE_MECHANICS, strip_icon_prefix
@@ -261,6 +262,9 @@ def catalogue_assets() -> dict[str, EtchAsset]:
         name = strip_icon_prefix(t.picture)
         assets.setdefault(name, EtchAsset(name=name, look="early"))
     for pic in rounds.PICTURES.values():
+        name = strip_icon_prefix(pic)
+        assets.setdefault(name, EtchAsset(name=name, look="early"))
+    for pic in dates.MONTH_PICTURES:
         name = strip_icon_prefix(pic)
         assets.setdefault(name, EtchAsset(name=name, look="early"))
     for map_id, m in content.load().maps.items():

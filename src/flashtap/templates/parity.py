@@ -154,10 +154,9 @@ def _check_option_match(
             record(step_idx, seed, f"options[{idx}].distractor", lo.distractor or "", bo.distractor or "")
         if (bo.reveal or "") != (lo.reveal or ""):
             record(step_idx, seed, f"options[{idx}].reveal", lo.reveal or "", bo.reveal or "")
-        if lo.picture.lower().startswith(("noto:", "lucide:")):
-            want_pic = strip_icon_prefix(lo.picture)
-            if (bo.picture or "") != want_pic:
-                record(step_idx, seed, f"options[{idx}].picture", want_pic, bo.picture or "")
+        want_pic = picture_or_none(lo.picture)
+        if want_pic is not None and (bo.picture or "") != want_pic:
+            record(step_idx, seed, f"options[{idx}].picture", want_pic, bo.picture or "")
         verdict = gen.check(built.key, {"option_id": bo.id})
         verdicts += 1
         if verdict.correct != lo.correct:
@@ -178,10 +177,7 @@ def _check_arrangement_match(
     verdicts = 0
     if built.done_feedback != legacy.done_feedback:
         record(step_idx, seed, "done_feedback", legacy.done_feedback, built.done_feedback)
-    want_pieces = [
-        (p.id, p.word, strip_icon_prefix(p.picture) if p.picture.lower().startswith(("noto:", "lucide:")) else None)
-        for p in legacy.pieces
-    ]
+    want_pieces = [(p.id, p.word, picture_or_none(p.picture)) for p in legacy.pieces]
     got_pieces = [(p.id, p.word, p.picture) for p in built.pieces]
     if got_pieces != want_pieces:
         record(step_idx, seed, "pieces", repr(want_pieces), repr(got_pieces))
