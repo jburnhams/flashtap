@@ -13,9 +13,9 @@ import random
 from functools import cache
 
 from flashtap.kinds import Body
-from flashtap.kinds.phase4 import _look_alikes, _word_for_picture  # pyright: ignore[reportPrivateUsage]
-from flashtap.kinds.phonics import MOST, picture_options
 from flashtap.lexicon import Thing, words
+from flashtap.templates.domains.phase4 import _look_alikes, _word_for_picture  # pyright: ignore[reportPrivateUsage]
+from flashtap.templates.domains.phonics import MOST, picture_options
 
 
 @cache

@@ -6,8 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from flashtap import cli, content, lexicon, rounds, sentences
-from flashtap.kinds import choose
 from flashtap.rounds import Mode
+from flashtap.templates.domains import choose
 
 OTHERS = {"bear", "bears", "log", "logs", "police car", "car", "cars", "sun", "suns"}
 

@@ -6,8 +6,8 @@ import pytest
 
 from flashtap import rounds
 from flashtap.engine import model, pathway, policy
-from flashtap.kinds import equations
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import equations
 
 MINUS = equations.MINUS
 SEEDS = range(200)

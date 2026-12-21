@@ -28,7 +28,7 @@ from dataclasses import replace
 
 from flashtap import distractors as dx
 from flashtap.kinds import Body
-from flashtap.mechanics import Clock, ClockNumbers, Option
+from flashtap.mechanics import ClockNumbers
 
 HOURS = tuple(range(1, 13))
 WORDS = ("twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven")
@@ -69,14 +69,6 @@ def words(hours: int, minutes: int) -> str:
     return f"{amount} past {_hour(hours)}" if past else f"{amount} to {_hour(hours + 1)}"
 
 
-def _id(t: Time) -> str:
-    return f"t_{t[0]:02d}{t[1]:02d}"
-
-
-def _digits(t: Time) -> str:
-    return f"{t[0]}:{t[1]:02d}"
-
-
 def _wrap(h: int) -> int:
     return (h - 1) % 12 + 1
 
@@ -114,88 +106,6 @@ def wrong_times(rng: random.Random, answer: Time, choices: int, minutes: Sequenc
     ]
     pool = [(hh, mm) for hh in HOURS for mm in minutes]
     return dx.fill(rng, choices - 1, preferred, pool, {answer})
-
-
-def _answer(
-    rng: random.Random, sets: tuple[Sequence[int], Sequence[int]], top: int | None
-) -> tuple[Time, Sequence[int]]:
-    minutes = sets[0] if top == 0 else sets[1]
-    return (rng.choice(HOURS), rng.choice(minutes)), minutes
-
-
-def _find(rng: random.Random, choices: int, top: int | None, sets: tuple[Sequence[int], Sequence[int]]) -> Body:
-    answer, minutes = _answer(rng, sets, top)
-    said = words(*answer)
-    shown = [(answer, ""), *wrong_times(rng, answer, choices, minutes)]
-    rng.shuffle(shown)
-    return Body(
-        prompt=f"Find {said}.",
-        options=[
-            Option(
-                id=_id(t),
-                picture=_digits(t),  # never drawn: the clock is; it keeps the tiles told apart
-                word=words(*t),
-                correct=t == answer,
-                feedback=f"Yes! That’s {said}." if t == answer else f"No, that’s {words(*t)}.",
-                distractor=why,
-                reveal=f"The right one was {said}." if t == answer else "",
-                clock=Clock(hours=t[0], minutes=t[1]),
-            )
-            for t, why in shown
-        ],
-        answer=_id(answer),
-    )
-
-
-def find_hours(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _find(rng, choices, top, HOUR_MINUTES)
-
-
-def find_quarters(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _find(rng, choices, top, QUARTER_MINUTES)
-
-
-def find_fives(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _find(rng, choices, top, FIVE_MINUTES)
-
-
-# Transfer kinds
-
-
-def _read(rng: random.Random, choices: int, sets: tuple[Sequence[int], Sequence[int]]) -> Body:
-    answer, minutes = _answer(rng, sets, None)
-    said = words(*answer)
-    shown = [(answer, ""), *wrong_times(rng, answer, choices, minutes)]
-    rng.shuffle(shown)
-    return Body(
-        prompt="What time does the clock say?",
-        clock=Clock(hours=answer[0], minutes=answer[1]),
-        options=[
-            Option(
-                id=_id(t),
-                picture=words(*t),
-                word=words(*t),
-                correct=t == answer,
-                feedback=f"Yes! It’s {said}." if t == answer else f"No, that’s {words(*t)}.",
-                distractor=why,
-                reveal=f"The right one was {said}." if t == answer else "",
-            )
-            for t, why in shown
-        ],
-        answer=_id(answer),
-    )
-
-
-def read_hours(rng: random.Random, choices: int) -> Body:
-    return _read(rng, choices, HOUR_MINUTES)
-
-
-def read_quarters(rng: random.Random, choices: int) -> Body:
-    return _read(rng, choices, QUARTER_MINUTES)
-
-
-def read_fives(rng: random.Random, choices: int) -> Body:
-    return _read(rng, choices, FIVE_MINUTES)
 
 
 # Cues (0.33.0): the numbers on the face. The practice kinds' last steps take them away, the quarters first, so the

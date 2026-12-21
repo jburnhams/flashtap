@@ -73,7 +73,6 @@ from typing import Literal, TypedDict
 from flashtap import content, rounds
 from flashtap.content import Registry
 from flashtap.content.model import Relation
-from flashtap.kinds import builds, mirror, paints, rhythm
 from flashtap.learners.estimators import PLACE_GUESS
 from flashtap.learners.evidence import TOLD_P, Event, Told, judge, ordered
 from flashtap.learners.fluency import AWAY
@@ -81,6 +80,7 @@ from flashtap.learners.misconceptions import Tally
 from flashtap.learners.misconceptions import observe as tally
 from flashtap.learners.transfer import is_practice, is_transfer, passed
 from flashtap.mechanics import PLACE, Mechanic, Mode
+from flashtap.templates import helpers
 
 DAY = 86400.0
 TIMED = 3  # right first answers at a kind (at a step, or at the easier ones) before a time is judged slow or not
@@ -446,18 +446,22 @@ class RoundShape:
             return _clock_grid(self.mode, level)
         if self.mode in (Mode.FIND_COUNTRY, Mode.FIND_CONTINENT):
             return rounds.TEMPLATES[self.mode].most  # a map offers every region, whatever `choices` is
-        if self.mechanic is Mechanic.BUILD_CHART:  # a chart offers every set of counts it can hold (kinds/builds.py)
+        if self.mechanic is Mechanic.BUILD_CHART:  # a chart offers every set of counts it can hold
             levels = rounds.TEMPLATES[self.mode].levels
-            return builds.answer_set(self.mode, None if level is None else levels[level].top)
+            return helpers.builds_answer_set(self.mode, None if level is None else levels[level].top)
         if self.mechanic in (
             Mechanic.STAMP_GRID,
             Mechanic.MIX_PAINTS,
             Mechanic.STEP_PATTERN,
-        ):  # every grid, pair or pattern the board can reach (kinds/mirror.py, paints.py, rhythm.py)
+        ):  # every grid, pair or pattern the board can reach
             top = None if level is None else rounds.TEMPLATES[self.mode].levels[level].top
             if self.mechanic is Mechanic.STAMP_GRID:
-                return mirror.answer_set(top)
-            return rhythm.answer_set(top) if self.mechanic is Mechanic.STEP_PATTERN else paints.answer_set(top)
+                return helpers.mirror_answer_set(top)
+            return (
+                helpers.rhythm_answer_set(top)
+                if self.mechanic is Mechanic.STEP_PATTERN
+                else helpers.paints_answer_set(top)
+            )
         if self.mode is Mode.TAP_BEAT:
             return 3  # steady, early or late, whatever `choices` or the step is
         if self.mode in (

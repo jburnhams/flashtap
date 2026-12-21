@@ -16,8 +16,8 @@ from strata_python.testing import sine_wav
 from strata_python.wav import WavError
 
 from flashtap import blend, rounds, voice
-from flashtap.kinds import choose
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import choose
 
 ROOT = Path(__file__).resolve().parents[2]
 # The real sweep's reach: minutes of CPU over two million rounds, so run on one CI leg, not on every test run; the

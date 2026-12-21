@@ -51,7 +51,7 @@ from strata_python.templates.model import ScaffoldingStage
 
 from flashtap import distractors as dx
 from flashtap import lexicon, rounds
-from flashtap.kinds import Body, everyday, fractions, measures, position, sizes
+from flashtap.kinds import Body
 from flashtap.mechanics import (
     BalanceDown,
     BalanceDrawing,
@@ -76,6 +76,8 @@ from flashtap.mechanics import (
     TurnDrawing,
     unsolved,
 )
+from flashtap.templates import helpers
+from flashtap.templates.domains import everyday, fractions, measures, position, sizes
 from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
 from flashtap.templates.seed import canonical_skill
 
@@ -213,14 +215,35 @@ def _body_to_option_round(mode_value: str, body: Body, *, blank_labels: bool = F
     show_pic = picture_or_none(body.show)
     stimulus: dict[str, Any] = {"mode": mode_value, "mechanic": Mechanic.SELECT_ONE.value}
     if body.show:
-        stimulus["show"] = normalize_show(body.show)
+        norm_show = normalize_show(body.show)
+        stimulus["show"] = norm_show
+        if "  " in body.show:
+            stimulus["show_display"] = "  ".join(strip_icon_prefix(part) for part in body.show.split("  "))
     if body.drawing is not None:
         stimulus["drawing"] = body.drawing.model_dump(mode="json")
     if body.fraction is not None:
         stimulus["fraction"] = body.fraction.model_dump(mode="json")
+    if body.display is not None:
+        stimulus["display"] = helpers.strip_display_prefixes(body.display.model_dump(mode="json"))
     option_drawings = {o.id: o.drawing.model_dump(mode="json") for o in body.options if o.drawing is not None}
     if option_drawings:
         stimulus["option_drawings"] = option_drawings
+    option_fractions = {o.id: o.fraction.model_dump(mode="json") for o in body.options if o.fraction is not None}
+    if option_fractions:
+        stimulus["option_fractions"] = option_fractions
+    option_groups = {o.id: o.group.model_dump(mode="json") for o in body.options if o.group is not None}
+    if option_groups:
+        stimulus["option_groups"] = option_groups
+    non_asset_pics = {
+        o.id: o.picture
+        for o in body.options
+        if o.fraction is None and picture_or_none(o.picture) is None and o.picture != o.word and o.picture != o.id
+    }
+    if non_asset_pics:
+        stimulus["option_pictures"] = non_asset_pics
+    drawing_pics = {o.id: o.picture for o in body.options if o.drawing is not None and o.picture != o.id}
+    if drawing_pics:
+        stimulus.setdefault("option_pictures", {}).update(drawing_pics)
     options = tuple(
         _opt(
             o.id,
@@ -678,12 +701,14 @@ class FairShareGenerator:
             return f"No, that leaves {whole - sum(s)} over." if left else "No, that’s not the same on each plate."
 
         option_shows: dict[str, str] = {}
+        option_plates: dict[str, list[list[str]]] = {}
         options: list[BuiltOption] = []
         for s, why in shown:
             oid = "s" + "_".join(map(str, s))
             is_right = (not cannot) and s == fair
             tile_raw = fractions.GAP.join(" ".join([thing.picture] * k) for k in s)
             option_shows[oid] = normalize_show(tile_raw)
+            option_plates[oid] = [[strip_icon_prefix(thing.picture)] * k for k in s]
             options.append(
                 _opt(
                     oid,
@@ -729,6 +754,7 @@ class FairShareGenerator:
                 "mechanic": Mechanic.SELECT_ONE.value,
                 "show": normalize_show(" ".join([thing.picture] * whole)),
                 "option_shows": option_shows,
+                "option_plates": option_plates,
             },
         )
 
@@ -1832,6 +1858,8 @@ class RowPositionGenerator:
                 "mode": Mode.LEFT_RIGHT.value,
                 "mechanic": Mechanic.SELECT_ONE.value,
                 "show": normalize_show("  ".join(pic for pic, _ in row)),
+                "show_display": "  ".join(strip_icon_prefix(pic) for pic, _ in row),
+                "display": {"kind": "picture_row", "items": [strip_icon_prefix(pic) for pic, _ in row]},
             },
         )
 
@@ -1876,6 +1904,8 @@ class RowPositionGenerator:
                 "mode": Mode.NEXT_TO.value,
                 "mechanic": Mechanic.SELECT_ONE.value,
                 "show": normalize_show("  ".join(pic for pic, _ in row)),
+                "show_display": "  ".join(strip_icon_prefix(pic) for pic, _ in row),
+                "display": {"kind": "picture_row", "items": [strip_icon_prefix(pic) for pic, _ in row]},
             },
         )
 
@@ -1922,6 +1952,8 @@ class RowPositionGenerator:
                 "mode": Mode.HOP.value,
                 "mechanic": Mechanic.SELECT_ONE.value,
                 "show": normalize_show("  ".join(pic for pic, _ in cells)),
+                "show_display": "  ".join(strip_icon_prefix(pic) for pic, _ in cells),
+                "display": {"kind": "picture_row", "items": [strip_icon_prefix(pic) for pic, _ in cells]},
             },
         )
 
@@ -2047,6 +2079,7 @@ class SizeArrangeGenerator:
                 "mode": Mode.ORDER_SIZES.value,
                 "mechanic": Mechanic.SEQUENCE.value,
                 "piece_drawings": piece_drawings,
+                "place_pictures": {plc.id: plc.picture for plc in raw_places},
             },
         )
 
@@ -2101,7 +2134,11 @@ class SizeArrangeGenerator:
         ordered_pieces = unsolved(rng, raw_pieces, raw_places)
         expected_labels = {pc.id: pid for pid, _, ps in groups for pc in ps}
         piece_drawings = {pc.id: pc.drawing.model_dump(mode="json") for pc in ordered_pieces if pc.drawing is not None}
-        stimulus: dict[str, Any] = {"mode": Mode.SORT_IN_TWO.value, "mechanic": Mechanic.SORT.value}
+        stimulus: dict[str, Any] = {
+            "mode": Mode.SORT_IN_TWO.value,
+            "mechanic": Mechanic.SORT.value,
+            "place_pictures": {plc.id: plc.picture for plc in raw_places},
+        }
         if piece_drawings:
             stimulus["piece_drawings"] = piece_drawings
         return BuiltRound(

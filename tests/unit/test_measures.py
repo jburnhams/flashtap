@@ -3,7 +3,6 @@ pictures it draws, and the wrong answers each slip would give."""
 
 from flashtap import distractors as dx
 from flashtap import mistakes, rounds
-from flashtap.kinds import measures as ms
 from flashtap.mechanics import (
     BalanceDrawing,
     FillDrawing,
@@ -14,6 +13,7 @@ from flashtap.mechanics import (
     SolidDrawing,
     TurnDrawing,
 )
+from flashtap.templates.domains import measures as ms
 
 SEEDS = range(300)
 

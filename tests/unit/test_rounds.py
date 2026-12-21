@@ -9,7 +9,7 @@ from flashtap import distractors as dx
 from flashtap import kinds, lexicon, mistakes, rounds, voice
 from flashtap import mechanics as mx
 from flashtap.engine import policy
-from flashtap.kinds import clocks, dates, story_structure
+from flashtap.kinds import story_structure
 from flashtap.mechanics import (
     CHOOSE,
     PLACE,
@@ -24,6 +24,7 @@ from flashtap.mechanics import (
     SkillRole,
 )
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, TEMPLATES
+from flashtap.templates.domains import clocks, dates
 
 modes = st.sampled_from([m for m in Mode if m not in rounds.DISABLED])
 choice_counts = st.integers(MIN_CHOICES, MAX_CHOICES)

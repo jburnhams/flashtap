@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from flashtap import rounds, specs
-from flashtap.mechanics import Mode
+from flashtap import rounds
 from flashtap.templates.families import ALL_BUILDERS, ALL_GENERATORS, wave3_choose_literacy, wave3_phonics, wave3_twins
 from flashtap.templates.families.wave2 import WAVE2_BUILDERS, WAVE2_GENERATORS
 from flashtap.templates.families.wave3 import WAVE3_BUILDERS, WAVE3_GENERATORS
+from flashtap.templates.pool_pick import POOL_PICK_SPECS
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import NATIVE_BUILDERS
 
@@ -28,13 +28,13 @@ def test_wave3_slices_are_disjoint_and_cover_all_141_remaining_modes() -> None:
     assert len(WAVE3_BUILDERS) == 141
     assert set(WAVE3_BUILDERS) == slice_keys[0] | slice_keys[1] | slice_keys[2]
 
-    spec_modes = {Mode(name) for name in specs.load()}
+    spec_modes = set(POOL_PICK_SPECS)
     wave12_modes = set(ALL_BUILDERS) - set(WAVE3_BUILDERS)
     assert len(spec_modes) == 11
     assert len(WAVE2_BUILDERS) == 82
     assert len(wave12_modes) == 110
     assert not (set(WAVE3_BUILDERS) & wave12_modes)
-    assert not (set(WAVE3_BUILDERS) & spec_modes)
+    assert not ({m.value for m in WAVE3_BUILDERS} & spec_modes)
     assert len(NATIVE_BUILDERS) == 262
 
 

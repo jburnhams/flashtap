@@ -24,9 +24,9 @@ from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.content.model import GPC
 from flashtap.kinds import Body
-from flashtap.kinds.phonics import MOST, VOWEL_LETTERS, letters, picture_options, rime, said
 from flashtap.lexicon import Thing
 from flashtap.mechanics import InvalidRound, Option
+from flashtap.templates.domains.phonics import MOST, VOWEL_LETTERS, letters, picture_options, rime, said
 
 # `top` for the cluster kinds: 0 a cluster at the start of the word (frog, star); 1 at the end too (nest, milk).
 AT_START, AT_START_OR_END = 0, 1

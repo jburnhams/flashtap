@@ -26,9 +26,9 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.kinds.counting import word
-from flashtap.kinds.structured import numeral_tiles
 from flashtap.mechanics import BondDrawing, Option, RowsDisplay, TenFrameDrawing, TileGroup
+from flashtap.templates.domains.counting import word
+from flashtap.templates.domains.structured import numeral_tiles
 
 MOST = 4  # tiles to pick from at most
 WIDE = "\u2003"  # an em space: what spreads a group out, as in More or fewer

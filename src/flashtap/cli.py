@@ -33,10 +33,7 @@ def _create_app() -> "FastAPI":
 
 
 def run_server(host: str, port: int) -> None:
-    from flashtap import specs
     from flashtap.server import app as server_app
-
-    specs.use_env()  # FLASHTAP_SPEC_FILES: a throwaway review server draws a candidate spec's rounds
 
     server_app.main(["--host", host, "--port", str(port)])
 
@@ -189,19 +186,6 @@ def cmd_kinds_status(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_kinds_check(args: argparse.Namespace) -> int:
-    """Sweep a spec file's rounds at every step (src/flashtap/speccheck.py); exit 1 when something is wrong."""
-    import json
-    from pathlib import Path
-
-    from flashtap import speccheck
-
-    _utf8()
-    got = speccheck.sweep(Path(args.spec), args.seeds)
-    print(json.dumps(got, indent=1))
-    return 0 if got["ok"] else 1
-
-
 def cmd_kinds_kit(args: argparse.Namespace) -> int:
     """Write a review kit for each kind or DB/file `RoundTemplate` (src/flashtap/reviewkit.py, docs/round-review.md)."""
     import json
@@ -211,7 +195,7 @@ def cmd_kinds_kit(args: argparse.Namespace) -> int:
     from strata_python.templates import RoundTemplate
     from strata_python.templates.store import TemplateStore
 
-    from flashtap import reviewkit, specs
+    from flashtap import reviewkit
     from flashtap.learners import db as learner_db
     from flashtap.learners import models
 
@@ -266,8 +250,6 @@ def cmd_kinds_kit(args: argparse.Namespace) -> int:
         print(f"{folder.name}: {reviewkit.describe(json.loads((folder / 'kit.json').read_text(encoding='utf-8')))}")
         return 0
     try:
-        if args.spec:
-            args.modes = [specs.use_file(Path(args.spec)), *args.modes]
         modes = reviewkit.parse_modes(args.modes)
     except ValueError as e:
         print(f"flashtap kinds: {e}", file=sys.stderr)
@@ -286,7 +268,7 @@ def cmd_kinds_sources(args: argparse.Namespace) -> int:
     from strata_python.templates import RoundTemplate
     from strata_python.templates.store import TemplateStore
 
-    from flashtap import kitsources, reviewkit, specs
+    from flashtap import kitsources, reviewkit
     from flashtap.learners import db as learner_db
     from flashtap.learners import models
 
@@ -303,10 +285,8 @@ def cmd_kinds_sources(args: argparse.Namespace) -> int:
         got = kitsources.sources_for_template(spec)
     else:
         try:
-            if args.spec:
-                args.mode = specs.use_file(Path(args.spec))
             if not args.mode:
-                raise ValueError("pass a kind/template id, --spec, or --template-file")
+                raise ValueError("pass a kind/template id or --template-file")
             try:
                 (mode,) = reviewkit.parse_modes([args.mode])
             except ValueError:
@@ -332,22 +312,6 @@ def cmd_kinds_sources(args: argparse.Namespace) -> int:
     (out / "sources.json").write_text(json.dumps(got, indent=1, ensure_ascii=False), encoding="utf-8")
     for s in got:
         print(f"{s['name']}: {len(s['text'])} characters")
-    return 0
-
-
-def cmd_kinds_adopt(args: argparse.Namespace) -> int:
-    """Take a reviewed spec file into this checkout (src/flashtap/adopt.py): copy, version bump, parity hashes."""
-    from pathlib import Path
-
-    from flashtap import adopt
-
-    _utf8()
-    root = Path(args.root) if args.root else Path(__file__).resolve().parents[2]
-    try:
-        print(adopt.adopt(Path(args.spec), root, seeds=args.seeds))
-    except (ValueError, OSError) as e:
-        print(f"flashtap kinds: {e}", file=sys.stderr)
-        return 2
     return 0
 
 
@@ -1084,33 +1048,6 @@ def cmd_templates_save(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_templates_parity(args: argparse.Namespace) -> int:
-    import json
-
-    from flashtap.learners import db as learner_db
-    from flashtap.templates import api as templates_api
-
-    raw = None if args.file is None else json.loads(Path(args.file).read_text(encoding="utf-8"))
-    body = templates_api.ParityIn(mode=rounds.Mode(args.mode), spec=raw, seeds=args.seeds)
-    eng = learner_db.open_engine()
-    try:
-        report = templates_api.check_template_parity(eng, body)
-    finally:
-        eng.dispose()
-    if args.json:
-        print(report.model_dump_json(indent=2))
-    else:
-        status = "ok" if report.ok else "mismatch"
-        print(
-            f"{report.mode} ({report.generator_ref}): {status} "
-            f"({report.steps_checked} steps, {report.seeds_per_step} seeds/step, "
-            f"{report.verdicts_checked} verdicts, {len(report.mismatches)} mismatch(es))"
-        )
-        for mm in report.mismatches:
-            print(f"  step={mm.step} seed={mm.seed} {mm.field}: legacy={mm.legacy!r} template={mm.template!r}")
-    return 0 if report.ok else 1
-
-
 def cmd_templates_seed(args: argparse.Namespace) -> int:
     import json
 
@@ -1393,33 +1330,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         kp.set_defaults(fn=cmd_kinds_set, status=status)
     kk = ksub.add_parser("kit", help="write a review kit (kind, curriculum, sample rounds, clips) for each kind")
     kk.add_argument("modes", nargs="*", help="kind values, or `all`")
-    kk.add_argument("--spec", help="a spec file to use for its kind instead of the one in the repository")
     kk.add_argument("--template", help="a DB template ref (<id>@<version> or <id>)")
     kk.add_argument("--template-file", help="a RoundTemplate JSON file to kit without a Mode entry")
     kk.add_argument("--out", required=True, help="folder to write <kind>/kit.json into")
     kk.add_argument("--seeds", type=_seeds, default=3, help="rounds per step (1 to 8)")
     kk.set_defaults(fn=cmd_kinds_kit)
     kx = ksub.add_parser(
-        "sources", help="write the material a spec author may read for a kind (its dossier, its words)"
+        "sources", help="write the material a template author may read for a kind (its dossier, its words)"
     )
     kx.add_argument("mode", nargs="?", default="", help="a kind value or DB template id")
-    kx.add_argument("--spec", help="a spec file to use for its kind instead of the one in the repository")
     kx.add_argument("--template-file", help="a RoundTemplate JSON file to build sources from")
     kx.add_argument("--out", required=True, help="folder to write sources.json into")
     kx.set_defaults(fn=cmd_kinds_sources)
-    ka = ksub.add_parser(
-        "adopt", help="take a reviewed spec file into this checkout (copy, version bump, parity hashes)"
-    )
-    ka.add_argument("--spec", required=True, help="the spec file")
-    ka.add_argument("--root", help="the checkout to change (default: the one this runs from)")
-    ka.add_argument(
-        "--seeds", type=int, default=1000, help="rounds per step for the sweep (default 1000, as `kinds check`)"
-    )
-    ka.set_defaults(fn=cmd_kinds_adopt)
-    kc = ksub.add_parser("check", help="sweep a spec file's rounds at every step for malformed or unvaried rounds")
-    kc.add_argument("--spec", required=True, help="the spec file (it replaces the kind's spec for this run)")
-    kc.add_argument("--seeds", type=int, default=1000, help="rounds made at every step")
-    kc.set_defaults(fn=cmd_kinds_check)
     kseed = ksub.add_parser(
         "seed", help="every kind a draft except those with enough right answers (replaces every row)"
     )
@@ -1444,12 +1366,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     tsave.add_argument("--seeds", type=_positive, default=None)
     tsave.add_argument("--json", action="store_true")
     tsave.set_defaults(fn=cmd_templates_save)
-    tpa = tpsub.add_parser("parity", help="check seed-for-seed parity between a native template and rounds.at_level")
-    tpa.add_argument("--mode", required=True, choices=[m.value for m in rounds.PLAYABLE])
-    tpa.add_argument("--file", default=None, help="optional RoundTemplate JSON file (default: registered native)")
-    tpa.add_argument("--seeds", type=_positive, default=120)
-    tpa.add_argument("--json", action="store_true")
-    tpa.set_defaults(fn=cmd_templates_parity)
     tseed = tpsub.add_parser("seed", help="seed snapshots and version 1 of templates into the database")
     tseed.add_argument("--native-only", action="store_true", help="only seed native pool_pick templates")
     tseed.add_argument("--track-b", action="store_true", help="also seed Track B native templates as drafts")

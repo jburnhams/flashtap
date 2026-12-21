@@ -16,9 +16,9 @@ from functools import cache
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.kinds.choose import sound_token
-from flashtap.kinds.phonics import picture_options
 from flashtap.lexicon import Thing
+from flashtap.templates.domains.choose import sound_token
+from flashtap.templates.domains.phonics import picture_options
 
 BREATHY, VOICED = "θ", "ð"
 MOST = 3

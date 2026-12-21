@@ -36,11 +36,11 @@ def test_a_content_shape_error_is_reported_as_a_pack_note(tmp_path: Path) -> Non
     assert any("status" in p.message for p in notes)
 
 
-def test_a_custom_round_spec_that_is_not_json_is_reported(tmp_path: Path, capsys) -> None:
-    spec = tmp_path / "not-json.txt"
-    spec.write_text("not json", encoding="utf-8")
-    assert cli.main(["kinds", "kit", "counting", "--out", str(tmp_path), "--spec", str(spec)]) == 2
-    assert "Expected" in capsys.readouterr().err
+def test_a_custom_round_template_that_is_not_json_is_reported(tmp_path: Path, capsys) -> None:
+    tpl = tmp_path / "not-json.txt"
+    tpl.write_text("not json", encoding="utf-8")
+    assert cli.main(["kinds", "kit", "--template-file", str(tpl), "--out", str(tmp_path)]) == 2
+    assert "Expecting" in capsys.readouterr().err
 
 
 def test_the_cli_rejects_more_than_eight_seeds_before_it_builds_a_kit() -> None:

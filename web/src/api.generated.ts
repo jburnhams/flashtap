@@ -783,23 +783,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/templates/parity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Template Parity */
-        post: operations["post_template_parity_api_v1_templates_parity_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/templates/verify": {
         parameters: {
             query?: never;
@@ -2648,49 +2631,6 @@ export interface components {
             id: string;
             /** Label */
             label: string;
-        };
-        /** ParityIn */
-        ParityIn: {
-            mode: components["schemas"]["Mode"];
-            /**
-             * Seeds
-             * @default 120
-             */
-            seeds: number;
-            /** Spec */
-            spec?: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /** ParityMismatch */
-        ParityMismatch: {
-            /** Field */
-            field: string;
-            /** Legacy */
-            legacy: string;
-            /** Seed */
-            seed: number | null;
-            /** Step */
-            step: number | null;
-            /** Template */
-            template: string;
-        };
-        /** ParityReport */
-        ParityReport: {
-            /** Generator Ref */
-            generator_ref: string;
-            /** Mismatches */
-            mismatches: components["schemas"]["ParityMismatch"][];
-            /** Mode */
-            mode: string;
-            /** Ok */
-            ok: boolean;
-            /** Seeds Per Step */
-            seeds_per_step: number;
-            /** Steps Checked */
-            steps_checked: number;
-            /** Verdicts Checked */
-            verdicts_checked: number;
         };
         /**
          * PathEvent
@@ -6006,39 +5946,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CapabilitiesOut"];
-                };
-            };
-        };
-    };
-    post_template_parity_api_v1_templates_parity_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ParityIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ParityReport"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -2,15 +2,17 @@
 to mix and a thing to predict in a tank, each with a held-out form."""
 
 import itertools
-import random
 
 import pytest
+from strata_python.exercises import floats as material_floats
 
 from flashtap import distractors as dx
 from flashtap import pictures, rounds
 from flashtap.engine import model, pathway, policy
-from flashtap.kinds import floating, mirror, paints, robot
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
+from flashtap.templates import helpers
+from flashtap.templates.families import experiments_paints as ep
+from flashtap.templates.families import robot_audio_mirror_rhythm as ramr
 
 SKILLS = {
     Mode.STEER_ROBOT: ("computing.robot.commands", Mode.ROBOT_COMMANDS),
@@ -37,13 +39,13 @@ def test_each_practice_kind_has_a_held_out_form_of_its_skill_and_the_policy_know
 
 
 def test_a_move_goes_one_cell_and_a_wall_or_the_edge_leaves_the_robot_where_it_is():
-    shape = robot.Shape(3, 3, 2, 0)
+    shape = ramr._RobotShape(3, 3, 2, 0)
     walls = frozenset({(2, 1)})
-    assert robot.step(shape, walls, (1, 1), "right") == (1, 1)  # a wall
-    assert robot.step(shape, walls, (0, 0), "left") == (0, 0)  # the edge
-    assert robot.step(shape, walls, (1, 1), "up") == (1, 0)
-    assert robot.run(shape, walls, (0, 0), ("down", "down", "right")) == (1, 2)
-    assert robot.square((0, 1)) == "column 1, row 2"
+    assert ramr._robot_step(shape, walls, (1, 1), "right") == (1, 1)  # a wall
+    assert ramr._robot_step(shape, walls, (0, 0), "left") == (0, 0)  # the edge
+    assert ramr._robot_step(shape, walls, (1, 1), "up") == (1, 0)
+    assert ramr._robot_run(shape, walls, (0, 0), ("down", "down", "right")) == (1, 2)
+    assert ramr._robot_square((0, 1)) == "column 1, row 2"
 
 
 @pytest.mark.parametrize("mode", [Mode.STEER_ROBOT, Mode.ROBOT_COMMANDS])
@@ -51,7 +53,7 @@ def test_only_the_right_run_reaches_the_star_and_every_wrong_run_ends_elsewhere(
     drawn = mode is Mode.STEER_ROBOT
     why: set[str] = set()
     for level in range(3):
-        shape = robot.SHAPES[level]
+        shape = ramr._ROBOT_SHAPES[level]
         for seed in range(120):
             r = rounds.at_level(mode, level, seed)
             assert (r.grid is not None) == drawn  # the held-out form is told in words, not drawn
@@ -61,12 +63,12 @@ def test_only_the_right_run_reaches_the_star_and_every_wrong_run_ends_elsewhere(
             if r.grid:
                 g = r.grid
                 walls = frozenset(map(tuple, g.walls))
-                goal = robot.run(shape, walls, tuple(g.position), tuple(right.id.split(",")))
+                goal = ramr._robot_run(shape, walls, tuple(g.position), tuple(right.id.split(",")))
                 assert goal == tuple(g.goal)  # the star is where the right run ends
                 assert len(walls) == shape.walls
                 assert (g.width, g.height) == (shape.width, shape.height)
                 for o in r.options:
-                    end = robot.run(shape, walls, tuple(g.position), tuple(o.id.split(",")))
+                    end = ramr._robot_run(shape, walls, tuple(g.position), tuple(o.id.split(",")))
                     assert (end == tuple(g.goal)) == o.correct
             else:
                 assert "star is at column" in r.prompt
@@ -78,7 +80,7 @@ def test_only_the_right_run_reaches_the_star_and_every_wrong_run_ends_elsewhere(
 def test_the_square_the_robot_stops_on_is_where_the_run_ends(mode):
     named: set[str] = set()
     for level in range(3):
-        shape = robot.SHAPES[level]
+        shape = ramr._ROBOT_SHAPES[level]
         for seed in range(120):
             r = rounds.at_level(mode, level, seed)
             assert (r.grid is not None) == (mode is Mode.ROBOT_ENDS)
@@ -87,7 +89,7 @@ def test_the_square_the_robot_stops_on_is_where_the_run_ends(mode):
             if r.grid:
                 g = r.grid
                 program = tuple(r.prompt.split("follows ")[1].split(".")[0].split(", "))
-                end = robot.run(shape, frozenset(map(tuple, g.walls)), tuple(g.position), program)
+                end = ramr._robot_run(shape, frozenset(map(tuple, g.walls)), tuple(g.position), program)
                 assert r.answer == f"{end[0] + 1},{end[1] + 1}"
                 assert tuple(g.goal) != end  # the star is not the answer, so the picture does not give it away
     assert {dx.NEXT_SQUARE, dx.STOPS_SHORT} <= named
@@ -103,8 +105,8 @@ def test_a_mirror_round_has_every_grid_the_board_can_reach_and_the_answer_is_the
             assert s is not None
             assert r.mechanic is Mechanic.STAMP_GRID
             sizes.setdefault(level, set()).add(len(r.options))
-            assert len(r.options) == mirror.answer_set(level)
-            if level == mirror.MIRROR_HELPS:
+            assert len(r.options) == helpers.mirror_answer_set(level)
+            if level == helpers.MIRROR_HELPS:
                 assert s.mirror == "vertical"
                 assert s.target
                 assert "/".join(s.target) == r.answer
@@ -155,7 +157,7 @@ def test_a_stamp_grid_or_a_mixer_is_refused_when_its_options_are_not_every_state
 def test_the_mirror_side_is_as_far_from_the_middle_on_the_other_side():
     seen: set[str] = set()
     for level in range(3):
-        n = mirror.WIDTHS[level]
+        n = helpers.MIRROR_WIDTHS[level]
         for seed in range(80):
             r = rounds.at_level(Mode.MIRROR_SIDE, level, seed)
             c = int(r.prompt.split("in column ")[1].split(".")[0])
@@ -166,16 +168,17 @@ def test_the_mirror_side_is_as_far_from_the_middle_on_the_other_side():
 
 
 def test_every_pair_of_paints_makes_a_colour_and_the_right_pair_makes_the_one_asked_for():
-    for ids in paints.SETS.values():
+    mix_map = {(min(m.a, m.b), max(m.a, m.b)): m.result for m in ep.DEFAULT_COLOUR_MIX_DATA.mixes}
+    for ids in helpers.PAINT_SETS.values():
         for a, b in itertools.combinations(ids, 2):
-            assert paints.result(a, b) is paints.result(b, a)  # no order
+            assert mix_map[min(a, b), max(a, b)] is mix_map[min(b, a), max(b, a)]  # no order
     named: set[str] = set()
-    for level in (paints.PRIMARIES, paints.WITH_WHITE):
+    for level in (helpers.PAINT_PRIMARIES, helpers.PAINT_WITH_WHITE):
         for seed in range(60):
             r = rounds.at_level(Mode.MIX_COLOURS, level, seed)
             assert r.mixer is not None
             assert r.mechanic is Mechanic.MIX_PAINTS
-            assert len(r.options) == paints.answer_set(level) == len(r.mixer.mixes)
+            assert len(r.options) == helpers.paints_answer_set(level) == len(r.mixer.mixes)
             made = {m.result.label.lower() for m in r.mixer.mixes if "+".join(sorted((m.a, m.b))) == r.answer}
             assert r.prompt == f"Mix two paints to make {made.pop()}."
             named |= {o.distractor for o in r.options if not o.correct}
@@ -183,7 +186,7 @@ def test_every_pair_of_paints_makes_a_colour_and_the_right_pair_makes_the_one_as
     for seed in range(60):
         r = rounds.at_level(Mode.MIX_MAKES, 2, seed)
         a, b = r.prompt.removeprefix("What do ").removesuffix(" make?").split(" and ")
-        assert r.answer == paints.result(a, b).id
+        assert r.answer == mix_map[min(a, b), max(a, b)].id
         assert r.mixer is None
 
 
@@ -197,22 +200,25 @@ def test_the_engine_counts_the_options_of_a_stamp_grid_and_a_mixer_as_the_board_
 
 def test_the_things_in_the_tank_are_in_the_picture_catalogue_and_float_or_sink_as_the_round_says():
     ids = {p.id for p in pictures.catalogue()}
-    assert {t[0] for t in floating.EVERY} <= ids
-    assert len({t[0] for t in floating.EVERY}) == len(floating.EVERY)
-    for level in (floating.PLAIN, floating.TRICKY):
+    things = ep.DEFAULT_EXPERIMENT_DATA.things
+    by_pic = {f"noto:{t.picture}": t for t in things}
+    assert set(by_pic) <= ids
+    assert len(by_pic) == len(things)
+    fluid = ep.DEFAULT_EXPERIMENT_DATA.fluid_density
+    for level in (helpers.FLOAT_PLAIN, helpers.FLOAT_TRICKY):
         for seed in range(80):
             r = rounds.at_level(Mode.PREDICT_FLOAT, level, seed)
             assert r.experiment is not None
             assert r.say == r.prompt
             assert {o.id for o in r.options} == {"floats", "sinks"}
-            thing = next(t for t in floating.EVERY if t[0] == r.experiment.thing)
-            assert r.answer == ("floats" if thing[2] else "sinks")
-            assert thing in floating.things_to(level)
+            thing = by_pic[r.experiment.thing]
+            assert r.answer == ("floats" if material_floats(thing.density, fluid) else "sinks")
+            assert thing.level <= level
             w = rounds.at_level(Mode.WHICH_FLOATS, level + 1, seed)
-            assert [t[2] for t in floating.EVERY if t[0] == w.answer] == [True]
-            assert not any(t[2] for t in floating.EVERY if t[0] in {o.id for o in w.options if not o.correct})
-    assert {t[0] for t in floating.THINGS[floating.TRICKY]} <= {t[0] for t in floating.things_to(None)}
-    # a round by hand draws from every thing, the tricky ones as well
-    assert {floating.will_it_float(random.Random(s), 2).experiment.thing for s in range(200)} >= {
-        t[0] for t in floating.EVERY
-    }  # type: ignore[union-attr]
+            assert material_floats(by_pic[w.answer].density, fluid) is True
+            assert not any(material_floats(by_pic[o.id].density, fluid) for o in w.options if not o.correct)
+    assert {t.picture for t in things if t.level == helpers.FLOAT_TRICKY} <= {t.picture for t in things}
+    assert {
+        rounds.generate(Mode.PREDICT_FLOAT, 2, s).experiment.thing
+        for s in range(200)  # type: ignore[union-attr]
+    } >= set(by_pic)

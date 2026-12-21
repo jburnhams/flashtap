@@ -39,7 +39,8 @@ from typing import NamedTuple
 
 from flashtap import distractors as dx
 from flashtap.kinds import Body
-from flashtap.kinds.clocks import (
+from flashtap.mechanics import Clock, ClockFace, Option, Piece, Place
+from flashtap.templates.domains.clocks import (
     FIVE_MINUTES,
     HOUR_MINUTES,
     HOURS,
@@ -50,7 +51,6 @@ from flashtap.kinds.clocks import (
     words,
     wrong_times,
 )
-from flashtap.mechanics import Clock, ClockFace, Option, Piece, Place
 
 # The skills these kinds assess (packs/time.toml version 3): the voice sweep reads them, as their lines are few.
 SKILLS = frozenset(

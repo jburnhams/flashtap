@@ -20,9 +20,9 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.kinds.phonics import MOST
 from flashtap.lexicon import Thing
 from flashtap.mechanics import InvalidRound, Option, Piece, Place
+from flashtap.templates.domains.phonics import MOST
 
 ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh")
 SOUNDS_3, SOUNDS_4, SOUNDS_5 = 3, 4, 5  # `top`: how many sounds the word has (from five: five to seven)

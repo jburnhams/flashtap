@@ -25,6 +25,7 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from itertools import product
 from typing import Any, Literal, cast
 
@@ -56,10 +57,82 @@ from strata_python.templates.model import ScaffoldingStage, Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.kinds import beats, mirror, rhythm, robot, tones
 from flashtap.mechanics import BeatPicture, Cell, GridPicture, LadderPicture, LadderTone, Mode, QRole
+from flashtap.templates import helpers
 from flashtap.templates.registry import strip_icon_prefix
 from flashtap.templates.seed import canonical_skill
+
+_ROBOT_MOVES = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
+_ROBOT_OTHER_WAY = {"up": "down", "down": "up", "left": "right", "right": "left"}
+_RobotProgram = tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _RobotShape:
+    width: int
+    height: int
+    moves: int
+    walls: int
+
+
+_ROBOT_SHAPES: dict[int, _RobotShape] = {
+    helpers.ROBOT_SMALL: _RobotShape(3, 3, 2, 0),
+    helpers.ROBOT_MIDDLE: _RobotShape(4, 4, 3, 0),
+    helpers.ROBOT_LARGE: _RobotShape(5, 5, 4, 3),
+}
+
+
+def _robot_step(shape: _RobotShape, walls: frozenset[Cell], at: Cell, move: str) -> Cell:
+    c, r = at[0] + _ROBOT_MOVES[move][0], at[1] + _ROBOT_MOVES[move][1]
+    return (c, r) if 0 <= c < shape.width and 0 <= r < shape.height and (c, r) not in walls else at
+
+
+def _robot_run(shape: _RobotShape, walls: frozenset[Cell], start: Cell, program: _RobotProgram) -> Cell:
+    at = start
+    for move in program:
+        at = _robot_step(shape, walls, at, move)
+    return at
+
+
+def _robot_square(cell: Cell) -> str:
+    return f"column {cell[0] + 1}, row {cell[1] + 1}"
+
+
+_BEAT_STEPS: dict[int, tuple[int, int, int]] = {
+    helpers.BEAT_SLOW_4: (1000, 4, 350),
+    helpers.BEAT_SLOW_6: (900, 6, 330),
+    helpers.BEAT_QUICK_8: (700, 8, 280),
+}
+_BEAT_VERDICTS = ("steady", "early", "late")
+_TONE_HOW_MANY: dict[int, int] = {helpers.TONE_TWO_FAR: 2, helpers.TONE_TWO_NEAR: 2, helpers.TONE_THREE_NEAR: 3}
+_TONE_PITCH_STEP: dict[int, float] = {
+    helpers.TONE_TWO_FAR: 2.0,
+    helpers.TONE_TWO_NEAR: 1.26,
+    helpers.TONE_THREE_NEAR: 1.19,
+}
+_TONE_VOLUME_STEP: dict[int, float] = {
+    helpers.TONE_TWO_FAR: 0.3,
+    helpers.TONE_TWO_NEAR: 0.6,
+    helpers.TONE_THREE_NEAR: 0.8,
+}
+_TONE_BASES = (220.0, 262.0, 330.0)
+_TONE_HIGH = "high"
+_TONE_HIGHER = (
+    ("a mouse's squeak", "a lion's roar"),
+    ("a bird's tweet", "a bear's growl"),
+    ("a whistle", "a drum"),
+    ("a flute", "a tuba"),
+    ("a kitten's mew", "a big dog's bark"),
+    ("a small bell", "a foghorn"),
+)
+_TONE_LOUDER = (
+    ("a thunderclap", "a whisper"),
+    ("a fire engine's siren", "a cat's purr"),
+    ("a loud drum", "a feather landing"),
+    ("a shout", "a sigh"),
+    ("a jet plane", "a rustling leaf"),
+    ("a car horn", "a ticking watch"),
+)
 
 _SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
     QRole.PRIMARY: "primary",
@@ -175,7 +248,7 @@ def _template_base(
     )
 
 
-def _robot_plan(rng: random.Random, shape: robot.Shape) -> tuple[Cell, frozenset[Cell], robot.Program, Cell]:
+def _robot_plan(rng: random.Random, shape: _RobotShape) -> tuple[Cell, frozenset[Cell], _RobotProgram, Cell]:
     cells = [(c, r) for c in range(shape.width) for r in range(shape.height)]
     while True:
         start = rng.choice(cells)
@@ -183,47 +256,47 @@ def _robot_plan(rng: random.Random, shape: robot.Shape) -> tuple[Cell, frozenset
         at = start
         program: list[str] = []
         for _ in range(shape.moves):
-            open_moves = [m for m in robot.MOVES if robot.step(shape, walls, at, m) != at]
+            open_moves = [m for m in _ROBOT_MOVES if _robot_step(shape, walls, at, m) != at]
             if not open_moves:
                 break
             program.append(rng.choice(open_moves))
-            at = robot.step(shape, walls, at, program[-1])
+            at = _robot_step(shape, walls, at, program[-1])
         if len(program) == shape.moves and at != start:
             return start, walls, tuple(program), at
 
 
 def _robot_wrong_runs(
     rng: random.Random,
-    shape: robot.Shape,
+    shape: _RobotShape,
     walls: frozenset[Cell],
     start: Cell,
-    right: robot.Program,
+    right: _RobotProgram,
     want: int,
-) -> list[tuple[robot.Program, str]]:
+) -> list[tuple[_RobotProgram, str]]:
     flip = rng.randrange(len(right))
     slips = [
         (right[:-1], dx.STOPS_SHORT),
         ((*right, right[-1]), dx.GOES_PAST),
-        (tuple(robot.OTHER_WAY[m] if i == flip else m for i, m in enumerate(right)), dx.LEFT_FOR_RIGHT),
+        (tuple(_ROBOT_OTHER_WAY[m] if i == flip else m for i, m in enumerate(right)), dx.LEFT_FOR_RIGHT),
     ]
-    goal = robot.run(shape, walls, start, right)
-    kept: list[tuple[robot.Program, str]] = []
+    goal = _robot_run(shape, walls, start, right)
+    kept: list[tuple[_RobotProgram, str]] = []
     seen = {right}
     for program, why in slips:
-        if program and program not in seen and robot.run(shape, walls, start, program) != goal:
+        if program and program not in seen and _robot_run(shape, walls, start, program) != goal:
             seen.add(program)
             kept.append((program, why))
     for _ in range(200):
         if len(kept) >= want:
             break
-        program = tuple(rng.choice(list(robot.MOVES)) for _ in range(len(right)))
-        if program not in seen and robot.run(shape, walls, start, program) != goal:
+        program = tuple(rng.choice(list(_ROBOT_MOVES)) for _ in range(len(right)))
+        if program not in seen and _robot_run(shape, walls, start, program) != goal:
             seen.add(program)
             kept.append((program, dx.RANDOM))
     return kept[:want]
 
 
-def _robot_grid(shape: robot.Shape, start: Cell, walls: frozenset[Cell], goal: Cell) -> GridPicture:
+def _robot_grid(shape: _RobotShape, start: Cell, walls: frozenset[Cell], goal: Cell) -> GridPicture:
     return GridPicture(
         width=shape.width,
         height=shape.height,
@@ -234,13 +307,13 @@ def _robot_grid(shape: robot.Shape, start: Cell, walls: frozenset[Cell], goal: C
     )
 
 
-def _robot_told(shape: robot.Shape, start: Cell, walls: frozenset[Cell], goal: Cell | None) -> str:
-    text = f"A robot is at {robot.square(start)} on a grid {shape.width} across and {shape.height} down."
+def _robot_told(shape: _RobotShape, start: Cell, walls: frozenset[Cell], goal: Cell | None) -> str:
+    text = f"A robot is at {_robot_square(start)} on a grid {shape.width} across and {shape.height} down."
     if goal is not None:
-        text += f" The star is at {robot.square(goal)}."
+        text += f" The star is at {_robot_square(goal)}."
     if walls:
         verb = "is a wall" if len(walls) == 1 else "are walls"
-        text += f" There {verb} at " + "; ".join(map(robot.square, sorted(walls))) + "."
+        text += f" There {verb} at " + "; ".join(map(_robot_square, sorted(walls))) + "."
     return text
 
 
@@ -333,7 +406,7 @@ class RobotGridGenerator:
         del ctx, data
         p = cast("RobotGridParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        shape = robot.SHAPES[rng.choice(list(robot.SHAPES)) if p.top is None else p.top]
+        shape = _ROBOT_SHAPES[rng.choice(list(_ROBOT_SHAPES)) if p.top is None else p.top]
         start, walls, program, end = _robot_plan(rng, shape)
         success_text = _plain_text(wording.success)
         wrong_text = _plain_text(wording.wrong)
@@ -371,7 +444,7 @@ class RobotGridGenerator:
             cells = [(c, r) for c in range(shape.width) for r in range(shape.height)]
             star = rng.choice([c for c in cells if c not in walls and c not in (start, end)])
             near = [c for c in cells if abs(c[0] - end[0]) + abs(c[1] - end[1]) == 1 and c not in walls]
-            one_fewer = robot.run(shape, walls, start, program[:-1])
+            one_fewer = _robot_run(shape, walls, start, program[:-1])
             why_by_cell: dict[Cell, str] = {}
             for cell in near:
                 why_by_cell.setdefault(cell, dx.NEXT_SQUARE)
@@ -385,7 +458,7 @@ class RobotGridGenerator:
             answer_id = f"{end[0] + 1},{end[1] + 1}"
             for cell in shown_cells:
                 opt_id = f"{cell[0] + 1},{cell[1] + 1}"
-                label = robot.square(cell)
+                label = _robot_square(cell)
                 right = cell == end
                 why = "" if right else why_by_cell.get(cell, dx.RANDOM)
                 if why:
@@ -475,7 +548,7 @@ class BeatTapGenerator:
     ) -> BuiltRound:
         del ctx, data, step
         p = cast("BeatTapParams", params)
-        pulse, beat_count, tolerance = beats.STEPS[rng.choice(list(beats.STEPS)) if p.top is None else p.top]
+        pulse, beat_count, tolerance = _BEAT_STEPS[rng.choice(list(_BEAT_STEPS)) if p.top is None else p.top]
         prompt_text = _plain_text(wording.prompt)
         say_text = _plain_text(wording.say)
         reveal_text = _plain_text(wording.reveal)
@@ -490,7 +563,7 @@ class BeatTapGenerator:
                 distractor=_BEAT_FEEDBACK[verdict][1] or None,
                 reveal=reveal_text if verdict == "steady" else None,
             )
-            for verdict in beats.VERDICTS
+            for verdict in _BEAT_VERDICTS
         )
         beat = BeatPicture(title="Tap with the beat", pulse=pulse, beats=beat_count, tolerance=tolerance)
         return BuiltRound(
@@ -695,7 +768,7 @@ class ToneCompareGenerator:
         del data
         p = cast("ToneCompareParams", params)
         if p.top is not None:
-            return tones.HOW_MANY[p.top]
+            return _TONE_HOW_MANY[p.top]
         return min(step.choices or 3, 3)
 
     def generate(
@@ -710,15 +783,15 @@ class ToneCompareGenerator:
         del ctx, data
         p = cast("ToneCompareParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        level_step = tones.TWO_NEAR if p.top is None else p.top
-        n = min(choices, 3) if p.top is None else tones.HOW_MANY[level_step]
-        base = rng.choice(tones.BASES)
-        if p.kind == tones.HIGH:
-            values = [round(base * tones.PITCH_STEP[level_step] ** i, 1) for i in range(n)]
+        level_step = helpers.TONE_TWO_NEAR if p.top is None else p.top
+        n = min(choices, 3) if p.top is None else _TONE_HOW_MANY[level_step]
+        base = rng.choice(_TONE_BASES)
+        if p.kind == _TONE_HIGH:
+            values = [round(base * _TONE_PITCH_STEP[level_step] ** i, 1) for i in range(n)]
             raw_tones = [LadderTone(key="", frequency=v, volume=0.3, ms=700) for v in values]
             word, wrong_why, mode = "higher", dx.LOWER_SOUND, Mode.HEAR_HIGHER
         else:
-            values = [round(0.15 * (1 / tones.VOLUME_STEP[level_step]) ** (n - 1 - i), 2) for i in range(n)]
+            values = [round(0.15 * (1 / _TONE_VOLUME_STEP[level_step]) ** (n - 1 - i), 2) for i in range(n)]
             top_volume = max(values)
             values = [round(v / top_volume * 0.8, 2) for v in values]
             raw_tones = [LadderTone(key="", frequency=base, volume=max(v, 0.05), ms=700) for v in values]
@@ -726,7 +799,7 @@ class ToneCompareGenerator:
         order = list(range(n))
         rng.shuffle(order)
         shown_tones = [raw_tones[i].model_copy(update={"key": str(k + 1)}) for k, i in enumerate(order)]
-        best = max(range(n), key=lambda k: shown_tones[k].frequency if p.kind == tones.HIGH else shown_tones[k].volume)
+        best = max(range(n), key=lambda k: shown_tones[k].frequency if p.kind == _TONE_HIGH else shown_tones[k].volume)
         answer_id = str(best + 1)
         fields = {"word": word, "answer": answer_id}
         success_text = _plain_text(wording.success).format(**fields)
@@ -816,10 +889,10 @@ class ToneWordsGenerator:
         del ctx, data
         p = cast("ToneWordsParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        if p.kind == tones.HIGH:
-            pairs, word, wrong_why, mode = tones.HIGHER, "higher", dx.LOWER_SOUND, Mode.WHICH_HIGHER
+        if p.kind == _TONE_HIGH:
+            pairs, word, wrong_why, mode = _TONE_HIGHER, "higher", dx.LOWER_SOUND, Mode.WHICH_HIGHER
         else:
-            pairs, word, wrong_why, mode = tones.LOUDER, "louder", dx.QUIETER_SOUND, Mode.WHICH_LOUDER
+            pairs, word, wrong_why, mode = _TONE_LOUDER, "louder", dx.QUIETER_SOUND, Mode.WHICH_LOUDER
         right, _ = rng.choice(pairs)
         others = [low for high, low in pairs if high != right]
         rng.shuffle(others)
@@ -903,7 +976,7 @@ class MirrorSideGenerator:
         del data, step
         p = cast("MirrorSideParams", params)
         if p.top is not None:
-            return mirror.WIDTHS[p.top] // 2
+            return helpers.MIRROR_WIDTHS[p.top] // 2
         return None
 
     def generate(
@@ -918,7 +991,7 @@ class MirrorSideGenerator:
         del ctx, data
         p = cast("MirrorSideParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        width = mirror.WIDTHS[rng.choice(list(mirror.WIDTHS)) if p.top is None else p.top]
+        width = helpers.MIRROR_WIDTHS[rng.choice(list(helpers.MIRROR_WIDTHS)) if p.top is None else p.top]
         column = rng.randint(1, width // 2)
         answer = width + 1 - column
         others = [k for k in range(1, width + 1) if k != answer]
@@ -1016,7 +1089,9 @@ class WhichRhythmGenerator:
         del ctx, data
         p = cast("WhichRhythmParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        steps = rhythm.STEPS[rng.choice((rhythm.FOUR, rhythm.SIX, rhythm.TWO_ROWS)) if p.top is None else p.top]
+        steps = helpers.RHYTHM_STEPS[
+            rng.choice((helpers.RHYTHM_FOUR, helpers.RHYTHM_SIX, helpers.RHYTHM_TWO_ROWS)) if p.top is None else p.top
+        ]
         while True:
             right = "".join(rng.choice("#.") for _ in range(steps))
             if 1 < right.count("#") < steps:

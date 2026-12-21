@@ -14,7 +14,6 @@ from collections.abc import Callable, Sequence
 
 from flashtap import distractors as dx
 from flashtap.kinds import Body
-from flashtap.kinds.counting import word
 from flashtap.mechanics import (
     BaseTenDrawing,
     BondDrawing,
@@ -26,6 +25,7 @@ from flashtap.mechanics import (
     TallyDrawing,
     TenFrameDrawing,
 )
+from flashtap.templates.domains.counting import word
 
 MOST = 4  # numerals to pick from at most
 

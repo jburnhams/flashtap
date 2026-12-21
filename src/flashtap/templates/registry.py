@@ -33,9 +33,10 @@ from strata_python.templates import (
 from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
-from flashtap import rounds, specs
+from flashtap import rounds
 from flashtap.learners.store import arranged_right
 from flashtap.mechanics import PLACE, Mechanic, Mode, Round
+from flashtap.templates import pool_pick
 
 RAW_ICON_PREFIXES = ("noto:", "lucide:")
 INTERACTIVE_MECHANICS = frozenset({"set_clock", "build_chart", "stamp_grid", "mix_paints", "step_pattern"})
@@ -130,7 +131,7 @@ class PoolPickParams(BaseModel):
 
 
 class PoolPickGenerator:
-    """Native generator for picture-word pick rounds backed by `flashtap.specs.POOLS`."""
+    """Native generator for picture-word pick rounds backed by `flashtap.templates.pool_pick.POOLS`."""
 
     ref = "flashtap.pool_pick"
     version = 1
@@ -157,12 +158,12 @@ class PoolPickGenerator:
 
     def placeholders(self, params: BaseModel, data: BaseModel) -> frozenset[str]:
         p = cast("PoolPickParams", params)
-        entry = specs.POOLS.get(p.pool)
+        entry = pool_pick.POOLS.get(p.pool)
         if entry is None:
             return _BASE_PLACEHOLDERS
         _, _, extra = entry
         names = set(_BASE_PLACEHOLDERS) | set(extra)
-        if p.pool in specs.MATE_POOLS:
+        if p.pool in pool_pick.MATE_POOLS:
             names.add("mate_word")
         return frozenset(names)
 
@@ -177,16 +178,16 @@ class PoolPickGenerator:
     ) -> BuiltRound:
         del data
         p = cast("PoolPickParams", params)
-        if p.pool not in specs.POOLS:
+        if p.pool not in pool_pick.POOLS:
             raise ValueError(f"Unknown pool {p.pool!r}.")
         raw_why: Any = getattr(dx, p.distractor.upper(), None) if p.distractor else ""
         if p.distractor and not isinstance(raw_why, str):
             raise ValueError(f"Unknown distractor {p.distractor!r}.")
         why: str = raw_why if isinstance(raw_why, str) else ""
-        if not p.distractor and p.pool in specs.WITH_DISTRACTOR:
+        if not p.distractor and p.pool in pool_pick.WITH_DISTRACTOR:
             raise ValueError(f"Pool {p.pool!r} requires a distractor.")
         choices = step.choices or rounds.MIN_CHOICES
-        scene = specs.POOLS[p.pool][0](rng, p.top, choices, why)
+        scene = pool_pick.POOLS[p.pool][0](rng, p.top, choices, why)
         answer = scene.answer
         fields: dict[str, str] = {"answer_word": answer.word, "answer_label": answer.label, **scene.fields}
         raw_fields = dict(fields)
@@ -212,16 +213,18 @@ class PoolPickGenerator:
                     word=t.word,
                     picture=strip_icon_prefix(t.picture),
                     correct=right,
-                    feedback=specs.fill(success_tpl, answer, fields) if right else specs.fill(wrong_tpl, t, extra),
+                    feedback=pool_pick.fill(success_tpl, answer, fields)
+                    if right
+                    else pool_pick.fill(wrong_tpl, t, extra),
                     distractor=dist or None,
                 )
             )
-        prompt_text = specs.fill(_pick_text(wording.prompt, variant), answer, fields)
+        prompt_text = pool_pick.fill(_pick_text(wording.prompt, variant), answer, fields)
         say_tpl = _pick_text(wording.say, variant)
-        say_text = specs.fill(say_tpl, answer, fields) if say_tpl else prompt_text
-        lead_lines = tuple(specs.fill(line, answer, fields) for line in _pick_lead(wording.lead, variant))
+        say_text = pool_pick.fill(say_tpl, answer, fields) if say_tpl else prompt_text
+        lead_lines = tuple(pool_pick.fill(line, answer, fields) for line in _pick_lead(wording.lead, variant))
         show_tpl = _pick_text(p.show, variant)
-        raw_show = specs.fill(show_tpl, answer, raw_fields) if show_tpl else ""
+        raw_show = pool_pick.fill(show_tpl, answer, raw_fields) if show_tpl else ""
         rendered_show = normalize_show(raw_show) if raw_show else ""
         if step.aids.hide_cue:
             prompt_text = _HEARD_PROMPT

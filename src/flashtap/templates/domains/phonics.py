@@ -38,9 +38,9 @@ from flashtap import blend, lexicon
 from flashtap import distractors as dx
 from flashtap.content.model import GPC
 from flashtap.kinds import Body
-from flashtap.kinds.choose import sound_token
 from flashtap.lexicon import Thing
 from flashtap.mechanics import InvalidRound, Option, SentenceDisplay
+from flashtap.templates.domains.choose import sound_token
 
 MOST = 4  # options to pick from at most
 ODD_MOST = 3  # Odd one out: a pair that rhymes and the odd one

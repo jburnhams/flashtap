@@ -1,8 +1,5 @@
-"""The round templates' bodies: one function per kind of round, from a seeded `random.Random` and the number of
-choices to what the round shows and its answer. What a template is (its kind, version, mechanic and skills) is
-declared once in `flashtap.rounds.TEMPLATES`, which builds the `Round` around a body and checks it.
-
-`choose.py` holds the one-tap kinds, `place.py` the ones answered by an arrangement.
+"""Shared `Body` dataclass and cue helpers used by the deferred story/lesson modules (`story_rounds`, `story_structure`,
+`lesson_rounds`) and by `flashtap.templates.domains` until `template-overlay` cutover retires this package.
 """
 
 from dataclasses import dataclass, field, replace

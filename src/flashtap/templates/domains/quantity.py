@@ -23,10 +23,10 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.kinds.counting import word
-from flashtap.kinds.early import frame_tiles
-from flashtap.kinds.structured import numeral_tiles
 from flashtap.mechanics import Option, Piece, Place, TenFrameDrawing, TileGroup
+from flashtap.templates.domains.counting import word
+from flashtap.templates.domains.early import frame_tiles
+from flashtap.templates.domains.structured import numeral_tiles
 
 MOST = 4  # tiles to pick from at most
 # `top` for Match the number and Frames and numbers: the most the numeral or frame stands for.

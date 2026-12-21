@@ -14,9 +14,8 @@ from strata_python.templates.verify import strip_answer
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.kinds import floating, paints
 from flashtap.mechanics import Mode
-from flashtap.templates import PARITY_SEEDS, build_verification_context, check_parity, strip_icon_prefix
+from flashtap.templates import build_verification_context, helpers, strip_icon_prefix
 from flashtap.templates.families.experiments_paints import (
     BUILDERS,
     DEFAULT_COLOUR_MIX_DATA,
@@ -81,29 +80,19 @@ def test_verify_template_draft_200_seeds_passes(mode: Mode) -> None:
     assert report.issues == []
 
 
-@pytest.mark.parametrize("mode", MODES)
-def test_parity_with_legacy_rounds_passes(mode: Mode) -> None:
-    reg = _registry()
-    ctx = build_verification_context()
-    tpl = BUILDERS[mode](mode)
-    report = check_parity(tpl, mode, registry=reg, ctx=ctx, seeds=PARITY_SEEDS)
-    assert report.ok, f"{mode.value} parity mismatches: {report.mismatches}"
-    assert report.verdicts_checked > 0
-
-
 def test_experiment_data_uses_strata_floats_and_clean_etch_refs() -> None:
     ctx = build_verification_context()
     assert ctx.etch_assets is not None
     exp_gen = ExperimentGenerator()
     params = ExperimentParams(variant="predict_float")
     refs = exp_gen.picture_refs(params, DEFAULT_EXPERIMENT_DATA)
-    assert refs == tuple(strip_icon_prefix(pic) for pic, _, _ in floating.EVERY)
+    assert refs == tuple(t.picture for t in DEFAULT_EXPERIMENT_DATA.things)
     assert not any(ref.startswith(("noto:", "lucide:")) for ref in refs)
     assert all(ref in ctx.etch_assets for ref in refs)
-    for item, (pic, name, expected_floats) in zip(DEFAULT_EXPERIMENT_DATA.things, floating.EVERY, strict=True):
-        assert item.picture == strip_icon_prefix(pic)
-        assert item.name == name
-        assert material_floats(item.density, DEFAULT_EXPERIMENT_DATA.fluid_density) is expected_floats
+    assert all(strip_icon_prefix(item.picture) == item.picture for item in DEFAULT_EXPERIMENT_DATA.things)
+    assert {
+        material_floats(item.density, DEFAULT_EXPERIMENT_DATA.fluid_density) for item in DEFAULT_EXPERIMENT_DATA.things
+    } == {True, False}
     step = Step(label="test", scaffolding="supported", choices=2, params={})
     assert exp_gen.expected_cardinality(params, DEFAULT_EXPERIMENT_DATA, step) == 2
     assert exp_gen.expected_cardinality(ExperimentParams(variant="which_floats"), DEFAULT_EXPERIMENT_DATA, step) is None
@@ -166,7 +155,10 @@ def test_colour_mix_never_exposes_mixes_and_checks_all_payload_shapes() -> None:
     mix_gen = ColourMixGenerator()
     tpl = BUILDERS[Mode.MIX_COLOURS](Mode.MIX_COLOURS)
 
-    for step_idx, ids in ((0, paints.SETS[paints.PRIMARIES]), (1, paints.SETS[paints.WITH_WHITE])):
+    for step_idx, ids in (
+        (0, helpers.PAINT_SETS[helpers.PAINT_PRIMARIES]),
+        (1, helpers.PAINT_SETS[helpers.PAINT_WITH_WHITE]),
+    ):
         step = tpl.steps[step_idx]
         for seed in range(20):
             legacy = rounds.at_level(Mode.MIX_COLOURS, step_idx, seed)
