@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-21 (`track-b-curriculum-templates`)
+
+**Track B Part 1: 17 native `RoundTemplate`s and 8 reusable `Generator`s for unserved and diagnostic literacy, early maths, and science skills**
+Covers zero-round literacy (`gpc_initial_clusters`, `gpc_final_clusters`, `read_sentences_fluently`), secondary/diagnostic literacy and early maths (`letters_identify` mirror confusables `b/d/p/q`, `sound_from_grapheme`, `last_number`, `one_to_one`, `forwards_backwards`), and all nine zero-round early science skills (`plant_parts`, `living_dead_never_alive` with `misc.science.fire_is_alive` trap, `animal_food_water`, `plants_need_water_light`, `human_body_and_senses`, `name_everyday_materials`, `early_push_pull`, `light_and_sound_early`, `weather_observation`). Story/comprehension overlays and `letter_formation` stay deferred per the learning architecture doc; `plant_parts` uses verified concept illustrations until `diagram:plant-parts` lands in `strata-etch`.
+- `src/flashtap/templates/track_b/__init__.py`, `literacy.py`, `early_maths.py`, `science.py` (**new**): native `Generator`s (`flashtap.cluster_decode@1`, `flashtap.sentence_read@1`, `flashtap.mirror_letters@1`, `flashtap.grapheme_sound@1`, `flashtap.last_number_check@1`, `flashtap.one_to_one_check@1`, `flashtap.verbal_direction@1`, `flashtap.science_classify@1`), `build_track_b_templates()`, and idempotent `seed_track_b(engine)`.
+- `src/flashtap/templates/registry.py`: registered `TRACK_B_GENERATORS` in `default_registry()` (zero overlap with Track A family files or `seed_database()` counts).
+- `tests/unit/test_templates_track_b.py` (**new**): verifies all 17 templates pass `verify_template(..., mode="draft", seeds=200)` with zero errors, verifies every required scope skill ID and descriptive Etch icon, tests misconception trap reasons, and verifies idempotent DB seeding.
+- `AGENTS.md`: documented `src/flashtap/templates/track_b/`.
+
 ## 2026-12-21 (`claude/templates-phase3`)
 
 **DB-backed round templates, generator registry, 6-layer verifier, `TRANSFERS` shadowing fix, and 23 restored web modes**
