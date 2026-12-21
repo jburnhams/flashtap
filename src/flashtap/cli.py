@@ -979,18 +979,24 @@ def cmd_templates_seed(args: argparse.Namespace) -> int:
 
     from flashtap.learners import db as learner_db
     from flashtap.templates import seed_database
+    from flashtap.templates.track_b_mep import seed_mep_maths
 
     eng = learner_db.open_engine()
     try:
         counts = seed_database(eng, include_legacy=not args.native_only)
+        if args.mep_maths:
+            mep = seed_mep_maths(eng)
+            counts["mep_seeded"] = mep["seeded"]
+            counts["mep_skipped"] = mep["skipped"]
     finally:
         eng.dispose()
     if args.json:
         print(json.dumps(counts, indent=2, sort_keys=True))
     else:
+        extra = f", mep seeded {counts['mep_seeded']} skipped {counts['mep_skipped']}" if args.mep_maths else ""
         print(
             f"seeded {counts['native']} native, {counts['legacy']} legacy, "
-            f"skipped {counts['skipped']}, snapshots {counts['snapshots']}"
+            f"skipped {counts['skipped']}, snapshots {counts['snapshots']}{extra}"
         )
     return 0
 
@@ -1288,6 +1294,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     tpa.set_defaults(fn=cmd_templates_parity)
     tseed = tpsub.add_parser("seed", help="seed snapshots and version 1 of templates into the database")
     tseed.add_argument("--native-only", action="store_true", help="only seed native pool_pick templates")
+    tseed.add_argument("--mep-maths", action="store_true", help="also seed Track B MEP maths templates as drafts")
     tseed.add_argument("--json", action="store_true")
     tseed.set_defaults(fn=cmd_templates_seed)
     tex = tpsub.add_parser("export", help="export live templates and snapshots as a portable D1/R2 bundle")

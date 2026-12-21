@@ -666,6 +666,15 @@ def test_every_native_pool_pick_spec_matches_legacy_parity(spec_mode: str) -> No
         "flashtap.early_quantity",
         "flashtap.arrangement_maths",
         "flashtap.legacy",
+        "strata.maths.number_pyramid",
+        "strata.maths.bar_model",
+        "strata.maths.fact_family",
+        "strata.maths.column_addition",
+        "strata.maths.missing_equation",
+        "strata.maths.comparison_signs",
+        "strata.maths.number_sequence",
+        "strata.maths.operation_chain",
+        "strata.maths.fraction_shading",
     } == refs
     assert report.verdicts_checked > 0
 
