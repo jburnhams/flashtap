@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-21 (`claude/player-template-releases`)
+
+**Phase 5D: D1 template release bundles and R2-backed Etch assets in the Cloudflare Worker player**
+Extends the thin player under `player/` to accept, store, activate, and serve immutable portable release bundles matching `src/flashtap/templates/export.py` (`release.json`) and R2-backed Etch SVG/PNG assets (`etch_assets[].r2_key`) while keeping all existing learner, journey, clip, and activity routes backward-compatible.
+- `player/migrations/0002_template_releases.sql` (**new**): adds `template_releases`, single-slot `active_template_release` (`CHECK (slot = 1)`), indexed `release_templates`, and indexed `release_snapshots` tables.
+- `player/src/releases.ts` (**new**): strict validation matching `export.py`'s `release.json` shape (`isValidReleaseId` rejecting reserved `latest`, `parseRelease`, canonical JSON sorting safe against `__proto__` keys), strict `etch/*.{svg,png}` key validation and percent-decoding (`isValidAssetKey`, `decodeAssetKey`), upload Content-Type validation (`resolveUploadContentType`), and immutable/security header builder (`assetHeaders`: `Cache-Control: public, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, sandboxed CSP on SVG).
+- `player/src/worker.ts`, `player/wrangler.toml`: adds `ADMIN_TOKEN`-authenticated `PUT /admin/releases/:release_id` (atomic idempotent insert in D1 with 409 on conflicting immutable content and optional `?activate=1|true`), `POST /admin/releases/:release_id/activate`, `POST /admin/assets/missing`, and `PUT /admin/assets/:key`; adds public read routes `GET /api/releases/latest` (`no-store`), `GET /api/releases/:release_id` (immutable), and `GET /assets/:key`; adds `"/assets/*"` to `run_worker_first` in `wrangler.toml`.
+- `player/tests/releases.test.ts` (**new**), `player/tests/worker.test.ts`: unit and Miniflare/workerd integration tests covering D1 migration constraints, auth, release validation/idempotency/conflict/race safety/activation, missing-asset diffing, R2 asset upload/retrieval/security headers/traversal rejection, and backward compatibility of all existing routes.
+
 ## 2026-12-21 (`track-b-mep-maths`)
 
 **Track B Part 2: 9 DB-backed MEP maths `RoundTemplate`s wired to `strata_python.maths` (`strata-python` v1.0.15)**

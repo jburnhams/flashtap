@@ -7,6 +7,7 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MOST_FAILURES } from '../src/auth'
 import { fixture } from './journey.test'
+import { sampleRelease } from './releases.test'
 import type { Activity, Journey, Round } from '../src/journey'
 
 const TOKEN = 'a test token, not a real one'
@@ -38,10 +39,10 @@ beforeAll(async () => {
 
 afterAll(() => mf?.dispose())
 
-type Init = { method?: string; body?: unknown; cookie?: string; token?: string | null; raw?: string | Uint8Array }
+type Init = { method?: string; body?: unknown; cookie?: string; token?: string | null; raw?: string | Uint8Array; headers?: Record<string, string> }
 
 async function call(path: string, init: Init = {}) {
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = { ...init.headers }
   if (init.cookie) headers.cookie = init.cookie
   if (init.token !== null && path.startsWith('/admin/')) headers.authorization = `Bearer ${init.token ?? TOKEN}`
   const res = await mf.dispatchFetch(`${BASE}${path}`, {
@@ -205,5 +206,169 @@ describe('the Flashtap player', () => {
     expect((await call('/admin/nothing')).status).toBe(404)
     expect((await call('/api/sign-in', { raw: 'not json' })).status).toBe(400)
     expect((await call('/elsewhere')).status).toBe(404) // no page built into this test's Worker
+  })
+
+  it('migrates and enforces release immutability, idempotency, activation, and indexing in D1', async () => {
+    const rel1 = sampleRelease()
+    const rel2 = sampleRelease({ release_id: 'flashtap-20261221T150000Z', app_version: '0.124.0' })
+
+    // admin auth required on all release endpoints
+    expect((await call(`/admin/releases/${rel1.release_id}`, { method: 'PUT', body: rel1, token: 'wrong' })).status).toBe(401)
+    expect((await call(`/admin/releases/${rel1.release_id}/activate`, { method: 'POST', token: null })).status).toBe(401)
+    // no active release yet
+    expect((await call('/api/releases/latest')).status).toBe(404)
+    expect((await call(`/api/releases/${rel1.release_id}`)).status).toBe(404)
+    expect((await call('/api/releases/..%2Fbad')).status).toBe(404)
+    // invalid payloads and reserved id
+    expect((await call('/admin/releases/latest', { method: 'PUT', body: sampleRelease({ release_id: 'latest' }) })).status).toBe(400)
+    expect((await call(`/admin/releases/${rel1.release_id}?activate=maybe`, { method: 'PUT', body: rel1 })).status).toBe(400)
+    expect((await call(`/admin/releases/${rel1.release_id}`, { method: 'PUT', body: rel2 })).status).toBe(400)
+    expect((await call(`/admin/releases/${rel1.release_id}`, { method: 'PUT', body: { ...rel1, created_at: '2026-12-21T14:15:00' } })).status).toBe(400)
+    expect((await call(`/admin/releases/${rel1.release_id}/activate`, { method: 'POST' })).status).toBe(404)
+    expect((await call('/admin/releases/latest/activate', { method: 'POST' })).status).toBe(400)
+
+    // store release 1 without activating
+    const put1 = await call(`/admin/releases/${rel1.release_id}`, { method: 'PUT', body: rel1 })
+    expect(put1).toMatchObject({
+      status: 201,
+      body: { release_id: rel1.release_id, created: true, activated: false, templates: 2, snapshots: 2, etch_assets: 2, voice_clips: 1 },
+    })
+    expect((await call('/api/releases/latest')).status).toBe(404)
+
+    // GET specific release returns immutable headers and exact bundle shape
+    const got1 = await mf.dispatchFetch(`${BASE}/api/releases/${rel1.release_id}`)
+    expect(got1.status).toBe(200)
+    expect(got1.headers.get('content-type')).toBe('application/json')
+    expect(got1.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    expect(got1.headers.get('etag')).toBe(`"${rel1.release_id}"`)
+    expect(await got1.json()).toEqual(rel1)
+
+    // indexed D1 rows created and active pointer enforces single slot
+    const db = await mf.getD1Database('DB')
+    const indexedTpls = await db.prepare('SELECT template_id, version, role, area FROM release_templates WHERE release_id = ? ORDER BY template_id')
+      .bind(rel1.release_id).all()
+    expect(indexedTpls.results).toEqual([
+      { template_id: 'find_country', version: 2, role: 'transfer', area: 'geography' },
+      { template_id: 'matching', version: 1, role: 'practice', area: 'words' },
+    ])
+    const indexedSnaps = await db.prepare('SELECT source, version_hash FROM release_snapshots WHERE release_id = ? ORDER BY source')
+      .bind(rel1.release_id).all()
+    expect(indexedSnaps.results).toEqual([
+      { source: 'curriculum_bundle', version_hash: 'v2.0.0-abc123' },
+      { source: 'etch_manifest', version_hash: '0123456789abcdef' },
+    ])
+
+    // idempotent re-upload with reordered object keys returns 200 created=false
+    const reordered = { voice_manifest: rel1.voice_manifest, etch_assets: rel1.etch_assets, input_snapshots: rel1.input_snapshots, templates: rel1.templates, app_version: rel1.app_version, created_at: rel1.created_at, release_id: rel1.release_id }
+    expect(await call(`/admin/releases/${rel1.release_id}`, { method: 'PUT', body: reordered })).toMatchObject({
+      status: 200,
+      body: { release_id: rel1.release_id, created: false, activated: false },
+    })
+
+    // mismatched content under same release_id is rejected with 409 and never activates or mutates
+    const mutated = sampleRelease({ app_version: '9.9.9' })
+    expect((await call(`/admin/releases/${rel1.release_id}?activate=1`, { method: 'PUT', body: mutated })).status).toBe(409)
+    expect((await call('/api/releases/latest')).status).toBe(404)
+    expect((await call(`/api/releases/${rel1.release_id}`)).body.app_version).toBe('0.123.1')
+
+    // activate release 1 explicitly
+    const act1 = await call(`/admin/releases/${rel1.release_id}/activate`, { method: 'POST' })
+    expect(act1.status).toBe(200)
+    expect(act1.body.release_id).toBe(rel1.release_id)
+    const latest1 = await mf.dispatchFetch(`${BASE}/api/releases/latest`)
+    expect(latest1.status).toBe(200)
+    expect(latest1.headers.get('cache-control')).toBe('no-store')
+    expect(latest1.headers.get('etag')).toBe(`"${rel1.release_id}"`)
+    expect(await latest1.json()).toEqual(rel1)
+    await expect(db.prepare('INSERT INTO active_template_release (slot, release_id, activated_at) VALUES (2, ?, ?)').bind(rel1.release_id, '2026-12-21T15:00:00Z').run()).rejects.toThrow()
+
+    // upload & activate release 2 in one call
+    expect(await call(`/admin/releases/${rel2.release_id}?activate=1`, { method: 'PUT', body: rel2 })).toMatchObject({
+      status: 201,
+      body: { release_id: rel2.release_id, created: true, activated: true },
+    })
+    expect((await call('/api/releases/latest')).body.release_id).toBe(rel2.release_id)
+
+    // re-activating release 1 via idempotent PUT ?activate=true switches active pointer back
+    expect(await call(`/admin/releases/${rel1.release_id}?activate=true`, { method: 'PUT', body: rel1 })).toMatchObject({
+      status: 200,
+      body: { release_id: rel1.release_id, created: false, activated: true },
+    })
+    expect((await call('/api/releases/latest')).body.release_id).toBe(rel1.release_id)
+
+    // simulated concurrent race where another writer inserted different content before INSERT OR IGNORE
+    const rel3 = sampleRelease({ release_id: 'flashtap-20261221T160000Z' })
+    await db.prepare('CREATE TRIGGER race_rel BEFORE INSERT ON template_releases BEGIN SELECT RAISE(IGNORE); END').run()
+    expect((await call(`/admin/releases/${rel3.release_id}?activate=1`, { method: 'PUT', body: rel3 })).status).toBe(409)
+    await db.prepare('DROP TRIGGER race_rel').run()
+    expect((await call('/api/releases/latest')).body.release_id).toBe(rel1.release_id)
+  })
+
+  it('diffs, stores, and serves R2-backed Etch assets with strict validation and security headers', async () => {
+    const svgKey = 'etch/map:uk-countries.svg'
+    const pngKey = 'etch/cow.png'
+    const svgBody = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>'
+    const pngBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
+
+    // auth checks
+    expect((await call('/admin/assets/missing', { body: { keys: [svgKey] }, token: 'wrong' })).status).toBe(401)
+    expect((await call(`/admin/assets/${svgKey}`, { method: 'PUT', raw: svgBody, token: null })).status).toBe(401)
+
+    // missing diffing validates type, deduplicates, and ignores invalid keys
+    expect((await call('/admin/assets/missing', { body: { keys: 'not-a-list' } })).status).toBe(400)
+    expect((await call('/admin/assets/missing', { body: { keys: [svgKey, svgKey, pngKey, 'clips/abc123de.wav', 'etch/../x.svg'] } })).body)
+      .toEqual({ missing: [svgKey, pngKey] })
+
+    // invalid uploads rejected
+    for (const badPath of [
+      '/admin/assets/cow.svg',
+      '/admin/assets/clips/abc123de.wav',
+      '/admin/assets/etch/%2e%2e/clips/abc123de.wav',
+      '/admin/assets/etch/foo%5cbar.svg',
+      '/admin/assets/etch/evil.html',
+      '/admin/assets/missing',
+    ]) {
+      expect((await call(badPath, { method: 'PUT', raw: svgBody })).status, badPath).toBe(400)
+    }
+    expect((await call(`/admin/assets/${svgKey}`, { method: 'PUT', raw: new Uint8Array([]) })).status).toBe(400)
+    expect((await call(`/admin/assets/${svgKey}`, { method: 'PUT', raw: svgBody, headers: { 'content-type': 'text/html' } })).status).toBe(400)
+    expect((await call(`/admin/assets/${pngKey}`, { method: 'PUT', raw: pngBytes, headers: { 'content-type': 'image/svg+xml' } })).status).toBe(400)
+
+    // upload SVG via raw path (string body defaults to text/plain) and PNG via percent-encoded key
+    expect(await call(`/admin/assets/${svgKey}`, { method: 'PUT', raw: svgBody })).toMatchObject({
+      status: 201,
+      body: { key: svgKey, content_type: 'image/svg+xml' },
+    })
+    expect(await call(`/admin/assets/${encodeURIComponent(pngKey)}`, { method: 'PUT', raw: pngBytes, headers: { 'content-type': 'image/png' } })).toMatchObject({
+      status: 201,
+      body: { key: pngKey, content_type: 'image/png' },
+    })
+    expect((await call('/admin/assets/missing', { body: { keys: [svgKey, pngKey] } })).body).toEqual({ missing: [] })
+
+    // retrieve SVG via both raw and percent-encoded paths with immutable + nosniff + sandboxed CSP
+    for (const path of [`/assets/${svgKey}`, `/assets/${encodeURIComponent(svgKey)}`]) {
+      const res = await mf.dispatchFetch(`${BASE}${path}`)
+      expect(res.status, path).toBe(200)
+      expect(res.headers.get('content-type')).toBe('image/svg+xml')
+      expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+      expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+      expect(res.headers.get('content-security-policy')).toContain('sandbox')
+      expect(res.headers.get('content-security-policy')).toContain("default-src 'none'")
+      expect(await res.text()).toBe(svgBody)
+    }
+
+    // retrieve PNG with immutable + nosniff and no SVG CSP
+    const pngRes = await mf.dispatchFetch(`${BASE}/assets/${pngKey}`)
+    expect(pngRes.status).toBe(200)
+    expect(pngRes.headers.get('content-type')).toBe('image/png')
+    expect(pngRes.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    expect(pngRes.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(pngRes.headers.get('content-security-policy')).toBeNull()
+    expect([...new Uint8Array(await pngRes.arrayBuffer())]).toEqual([...pngBytes])
+
+    // missing and traversal reads return 404 without touching clips
+    for (const path of ['/assets/etch/missing.svg', '/assets/etch/%2e%2e/clips/abc123de.wav', '/assets/clips/abc123de.wav', '/assets/etch/x.html']) {
+      expect((await call(path)).status, path).toBe(404)
+    }
   })
 })
