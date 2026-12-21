@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-21 (`etch-pilot`)
+
+**Etch pilot verifies the exact names, SVG digests and PNG bytes for all 192 picture refs**
+
+The first-stage Flashtap→Etch roadmap slice: prove the real shared-client byte/metadata boundary before snapshots,
+template export or replay. It stays separate from the active template work.
+
+- `src/flashtap/etch_pilot.py` (**new**): a typed, reusable 71 level-0 + 121 later inventory preserves the learner word,
+  175 exact catalogue names and 17 exact seed names, with raw refs only as provenance. Sequential shared `EtchClient`
+  requests check metadata, SVG SHA-256 and a declared PNG size, collect all failures and return full counts/results.
+- `tests/unit/test_etch_pilot.py`, `tests/integration/test_etch_pilot_service.py` (**new**): targeted failure branches, all 192
+  names/bytes on a real Etch loopback service, real importer/temporary embedded SQLite and native rendering.
+- `tests/fixtures/etch-noto-icons.json`, `tests/fixtures/README.md` (**new**): exact used public Noto SVG subset and its
+  reproducible source/licensing notes.
+- `src/flashtap/migrations/20261221_3ea36fde8296_record_the_story_judge_preset.py` (**new**): the required generated
+  shared-model advance adds only nullable `story_scores.judge_preset`; existing score rows stay valid and downgrade
+  removes the column. SQLite and throwaway PostgreSQL migration/drift checks pass.
+- `pyproject.toml`, `uv.lock`: the pinned Etch initially resolves its client at 6a0c787f52207a9569d827a25df8da68ab3d0aae
+  over baseline's 1.0.8; the app and its Etch test service reconcile on compatible shared client
+  55651b141c36a360bedf211b5567138dd74480d3 (1.0.14). Etch 66bd57c1e3c734606c31655ec0bb1afba7503152 is development/
+  test-only. The common source pin keeps Etch's newer SQLAlchemy and the database pytest plugin/backends compatible;
+  no dev-tool override or unrelated application feature is included. The restored PyPI range needs the coordinator's
+  reviewed compatible client release/template dependency.
+- `docs/etch-pilot.md` (**new**), `README.md`, `tests/unit/README.md`, `tests/integration/README.md`: initial
+  byte/meta verification scope, exact sources, schema provenance and remaining shared snapshot/template work.
+
 ## 2026-12-20 (`claude/word-confusable`)
 
 **Overlapping aliases are refused; confusable words are linked instead (0.123.0)**

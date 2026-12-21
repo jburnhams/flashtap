@@ -11,16 +11,26 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "strata-python[db]>=1.0.8,<2",   # brings FastAPI, uvicorn, pydantic and pytest; [db] SQLAlchemy, Alembic and psycopg for the learner records. Capped below the next major
+    "strata-python[db]>=1.0.14,<2",
 ]
 
 [project.scripts]
 flashtap = "flashtap.cli:main"
 
+[tool.uv.sources]
+strata-python = { git = "https://github.com/jburnhams/strata-python.git", rev = "55651b1" }
+etch = { git = "https://github.com/jburnhams/strata-etch.git", rev = "66bd57c1e3c734606c31655ec0bb1afba7503152" }
+
+[tool.uv]
+# Etch pins a client predating the story schema fix. The compatible commit, not a different branch, supplies both.
+override-dependencies = ["strata-python[db,dev,svg] @ git+https://github.com/jburnhams/strata-python.git@55651b1"]
+
 [dependency-groups]
 dev = [
-    "strata-python[dev]",   # ruff, pyright, ty, httpx and the pytest plugins at the versions strata-check expects
+    "strata-python[dev]",   # test dependency override selects the same Etch service and client
     "hypothesis>=6",        # property tests: every seeded round is valid (tests/unit/test_rounds.py)
+    "strata-python[db,dev,svg] @ git+https://github.com/jburnhams/strata-python.git@55651b1",
+    "etch @ git+https://github.com/jburnhams/strata-etch.git@66bd57c1e3c734606c31655ec0bb1afba7503152",
 ]
 
 [tool.strata-db]
@@ -37,6 +47,9 @@ deny = [
     { pattern = '\bdate of birth\b|\bbirthday\b|\bdob\s*[:=]', kind = "a birth date" },
 ]
 exclude = ["tests/unit/test_privacy.py", "src/flashtap/pictures/catalogue.json", "src/flashtap/pictures/plural_checks.json"]   # the test spells out the shapes; the catalogue holds Noto picture labels, exempt by the owner (2026-12-04); plural_checks.json holds the same picture names and the models' answers about them, exempt by the owner (2026-12-07)
+
+[tool.hatch.metadata]
+allow-direct-references = true   # temporary verified Etch-client source; return to PyPI when the shared 1.0.14 lands
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/flashtap"]
