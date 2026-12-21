@@ -897,6 +897,148 @@ def cmd_stories_choose(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_templates_capabilities(args: argparse.Namespace) -> int:
+    import json
+
+    from flashtap.learners import db as learner_db
+    from flashtap.templates import api as templates_api
+
+    eng = learner_db.open_engine()
+    try:
+        out = templates_api.capabilities(eng)
+    finally:
+        eng.dispose()
+    if args.json:
+        print(out.model_dump_json(indent=2))
+    else:
+        for gen in out.generators:
+            print(f"{gen['ref']}@{gen['version']}: {', '.join(gen['allowed_scoring'])}")
+        print("inputs:", ", ".join(out.input_sources))
+        print("snapshots:", json.dumps(out.snapshots, sort_keys=True))
+    return 0
+
+
+def cmd_templates_verify(args: argparse.Namespace) -> int:
+    import json
+
+    from flashtap import voice
+    from flashtap.learners import db as learner_db
+    from flashtap.templates import api as templates_api
+
+    raw = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    eng = learner_db.open_engine()
+    try:
+        report = templates_api.verify_spec(
+            eng,
+            raw,
+            mode=args.mode,
+            seeds=args.seeds,
+            voice_store=voice.Store(voice.home()),
+        )
+    finally:
+        eng.dispose()
+    if args.json:
+        print(report.model_dump_json(indent=2))
+    else:
+        status = "ok" if report.ok else "failed"
+        print(f"{report.template_id or args.file}: {status} ({report.mode}, {len(report.issues)} issue(s))")
+        for iss in report.issues:
+            print(f"  [{iss.severity}] {iss.code} {iss.path}: {iss.message}")
+    return 0 if report.ok else 1
+
+
+def cmd_templates_parity(args: argparse.Namespace) -> int:
+    import json
+
+    from flashtap.learners import db as learner_db
+    from flashtap.templates import api as templates_api
+
+    raw = None if args.file is None else json.loads(Path(args.file).read_text(encoding="utf-8"))
+    body = templates_api.ParityIn(mode=rounds.Mode(args.mode), spec=raw, seeds=args.seeds)
+    eng = learner_db.open_engine()
+    try:
+        report = templates_api.check_template_parity(eng, body)
+    finally:
+        eng.dispose()
+    if args.json:
+        print(report.model_dump_json(indent=2))
+    else:
+        status = "ok" if report.ok else "mismatch"
+        print(
+            f"{report.mode} ({report.generator_ref}): {status} "
+            f"({report.steps_checked} steps, {report.seeds_per_step} seeds/step, "
+            f"{report.verdicts_checked} verdicts, {len(report.mismatches)} mismatch(es))"
+        )
+        for mm in report.mismatches:
+            print(f"  step={mm.step} seed={mm.seed} {mm.field}: legacy={mm.legacy!r} template={mm.template!r}")
+    return 0 if report.ok else 1
+
+
+def cmd_templates_seed(args: argparse.Namespace) -> int:
+    import json
+
+    from flashtap.learners import db as learner_db
+    from flashtap.templates import seed_database
+
+    eng = learner_db.open_engine()
+    try:
+        counts = seed_database(eng, include_legacy=not args.native_only)
+    finally:
+        eng.dispose()
+    if args.json:
+        print(json.dumps(counts, indent=2, sort_keys=True))
+    else:
+        print(
+            f"seeded {counts['native']} native, {counts['legacy']} legacy, "
+            f"skipped {counts['skipped']}, snapshots {counts['snapshots']}"
+        )
+    return 0
+
+
+def cmd_templates_export(args: argparse.Namespace) -> int:
+    import json
+
+    from flashtap import voice
+    from flashtap.learners import db as learner_db
+    from flashtap.templates import export_release_bundle
+
+    eng = learner_db.open_engine()
+    try:
+        bundle_out = export_release_bundle(
+            eng,
+            release_id=args.release_id,
+            voice_store=voice.Store(voice.home()),
+        )
+    finally:
+        eng.dispose()
+    out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(bundle_out, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"exported {len(bundle_out['templates'])} live template(s) to {out_path}")
+    return 0
+
+
+def cmd_templates_import(args: argparse.Namespace) -> int:
+    import json
+
+    from flashtap.learners import db as learner_db
+    from flashtap.templates import import_release_bundle
+
+    data = json.loads(Path(args.bundle).read_text(encoding="utf-8"))
+    eng = learner_db.open_engine()
+    try:
+        counts = import_release_bundle(eng, data)
+    finally:
+        eng.dispose()
+    if args.json:
+        print(json.dumps(counts, indent=2, sort_keys=True))
+    else:
+        print(
+            f"imported {counts['templates']} template(s), skipped {counts['skipped']}, snapshots {counts['snapshots']}"
+        )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="flashtap")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1117,6 +1259,35 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     kseed.add_argument("--min-right", type=int, default=5)
     kseed.set_defaults(fn=cmd_kinds_seed)
+    tp = sub.add_parser("templates", help="DB-backed round templates, verification, seeding, and release bundles")
+    tpsub = tp.add_subparsers(dest="templates_cmd", required=True)
+    tc = tpsub.add_parser("capabilities", help="print registered generators, schemas, and input sources")
+    tc.add_argument("--json", action="store_true")
+    tc.set_defaults(fn=cmd_templates_capabilities)
+    tv = tpsub.add_parser("verify", help="verify a RoundTemplate JSON file across all six verification layers")
+    tv.add_argument("--file", required=True, help="path to a RoundTemplate JSON file")
+    tv.add_argument("--mode", choices=("draft", "publish"), default="draft")
+    tv.add_argument("--seeds", type=int, default=None)
+    tv.add_argument("--json", action="store_true")
+    tv.set_defaults(fn=cmd_templates_verify)
+    tpa = tpsub.add_parser("parity", help="check seed-for-seed parity between a native template and rounds.at_level")
+    tpa.add_argument("--mode", required=True, choices=[m.value for m in rounds.PLAYABLE])
+    tpa.add_argument("--file", default=None, help="optional RoundTemplate JSON file (default: registered native)")
+    tpa.add_argument("--seeds", type=int, default=120)
+    tpa.add_argument("--json", action="store_true")
+    tpa.set_defaults(fn=cmd_templates_parity)
+    tseed = tpsub.add_parser("seed", help="seed snapshots and version 1 of templates into the database")
+    tseed.add_argument("--native-only", action="store_true", help="only seed native pool_pick templates")
+    tseed.add_argument("--json", action="store_true")
+    tseed.set_defaults(fn=cmd_templates_seed)
+    tex = tpsub.add_parser("export", help="export live templates and snapshots as a portable D1/R2 bundle")
+    tex.add_argument("--out", required=True, help="output JSON path")
+    tex.add_argument("--release-id", default=None)
+    tex.set_defaults(fn=cmd_templates_export)
+    tim = tpsub.add_parser("import", help="import a portable release bundle into the database")
+    tim.add_argument("bundle", help="input JSON bundle path")
+    tim.add_argument("--json", action="store_true")
+    tim.set_defaults(fn=cmd_templates_import)
     wd = sub.add_parser("words", help="the picture words")
     wsub = wd.add_subparsers(dest="words_cmd", required=True)
     ws = wsub.add_parser(

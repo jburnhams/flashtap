@@ -749,6 +749,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Templates */
+        get: operations["get_templates_api_v1_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template Capabilities */
+        get: operations["get_template_capabilities_api_v1_templates_capabilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/parity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Template Parity */
+        post: operations["post_template_parity_api_v1_templates_parity_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Template Verify */
+        post: operations["post_template_verify_api_v1_templates_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template */
+        get: operations["get_template_api_v1_templates__template_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{template_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Template Publish */
+        post: operations["post_template_publish_api_v1_templates__template_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{template_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Template Version */
+        post: operations["post_template_version_api_v1_templates__template_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/{template_id}/versions/{version}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Template Version Verify */
+        post: operations["post_template_version_verify_api_v1_templates__template_id__versions__version__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/voice": {
         parameters: {
             query?: never;
@@ -1091,6 +1227,19 @@ export interface components {
             /** Story */
             story: {
                 [key: string]: unknown;
+            };
+        };
+        /** CapabilitiesOut */
+        CapabilitiesOut: {
+            /** Generators */
+            generators: {
+                [key: string]: unknown;
+            }[];
+            /** Input Sources */
+            input_sources: string[];
+            /** Snapshots */
+            snapshots: {
+                [key: string]: string;
             };
         };
         /**
@@ -2398,6 +2547,49 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** ParityIn */
+        ParityIn: {
+            mode: components["schemas"]["Mode"];
+            /**
+             * Seeds
+             * @default 120
+             */
+            seeds: number;
+            /** Spec */
+            spec?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** ParityMismatch */
+        ParityMismatch: {
+            /** Field */
+            field: string;
+            /** Legacy */
+            legacy: string;
+            /** Seed */
+            seed: number | null;
+            /** Step */
+            step: number | null;
+            /** Template */
+            template: string;
+        };
+        /** ParityReport */
+        ParityReport: {
+            /** Generator Ref */
+            generator_ref: string;
+            /** Mismatches */
+            mismatches: components["schemas"]["ParityMismatch"][];
+            /** Mode */
+            mode: string;
+            /** Ok */
+            ok: boolean;
+            /** Seeds Per Step */
+            seeds_per_step: number;
+            /** Steps Checked */
+            steps_checked: number;
+            /** Verdicts Checked */
+            verdicts_checked: number;
+        };
         /**
          * PathEvent
          * @description One move the player made along a learner's journey.
@@ -2665,6 +2857,23 @@ export interface components {
             text: string;
             /** Total */
             total: number | null;
+        };
+        /** PublishIn */
+        PublishIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Seeds */
+            seeds?: number | null;
+            /** Version */
+            version: number;
+        };
+        /** PublishOut */
+        PublishOut: {
+            report: components["schemas"]["VerificationReport"];
+            template: components["schemas"]["TemplateSummary"];
         };
         /**
          * QRole
@@ -2958,6 +3167,30 @@ export interface components {
             right: number;
             /** Wrong */
             wrong: number;
+        };
+        /** SaveVersionIn */
+        SaveVersionIn: {
+            /**
+             * Author
+             * @default human
+             * @enum {string}
+             */
+            author: "human" | "strata-agent" | "migration";
+            /** Author Run Id */
+            author_run_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Seeds */
+            seeds?: number | null;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+        };
+        /** SaveVersionOut */
+        SaveVersionOut: {
+            report: components["schemas"]["VerificationReport"];
+            version: components["schemas"]["TemplateVersionOut"];
         };
         /** Score */
         Score: {
@@ -3299,6 +3532,28 @@ export interface components {
          * @enum {string}
          */
         State: "unobserved" | "introduced" | "emerging" | "independent" | "generalised" | "retained";
+        /** StepStats */
+        StepStats: {
+            /** Distinct Answers */
+            distinct_answers: number;
+            /** Expected Cardinality */
+            expected_cardinality: number | null;
+            /**
+             * Most Common Share
+             * @default 0
+             */
+            most_common_share: number;
+            /** Seeds Run */
+            seeds_run: number;
+            /** Slot Max Share */
+            slot_max_share: number | null;
+            /** Step */
+            step: number;
+            /** Trap Hits */
+            trap_hits: {
+                [key: string]: number;
+            };
+        };
         /**
          * Stop
          * @description One practice kind on the pathway.
@@ -3483,6 +3738,76 @@ export interface components {
              */
             state: "queued" | "running" | "done" | "failed" | "cancelled";
         };
+        /** TemplateDetail */
+        TemplateDetail: {
+            /** Id */
+            id: string;
+            latest: components["schemas"]["TemplateVersionOut"] | null;
+            /** Latest Version */
+            latest_version: number;
+            live: components["schemas"]["TemplateVersionOut"] | null;
+            /** Live Version */
+            live_version: number | null;
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "reviewed" | "live" | "retired";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** TemplateSummary */
+        TemplateSummary: {
+            /** Id */
+            id: string;
+            /** Latest Version */
+            latest_version: number;
+            /** Live Version */
+            live_version: number | null;
+            /** Note */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "reviewed" | "live" | "retired";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** TemplateVersionOut */
+        TemplateVersionOut: {
+            /** Author */
+            author: string;
+            /** Author Run Id */
+            author_run_id: string | null;
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Review Summary */
+            review_summary: {
+                [key: string]: unknown;
+            } | null;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+            /** Template Id */
+            template_id: string;
+            /** Version */
+            version: number;
+        };
         /**
          * TenFrameDrawing
          * @description Counters on one or two ten frames (`TenFrame`): `count` up to 20, a second frame from 11.
@@ -3603,6 +3928,87 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VerificationIssue */
+        VerificationIssue: {
+            /** Code */
+            code: string;
+            /**
+             * Hint
+             * @default
+             */
+            hint: string;
+            /** Message */
+            message: string;
+            /** Path */
+            path: string;
+            /** Seed */
+            seed: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "schema" | "generator" | "references" | "sweep" | "distribution" | "assets";
+            /** Step */
+            step: number | null;
+        };
+        /** VerificationReport */
+        VerificationReport: {
+            /** Content Hash */
+            content_hash: string | null;
+            /**
+             * Duration Ms
+             * @default 0
+             */
+            duration_ms: number;
+            /** Issues */
+            issues: components["schemas"]["VerificationIssue"][];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "draft" | "publish";
+            /** Ok */
+            ok: boolean;
+            /** Snapshots */
+            snapshots: {
+                [key: string]: string;
+            };
+            /** Steps */
+            steps: components["schemas"]["StepStats"][];
+            /** Template Id */
+            template_id: string | null;
+        };
+        /** VerifyIn */
+        VerifyIn: {
+            /**
+             * Mode
+             * @default draft
+             * @enum {string}
+             */
+            mode: "draft" | "publish";
+            /** Seeds */
+            seeds?: number | null;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+        };
+        /** VerifyVersionIn */
+        VerifyVersionIn: {
+            /**
+             * Mode
+             * @default draft
+             * @enum {string}
+             */
+            mode: "draft" | "publish";
+            /** Seeds */
+            seeds?: number | null;
         };
         /** VoiceOut */
         VoiceOut: {
@@ -5164,6 +5570,260 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StructureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_templates_api_v1_templates_get: {
+        parameters: {
+            query?: {
+                status?: ("draft" | "reviewed" | "live" | "retired") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_capabilities_api_v1_templates_capabilities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilitiesOut"];
+                };
+            };
+        };
+    };
+    post_template_parity_api_v1_templates_parity_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParityReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_template_verify_api_v1_templates_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_api_v1_templates__template_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_template_publish_api_v1_templates__template_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_template_version_api_v1_templates__template_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveVersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_template_version_verify_api_v1_templates__template_id__versions__version__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationReport"];
                 };
             };
             /** @description Validation Error */

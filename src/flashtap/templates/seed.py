@@ -1,0 +1,406 @@
+"""Seed Flashtap's `round_templates`, `input_snapshots`, and `VerificationContext` from packs and `specs/*.toml`.
+
+`curriculum/ids.toml` is frozen as `LEGACY_SKILL_ALIASES` (pack skill ID -> canonical `learning-research` skill ID) so
+every seeded template emits canonical skill IDs directly while legacy rows stay replayable.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Callable, Mapping
+from functools import cache
+from pathlib import Path
+from typing import Any, Literal, cast
+
+from sqlalchemy.engine import Engine
+from strata_python.templates import (
+    CurriculumSpec,
+    EtchAsset,
+    GeneratorSpec,
+    IconRef,
+    InputBinding,
+    ManualChoices,
+    MechanicsSpec,
+    RoundTemplate,
+    SchedulingSpec,
+    SkillLink,
+    Step,
+    StepAids,
+    StimulusSpec,
+    VerificationContext,
+    WordEntry,
+    Wording,
+)
+from strata_python.templates.model import ScaffoldingStage
+from strata_python.templates.store import TemplateStore
+
+from flashtap import content, kinds, lexicon, rounds, specs, voice
+from flashtap.content import bundle
+from flashtap.learners import models
+from flashtap.mechanics import PLACE, Mode, QRole
+from flashtap.templates.registry import INTERACTIVE_MECHANICS, strip_icon_prefix
+
+CATALOGUE_PATH = Path(__file__).resolve().parent.parent / "pictures" / "catalogue.json"
+DEFAULT_INPUT_SOURCES = frozenset(
+    {"curriculum_bundle", "taxonomy:learning/picture-words", "etch", "phonics", "procedural", "stories", "lessons"}
+)
+_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
+    QRole.PRIMARY: "primary",
+    QRole.SECONDARY: "secondary",
+    QRole.CONFOUND: "confound",
+}
+
+
+def _short_hash(data: Any) -> str:
+    raw = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:16]
+
+
+@cache
+def _legacy_skill_aliases() -> dict[str, str]:
+    ids = bundle.load_ids()
+    return {pack_id: research_id for research_id, pack_id in ids.skills.items()}
+
+
+LEGACY_SKILL_ALIASES: Mapping[str, str] = _legacy_skill_aliases()
+
+
+def canonical_skill(skill_id: str) -> str:
+    """Map a Flashtap pack skill ID to its canonical `learning-research` ID; pass through canonical IDs unchanged."""
+    return LEGACY_SKILL_ALIASES.get(skill_id, skill_id)
+
+
+def _scaffolding(idx: int, total: int, *, heard: bool) -> ScaffoldingStage:
+    if heard or (idx == total - 1 and total >= 3):
+        return "stretch" if idx == total - 1 and total >= 4 else "independent"
+    return "supported" if idx == 0 else "independent"
+
+
+def _strip_show(show: specs.Text) -> specs.Text:
+    if isinstance(show, dict):
+        return {k: strip_icon_prefix(v) if v.startswith(("noto:", "lucide:")) else v for k, v in show.items()}
+    return strip_icon_prefix(show) if show.startswith(("noto:", "lucide:")) else show
+
+
+def _icon_for(mode: Mode) -> IconRef:
+    raw = rounds.PICTURES.get(mode, "noto:dog-face")
+    return IconRef(picture=strip_icon_prefix(raw), look="early")
+
+
+def _curriculum_for(mode: Mode) -> CurriculumSpec:
+    tpl = rounds.TEMPLATES[mode]
+    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
+    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
+    transfer_for = (canonical_skill(primary),) if tpl.held_out else ()
+    return CurriculumSpec(
+        skills=skills,
+        dynamic_skills=False,
+        scales=(),
+        misconceptions=(),
+        transfer_for=transfer_for,
+    )
+
+
+def spec_to_template(mode: Mode) -> RoundTemplate:
+    """Convert one of the 11 `specs/*.toml` modes into a native `flashtap.pool_pick` `RoundTemplate`."""
+    tpl = rounds.TEMPLATES[mode]
+    sp = specs.load()[mode.value]
+    steps: list[Step] = []
+    total = len(tpl.levels)
+    for idx, lv in enumerate(tpl.levels):
+        params: dict[str, Any] = {}
+        if lv.top is not None:
+            params["top"] = lv.top
+        if lv.cue is not None:
+            params["cue"] = lv.cue
+        if tpl.cue is kinds.words:
+            cue_level = kinds.WORDS_SHOWN if lv.cue is None else lv.cue
+            read_aloud = cue_level >= kinds.WORDS_SAID or sp.read_aloud
+            say_on_hover = True
+        else:
+            read_aloud = (tpl.read_aloud and not lv.unaided) or sp.read_aloud
+            say_on_hover = ((tpl.read_aloud or tpl.hover) and not lv.unaided) or sp.say_on_hover
+        steps.append(
+            Step(
+                label=lv.says,
+                scaffolding=_scaffolding(idx, total, heard=lv.heard),
+                choices=lv.choices,
+                aids=StepAids(
+                    read_aloud=read_aloud,
+                    say_on_hover=say_on_hover,
+                    hide_cue=lv.heard,
+                    worked_example=False,
+                ),
+                params=params,
+                traps=(),
+            )
+        )
+    gen_params: dict[str, Any] = {
+        "pool": sp.pool,
+        "distractor": sp.distractor,
+        "names_mode": sp.names,
+        "show": _strip_show(sp.show),
+    }
+    return RoundTemplate(
+        schema_version=1,
+        id=mode.value,
+        role="transfer" if tpl.held_out else "practice",
+        title=tpl.name,
+        description=tpl.description,
+        icon=_icon_for(mode),
+        area=sp.pool,
+        curriculum=_curriculum_for(mode),
+        mechanics=MechanicsSpec(
+            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
+            interaction=tpl.mechanic.value,
+            scoring="option_match",
+            option_renderer="picture_tile",
+        ),
+        inputs={
+            "words": InputBinding(source="taxonomy:learning/picture-words"),
+            "pictures": InputBinding(source="etch", look="early"),
+        },
+        generator=GeneratorSpec(ref="flashtap.pool_pick", version=1, params=gen_params, data={}),
+        wording=Wording(
+            prompt=sp.prompt,
+            say=sp.say,
+            lead=tuple(sp.lead),
+            hear="",
+            success=sp.success,
+            wrong=sp.wrong,
+            reveal="",
+        ),
+        steps=tuple(steps),
+        scheduling=SchedulingSpec(
+            band_override=None,
+            wait_on_skills=(),
+            requires_audio_clips=False,
+            manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=rounds.MAX_CHOICES),
+        ),
+        extensions={},
+    )
+
+
+def legacy_to_template(mode: Mode) -> RoundTemplate:
+    """Wrap any `rounds.TEMPLATES[mode]` entry in a transitional `flashtap.legacy` `RoundTemplate`."""
+    tpl = rounds.TEMPLATES[mode]
+    is_interactive = tpl.mechanic.value in INTERACTIVE_MECHANICS
+    scoring: Literal["option_match", "arrangement_match", "verifier_check"]
+    if is_interactive:
+        scoring = "verifier_check"
+    elif tpl.mechanic in PLACE:
+        scoring = "arrangement_match"
+    else:
+        scoring = "option_match"
+    steps: list[Step] = []
+    total = len(tpl.levels)
+    for idx, lv in enumerate(tpl.levels):
+        steps.append(
+            Step(
+                label=lv.says,
+                scaffolding=_scaffolding(idx, total, heard=lv.heard),
+                choices=None,
+                aids=StepAids(
+                    read_aloud=tpl.read_aloud and not lv.unaided,
+                    say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
+                    hide_cue=lv.heard,
+                    worked_example=False,
+                ),
+                params={"level": idx},
+                traps=(),
+            )
+        )
+    return RoundTemplate(
+        schema_version=1,
+        id=mode.value,
+        role="transfer" if tpl.held_out else "practice",
+        title=tpl.name,
+        description=tpl.description,
+        icon=_icon_for(mode),
+        area=tpl.mechanic.value,
+        curriculum=_curriculum_for(mode),
+        mechanics=MechanicsSpec(
+            stimulus=StimulusSpec(
+                stage=tpl.mechanic.value if is_interactive else "none",
+                exposure=None,
+                prompt_modality="spoken_and_text",
+            ),
+            interaction=tpl.mechanic.value,
+            scoring=scoring,
+            option_renderer=None if scoring != "option_match" else "picture_tile",
+        ),
+        inputs={"items": InputBinding(source="procedural")},
+        generator=GeneratorSpec(ref="flashtap.legacy", version=1, params={"mode": mode.value}, data={}),
+        wording=Wording(),
+        steps=tuple(steps),
+        scheduling=SchedulingSpec(
+            band_override=None,
+            wait_on_skills=(),
+            requires_audio_clips=False,
+            manual_choices=None if is_interactive else ManualChoices(min=rounds.MIN_CHOICES, max=rounds.MAX_CHOICES),
+        ),
+        extensions={},
+    )
+
+
+@cache
+def _raw_bundle() -> dict[str, Any]:
+    return cast("dict[str, Any]", json.loads(bundle.BUNDLE.read_text(encoding="utf-8")))
+
+
+@cache
+def catalogue_assets() -> dict[str, EtchAsset]:
+    raw = cast("dict[str, Any]", json.loads(CATALOGUE_PATH.read_text(encoding="utf-8")))
+    assets: dict[str, EtchAsset] = {}
+    for entry in cast("list[dict[str, Any]]", raw.get("pictures", [])):
+        name = strip_icon_prefix(str(entry["id"]))
+        assets[name] = EtchAsset(name=name, look="early")
+    words = lexicon.words()
+    for t in (*words.everything, *words.later, *words.shapes):
+        name = strip_icon_prefix(t.picture)
+        assets.setdefault(name, EtchAsset(name=name, look="early"))
+    for pic in rounds.PICTURES.values():
+        name = strip_icon_prefix(pic)
+        assets.setdefault(name, EtchAsset(name=name, look="early"))
+    for map_id, m in content.load().maps.items():
+        map_name = f"map:{map_id}"
+        assets[map_name] = EtchAsset(
+            name=map_name,
+            look="early",
+            regions=tuple(g.id for g in m.regions),
+        )
+    return assets
+
+
+@cache
+def _wordlist_entries() -> dict[str, WordEntry]:
+    words = lexicon.words()
+    entries: dict[str, WordEntry] = {}
+    for t in (*words.everything, *words.later):
+        entries[t.id] = WordEntry(
+            id=t.id,
+            word=t.word,
+            aliases=t.aliases,
+            related_confusables=tuple(sorted(t.confusable_ids)),
+            category=t.category,
+            picture_ref=strip_icon_prefix(t.picture),
+            tier=t.level,
+        )
+    return entries
+
+
+def build_verification_context(
+    engine: Engine | None = None,
+    *,
+    voice_store: voice.Store | None = None,
+) -> VerificationContext:
+    """Build a `VerificationContext` from pinned DB snapshots (when present) or packaged defaults."""
+    raw_b = _raw_bundle()
+    skills = frozenset(str(s["id"]) for s in cast("list[dict[str, Any]]", raw_b.get("skills", [])))
+    misconceptions = frozenset(str(m["id"]) for m in cast("list[dict[str, Any]]", raw_b.get("misconceptions", [])))
+    scales: dict[str, frozenset[str]] = {}
+    for sc in cast("list[dict[str, Any]]", raw_b.get("scales", [])):
+        scales[str(sc["id"])] = frozenset(str(d) for d in cast("list[str]", sc.get("dimensions", [])))
+    bundle_hash = str(cast("dict[str, Any]", raw_b["meta"])["content_hash"])
+
+    etch_assets = dict(catalogue_assets())
+    word_entries = _wordlist_entries()
+    wordlist_hash = _short_hash(
+        {
+            k: {
+                "word": v.word,
+                "aliases": list(v.aliases),
+                "confusables": list(v.related_confusables),
+                "category": v.category,
+                "picture_ref": v.picture_ref,
+                "tier": v.tier,
+            }
+            for k, v in sorted(word_entries.items())
+        }
+    )
+    etch_hash = _short_hash({k: list(v.regions) for k, v in sorted(etch_assets.items())})
+    snapshots = {
+        "curriculum_bundle": bundle_hash,
+        "taxonomy:learning/picture-words": wordlist_hash,
+        "etch_manifest": etch_hash,
+    }
+    if engine is not None:
+        store = TemplateStore(engine, models.TEMPLATES)
+        for src in ("curriculum_bundle", "etch_manifest", "wordlist:picture-words"):
+            snap = store.latest_snapshot(src)
+            if snap is not None:
+                key = "taxonomy:learning/picture-words" if src == "wordlist:picture-words" else src
+                snapshots[key] = snap.version_hash
+                raw_payload: Any = snap.payload
+                if src == "etch_manifest" and isinstance(raw_payload, dict):
+                    for name, meta in cast("dict[str, Any]", raw_payload).items():
+                        if isinstance(meta, dict):
+                            m_dict = cast("dict[str, Any]", meta)
+                            etch_assets[name] = EtchAsset(
+                                name=name,
+                                look=str(m_dict.get("look", "")),
+                                regions=tuple(str(r) for r in cast("list[Any]", m_dict.get("regions", ()))),
+                            )
+    clips: frozenset[str] | None = None
+    if voice_store is not None:
+        manifest = voice_store.read()
+        clips = frozenset(manifest.clips.keys())
+    return VerificationContext(
+        curriculum_skills=skills,
+        curriculum_misconceptions=misconceptions,
+        curriculum_scales=scales,
+        input_sources=DEFAULT_INPUT_SOURCES,
+        etch_assets=etch_assets,
+        wordlists={"taxonomy:learning/picture-words": word_entries},
+        available_clips=clips,
+        snapshots=snapshots,
+    )
+
+
+NATIVE_BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
+    Mode(name): spec_to_template for name in sorted(specs.load())
+}
+
+
+def seed_database(engine: Engine, *, include_legacy: bool = True) -> dict[str, int]:
+    """Idempotently seed snapshots and version 1 of native `pool_pick` (and optionally legacy) templates."""
+    store = TemplateStore(engine, models.TEMPLATES)
+    ctx = build_verification_context()
+    raw_b = _raw_bundle()
+    store.save_snapshot(
+        "curriculum_bundle",
+        ctx.snapshots["curriculum_bundle"],
+        {"schema_version": raw_b["meta"]["schema_version"], "skills": len(ctx.curriculum_skills)},
+        {"skills": sorted(ctx.curriculum_skills), "misconceptions": sorted(ctx.curriculum_misconceptions)},
+    )
+    words = _wordlist_entries()
+    store.save_snapshot(
+        "wordlist:picture-words",
+        ctx.snapshots["taxonomy:learning/picture-words"],
+        {"count": len(words)},
+        sorted(words),
+    )
+    assets = catalogue_assets()
+    store.save_snapshot(
+        "etch_manifest",
+        ctx.snapshots["etch_manifest"],
+        {"count": len(assets)},
+        {k: {"look": v.look, "regions": list(v.regions)} for k, v in sorted(assets.items())},
+    )
+
+    seeded_native = 0
+    seeded_legacy = 0
+    skipped = 0
+    for mode in rounds.PLAYABLE:
+        if store.get_template(mode.value) is not None:
+            skipped += 1
+            continue
+        builder = NATIVE_BUILDERS.get(mode)
+        if builder is not None:
+            store.save_version(builder(mode), author="migration", note="seeded native template")
+            seeded_native += 1
+        elif include_legacy:
+            store.save_version(legacy_to_template(mode), author="migration", note="wrapped in flashtap.legacy")
+            seeded_legacy += 1
+    return {"native": seeded_native, "legacy": seeded_legacy, "skipped": skipped, "snapshots": 3}

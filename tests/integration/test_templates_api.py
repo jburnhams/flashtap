@@ -1,0 +1,115 @@
+"""Integration tests for `/api/v1/templates` HTTP endpoints and `flashtap templates` CLI commands."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+from strata_python.templates import verify_template
+
+from flashtap import specs
+from flashtap.mechanics import Mode
+from flashtap.server.app import create_app
+from flashtap.templates import build_verification_context, default_registry, spec_to_template
+
+
+def test_templates_http_api_lifecycle(tmp_path: Path) -> None:
+    del tmp_path
+    app = create_app()
+    with TestClient(app) as client:
+        caps = client.get("/api/v1/templates/capabilities")
+        assert caps.status_code == 200
+        body = caps.json()
+        refs = {g["ref"] for g in body["generators"]}
+        assert {"flashtap.pool_pick", "flashtap.legacy"} <= refs
+        assert "curriculum_bundle" in body["snapshots"]
+
+        tpl = spec_to_template(Mode.MATCHING).model_dump(mode="json")
+        v_resp = client.post("/api/v1/templates/verify", json={"spec": tpl, "mode": "draft", "seeds": 10})
+        assert v_resp.status_code == 200
+        assert v_resp.json()["ok"] is True
+
+        bad = dict(tpl)
+        bad["wording"] = {**tpl["wording"], "prompt": "Where is the {nope}?"}
+        bad_save = client.post("/api/v1/templates/matching/versions", json={"spec": bad, "seeds": 10})
+        assert bad_save.status_code == 400
+        assert bad_save.json()["ok"] is False
+        assert any(i["code"] == "WORDING_UNKNOWN_PLACEHOLDER" for i in bad_save.json()["issues"])
+
+        saved = client.post(
+            "/api/v1/templates/matching/versions",
+            json={"spec": tpl, "author": "strata-agent", "author_run_id": "run-1", "seeds": 10},
+        )
+        assert saved.status_code == 201
+        assert saved.json()["version"]["version"] == 1
+        assert saved.json()["report"]["ok"] is True
+
+        listing = client.get("/api/v1/templates")
+        assert listing.status_code == 200
+        assert [row["id"] for row in listing.json()] == ["matching"]
+
+        detail = client.get("/api/v1/templates/matching")
+        assert detail.status_code == 200
+        assert detail.json()["latest"]["version"] == 1
+        assert detail.json()["live"] is None
+
+        missing = client.get("/api/v1/templates/does_not_exist")
+        assert missing.status_code == 404
+
+        ver_check = client.post("/api/v1/templates/matching/versions/1/verify", json={"mode": "draft", "seeds": 10})
+        assert ver_check.status_code == 200
+        assert ver_check.json()["ok"] is True
+
+        ver_missing = client.post("/api/v1/templates/matching/versions/99/verify", json={"mode": "draft", "seeds": 10})
+        assert ver_missing.status_code == 404
+
+        pub = client.post("/api/v1/templates/matching/publish", json={"version": 1, "note": "ship it", "seeds": 10})
+        assert pub.status_code == 200
+        assert pub.json()["template"]["status"] == "live"
+        assert pub.json()["template"]["live_version"] == 1
+
+        pub_missing = client.post("/api/v1/templates/matching/publish", json={"version": 99, "seeds": 10})
+        assert pub_missing.status_code == 404
+
+
+def test_templates_cli_end_to_end(tmp_path: Path) -> None:
+    tpl_path = tmp_path / "matching.json"
+    tpl_path.write_text(spec_to_template(Mode.MATCHING).model_dump_json(indent=2), encoding="utf-8")
+    bundle_path = tmp_path / "release.json"
+
+    def run(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "-m", "flashtap", "templates", *args],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    caps = run("capabilities", "--json")
+    assert caps.returncode == 0, caps.stderr
+    assert "flashtap.pool_pick" in caps.stdout
+
+    ver = run("verify", "--file", str(tpl_path), "--mode", "draft", "--seeds", "10", "--json")
+    assert ver.returncode == 0, ver.stderr
+    assert json.loads(ver.stdout)["ok"] is True
+
+    seeded = run("seed", "--native-only", "--json")
+    assert seeded.returncode == 0, seeded.stderr
+    assert json.loads(seeded.stdout)["native"] == len(specs.load())
+
+    # Publish matching indirectly via verify_template check + export/import round-trip.
+    rep = verify_template(
+        spec_to_template(Mode.MATCHING), default_registry(), build_verification_context(), mode="draft", seeds=5
+    )
+    assert rep.ok
+
+    exported = run("export", "--out", str(bundle_path), "--release-id", "cli-rel")
+    assert exported.returncode == 0, exported.stderr
+    assert bundle_path.is_file()
+
+    imported = run("import", str(bundle_path), "--json")
+    assert imported.returncode == 0, imported.stderr
+    assert json.loads(imported.stdout)["snapshots"] == 3

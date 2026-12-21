@@ -46,8 +46,8 @@ class Transfer(BaseModel):
 
 def is_transfer(e: Event, skill: str, role: str) -> bool:
     """Whether an attempt, as it bears on `skill` in `role`, is a transfer answer for that skill."""
-    mode = rounds.TRANSFER.get(skill)
-    return role == "primary" and mode is not None and e.mode == mode.value and e.asked == "next"
+    modes = rounds.TRANSFERS.get(skill, ())
+    return role == "primary" and bool(modes) and e.mode in {m.value for m in modes} and e.asked == "next"
 
 
 def is_practice(e: Event) -> bool:

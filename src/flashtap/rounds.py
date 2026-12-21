@@ -104,6 +104,7 @@ __all__ = [
     "SEED_LIMIT",
     "TEMPLATES",
     "TRANSFER",
+    "TRANSFERS",
     "InvalidRound",
     "Level",
     "Mechanic",
@@ -2043,12 +2044,16 @@ DISABLED: frozenset[Mode] = frozenset()
 PLAYABLE = tuple(TEMPLATES)
 PRACTICE = tuple(m for m, t in TEMPLATES.items() if not t.held_out)  # every non-transfer kind
 ENABLED_PRACTICE = tuple(m for m in PRACTICE if m not in DISABLED)  # what Mixed picks from
-# Each transfer kind's skill, and each skill's transfer kind: one each (tests/unit/test_rounds.py checks every skill a
-# practice kind assesses has one).
+# Each transfer kind's skill, and each skill's transfer kinds: grouped in template order so dedicated transfer kinds
+# keep slot 0 (`TRANSFER[skill]`) when a lesson kind also holds out the same skill (`TRANSFERS[skill]` keeps all of them).
 HELD_OUT: dict[Mode, str] = {
     m: next(s for s, r in t.skills if r is QRole.PRIMARY) for m, t in TEMPLATES.items() if t.held_out
 }
-TRANSFER: dict[str, Mode] = {s: m for m, s in HELD_OUT.items()}
+_transfers_by_skill: dict[str, list[Mode]] = {}
+for _mode, _skill in HELD_OUT.items():
+    _transfers_by_skill.setdefault(_skill, []).append(_mode)
+TRANSFERS: dict[str, tuple[Mode, ...]] = {s: tuple(ms) for s, ms in _transfers_by_skill.items()}
+TRANSFER: dict[str, Mode] = {s: ms[0] for s, ms in TRANSFERS.items()}
 # One picture per kind, for the tiles a learner picks between when offered a choice of two (engine/policy.py): what
 # the round looks like, since a learner who cannot read yet picks by the picture and the spoken name.
 PICTURES: dict[Mode, str] = {
