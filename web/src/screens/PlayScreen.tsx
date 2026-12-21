@@ -342,7 +342,7 @@ export const listedLabels: Record<Listed, string> = {
 
 const lessonLabels: Record<string, string> = { detail: 'Which did the lesson say', truefalse: 'True or false lesson', gap: 'Fill the lesson gap', new: 'A new example' }
 /** A kind's name: the lesson kinds are one for each lesson skill, so they are named for their sort (lesson_<sort>_<skill>). */
-export const modeLabel = (m: Mode | string): string => (isLesson(m as Mode) ? (lessonLabels[m.split('_')[1] ?? ''] ?? m) : listedLabels[m as Listed] ?? m)
+export const modeLabel = (m: Mode | string): string => (isLesson(m as Mode) ? (lessonLabels[m.split('_')[1] as string] ?? m) : listedLabels[m as Listed] ?? m)
 
 export function PlayScreen() {
   const settings = useLoad({ queryKey: keys.settings, queryFn: api.settings })
