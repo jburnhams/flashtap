@@ -67,9 +67,23 @@ def _legacy_skill_aliases() -> dict[str, str]:
 LEGACY_SKILL_ALIASES: Mapping[str, str] = _legacy_skill_aliases()
 
 
+@cache
+def _pack_skill_aliases() -> dict[str, str]:
+    ids = bundle.load_ids()
+    return dict(ids.skills)
+
+
+PACK_SKILL_ALIASES: Mapping[str, str] = _pack_skill_aliases()
+
+
 def canonical_skill(skill_id: str) -> str:
     """Map a Flashtap pack skill ID to its canonical `learning-research` ID; pass through canonical IDs unchanged."""
     return LEGACY_SKILL_ALIASES.get(skill_id, skill_id)
+
+
+def pack_skill(skill_id: str) -> str:
+    """Map a canonical `learning-research` skill ID to Flashtap's pack ID when aliased; else return unchanged."""
+    return PACK_SKILL_ALIASES.get(skill_id, skill_id)
 
 
 def scaffolding(idx: int, total: int, *, heard: bool) -> ScaffoldingStage:
@@ -100,6 +114,76 @@ def _curriculum_for(mode: Mode) -> CurriculumSpec:
         scales=(),
         misconceptions=(),
         transfer_for=transfer_for,
+    )
+
+
+def _apply_engine_defaults(mode: Mode, spec: RoundTemplate) -> RoundTemplate:
+    """Populate scheduler metadata (`area`, `wait_on_skills`, `band_override`, `requires_audio_clips`) from legacy
+    policy metadata when a template builder (e.g. Wave 1/2 family builders we do not modify) leaves defaults.
+
+    New DB-backed templates (Track B, MEP maths, agent-authored) specify these fields directly in their JSON spec and
+    never pass through this helper.
+    """
+    from flashtap.engine import policy
+
+    tpl = rounds.TEMPLATES[mode]
+    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
+    coarse_area = policy.area(primary)
+    # Wait skills migrated from `policy.needs` (canonical IDs) so `utility@62` reads them purely from DB metadata.
+    waits: set[str] = {canonical_skill(s) for s in spec.scheduling.wait_on_skills}
+    skill_ids = [s for s, _ in tpl.skills]
+    if any(s.startswith("literacy.") for s in skill_ids):
+        waits |= {canonical_skill(s) for s in policy.FIRST_WORDS}
+    if any(s.startswith(("literacy.gpc.", "literacy.phonemic.")) for s in skill_ids):
+        waits |= {canonical_skill(s) for s in policy.LETTERS_KNOWN}
+    if any(s.startswith("maths.time.") for s in skill_ids):
+        waits |= {canonical_skill(s) for s in policy.TIME_WAITS}
+    if mode in policy.CHART_WAITS:
+        waits |= {canonical_skill(s) for s in policy.CHART_WAITS[mode]}
+    if mode in policy.BUILD_WAITS:
+        waits |= {canonical_skill(s) for s in policy.BUILD_WAITS[mode]}
+    if mode in policy.EQUATION_WAITS:
+        waits |= {canonical_skill(s) for s in policy.EQUATION_WAITS[mode]}
+    # Exclude all skills already named on this template (prevents REF_WAIT_CYCLE self-waits).
+    own_canonical = {link.skill for link in spec.curriculum.skills} | {canonical_skill(s) for s in skill_ids}
+    waits -= own_canonical
+    # Never wait on `maths.numerals.recognise` (`policy.NOT_WAITED_ON`) or skills placed in a later bundle band.
+    raw_b = _raw_bundle()
+    band_idx = {
+        str(b["id"]): idx
+        for idx, b in enumerate(
+            sorted(cast("list[dict[str, Any]]", raw_b.get("bands", [])), key=lambda x: int(x["order"]))
+        )
+    }
+    skill_band = {
+        str(s["id"]): band_idx[str(s["band"])]
+        for s in cast("list[dict[str, Any]]", raw_b.get("skills", []))
+        if str(s["band"]) in band_idx
+    }
+    my_band = skill_band.get(canonical_skill(primary), 0)
+    waits = {s for s in waits if pack_skill(s) not in policy.NOT_WAITED_ON and skill_band.get(s, 0) <= my_band}
+    band_override = spec.scheduling.band_override
+    if band_override is None and mode.value.startswith("lesson_"):
+        listen_band = skill_band.get("english.oral.listening_story", 0)
+        if my_band < listen_band:
+            band_override = next((bid for bid, idx in band_idx.items() if idx == listen_band), None)
+    requires_audio = spec.scheduling.requires_audio_clips or (mode in policy.SAYS_SOUNDS)
+    steps = tuple(
+        s.model_copy(update={"choices": tpl.levels[i].choices}) if s.choices is None and i < len(tpl.levels) else s
+        for i, s in enumerate(spec.steps)
+    )
+    return spec.model_copy(
+        update={
+            "area": coarse_area,
+            "steps": steps,
+            "scheduling": spec.scheduling.model_copy(
+                update={
+                    "band_override": band_override,
+                    "wait_on_skills": tuple(sorted(waits)),
+                    "requires_audio_clips": requires_audio,
+                }
+            ),
+        }
     )
 
 
@@ -143,43 +227,46 @@ def spec_to_template(mode: Mode) -> RoundTemplate:
         "names_mode": sp.names,
         "show": _strip_show(sp.show),
     }
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area=sp.pool,
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring="option_match",
-            option_renderer="picture_tile",
+    return _apply_engine_defaults(
+        mode,
+        RoundTemplate(
+            schema_version=1,
+            id=mode.value,
+            role="transfer" if tpl.held_out else "practice",
+            title=tpl.name,
+            description=tpl.description,
+            icon=_icon_for(mode),
+            area=sp.pool,
+            curriculum=_curriculum_for(mode),
+            mechanics=MechanicsSpec(
+                stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
+                interaction=tpl.mechanic.value,
+                scoring="option_match",
+                option_renderer="picture_tile",
+            ),
+            inputs={
+                "words": InputBinding(source="taxonomy:learning/picture-words"),
+                "pictures": InputBinding(source="etch", look="early"),
+            },
+            generator=GeneratorSpec(ref="flashtap.pool_pick", version=1, params=gen_params, data={}),
+            wording=Wording(
+                prompt=sp.prompt,
+                say=sp.say,
+                lead=tuple(sp.lead),
+                hear="",
+                success=sp.success,
+                wrong=sp.wrong,
+                reveal="",
+            ),
+            steps=tuple(steps),
+            scheduling=SchedulingSpec(
+                band_override=None,
+                wait_on_skills=(),
+                requires_audio_clips=False,
+                manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=rounds.MAX_CHOICES),
+            ),
+            extensions={},
         ),
-        inputs={
-            "words": InputBinding(source="taxonomy:learning/picture-words"),
-            "pictures": InputBinding(source="etch", look="early"),
-        },
-        generator=GeneratorSpec(ref="flashtap.pool_pick", version=1, params=gen_params, data={}),
-        wording=Wording(
-            prompt=sp.prompt,
-            say=sp.say,
-            lead=tuple(sp.lead),
-            hear="",
-            success=sp.success,
-            wrong=sp.wrong,
-            reveal="",
-        ),
-        steps=tuple(steps),
-        scheduling=SchedulingSpec(
-            band_override=None,
-            wait_on_skills=(),
-            requires_audio_clips=False,
-            manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=rounds.MAX_CHOICES),
-        ),
-        extensions={},
     )
 
 
@@ -201,7 +288,7 @@ def legacy_to_template(mode: Mode) -> RoundTemplate:
             Step(
                 label=lv.says,
                 scaffolding=scaffolding(idx, total, heard=lv.heard),
-                choices=None,
+                choices=lv.choices,
                 aids=StepAids(
                     read_aloud=tpl.read_aloud and not lv.unaided,
                     say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
@@ -212,36 +299,41 @@ def legacy_to_template(mode: Mode) -> RoundTemplate:
                 traps=(),
             )
         )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area=tpl.mechanic.value,
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(
-                stage=tpl.mechanic.value if is_interactive else "none",
-                exposure=None,
-                prompt_modality="spoken_and_text",
+    return _apply_engine_defaults(
+        mode,
+        RoundTemplate(
+            schema_version=1,
+            id=mode.value,
+            role="transfer" if tpl.held_out else "practice",
+            title=tpl.name,
+            description=tpl.description,
+            icon=_icon_for(mode),
+            area=tpl.mechanic.value,
+            curriculum=_curriculum_for(mode),
+            mechanics=MechanicsSpec(
+                stimulus=StimulusSpec(
+                    stage=tpl.mechanic.value if is_interactive else "none",
+                    exposure=None,
+                    prompt_modality="spoken_and_text",
+                ),
+                interaction=tpl.mechanic.value,
+                scoring=scoring,
+                option_renderer=None if scoring != "option_match" else "picture_tile",
             ),
-            interaction=tpl.mechanic.value,
-            scoring=scoring,
-            option_renderer=None if scoring != "option_match" else "picture_tile",
+            inputs={"items": InputBinding(source="procedural")},
+            generator=GeneratorSpec(ref="flashtap.legacy", version=1, params={"mode": mode.value}, data={}),
+            wording=Wording(),
+            steps=tuple(steps),
+            scheduling=SchedulingSpec(
+                band_override=None,
+                wait_on_skills=(),
+                requires_audio_clips=False,
+                manual_choices=None
+                if is_interactive
+                else ManualChoices(min=rounds.MIN_CHOICES, max=rounds.MAX_CHOICES),
+            ),
+            extensions={},
         ),
-        inputs={"items": InputBinding(source="procedural")},
-        generator=GeneratorSpec(ref="flashtap.legacy", version=1, params={"mode": mode.value}, data={}),
-        wording=Wording(),
-        steps=tuple(steps),
-        scheduling=SchedulingSpec(
-            band_override=None,
-            wait_on_skills=(),
-            requires_audio_clips=False,
-            manual_choices=None if is_interactive else ManualChoices(min=rounds.MIN_CHOICES, max=rounds.MAX_CHOICES),
-        ),
-        extensions={},
     )
 
 
@@ -354,10 +446,12 @@ def build_verification_context(
     engine: Engine | None = None,
     *,
     voice_store: voice.Store | None = None,
+    snapshot_hashes: Mapping[str, str] | None = None,
 ) -> VerificationContext:
     """Build a `VerificationContext` from pinned DB snapshots (when present) or packaged defaults.
 
-    Every snapshot hash in `snapshots` strictly corresponds to the restored payload in this context.
+    When `snapshot_hashes` is supplied, loads those exact stored snapshot payloads rather than latest; every hash in
+    the returned `snapshots` dict strictly corresponds to the payload loaded into this context.
     """
     raw_b = _raw_bundle()
     skills = frozenset(str(s["id"]) for s in cast("list[dict[str, Any]]", raw_b.get("skills", [])))
@@ -390,15 +484,28 @@ def build_verification_context(
     }
     if engine is not None:
         store = TemplateStore(engine, models.TEMPLATES)
-        cur_snap = store.latest_snapshot("curriculum_bundle")
+        pinned = snapshot_hashes or {}
+        cur_snap = (
+            store.get_snapshot("curriculum_bundle", pinned["curriculum_bundle"])
+            if "curriculum_bundle" in pinned
+            else store.latest_snapshot("curriculum_bundle")
+        )
         if cur_snap is not None:
             skills, misconceptions, scales = _restore_curriculum(cur_snap.payload)
             snapshots["curriculum_bundle"] = cur_snap.version_hash
-        wl_snap = store.latest_snapshot("wordlist:picture-words")
+        wl_snap = (
+            store.get_snapshot("wordlist:picture-words", pinned["taxonomy:learning/picture-words"])
+            if "taxonomy:learning/picture-words" in pinned
+            else store.latest_snapshot("wordlist:picture-words")
+        )
         if wl_snap is not None:
             word_entries = _restore_wordlist(wl_snap.payload)
             snapshots["taxonomy:learning/picture-words"] = wl_snap.version_hash
-        etch_snap = store.latest_snapshot("etch_manifest")
+        etch_snap = (
+            store.get_snapshot("etch_manifest", pinned["etch_manifest"])
+            if "etch_manifest" in pinned
+            else store.latest_snapshot("etch_manifest")
+        )
         if etch_snap is not None:
             etch_assets = _restore_etch(etch_snap.payload)
             snapshots["etch_manifest"] = etch_snap.version_hash
@@ -472,16 +579,26 @@ def seed_database(engine: Engine, *, include_legacy: bool = True) -> dict[str, i
 
     seeded_native = 0
     seeded_legacy = 0
+    upgraded = 0
     skipped = 0
     for mode in rounds.PLAYABLE:
-        if store.get_template(mode.value) is not None:
-            skipped += 1
-            continue
         builder = NATIVE_BUILDERS.get(mode)
+        fresh = _apply_engine_defaults(mode, builder(mode) if builder is not None else legacy_to_template(mode))
+        existing = store.get_template(mode.value)
+        if existing is not None:
+            latest = store.get_version(mode.value, existing.latest_version)
+            if latest is not None and latest.author == "migration" and latest.spec != fresh:
+                ver = store.save_version(fresh, author="migration", note="upgraded scheduler metadata")
+                if existing.status == "live":
+                    store.publish(mode.value, ver.version, note="upgraded scheduler metadata")
+                upgraded += 1
+            else:
+                skipped += 1
+            continue
         if builder is not None:
-            store.save_version(builder(mode), author="migration", note="seeded native template")
+            store.save_version(fresh, author="migration", note="seeded native template")
             seeded_native += 1
         elif include_legacy:
-            store.save_version(legacy_to_template(mode), author="migration", note="wrapped in flashtap.legacy")
+            store.save_version(fresh, author="migration", note="wrapped in flashtap.legacy")
             seeded_legacy += 1
-    return {"native": seeded_native, "legacy": seeded_legacy, "skipped": skipped, "snapshots": 3}
+    return {"native": seeded_native, "legacy": seeded_legacy, "upgraded": upgraded, "skipped": skipped, "snapshots": 3}

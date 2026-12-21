@@ -173,7 +173,7 @@ def overlay(db: Session, ids: Sequence[str], g: Graph, skills: list[SkillInfo]) 
                 nickname=row.nickname,
                 band=band_of(k),
                 marks=marks,
-                steps={m.value: s.level for m, s in k.stairs.items()},
+                steps={str(m): s.level for m, s in k.stairs.items()},
                 standing=standing_of(k, log, now),
                 looks=sum(i.tone in (Tone.GAP, Tone.WATCH) for i in found),
             )
@@ -339,4 +339,7 @@ def appraise(db: Session, learner_id: str, g: Graph, skills: list[SkillInfo]) ->
 
 
 def _name(mode: str) -> str:
-    return rounds.MODE_NAMES[rounds.Mode(mode)][0]
+    try:
+        return rounds.MODE_NAMES[rounds.Mode(mode)][0]
+    except ValueError:
+        return mode

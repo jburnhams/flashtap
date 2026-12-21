@@ -176,7 +176,7 @@ def test_placing_and_wrong_answers_are_checked_too(db_session: Session, fox: str
     wrong = attempt(fox, right=False)
     with pytest.raises(ValueError, match="more than one try"):
         store.record(db_session, wrong.model_copy(update={"tries": 1}))
-    with pytest.raises(ValueError, match="not both"):
+    with pytest.raises(ValueError, match="exactly one"):
         store.FirstAnswer(option="a", placement={})
     with pytest.raises(KeyError):
         store.record(db_session, attempt("0" * 32))

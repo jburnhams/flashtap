@@ -13,11 +13,14 @@ Precise on purpose: what a spec author needs to judge the wording and the words,
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from flashtap import content, reviewkit, rounds, specs
 from flashtap.engine import model
 from flashtap.mechanics import Mode
+
+if TYPE_CHECKING:
+    from strata_python.templates import RoundTemplate
 
 WORD_POOLS = ("one_category", "one_category_heard")
 
@@ -78,6 +81,38 @@ def sources(mode: Mode) -> list[dict[str, Any]]:
                 "why": f"Every word this kind can draw, up to level {top}, with its category, level and source: check a round's words and pictures against it.",
                 "media_type": "text/markdown",
                 "text": word_table(top),
+            }
+        )
+    return out
+
+
+def sources_for_template(
+    spec: RoundTemplate,
+    *,
+    version: int = 1,
+    status: str = "draft",
+) -> list[dict[str, Any]]:
+    """Build authoring sources directly from a `RoundTemplate`'s curriculum skills and inputs."""
+    summary = content.summarise(content.load(), {m.value: ids for m, ids in rounds.MODE_SKILLS.items()})
+    d = reviewkit.template_dossier(spec, version, summary, status=status)
+    out: list[dict[str, Any]] = [
+        {
+            "name": "kind-dossier",
+            "why": "What the kind is, the skills it is credited with and what the programmes say of each, and its step ladder: judge the lines against these, not against taste.",
+            "media_type": "application/json",
+            "text": json.dumps(d, ensure_ascii=False, indent=1),
+        }
+    ]
+    uses_words = any(inp.source == "taxonomy:learning/picture-words" for inp in spec.inputs.values())
+    pool = spec.generator.params.get("pool")
+    if uses_words or (isinstance(pool, str) and pool in WORD_POOLS):
+        top = max([int(lv["top"] or 0) for lv in d["levels"]] or [0])
+        out.append(
+            {
+                "name": "word-table",
+                "why": f"Every word this kind can draw, up to level {top}, with its category, level and source: check a round's words and pictures against it.",
+                "media_type": "text/markdown",
+                "text": word_table(top, things=True),
             }
         )
     return out

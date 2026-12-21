@@ -136,6 +136,8 @@ class Attempt(Base):
     # None for a placing round and for an attempt from before 0.12.0, which then gives no evidence of a misconception.
     distractor: Mapped[str | None] = mapped_column(String(32), default=None)
     traps: Mapped[dict[str, list[str]] | None] = mapped_column(default=None)
+    # Pinned input snapshot hashes ({source: version_hash}) for DB-backed template rounds (round-templates.md §1).
+    snapshots: Mapped[dict[str, str] | None] = mapped_column(JSON, default=None)
 
 
 class Decision(Base):
@@ -171,6 +173,7 @@ class Decision(Base):
     rate: Mapped[bool] = mapped_column(default=False, server_default=false())  # ask how the round was, after it
     level: Mapped[int | None] = mapped_column(default=None)  # a round's step of difficulty (policy utility@4 on)
     probe: Mapped[str | None] = mapped_column(String(80), default=None)  # a misconception its round checks (utility@5)
+    snapshots: Mapped[dict[str, str] | None] = mapped_column(JSON, default=None)
 
 
 class Rating(Base):

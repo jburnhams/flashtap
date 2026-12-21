@@ -116,20 +116,8 @@
       "type": "string"
      },
      "asked": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/Mode"
-       },
-       {
-        "enum": [
-         "next",
-         "offline",
-         "player"
-        ],
-        "type": "string"
-       }
-      ],
-      "title": "Asked"
+      "title": "Asked",
+      "type": "string"
      },
      "choices": {
       "maximum": 8.0,
@@ -189,7 +177,8 @@
       "title": "Level"
      },
      "mode": {
-      "$ref": "#/components/schemas/Mode"
+      "title": "Mode",
+      "type": "string"
      },
      "outcome": {
       "enum": [
@@ -215,6 +204,20 @@
       "pattern": "^[0-9a-fA-F-]{8,36}$",
       "title": "Session Id",
       "type": "string"
+     },
+     "snapshots": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Snapshots"
      },
      "tries": {
       "maximum": 100.0,
@@ -501,6 +504,17 @@
       "title": "Frustration",
       "type": "number"
      },
+     "group": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Group"
+     },
      "information": {
       "title": "Information",
       "type": "number"
@@ -531,7 +545,8 @@
       "type": "number"
      },
      "mode": {
-      "$ref": "#/components/schemas/Mode"
+      "title": "Mode",
+      "type": "string"
      },
      "p_right": {
       "title": "P Right",
@@ -583,6 +598,28 @@
       "default": 0,
       "title": "Stepped",
       "type": "integer"
+     },
+     "target_skill": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Skill"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
      },
      "utility": {
       "title": "Utility",
@@ -1645,7 +1682,7 @@
     "type": "object"
    },
    "FirstAnswer": {
-    "description": "The first answer given: one option's id (a one-tap round), or where each piece was at the first check.",
+    "description": "The first answer given: one option's id (a one-tap round), a placement, or a verifier/template response.",
     "properties": {
      "option": {
       "anyOf": [
@@ -1671,6 +1708,18 @@
        }
       ],
       "title": "Placement"
+     },
+     "response": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Response"
      }
     },
     "title": "FirstAnswer",
@@ -3226,12 +3275,13 @@
      "mode": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/Mode"
+        "type": "string"
        },
        {
         "type": "null"
        }
-      ]
+      ],
+      "title": "Mode"
      },
      "offers": {
       "anyOf": [
@@ -3330,6 +3380,42 @@
        }
       ],
       "title": "Skill"
+     },
+     "snapshots": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Snapshots"
+     },
+     "target_skill": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Skill"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
      },
      "version": {
       "anyOf": [
@@ -4086,7 +4172,7 @@
     "type": "object"
    },
    "Next": {
-    "description": "`POST /api/v1/sessions/{id}/next`: a round to play (`round`, checked, with its tries), an offered break, or the\nend of the session, with the rationale codes, the same in words for a grown-up, and what else was weighed.",
+    "description": "`POST /api/v1/sessions/{id}/next`: a round to play (`round` for legacy kinds, `template_round` for DB-only\ntemplates), an offered break, or the end of the session, with rationale codes and what else was weighed.",
     "properties": {
      "action": {
       "$ref": "#/components/schemas/Action"
@@ -4195,6 +4281,16 @@
        }
       ],
       "title": "Skill Title"
+     },
+     "template_round": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TemplateRoundOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "why": {
       "title": "Why",
@@ -4355,7 +4451,8 @@
       "title": "Level"
      },
      "mode": {
-      "$ref": "#/components/schemas/Mode"
+      "title": "Mode",
+      "type": "string"
      },
      "probe": {
       "anyOf": [
@@ -4383,6 +4480,42 @@
       "title": "Skill",
       "type": "string"
      },
+     "snapshots": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Snapshots"
+     },
+     "target_skill": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Skill"
+     },
+     "template_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Id"
+     },
      "version": {
       "title": "Version",
       "type": "integer"
@@ -4404,14 +4537,22 @@
     "description": "One of a choice's two rounds, ready to play once picked, with its picture and name for the learner.",
     "properties": {
      "mode": {
-      "$ref": "#/components/schemas/Mode"
+      "title": "Mode",
+      "type": "string"
      },
      "picture": {
       "title": "Picture",
       "type": "string"
      },
      "round": {
-      "$ref": "#/components/schemas/Round"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Round"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "skill": {
       "title": "Skill",
@@ -4420,6 +4561,16 @@
      "skill_title": {
       "title": "Skill Title",
       "type": "string"
+     },
+     "template_round": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TemplateRoundOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "title": {
       "title": "Title",
@@ -4436,7 +4587,6 @@
      "picture",
      "skill",
      "skill_title",
-     "round",
      "why"
     ],
     "title": "OfferOut",
@@ -5435,20 +5585,8 @@
       "type": "string"
      },
      "asked": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/Mode"
-       },
-       {
-        "enum": [
-         "next",
-         "offline",
-         "player"
-        ],
-        "type": "string"
-       }
-      ],
-      "title": "Asked"
+      "title": "Asked",
+      "type": "string"
      },
      "choices": {
       "maximum": 8.0,
@@ -5508,7 +5646,8 @@
       "title": "Level"
      },
      "mode": {
-      "$ref": "#/components/schemas/Mode"
+      "title": "Mode",
+      "type": "string"
      },
      "outcome": {
       "enum": [
@@ -5538,6 +5677,20 @@
       "pattern": "^[0-9a-fA-F-]{8,36}$",
       "title": "Session Id",
       "type": "string"
+     },
+     "snapshots": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Snapshots"
      },
      "tries": {
       "maximum": 100.0,
@@ -5886,7 +6039,7 @@
       "title": "Learner Id"
      },
      "policy": {
-      "default": "utility@61",
+      "default": "utility@62",
       "title": "Policy",
       "type": "string"
      },
@@ -8082,6 +8235,93 @@
     "title": "Task",
     "type": "object"
    },
+   "TemplateCheckIn": {
+    "properties": {
+     "choices": {
+      "anyOf": [
+       {
+        "maximum": 8.0,
+        "minimum": 2.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Choices"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "response": {
+      "additionalProperties": true,
+      "title": "Response",
+      "type": "object"
+     },
+     "seed": {
+      "exclusiveMaximum": 2147483648.0,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "required": [
+     "seed",
+     "response"
+    ],
+    "title": "TemplateCheckIn",
+    "type": "object"
+   },
+   "TemplateCheckOut": {
+    "properties": {
+     "correct": {
+      "title": "Correct",
+      "type": "boolean"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     }
+    },
+    "required": [
+     "correct",
+     "score"
+    ],
+    "title": "TemplateCheckOut",
+    "type": "object"
+   },
    "TemplateDetail": {
     "properties": {
      "id": {
@@ -8154,6 +8394,386 @@
      "latest"
     ],
     "title": "TemplateDetail",
+    "type": "object"
+   },
+   "TemplateOptionOut": {
+    "properties": {
+     "caption": {
+      "default": "",
+      "title": "Caption",
+      "type": "string"
+     },
+     "clock": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clock"
+     },
+     "correct": {
+      "title": "Correct",
+      "type": "boolean"
+     },
+     "distractor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distractor"
+     },
+     "drawing": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drawing"
+     },
+     "feedback": {
+      "default": "",
+      "title": "Feedback",
+      "type": "string"
+     },
+     "fraction": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fraction"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "picture": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Picture"
+     },
+     "reveal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reveal"
+     },
+     "word": {
+      "title": "Word",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "word",
+     "correct"
+    ],
+    "title": "TemplateOptionOut",
+    "type": "object"
+   },
+   "TemplatePieceOut": {
+    "properties": {
+     "caption": {
+      "default": "",
+      "title": "Caption",
+      "type": "string"
+     },
+     "drawing": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Drawing"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "picture": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Picture"
+     },
+     "word": {
+      "title": "Word",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "word"
+    ],
+    "title": "TemplatePieceOut",
+    "type": "object"
+   },
+   "TemplatePlaceOut": {
+    "properties": {
+     "holds": {
+      "default": 1,
+      "title": "Holds",
+      "type": "integer"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "picture": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Picture"
+     },
+     "takes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Takes",
+      "type": "array"
+     },
+     "word": {
+      "title": "Word",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "label",
+     "word",
+     "takes"
+    ],
+    "title": "TemplatePlaceOut",
+    "type": "object"
+   },
+   "TemplateRoundOut": {
+    "description": "Learner-facing round built directly from a DB-backed `RoundTemplate` (no `Mode` enum required).",
+    "properties": {
+     "answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer"
+     },
+     "choices": {
+      "title": "Choices",
+      "type": "integer"
+     },
+     "content_hash": {
+      "title": "Content Hash",
+      "type": "string"
+     },
+     "done_feedback": {
+      "default": "",
+      "title": "Done Feedback",
+      "type": "string"
+     },
+     "hear": {
+      "default": "",
+      "title": "Hear",
+      "type": "string"
+     },
+     "interaction": {
+      "title": "Interaction",
+      "type": "string"
+     },
+     "lead": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Lead",
+      "type": "array"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "option_renderer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Option Renderer"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/TemplateOptionOut"
+      },
+      "title": "Options",
+      "type": "array"
+     },
+     "pictures": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Pictures",
+      "type": "array"
+     },
+     "pieces": {
+      "items": {
+       "$ref": "#/components/schemas/TemplatePieceOut"
+      },
+      "title": "Pieces",
+      "type": "array"
+     },
+     "places": {
+      "items": {
+       "$ref": "#/components/schemas/TemplatePlaceOut"
+      },
+      "title": "Places",
+      "type": "array"
+     },
+     "prompt": {
+      "title": "Prompt",
+      "type": "string"
+     },
+     "read_aloud": {
+      "default": false,
+      "title": "Read Aloud",
+      "type": "boolean"
+     },
+     "say": {
+      "title": "Say",
+      "type": "string"
+     },
+     "say_on_hover": {
+      "default": false,
+      "title": "Say On Hover",
+      "type": "boolean"
+     },
+     "scoring": {
+      "title": "Scoring",
+      "type": "string"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     },
+     "skills": {
+      "items": {
+       "$ref": "#/components/schemas/SkillRole"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "snapshots": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Snapshots",
+      "type": "object"
+     },
+     "stimulus": {
+      "additionalProperties": true,
+      "title": "Stimulus",
+      "type": "object"
+     },
+     "template_id": {
+      "title": "Template Id",
+      "type": "string"
+     },
+     "template_version": {
+      "title": "Template Version",
+      "type": "integer"
+     },
+     "tries": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tries"
+     }
+    },
+    "required": [
+     "template_id",
+     "template_version",
+     "content_hash",
+     "snapshots",
+     "seed",
+     "level",
+     "choices",
+     "scoring",
+     "interaction",
+     "skills",
+     "prompt",
+     "say"
+    ],
+    "title": "TemplateRoundOut",
     "type": "object"
    },
    "TemplateSummary": {
@@ -11253,6 +11873,55 @@
     "summary": "Get Template"
    }
   },
+  "/api/v1/templates/{template_id}/check": {
+   "post": {
+    "operationId": "post_template_check_api_v1_templates__template_id__check_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "template_id",
+      "required": true,
+      "schema": {
+       "title": "Template Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TemplateCheckIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TemplateCheckOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Template Check"
+   }
+  },
   "/api/v1/templates/{template_id}/publish": {
    "post": {
     "operationId": "post_template_publish_api_v1_templates__template_id__publish_post",
@@ -11302,7 +11971,157 @@
     "summary": "Post Template Publish"
    }
   },
+  "/api/v1/templates/{template_id}/round": {
+   "get": {
+    "operationId": "get_template_round_api_v1_templates__template_id__round_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "template_id",
+      "required": true,
+      "schema": {
+       "title": "Template Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     },
+     {
+      "in": "query",
+      "name": "level",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Level"
+      }
+     },
+     {
+      "in": "query",
+      "name": "choices",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 8,
+         "minimum": 2,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Choices"
+      }
+     },
+     {
+      "in": "query",
+      "name": "seed",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "exclusiveMaximum": 2147483648,
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Seed"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TemplateRoundOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Template Round"
+   }
+  },
   "/api/v1/templates/{template_id}/versions": {
+   "get": {
+    "operationId": "get_template_versions_api_v1_templates__template_id__versions_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "template_id",
+      "required": true,
+      "schema": {
+       "title": "Template Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TemplateVersionOut"
+         },
+         "title": "Response Get Template Versions Api V1 Templates  Template Id  Versions Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Template Versions"
+   },
    "post": {
     "operationId": "post_template_version_api_v1_templates__template_id__versions_post",
     "parameters": [

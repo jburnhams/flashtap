@@ -188,12 +188,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, Field
 from strata_python import recommend
 
 from flashtap import content, lessonmodes, mistakes, rounds
-from flashtap.engine import pathway
+from flashtap.engine import pathway, template_policy
 from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
 from flashtap.engine.model import (
@@ -211,6 +212,9 @@ from flashtap.engine.pace import Usual, length, stretch
 from flashtap.kinds import lesson_rounds
 from flashtap.learners.misconceptions import MisconceptionStatus as Status
 from flashtap.mechanics import SEED_LIMIT, Mode
+
+if TYPE_CHECKING:
+    from flashtap.templates.runtime import RuntimeTemplate
 
 MASTERED = 0.85  # BKT's estimate at which practice turns to review; the Learner screen's "independent" threshold
 DUE = 0.5  # recall below which a mastered skill is brought back
@@ -325,7 +329,7 @@ class Config(BaseModel):
 
 
 class Candidate(BaseModel):
-    mode: Mode
+    mode: str
     skill: str  # the primary skill it would give evidence on
     action: Why
     contrast: bool
@@ -347,12 +351,15 @@ class Candidate(BaseModel):
     utility: float
     probability: float  # of being picked; 0 when set aside
     set_aside: SetAside | None
+    template_id: str | None = None  # DB template id (utility@62 on; None on utility@1..61)
+    target_skill: str | None = None  # dynamic target skill (utility@62 on)
+    group: str | None = None  # variety/balance area forwarded to recommend.Activity (utility@62 on)
 
 
 class Offer(BaseModel):
     """One of the two rounds a choice offers: enough to rebuild it, and why it was put forward."""
 
-    mode: Mode
+    mode: str
     version: int
     content: dict[str, int]
     choices: int
@@ -361,6 +368,9 @@ class Offer(BaseModel):
     rationale: list[Why]
     level: int | None = None  # the step of difficulty (utility@4 on); with the five above it rebuilds the round
     probe: str | None = None  # the misconception its round offers the trap of, when picked to check it (utility@5)
+    template_id: str | None = None
+    target_skill: str | None = None
+    snapshots: dict[str, str] | None = None
 
 
 class Choice(BaseModel):
@@ -368,7 +378,7 @@ class Choice(BaseModel):
 
     policy: str
     action: Action
-    mode: Mode | None = None
+    mode: str | None = None
     version: int | None = None
     content: dict[str, int] | None = None  # the packs the round draws from, as its attempt will record them
     choices: int | None = None
@@ -381,6 +391,9 @@ class Choice(BaseModel):
     candidates: list[Candidate] = Field(default_factory=list[Candidate])
     offers: list[Offer] | None = None  # a choice's two rounds, the drawn one first
     rate: bool = False  # ask how its round was once it is over
+    template_id: str | None = None
+    target_skill: str | None = None
+    snapshots: dict[str, str] | None = None
 
     def offered(self, i: int | None) -> Offer | None:
         return self.offers[i] if self.offers is not None and i is not None and 0 <= i < len(self.offers) else None
@@ -396,7 +409,7 @@ class Logged(Choice):
     picked: int | None = None
     picked_at: datetime | None = None
 
-    def played(self) -> Mode | None:
+    def played(self) -> str | None:
         """The kind of round this decision put in front of the learner: a round's, a picked offer's, else None."""
         if self.action is Action.ROUND:
             return self.mode
@@ -421,15 +434,15 @@ class Past:
     (utility@11 on), and a session given neither plays every run at its set length."""
 
     started: datetime
-    decisions: Sequence[tuple[Action, Mode | None]] = ()
+    decisions: Sequence[tuple[Action, str | None]] = ()
     # Per round put in play (`rounds()`), whether it was not a stretch (`Logged.eased`); utility@13's mix reads it, and
     # a session given none (or fewer than its rounds) is not mixed.
     eased: Sequence[bool] = ()
-    answers: Sequence[tuple[Mode, bool]] = ()
+    answers: Sequence[tuple[str, bool]] = ()
     seconds: Sequence[float] = ()
     usual: Usual | None = None
 
-    def rounds(self) -> list[Mode]:
+    def rounds(self) -> list[str]:
         return [m for a, m in self.decisions if a in (Action.ROUND, Action.CHOICE) and m is not None]
 
     def since_break(self) -> int:
@@ -597,7 +610,8 @@ class Policy:
     # 59 (0.106.0): `learning_enough` is gone (a skill sitting at about 55% held every new kind back), a kind that had `KIND_MOST` of the last `KIND_WINDOW` rounds waits while another is open (`kind_full`), and a kind never given has a novelty bonus (`Weights.novelty`) and every `COVER_EVERY`th round is one of them while one is open (`coverage`), and a draw of `taste_chance` is a taste of the lowest closed band (`taste_of_harder`); 58 and before replay.
     # 60 (0.108.0): the story and lesson kinds are not offered while their presentation and levels are reworked (the owner, 2026-12-15: the content is good, the way it is shown and its difficulty are not); 59 and before replay with them.
     # 61 (0.109.0): a kind is a draft or live (`kindstatus`): only the kinds marked live when the session started are chosen (`Config.live`, `draft`); the story and lesson kinds are offered again but are drafts; 60 and before replay as they were.
-    version: int = 61
+    # 62 (0.123.0): DB-backed round templates (`template_policy.py`) drive candidates, skills, `transfer_for`, `area`, `scheduling`, and `steps` with `(template_id, target_skill)` candidate/stair keys via `strata_python.recommend`; 1..61 stay strictly frozen for replay.
+    version: int = 62
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -620,7 +634,8 @@ class Policy:
     @property
     def shapes(self) -> tuple[RoundShape, ...]:
         """The kinds of round this version weighs, in template order."""
-        return tuple(s for s in SHAPES if s.mode in OFFERS[self.id])
+        offered = OFFERS.get(self.id, _ALL)
+        return tuple(s for s in SHAPES if s.mode in offered)
 
 
 # The kinds each version weighs. A new kind changes every decision's candidates and chances, so it comes with a new
@@ -1210,10 +1225,12 @@ def _balance(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
         return c.model_copy(update={"set_aside": why})
 
     open_ = [c for c in cands if c.set_aside is None]
-    if full and any(_AREA_OF[c.mode] not in full for c in open_):
-        cands = [aside(c, SetAside.AREA_FULL) if c.set_aside is None and _AREA_OF[c.mode] in full else c for c in cands]
+    if full and any(_AREA_OF[Mode(c.mode)] not in full for c in open_):
+        cands = [
+            aside(c, SetAside.AREA_FULL) if c.set_aside is None and _AREA_OF[Mode(c.mode)] in full else c for c in cands
+        ]
     new = (Why.INTRODUCE, Why.PLACEMENT)
-    still_new = any(k.state(next(s for s in SHAPES if s.mode is m).primary).own < NEW_UNTIL for m in played[-NEW_GAP:])
+    still_new = any(k.state(next(s for s in SHAPES if s.mode == m).primary).own < NEW_UNTIL for m in played[-NEW_GAP:])
     open_ = [c for c in cands if c.set_aside is None]
     if still_new and any(c.action not in new for c in open_) and k.counted >= PLACING:
         cands = [aside(c, SetAside.NEW_LATELY) if c.set_aside is None and c.action in new else c for c in cands]
@@ -1223,7 +1240,8 @@ def _balance(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> li
 def _masked(c: Candidate, config: Config, misses: int) -> bool:
     """Whether a `later_on_path` candidate would also have been set aside for a reason `_candidate` checks after it: its
     sounds not yet voiced, or the frustration guard (`GUARDED` misses in a row and a chance of a right answer under 0.6)."""
-    return (c.mode in SAYS_SOUNDS and _unvoiced(config, c.mode)) or (misses >= GUARDED and c.p_right < 0.6)
+    m = Mode(c.mode)
+    return (m in SAYS_SOUNDS and _unvoiced(config, m)) or (misses >= GUARDED and c.p_right < 0.6)
 
 
 def _variety(
@@ -1239,13 +1257,16 @@ def _variety(
         return cands, frozenset()
     bands = pathway.band_of(version)
     freed = {
-        c.mode
+        Mode(c.mode)
         for c in cands
         if c.set_aside in PACING
         and c.action in LEARNING
-        and (c.set_aside is not SetAside.LATER or (bands.get(c.mode, 0) <= band + 1 and not _masked(c, config, misses)))
+        and (
+            c.set_aside is not SetAside.LATER
+            or (bands.get(Mode(c.mode), 0) <= band + 1 and not _masked(c, config, misses))
+        )
     }
-    return [c.model_copy(update={"set_aside": None}) if c.mode in freed else c for c in cands], frozenset(freed)
+    return [c.model_copy(update={"set_aside": None}) if Mode(c.mode) in freed else c for c in cands], frozenset(freed)
 
 
 def _kinds(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> list[Candidate]:
@@ -1256,9 +1277,11 @@ def _kinds(cands: list[Candidate], played: Sequence[Mode], k: Knowledge) -> list
     recent = played[-KIND_WINDOW:]
     full = {m for m in set(recent) if recent.count(m) >= KIND_MOST}
     open_ = [c for c in cands if c.set_aside is None]
-    if full and any(c.mode not in full for c in open_):
+    if full and any(Mode(c.mode) not in full for c in open_):
         return [
-            c.model_copy(update={"set_aside": SetAside.KIND_FULL}) if c.set_aside is None and c.mode in full else c
+            c.model_copy(update={"set_aside": SetAside.KIND_FULL})
+            if c.set_aside is None and Mode(c.mode) in full
+            else c
             for c in cands
         ]
     return cands
@@ -1293,11 +1316,11 @@ def _taste(
     ]
     if not later:
         return cands, frozenset()
-    low = min(pathway.band_of(version)[c.mode] for c in later)
-    lift = {c.mode for c in later if pathway.band_of(version)[c.mode] == low}
+    low = min(pathway.band_of(version)[Mode(c.mode)] for c in later)
+    lift = {Mode(c.mode) for c in later if pathway.band_of(version)[Mode(c.mode)] == low}
     out = [
         c.model_copy(update={"set_aside": None})
-        if c.mode in lift
+        if Mode(c.mode) in lift
         else c.model_copy(update={"set_aside": SetAside.STRETCH_OTHER})
         if c.set_aside is None
         else c
@@ -1497,9 +1520,10 @@ EQUATION_WAITS: dict[Mode, frozenset[str]] = {
     Mode.OPPOSITE_OF: frozenset({"language.vocabulary.receptive"}),
 }
 
+TEMPLATES_FROM = template_policy.TEMPLATES_FROM
 POLICY = Policy()
 POLICY_VERSION = POLICY.version
-REPLAYS = frozenset(OFFERS)  # logged policies the current code remakes exactly
+REPLAYS = frozenset(OFFERS) | {f"utility@{TEMPLATES_FROM}"}  # logged policies the current code remakes exactly
 
 
 def kept(policy_id: str) -> Policy:
@@ -1522,12 +1546,20 @@ def decide(
     now: datetime,
     policy: Policy = POLICY,
     likes: Mapping[str, float] | None = None,
-    seen: dict[Mode, dict[str, float]] | None = None,
+    seen: dict[str, dict[str, float]] | None = None,
+    *,
+    templates: Mapping[str, "RuntimeTemplate"] | None = None,
 ) -> Choice:
     """The next decision for a session. `key` seeds the draw (the session id and the decision's number), so the same
     knowledge, session, config, key, time and `likes` (each kind's preference) always give the same decision.
-    `seen`, when given, is filled with every candidate's features (`features.py`), for a fit; it changes nothing."""
-    played = past.rounds()
+    `seen`, when given, is filled with every candidate's features (`features.py`), for a fit; it changes nothing.
+    From `utility@62`, reads DB template metadata (`templates`, or fallback catalog when None) via `template_policy`."""
+    if policy.version >= TEMPLATES_FROM:
+        from flashtap.templates.runtime import fallback_runtime_templates
+
+        catalog = templates if templates is not None else fallback_runtime_templates()
+        return template_policy.decide_from_templates(k, past, config, key, now, policy, catalog, likes=likes, seen=seen)
+    played = [Mode(m) for m in past.rounds() if m in _MODE_VALUES_P]
     since = past.since_break()
     # Each run's length: its set length, or more while it is going better than usual (pace.py, utility@11 on). Worked
     # out only once a run reaches its set length, and again before each round after, so a run that turns stops there.
@@ -1556,7 +1588,11 @@ def decide(
     # past a set length and still playing: only a later version gets here, and its rationale says why
     extra = [Why.LONGER] if longer_now else []
 
-    failed = past.answers[-1][0] if past.answers and not past.answers[-1][1] else None
+    failed = (
+        Mode(past.answers[-1][0])
+        if past.answers and not past.answers[-1][1] and past.answers[-1][0] in _MODE_VALUES_P
+        else None
+    )
     liked = likes or {}
     breather = policy.version >= MIX_FROM and past.breather()
     fit = config.fit if policy.version >= LEARNED_FROM else None
@@ -1593,7 +1629,7 @@ def decide(
         probs, picked = _engine_draw(open_, policy, key, now)
         logged = [c.model_copy(update={"probability": probs.get(id(c), 0.0)}) for c in cands]
         pool = [c for c in logged if c.probability > 0]
-        pick = next(c for c in pool if c.mode is picked)
+        pick = next(c for c in pool if Mode(c.mode) is picked)
         rng = random.Random(f"{key}:seed")  # the round's seed, and a choice's second offer, come from here
         seed = rng.randrange(SEED_LIMIT)
     else:
@@ -1601,8 +1637,8 @@ def decide(
         weights = [math.exp((c.utility - best) / policy.tau) for c in open_]
         total = sum(weights)
         if policy.version >= BALANCE_FROM:  # the uniform share goes to each open area alike, then each kind in it
-            size = {a: sum(_AREA_OF[c.mode] == a for c in open_) for a in {_AREA_OF[c.mode] for c in open_}}
-            uniform = {id(c): 1 / (len(size) * size[_AREA_OF[c.mode]]) for c in open_}
+            size = {a: sum(_AREA_OF[Mode(c.mode)] == a for c in open_) for a in {_AREA_OF[Mode(c.mode)] for c in open_}}
+            uniform = {id(c): 1 / (len(size) * size[_AREA_OF[Mode(c.mode)]]) for c in open_}
         else:
             uniform = {id(c): 1 / len(open_) for c in open_}
         probs = {
@@ -1631,7 +1667,7 @@ def decide(
     if second is not None:
         # The second is put forward as the best of the rest, not by chance, so it never says "exploration".
         offers = [
-            _offer(pick, config, seed, misses, top, key, not played, _mark(pick.mode, freed, tasted)),
+            _offer(pick, config, seed, misses, top, key, not played, _mark(Mode(pick.mode), freed, tasted)),
             _offer(
                 second,
                 config,
@@ -1640,7 +1676,7 @@ def decide(
                 second.utility,
                 key,
                 not played,
-                _mark(second.mode, freed, tasted),
+                _mark(Mode(second.mode), freed, tasted),
             ),
         ]
         return Choice(
@@ -1652,7 +1688,7 @@ def decide(
             offers=offers,
             rate=rate,
         )
-    o = _offer(pick, config, seed, misses, top, key, not played, _mark(pick.mode, freed, tasted))
+    o = _offer(pick, config, seed, misses, top, key, not played, _mark(Mode(pick.mode), freed, tasted))
     return Choice(
         policy=policy.id,
         action=Action.ROUND,
@@ -1675,7 +1711,7 @@ def _engine_draw(open_: Sequence[Candidate], policy: Policy, key: str, now: date
     """The chance of each open candidate and the one drawn, by the shared engine: softmax of utility at `policy.tau`
     mixed with `policy.epsilon` of a uniform share spread over the areas and then the kinds in each."""
     d = recommend.decide(
-        [recommend.Activity(c.mode.value, utility=c.utility, group=_AREA_OF[c.mode]) for c in open_],
+        [recommend.Activity(c.mode, utility=c.utility, group=_AREA_OF[Mode(c.mode)]) for c in open_],
         preset=recommend.Preset(policy.id, temperature=policy.tau, slice_share=policy.epsilon, shortlist=None),
         id=key,
         person="",
@@ -1683,7 +1719,7 @@ def _engine_draw(open_: Sequence[Candidate], policy: Policy, key: str, now: date
         at=now.timestamp(),
     )
     chance = {c.id: c.chance or 0.0 for c in d.candidates}
-    return {id(c): chance[c.mode.value] for c in open_}, Mode(d.offered[0].activity)
+    return {id(c): chance[c.mode] for c in open_}, Mode(d.offered[0].activity)
 
 
 def _why(c: Candidate, misses: int, top: float, probed: bool = False, first: bool = False) -> list[Why]:
@@ -1723,13 +1759,14 @@ def _offer(
     first: bool = False,
     mark: Why | None = None,
 ) -> Offer:
-    shape = next(s for s in SHAPES if s.mode is c.mode)
-    found = _probe_seed(c.mode, c.level, c.probe, key) if c.probe is not None and c.level is not None else None
+    m = Mode(c.mode)
+    shape = next(s for s in SHAPES if s.mode is m)
+    found = _probe_seed(m, c.level, c.probe, key) if c.probe is not None and c.level is not None else None
     return Offer(
-        mode=c.mode,
+        mode=m,
         version=shape.version,
-        content=rounds.content_of(c.mode),
-        choices=config.choices if c.level is None else rounds.TEMPLATES[c.mode].levels[c.level].choices,
+        content=rounds.content_of(m),
+        choices=config.choices if c.level is None else rounds.TEMPLATES[m].levels[c.level].choices,
         seed=seed if found is None else found,
         level=c.level,
         probe=None if found is None else c.probe,
@@ -1752,10 +1789,10 @@ def _second(first: Candidate, pool: Sequence[Candidate], unlike_only: bool = Fal
     """The best other candidate to offer beside `first`: of another mechanic if any is open, else (unless
     `unlike_only`) another kind."""
     mech = {s.mode: s.mechanic for s in SHAPES}
-    others = [c for c in pool if c.mode is not first.mode]
-    unlike = [c for c in others if mech[c.mode] is not mech[first.mode]]
+    others = [c for c in pool if c.mode != first.mode]
+    unlike = [c for c in others if mech[Mode(c.mode)] is not mech[Mode(first.mode)]]
     best = unlike if unlike_only else unlike or others
-    return max(best, key=lambda c: (c.utility, c.mode.value)) if best else None
+    return max(best, key=lambda c: (c.utility, c.mode)) if best else None
 
 
 def _candidate(
@@ -1770,7 +1807,7 @@ def _candidate(
     liked: float = 0.0,
     breather: bool = False,
     fit: Learned | None = None,
-    seen: dict[Mode, dict[str, float]] | None = None,
+    seen: dict[str, dict[str, float]] | None = None,
     band: int = len(pathway.BANDS),
 ) -> Candidate:
     w = policy.weights
@@ -1811,7 +1848,7 @@ def _candidate(
         reach = 0
     information = entropy(p_right) * (1 + w.reach * reach) * (w.placing if placing else 1.0)
     retention = 1 - me.recall(now) if me.own and me.p >= MASTERED else 0.0
-    played = past.rounds()
+    played = [Mode(m) for m in past.rounds() if m in _MODE_VALUES_P]
     switch = 1.0 if played and next(s for s in SHAPES if s.mode is played[-1]).mechanic is not shape.mechanic else 0.0
     enjoyment = 0.7 * max(0.0, 1 - abs(p_right - 0.75) / 0.75) + 0.3 * switch + w.liked * liked
     frustration = (1 - p_right) * (1 + misses)
@@ -1871,7 +1908,7 @@ def _candidate(
     if novel:
         utility += w.novelty
     kind_missed = (
-        min(MISS_CAP, sum(1 for r in [r for m, r in past.answers if m is shape.mode][-MISS_WINDOW:] if not r))
+        min(MISS_CAP, sum(1 for r in [r for m, r in past.answers if m == shape.mode][-MISS_WINDOW:] if not r))
         if policy.version >= MIX2_FROM
         else 0
     )
@@ -2060,19 +2097,44 @@ _SAY: dict[Why, str] = {
 _WORDS = {1: "one", 2: "two", 3: "three", 4: "four"}  # MIX in words, for the breather's sentence
 
 
-def step_says(mode: Mode | None, level: int | None) -> str:
+_MODE_VALUES_P = frozenset(m.value for m in Mode)
+
+
+def step_says(
+    mode: str | None,
+    level: int | None,
+    templates: Mapping[str, "RuntimeTemplate"] | None = None,
+) -> str:
     """A step of difficulty in a grown-up's words ("numbers to 10, 4 to pick from"); empty for no step."""
     if mode is None or level is None:
         return ""
-    levels = rounds.TEMPLATES[mode].levels
-    return levels[level].says if 0 <= level < len(levels) else ""
+    if templates is not None:
+        from flashtap.templates.runtime import split_candidate_key
+
+        tid = split_candidate_key(mode)[0]
+        if tid in templates:
+            return templates[tid].step_label(level)
+        if mode in templates:
+            return templates[mode].step_label(level)
+    if mode in _MODE_VALUES_P:
+        levels = rounds.TEMPLATES[Mode(mode)].levels
+        return levels[level].says if 0 <= level < len(levels) else ""
+    return ""
 
 
-def explain(c: Choice, titles: Mapping[str, str], config: Config, rounds_played: int, picked: int | None = None) -> str:
+def explain(
+    c: Choice,
+    titles: Mapping[str, str],
+    config: Config,
+    rounds_played: int,
+    picked: int | None = None,
+    *,
+    templates: Mapping[str, "RuntimeTemplate"] | None = None,
+) -> str:
     """The rationale in words, for the grown-up (the codes stay in the log). A choice picked is explained by the
     offer picked, after the choice itself."""
     o = c.offered(picked)
-    step = step_says(o.mode, o.level) if o is not None else step_says(c.mode, c.level)
+    step = step_says(o.mode, o.level, templates) if o is not None else step_says(c.mode, c.level, templates)
     skill_id = o.skill if o is not None else c.skill or ""
     skill = titles.get(skill_id, skill_id)
     played = f"{rounds_played} round" + ("" if rounds_played == 1 else "s")

@@ -66,10 +66,11 @@ from flashtap.engine.policy import (
 from flashtap.engine.replay import remade_exactly, remake
 from flashtap.learners.engagement import Rated
 from flashtap.learners.evidence import Event, Told, ordered
-from flashtap.mechanics import Mode
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+
+    from flashtap.templates.runtime import RuntimeTemplate
 
 HORIZON = 10  # answers after a round over which its progress is measured: about half a session
 STRENGTH = 200.0  # decisions' worth of evidence the hand-set weights count as, per feature
@@ -174,6 +175,8 @@ def rows_of(
     ratings: Sequence[Rated] = (),
     told: Sequence[Told] = (),
     horizon: int = HORIZON,
+    *,
+    templates: Mapping[str, "RuntimeTemplate"] | None = None,
 ) -> list[Row]:
     """One learner's decisions as rows, oldest first: each round the engine chose that was answered and has `horizon`
     answers after it, remade (`replay.remake`) to read its candidates' features. A decision that does not remake
@@ -194,13 +197,21 @@ def rows_of(
         started, config = sessions.get(d.session_id, (None, None))
         if started is None or config is None:
             continue
-        seen: dict[Mode, dict[str, float]] = {}
-        c = remake(d, events, decisions, started, config, g, ratings, told, seen)
+        seen: dict[str, dict[str, float]] = {}
+        c = remake(d, events, decisions, started, config, g, ratings, told, seen, templates=templates)
         if not remade_exactly(d, c):
             continue
         fitted = config.fit if config.fit is not None and kept(d.policy).version >= LEARNED_FROM else None
         learning = fitted.weights if fitted is not None else hand
-        r = row(d.session_id, c.candidates, seen, c.mode, totals[i + horizon] - totals[i], learning, d.at)
+        r = row(
+            d.session_id,
+            c.candidates,
+            seen,
+            c.mode,
+            totals[i + horizon] - totals[i],
+            learning,
+            d.at,
+        )
         if r is not None:
             out.append(r)
     return out
@@ -209,8 +220,8 @@ def rows_of(
 def row(
     group: str,
     candidates: Sequence[Candidate],
-    seen: Mapping[Mode, Mapping[str, float]],
-    mode: Mode | None,
+    seen: Mapping[str, Mapping[str, float]],
+    mode: str | None,
     reward: float,
     learning: Mapping[str, float],
     at: datetime | None = None,
@@ -218,7 +229,7 @@ def row(
     """A decision's row from its candidates and their features, `learning` being the weights its learning terms had
     (the hand-set ones, `features.prior`, or its session's fit); None when the round played is not among them."""
     open_ = [c for c in candidates if c.probability > 0 and c.mode in seen]
-    picked = next((i for i, c in enumerate(open_) if c.mode is mode), None)
+    picked = next((i for i, c in enumerate(open_) if c.mode == mode), None)
     if picked is None:
         return None
     return Row(
@@ -229,14 +240,27 @@ def row(
         picked=picked,
         reward=reward,
         at=at,
-        areas=tuple(area(c.skill) for c in open_),
+        areas=tuple(c.group or area(c.skill) for c in open_),
     )
 
 
-def rows_from(db: "Session", g: Graph, horizon: int = HORIZON) -> list[Row]:
+def rows_from(
+    db: "Session",
+    g: Graph,
+    horizon: int = HORIZON,
+    *,
+    templates: Mapping[str, "RuntimeTemplate"] | None = None,
+) -> list[Row]:
     """Every learner's rows, oldest first across them all (`make` checks on the latest)."""
-    from flashtap.learners import store
+    from sqlalchemy import Engine
 
+    from flashtap.learners import store
+    from flashtap.templates.runtime import load_runtime_templates
+
+    if templates is None:
+        bind = db.get_bind()
+        eng = bind if isinstance(bind, Engine) else bind.engine
+        templates = load_runtime_templates(eng)
     out: list[Row] = []
     for x in store.list_learners(db):
         sessions = {s.id: (s.started_at, s.config) for s in store.sessions_of(db, x.id)}
@@ -248,6 +272,7 @@ def rows_from(db: "Session", g: Graph, horizon: int = HORIZON) -> list[Row]:
             store.ratings(db, x.id),
             store.told(db, x.id),
             horizon,
+            templates=templates,
         )
     return sorted(out, key=lambda r: (r.at is None, r.at))
 
