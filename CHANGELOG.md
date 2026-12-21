@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-21 (`claude/mep-maths-wave2-templates`)
+
+**Track B Part 2 Wave 2: 21 DB-backed MEP maths `RoundTemplate`s wired to `strata_python.maths` (`strata-python` v1.0.18)**
+Wires the 12 Wave 2 shared `strata.maths.*@1` generators (`number_grid`, `place_value`, `number_order`, `classification`, `branching_arrows`, `missing_digit`, `measurement_conversion`, `roman_numerals`, `factor_list`, `prime_list`, `shape_properties`, `fold_lines`) into `src/flashtap/templates/track_b_mep/` as draft `RoundTemplate` definitions, bringing the catalog from 9 to 21 templates. Supersedes the earlier 9-template (`strata-python` v1.0.15) entry below.
+- `src/flashtap/templates/track_b_mep/__init__.py`: added all 12 Wave 2 generator registrations and draft `RoundTemplate` definitions (`width=4` on `missing_digit` step 2 as required by `use_all_digits=True`); because `src/flashtap/curriculum/bundle.json` currently stops at `L2.1`, `measurement_conversion`, `factor_list`, and `prime_list` link to the closest existing canonical skills (noted inline).
+- `tests/unit/test_templates_mep_maths.py`: updated assertions from 9 to 21 templates across registration, uniqueness, catalogued icon checks, `verify_template(..., mode="draft", seeds=200)` with 0 errors, idempotent `seed_mep_maths()`, and `flashtap templates seed --native-only --mep-maths`.
+
 ## 2026-12-21 (`claude/templates-phase4a-web`)
 
 **Phase 4A-2: Typed display payloads, `Board` / `PlayScreen` / `ReviewRoundScreen` template decoupling, and `/kinds` verify-gated Publish workflow**
