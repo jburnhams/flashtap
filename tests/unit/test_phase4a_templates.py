@@ -1078,6 +1078,19 @@ def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkey
         assert pub.status_code == 200
         assert pub.json()["template"]["status"] == "live"
 
+        # Last-live protection refuses drafting or retiring the only live template.
+        assert (
+            client.post("/api/v1/templates/number_pyramid/status", json={"status": "draft", "note": "no"}).status_code
+            == 400
+        )
+        assert (
+            client.post("/api/v1/templates/number_pyramid/status", json={"status": "retired", "note": "no"}).status_code
+            == 400
+        )
+
+        # Publish a second template so number_pyramid can move to draft and retired.
+        assert client.post("/api/v1/templates/bar_model_missing/publish", json={"version": 1}).status_code == 200
+
         draft = client.post("/api/v1/templates/number_pyramid/status", json={"status": "draft", "note": "paused"})
         assert draft.status_code == 200
         assert draft.json()["status"] == "draft"
@@ -1089,3 +1102,56 @@ def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkey
 
         missing = client.post("/api/v1/templates/no_such_tpl/status", json={"status": "draft"})
         assert missing.status_code == 404
+
+        # Atomic paired sync (`sync_legacy=True`) updates both round_templates and kindstatus, and rolls back on error.
+        from sqlalchemy.orm import Session
+
+        from flashtap import kindstatus
+        from flashtap.learners import models as learner_models
+        from flashtap.templates import api as tpl_api
+        from flashtap.templates.seed import legacy_to_template
+
+        store = TemplateStore(eng := learner_db.open_engine(), learner_models.TEMPLATES)
+        try:
+            cnt_spec = legacy_to_template(Mode.COUNTING)
+            store.save_version(cnt_spec, author="human", note="v1")
+            with Session(eng) as s:
+                kindstatus.set_status(s, [Mode.COUNTING], "draft", "init")
+            pub_sync = client.post(
+                "/api/v1/templates/counting/publish",
+                json={"version": 1, "note": "live both", "sync_legacy": True},
+            )
+            assert pub_sync.status_code == 200
+            with Session(eng) as s:
+                cnt_row = next(x for x in kindstatus.statuses(s) if x.mode == Mode.COUNTING)
+                assert cnt_row.status == "live"
+                assert cnt_row.note == "live both"
+
+            draft_sync = client.post(
+                "/api/v1/templates/counting/status",
+                json={"status": "draft", "note": "draft both", "sync_legacy": True},
+            )
+            assert draft_sync.status_code == 200
+            with Session(eng) as s:
+                cnt_row = next(x for x in kindstatus.statuses(s) if x.mode == Mode.COUNTING)
+                assert cnt_row.status == "draft"
+                assert cnt_row.note == "draft both"
+
+            # Simulate unexpected failure inside kindstatus.set_status -> template row is restored.
+            def _boom(*_args: object, **_kwargs: object) -> int:
+                raise RuntimeError("legacy boom")
+
+            monkeypatch.setattr(kindstatus, "set_status", _boom)
+            with Session(eng) as s, pytest.raises(RuntimeError, match="legacy boom"):
+                tpl_api.publish_version(
+                    eng,
+                    "counting",
+                    tpl_api.PublishIn(version=1, note="bad", sync_legacy=True),
+                    db=s,
+                )
+            restored = store.get_template("counting")
+            assert restored is not None
+            assert restored.status == "draft"
+            assert restored.note == "draft both"
+        finally:
+            eng.dispose()

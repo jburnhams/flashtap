@@ -513,7 +513,8 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
     sending.current = [kept.delivered]
   }
   const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
-    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.template_id, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
+    const attemptMode = r.candidate_key || r.template_id
+    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: attemptMode, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
     last.current = kept.id
     sending.current = [kept.delivered]
   }

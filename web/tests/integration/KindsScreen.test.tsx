@@ -337,4 +337,39 @@ describe('Kind', () => {
       expect(mock.kinds.find(k => k.mode === 'give')?.status).toBe('draft')
     })
   })
+
+  it('blocks legacy status changes and offers Retry when /api/v1/templates fails', async () => {
+    server.use(http.get(`*${paths.templates}`, () => HttpResponse.json({ detail: 'down' }, { status: 503 })))
+    const { user } = openApp('/kinds/give')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Give' })).toBeInTheDocument()
+    expect(await screen.findByText('Could not check whether this kind has a matching DB template.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
+    server.resetHandlers()
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled())
+  })
+
+  it('resets verification state when navigating between two templates with the same latest_version', async () => {
+    mock.templates = [
+      { id: 'tpl_a', status: 'draft', live_version: null, latest_version: 1, note: '', updated_at: '2026-12-20T00:00:00Z' },
+      { id: 'tpl_b', status: 'draft', live_version: null, latest_version: 1, note: '', updated_at: '2026-12-20T00:00:00Z' },
+    ]
+    mock.templateVersions = {
+      tpl_a: [{ ...sampleScienceVersions[0]!, template_id: 'tpl_a' }],
+      tpl_b: [{ ...sampleScienceVersions[0]!, template_id: 'tpl_b' }],
+    }
+    mock.templateRounds = {
+      tpl_a: { ...sampleScienceRound, template_id: 'tpl_a', template_version: 1 },
+      tpl_b: { ...sampleScienceRound, template_id: 'tpl_b', template_version: 1 },
+    }
+    mock.templateVerify = { tpl_a: { ...sampleVerifyPass, template_id: 'tpl_a' } }
+    const { user, router } = openApp('/kinds/tpl_a')
+    expect(await screen.findByRole('button', { name: 'Verify v1 for publish' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Verify v1 for publish' }))
+    expect(await screen.findByText('Ready to publish')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
+    await router.navigate('/kinds/tpl_b')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled())
+    expect(screen.queryByText('Ready to publish')).not.toBeInTheDocument()
+  })
 })

@@ -213,10 +213,10 @@ export const api = {
   templateCheck: (id: string, body: TemplateCheckIn) => http.post('/api/v1/templates/{template_id}/check', { path: { template_id: id }, json: body }),
   verifyTemplateVersion: (id: string, version: number, mode: 'draft' | 'publish') =>
     http.post('/api/v1/templates/{template_id}/versions/{version}/verify', { path: { template_id: id, version }, json: { mode } }),
-  publishTemplate: (id: string, version: number, note = '') =>
-    http.post('/api/v1/templates/{template_id}/publish', { path: { template_id: id }, json: { version, note } }),
-  setTemplateStatus: (id: string, status: 'draft' | 'retired', note = '') =>
-    http.post('/api/v1/templates/{template_id}/status', { path: { template_id: id }, json: { status, note } }),
+  publishTemplate: (id: string, version: number, note = '', syncLegacy = false) =>
+    http.post('/api/v1/templates/{template_id}/publish', { path: { template_id: id }, json: { version, note, sync_legacy: syncLegacy } }),
+  setTemplateStatus: (id: string, status: 'draft' | 'retired', note = '', syncLegacy = false) =>
+    http.post('/api/v1/templates/{template_id}/status', { path: { template_id: id }, json: { status, note, sync_legacy: syncLegacy } }),
   voice: () => http.get('/api/v1/voice'),
   stories: () => http.get('/api/v1/stories'),
   story: (id: string) => http.get('/api/v1/stories/{story_id}', { path: { story_id: id } }),

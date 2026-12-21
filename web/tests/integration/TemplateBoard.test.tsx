@@ -15,6 +15,7 @@ describe('TemplateBoard', () => {
     const bare: TemplateRoundOut = {
       template_id: 'bare_tpl',
       template_version: 1,
+      candidate_key: 'bare_tpl',
       content_hash: 'h',
       snapshots: {},
       seed: 1,
@@ -198,7 +199,7 @@ describe('TemplateBoard', () => {
       picked: null,
       rate: true,
       round: null,
-      template_round: samplePyramidRound,
+      template_round: { ...samplePyramidRound, candidate_key: '' },
       skill: 'maths.number.add_sub.add_within_20',
       skill_title: 'Add within 20',
       rationale: ['practise'],
@@ -231,12 +232,146 @@ describe('TemplateBoard', () => {
     await first.user.click(screen.getByRole('button', { name: 'Next' }))
     first.unmount()
 
-    // Also cover choice action carrying template_round with rate=false.
-    const unratedChoice: Next = { ...templateNext, action: 'choice', rate: false, id: 'u'.repeat(32) }
+    // Also cover choice action carrying template_round with rate=false and dynamic candidate_key.
+    const dynamicRound: TemplateRoundOut = { ...samplePyramidRound, candidate_key: 'number_pyramid:maths.number.add_sub.add_within_20' }
+    const unratedChoice: Next = { ...templateNext, action: 'choice', rate: false, id: 'u'.repeat(32), template_round: dynamicRound }
     server.use(http.post(`*${paths.sessions}/:id/next`, () => HttpResponse.json(unratedChoice)))
     const second = openApp(`/?mode=next&learner=${'a'.repeat(32)}`)
     expect(await screen.findByRole('heading', { level: 1, name: samplePyramidRound.prompt })).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'Liked it' })).not.toBeInTheDocument()
+    await second.user.type(screen.getByLabelText('Row 1, brick 1'), '7')
+    await second.user.click(screen.getByRole('button', { name: /^Row 2, brick 1,/i }))
+    await second.user.type(screen.getByLabelText('Row 2, brick 1'), '3')
+    await second.user.click(screen.getByRole('button', { name: /^Row 2, brick 2,/i }))
+    await second.user.type(screen.getByLabelText('Row 2, brick 2'), '4')
+    await second.user.click(screen.getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(mock.attempts.length).toBe(2))
+    expect(mock.attempts[1]!.mode).toBe('number_pyramid:maths.number.add_sub.add_within_20')
     second.unmount()
+  })
+
+  it('maps visual stimulus fields, freezes edits while checking, captures answered_at early, and records left on unmount', async () => {
+    const stimMapped = templateRoundToRound({
+      ...sampleScienceRound,
+      stimulus: {
+        show: 'override-show',
+        clock: { hours: 3, minutes: 0, face: 'teaching', numbers: 'all', minute_numbers: false, digits: false, step: 30 },
+        run: ['1', '?', '3'],
+        exposure_ms: 1500,
+        peeks: 2,
+      },
+    })
+    expect(stimMapped.show).toBe('override-show')
+    expect(stimMapped.clock?.hours).toBe(3)
+    expect(stimMapped.run).toEqual(['1', '?', '3'])
+    expect(stimMapped.exposure_ms).toBe(1500)
+    expect(stimMapped.peeks).toBe(2)
+
+    const bareStim = templateRoundToRound({ ...sampleScienceRound, stimulus: undefined })
+    expect(bareStim.run).toEqual([])
+    expect(bareStim.exposure_ms).toBeNull()
+    expect(bareStim.peeks).toBe(0)
+
+    let resolveCheck!: (v: { correct: boolean; score: number; reason: string | null }) => void
+    const pending = new Promise<{ correct: boolean; score: number; reason: string | null }>(r => { resolveCheck = r })
+    const onAnswered = vi.fn()
+    const { user, unmount } = mount(
+      <TemplateBoard
+        round={{ ...samplePyramidRound, tries: 3 }}
+        onNext={() => undefined}
+        onAnswered={onAnswered}
+        onCheck={() => pending}
+      />,
+    )
+    await user.type(screen.getByLabelText('Row 1, brick 1'), '1')
+    await user.click(screen.getByRole('button', { name: /^Row 2, brick 1,/i }))
+    await user.type(screen.getByLabelText('Row 2, brick 1'), '2')
+    await user.click(screen.getByRole('button', { name: /^Row 2, brick 2,/i }))
+    await user.type(screen.getByLabelText('Row 2, brick 2'), '3')
+    const beforeSubmit = Date.now()
+    await user.click(screen.getByRole('button', { name: 'Check' }))
+    expect(screen.getByLabelText('Row 2, brick 2')).toBeDisabled()
+    await new Promise(r => setTimeout(r, 20))
+    const beforeResolve = Date.now()
+    unmount()
+    resolveCheck({ correct: false, score: 0, reason: null })
+    await waitFor(() => expect(onAnswered).toHaveBeenCalledTimes(1))
+    const [payload] = onAnswered.mock.calls[0]!
+    expect(payload.outcome).toBe('left')
+    const answeredMs = Date.parse(payload.answered_at)
+    expect(answeredMs).toBeGreaterThanOrEqual(beforeSubmit - 10)
+    expect(answeredMs).toBeLessThan(beforeResolve)
+  })
+
+  it('renders interactive verifier_check widgets for set_clock, build_chart, stamp_grid, step_pattern, mix_paints, and tap_beat', async () => {
+    const ok = vi.fn().mockResolvedValue({ correct: true, score: 1, reason: null })
+    const base: TemplateRoundOut = { ...samplePyramidRound, tries: 2 }
+
+    // set_clock (teaching + digits + railway)
+    const c1 = mount(<TemplateBoard round={{ ...base, interaction: 'set_clock', stimulus: { clock: { hours: 3, minutes: 0, face: 'teaching', numbers: 'all', minute_numbers: false, digits: true, step: 30 } } }} onNext={() => undefined} onCheck={ok} />)
+    await c1.user.click(screen.getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith({ hours: 3, minutes: 0 }))
+    c1.unmount()
+
+    const c2 = mount(<TemplateBoard round={{ ...base, interaction: 'set_clock', stimulus: { clock: { hours: 15, minutes: 0, face: 'railway', numbers: 'all', minute_numbers: false, digits: false, step: 30 } } }} onNext={() => undefined} onCheck={ok} />)
+    await c2.user.click(screen.getByRole('button', { name: 'Check' }))
+    c2.unmount()
+
+    // build_chart (pictogram renders renderPicture; leave category B untouched to hit 0 default)
+    const ch = mount(<TemplateBoard round={{ ...base, interaction: 'build_chart', stimulus: { chart: { title: 'Chart', look: 'pictogram', max: 3, categories: [{ id: 'a', label: 'A', picture: 'noto:cow' }, { id: 'b', label: 'B', picture: 'noto:pig' }] } } }} onNext={() => undefined} onCheck={ok} />)
+    await ch.user.click(screen.getByRole('button', { name: 'Add one A' }))
+    await ch.user.click(screen.getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith({ counts: [1, 0] }))
+    ch.unmount()
+
+    // stamp_grid (with mirror + target)
+    const sg = mount(<TemplateBoard round={{ ...base, interaction: 'stamp_grid', stimulus: { stamps: { title: 'Grid', rows: 2, columns: 2, stamp: 'noto:star', label: 'star', mirror: 'vertical', start: ['#.', '..'], target: ['.#', '..'] } } }} onNext={() => undefined} onCheck={ok} />)
+    await sg.user.click(screen.getAllByRole('gridcell')[1]!)
+    await sg.user.click(screen.getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith(expect.objectContaining({ grid: expect.any(Array) })))
+    sg.unmount()
+
+    // stamp_grid (no mirror, no target)
+    const sg2 = mount(<TemplateBoard round={{ ...base, interaction: 'stamp_grid', stimulus: { stamps: { title: 'Grid', rows: 2, columns: 2, stamp: 'noto:star', label: 'star', mirror: null, start: ['..', '..'], target: [] } } }} onNext={() => undefined} onCheck={ok} />)
+    sg2.unmount()
+
+    // step_pattern (click before and after done)
+    const sq = mount(<TemplateBoard round={{ ...base, interaction: 'step_pattern', stimulus: { sequencer: { title: 'Beats', rows: [{ id: 'd', label: 'Drum', pitch: 220 }], steps: 2, target: ['#.' ] } } }} onNext={() => undefined} onCheck={ok} />)
+    const beat1 = screen.getByRole('button', { name: /Drum.*beat 1/i })
+    await sq.user.click(beat1)
+    await sq.user.click(screen.getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith({ pattern: '#.' }))
+    await sq.user.click(beat1) // no-op when done
+    sq.unmount()
+
+    // mix_paints (toggle paint on/off, pick 2, ignore 3rd, submit, click after done)
+    const mx = mount(<TemplateBoard round={{ ...base, interaction: 'mix_paints', stimulus: { mixer: { title: 'Mix', paints: [{ id: 'r', label: 'Red', css: '#f00' }, { id: 'b', label: 'Blue', css: '#00f' }, { id: 'y', label: 'Yellow', css: '#ff0' }] } } }} onNext={() => undefined} onCheck={ok} />)
+    const red = screen.getByRole('button', { name: /Red/ })
+    const blue = screen.getByRole('button', { name: /Blue/ })
+    const yellow = screen.getByRole('button', { name: /Yellow/ })
+    await mx.user.click(red)
+    await mx.user.click(red) // deselect
+    await mx.user.click(red)
+    await mx.user.click(blue)
+    await mx.user.click(yellow) // ignored when 2 already picked
+    await mx.user.click(screen.getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith({ paints: ['r', 'b'] }))
+    await mx.user.click(red) // no-op when done
+    mx.unmount()
+
+    // tap_beat (with and without onCheck)
+    const bt = mount(<TemplateBoard round={{ ...base, interaction: 'select_one', stimulus: { beat: { title: 'Beat', pulse: 80, beats: 2, tolerance: 150 } } }} onNext={() => undefined} onCheck={ok} />)
+    await bt.user.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Tap' })).toBeInTheDocument(), { timeout: 2000 })
+    await bt.user.click(screen.getByRole('button', { name: 'Tap' }))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith(expect.objectContaining({ start_ms: 0, onsets_ms: expect.any(Array) })), { timeout: 2000 })
+    bt.unmount()
+
+    const btNoCheck = mount(<TemplateBoard round={{ ...base, interaction: 'select_one', stimulus: { beat: { title: 'Beat', pulse: 80, beats: 2, tolerance: 150 } } }} onNext={() => undefined} />)
+    await btNoCheck.user.click(screen.getByRole('button', { name: 'Start' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Tap' })).toBeInTheDocument(), { timeout: 2000 })
+    await btNoCheck.user.click(screen.getByRole('button', { name: 'Tap' }))
+    await new Promise(r => setTimeout(r, 250))
+    btNoCheck.unmount()
   })
 })

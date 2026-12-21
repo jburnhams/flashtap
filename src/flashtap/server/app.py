@@ -490,12 +490,12 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
 
     @app.post("/api/v1/templates/{template_id}/publish", response_model=templates_api.PublishOut)
     def post_template_publish(template_id: str, body: templates_api.PublishIn, s: Db) -> Any:  # pyright: ignore[reportUnusedFunction]
-        del s
         out, report = templates_api.publish_version(
             database(app).engine(),
             template_id,
             body,
             voice_store=voice_store,
+            db=s,
         )
         if report is None:
             raise HTTPException(404, f"no version {body.version} for template {template_id}")
@@ -505,8 +505,7 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
 
     @app.post("/api/v1/templates/{template_id}/status", response_model=templates_api.TemplateSummary)
     def post_template_status(template_id: str, body: templates_api.StatusIn, s: Db) -> templates_api.TemplateSummary:  # pyright: ignore[reportUnusedFunction]
-        del s
-        updated = templates_api.set_template_status(database(app).engine(), template_id, body)
+        updated = templates_api.set_template_status(database(app).engine(), template_id, body, db=s)
         if updated is None:
             raise HTTPException(404, f"no template {template_id}")
         return updated

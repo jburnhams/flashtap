@@ -312,22 +312,24 @@ export const handlers = [
   }),
   http.post(at(`${paths.templates}/:id/publish`), async ({ params, request }) => {
     const id = String(params.id)
-    const body = (await request.json()) as { version: number; note?: string }
+    const body = (await request.json()) as { version: number; note?: string; sync_legacy?: boolean }
     const idx = mock.templates.findIndex(t => t.id === id)
     if (idx < 0) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
     const report = mock.templateVerify[id] ?? { template_id: id, content_hash: 'abc', mode: 'publish', ok: true, duration_ms: 5, issues: [], steps: [], snapshots: {} }
     if (!report.ok) return HttpResponse.json(report, { status: 422 })
     const updated: TemplateSummary = { ...mock.templates[idx]!, status: 'live', live_version: body.version, note: body.note ?? '' }
     mock.templates = mock.templates.map((t, i) => (i === idx ? updated : t))
+    if (body.sync_legacy) mock.kinds = mock.kinds.map(k => (k.mode === id ? { ...k, status: 'live', note: body.note ?? '' } : k))
     return HttpResponse.json({ template: updated, report })
   }),
   http.post(at(`${paths.templates}/:id/status`), async ({ params, request }) => {
     const id = String(params.id)
-    const body = (await request.json()) as { status: 'draft' | 'retired'; note?: string }
+    const body = (await request.json()) as { status: 'draft' | 'retired'; note?: string; sync_legacy?: boolean }
     const idx = mock.templates.findIndex(t => t.id === id)
     if (idx < 0) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
     const updated: TemplateSummary = { ...mock.templates[idx]!, status: body.status, note: body.note ?? '' }
     mock.templates = mock.templates.map((t, i) => (i === idx ? updated : t))
+    if (body.sync_legacy) mock.kinds = mock.kinds.map(k => (k.mode === id ? { ...k, status: 'draft', note: body.note ?? '' } : k))
     return HttpResponse.json(updated)
   }),
   http.get(at(`${paths.pathway}/learners`), ({ request }) => {

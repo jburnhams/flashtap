@@ -2984,6 +2984,11 @@ export interface components {
             note: string;
             /** Seeds */
             seeds?: number | null;
+            /**
+             * Sync Legacy
+             * @default false
+             */
+            sync_legacy: boolean;
             /** Version */
             version: number;
         };
@@ -4031,6 +4036,11 @@ export interface components {
         TemplateRoundOut: {
             /** Answer */
             answer?: string | null;
+            /**
+             * Candidate Key
+             * @default
+             */
+            candidate_key: string;
             /** Choices */
             choices: number;
             /** Content Hash */
@@ -4424,6 +4434,11 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "retired";
+            /**
+             * Sync Legacy
+             * @default false
+             */
+            sync_legacy: boolean;
         };
     };
     responses: never;

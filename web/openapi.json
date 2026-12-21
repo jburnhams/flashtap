@@ -5928,6 +5928,11 @@
       ],
       "title": "Seeds"
      },
+     "sync_legacy": {
+      "default": false,
+      "title": "Sync Legacy",
+      "type": "boolean"
+     },
      "version": {
       "minimum": 1.0,
       "title": "Version",
@@ -8818,6 +8823,11 @@
       ],
       "title": "Answer"
      },
+     "candidate_key": {
+      "default": "",
+      "title": "Candidate Key",
+      "type": "string"
+     },
      "choices": {
       "title": "Choices",
       "type": "integer"
@@ -9744,6 +9754,11 @@
       ],
       "title": "Status",
       "type": "string"
+     },
+     "sync_legacy": {
+      "default": false,
+      "title": "Sync Legacy",
+      "type": "boolean"
      }
     },
     "required": [

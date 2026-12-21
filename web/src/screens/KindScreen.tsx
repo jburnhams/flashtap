@@ -22,7 +22,7 @@ function LegacyKindLoader({ mode }: { mode: Mode }) {
   const kind = useLoad({ queryKey: keys.kind(mode), queryFn: () => api.kind(mode) })
   return (
     <DataView state={kind} isEmpty={() => false} skeleton={<KindSkeleton />} empty={null}>
-      {k => <Kind kind={k} />}
+      {k => <Kind key={mode} kind={k} />}
     </DataView>
   )
 }
@@ -31,7 +31,7 @@ function TemplateKindLoader({ id }: { id: string }) {
   const detail = useLoad({ queryKey: keys.template(id), queryFn: () => api.template(id) })
   return (
     <DataView state={detail} isEmpty={() => false} skeleton={<KindSkeleton />} empty={null}>
-      {d => <TemplateKind detail={d} />}
+      {d => <TemplateKind key={id} detail={d} />}
     </DataView>
   )
 }
@@ -125,7 +125,7 @@ function VerificationPanel({
 }
 
 function useTemplateVerify(id: string, version: number) {
-  const [report, setReport] = useState<{ version: number; data: VerificationReport } | null>(null)
+  const [report, setReport] = useState<{ templateId: string; version: number; data: VerificationReport } | null>(null)
   const [verifying, setVerifying] = useState(false)
   const [error, setError] = useState<string | undefined>()
   const verify = async () => {
@@ -133,14 +133,14 @@ function useTemplateVerify(id: string, version: number) {
     setError(undefined)
     try {
       const data = await api.verifyTemplateVersion(id, version, 'publish')
-      setReport({ version, data })
+      setReport({ templateId: id, version, data })
     } catch (e) {
       setError((e as HttpError).reason)
     } finally {
       setVerifying(false)
     }
   }
-  const current = report && report.version === version ? report.data : null
+  const current = report && report.templateId === id && report.version === version ? report.data : null
   return { report: current, verifying, error, verify }
 }
 
@@ -272,10 +272,14 @@ function Kind({ kind }: { kind: KindDetail }) {
     try {
       const target = live ? 'draft' : 'live'
       if (dbRow) {
-        if (target === 'live') await api.publishTemplate(kind.mode, dbRow.latest_version, note)
-        else await api.setTemplateStatus(kind.mode, 'draft', note)
+        if (target === 'live') await api.publishTemplate(kind.mode, dbRow.latest_version, note, true)
+        else await api.setTemplateStatus(kind.mode, 'draft', note, true)
+      } else {
+        await api.setKinds([kind.mode], target, note)
       }
-      await api.setKinds([kind.mode], target, note)
+    } catch (e) {
+      setRefusal((e as HttpError).reason)
+    } finally {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: keys.kind(kind.mode) }),
         queryClient.invalidateQueries({ queryKey: keys.kinds }),
@@ -283,13 +287,11 @@ function Kind({ kind }: { kind: KindDetail }) {
         queryClient.invalidateQueries({ queryKey: keys.template(kind.mode) }),
         queryClient.invalidateQueries({ queryKey: keys.templateVersions(kind.mode) }),
       ])
-    } catch (e) {
-      setRefusal((e as HttpError).reason)
-    } finally {
       setPending(false)
     }
   }
-  const publishBlocked = !live && dbRow !== null && !(dbCheck.report !== null && dbCheck.report.ok)
+  const templatesReady = templates.status === 'ready'
+  const publishBlocked = !templatesReady || (!live && dbRow !== null && !(dbCheck.report !== null && dbCheck.report.ok))
   const change = { error: refusal ?? dbCheck.error, pending, run }
   const all: KindStatus[] = kinds.status === 'ready' ? kinds.data : []
   const drafts = all.filter(k => k.status === 'draft')
@@ -309,6 +311,12 @@ function Kind({ kind }: { kind: KindDetail }) {
           </div>
         }
       />
+      {templates.status === 'error' && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 type-body-sm text-danger">
+          <span>Could not check whether this kind has a matching DB template.</span>
+          <Button variant="outline" onClick={() => void queryClient.invalidateQueries({ queryKey: keys.templates })}>Retry</Button>
+        </div>
+      )}
       {review && (
         <nav aria-label="Review of drafts" className="flex flex-wrap items-center gap-3 type-body-sm">
           <span>{`${format.count(drafts.length, 'draft')} to review`}</span>

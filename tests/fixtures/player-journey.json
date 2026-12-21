@@ -75,6 +75,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -89,7 +90,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n3",
@@ -102,7 +105,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "n3",
@@ -151,6 +156,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -165,7 +171,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n3",
@@ -178,7 +186,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "n1",
@@ -233,6 +243,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -247,7 +258,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n2",
@@ -260,7 +273,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n1",
@@ -273,7 +288,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "n3",
@@ -322,6 +339,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -336,7 +354,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n1",
@@ -349,7 +369,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n3",
@@ -362,7 +384,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "n3",
@@ -417,6 +441,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -431,7 +456,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n1",
@@ -444,7 +471,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n2",
@@ -457,7 +486,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "n1",
@@ -506,6 +537,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -520,7 +552,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n4",
@@ -533,7 +567,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n2",
@@ -546,7 +582,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "n5",
@@ -601,6 +639,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -615,7 +654,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n4",
@@ -628,7 +669,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n1",
@@ -641,7 +684,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n2",
@@ -654,7 +699,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "n4",
@@ -703,6 +750,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -717,7 +765,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n4",
@@ -730,7 +780,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n3",
@@ -743,7 +795,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "n1",
@@ -756,7 +810,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "n3",
@@ -822,6 +878,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -836,7 +893,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "blue_square",
@@ -849,7 +908,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "blue_square",
@@ -898,6 +959,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -912,7 +974,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "blue_circle",
@@ -925,7 +989,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "orange_diamond",
@@ -980,6 +1046,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -994,7 +1061,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "blue_circle",
@@ -1007,7 +1076,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "white_square",
@@ -1020,7 +1091,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "white_square",
@@ -1069,6 +1142,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -1083,7 +1157,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "yellow_circle",
@@ -1096,7 +1172,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "orange_square",
@@ -1109,7 +1187,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "orange_square",
@@ -1164,6 +1244,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -1178,7 +1259,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "green_circle",
@@ -1191,7 +1274,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "orange_square",
@@ -1204,7 +1289,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "red_circle",
@@ -1217,7 +1304,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "orange_square",
@@ -1266,6 +1355,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -1280,7 +1370,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "black_square",
@@ -1293,7 +1385,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "red_circle",
@@ -1306,7 +1400,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "blue_circle",
@@ -1319,7 +1415,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "black_square",
@@ -1385,6 +1483,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -1399,7 +1498,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "yellow_circle",
@@ -1412,7 +1513,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "red_circle",
@@ -1461,6 +1564,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -1475,7 +1579,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "orange_square",
@@ -1488,7 +1594,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "red_square",
@@ -1543,6 +1651,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -1557,7 +1666,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "green_circle",
@@ -1570,7 +1681,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "red_circle",
@@ -1583,7 +1696,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "black_square",
@@ -1632,6 +1747,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -1646,7 +1762,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "red_circle",
@@ -1659,7 +1777,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "black_square",
@@ -1672,7 +1792,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "green_circle",
@@ -1727,6 +1849,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -1741,7 +1864,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "white_square",
@@ -1754,7 +1879,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "green_square",
@@ -1767,7 +1894,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "orange_square",
@@ -1780,7 +1909,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "orange_square",
@@ -1829,6 +1960,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -1843,7 +1975,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "white_square",
@@ -1856,7 +1990,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "red_square",
@@ -1869,7 +2005,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "green_circle",
@@ -1882,7 +2020,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "orange_diamond",
@@ -1948,6 +2088,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -1962,7 +2103,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "dog",
@@ -1975,7 +2118,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "tiger",
@@ -2024,6 +2169,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -2038,7 +2184,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "horse",
@@ -2051,7 +2199,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "bee",
@@ -2106,6 +2256,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -2120,7 +2271,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "fish",
@@ -2133,7 +2286,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "elephant",
@@ -2146,7 +2301,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "dog",
@@ -2195,6 +2352,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -2209,7 +2367,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "cow",
@@ -2222,7 +2382,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "pig",
@@ -2235,7 +2397,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "pig",
@@ -2290,6 +2454,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -2304,7 +2469,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "rat",
@@ -2317,7 +2484,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "fish",
@@ -2330,7 +2499,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "cow",
@@ -2343,7 +2514,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "monkey",
@@ -2392,6 +2565,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -2406,7 +2580,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "fox",
@@ -2419,7 +2595,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "pig",
@@ -2432,7 +2610,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "tiger",
@@ -2445,7 +2625,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "dog",
@@ -2624,6 +2806,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [],
@@ -2707,6 +2890,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [],
@@ -2796,6 +2980,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [],
@@ -2895,6 +3080,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [],
@@ -3022,6 +3208,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [],
@@ -3130,6 +3317,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [],
@@ -3255,6 +3443,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [],
@@ -3387,6 +3576,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [],
@@ -3541,6 +3731,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -3555,7 +3746,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0105",
@@ -3568,7 +3761,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0110",
@@ -3581,7 +3776,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0115",
@@ -3594,7 +3791,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0120",
@@ -3607,7 +3806,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0125",
@@ -3620,7 +3821,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0130",
@@ -3633,7 +3836,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0135",
@@ -3646,7 +3851,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0140",
@@ -3659,7 +3866,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0145",
@@ -3672,7 +3881,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0150",
@@ -3685,7 +3896,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0155",
@@ -3698,7 +3911,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0200",
@@ -3711,7 +3926,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0205",
@@ -3724,7 +3941,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0210",
@@ -3737,7 +3956,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0215",
@@ -3750,7 +3971,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0220",
@@ -3763,7 +3986,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0225",
@@ -3776,7 +4001,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0230",
@@ -3789,7 +4016,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0235",
@@ -3802,7 +4031,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0240",
@@ -3815,7 +4046,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0245",
@@ -3828,7 +4061,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0250",
@@ -3841,7 +4076,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0255",
@@ -3854,7 +4091,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0300",
@@ -3867,7 +4106,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0305",
@@ -3880,7 +4121,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0310",
@@ -3893,7 +4136,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0315",
@@ -3906,7 +4151,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0320",
@@ -3919,7 +4166,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0325",
@@ -3932,7 +4181,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0330",
@@ -3945,7 +4196,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0335",
@@ -3958,7 +4211,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0340",
@@ -3971,7 +4226,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0345",
@@ -3984,7 +4241,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0350",
@@ -3997,7 +4256,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0355",
@@ -4010,7 +4271,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0400",
@@ -4023,7 +4286,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0405",
@@ -4036,7 +4301,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0410",
@@ -4049,7 +4316,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0415",
@@ -4062,7 +4331,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0420",
@@ -4075,7 +4346,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0425",
@@ -4088,7 +4361,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0430",
@@ -4101,7 +4376,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0435",
@@ -4114,7 +4391,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0440",
@@ -4127,7 +4406,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0445",
@@ -4140,7 +4421,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0450",
@@ -4153,7 +4436,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0455",
@@ -4166,7 +4451,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0500",
@@ -4179,7 +4466,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0505",
@@ -4192,7 +4481,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0510",
@@ -4205,7 +4496,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0515",
@@ -4218,7 +4511,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0520",
@@ -4231,7 +4526,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0525",
@@ -4244,7 +4541,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0530",
@@ -4257,7 +4556,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0535",
@@ -4270,7 +4571,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0540",
@@ -4283,7 +4586,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0545",
@@ -4296,7 +4601,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0550",
@@ -4309,7 +4616,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0555",
@@ -4322,7 +4631,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0600",
@@ -4335,7 +4646,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0605",
@@ -4348,7 +4661,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0610",
@@ -4361,7 +4676,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0615",
@@ -4374,7 +4691,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0620",
@@ -4387,7 +4706,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0625",
@@ -4400,7 +4721,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0630",
@@ -4413,7 +4736,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0635",
@@ -4426,7 +4751,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0640",
@@ -4439,7 +4766,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0645",
@@ -4452,7 +4781,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0650",
@@ -4465,7 +4796,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0655",
@@ -4478,7 +4811,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0700",
@@ -4491,7 +4826,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0705",
@@ -4504,7 +4841,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0710",
@@ -4517,7 +4856,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0715",
@@ -4530,7 +4871,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0720",
@@ -4543,7 +4886,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0725",
@@ -4556,7 +4901,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0730",
@@ -4569,7 +4916,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0735",
@@ -4582,7 +4931,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0740",
@@ -4595,7 +4946,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0745",
@@ -4608,7 +4961,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0750",
@@ -4621,7 +4976,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0755",
@@ -4634,7 +4991,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0800",
@@ -4647,7 +5006,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0805",
@@ -4660,7 +5021,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0810",
@@ -4673,7 +5036,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0815",
@@ -4686,7 +5051,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0820",
@@ -4699,7 +5066,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0825",
@@ -4712,7 +5081,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0830",
@@ -4725,7 +5096,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0835",
@@ -4738,7 +5111,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0840",
@@ -4751,7 +5126,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0845",
@@ -4764,7 +5141,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0850",
@@ -4777,7 +5156,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0855",
@@ -4790,7 +5171,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0900",
@@ -4803,7 +5186,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0905",
@@ -4816,7 +5201,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0910",
@@ -4829,7 +5216,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0915",
@@ -4842,7 +5231,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0920",
@@ -4855,7 +5246,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0925",
@@ -4868,7 +5261,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0930",
@@ -4881,7 +5276,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0935",
@@ -4894,7 +5291,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0940",
@@ -4907,7 +5306,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0945",
@@ -4920,7 +5321,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0950",
@@ -4933,7 +5336,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0955",
@@ -4946,7 +5351,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1000",
@@ -4959,7 +5366,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1005",
@@ -4972,7 +5381,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1010",
@@ -4985,7 +5396,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1015",
@@ -4998,7 +5411,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1020",
@@ -5011,7 +5426,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1025",
@@ -5024,7 +5441,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1030",
@@ -5037,7 +5456,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1035",
@@ -5050,7 +5471,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1040",
@@ -5063,7 +5486,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1045",
@@ -5076,7 +5501,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1050",
@@ -5089,7 +5516,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1055",
@@ -5102,7 +5531,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1100",
@@ -5115,7 +5546,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1105",
@@ -5128,7 +5561,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1110",
@@ -5141,7 +5576,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1115",
@@ -5154,7 +5591,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1120",
@@ -5167,7 +5606,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1125",
@@ -5180,7 +5621,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1130",
@@ -5193,7 +5636,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1135",
@@ -5206,7 +5651,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1140",
@@ -5219,7 +5666,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1145",
@@ -5232,7 +5681,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1150",
@@ -5245,7 +5696,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1155",
@@ -5258,7 +5711,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1200",
@@ -5271,7 +5726,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1205",
@@ -5284,7 +5741,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1210",
@@ -5297,7 +5756,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1215",
@@ -5310,7 +5771,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1220",
@@ -5323,7 +5786,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1225",
@@ -5336,7 +5801,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1230",
@@ -5349,7 +5816,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1235",
@@ -5362,7 +5831,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1240",
@@ -5375,7 +5846,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1245",
@@ -5388,7 +5861,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1250",
@@ -5401,7 +5876,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1255",
@@ -5414,7 +5891,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "t_0545",
@@ -5477,6 +5956,7 @@
          "ladder": null,
          "sequencer": null,
          "run": [],
+         "display": null,
          "exposure_ms": null,
          "peeks": 0,
          "options": [
@@ -5491,7 +5971,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0105",
@@ -5504,7 +5986,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0110",
@@ -5517,7 +6001,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0115",
@@ -5530,7 +6016,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0120",
@@ -5543,7 +6031,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0125",
@@ -5556,7 +6046,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0130",
@@ -5569,7 +6061,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0135",
@@ -5582,7 +6076,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0140",
@@ -5595,7 +6091,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0145",
@@ -5608,7 +6106,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0150",
@@ -5621,7 +6121,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0155",
@@ -5634,7 +6136,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0200",
@@ -5647,7 +6151,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0205",
@@ -5660,7 +6166,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0210",
@@ -5673,7 +6181,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0215",
@@ -5686,7 +6196,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0220",
@@ -5699,7 +6211,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0225",
@@ -5712,7 +6226,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0230",
@@ -5725,7 +6241,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0235",
@@ -5738,7 +6256,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0240",
@@ -5751,7 +6271,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0245",
@@ -5764,7 +6286,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0250",
@@ -5777,7 +6301,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0255",
@@ -5790,7 +6316,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0300",
@@ -5803,7 +6331,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0305",
@@ -5816,7 +6346,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0310",
@@ -5829,7 +6361,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0315",
@@ -5842,7 +6376,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0320",
@@ -5855,7 +6391,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0325",
@@ -5868,7 +6406,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0330",
@@ -5881,7 +6421,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0335",
@@ -5894,7 +6436,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0340",
@@ -5907,7 +6451,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0345",
@@ -5920,7 +6466,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0350",
@@ -5933,7 +6481,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0355",
@@ -5946,7 +6496,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0400",
@@ -5959,7 +6511,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0405",
@@ -5972,7 +6526,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0410",
@@ -5985,7 +6541,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0415",
@@ -5998,7 +6556,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0420",
@@ -6011,7 +6571,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0425",
@@ -6024,7 +6586,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0430",
@@ -6037,7 +6601,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0435",
@@ -6050,7 +6616,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0440",
@@ -6063,7 +6631,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0445",
@@ -6076,7 +6646,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0450",
@@ -6089,7 +6661,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0455",
@@ -6102,7 +6676,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0500",
@@ -6115,7 +6691,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0505",
@@ -6128,7 +6706,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0510",
@@ -6141,7 +6721,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0515",
@@ -6154,7 +6736,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0520",
@@ -6167,7 +6751,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0525",
@@ -6180,7 +6766,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0530",
@@ -6193,7 +6781,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0535",
@@ -6206,7 +6796,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0540",
@@ -6219,7 +6811,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0545",
@@ -6232,7 +6826,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0550",
@@ -6245,7 +6841,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0555",
@@ -6258,7 +6856,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0600",
@@ -6271,7 +6871,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0605",
@@ -6284,7 +6886,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0610",
@@ -6297,7 +6901,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0615",
@@ -6310,7 +6916,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0620",
@@ -6323,7 +6931,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0625",
@@ -6336,7 +6946,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0630",
@@ -6349,7 +6961,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0635",
@@ -6362,7 +6976,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0640",
@@ -6375,7 +6991,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0645",
@@ -6388,7 +7006,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0650",
@@ -6401,7 +7021,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0655",
@@ -6414,7 +7036,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0700",
@@ -6427,7 +7051,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0705",
@@ -6440,7 +7066,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0710",
@@ -6453,7 +7081,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0715",
@@ -6466,7 +7096,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0720",
@@ -6479,7 +7111,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0725",
@@ -6492,7 +7126,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0730",
@@ -6505,7 +7141,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0735",
@@ -6518,7 +7156,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0740",
@@ -6531,7 +7171,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0745",
@@ -6544,7 +7186,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0750",
@@ -6557,7 +7201,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0755",
@@ -6570,7 +7216,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0800",
@@ -6583,7 +7231,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0805",
@@ -6596,7 +7246,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0810",
@@ -6609,7 +7261,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0815",
@@ -6622,7 +7276,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0820",
@@ -6635,7 +7291,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0825",
@@ -6648,7 +7306,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0830",
@@ -6661,7 +7321,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0835",
@@ -6674,7 +7336,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0840",
@@ -6687,7 +7351,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0845",
@@ -6700,7 +7366,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0850",
@@ -6713,7 +7381,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0855",
@@ -6726,7 +7396,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0900",
@@ -6739,7 +7411,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0905",
@@ -6752,7 +7426,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0910",
@@ -6765,7 +7441,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0915",
@@ -6778,7 +7456,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0920",
@@ -6791,7 +7471,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0925",
@@ -6804,7 +7486,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0930",
@@ -6817,7 +7501,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0935",
@@ -6830,7 +7516,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0940",
@@ -6843,7 +7531,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0945",
@@ -6856,7 +7546,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0950",
@@ -6869,7 +7561,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_0955",
@@ -6882,7 +7576,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1000",
@@ -6895,7 +7591,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1005",
@@ -6908,7 +7606,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1010",
@@ -6921,7 +7621,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1015",
@@ -6934,7 +7636,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1020",
@@ -6947,7 +7651,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1025",
@@ -6960,7 +7666,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1030",
@@ -6973,7 +7681,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1035",
@@ -6986,7 +7696,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1040",
@@ -6999,7 +7711,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1045",
@@ -7012,7 +7726,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1050",
@@ -7025,7 +7741,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1055",
@@ -7038,7 +7756,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1100",
@@ -7051,7 +7771,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1105",
@@ -7064,7 +7786,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1110",
@@ -7077,7 +7801,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1115",
@@ -7090,7 +7816,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1120",
@@ -7103,7 +7831,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1125",
@@ -7116,7 +7846,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1130",
@@ -7129,7 +7861,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1135",
@@ -7142,7 +7876,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1140",
@@ -7155,7 +7891,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1145",
@@ -7168,7 +7906,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1150",
@@ -7181,7 +7921,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1155",
@@ -7194,7 +7936,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1200",
@@ -7207,7 +7951,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1205",
@@ -7220,7 +7966,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1210",
@@ -7233,7 +7981,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1215",
@@ -7246,7 +7996,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1220",
@@ -7259,7 +8011,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1225",
@@ -7272,7 +8026,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1230",
@@ -7285,7 +8041,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1235",
@@ -7298,7 +8056,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1240",
@@ -7311,7 +8071,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1245",
@@ -7324,7 +8086,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1250",
@@ -7337,7 +8101,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           },
           {
            "id": "t_1255",
@@ -7350,7 +8116,9 @@
            "caption": "",
            "clock": null,
            "fraction": null,
-           "drawing": null
+           "drawing": null,
+           "group": null,
+           "plates": null
           }
          ],
          "answer": "t_1150",
@@ -7626,6 +8394,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [
@@ -7640,7 +8409,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "l_e",
@@ -7653,7 +8424,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      }
     ],
     "answer": "l_e",
@@ -7728,6 +8501,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": 3000,
     "peeks": 2,
     "options": [
@@ -7742,7 +8516,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "n2",
@@ -7755,7 +8531,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "n4",
@@ -7768,7 +8546,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      }
     ],
     "answer": "n3",
@@ -7850,6 +8630,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [
@@ -7864,7 +8645,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "1",
@@ -7877,7 +8660,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "2",
@@ -7890,7 +8675,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "3",
@@ -7903,7 +8690,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "4",
@@ -7916,7 +8705,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "5",
@@ -7929,7 +8720,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "6",
@@ -7942,7 +8735,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "7",
@@ -7955,7 +8750,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "8",
@@ -7968,7 +8765,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "9",
@@ -7981,7 +8780,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "10",
@@ -7994,7 +8795,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      }
     ],
     "answer": "3",
@@ -8079,6 +8882,7 @@
      "3",
      "?"
     ],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [
@@ -8093,7 +8897,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "n5",
@@ -8106,7 +8912,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "n3",
@@ -8119,7 +8927,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      }
     ],
     "answer": "n4",
@@ -8194,6 +9004,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [],
@@ -8325,6 +9136,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [],
@@ -8483,6 +9295,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [
@@ -8497,7 +9310,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "blue+yellow",
@@ -8510,7 +9325,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "red+yellow",
@@ -8523,7 +9340,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      }
     ],
     "answer": "blue+red",
@@ -8594,6 +9413,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [
@@ -8608,7 +9428,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "pig",
@@ -8621,7 +9443,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      }
     ],
     "answer": "pig",
@@ -8696,6 +9520,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [],
@@ -8837,6 +9662,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [
@@ -8851,7 +9677,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0130",
@@ -8864,7 +9692,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0200",
@@ -8877,7 +9707,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0230",
@@ -8890,7 +9722,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0300",
@@ -8903,7 +9737,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0330",
@@ -8916,7 +9752,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0400",
@@ -8929,7 +9767,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0430",
@@ -8942,7 +9782,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0500",
@@ -8955,7 +9797,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0530",
@@ -8968,7 +9812,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0600",
@@ -8981,7 +9827,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0630",
@@ -8994,7 +9842,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0700",
@@ -9007,7 +9857,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0730",
@@ -9020,7 +9872,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0800",
@@ -9033,7 +9887,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0830",
@@ -9046,7 +9902,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0900",
@@ -9059,7 +9917,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_0930",
@@ -9072,7 +9932,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_1000",
@@ -9085,7 +9947,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_1030",
@@ -9098,7 +9962,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_1100",
@@ -9111,7 +9977,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_1130",
@@ -9124,7 +9992,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_1200",
@@ -9137,7 +10007,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "t_1230",
@@ -9150,7 +10022,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      }
     ],
     "answer": "t_0300",
@@ -9230,6 +10104,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [],
@@ -9373,6 +10248,7 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [
@@ -9387,7 +10263,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "..../.##.",
@@ -9400,7 +10278,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "..../#..#",
@@ -9413,7 +10293,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "..../####",
@@ -9426,7 +10308,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": ".##./....",
@@ -9439,7 +10323,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": ".##./.##.",
@@ -9452,7 +10338,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": ".##./#..#",
@@ -9465,7 +10353,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": ".##./####",
@@ -9478,7 +10368,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "#..#/....",
@@ -9491,7 +10383,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "#..#/.##.",
@@ -9504,7 +10398,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "#..#/#..#",
@@ -9517,7 +10413,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "#..#/####",
@@ -9530,7 +10428,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "####/....",
@@ -9543,7 +10443,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "####/.##.",
@@ -9556,7 +10458,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "####/#..#",
@@ -9569,7 +10473,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "####/####",
@@ -9582,7 +10488,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      }
     ],
     "answer": "#..#/.##.",
@@ -9665,6 +10573,7 @@
      ]
     },
     "run": [],
+    "display": null,
     "exposure_ms": null,
     "peeks": 0,
     "options": [
@@ -9679,7 +10588,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "###.",
@@ -9692,7 +10603,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "##.#",
@@ -9705,7 +10618,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "##..",
@@ -9718,7 +10633,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "#.##",
@@ -9731,7 +10648,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "#.#.",
@@ -9744,7 +10663,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "#..#",
@@ -9757,7 +10678,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "#...",
@@ -9770,7 +10693,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": ".###",
@@ -9783,7 +10708,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": ".##.",
@@ -9796,7 +10723,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": ".#.#",
@@ -9809,7 +10738,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": ".#..",
@@ -9822,7 +10753,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "..##",
@@ -9835,7 +10768,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "..#.",
@@ -9848,7 +10783,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "...#",
@@ -9861,7 +10798,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      },
      {
       "id": "....",
@@ -9874,7 +10813,9 @@
       "caption": "",
       "clock": null,
       "fraction": null,
-      "drawing": null
+      "drawing": null,
+      "group": null,
+      "plates": null
      }
     ],
     "answer": "##.#",

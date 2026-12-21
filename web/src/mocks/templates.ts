@@ -99,6 +99,7 @@ export const sampleTemplates: TemplateSummary[] = [
 export const samplePyramidRound: TemplateRoundOut = {
   template_id: 'number_pyramid',
   template_version: 2,
+  candidate_key: 'number_pyramid',
   content_hash: '720583787ac4442e96ace26e441dbb21f7de42039fa40e2fbbfa60f86a9a544f',
   snapshots: { curriculum_bundle: 'c4f19af5146541f4' },
   seed: 7,
@@ -131,6 +132,7 @@ export const samplePyramidRound: TemplateRoundOut = {
 export const sampleScienceRound: TemplateRoundOut = {
   template_id: 'science_plant_parts',
   template_version: 1,
+  candidate_key: 'science_plant_parts',
   content_hash: '2222222222222222222222222222222222222222222222222222222222222222',
   snapshots: { curriculum_bundle: 'c4f19af5146541f4' },
   seed: 11,

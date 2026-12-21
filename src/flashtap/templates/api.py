@@ -6,8 +6,10 @@ from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
+from sqlalchemy import update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 from strata_python.templates import (
     RoundTemplate,
     VerificationReport,
@@ -16,7 +18,7 @@ from strata_python.templates import (
 from strata_python.templates.model import TemplateAuthor, TemplateStatus, VerifyMode
 from strata_python.templates.store import StoredTemplate, StoredVersion, TemplateStore
 
-from flashtap import voice
+from flashtap import kindstatus, voice
 from flashtap.learners import models
 from flashtap.mechanics import Mode
 from flashtap.templates.parity import PARITY_SEEDS, ParityReport, check_parity
@@ -62,11 +64,13 @@ class PublishIn(BaseModel):
     version: int = Field(ge=1)
     note: str = ""
     seeds: int | None = Field(default=None, ge=1, le=5000)
+    sync_legacy: bool = False
 
 
 class StatusIn(BaseModel):
     status: Literal["draft", "retired"]
     note: str = ""
+    sync_legacy: bool = False
 
 
 class ParityIn(BaseModel):
@@ -290,12 +294,47 @@ def verify_version(
     return verify_template(stored.spec, default_registry(), ctx, mode=mode, seeds=seeds)
 
 
+_MODE_VALUES = frozenset(m.value for m in Mode)
+
+
+def _restore_template_row(engine: Engine, prior: StoredTemplate) -> None:
+    """Best-effort rollback of `round_templates` when a paired `kindstatus` write fails."""
+    with engine.begin() as conn:
+        conn.execute(
+            update(models.TEMPLATES.templates)
+            .where(models.TEMPLATES.templates.c.id == prior.id)
+            .values(
+                status=prior.status,
+                live_version=prior.live_version,
+                note=prior.note,
+                updated_at=prior.updated_at,
+            )
+        )
+
+
+def _sync_legacy_status(
+    engine: Engine,
+    db: Session,
+    prior: StoredTemplate,
+    target_mode: Mode,
+    legacy_status: Literal["live", "draft"],
+    note: str,
+) -> None:
+    try:
+        kindstatus.set_status(db, [target_mode], legacy_status, note)
+    except Exception:
+        db.rollback()
+        _restore_template_row(engine, prior)
+        raise
+
+
 def publish_version(
     engine: Engine,
     template_id: str,
     body: PublishIn,
     *,
     voice_store: voice.Store | None = None,
+    db: Session | None = None,
 ) -> tuple[PublishOut | None, VerificationReport | None]:
     """Verify `body.version` in `publish` mode before promoting it to live.
 
@@ -315,20 +354,48 @@ def publish_version(
     if not report.ok:
         return None, report
     store = TemplateStore(engine, models.TEMPLATES)
+    prior = store.get_template(template_id)
+    if prior is None:
+        return None, None
     updated = store.publish(
         template_id,
         body.version,
         review_summary=_compact_summary(report),
         note=body.note,
     )
+    if body.sync_legacy and db is not None and template_id in _MODE_VALUES:
+        _sync_legacy_status(engine, db, prior, Mode(template_id), "live", body.note)
     return PublishOut(template=_summary(updated), report=report), report
 
 
-def set_template_status(engine: Engine, template_id: str, body: StatusIn) -> TemplateSummary | None:
+def set_template_status(
+    engine: Engine,
+    template_id: str,
+    body: StatusIn,
+    *,
+    db: Session | None = None,
+) -> TemplateSummary | None:
     store = TemplateStore(engine, models.TEMPLATES)
-    if store.get_template(template_id) is None:
+    prior = store.get_template(template_id)
+    if prior is None:
         return None
+    if body.status in ("draft", "retired") and prior.status == "live" and prior.live_version is not None:
+        live_others = [
+            r for r in store.list_templates(status="live") if r.live_version is not None and r.id != template_id
+        ]
+        if not live_others:
+            raise ValueError("At least one template must stay live: a learner would have nothing to play.")
+    sync_mode = Mode(template_id) if body.sync_legacy and db is not None and template_id in _MODE_VALUES else None
+    if (
+        sync_mode is not None
+        and db is not None
+        and body.status in ("draft", "retired")
+        and not kindstatus._stays_live(db, [sync_mode])  # pyright: ignore[reportPrivateUsage]
+    ):
+        raise ValueError("At least one kind must stay live: a learner would have nothing to play.")
     updated = store.set_status(template_id, body.status, note=body.note)
+    if sync_mode is not None and db is not None:
+        _sync_legacy_status(engine, db, prior, sync_mode, "draft", body.note)
     return _summary(updated)
 
 
