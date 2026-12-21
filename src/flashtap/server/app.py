@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from strata_python import web
@@ -59,6 +59,7 @@ from flashtap.learners.evidence import Told
 from flashtap.learners.report import EvidenceRow, SkillInfo, evidence_rows
 from flashtap.player import activity, journey, sync
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
+from flashtap.templates import api as templates_api
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 LANDING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "landing.html")
@@ -146,7 +147,9 @@ def create_app() -> FastAPI:
         [SkillInfo(id=s.id, title=s.title, domain=s.domain, strand=s.strand) for s in summary.skills],
     )
     add_story_routes(app)
-    add_voice_routes(app, voice.Store(voice.home()))
+    voice_store = voice.Store(voice.home())
+    add_template_routes(app, voice_store)
+    add_voice_routes(app, voice_store)
     add_jobs(app, lambda: job_queue(app))
 
     # The pictures are folders under static/ (noto/, lucide/), which add_web does not serve: mount them first. Only
@@ -367,6 +370,92 @@ def add_story_routes(app: FastAPI) -> None:
     @app.put("/api/v1/stories/{story_id}/status", response_model=stories_api.StoryDetail)
     def put_story_status(story_id: str, body: stories_api.StatusIn, s: Db) -> stories_api.StoryDetail:  # pyright: ignore[reportUnusedFunction]
         return stories_api.set_status(s, story_id, body.status)
+
+
+def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
+    """DB-backed round templates, generator capabilities, verification, and publish routes (flashtap.templates)."""
+
+    @app.get("/api/v1/templates/capabilities", response_model=templates_api.CapabilitiesOut)
+    def get_template_capabilities(s: Db) -> templates_api.CapabilitiesOut:  # pyright: ignore[reportUnusedFunction]
+        del s
+        return templates_api.capabilities(database(app).engine())
+
+    @app.post("/api/v1/templates/verify", response_model=templates_api.VerificationReport)
+    def post_template_verify(body: templates_api.VerifyIn, s: Db) -> templates_api.VerificationReport:  # pyright: ignore[reportUnusedFunction]
+        del s
+        return templates_api.verify_spec(
+            database(app).engine(),
+            body.spec,
+            mode=body.mode,
+            seeds=body.seeds,
+            voice_store=voice_store,
+        )
+
+    @app.post("/api/v1/templates/parity", response_model=templates_api.ParityReport)
+    def post_template_parity(body: templates_api.ParityIn, s: Db) -> templates_api.ParityReport:  # pyright: ignore[reportUnusedFunction]
+        del s
+        return templates_api.check_template_parity(database(app).engine(), body)
+
+    @app.get("/api/v1/templates", response_model=list[templates_api.TemplateSummary])
+    def get_templates(s: Db, status: templates_api.TemplateStatus | None = None) -> list[templates_api.TemplateSummary]:  # pyright: ignore[reportUnusedFunction]
+        del s
+        return templates_api.list_templates(database(app).engine(), status=status)
+
+    @app.get("/api/v1/templates/{template_id}", response_model=templates_api.TemplateDetail)
+    def get_template(template_id: str, s: Db) -> templates_api.TemplateDetail:  # pyright: ignore[reportUnusedFunction]
+        del s
+        detail = templates_api.get_template(database(app).engine(), template_id)
+        if detail is None:
+            raise HTTPException(404, f"no template {template_id}")
+        return detail
+
+    @app.post("/api/v1/templates/{template_id}/versions", response_model=templates_api.SaveVersionOut, status_code=201)
+    def post_template_version(template_id: str, body: templates_api.SaveVersionIn, s: Db) -> Any:  # pyright: ignore[reportUnusedFunction]
+        del s
+        from sqlalchemy.exc import IntegrityError
+
+        try:
+            out, report = templates_api.save_version(database(app).engine(), template_id, body)
+        except IntegrityError as exc:
+            raise HTTPException(409, f"concurrent version conflict for template {template_id}") from exc
+        if out is None:
+            return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
+        return out
+
+    @app.post(
+        "/api/v1/templates/{template_id}/versions/{version}/verify",
+        response_model=templates_api.VerificationReport,
+    )
+    def post_template_version_verify(  # pyright: ignore[reportUnusedFunction]
+        template_id: str, version: int, body: templates_api.VerifyVersionIn, s: Db
+    ) -> templates_api.VerificationReport:
+        del s
+        report = templates_api.verify_version(
+            database(app).engine(),
+            template_id,
+            version,
+            mode=body.mode,
+            seeds=body.seeds,
+            voice_store=voice_store,
+        )
+        if report is None:
+            raise HTTPException(404, f"no version {version} for template {template_id}")
+        return report
+
+    @app.post("/api/v1/templates/{template_id}/publish", response_model=templates_api.PublishOut)
+    def post_template_publish(template_id: str, body: templates_api.PublishIn, s: Db) -> Any:  # pyright: ignore[reportUnusedFunction]
+        del s
+        out, report = templates_api.publish_version(
+            database(app).engine(),
+            template_id,
+            body,
+            voice_store=voice_store,
+        )
+        if report is None:
+            raise HTTPException(404, f"no version {body.version} for template {template_id}")
+        if out is None:
+            return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
+        return out
 
 
 def add_teacher_routes(app: FastAPI, g: model.Graph, skills: list[SkillInfo]) -> None:

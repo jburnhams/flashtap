@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-21 (`claude/templates-phase3`)
+
+**DB-backed round templates, generator registry, 6-layer verifier, `TRANSFERS` shadowing fix, and 23 restored web modes**
+Phase 3B-1 of the learning ecosystem architecture (`docs/tech/code/learning-architecture/`): moves round templates into immutable versioned DB tables via `strata_python.templates` while keeping existing `rounds.py` behaviour unchanged.
+- `src/flashtap/templates/` (**new**): `__init__.py`, `registry.py` (`flashtap.pool_pick@1` native generator over `specs.POOLS` and `flashtap.legacy@1` transitional wrapper over `rounds.TEMPLATES`, with structured `Verdict` checks for `set_clock`, `build_chart`, `stamp_grid`, `mix_paints`, and `step_pattern` via `strata_python.exercises`), `seed.py` (canonical `learning-research` skill IDs via `LEGACY_SKILL_ALIASES`, Etch asset manifest assembly from `catalogue.json`, words, `rounds.PICTURES`, and maps, `NATIVE_BUILDERS` hook, plus idempotent snapshot/template seeding), `parity.py` (seed-for-seed metadata, round, and exhaustive `Verdict` parity verification against `rounds.at_level`), `export.py` (portable D1/R2 release bundle export/import), and `api.py` (typed Pydantic models and store helpers).
+- `src/flashtap/learners/models.py`, `src/flashtap/migrations/20261221_149662db0048_round_templates_versions_and_input_.py` (**new**): added `round_templates`, `round_template_versions`, and `input_snapshots` tables from `strata_python.templates.store.templates_tables`, plus the nullable `story_scores.judge_preset` column introduced by `strata-python` 1.0.13.
+- `src/flashtap/server/app.py`: added `/api/v1/templates/capabilities`, `/api/v1/templates/verify`, `/api/v1/templates/parity`, `/api/v1/templates`, `/api/v1/templates/{template_id}`, `/api/v1/templates/{template_id}/versions`, `/api/v1/templates/{template_id}/versions/{version}/verify`, and `/api/v1/templates/{template_id}/publish`.
+- `src/flashtap/cli.py`: added `flashtap templates` (`capabilities`, `verify`, `parity`, `seed`, `export`, `import`).
+- `src/flashtap/rounds.py`, `src/flashtap/learners/transfer.py`: added N:M `TRANSFERS` preserving dedicated transfer modes (`season_after`, `which_floats`) at slot 0 of `TRANSFER` instead of letting lesson transfer modes shadow them, and updated `is_transfer` to accept any transfer mode for a skill.
+- `web/src/api.ts`, `web/tests/integration/PlayScreen.test.tsx`: restored all 23 missing practice modes in `MODES` (199 practice modes + `mixed`).
+- `tests/unit/test_templates.py` (**new**), `tests/integration/test_templates_api.py` (**new**): unit and end-to-end coverage for the registry, seeding, export/import, HTTP lifecycle, CLI commands, `TRANSFERS`, and `web/src/api.ts:MODES` parity.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated for the new `/api/v1/templates/*` routes and schemas.
+- `AGENTS.md`, `README.md`: documented the DB-backed round template architecture, `flashtap templates` commands, and parity/verification workflows.
+- `pyproject.toml`, `uv.lock`: bumped `strata-python[db]` to `>=1.0.14,<2` for `strata_python.templates` and `strata_python.clients.etch`; added `S311` ignore for `src/flashtap/templates/*.py`.
+
 ## 2026-12-20 (`claude/word-confusable`)
 
 **Overlapping aliases are refused; confusable words are linked instead (0.123.0)**

@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "strata-python[db]>=1.0.8,<2",   # brings FastAPI, uvicorn, pydantic and pytest; [db] SQLAlchemy, Alembic and psycopg for the learner records. Capped below the next major
+    "strata-python[db]>=1.0.14,<2",   # brings FastAPI, uvicorn, pydantic and pytest; [db] SQLAlchemy, Alembic and psycopg for the learner records. Capped below the next major
 ]
 
 [project.scripts]
@@ -79,6 +79,7 @@ allowed-confusables = ["ɪ", "ɑ", "ː", "’"]    # IPA in the phonics sounds (
 "src/flashtap/rounds.py" = ["S311"]    # random.Random(seed) on purpose: rounds must be reproducible from their seed, not secret
 "src/flashtap/engine/{policy,simulate,learned,compare}.py" = ["S311"]    # the same: a decision's draw and a simulated learner replay from their seed, and a fit's bootstrap repeats
 "src/flashtap/player/{journey,rehearse}.py" = ["S311"]    # a journey's seeds come again from its id, and a rehearsal from its seed
+"src/flashtap/templates/*.py" = ["S311"]                 # deterministic random.Random(seed) passed by the verifier
 
 [tool.pyright]
 include = ["src"]
