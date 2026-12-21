@@ -11,6 +11,7 @@ import itertools
 import random
 import re
 from collections.abc import Mapping
+from dataclasses import asdict
 from functools import cache
 from typing import Any, cast
 
@@ -416,7 +417,11 @@ def _built_to_round(
         remap_id = mode in (Mode.PICTOGRAM_MOST, Mode.WHICH_FLOATS)
         for bo in built.options:
             oid = restore_icon_prefix(bo.id) if remap_id else bo.id
-            oc = Clock.model_validate(opt_clocks[bo.id]) if opt_clocks and bo.id in opt_clocks else None
+            oc = (
+                Clock.model_validate(asdict(bo.clock))
+                if bo.clock is not None
+                else (Clock.model_validate(opt_clocks[bo.id]) if opt_clocks and bo.id in opt_clocks else None)
+            )
             od = (
                 _DRAWING_ADAPTER.validate_python(opt_drawings[bo.id])
                 if opt_drawings and bo.id in opt_drawings

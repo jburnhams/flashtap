@@ -1,13 +1,14 @@
-"""Portable D1/R2 release bundle export and import over `strata_python.templates.store.TemplateStore`."""
+"""Portable D1/R2 release bundle export and import delegating to `strata_python.templates.export`."""
 
 from __future__ import annotations
 
-import datetime
 from collections.abc import Collection, Mapping
 from typing import Any, cast
 
 from sqlalchemy.engine import Engine
 from strata_python.templates import RoundTemplate, content_hash, verify_template
+from strata_python.templates import export as shared_export
+from strata_python.templates.api import verification_summary
 from strata_python.templates.overlay import TemplateOverlay, overlay_content_hash
 from strata_python.templates.store import OverlayStore, TemplateStore
 
@@ -47,34 +48,20 @@ def export_release_bundle(
     inventory beside the voice store) so personalized talk containing learner nicknames is never exported.
     """
     store = TemplateStore(engine, models.TEMPLATES)
-    rid = release_id or datetime.datetime.now(datetime.UTC).strftime("flashtap-%Y%m%dT%H%M%SZ")
-    bundle = store.export_release(rid, app_version=__version__)
-    assets = catalogue_assets()
-    used_pictures: set[str] = set()
-    for tpl_entry in cast("list[dict[str, Any]]", bundle["templates"]):
-        spec = cast("dict[str, Any]", tpl_entry["spec"])
-        icon = cast("dict[str, Any]", spec.get("icon", {}))
-        if icon.get("picture"):
-            used_pictures.add(str(icon["picture"]))
-        for inp in cast("dict[str, dict[str, Any]]", spec.get("inputs", {})).values():
-            if inp.get("picture"):
-                used_pictures.add(str(inp["picture"]))
-    bundle["etch_assets"] = [
-        {
-            "name": name,
-            "look": assets[name].look if name in assets else "",
-            "svg_sha256": assets[name].svg_sha256 if name in assets else "",
-            "r2_key": f"etch/{name}.svg",
-        }
-        for name in sorted(used_pictures)
-    ]
-    voice_manifest: dict[str, str] = {}
+    voice_clips: dict[str, str] | None = None
+    allowed: set[str] | None = None
     if voice_store is not None:
+        voice_clips = {line: clip.file for line, clip in voice_store.read().clips.items()}
         allowed = _allowed_public_voice_lines(voice_store, allowed_voice_lines)
-        for line, clip in sorted(voice_store.read().clips.items()):
-            if line in allowed:
-                voice_manifest[line] = f"voice/{clip.file}"
-    bundle["voice_manifest"] = voice_manifest
+    bundle = shared_export.export_release_bundle(
+        store,
+        release_id=release_id,
+        release_prefix="flashtap",
+        app_version=__version__,
+        asset_lookup=catalogue_assets(),
+        voice_clips=voice_clips,
+        allowed_voice_lines=allowed,
+    )
     ov_store = OverlayStore(engine, models.OVERLAYS)
     exported_overlays: list[dict[str, Any]] = []
     for ov_row in ov_store.list_overlays():
@@ -110,27 +97,28 @@ def import_release_bundle(
 ) -> dict[str, Any]:
     """Idempotently import snapshots and template revisions from a portable release bundle.
 
-    Skips entries whose `content_hash` already matches the live revision without appending a revision or moving
-    either pointer. When `publish=True`, runs destination `publish`-mode verification (nonzero seed sweep) before
-    promoting the live pointer; templates that fail stay staged as unpublished versions and are listed in `failed`.
+    Skips entries whose canonical `content_hash` already matches the live revision without appending a revision or
+    moving either pointer. Retired destination templates whose spec differs are left untouched and listed in `failed`.
+    When `publish=True`, runs destination `publish`-mode verification (nonzero seed sweep) before promoting the live
+    pointer; templates that fail stay staged as unpublished versions and are listed in `failed`.
     """
     if seeds is not None and seeds < 1:
         raise ValueError(f"seeds must be at least 1, got {seeds}")
     store = TemplateStore(engine, models.TEMPLATES)
-    snaps_imported = 0
-    for source, raw_snap in cast("Mapping[str, Mapping[str, Any]]", bundle_data.get("input_snapshots", {})).items():
-        store.save_snapshot(
-            source,
-            str(raw_snap["version_hash"]),
-            cast("Mapping[str, Any]", raw_snap.get("meta", {})),
-            raw_snap.get("payload", {}),
-        )
-        snaps_imported += 1
+    snaps_result = shared_export.import_release_bundle(
+        store,
+        {"input_snapshots": bundle_data.get("input_snapshots", {})},
+        seeds=seeds,
+        publish=False,
+        author="migration",
+        note="imported release",
+    )
+    snaps_imported = int(snaps_result["snapshots"])
 
     ov_store = OverlayStore(engine, models.OVERLAYS)
     for ov_entry in cast("list[Mapping[str, Any]]", bundle_data.get("overlays", [])):
         ov_spec = TemplateOverlay.model_validate(ov_entry["spec"])
-        ov_digest = str(ov_entry.get("content_hash") or overlay_content_hash(ov_spec))
+        ov_digest = overlay_content_hash(ov_spec)
         existing_ov = ov_store.get_overlay(ov_spec.id)
         if existing_ov is not None:
             latest_ov = ov_store.get_version(ov_spec.id, existing_ov.latest_version)
@@ -138,12 +126,24 @@ def import_release_bundle(
                 continue
         ov_store.save_version(ov_spec, author="migration", note="imported release")
 
+    if not publish:
+        res = shared_export.import_release_bundle(
+            store,
+            {"templates": bundle_data.get("templates", [])},
+            seeds=seeds,
+            publish=False,
+            author="migration",
+            note="imported release",
+        )
+        res["snapshots"] = snaps_imported
+        return res
+
     from flashtap.templates.families.overlays import use_overlay_pool
 
-    ctx = build_verification_context(engine, voice_store=voice_store) if publish else None
-    reg = default_registry() if publish else None
-    ov_stories = load_db_overlays(engine, overlay_kind="story") if publish else ()
-    ov_lessons = load_db_overlays(engine, overlay_kind="spoken_lesson") if publish else ()
+    ctx = build_verification_context(engine, voice_store=voice_store)
+    reg = default_registry()
+    ov_stories = load_db_overlays(engine, overlay_kind="story")
+    ov_lessons = load_db_overlays(engine, overlay_kind="spoken_lesson")
     tpls_imported = 0
     tpls_skipped = 0
     published = 0
@@ -151,14 +151,16 @@ def import_release_bundle(
     failed: list[str] = []
     for entry in cast("list[Mapping[str, Any]]", bundle_data.get("templates", [])):
         spec = RoundTemplate.model_validate(entry["spec"])
-        digest = str(entry.get("content_hash") or content_hash(spec))
+        digest = content_hash(spec)
         existing = store.get_template(spec.id)
         if existing is not None and existing.live_version is not None:
             live = store.get_version(spec.id, existing.live_version)
             if live is not None and live.content_hash == digest:
                 tpls_skipped += 1
                 continue
-        target_version: int
+        if existing is not None and existing.status == "retired":
+            failed.append(spec.id)
+            continue
         if existing is not None:
             latest = store.get_version(spec.id, existing.latest_version)
             if latest is not None and latest.content_hash == digest:
@@ -170,27 +172,24 @@ def import_release_bundle(
         else:
             target_version = store.save_version(spec, author="migration", note="imported release").version
             tpls_imported += 1
-        if publish and ctx is not None and reg is not None:
-            stored = store.get_version(spec.id, target_version)
-            if stored is None:
-                raise RuntimeError(f"Saved version {spec.id}@{target_version} could not be reloaded.")
-            with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
-                report = verify_template(
-                    stored.spec,
-                    reg,
-                    ctx,
-                    mode="publish",
-                    seeds=seeds,
-                    overlays=(*ov_stories, *ov_lessons),
-                )
-            if report.ok:
-                store.publish(spec.id, target_version, note="imported release")
-                published += 1
-            else:
-                staged += 1
-                failed.append(spec.id)
+        stored = store.get_version(spec.id, target_version)
+        if stored is None:
+            raise RuntimeError(f"Saved version {spec.id}@{target_version} could not be reloaded.")
+        with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
+            report = verify_template(
+                stored.spec,
+                reg,
+                ctx,
+                mode="publish",
+                seeds=seeds,
+                overlays=(*ov_stories, *ov_lessons),
+            )
+        if report.ok:
+            store.publish(spec.id, target_version, review_summary=verification_summary(report), note="imported release")
+            published += 1
         else:
             staged += 1
+            failed.append(spec.id)
     return {
         "snapshots": snaps_imported,
         "templates": tpls_imported,

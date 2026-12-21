@@ -128,6 +128,7 @@ describe('TemplateBoard', () => {
     expect(await screen.findByText('Could not check that answer.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('Out of tries for this one.')).toBeInTheDocument()
+    expect(screen.queryByText(/try again/i)).not.toBeInTheDocument()
     expect(onAnswered).toHaveBeenCalledWith(expect.objectContaining({ tries: 1, outcome: 'missed' }), false)
     unmount()
   })
@@ -295,7 +296,8 @@ describe('TemplateBoard', () => {
     await user.type(screen.getByLabelText('Row 2, brick 2'), '3')
     const beforeSubmit = Date.now()
     await user.click(screen.getByRole('button', { name: 'Check' }))
-    expect(screen.getByLabelText('Row 2, brick 2')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Check' })).toBeDisabled()
+    expect(screen.queryByLabelText('Row 2, brick 2')).toBeNull()
     await new Promise(r => setTimeout(r, 20))
     const beforeResolve = Date.now()
     unmount()
@@ -378,5 +380,43 @@ describe('TemplateBoard', () => {
     await btNoCheck.user.click(screen.getByRole('button', { name: 'Tap' }))
     await new Promise(r => setTimeout(r, 250))
     btNoCheck.unmount()
+  })
+
+  it('dispatches all built-in Wave 1 MEP maths stimulus kinds through ExerciseBoard and guards malformed payloads', () => {
+    const ok = vi.fn().mockResolvedValue({ correct: true, score: 1, reason: null })
+    const valid: { stim: Record<string, unknown>; check: (view: ReturnType<typeof mount>) => void }[] = [
+      { stim: { kind: 'bar_model', whole: 10, parts: [4, null] }, check: v => expect(v.getByLabelText('Missing part')).toBeInTheDocument() },
+      { stim: { kind: 'column_addition', terms: [12, 34], width: 2 }, check: v => expect(v.getByRole('button', { name: 'Carry O, blank' })).toBeInTheDocument() },
+      { stim: { kind: 'comparison_signs', values: [3, 5] }, check: v => expect(v.getByRole('radio', { name: 'less than' })).toBeInTheDocument() },
+      { stim: { kind: 'fact_family', numbers: [2, 3, 5] }, check: v => expect(v.getByRole('button', { name: 'Use two' })).toBeInTheDocument() },
+      { stim: { kind: 'fraction_shading', cells: 4, numerator: 1, denominator: 4 }, check: v => expect(v.getAllByRole('button', { name: /cell|part|square/i }).length).toBeGreaterThanOrEqual(4) },
+      { stim: { kind: 'missing_equation', left: 3, op: '+', right: null, result: 7 }, check: v => expect(v.getByLabelText('Missing number')).toBeInTheDocument() },
+      { stim: { kind: 'number_sequence', terms: [2, 4, null], hidden_indices: [2] }, check: v => expect(v.getByLabelText('Term 3')).toBeInTheDocument() },
+      { stim: { kind: 'operation_chain', nodes: [2, null], operations: [['+', 3]], hidden_indices: [1] }, check: v => expect(v.getByLabelText('Box 2')).toBeInTheDocument() },
+    ]
+    for (const { stim, check } of valid) {
+      const view = mount(<TemplateBoard round={{ ...samplePyramidRound, level: null, stimulus: stim }} onNext={() => undefined} onCheck={ok} />)
+      expect(view.queryByLabelText('Answer')).toBeNull()
+      expect(view.container.querySelector(`[data-stimulus-kind="${String(stim.kind)}"]`)).not.toBeNull()
+      check(view)
+      view.unmount()
+    }
+    const invalid: Record<string, unknown>[] = [
+      { kind: 'bar_model' },
+      { kind: 'column_addition' },
+      { kind: 'comparison_signs' },
+      { kind: 'fact_family' },
+      { kind: 'fraction_shading' },
+      { kind: 'missing_equation' },
+      { kind: 'number_sequence', terms: [] },
+      { kind: 'number_sequence', hidden_indices: [] },
+      { kind: 'operation_chain', nodes: [] },
+      { kind: 'operation_chain', operations: [] },
+    ]
+    for (const stim of invalid) {
+      const view = mount(<TemplateBoard round={{ ...samplePyramidRound, stimulus: stim }} onNext={() => undefined} onCheck={ok} />)
+      expect(view.getByLabelText('Answer')).toBeInTheDocument()
+      view.unmount()
+    }
   })
 })

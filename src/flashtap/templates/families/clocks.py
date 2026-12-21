@@ -16,6 +16,7 @@ from typing import Any, Literal, cast
 from pydantic import BaseModel, ConfigDict
 from strata_python.exercises import Verdict
 from strata_python.templates import (
+    BuiltClock,
     BuiltOption,
     BuiltRound,
     CurriculumSpec,
@@ -298,35 +299,30 @@ class ClockReadGenerator:
         reveal_tpl = _plain_text(wording.reveal)
         options: list[BuiltOption] = []
         distractors: dict[str, str] = {}
-        option_clocks: dict[str, dict[str, Any]] = {}
         for t, why in shown:
             tid = tk.time_id(t)
             opt_said = clocks.words(*t)
             is_right = t == answer
             if not is_right:
                 distractors[tid] = why
-            if p.direction == "find":
-                option_clocks[tid] = Clock(hours=t[0], minutes=t[1], numbers=numbers).model_dump(mode="json")
+            opt_clock = BuiltClock(hours=t[0], minutes=t[1], numbers=numbers) if p.direction == "find" else None
             options.append(
                 BuiltOption(
                     id=tid,
                     label=opt_said,
                     word=opt_said,
                     # Legacy sets `picture=_digits(t)` only as an internal tile key (never drawn).
-                    # `strata_python.templates.BuiltOption` (1.0.14) has no `clock` field, so per-option
-                    # analogue clock faces are preserved in `stimulus["option_clocks"][tid]` for Phase 4.
                     picture=None,
                     correct=is_right,
                     feedback=success_tpl.format(time=said) if is_right else wrong_tpl.format(option_time=opt_said),
                     distractor=why or None,
                     reveal=reveal_tpl.format(time=said) if is_right else None,
+                    clock=opt_clock,
                 )
             )
         stimulus: dict[str, Any] = {"mode": p.mode, "mechanic": "select_one"}
         if p.direction == "read":
             stimulus["clock"] = Clock(hours=answer[0], minutes=answer[1], numbers=numbers).model_dump(mode="json")
-        else:
-            stimulus["option_clocks"] = option_clocks
         answer_id = tk.time_id(answer)
         return BuiltRound(
             prompt=prompt_text,

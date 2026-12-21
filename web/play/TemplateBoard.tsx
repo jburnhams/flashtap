@@ -2,7 +2,7 @@
 // `option_match` and `arrangement_match` map directly onto `Board`; `verifier_check` dispatches to the matching
 // interactive strata-react widget and grades responses via `onCheck` (POST /api/v1/templates/{id}/check).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BeatTap, Button, ChartBuilder, ColourMixer, DigitalClock, Field, Input, NumberPyramid, PageHeader, Picture, SetClock, StampGrid, StepSequencer, type ClockTime } from 'strata-react'
+import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, PageHeader, Picture, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict } from 'strata-react'
 import { Board, HowWasIt, Say } from './Board'
 import type { Answered, Face, OnAnswered, Round, TemplateRoundOut } from './round'
 
@@ -17,19 +17,23 @@ export type TemplateBoardProps = {
   still?: boolean
 }
 
-type PyramidStimulus = {
-  kind: 'number_pyramid'
-  rows: (number | null)[][]
-  hidden: [number, number][]
-}
-
 const stimObj = (r: TemplateRoundOut): Record<string, unknown> => r.stimulus ?? {}
 const stimField = <T,>(stim: Record<string, unknown>, key: string): T | null => (key in stim ? (stim[key] as T) : null)
 
-function asPyramid(stimulus: Record<string, unknown> | undefined): PyramidStimulus | null {
-  if (!stimulus || stimulus.kind !== 'number_pyramid') return null
-  if (!Array.isArray(stimulus.rows) || !Array.isArray(stimulus.hidden)) return null
-  return stimulus as unknown as PyramidStimulus
+const BUILT_IN_SET = new Set<string>(BUILT_IN_STIMULUS_KINDS)
+
+function asExerciseStimulus(stimulus: Record<string, unknown> | undefined): ExerciseStimulus | null {
+  if (!stimulus || typeof stimulus.kind !== 'string' || !BUILT_IN_SET.has(stimulus.kind)) return null
+  if (stimulus.kind === 'number_pyramid' && (!Array.isArray(stimulus.rows) || !Array.isArray(stimulus.hidden))) return null
+  if (stimulus.kind === 'bar_model' && !Array.isArray(stimulus.parts)) return null
+  if (stimulus.kind === 'column_addition' && !Array.isArray(stimulus.terms)) return null
+  if (stimulus.kind === 'comparison_signs' && !Array.isArray(stimulus.values)) return null
+  if (stimulus.kind === 'fact_family' && !Array.isArray(stimulus.numbers)) return null
+  if (stimulus.kind === 'fraction_shading' && typeof stimulus.cells !== 'number') return null
+  if (stimulus.kind === 'missing_equation' && typeof stimulus.op !== 'string') return null
+  if (stimulus.kind === 'number_sequence' && (!Array.isArray(stimulus.terms) || !Array.isArray(stimulus.hidden_indices))) return null
+  if (stimulus.kind === 'operation_chain' && (!Array.isArray(stimulus.nodes) || !Array.isArray(stimulus.operations))) return null
+  return stimulus as ExerciseStimulus
 }
 
 /** Map a DB-backed `TemplateRoundOut` into `Round` so `option_match` and `arrangement_match` reuse `Board`. */
@@ -119,6 +123,7 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
   const [checking, setChecking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
+  const [verdict, setVerdict] = useState<ExerciseVerdict | null>(null)
 
   const ended = useCallback((outcome: Answered['outcome']) => {
     if (log.sent || !log.first) return
@@ -142,22 +147,28 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     setChecking(true)
     setError(null)
     try {
-      const verdict = await checkFn(response)
+      const result = await checkFn(response)
       log.tries += 1
-      log.first ??= { response, at: answeredAt, right: verdict.correct }
-      if (verdict.correct) {
-        setFeedback('That’s right.')
+      log.first ??= { response, at: answeredAt, right: result.correct }
+      if (result.correct) {
+        const msg = 'That’s right.'
+        setFeedback(msg)
+        setVerdict({ correct: true, score: result.score, reason: result.reason, feedback: msg })
         setOver('right')
         ended('right')
       } else if (round.tries !== null && round.tries !== undefined && log.tries >= round.tries) {
-        setFeedback(verdict.reason || 'Not quite yet.')
+        const msg = result.reason || 'Not quite yet.'
+        setFeedback(msg)
+        setVerdict({ correct: false, score: result.score, reason: result.reason, feedback: msg })
         setOver('missed')
         ended('missed')
       } else {
-        setFeedback(verdict.reason || 'Not quite yet. Have another try.')
+        const msg = result.reason || 'Not quite yet. Have another try.'
+        setFeedback(msg)
+        setVerdict({ correct: false, score: result.score, reason: result.reason, feedback: msg })
         if (leftRef.current) ended('left')
       }
-      return verdict.correct
+      return result.correct
     } catch {
       setError('Could not check that answer.')
       return null
@@ -166,12 +177,12 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     }
   }
 
-  return { over, checking, error, feedback, submit }
+  return { over, checking, error, feedback, verdict, setVerdict, submit }
 }
 
 type VerifierTurn = ReturnType<typeof useVerifierTurn>
 
-function VerifierShell({ round, turn, onNext, onRated, children }: { round: TemplateRoundOut; turn: VerifierTurn; onNext: () => void; onRated?: (v: Face) => Promise<unknown>; children: ReactNode }) {
+function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, children }: { round: TemplateRoundOut; turn: VerifierTurn; onNext: () => void; onRated?: (v: Face) => Promise<unknown>; hideFeedback?: boolean; children: ReactNode }) {
   const done = turn.over !== null
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
@@ -187,66 +198,37 @@ function VerifierShell({ round, turn, onNext, onRated, children }: { round: Temp
       <p id="prompt" className="sr-only">{round.prompt}</p>
       {children}
       {!done && turn.error && <p role="alert" className="type-body text-center text-danger">{turn.error}</p>}
-      {!done && turn.feedback && <p role="status" className="type-body text-center text-muted-foreground">{turn.feedback}</p>}
+      {!hideFeedback && !done && turn.feedback && <p role="status" className="type-body text-center text-muted-foreground">{turn.feedback}</p>}
       {done && onRated && <HowWasIt onRated={onRated} />}
     </section>
   )
 }
 
-const cellKey = (row: number, col: number) => `${row},${col}`
-
-function PyramidView({ round, pyramid, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { pyramid: PyramidStimulus }) {
-  const [raw, setRaw] = useState<Record<string, string>>({})
-  const [active, setActive] = useState<[number, number] | null>(() => pyramid.hidden[0] ?? null)
-  const [statuses, setStatuses] = useState<Record<string, 'correct' | 'wrong'>>({})
+function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
   const turn = useVerifierTurn(round, onAnswered)
   const done = turn.over !== null
-
-  const values: Record<string, number | undefined> = {}
-  for (const [r, c] of pyramid.hidden) {
-    const key = cellKey(r, c)
-    const text = (raw[key] ?? '').trim()
-    if (/^-?\d+$/.test(text)) values[key] = Number(text)
-  }
-  const allFilled = pyramid.hidden.every(([r, c]) => typeof values[cellKey(r, c)] === 'number')
-  const activeKey = active ? cellKey(active[0], active[1]) : null
-
-  const check = async () => {
-    const response = { values: pyramid.hidden.map(([r, c]) => values[cellKey(r, c)] as number) }
-    const right = await turn.submit(response, onCheck!)
-    if (right === null) return
-    const nextStatus: 'correct' | 'wrong' = right ? 'correct' : 'wrong'
-    setStatuses(Object.fromEntries(pyramid.hidden.map(([r, c]) => [cellKey(r, c), nextStatus])))
-  }
-
+  // Keep `verdict` intact for board correctness styling while overriding `VerdictNotice`'s fallback copy on completion
+  // (until `strata-react` adds `showVerdictNotice?: boolean` on `ExerciseBoard`).
+  const shownVerdict = turn.verdict
+    ? done
+      ? {
+          ...turn.verdict,
+          feedback: turn.over === 'missed' ? turn.feedback : 'Well done — every part matches.',
+        }
+      : turn.verdict
+    : null
   return (
-    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
-      <NumberPyramid
-        rows={pyramid.rows}
-        values={values}
-        statuses={statuses}
-        active={done ? null : active}
-        onSelectCell={done || turn.checking ? undefined : (r, c) => setActive([r, c])}
+    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} hideFeedback>
+      <ExerciseBoard
+        stimulus={stimulus}
+        resetKey={`${round.template_id}-${round.template_version}-${round.seed}-${round.level ?? 0}`}
         label={round.prompt}
-        className="mx-auto w-full max-w-lg"
+        verdict={shownVerdict}
+        disabled={done || turn.checking}
+        onChange={() => { if (turn.verdict && !done) turn.setVerdict(null) }}
+        onSubmit={onCheck ? response => void turn.submit(response as Record<string, unknown>, onCheck) : undefined}
+        className="mx-auto w-full max-w-2xl"
       />
-      {!done && active && activeKey && (
-        <div className="mx-auto flex flex-wrap items-end justify-center gap-3">
-          <Field label={`Row ${active[0] + 1}, brick ${active[1] + 1}`}>
-            <Input
-              inputMode="numeric"
-              disabled={turn.checking}
-              value={raw[activeKey] ?? ''}
-              onChange={e => {
-                const next = e.target.value
-                setRaw(prev => ({ ...prev, [activeKey]: next }))
-                setStatuses({})
-              }}
-            />
-          </Field>
-          <Button variant="default" disabled={!allFilled || turn.checking || !onCheck} onClick={() => void check()}>Check</Button>
-        </div>
-      )}
     </VerifierShell>
   )
 }
@@ -411,8 +393,8 @@ export function TemplateBoard(props: TemplateBoardProps) {
   const { round, still = false, onNext, onAnswered, onRated } = props
   const mapped = useMemo(() => templateRoundToRound(round, still), [round, still])
   if (round.scoring === 'verifier_check') {
-    const pyramid = asPyramid(round.stimulus)
-    if (pyramid) return <PyramidView {...props} pyramid={pyramid} />
+    const exercise = asExerciseStimulus(round.stimulus)
+    if (exercise) return <ExerciseBoardView {...props} stimulus={exercise} />
     if (mapped.mechanic === 'set_clock' && mapped.clock) return <SetClockVerifier {...props} clock={mapped.clock} />
     if (mapped.mechanic === 'build_chart' && mapped.chart) return <ChartBuilderVerifier {...props} chart={mapped.chart} />
     if (mapped.mechanic === 'stamp_grid' && mapped.stamps) return <StampGridVerifier {...props} stamps={mapped.stamps} />

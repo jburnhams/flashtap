@@ -223,9 +223,10 @@ describe('Kind', () => {
 
     const { user } = openApp('/kinds/number_pyramid?step=abc')
     expect(await screen.findByRole('heading', { level: 1, name: 'Number pyramid' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
-    expect(await screen.findByText(/Passed \(draft\): 0 errors, 1 warning/)).toBeInTheDocument()
-    expect(screen.getByText('strata-agent (run-42)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publish v2' })).toBeDisabled()
+    expect(await screen.findByText('Warnings')).toBeInTheDocument()
+    expect(screen.getByText('0 errors, 1 warning')).toBeInTheDocument()
+    expect(screen.getByText('run run-42')).toBeInTheDocument()
 
     // Step switch and Next question
     const steps = screen.getByRole('group', { name: 'Step of difficulty' })
@@ -241,24 +242,35 @@ describe('Kind', () => {
     await user.click(screen.getByRole('button', { name: 'Check' }))
     await user.click(await screen.findByRole('button', { name: 'Next' }))
 
-    // Verify fails -> Publish stays disabled and error list is shown
-    await user.click(screen.getByRole('button', { name: 'Verify v2 for publish' }))
-    expect(await screen.findByText('Publish blocked')).toBeInTheDocument()
-    expect(screen.getByText(/missing_audio/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
+    // Select revision v1 (1 step only) resets step selection, then switch back to v2 (2 steps)
+    const revisions = screen.getByRole('list', { name: 'Revisions' })
+    await user.click(within(revisions).getByRole('button', { name: /^v1/ }))
+    await waitFor(() => expect(within(steps).queryByRole('button', { name: 'Step 2' })).not.toBeInTheDocument())
+    expect(screen.getByText(/Step 1 of 1: Three rows up to 10/)).toBeInTheDocument()
+    await user.click(within(revisions).getByRole('button', { name: /^v2/ }))
+    await waitFor(() => expect(within(steps).getByRole('button', { name: 'Step 2' })).toBeInTheDocument())
 
-    // Verify passes -> Publish succeeds
+    // Verify fails -> Publish stays disabled and error list is shown
+    await user.click(screen.getByRole('button', { name: 'Verify' }))
+    expect(await screen.findByText('Fix verification errors before publishing this revision.')).toBeInTheDocument()
+    expect(screen.getByText(/missing_audio/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publish v2' })).toBeDisabled()
+
+    // Verify passes -> Publish opens confirmation dialog and succeeds
     mock.templateVerify.number_pyramid = sampleVerifyPass
-    await user.click(screen.getByRole('button', { name: 'Verify v2 for publish' }))
-    expect(await screen.findByText('Ready to publish')).toBeInTheDocument()
-    await user.clear(screen.getByLabelText('Note'))
-    await user.type(screen.getByLabelText('Note'), 'checked by human')
-    await user.click(screen.getByRole('button', { name: 'Publish' }))
+    await user.click(screen.getByRole('button', { name: 'Verify' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish v2' })).toBeEnabled())
+    await user.clear(screen.getByLabelText('Review note'))
+    await user.type(screen.getByLabelText('Review note'), 'checked by human')
+    await user.click(screen.getByRole('button', { name: 'Publish v2' }))
+    const dialog = await screen.findByRole('alertdialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }))
     await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')).toMatchObject({ status: 'live', live_version: 2, note: 'checked by human' }))
 
-    // Back to draft then Retire
-    await user.click(await screen.findByRole('button', { name: 'Back to draft' }))
-    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.status).toBe('draft'))
+    // Back to draft with a fresh status note, then Retire
+    await user.type(await screen.findByLabelText('Status note'), 'needs tweaking')
+    await user.click(screen.getByRole('button', { name: 'Back to draft' }))
+    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')).toMatchObject({ status: 'draft', note: 'needs tweaking' }))
     await user.click(screen.getByRole('button', { name: 'Retire' }))
     await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.status).toBe('retired'))
   })
@@ -284,8 +296,9 @@ describe('Kind', () => {
     )
     const first = openApp('/kinds/bare_db')
     expect(await screen.findByRole('heading', { level: 1, name: 'bare_db' })).toBeInTheDocument()
-    expect(await screen.findByText(/Failed \(draft\): 1 error, 0 warnings/)).toBeInTheDocument()
-    await first.user.click(screen.getByRole('button', { name: 'Verify v1 for publish' }))
+    expect(await screen.findByText('Failed')).toBeInTheDocument()
+    expect(screen.getByText('1 error, 0 warnings')).toBeInTheDocument()
+    await first.user.click(screen.getByRole('button', { name: 'Verify' }))
     expect(await screen.findByText('verify boom')).toBeInTheDocument()
     await first.user.click(screen.getByRole('button', { name: 'Retire' }))
     expect(await screen.findByText('status boom')).toBeInTheDocument()
@@ -294,15 +307,17 @@ describe('Kind', () => {
     // Non-array steps fallback + publish failure
     mock.templateVersions.bare_db[0]!.spec = { id: 'bare_db' }
     server.use(
-      http.post(`*${paths.templates}/bare_db/versions/1/verify`, () => HttpResponse.json(sampleVerifyPass)),
+      http.post(`*${paths.templates}/bare_db/versions/1/verify`, () => HttpResponse.json({ ...sampleVerifyPass, template_id: 'bare_db', content_hash: 'abcdef1234567890' })),
       http.post(`*${paths.templates}/bare_db/publish`, () => HttpResponse.json({ detail: 'publish boom' }, { status: 500 })),
     )
     const second = openApp('/kinds/bare_db')
     await screen.findByRole('heading', { level: 1, name: 'bare_db' })
-    await second.user.click(screen.getByRole('button', { name: 'Verify v1 for publish' }))
-    await screen.findByText('Ready to publish')
-    await second.user.click(screen.getByRole('button', { name: 'Publish' }))
-    expect(await screen.findByText('publish boom')).toBeInTheDocument()
+    await second.user.click(screen.getByRole('button', { name: 'Verify' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish v1' })).toBeEnabled())
+    await second.user.click(screen.getByRole('button', { name: 'Publish v1' }))
+    const dialog = await screen.findByRole('alertdialog')
+    await second.user.click(within(dialog).getByRole('button', { name: 'Publish v1' }))
+    expect(await screen.findAllByText('publish boom')).not.toHaveLength(0)
     second.unmount()
   })
 
@@ -325,7 +340,8 @@ describe('Kind', () => {
     expect(await screen.findByRole('button', { name: 'Verify v1 for publish' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Verify v1 for publish' }))
-    expect(await screen.findByText('Ready to publish')).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Publish verification report' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Publish' }))
     await waitFor(() => {
       expect(mock.templates.find(t => t.id === 'give')?.status).toBe('live')
@@ -356,20 +372,20 @@ describe('Kind', () => {
     ]
     mock.templateVersions = {
       tpl_a: [{ ...sampleScienceVersions[0]!, template_id: 'tpl_a' }],
-      tpl_b: [{ ...sampleScienceVersions[0]!, template_id: 'tpl_b' }],
+      tpl_b: [{ ...sampleScienceVersions[0]!, template_id: 'tpl_b', review_summary: { ok: true, mode: 'draft' } }],
     }
     mock.templateRounds = {
       tpl_a: { ...sampleScienceRound, template_id: 'tpl_a', template_version: 1 },
       tpl_b: { ...sampleScienceRound, template_id: 'tpl_b', template_version: 1 },
     }
-    mock.templateVerify = { tpl_a: { ...sampleVerifyPass, template_id: 'tpl_a' } }
+    mock.templateVerify = { tpl_a: { ...sampleVerifyPass, template_id: 'tpl_a', content_hash: sampleScienceVersions[0]!.content_hash } }
     const { user, router } = openApp('/kinds/tpl_a')
-    expect(await screen.findByRole('button', { name: 'Verify v1 for publish' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Verify v1 for publish' }))
-    expect(await screen.findByText('Ready to publish')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'Verify' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Verify' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish v1' })).toBeEnabled())
     await router.navigate('/kinds/tpl_b')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled())
-    expect(screen.queryByText('Ready to publish')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publish v1' })).toBeDisabled())
+    expect(await screen.findByText('Passed')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Verification report' })).not.toBeInTheDocument()
   })
 })

@@ -422,10 +422,17 @@ def test_seed_export_import_and_snapshots(db_backend: str, tmp_path: Path) -> No
             assert nc_tpl is not None
             assert nc_tpl.live_version is None
 
-            # Mutate content_hash in bundle to exercise re-importing a new revision over an existing template.
-            updated_bundle = {
+            # Spoofed content_hash alone is ignored (importer recomputes canonical SHA-256 from spec).
+            spoofed_bundle = {
                 **exported,
                 "templates": [{**exported["templates"][0], "content_hash": "changed"}],
+            }
+            assert import_release_bundle(dst_eng, spoofed_bundle, seeds=5)["skipped"] == 1
+            # Mutate spec to exercise re-importing a real new revision over an existing template.
+            updated_spec = {**exported["templates"][0]["spec"], "title": "Updated title"}
+            updated_bundle = {
+                **exported,
+                "templates": [{**exported["templates"][0], "spec": updated_spec}],
             }
             assert import_release_bundle(dst_eng, updated_bundle, seeds=5)["templates"] == 1
         finally:
@@ -620,4 +627,16 @@ def test_default_registry_contains_all_68_generators() -> None:
         "strata.maths.number_sequence",
         "strata.maths.operation_chain",
         "strata.maths.fraction_shading",
+        "strata.maths.number_grid",
+        "strata.maths.place_value",
+        "strata.maths.number_order",
+        "strata.maths.classification",
+        "strata.maths.branching_arrows",
+        "strata.maths.missing_digit",
+        "strata.maths.measurement_conversion",
+        "strata.maths.roman_numerals",
+        "strata.maths.factor_list",
+        "strata.maths.prime_list",
+        "strata.maths.shape_properties",
+        "strata.maths.fold_lines",
     } <= refs

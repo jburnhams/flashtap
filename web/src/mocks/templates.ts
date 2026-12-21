@@ -148,9 +148,9 @@ export const sampleScienceRound: TemplateRoundOut = {
   hear: '',
   pictures: [],
   options: [
-    { id: 'roots', label: 'roots', word: 'roots', picture: 'roots', correct: true, feedback: 'Yes! Roots drink water.', distractor: null, reveal: 'roots', caption: '' },
-    { id: 'petal', label: 'petal', word: 'petal', picture: 'petal', correct: false, feedback: 'No, that is a petal.', distractor: 'other_part', reveal: null, caption: '' },
-    { id: 'seed', label: 'seed', word: 'seed', picture: null, correct: false, feedback: 'No, that is a seed.', distractor: 'other_part', reveal: null, caption: '' },
+    { id: 'roots', label: 'roots', word: 'roots', picture: 'roots', correct: true, feedback: 'Yes! Roots drink water.', distractor: null, reveal: 'roots', caption: '', clock: null, fraction: null, drawing: null },
+    { id: 'petal', label: 'petal', word: 'petal', picture: 'petal', correct: false, feedback: 'No, that is a petal.', distractor: 'other_part', reveal: null, caption: '', clock: null, fraction: null, drawing: null },
+    { id: 'seed', label: 'seed', word: 'seed', picture: null, correct: false, feedback: 'No, that is a seed.', distractor: 'other_part', reveal: null, caption: '', clock: null, fraction: null, drawing: null },
   ],
   answer: 'roots',
   pieces: [],

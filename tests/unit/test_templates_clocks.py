@@ -136,13 +136,15 @@ def test_clock_set_and_read_edge_branches() -> None:
         random.Random(5),
     )
     assert built_find.say.startswith("Tap ")
-    assert "option_clocks" in built_find.stimulus
+    assert "option_clocks" not in built_find.stimulus
     legacy_find = rounds.at_level(Mode.CLOCK_HOURS, 0, 5)
-    assert set(built_find.stimulus["option_clocks"]) == {o.id for o in built_find.options}
+    by_id = {o.id: o for o in built_find.options}
     for lo in legacy_find.options:
         assert lo.clock is not None
-        got_clock = built_find.stimulus["option_clocks"][lo.id]
-        assert (got_clock["hours"], got_clock["minutes"]) == (lo.clock.hours, lo.clock.minutes)
+        got_clock = by_id[lo.id].clock
+        assert got_clock is not None
+        assert (got_clock.hours, got_clock.minutes) == (lo.clock.hours, lo.clock.minutes)
+        assert got_clock.numbers == lo.clock.numbers
     assert read_gen.check(built_find.key, {"option": built_find.answer}).correct is True
     assert read_gen.check(built_find.key, {}).correct is False
     assert read_gen.check(built_find.key, {"option_id": "t_9999"}).reason is None
@@ -157,3 +159,16 @@ def test_clock_set_and_read_edge_branches() -> None:
     )
     assert "clock" in built_read.stimulus
     assert "option_clocks" not in built_read.stimulus
+    assert all(o.clock is None for o in built_read.options)
+
+
+def test_clock_read_honors_manual_choices_when_first_step_omits_count() -> None:
+    from flashtap.templates.runtime import build_template_round
+    from flashtap.templates.seed import NATIVE_BUILDERS
+
+    spec = NATIVE_BUILDERS[Mode.CLOCK_HOURS](Mode.CLOCK_HOURS)
+    no_count = spec.model_copy(update={"steps": (spec.steps[0].model_copy(update={"choices": None}), *spec.steps[1:])})
+    built = build_template_round(None, no_count.id, level=None, choices=4, seed=5, spec_override=no_count)
+    assert built.choices == 4
+    assert len(built.built.options) == 4
+    assert all(o.clock is not None for o in built.built.options)
