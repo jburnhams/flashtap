@@ -37,7 +37,7 @@ from strata_python.templates import (
     VerificationContext,
     Wording,
 )
-from strata_python.templates.model import ScaffoldingStage, Text
+from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
@@ -45,7 +45,7 @@ from flashtap.kinds import clocks
 from flashtap.kinds import timekeeping as tk
 from flashtap.mechanics import Clock, ClockNumbers, Mode, QRole
 from flashtap.templates.registry import strip_icon_prefix
-from flashtap.templates.seed import canonical_skill
+from flashtap.templates.seed import canonical_skill, scaffolding
 
 TimeSet = Literal["hours", "quarters", "fives"]
 ClockFaceKind = Literal["teaching", "railway"]
@@ -78,12 +78,6 @@ def _response_option(response: Mapping[str, Any]) -> str | None:
     if raw is None:
         raw = response.get("option")
     return None if raw is None else str(raw)
-
-
-def _scaffolding(idx: int, total: int) -> ScaffoldingStage:
-    if idx == total - 1 and total >= 4:
-        return "stretch"
-    return "supported" if idx == 0 else "independent"
 
 
 def _curriculum(mode: Mode) -> CurriculumSpec:
@@ -318,6 +312,9 @@ class ClockReadGenerator:
                     id=tid,
                     label=opt_said,
                     word=opt_said,
+                    # Legacy sets `picture=_digits(t)` only as an internal tile key (never drawn).
+                    # `strata_python.templates.BuiltOption` (1.0.14) has no `clock` field, so per-option
+                    # analogue clock faces are preserved in `stimulus["option_clocks"][tid]` for Phase 4.
                     picture=None,
                     correct=is_right,
                     feedback=success_tpl.format(time=said) if is_right else wrong_tpl.format(option_time=opt_said),
@@ -382,7 +379,7 @@ def _build_clock_set(mode: Mode) -> RoundTemplate:
     steps = tuple(
         Step(
             label=lv.says,
-            scaffolding=_scaffolding(idx, total),
+            scaffolding=scaffolding(idx, total, heard=lv.heard),
             choices=None,
             aids=StepAids(
                 read_aloud=tpl.read_aloud and not lv.unaided,
@@ -436,7 +433,7 @@ def _build_clock_read(mode: Mode) -> RoundTemplate:
     steps = tuple(
         Step(
             label=lv.says,
-            scaffolding=_scaffolding(idx, total),
+            scaffolding=scaffolding(idx, total, heard=lv.heard),
             choices=lv.choices,
             aids=StepAids(
                 read_aloud=tpl.read_aloud and not lv.unaided,

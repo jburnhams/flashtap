@@ -36,13 +36,12 @@ from strata_python.templates import (
     VerificationContext,
     Wording,
 )
-from strata_python.templates.model import ScaffoldingStage
 
 from flashtap import content, rounds
 from flashtap.content.model import PackCycle, card_id
 from flashtap.mechanics import MapPicture, MapRegion, Mode, Piece, Place, QRole, RingPicture, unsolved
 from flashtap.templates.registry import picture_or_none, strip_icon_prefix
-from flashtap.templates.seed import canonical_skill
+from flashtap.templates.seed import canonical_skill, scaffolding
 
 _SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
     QRole.PRIMARY: "primary",
@@ -83,12 +82,6 @@ def _response_option(response: Mapping[str, Any]) -> str | None:
     if raw is None:
         raw = response.get("option")
     return None if raw is None else str(raw)
-
-
-def _scaffolding(idx: int, total: int) -> ScaffoldingStage:
-    if idx == total - 1 and total >= 3:
-        return "stretch" if total >= 4 else "independent"
-    return "supported" if idx == 0 else "independent"
 
 
 def _icon_for(mode: Mode) -> IconRef:
@@ -535,7 +528,7 @@ def build_map_template(mode: Mode) -> RoundTemplate:
     steps = tuple(
         Step(
             label=lv.says,
-            scaffolding=_scaffolding(idx, total),
+            scaffolding=scaffolding(idx, total, heard=lv.heard),
             choices=lv.choices,
             aids=StepAids(read_aloud=tpl.read_aloud, say_on_hover=tpl.read_aloud),
             params={},
@@ -586,7 +579,7 @@ def build_cycle_template(mode: Mode) -> RoundTemplate:
     steps = tuple(
         Step(
             label=lv.says,
-            scaffolding=_scaffolding(idx, total),
+            scaffolding=scaffolding(idx, total, heard=lv.heard),
             choices=None if is_ring else lv.choices,
             aids=StepAids(read_aloud=tpl.read_aloud, say_on_hover=tpl.read_aloud),
             params={},

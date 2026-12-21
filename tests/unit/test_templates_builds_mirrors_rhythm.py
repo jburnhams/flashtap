@@ -121,9 +121,9 @@ def test_chart_build_generator_contracts():
     assert gen.check(tally_key, {"counts": [13]}).correct
     assert gen.check(tally_key, {"option_id": "13"}).correct
     assert gen.check(tally_key, {"option": "13"}).correct
-    assert gen.check(tally_key, {"counts": [12]}).reason == "off_by_one"
+    assert gen.check(tally_key, {"counts": [12]}).reason == dx.NEAR_NUMBER
     assert gen.check(tally_key, {"counts": [5]}).reason == dx.GATES_COUNTED
-    assert gen.check(tally_key, {"counts": [9]}).reason is None
+    assert gen.check(tally_key, {"counts": [9]}).reason == dx.RANDOM
     assert gen.check(tally_key, {"counts": []}).reason == "missing_category"
     assert gen.check(tally_key, {"counts": [13, 1]}).reason == "extra_category"
     assert gen.check(tally_key, {"counts": [True]}).reason == "invalid_counts"
@@ -136,21 +136,21 @@ def test_chart_build_generator_contracts():
     s_high = gen.sample_responses(built_tally_none, tally_key)
     assert any(t.misconception == dx.GATES_COUNTED for t in s_high.traps)
     s_low = gen.sample_responses(built_tally_none, {"kind": "tally", "answer": "3", "target_counts": [3], "max": 10})
-    assert [t.misconception for t in s_low.traps] == ["off_by_one"]
+    assert [t.misconception for t in s_low.traps] == [dx.NEAR_NUMBER]
 
-    # Pictogram verdicts: exact, off_by_one, swapped, arbitrary wrong, partial score.
+    # Pictogram verdicts: exact, one_row_off, rows_swapped, random, partial score.
     pic_key = {"kind": "pictogram", "answer": "3,1", "target_counts": [3, 1], "max": 5}
     assert gen.check(pic_key, {"counts": [3, 1]}).correct
     assert gen.check(pic_key, {"option_id": "3,1"}).correct
     assert gen.check(pic_key, {"option": "3,1"}).correct
     v_off = gen.check(pic_key, {"counts": [2, 1]})
     assert not v_off.correct
-    assert v_off.reason == "off_by_one"
+    assert v_off.reason == dx.ONE_ROW_OFF
     assert v_off.score == 0.5
     v_swap = gen.check(pic_key, {"counts": [1, 3]})
     assert not v_swap.correct
-    assert v_swap.reason == "swapped"
-    assert gen.check(pic_key, {"counts": [5, 5]}).reason is None
+    assert v_swap.reason == dx.ROWS_SWAPPED
+    assert gen.check(pic_key, {"counts": [5, 5]}).reason == dx.RANDOM
     # Dict wording fallback when variant key is missing.
     dict_wording = Wording(prompt={"other": "Make a tally of {n}."}, say={"other": "Say {word_n}."})
     built_dict = gen.generate(
@@ -197,15 +197,15 @@ def test_stamp_mirror_generator_contracts():
     )
     v_asym = gen.check(key_finish, {"grid": [[True, False, False, False], [False, True, True, False]]})
     assert not v_asym.correct
-    assert v_asym.reason == "not_symmetric"
+    assert v_asym.reason == dx.ONE_CELL_OFF
     assert v_asym.score > 0.0
-    # Symmetric but different by 2 cells -> one_cell_off; different by >2 cells -> wrong_picture.
-    v_one = gen.check(key_finish, {"grid": [[False, False, False, False], [False, True, True, False]]})
-    assert not v_one.correct
-    assert v_one.reason == dx.ONE_CELL_OFF
+    # Finish round with 2 differing cells -> random; mirror_helps round with 2 differing cells -> one_cell_off.
+    v_two_finish = gen.check(key_finish, {"grid": [[False, False, False, False], [False, True, True, False]]})
+    assert not v_two_finish.correct
+    assert v_two_finish.reason == dx.RANDOM
     v_wrong = gen.check(key_finish, {"grid": [[False, True, True, False], [True, False, False, True]]})
     assert not v_wrong.correct
-    assert v_wrong.reason == "wrong_picture"
+    assert v_wrong.reason == dx.RANDOM
     # Invalid grid payloads & wrong shapes.
     assert gen.check(key_finish, {"grid": [[True]]}).reason == "wrong_shape"
     assert gen.check(key_finish, {"grid": ["not-a-row"]}).reason == "invalid_grid"
@@ -227,8 +227,36 @@ def test_stamp_mirror_generator_contracts():
     assert gen.sample_responses(dummy_built, key_sym_given).traps == ()
     key_helps = {**key_finish, "mirror_helps": True}
     assert gen.sample_responses(dummy_built, key_helps).traps == ()
-    # Even when mirror_helps is True, submitting copied_grid reports not_symmetric (not mirror_copied).
-    assert gen.check(key_helps, {"grid": key_finish["copied_grid"]}).reason == "not_symmetric"
+    # Even when mirror_helps is True, submitting copied_grid reports random (not mirror_copied),
+    # and a symmetric grid differing by 2 cells reports one_cell_off.
+    assert gen.check(key_helps, {"grid": key_finish["copied_grid"]}).reason == dx.RANDOM
+    assert (
+        gen.check(key_helps, {"grid": [[False, False, False, False], [False, True, True, False]]}).reason
+        == dx.ONE_CELL_OFF
+    )
+
+    # Exhaustive reason parity against legacy options on tally, pictogram, and mirror.
+    for mode, step_idx, to_resp in (
+        (Mode.MAKE_TALLY, 0, lambda oid: {"option_id": oid}),
+        (Mode.MAKE_PICTOGRAM, 0, lambda oid: {"option_id": oid}),
+        (Mode.MAKE_MIRROR, 0, lambda oid: {"option_id": oid}),
+        (Mode.MAKE_MIRROR, 1, lambda oid: {"option_id": oid}),
+    ):
+        legacy = rounds.at_level(mode, step_idx, 3)
+        mtpl = BUILDERS[mode](mode)
+        mstep = mtpl.steps[step_idx]
+        mgen = next(g for g in GENERATORS if g.ref == mtpl.generator.ref)
+        mbuilt = mgen.generate(
+            ctx,
+            mgen.ParamsModel.model_validate({**mtpl.generator.params, **mstep.params}),
+            EmptyModel(),
+            mtpl.wording,
+            mstep,
+            random.Random(3),
+        )
+        for lo in legacy.options:
+            if not lo.correct:
+                assert mgen.check(mbuilt.key, to_resp(lo.id)).reason == lo.distractor
 
     # Exercise all-empty initial random draw fallback (`if not any(...)`).
     found_all_empty_fallback = False

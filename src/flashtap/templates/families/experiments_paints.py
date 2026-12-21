@@ -32,13 +32,13 @@ from strata_python.templates import (
     VerificationContext,
     Wording,
 )
-from strata_python.templates.model import ScaffoldingStage, Text
+from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
 from flashtap.mechanics import Mode, QRole
 from flashtap.templates.registry import strip_icon_prefix
-from flashtap.templates.seed import canonical_skill
+from flashtap.templates.seed import canonical_skill, scaffolding
 
 _EXPERIMENT_PLACEHOLDERS = frozenset({"name", "answer", "answer_name"})
 _COLOUR_MIX_PLACEHOLDERS = frozenset({"first", "first_cap", "second", "colour"})
@@ -64,12 +64,6 @@ def _option_from_response(response: Mapping[str, Any]) -> str | None:
 
 def _pair_id(a: str, b: str) -> str:
     return "+".join(sorted((a, b)))
-
-
-def _scaffolding(idx: int, total: int) -> ScaffoldingStage:
-    if idx == total - 1 and total >= 4:
-        return "stretch"
-    return "supported" if idx == 0 else "independent"
 
 
 def _curriculum_for(mode: Mode) -> CurriculumSpec:
@@ -534,7 +528,7 @@ def _build_predict_float(mode: Mode) -> RoundTemplate:
     steps = tuple(
         Step(
             label=lv.says,
-            scaffolding=_scaffolding(idx, len(tpl.levels)),
+            scaffolding=scaffolding(idx, len(tpl.levels), heard=lv.heard),
             choices=lv.choices,
             aids=StepAids(read_aloud=tpl.read_aloud, say_on_hover=tpl.read_aloud, hide_cue=False, worked_example=False),
             params={"top": lv.top},
@@ -585,7 +579,7 @@ def _build_which_floats(mode: Mode) -> RoundTemplate:
     steps = tuple(
         Step(
             label=lv.says,
-            scaffolding=_scaffolding(idx, len(tpl.levels)),
+            scaffolding=scaffolding(idx, len(tpl.levels), heard=lv.heard),
             choices=lv.choices,
             aids=StepAids(read_aloud=tpl.read_aloud, say_on_hover=tpl.read_aloud, hide_cue=False, worked_example=False),
             params={"top": lv.top},
@@ -636,7 +630,7 @@ def _build_mix_colours(mode: Mode) -> RoundTemplate:
     steps = tuple(
         Step(
             label=lv.says,
-            scaffolding=_scaffolding(idx, len(tpl.levels)),
+            scaffolding=scaffolding(idx, len(tpl.levels), heard=lv.heard),
             choices=None,
             aids=StepAids(read_aloud=False, say_on_hover=False, hide_cue=False, worked_example=False),
             params={"top": lv.top},
@@ -684,7 +678,7 @@ def _build_mix_makes(mode: Mode) -> RoundTemplate:
     steps = tuple(
         Step(
             label=lv.says,
-            scaffolding=_scaffolding(idx, len(tpl.levels)),
+            scaffolding=scaffolding(idx, len(tpl.levels), heard=lv.heard),
             choices=lv.choices,
             aids=StepAids(read_aloud=tpl.read_aloud, say_on_hover=tpl.read_aloud, hide_cue=False, worked_example=False),
             params={"top": lv.top},

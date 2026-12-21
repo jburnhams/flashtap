@@ -145,6 +145,12 @@ def test_clock_set_and_read_edge_branches() -> None:
     )
     assert built_find.say.startswith("Tap ")
     assert "option_clocks" in built_find.stimulus
+    legacy_find = rounds.at_level(Mode.CLOCK_HOURS, 0, 5)
+    assert set(built_find.stimulus["option_clocks"]) == {o.id for o in built_find.options}
+    for lo in legacy_find.options:
+        assert lo.clock is not None
+        got_clock = built_find.stimulus["option_clocks"][lo.id]
+        assert (got_clock["hours"], got_clock["minutes"]) == (lo.clock.hours, lo.clock.minutes)
     assert read_gen.check(built_find.key, {"option": built_find.answer}).correct is True
     assert read_gen.check(built_find.key, {}).correct is False
     assert read_gen.check(built_find.key, {"option_id": "t_9999"}).reason is None

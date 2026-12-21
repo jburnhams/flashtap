@@ -35,7 +35,7 @@ from strata_python.templates import (
     VerificationContext,
     Wording,
 )
-from strata_python.templates.model import ScaffoldingStage, Text
+from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
@@ -43,7 +43,7 @@ from flashtap.kinds import builds, charts, mirror, rhythm
 from flashtap.kinds.counting import word
 from flashtap.mechanics import ChartCategory, ChartPicture, Mechanic, Mode, QRole, SequencerPicture, StampPicture
 from flashtap.templates.registry import strip_icon_prefix
-from flashtap.templates.seed import canonical_skill
+from flashtap.templates.seed import canonical_skill, scaffolding
 
 _SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
     QRole.PRIMARY: "primary",
@@ -71,12 +71,6 @@ def _response_option(response: Mapping[str, Any]) -> str | None:
     return None if raw is None else str(raw)
 
 
-def _scaffolding(idx: int, total: int, *, heard: bool) -> ScaffoldingStage:
-    if heard or (idx == total - 1 and total >= 3):
-        return "stretch" if idx == total - 1 and total >= 4 else "independent"
-    return "supported" if idx == 0 else "independent"
-
-
 def _template_base(
     mode: Mode,
     *,
@@ -91,7 +85,7 @@ def _template_base(
     steps = tuple(
         Step(
             label=lv.says,
-            scaffolding=_scaffolding(idx, total, heard=lv.heard),
+            scaffolding=scaffolding(idx, total, heard=lv.heard),
             choices=None,
             aids=StepAids(
                 read_aloud=tpl.read_aloud and not lv.unaided,
@@ -300,25 +294,29 @@ class ChartBuildGenerator:
         got = {str(i): val for i, val in enumerate(counts)}
         target = {str(i): val for i, val in enumerate(target_counts)}
         verdict = check_counts(got, target)
-        if (
-            not verdict.correct
-            and verdict.reason is None
-            and key.get("kind") == "tally"
-            and len(counts) == 1
-            and len(target_counts) == 1
-        ):
+        if verdict.correct:
+            return verdict
+        if verdict.reason in ("missing_category", "extra_category"):
+            return verdict
+        if key.get("kind") == "tally" and len(counts) == 1 and len(target_counts) == 1:
             n = target_counts[0]
             gates = n // 5 + n % 5
             if counts[0] == gates and gates != n:
                 return Verdict(False, verdict.score, reason=dx.GATES_COUNTED)
-        return verdict
+            return Verdict(False, verdict.score, reason=dx.NEAR_NUMBER if abs(counts[0] - n) == 1 else dx.RANDOM)
+        if verdict.reason == "swapped":
+            return Verdict(False, verdict.score, reason=dx.ROWS_SWAPPED)
+        if verdict.reason == "off_by_one":
+            return Verdict(False, verdict.score, reason=dx.ONE_ROW_OFF)
+        return Verdict(False, verdict.score, reason=dx.RANDOM)
 
     def sample_responses(self, built: BuiltRound, key: Mapping[str, Any]) -> SampleResponses:
         del built
         answer = str(key["answer"])
         target = [int(x) for x in cast("list[Any]", key["target_counts"])]
         off = [target[0] + 1 if target[0] < int(key["max"]) else target[0] - 1, *target[1:]]
-        traps: list[TrapResponse] = [TrapResponse(response={"counts": off}, misconception="off_by_one")]
+        near_reason = dx.NEAR_NUMBER if key.get("kind") == "tally" else dx.ONE_ROW_OFF
+        traps: list[TrapResponse] = [TrapResponse(response={"counts": off}, misconception=near_reason)]
         if key.get("kind") == "tally":
             gates = target[0] // 5 + target[0] % 5
             if gates != target[0]:
@@ -459,13 +457,13 @@ class StampMirrorGenerator:
         axis: Literal["vertical", "horizontal"] = "vertical" if key.get("axis") == "vertical" else "horizontal"
         sym = check_symmetry(got_grid, axis)
         mirror_helps = bool(key.get("mirror_helps"))
-        if not sym.correct:
-            copied_grid = [[bool(cell) for cell in row] for row in cast("list[list[Any]]", key["copied_grid"])]
-            if not mirror_helps and got_grid == copied_grid:
-                return Verdict(False, sym.score, reason=dx.MIRROR_COPIED)
-            return Verdict(False, sym.score, reason=sym.reason)
+        copied_grid = [[bool(cell) for cell in row] for row in cast("list[list[Any]]", key["copied_grid"])]
+        score = sym.score if not sym.correct else 0.0
+        if not mirror_helps and got_grid == copied_grid:
+            return Verdict(False, score, reason=dx.MIRROR_COPIED)
         off = sum(a != b for ra, rb in zip(got_grid, target_grid, strict=True) for a, b in zip(ra, rb, strict=True))
-        return Verdict(False, 0.0, reason=dx.ONE_CELL_OFF if off == 2 else "wrong_picture")
+        want_off = 2 if mirror_helps else 1
+        return Verdict(False, score, reason=dx.ONE_CELL_OFF if off == want_off else dx.RANDOM)
 
     def sample_responses(self, built: BuiltRound, key: Mapping[str, Any]) -> SampleResponses:
         del built

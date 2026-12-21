@@ -11,6 +11,8 @@ Migrates four existing round families from `flashtap.legacy@1` onto native `stra
 - `src/flashtap/templates/registry.py`, `src/flashtap/templates/seed.py`: registered all 9 new generators in `default_registry()` (11 total) and wired all 28 new builders into `NATIVE_BUILDERS` (39 native modes).
 - `tests/unit/test_templates_maps_cycles.py`, `test_templates_clocks.py`, `test_templates_experiments_paints.py`, `test_templates_builds_mirrors_rhythm.py` (**new**), `tests/unit/test_templates.py`, `tests/integration/test_templates_api.py`: full per-family verification, parity, and edge-branch tests; updated seed count assertions to `len(NATIVE_BUILDERS)`.
 - `AGENTS.md`: updated template generator/mode counts.
+- Review fixes (`strata-agent` review of `ca8e47a`): shared `scaffolding()` exported from `seed.py` (removed duplicate `_scaffolding` helpers across all 4 family modules); mapped `ChartBuildGenerator` and `StampMirrorGenerator` wrong-answer `Verdict.reason` values onto legacy `flashtap.distractors` constants (`GATES_COUNTED`, `NEAR_NUMBER`, `ROWS_SWAPPED`, `ONE_ROW_OFF`, `MIRROR_COPIED`, `ONE_CELL_OFF`, `RANDOM`) with exhaustive reason-parity assertions; documented `stimulus["option_clocks"]` on `ClockReadGenerator` (because `strata_python.templates.BuiltOption` 1.0.14 has no `clock` field) and asserted per-option `Clock` parity against `legacy.options`.
+- `tests/unit/test_learned.py`: added `@pytest.mark.timeout(600)` on `test_the_simulated_study_fits_checks_and_plays_off` (its double `learned_report` run exceeded the 300s default under Windows coverage + xdist contention).
 
 ## 2026-12-21 (`claude/templates-phase3`)
 

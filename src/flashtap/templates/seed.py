@@ -71,7 +71,7 @@ def canonical_skill(skill_id: str) -> str:
     return LEGACY_SKILL_ALIASES.get(skill_id, skill_id)
 
 
-def _scaffolding(idx: int, total: int, *, heard: bool) -> ScaffoldingStage:
+def scaffolding(idx: int, total: int, *, heard: bool) -> ScaffoldingStage:
     if heard or (idx == total - 1 and total >= 3):
         return "stretch" if idx == total - 1 and total >= 4 else "independent"
     return "supported" if idx == 0 else "independent"
@@ -124,7 +124,7 @@ def spec_to_template(mode: Mode) -> RoundTemplate:
         steps.append(
             Step(
                 label=lv.says,
-                scaffolding=_scaffolding(idx, total, heard=lv.heard),
+                scaffolding=scaffolding(idx, total, heard=lv.heard),
                 choices=lv.choices,
                 aids=StepAids(
                     read_aloud=read_aloud,
@@ -199,7 +199,7 @@ def legacy_to_template(mode: Mode) -> RoundTemplate:
         steps.append(
             Step(
                 label=lv.says,
-                scaffolding=_scaffolding(idx, total, heard=lv.heard),
+                scaffolding=scaffolding(idx, total, heard=lv.heard),
                 choices=None,
                 aids=StepAids(
                     read_aloud=tpl.read_aloud and not lv.unaided,
