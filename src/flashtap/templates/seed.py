@@ -35,7 +35,7 @@ from strata_python.templates import (
 from strata_python.templates.model import ScaffoldingStage
 from strata_python.templates.store import TemplateStore
 
-from flashtap import content, kinds, lexicon, rounds, specs, voice
+from flashtap import kinds, lexicon, rounds, snapshots, specs, voice
 from flashtap.content import bundle
 from flashtap.kinds import dates
 from flashtap.learners import models
@@ -302,31 +302,14 @@ def catalogue_assets() -> dict[str, EtchAsset]:
     for pic in dates.MONTH_PICTURES:
         name = strip_icon_prefix(pic)
         assets.setdefault(name, EtchAsset(name=name, look="early"))
-    for map_id, m in content.load().maps.items():
-        map_name = f"map:{map_id}"
-        assets[map_name] = EtchAsset(
-            name=map_name,
-            look="early",
-            regions=tuple(g.id for g in m.regions),
-        )
+    for map_name, smap in snapshots.load_etch_maps().items():
+        assets[map_name] = smap.to_etch_asset(look="early")
     return assets
 
 
 @cache
 def _wordlist_entries() -> dict[str, WordEntry]:
-    words = lexicon.words()
-    entries: dict[str, WordEntry] = {}
-    for t in (*words.everything, *words.later):
-        entries[t.id] = WordEntry(
-            id=t.id,
-            word=t.word,
-            aliases=t.aliases,
-            related_confusables=tuple(sorted(t.confusable_ids)),
-            category=t.category,
-            picture_ref=strip_icon_prefix(t.picture),
-            tier=t.level,
-        )
-    return entries
+    return dict(snapshots.load_wordlist_entries())
 
 
 def _restore_curriculum(raw_payload: Any) -> tuple[frozenset[str], frozenset[str], dict[str, frozenset[str]]]:
@@ -369,6 +352,14 @@ def _restore_wordlist(raw_payload: Any) -> dict[str, WordEntry]:
     return restored
 
 
+def _serialize_regions(
+    regions: tuple[str | Mapping[str, Any], ...] | Mapping[str, Mapping[str, Any]],
+) -> list[str | dict[str, Any]] | dict[str, dict[str, Any]]:
+    if isinstance(regions, Mapping):
+        return {str(k): dict(v) for k, v in regions.items()}
+    return [r if isinstance(r, str) else dict(r) for r in regions]
+
+
 def _restore_etch(raw_payload: Any) -> dict[str, EtchAsset]:
     if not isinstance(raw_payload, dict):
         raise ValueError("etch_manifest snapshot payload must be an object mapping asset name to metadata.")
@@ -377,10 +368,28 @@ def _restore_etch(raw_payload: Any) -> dict[str, EtchAsset]:
         if not isinstance(raw_meta, dict):
             raise ValueError(f"etch_manifest entry {name!r} must be an object.")
         meta = cast("dict[str, Any]", raw_meta)
+        raw_regions = meta.get("regions", ())
+        regions: tuple[str | Mapping[str, Any], ...] | Mapping[str, Mapping[str, Any]]
+        if isinstance(raw_regions, Mapping):
+            regions = {
+                str(rid): cast("Mapping[str, Any]", dict(rval))
+                for rid, rval in cast("Mapping[Any, Any]", raw_regions).items()
+            }
+        elif isinstance(raw_regions, (list, tuple)):
+            parsed: list[str | Mapping[str, Any]] = []
+            for item in cast("list[Any] | tuple[Any, ...]", raw_regions):
+                if isinstance(item, Mapping):
+                    parsed.append(dict(cast("Mapping[str, Any]", item)))
+                else:
+                    parsed.append(str(item))
+            regions = tuple(parsed)
+        else:
+            raise ValueError(f"etch_manifest entry {name!r} regions must be a list or object.")
         restored[str(name)] = EtchAsset(
             name=str(name),
             look=str(meta.get("look", "")),
-            regions=tuple(str(r) for r in cast("list[Any]", meta.get("regions", ()))),
+            svg_sha256=str(meta.get("svg_sha256", "")),
+            regions=regions,
         )
     return restored
 
@@ -419,7 +428,16 @@ def build_verification_context(
             for k, v in sorted(word_entries.items())
         }
     )
-    etch_hash = _short_hash({k: list(v.regions) for k, v in sorted(etch_assets.items())})
+    etch_hash = _short_hash(
+        {
+            k: {
+                "look": v.look,
+                "svg_sha256": v.svg_sha256,
+                "regions": _serialize_regions(v.regions),
+            }
+            for k, v in sorted(etch_assets.items())
+        }
+    )
     snapshots = {
         "curriculum_bundle": bundle_hash,
         "taxonomy:learning/picture-words": wordlist_hash,
@@ -528,7 +546,14 @@ def seed_database(engine: Engine) -> dict[str, int]:
         "etch_manifest",
         ctx.snapshots["etch_manifest"],
         {"count": len(assets)},
-        {k: {"look": v.look, "regions": list(v.regions)} for k, v in sorted(assets.items())},
+        {
+            k: {
+                "look": v.look,
+                "svg_sha256": v.svg_sha256,
+                "regions": _serialize_regions(v.regions),
+            }
+            for k, v in sorted(assets.items())
+        },
     )
     ov_counts = seed_overlays(engine)
 

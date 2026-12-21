@@ -1,0 +1,193 @@
+id,word,aliases,category,related_confusables,differs,plural,article,colour,shape,ipa,syllables,tier,picture_ref,status
+sheep,sheep,,animal,,,sheep,,,,/ʃiːp/,1,0,ewe,candidate
+cow,cow,,animal,,,,,,,/kaʊ/,1,0,cow,candidate
+pig,pig,,animal,,,,,,,/pɪɡ/,1,0,pig,candidate
+horse,horse,,animal,,,,,,,/hɔːs/,1,0,horse,candidate
+chicken,chicken,rooster,animal,,,,,,,/ˈtʃɪkɪn/,2,0,rooster,candidate
+dog,dog,,animal,,,,,,,/dɒɡ/,1,0,dog,candidate
+cat,cat,,animal,,,,,,,/kæt/,1,0,cat,candidate
+duck,duck,,animal,,,,,,,/dʌk/,1,0,duck,candidate
+lion,lion,,animal,,,,,,,/ˈlaɪən/,2,0,lion,candidate
+tiger,tiger,,animal,,,,,,,/ˈtaɪɡə/,2,0,tiger,candidate
+elephant,elephant,,animal,,,,,,,/ˈelɪfənt/,3,0,elephant,candidate
+monkey,monkey,,animal,,,,,,,/ˈmʌŋki/,2,0,monkey,candidate
+apple,apple,,food,,,,,,,/ˈæpəl/,2,0,red apple,candidate
+banana,banana,,food,,,,,,,/bəˈnɑːnə/,3,0,banana,candidate
+grapes,grapes,,food,,,grapes,some,,,/ɡreɪps/,1,0,grapes,candidate
+watermelon,watermelon,,food,,,,,,,/ˈwɔːtəˌmelən/,4,0,watermelon,candidate
+carrot,carrot,,food,,,,,,,/ˈkærət/,2,0,carrot,candidate
+corn,corn,,food,,,corn cobs,some,,,/kɔːn/,1,0,ear of corn,candidate
+pepper,pepper,chilli,food,,,,,,,/ˈpepə/,2,0,hot pepper,candidate
+cheese,cheese,,food,,,cheeses,some,,,/tʃiːz/,1,0,cheese wedge,candidate
+car,car,,vehicle,,,,,,,/kɑː/,1,0,automobile,candidate
+taxi,taxi,,vehicle,,,,,,,/ˈtæksi/,2,0,taxi,candidate
+bus,bus,,vehicle,,,buses,,,,/bʌs/,1,0,bus,candidate
+police,police car,,vehicle,,,,,,,/pəˈliːs kɑː/,3,0,police car,candidate
+ambulance,ambulance,,vehicle,,,,,,,/ˈæmbjələns/,3,0,ambulance,candidate
+fire,fire engine,,vehicle,,,,,,,/ˈfaɪər ˌendʒɪn/,4,0,fire engine,candidate
+bicycle,bicycle,,vehicle,,,,,,,/ˈbaɪsɪkəl/,3,0,bicycle,candidate
+aeroplane,aeroplane,,vehicle,,,,,,,/ˈeərəpleɪn/,3,0,airplane,candidate
+rocket,rocket,,vehicle,,,,,,,/ˈrɒkɪt/,2,0,rocket,candidate
+red-circle,red circle,,shape,,,,,red,circle,/red ˈsɜːkəl/,3,0,red circle,candidate
+blue-circle,blue circle,,shape,,,,,blue,circle,/bluː ˈsɜːkəl/,3,0,blue circle,candidate
+green-circle,green circle,,shape,,,,,green,circle,/ɡriːn ˈsɜːkəl/,3,0,green circle,candidate
+yellow-circle,yellow circle,,shape,,,,,yellow,circle,/ˈjeləʊ ˈsɜːkəl/,4,0,yellow circle,candidate
+red-square,red square,,shape,,,,,red,square,/red skweə/,2,0,red square,candidate
+blue-square,blue square,,shape,,,,,blue,square,/bluː skweə/,2,0,blue square,candidate
+green-square,green square,,shape,,,,,green,square,/ɡriːn skweə/,2,0,green square,candidate
+orange-square,orange square,,shape,,,,,orange,square,/ˈɒrɪndʒ skweə/,3,0,orange square,candidate
+white-square,white square,,shape,,,,,white,square,/waɪt skweə/,2,0,white square,candidate
+black-square,black square,,shape,,,,,black,square,/blæk skweə/,2,0,black square,candidate
+orange-diamond,orange diamond,,shape,,,,,orange,diamond,/ˈɒrɪndʒ ˈdaɪəmənd/,5,0,orange diamond,candidate
+sun,sun,,nature-item,,,,,,,/sʌn/,1,0,sun,candidate
+hat,hat,,clothing-item,,,,,,,/hæt/,1,0,top hat,candidate
+pen,pen,,everyday-thing,,,,,,,/pen/,1,0,pen (writing),candidate
+bed,bed,,home-item,,,,,,,/bed/,1,0,bed,candidate
+map,map,,everyday-thing,,,,,,,/mæp/,1,0,world map,candidate
+cap,cap,,clothing-item,,,,,,,/kæp/,1,0,billed cap,candidate
+bat,bat,,animal,,,,,,,/bæt/,1,0,bat (animal),candidate
+rat,rat,,animal,mouse,"the larger rodent, with a long bare tail",,,,,/ræt/,1,0,rat,candidate
+ten,ten,,everyday-thing,,,,,,,/ten/,1,0,keycap 10,candidate
+nut,nut,peanut,food,,,,,,,/nʌt/,1,0,peanuts,candidate
+sock,sock,,clothing-item,,,,,,,/sɒk/,1,0,socks,candidate
+bell,bell,,everyday-thing,,,,,,,/bel/,1,0,bell,candidate
+log,log,,nature-item,,,,,,,/lɒɡ/,1,0,wood,candidate
+fox,fox,,animal,,,foxes,,,,/fɒks/,1,0,fox,candidate
+box,box,,everyday-thing,,,boxes,,,,/bɒks/,1,0,package,candidate
+web,web,,nature-item,,,,,,,/web/,1,0,spider web,candidate
+van,van,,vehicle,,,,,,,/væn/,1,0,minibus,candidate
+fish,fish,,animal,,,fish,,,,/fɪʃ/,1,0,fish,candidate
+ship,ship,,vehicle,boat,"a large vessel for many people or goods, shown as a liner",,,,,/ʃɪp/,1,0,ship,candidate
+chips,chips,,food,,,chips,some,,,/tʃɪps/,1,0,french fries,candidate
+ring,ring,,everyday-thing,,,,,,,/rɪŋ/,1,0,ring (jewellery),candidate
+moon,moon,,nature-item,,,,,,,/muːn/,1,0,crescent moon,candidate
+book,book,,everyday-thing,,,,,,,/bʊk/,1,0,open book,candidate
+tree,tree,,nature-item,,,,,,,/triː/,1,0,deciduous tree,candidate
+bee,bee,,animal,,,,,,,/biː/,1,0,honeybee,candidate
+rain,rain,,nature-item,,,rain,some,,,/reɪn/,1,0,cloud with rain,candidate
+star,star,,nature-item,,,,,,,/stɑː/,1,0,star (sky),candidate
+coin,coin,,everyday-thing,,,,,,,/kɔɪn/,1,0,coin,candidate
+light,light,,everyday-thing,,,,,,,/laɪt/,1,0,light bulb,candidate
+boat,boat,,vehicle,ship,"a small vessel for a few people, shown as a sailboat",,,,,/bəʊt/,1,0,sailboat,candidate
+fork,fork,,home-item,,,,,,,/fɔːk/,1,0,fork and knife,candidate
+bear,bear,,animal,,,,,,,/beə/,1,1,bear,candidate
+frog,frog,,animal,,,,,,,/frɒɡ/,1,1,frog,candidate
+snake,snake,,animal,,,,,,,/sneɪk/,1,1,snake,candidate
+spider,spider,,animal,,,,,,,/ˈspaɪdə/,2,1,spider,candidate
+mouse,mouse,,animal,rat,"the smaller rodent, with round ears and a thin tail",mice,,,,/maʊs/,1,1,mouse (animal),candidate
+rabbit,rabbit,,animal,,,,,,,/ˈræbɪt/,2,1,rabbit,candidate
+donkey,donkey,,animal,,,,,,,/ˈdɒŋki/,2,1,donkey,candidate
+wolf,wolf,,animal,,,wolves,,,,/wʊlf/,1,1,wolf,candidate
+panda,panda,,animal,,,,,,,/ˈpændə/,2,1,panda,candidate
+parrot,parrot,,animal,,,,,,,/ˈpærət/,2,1,parrot,candidate
+lizard,lizard,,animal,,,,,,,/ˈlɪzəd/,2,1,lizard,candidate
+leopard,leopard,,animal,,,,,,,/ˈlepəd/,2,1,leopard,candidate
+lobster,lobster,,animal,,,lobsters,,,,/ˈlɒbstə/,2,1,lobster,candidate
+goat,goat,,animal,,,,,,,/ɡəʊt/,1,2,goat,candidate
+owl,owl,,animal,,,,,,,/aʊl/,1,2,owl,candidate
+zebra,zebra,,animal,,,,,,,/ˈzebrə/,2,2,zebra,candidate
+camel,camel,,animal,,,,,,,/ˈkæməl/,2,2,camel,candidate
+snail,snail,,animal,,,,,,,/sneɪl/,1,2,snail,candidate
+crab,crab,,animal,,,,,,,/kræb/,1,2,crab,candidate
+chick,chick,,animal,,,,,,,/tʃɪk/,1,2,front-facing baby chick,candidate
+crocodile,crocodile,,animal,,,,,,,/ˈkrɒkədaɪl/,3,3,crocodile,candidate
+dolphin,dolphin,,animal,,,,,,,/ˈdɒlfɪn/,2,3,dolphin,candidate
+badger,badger,,animal,,,,,,,/ˈbædʒə/,2,3,badger,candidate
+turkey,turkey,,animal,,,,,,,/ˈtɜːki/,2,3,turkey (bird),candidate
+worm,worm,,animal,,,,,,,/wɜːm/,1,3,worm,candidate
+deer,deer,,animal,,,deer,,,,/dɪə/,1,3,deer,candidate
+ant,ant,,animal,,,,,,,/ænt/,1,3,ant,candidate
+coat,coat,,clothing-item,,,,,,,/kəʊt/,1,1,coat,candidate
+shoe,shoe,,clothing-item,,,shoes,,,,/ʃuː/,1,1,man’s shoe,candidate
+boot,boot,,clothing-item,,,,,,,/buːt/,1,2,woman’s boot,candidate
+scarf,scarf,,clothing-item,,,scarves,,,,/skɑːf/,1,2,scarf,candidate
+shorts,shorts,,clothing-item,,,shorts,some,,,/ʃɔːts/,1,2,shorts,candidate
+dress,dress,,clothing-item,,,dresses,,,,/dres/,1,1,dress,candidate
+shirt,shirt,,clothing-item,,,shirts,,,,/ʃɜːt/,1,3,t-shirt,candidate
+bread,bread,,food,,,bread,some,,,/bred/,1,1,bread,candidate
+egg,egg,,food,,,,,,,/eɡ/,1,1,egg,candidate
+cake,cake,,food,,,,,,,/keɪk/,1,1,shortcake,candidate
+milk,milk,,food,,,milk,some,,,/mɪlk/,1,1,glass of milk,candidate
+pie,pie,,food,,,,,,,/paɪ/,1,1,pie,candidate
+lemon,lemon,,food,,,,,,,/ˈlemən/,2,2,lemon,candidate
+sandwich,sandwich,,food,,,sandwiches,,,,/ˈsænwɪtʃ/,2,2,sandwich,candidate
+butter,butter,,food,,,butter,some,,,/ˈbʌtə/,2,2,butter,candidate
+pear,pear,,food,,,,,,,/peə/,1,3,pear,candidate
+bagel,bagel,,food,,,bagels,,,,/ˈbeɪɡəl/,2,3,bagel,candidate
+honey,honey,,food,,,honey,some,,,/ˈhʌni/,2,3,honey pot,candidate
+chair,chair,,home-item,,,,,,,/tʃeə/,1,1,chair,candidate
+door,door,,home-item,,,,,,,/dɔː/,1,1,door,candidate
+window,window,,home-item,,,,,,,/ˈwɪndəʊ/,2,1,window (building),candidate
+bucket,bucket,,home-item,,,,,,,/ˈbʌkɪt/,2,1,bucket,candidate
+basket,basket,,home-item,,,,,,,/ˈbɑːskɪt/,2,1,basket,candidate
+candle,candle,,home-item,,,,,,,/ˈkændəl/,2,1,candle,candidate
+mirror,mirror,,home-item,,,,,,,/ˈmɪrə/,2,1,mirror,candidate
+soap,soap,,home-item,,,soap,some,,,/səʊp/,1,1,soap,candidate
+telephone,telephone,,home-item,,,,,,,/ˈtelɪfəʊn/,3,1,telephone,candidate
+laptop,laptop,,home-item,,,,,,,/ˈlæptɒp/,2,1,laptop,candidate
+camera,camera,,home-item,,,,,,,/ˈkæmərə/,3,1,camera,candidate
+key,key,,home-item,,,,,,,/kiː/,1,1,key (lock),candidate
+broom,broom,,home-item,,,,,,,/bruːm/,1,1,broom,candidate
+hook,hook,,home-item,,,,,,,/hʊk/,1,1,hook,candidate
+spoon,spoon,,home-item,,,,,,,/spuːn/,1,1,spoon,candidate
+bowl,bowl,,home-item,,,,,,,/bəʊl/,1,1,bowl with spoon,candidate
+clock,clock,,home-item,,,,,,,/klɒk/,1,1,alarm clock,candidate
+umbrella,umbrella,,home-item,,,,,,,/ʌmˈbrelə/,3,1,umbrella,candidate
+jar,jar,,home-item,,,jars,,,,/dʒɑː/,1,2,jar,candidate
+ladder,ladder,,home-item,,,,,,,/ˈlædə/,2,2,ladder,candidate
+hammer,hammer,,home-item,,,hammers,,,,/ˈhæmə/,2,2,hammer,candidate
+television,television,,home-item,,,,,,,/ˈtelɪvɪʒən/,4,1,television,candidate
+bottle,bottle,,home-item,,,,,,,/ˈbɒtəl/,2,1,bottle with popping cork,candidate
+scissors,scissors,,home-item,,,scissors,some,,,/ˈsɪzəz/,2,2,scissors,candidate
+leaf,leaf,,nature-item,,,leaves,,,,/liːf/,1,1,fallen leaf,candidate
+nest,nest,,nature-item,,,,,,,/nest/,1,1,empty nest,candidate
+rock,rock,,nature-item,,,,,,,/rɒk/,1,1,rock,candidate
+sunset,sunset,,nature-item,,,,,,,/ˈsʌnset/,2,1,sunset,candidate
+flower,flower,,nature-item,,,,,,,/ˈflaʊə/,2,1,white flower,candidate
+fog,fog,,nature-item,,,fog,some,,,/fɒɡ/,1,1,fog,candidate
+shell,shell,,nature-item,,,,,,,/ʃel/,1,2,spiral shell,candidate
+feather,feather,,nature-item,,,,,,,/ˈfeðə/,2,3,feather,candidate
+weather,weather,,nature-item,,,weather,some,,,/ˈweðə/,2,3,sun behind cloud,candidate
+sloth,sloth,,animal,,,,,,,/sləʊθ/,1,2,sloth,candidate
+tooth,tooth,,body-part,,,teeth,,,,/tuːθ/,1,2,tooth,candidate
+thumb,thumb,,body-part,,,,,,,/θʌm/,1,2,thumbs up,candidate
+thread,thread,,home-item,,,thread,some,,,/θred/,1,2,thread,candidate
+mother,mother,,person,,,,,,,/ˈmʌðə/,2,3,woman,candidate
+father,father,,person,,,,,,,/ˈfɑːðə/,2,3,man,candidate
+brother,brother,,person,,,,,,,/ˈbrʌðə/,2,3,boy,candidate
+cloud,cloud,,nature-item,,,,,,,/klaʊd/,1,3,cloud,candidate
+rainbow,rainbow,,nature-item,,,,,,,/ˈreɪnbəʊ/,2,3,rainbow,candidate
+mountain,mountain,,nature-item,,,,,,,/ˈmaʊntɪn/,2,3,mountain,candidate
+cactus,cactus,,nature-item,,,cacti,,,,/ˈkæktəs/,2,3,cactus,candidate
+desert,desert,,nature-item,,,,,,,/ˈdezət/,2,3,desert (landscape),candidate
+house,house,,place,,,,,,,/haʊs/,1,1,house,candidate
+school,school,,place,,,,,,,/skuːl/,1,1,school,candidate
+hospital,hospital,,place,,,,,,,/ˈhɒspɪtəl/,3,1,hospital,candidate
+bank,bank,,place,,,,,,,/bæŋk/,1,1,bank (building),candidate
+bridge,bridge,,place,,,,,,,/brɪdʒ/,1,1,bridge at night,candidate
+station,station,,place,,,,,,,/ˈsteɪʃən/,2,1,station,candidate
+hut,hut,,place,,,,,,,/hʌt/,1,1,hut,candidate
+church,church,,place,,,churches,,,,/tʃɜːtʃ/,1,2,church,candidate
+tent,tent,,place,,,,,,,/tent/,1,2,tent,candidate
+castle,castle,,place,,,,,,,/ˈkɑːsəl/,2,3,castle,candidate
+kite,kite,,play-item,,,,,,,/kaɪt/,1,1,kite (toy),candidate
+drum,drum,,play-item,,,,,,,/drʌm/,1,1,drum,candidate
+trumpet,trumpet,,play-item,,,,,,,/ˈtrʌmpɪt/,2,1,trumpet,candidate
+crown,crown,,play-item,,,,,,,/kraʊn/,1,1,crown,candidate
+pencil,pencil,,play-item,,,,,,,/ˈpensəl/,2,1,pencil,candidate
+teddy,teddy,,play-item,,,,,,,/ˈtedi/,2,1,teddy bear,candidate
+ball,ball,,play-item,,,,,,,/bɔːl/,1,1,soccer ball,candidate
+flute,flute,,play-item,,,,,,,/fluːt/,1,3,flute (instrument),candidate
+ribbon,ribbon,,play-item,,,,,,,/ˈrɪbən/,2,3,ribbon,candidate
+crayon,crayon,,play-item,,,,,,,/ˈkreɪɒn/,2,3,crayon,candidate
+envelope,envelope,,play-item,,,,,,,/ˈenvələʊp/,3,3,envelope,candidate
+train,train,,vehicle,,,,,,,/treɪn/,1,1,train,candidate
+truck,truck,,vehicle,,,,,,,/trʌk/,1,2,articulated lorry,candidate
+hamster,hamster,,animal,,,,,,,/ˈhæmstə/,2,2,hamster,candidate
+scooter,scooter,,vehicle,,,,,,,/ˈskuːtə/,2,2,kick scooter,candidate
+chipmunk,chipmunk,,animal,,,,,,,/ˈtʃɪpmʌŋk/,2,2,chipmunk,candidate
+shrimp,shrimp,,animal,,,,,,,/ʃrɪmp/,1,2,shrimp,candidate
+tractor,tractor,,vehicle,,,,,,,/ˈtræktə/,2,2,tractor,candidate
+handbag,handbag,,clothing-item,,,,,,,/ˈhændbæɡ/,2,2,handbag,candidate
+printer,printer,,home-item,,,,,,,/ˈprɪntə/,2,2,printer,candidate
+ticket,ticket,,play-item,,,,,,,/ˈtɪkɪt/,2,2,ticket,candidate
