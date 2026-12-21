@@ -1,22 +1,37 @@
-"""Typed API models and store helpers for `/api/v1/templates`."""
+"""Thin Flashtap API wrapper over `strata_python.templates.api` for `/api/v1/templates`.
+
+Reuses shared DTOs, `verification_summary`, `TemplateConflictError`, and `TemplateService` from `strata_python`,
+adding Flashtap's `sync_legacy` `kindstatus` sync, `status` endpoint, `parity` check, and `TemplateRoundOut` shape.
+"""
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 from sqlalchemy import update
 from sqlalchemy.engine import Engine
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from strata_python.templates import (
-    RoundTemplate,
-    VerificationReport,
-    verify_template,
+from strata_python.templates import RoundTemplate, VerificationReport
+from strata_python.templates.api import (
+    CapabilitiesOut,
+    PublishOut,
+    SaveVersionIn,
+    SaveVersionOut,
+    TemplateConflictError,
+    TemplateDetail,
+    TemplateService,
+    TemplateSummary,
+    TemplateVersionOut,
+    VerifyIn,
+    VerifyVersionIn,
+    verification_summary,
 )
-from strata_python.templates.model import TemplateAuthor, TemplateStatus, VerifyMode
-from strata_python.templates.store import StoredTemplate, StoredVersion, TemplateStore
+from strata_python.templates.api import (
+    PublishIn as SharedPublishIn,
+)
+from strata_python.templates.model import TemplateStatus, VerifyMode
+from strata_python.templates.store import StoredTemplate, TemplateStore
 
 from flashtap import kindstatus, voice
 from flashtap.learners import models
@@ -30,40 +45,13 @@ from flashtap.templates.runtime import (
     build_template_round,
     built_round_to_api,
     check_template_response,
-    has_db_templates,
 )
 from flashtap.templates.seed import DEFAULT_INPUT_SOURCES, NATIVE_BUILDERS, build_verification_context
 
-
-class CapabilitiesOut(BaseModel):
-    generators: list[dict[str, Any]]
-    input_sources: list[str]
-    snapshots: dict[str, str]
+_MODE_VALUES = frozenset(m.value for m in Mode)
 
 
-class VerifyIn(BaseModel):
-    spec: dict[str, Any]
-    mode: VerifyMode = "draft"
-    seeds: int | None = Field(default=None, ge=0, le=5000)
-
-
-class VerifyVersionIn(BaseModel):
-    mode: VerifyMode = "draft"
-    seeds: int | None = Field(default=None, ge=0, le=5000)
-
-
-class SaveVersionIn(BaseModel):
-    spec: dict[str, Any]
-    author: TemplateAuthor = "human"
-    author_run_id: str | None = None
-    note: str | None = None
-    seeds: int | None = Field(default=None, ge=1, le=5000)
-
-
-class PublishIn(BaseModel):
-    version: int = Field(ge=1)
-    note: str = ""
-    seeds: int | None = Field(default=None, ge=1, le=5000)
+class PublishIn(SharedPublishIn):
     sync_legacy: bool = False
 
 
@@ -79,39 +67,14 @@ class ParityIn(BaseModel):
     seeds: int = Field(default=120, ge=1, le=500)
 
 
-class TemplateSummary(BaseModel):
-    id: str
-    status: TemplateStatus
-    live_version: int | None
-    latest_version: int
-    note: str
-    updated_at: datetime
-
-
-class TemplateVersionOut(BaseModel):
-    template_id: str
-    version: int
-    content_hash: str
-    author: str
-    author_run_id: str | None
-    review_summary: dict[str, Any] | None
-    spec: dict[str, Any]
-    created_at: datetime
-
-
-class TemplateDetail(TemplateSummary):
-    live: TemplateVersionOut | None
-    latest: TemplateVersionOut | None
-
-
-class SaveVersionOut(BaseModel):
-    version: TemplateVersionOut
-    report: VerificationReport
-
-
-class PublishOut(BaseModel):
-    template: TemplateSummary
-    report: VerificationReport
+def _service(engine: Engine, *, voice_store: voice.Store | None = None) -> TemplateService:
+    store = TemplateStore(engine, models.TEMPLATES)
+    return TemplateService(
+        store,
+        default_registry(),
+        lambda mode: build_verification_context(engine, voice_store=voice_store if mode == "publish" else None),
+        input_sources=DEFAULT_INPUT_SOURCES,
+    )
 
 
 def _summary(row: StoredTemplate) -> TemplateSummary:
@@ -125,58 +88,21 @@ def _summary(row: StoredTemplate) -> TemplateSummary:
     )
 
 
-def _version_out(row: StoredVersion) -> TemplateVersionOut:
-    return TemplateVersionOut(
-        template_id=row.template_id,
-        version=row.version,
-        content_hash=row.content_hash,
-        author=row.author,
-        author_run_id=row.author_run_id,
-        review_summary=row.review_summary,
-        spec=row.spec.model_dump(mode="json"),
-        created_at=row.created_at,
-    )
-
-
-def _compact_summary(report: VerificationReport) -> dict[str, Any]:
-    return {
-        "ok": report.ok,
-        "mode": report.mode,
-        "content_hash": report.content_hash,
-        "snapshots": report.snapshots,
-        "errors": sum(1 for i in report.issues if i.severity == "error"),
-        "warnings": sum(1 for i in report.issues if i.severity == "warning"),
-        "issue_codes": sorted({i.code for i in report.issues}),
-    }
-
-
 def capabilities(engine: Engine) -> CapabilitiesOut:
-    ctx = build_verification_context(engine)
-    return CapabilitiesOut(
-        generators=default_registry().capabilities(),
-        input_sources=sorted(DEFAULT_INPUT_SOURCES),
-        snapshots=dict(ctx.snapshots),
-    )
+    return _service(engine).capabilities()
 
 
 def list_templates(engine: Engine, *, status: TemplateStatus | None = None) -> list[TemplateSummary]:
-    store = TemplateStore(engine, models.TEMPLATES)
-    return [_summary(r) for r in store.list_templates(status=status)]
+    return _service(engine).list_templates(status=status)
 
 
 def live_ids(engine: Engine) -> list[str] | None:
     """Return live template IDs when `round_templates` is populated, else None (deferring to legacy `kindstatus`)."""
-    if not has_db_templates(engine):
-        return None
-    store = TemplateStore(engine, models.TEMPLATES)
-    return sorted(r.id for r in store.list_templates(status="live") if r.live_version is not None)
+    return _service(engine).live_ids()
 
 
 def list_versions(engine: Engine, template_id: str) -> list[TemplateVersionOut] | None:
-    store = TemplateStore(engine, models.TEMPLATES)
-    if store.get_template(template_id) is None:
-        return None
-    return [_version_out(v) for v in reversed(store.list_versions(template_id))]
+    return _service(engine).list_versions(template_id)
 
 
 def template_round(
@@ -223,17 +149,7 @@ def check_response(
 
 
 def get_template(engine: Engine, template_id: str) -> TemplateDetail | None:
-    store = TemplateStore(engine, models.TEMPLATES)
-    row = store.get_template(template_id)
-    if row is None:
-        return None
-    live = store.get_version(template_id, row.live_version) if row.live_version is not None else None
-    latest = store.get_version(template_id, row.latest_version)
-    return TemplateDetail(
-        **_summary(row).model_dump(),
-        live=None if live is None else _version_out(live),
-        latest=None if latest is None else _version_out(latest),
-    )
+    return _service(engine).get_template(template_id)
 
 
 def verify_spec(
@@ -244,8 +160,7 @@ def verify_spec(
     seeds: int | None = None,
     voice_store: voice.Store | None = None,
 ) -> VerificationReport:
-    ctx = build_verification_context(engine, voice_store=voice_store if mode == "publish" else None)
-    return verify_template(spec, default_registry(), ctx, mode=mode, seeds=seeds)
+    return _service(engine, voice_store=voice_store).verify_spec(spec, mode=mode, seeds=seeds)
 
 
 def save_version(
@@ -254,27 +169,7 @@ def save_version(
     body: SaveVersionIn,
 ) -> tuple[SaveVersionOut | None, VerificationReport]:
     """Verify `body.spec` in `draft` mode and persist a new immutable revision when `report.ok`."""
-    report = verify_spec(engine, body.spec, mode="draft", seeds=body.seeds)
-    if not report.ok:
-        return None, report
-    spec = RoundTemplate.model_validate(body.spec)
-    if spec.id != template_id:
-        raise ValueError(f"spec id {spec.id!r} does not match path template id {template_id!r}")
-    store = TemplateStore(engine, models.TEMPLATES)
-    last_err: IntegrityError | None = None
-    for _ in range(3):
-        try:
-            stored = store.save_version(
-                spec,
-                author=body.author,
-                author_run_id=body.author_run_id,
-                review_summary=_compact_summary(report),
-                note=body.note,
-            )
-            return SaveVersionOut(version=_version_out(stored), report=report), report
-        except IntegrityError as exc:
-            last_err = exc
-    raise last_err if last_err is not None else RuntimeError("save_version retry loop exhausted")
+    return _service(engine).save_version(template_id, body)
 
 
 def verify_version(
@@ -286,15 +181,7 @@ def verify_version(
     seeds: int | None = None,
     voice_store: voice.Store | None = None,
 ) -> VerificationReport | None:
-    store = TemplateStore(engine, models.TEMPLATES)
-    stored = store.get_version(template_id, version)
-    if stored is None:
-        return None
-    ctx = build_verification_context(engine, voice_store=voice_store if mode == "publish" else None)
-    return verify_template(stored.spec, default_registry(), ctx, mode=mode, seeds=seeds)
-
-
-_MODE_VALUES = frozenset(m.value for m in Mode)
+    return _service(engine, voice_store=voice_store).verify_version(template_id, version, mode=mode, seeds=seeds)
 
 
 def _restore_template_row(engine: Engine, prior: StoredTemplate) -> None:
@@ -341,31 +228,14 @@ def publish_version(
     `round_template_versions.review_summary` retains the draft summary recorded when the version was saved
     (per `TemplateStore.publish`); the publish-mode verification report is returned in `PublishOut.report`.
     """
-    report = verify_version(
-        engine,
-        template_id,
-        body.version,
-        mode="publish",
-        seeds=body.seeds,
-        voice_store=voice_store,
-    )
-    if report is None:
-        return None, None
-    if not report.ok:
-        return None, report
     store = TemplateStore(engine, models.TEMPLATES)
     prior = store.get_template(template_id)
-    if prior is None:
-        return None, None
-    updated = store.publish(
-        template_id,
-        body.version,
-        review_summary=_compact_summary(report),
-        note=body.note,
-    )
-    if body.sync_legacy and db is not None and template_id in _MODE_VALUES:
+    out, report = _service(engine, voice_store=voice_store).publish_version(template_id, body)
+    if out is None or report is None:
+        return out, report
+    if body.sync_legacy and db is not None and prior is not None and template_id in _MODE_VALUES:
         _sync_legacy_status(engine, db, prior, Mode(template_id), "live", body.note)
-    return PublishOut(template=_summary(updated), report=report), report
+    return out, report
 
 
 def set_template_status(
@@ -410,3 +280,42 @@ def check_template_parity(engine: Engine, body: ParityIn) -> ParityReport:
     ctx = build_verification_context(engine)
     seed_list = PARITY_SEEDS[: body.seeds] if body.seeds <= len(PARITY_SEEDS) else tuple(range(body.seeds))
     return check_parity(template, body.mode, registry=default_registry(), ctx=ctx, seeds=seed_list)
+
+
+__all__ = [
+    "CapabilitiesOut",
+    "ParityIn",
+    "ParityReport",
+    "PublishIn",
+    "PublishOut",
+    "SaveVersionIn",
+    "SaveVersionOut",
+    "StatusIn",
+    "TemplateCheckIn",
+    "TemplateCheckOut",
+    "TemplateConflictError",
+    "TemplateDetail",
+    "TemplateRoundOut",
+    "TemplateService",
+    "TemplateStatus",
+    "TemplateSummary",
+    "TemplateVersionOut",
+    "VerificationReport",
+    "VerifyIn",
+    "VerifyMode",
+    "VerifyVersionIn",
+    "capabilities",
+    "check_response",
+    "check_template_parity",
+    "get_template",
+    "list_templates",
+    "list_versions",
+    "live_ids",
+    "publish_version",
+    "save_version",
+    "set_template_status",
+    "template_round",
+    "verification_summary",
+    "verify_spec",
+    "verify_version",
+]

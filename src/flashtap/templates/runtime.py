@@ -1,16 +1,16 @@
 """Runtime DB-backed template loading, candidate keying, round generation, and server-side checking.
 
-Bridges `strata_python.templates` storage (`round_templates` / `round_template_versions`) to the adaptive engine
-(`utility@62+`), HTTP routes (`/api/v1/templates/{id}/round` and `/check`), review-kit generation, and attempt judging.
+Thin Flashtap adapter over `strata_python.templates.runtime`, keeping Flashtap's pack-skill aliases, BKT guess-count
+helper, `flashtap.legacy` manual-choice adjustment, `candidate_key` / `SkillRole` HTTP response shape, and typed
+`BuiltOption.clock` serialization.
 """
 
 from __future__ import annotations
 
-import random
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import cache
-from typing import Any, Literal, cast
+from typing import Any
 
 from pydantic import BaseModel, Field
 from sqlalchemy.engine import Engine
@@ -18,12 +18,32 @@ from strata_python.exercises import Verdict
 from strata_python.templates import (
     BuiltRound,
     RoundTemplate,
-    Step,
     VerificationContext,
-    strip_answer,
 )
+from strata_python.templates import (
+    content_hash as template_hash,
+)
+from strata_python.templates import runtime as shared_runtime
 from strata_python.templates.model import TemplateStatus
-from strata_python.templates.store import StoredVersion, TemplateStore
+from strata_python.templates.runtime import (
+    KEY_SEP,
+    TemplateCheckOut,
+    TemplateOptionOut,
+    TemplatePieceOut,
+    TemplatePlaceOut,
+    blind_built_round,
+    built_round_to_key,
+    candidate_key,
+    split_candidate_key,
+    validate_round_bounds,
+)
+from strata_python.templates.runtime import (
+    BuiltTemplateRound as SharedBuiltTemplateRound,
+)
+from strata_python.templates.runtime import (
+    RuntimeTemplate as SharedRuntimeTemplate,
+)
+from strata_python.templates.store import TemplateStore
 
 from flashtap import rounds, voice
 from flashtap.learners import models
@@ -37,167 +57,66 @@ from flashtap.templates.seed import (
     pack_skill,
 )
 
-KEY_SEP = ":"
-
-
-def candidate_key(template_id: str, target_skill: str | None = None, *, dynamic: bool = False) -> str:
-    """Return the engine candidate and stair key for `(template_id, target_skill)`.
-
-    Collapses to `template_id` when `dynamic` is False or no `target_skill` is supplied (`round-templates.md` §6).
-    """
-    if dynamic and target_skill:
-        return f"{template_id}{KEY_SEP}{target_skill}"
-    return template_id
-
-
-def split_candidate_key(key: str) -> tuple[str, str | None]:
-    """Split a candidate key into `(template_id, target_skill)`."""
-    if KEY_SEP in key:
-        tid, skill = key.split(KEY_SEP, 1)
-        return tid, skill
-    return key, None
-
-
 _MODE_VALUES_RT = frozenset(m.value for m in rounds.Mode)
 _PLACE_VALUES_RT = frozenset(m.value for m in PLACE)
 _NO_GUESS_SCORING = frozenset({"arrangement_match", "verifier_check", "capture_only", "rubric"})
 
 
 @dataclass(frozen=True, slots=True)
-class RuntimeTemplate:
-    """Metadata view of a DB-backed `RoundTemplate` revision used by `utility@62+` and runtime serving."""
-
-    id: str
-    version: int
-    status: TemplateStatus
-    spec: RoundTemplate
-    content_hash: str
-    snapshots: dict[str, str]
-    target_skill: str | None = None
-    key: str = ""
-    primary_skill: str = ""
-    pack_primary_skill: str = ""
-    skills: tuple[str, ...] = ()
-    pack_skills: tuple[str, ...] = ()
-    roles: tuple[tuple[str, str], ...] = ()
-    pack_roles: tuple[tuple[str, str], ...] = ()
-    transfer_for: tuple[str, ...] = ()
-    pack_transfer_for: tuple[str, ...] = ()
-    wait_on_skills: tuple[str, ...] = ()
-    pack_wait_on_skills: tuple[str, ...] = ()
-    steps_count: int = 0
-    _legacy_mode: rounds.Mode | None = None
-
-    def __post_init__(self) -> None:
-        curr = self.spec.curriculum
-        spec_links = curr.skills
-        if self.target_skill is not None:
-            primary = self.target_skill
-            rest_skills = tuple(s.skill for s in spec_links if s.skill != self.target_skill)
-            skills = (primary, *rest_skills)
-            rest_roles = tuple((s.skill, s.role) for s in spec_links if s.skill != self.target_skill)
-            roles: tuple[tuple[str, str], ...] = ((primary, "primary"), *rest_roles)
-        else:
-            primary = next((link.skill for link in spec_links if link.role == "primary"), spec_links[0].skill)
-            skills = tuple(s.skill for s in spec_links)
-            roles = tuple((s.skill, s.role) for s in spec_links)
-        key = candidate_key(self.id, self.target_skill, dynamic=curr.dynamic_skills)
-        legacy = rounds.Mode(self.id) if self.target_skill is None and self.id in _MODE_VALUES_RT else None
-        object.__setattr__(self, "key", key)
-        object.__setattr__(self, "primary_skill", primary)
-        object.__setattr__(self, "pack_primary_skill", pack_skill(primary))
-        object.__setattr__(self, "skills", skills)
-        object.__setattr__(self, "pack_skills", tuple(pack_skill(s) for s in skills))
-        object.__setattr__(self, "roles", roles)
-        object.__setattr__(self, "pack_roles", tuple((pack_skill(s), r) for s, r in roles))
-        object.__setattr__(self, "transfer_for", curr.transfer_for)
-        object.__setattr__(self, "pack_transfer_for", tuple(pack_skill(s) for s in curr.transfer_for))
-        waits = self.spec.scheduling.wait_on_skills
-        object.__setattr__(self, "wait_on_skills", waits)
-        object.__setattr__(self, "pack_wait_on_skills", tuple(pack_skill(s) for s in waits))
-        object.__setattr__(self, "steps_count", len(self.spec.steps))
-        object.__setattr__(self, "_legacy_mode", legacy)
+class RuntimeTemplate(SharedRuntimeTemplate):
+    """Flashtap metadata view of a DB-backed `RoundTemplate` revision used by `utility@62+` and runtime serving."""
 
     @property
-    def role(self) -> Literal["practice", "transfer", "placement", "diagnostic"]:
-        return self.spec.role
+    def pack_primary_skill(self) -> str:
+        return pack_skill(self.primary_skill)
 
     @property
-    def title(self) -> str:
-        return self.spec.title
+    def pack_skills(self) -> tuple[str, ...]:
+        return tuple(pack_skill(s) for s in self.skills)
 
     @property
-    def description(self) -> str:
-        return self.spec.description
+    def pack_roles(self) -> tuple[tuple[str, str], ...]:
+        return tuple((pack_skill(s), r) for s, r in self.roles)
 
     @property
-    def icon_picture(self) -> str:
-        return self.spec.icon.picture
+    def pack_transfer_for(self) -> tuple[str, ...]:
+        return tuple(pack_skill(s) for s in self.transfer_for)
 
     @property
-    def area(self) -> str:
-        return self.spec.area
+    def pack_wait_on_skills(self) -> tuple[str, ...]:
+        return tuple(pack_skill(s) for s in self.wait_on_skills)
 
     @property
-    def band_override(self) -> str | None:
-        return self.spec.scheduling.band_override
-
-    @property
-    def requires_audio_clips(self) -> bool:
-        return self.spec.scheduling.requires_audio_clips
-
-    @property
-    def dynamic_skills(self) -> bool:
-        return self.spec.curriculum.dynamic_skills
-
-    @property
-    def interaction(self) -> str:
-        return self.spec.mechanics.interaction
-
-    @property
-    def scoring(self) -> str:
-        return self.spec.mechanics.scoring
-
-    @property
-    def option_renderer(self) -> str | None:
-        return self.spec.mechanics.option_renderer
-
-    def step_choices(self, level: int | None, fallback: int) -> int:
-        if level is not None and 0 <= level < self.steps_count:
-            ch = self.spec.steps[level].choices
-            if ch is not None:
-                return ch
-        return fallback
-
-    def step_label(self, level: int | None) -> str:
-        if level is not None and 0 <= level < self.steps_count:
-            return self.spec.steps[level].label
-        return ""
+    def _legacy_mode(self) -> rounds.Mode | None:
+        return rounds.Mode(self.id) if self.target_skill is None and self.id in _MODE_VALUES_RT else None
 
     def options_for_guess(self, choices: int, level: int | None = None) -> int:
         """Return effective option count for BKT guess probability (`0` for arrangement/verifier checks)."""
         from flashtap.engine.model import SHAPE
 
-        if self._legacy_mode is not None and self._legacy_mode in SHAPE:
-            return SHAPE[self._legacy_mode].options(choices, level)
+        legacy = self._legacy_mode
+        if legacy is not None and legacy in SHAPE:
+            return SHAPE[legacy].options(choices, level)
         if self.scoring in _NO_GUESS_SCORING or self.interaction in _PLACE_VALUES_RT:
             return 0
         return self.step_choices(level, choices)
 
 
-def _snapshots_of(stored: StoredVersion, fallback: Mapping[str, str]) -> dict[str, str]:
-    summary = stored.review_summary
-    if isinstance(summary, Mapping):
-        raw = summary.get("snapshots")
-        if isinstance(raw, Mapping):
-            return {str(k): str(v) for k, v in cast("Mapping[Any, Any]", raw).items()}
-    return dict(fallback)
+def _to_flashtap_runtime(tpl: SharedRuntimeTemplate) -> RuntimeTemplate:
+    return RuntimeTemplate(
+        id=tpl.id,
+        version=tpl.version,
+        status=tpl.status,
+        spec=tpl.spec,
+        content_hash=tpl.content_hash,
+        snapshots=dict(tpl.snapshots),
+        target_skill=tpl.target_skill,
+    )
 
 
 def has_db_templates(engine: Engine) -> bool:
     """Return True when `round_templates` holds at least one row (making the DB catalog authoritative)."""
-    store = TemplateStore(engine, models.TEMPLATES)
-    return bool(store.list_templates())
+    return shared_runtime.has_db_templates(TemplateStore(engine, models.TEMPLATES))
 
 
 def templates_from_specs(
@@ -208,20 +127,8 @@ def templates_from_specs(
     snapshots: Mapping[str, str] | None = None,
 ) -> dict[str, RuntimeTemplate]:
     """Build a `RuntimeTemplate` dict from validated `RoundTemplate` specs (for tests or unseeded fallback)."""
-    from strata_python.templates import content_hash as template_hash
-
-    snap = dict(snapshots or {})
-    out: dict[str, RuntimeTemplate] = {}
-    for spec in specs:
-        out[spec.id] = RuntimeTemplate(
-            id=spec.id,
-            version=version,
-            status=status,
-            spec=spec,
-            content_hash=template_hash(spec),
-            snapshots=dict(snap),
-        )
-    return dict(sorted(out.items()))
+    raw = shared_runtime.templates_from_specs(specs, status=status, version=version, snapshots=snapshots)
+    return {k: _to_flashtap_runtime(v) for k, v in raw.items()}
 
 
 @cache
@@ -244,110 +151,34 @@ def load_runtime_templates(
 ) -> dict[str, RuntimeTemplate]:
     """Load DB templates from `round_templates` (`live_version` for live rows, `latest_version` otherwise).
 
-    When `engine` is None or `round_templates` has zero rows, falls back to `fallback_runtime_templates()` so fresh
-    installs and unit tests without seeded DB rows keep running. Once any row exists in `round_templates`, the DB is
-    strictly authoritative and drafts are never auto-promoted.
+    Falls back to `fallback_runtime_templates()` only when `engine` is None or `round_templates` has zero rows.
     """
     if engine is None:
         return fallback_runtime_templates()
     store = TemplateStore(engine, models.TEMPLATES)
-    rows = store.list_templates()
-    if not rows:
+    if not store.list_templates():
         return fallback_runtime_templates()
     ctx_snaps = build_verification_context(engine).snapshots
-    out: dict[str, RuntimeTemplate] = {}
-    for row in sorted(rows, key=lambda r: r.id):
-        if row.status == "retired" and not include_retired:
-            continue
-        if row.status == "live" and row.live_version is not None:
-            ver_num = row.live_version
-        elif include_drafts:
-            ver_num = row.latest_version
-        else:
-            continue
-        stored = store.get_version(row.id, ver_num)
-        if stored is None:
-            continue
-        out[row.id] = RuntimeTemplate(
-            id=row.id,
-            version=stored.version,
-            status=row.status,
-            spec=stored.spec,
-            content_hash=stored.content_hash,
-            snapshots=_snapshots_of(stored, ctx_snaps),
-        )
-    return out
+    raw = shared_runtime.load_runtime_templates(
+        store,
+        snapshots=ctx_snaps,
+        fallback=fallback_runtime_templates(),
+        include_drafts=include_drafts,
+        include_retired=include_retired,
+    )
+    return {k: _to_flashtap_runtime(v) for k, v in raw.items()}
 
 
 def expand_candidates(catalog: Mapping[str, RuntimeTemplate]) -> list[RuntimeTemplate]:
     """Expand dynamic-skill templates into one `RuntimeTemplate` per `(template_id, target_skill)` candidate."""
-    out: list[RuntimeTemplate] = []
-    for tpl in catalog.values():
-        if tpl.dynamic_skills and len(tpl.spec.curriculum.skills) > 1:
-            for link in tpl.spec.curriculum.skills:
-                out.append(
-                    RuntimeTemplate(
-                        id=tpl.id,
-                        version=tpl.version,
-                        status=tpl.status,
-                        spec=tpl.spec,
-                        content_hash=tpl.content_hash,
-                        snapshots=tpl.snapshots,
-                        target_skill=link.skill,
-                    )
-                )
-        else:
-            out.append(tpl)
-    return out
+    return [_to_flashtap_runtime(t) for t in shared_runtime.expand_candidates(catalog)]
 
 
 @dataclass(frozen=True)
-class BuiltTemplateRound:
+class BuiltTemplateRound(SharedBuiltTemplateRound):
     """One round generated from a `RoundTemplate` revision and pinned snapshot context."""
 
-    template_id: str
-    template_version: int
-    content_hash: str
-    spec: RoundTemplate
-    built: BuiltRound
-    level: int | None
-    choices: int
-    seed: int
-    snapshots: dict[str, str]
     target_skill: str | None = None
-
-
-class TemplateOptionOut(BaseModel):
-    id: str
-    label: str
-    word: str
-    picture: str | None = None
-    correct: bool
-    feedback: str = ""
-    distractor: str | None = None
-    reveal: str | None = None
-    caption: str = ""
-    clock: dict[str, Any] | None = None
-    fraction: dict[str, Any] | None = None
-    drawing: dict[str, Any] | None = None
-
-
-class TemplatePieceOut(BaseModel):
-    id: str
-    label: str
-    word: str
-    picture: str | None = None
-    caption: str = ""
-    drawing: dict[str, Any] | None = None
-
-
-class TemplatePlaceOut(BaseModel):
-    id: str
-    label: str
-    word: str
-    picture: str | None = None
-    takes: list[str]
-    holds: int = 1
 
 
 class TemplateRoundOut(BaseModel):
@@ -389,12 +220,6 @@ class TemplateCheckIn(BaseModel):
     response: dict[str, Any]
 
 
-class TemplateCheckOut(BaseModel):
-    correct: bool
-    score: float
-    reason: str | None = None
-
-
 def resolve_template_spec(
     engine: Engine | None,
     template_id: str,
@@ -405,44 +230,22 @@ def resolve_template_spec(
     """Resolve `(spec, version, content_hash, status, snapshots)` from the DB store (or fallback catalog)."""
     if engine is not None:
         store = TemplateStore(engine, models.TEMPLATES)
-        row = store.get_template(template_id)
-        if row is not None:
-            if row.status == "retired" and not include_draft:
-                raise KeyError(f"Template {template_id!r} is retired.")
-            target = (
-                version
-                if version is not None
-                else (row.live_version if row.status == "live" and row.live_version is not None else row.latest_version)
-            )
-            if not include_draft and row.status != "live" and version is None:
-                raise KeyError(f"Template {template_id!r} has no live version.")
-            stored = store.get_version(template_id, target)
-            if stored is None:
-                raise KeyError(f"No version {target} for template {template_id!r}.")
-            ctx_snaps = build_verification_context(engine).snapshots
-            return stored.spec, stored.version, stored.content_hash, row.status, _snapshots_of(stored, ctx_snaps)
         if store.list_templates():
-            raise KeyError(f"Unknown template {template_id!r}.")
-    fallback = fallback_runtime_templates().get(template_id)
-    if fallback is not None and (version is None or version == fallback.version):
-        return fallback.spec, fallback.version, fallback.content_hash, fallback.status, dict(fallback.snapshots)
-    raise KeyError(f"Unknown template {template_id!r}.")
-
-
-def _effective_step(spec: RoundTemplate, level: int | None, choices: int | None) -> tuple[Step, int]:
-    if level is not None:
-        if not 0 <= level < len(spec.steps):
-            raise ValueError(f"Step {level} is out of range for {spec.id} (0..{len(spec.steps) - 1}).")
-        step = spec.steps[level]
-        effective_choices = step.choices or rounds.MIN_CHOICES
-        if step.choices != effective_choices:
-            step = step.model_copy(update={"choices": effective_choices})
-        return step, effective_choices
-    base = spec.steps[0]
-    effective_choices = choices or base.choices or rounds.MIN_CHOICES
-    if base.choices != effective_choices:
-        return base.model_copy(update={"choices": effective_choices}), effective_choices
-    return base, effective_choices
+            ctx_snaps = build_verification_context(engine).snapshots
+            return shared_runtime.resolve_template_spec(
+                store,
+                template_id,
+                version,
+                include_draft=include_draft,
+                snapshots=ctx_snaps,
+            )
+    return shared_runtime.resolve_template_spec(
+        None,
+        template_id,
+        version,
+        include_draft=include_draft,
+        fallback=fallback_runtime_templates(),
+    )
 
 
 def build_template_round(
@@ -460,8 +263,13 @@ def build_template_round(
     snapshot_hashes: Mapping[str, str] | None = None,
 ) -> BuiltTemplateRound:
     """Build one round deterministically from a DB template (or `spec_override`) and pinned snapshot context."""
-    from strata_python.templates import content_hash as template_hash
-
+    validate_round_bounds(
+        choices=choices,
+        seed=seed,
+        min_choices=rounds.MIN_CHOICES,
+        max_choices=rounds.MAX_CHOICES,
+        seed_limit=SEED_LIMIT,
+    )
     if level is not None and choices is not None:
         raise ValueError("A step of difficulty sets the number of choices: send level or choices, not both.")
     if spec_override is not None:
@@ -478,29 +286,38 @@ def build_template_round(
         ctx = build_verification_context(
             engine, voice_store=voice_store, snapshot_hashes=snapshot_hashes or resolved_snaps
         )
-    step, eff_choices = _effective_step(spec, level, choices)
-    chosen_seed = random.SystemRandom().randrange(SEED_LIMIT) if seed is None else seed
-    reg = default_registry()
-    gen = reg.get(spec.generator.ref, spec.generator.version)
-    merged_params = {**spec.generator.params, **step.params}
-    if level is None and choices is not None:
-        if "choices" in gen.ParamsModel.model_fields:
-            merged_params["choices"] = choices
-        if spec.generator.ref == "flashtap.legacy":
-            # Clear inherited step level so LegacyGenerator honors the manual choice count.
-            merged_params.pop("level", None)
-    params = gen.ParamsModel.model_validate(merged_params)
-    data = gen.DataModel.model_validate(spec.generator.data)
-    built = gen.generate(ctx, params, data, spec.wording, step, random.Random(chosen_seed))
+    # Clear inherited step level on `flashtap.legacy` so LegacyGenerator honors manual `choices`.
+    gen_spec = spec
+    if spec.generator.ref == "flashtap.legacy" and level is None and choices is not None:
+        base = spec.steps[0]
+        base_params = {k: v for k, v in base.params.items() if k != "level"}
+        gen_spec = spec.model_copy(
+            update={"steps": (base.model_copy(update={"choices": choices, "params": base_params}), *spec.steps[1:])}
+        )
+    built_shared = shared_runtime.build_template_round(
+        None,
+        default_registry(),
+        ctx,
+        template_id,
+        version=ver,
+        level=level,
+        choices=choices,
+        seed=seed,
+        seed_limit=SEED_LIMIT,
+        min_choices=rounds.MIN_CHOICES,
+        max_choices=rounds.MAX_CHOICES,
+        include_draft=include_draft,
+        spec_override=gen_spec,
+    )
     return BuiltTemplateRound(
-        template_id=spec.id,
-        template_version=ver,
+        template_id=built_shared.template_id,
+        template_version=built_shared.template_version,
         content_hash=digest,
         spec=spec,
-        built=built,
-        level=level,
-        choices=eff_choices,
-        seed=chosen_seed,
+        built=built_shared.built,
+        level=built_shared.level,
+        choices=built_shared.choices,
+        seed=built_shared.seed,
         snapshots=dict(ctx.snapshots),
         target_skill=target_skill,
     )
@@ -531,60 +348,13 @@ def check_template_response(
     return gen.check(built_round.built.key, response)
 
 
-def blind_built_round(built: BuiltRound) -> dict[str, Any]:
-    """Return a blind learner-facing view with all answer keys and nested `mixer.mixes` stripped."""
-    data = strip_answer(built)
-    stim = data.get("stimulus")
-    if isinstance(stim, dict):
-        stim_copy = dict(cast("dict[str, Any]", stim))
-        mixer = stim_copy.get("mixer")
-        if isinstance(mixer, dict):
-            stim_copy["mixer"] = {k: v for k, v in cast("dict[str, Any]", mixer).items() if k != "mixes"}
-        stim_copy.pop("round", None)
-        data["stimulus"] = stim_copy
-    return data
-
-
-def built_round_to_key(b: BuiltTemplateRound) -> dict[str, Any]:
-    """Return the review-kit key payload for a `BuiltTemplateRound`."""
-    built = b.built
-    if b.spec.mechanics.scoring == "option_match":
-        return {
-            "kind": "choose",
-            "scoring": b.spec.mechanics.scoring,
-            "answer": built.answer,
-            "options": [
-                {
-                    "id": o.id,
-                    "correct": o.correct,
-                    "feedback": o.feedback,
-                    "distractor": o.distractor or "",
-                    "reveal": o.reveal or "",
-                }
-                for o in built.options
-            ],
-            "done_feedback": built.done_feedback,
-        }
-    if b.spec.mechanics.scoring == "arrangement_match":
-        return {
-            "kind": "place",
-            "scoring": b.spec.mechanics.scoring,
-            "places": [{"id": p.id, "word": p.word, "takes": list(p.takes), "holds": p.holds} for p in built.places],
-            "done_feedback": built.done_feedback,
-        }
-    return {
-        "kind": b.spec.mechanics.scoring,
-        "scoring": b.spec.mechanics.scoring,
-        "answer": built.answer,
-        "key": dict(built.key),
-        "done_feedback": built.done_feedback,
-    }
-
-
 def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> TemplateRoundOut:
-    """Convert a `BuiltTemplateRound` into its typed HTTP response (`TemplateRoundOut`)."""
-    built = b.built
-    step = b.spec.steps[b.level] if b.level is not None and 0 <= b.level < len(b.spec.steps) else b.spec.steps[0]
+    """Convert a `BuiltTemplateRound` into Flashtap's HTTP response (`TemplateRoundOut`).
+
+    Delegates stimulus stripping and option/piece/place projection to `strata_python.templates.runtime`,
+    overlaying typed `BuiltOption.clock` (when present) ahead of legacy `stimulus["option_clocks"]`.
+    """
+    shared_out = shared_runtime.built_round_to_api(b, tries=tries, strip_stimulus_keys=("round",))
     if b.target_skill is not None and b.spec.curriculum.dynamic_skills:
         rest = [
             SkillRole(skill=link.skill, role=QRole.SECONDARY if link.role == "primary" else QRole(link.role))
@@ -594,104 +364,66 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         skills = [SkillRole(skill=b.target_skill, role=QRole.PRIMARY), *rest]
     else:
         skills = [SkillRole(skill=link.skill, role=QRole(link.role)) for link in b.spec.curriculum.skills]
-    stim = dict(built.stimulus)
-    mixer = stim.get("mixer")
-    if isinstance(mixer, dict):
-        # Never leak mixer answer map before checking; frontend checks via `/check`.
-        stim["mixer"] = {k: v for k, v in cast("dict[str, Any]", mixer).items() if k != "mixes"}
-    # Strip legacy nested `round` dump if present on a transitional `flashtap.legacy` round.
-    stim.pop("round", None)
-    opt_captions: Mapping[str, str] = (
-        cast("Mapping[str, str]", stim.get("option_captions", {}))
-        if isinstance(stim.get("option_captions"), Mapping)
-        else {}
-    )
-    opt_clocks: Mapping[str, dict[str, Any]] = (
-        cast("Mapping[str, dict[str, Any]]", stim.get("option_clocks", {}))
-        if isinstance(stim.get("option_clocks"), Mapping)
-        else {}
-    )
-    opt_fractions: Mapping[str, dict[str, Any]] = (
-        cast("Mapping[str, dict[str, Any]]", stim.get("option_fractions", {}))
-        if isinstance(stim.get("option_fractions"), Mapping)
-        else {}
-    )
-    opt_drawings: Mapping[str, dict[str, Any]] = (
-        cast("Mapping[str, dict[str, Any]]", stim.get("option_drawings", {}))
-        if isinstance(stim.get("option_drawings"), Mapping)
-        else {}
-    )
-    piece_captions: Mapping[str, str] = (
-        cast("Mapping[str, str]", stim.get("piece_captions", {}))
-        if isinstance(stim.get("piece_captions"), Mapping)
-        else {}
-    )
-    piece_drawings: Mapping[str, dict[str, Any]] = (
-        cast("Mapping[str, dict[str, Any]]", stim.get("piece_drawings", {}))
-        if isinstance(stim.get("piece_drawings"), Mapping)
-        else {}
-    )
+    built_by_id = {o.id: o for o in b.built.options}
+    options = [
+        opt.model_copy(update={"clock": asdict(src.clock)})
+        if (src := built_by_id.get(opt.id)) is not None and src.clock is not None
+        else opt
+        for opt in shared_out.options
+    ]
     return TemplateRoundOut(
-        template_id=b.template_id,
-        template_version=b.template_version,
+        template_id=shared_out.template_id,
+        template_version=shared_out.template_version,
         candidate_key=candidate_key(b.template_id, b.target_skill, dynamic=b.spec.curriculum.dynamic_skills),
-        content_hash=b.content_hash,
-        snapshots=dict(b.snapshots),
-        seed=b.seed,
-        level=b.level,
-        choices=b.choices,
-        scoring=b.spec.mechanics.scoring,
-        interaction=b.spec.mechanics.interaction,
-        option_renderer=b.spec.mechanics.option_renderer,
+        content_hash=shared_out.content_hash,
+        snapshots=dict(shared_out.snapshots),
+        seed=shared_out.seed,
+        level=shared_out.level,
+        choices=shared_out.choices,
+        scoring=shared_out.scoring,
+        interaction=shared_out.interaction,
+        option_renderer=shared_out.option_renderer,
         skills=skills,
-        prompt=built.prompt,
-        say=built.say,
-        lead=list(built.lead),
-        hear=built.hear,
-        pictures=list(built.pictures),
-        options=[
-            TemplateOptionOut(
-                id=o.id,
-                label=o.label,
-                word=o.word,
-                picture=o.picture,
-                correct=o.correct,
-                feedback=o.feedback,
-                distractor=o.distractor,
-                reveal=o.reveal,
-                caption=opt_captions.get(o.id, ""),
-                clock=opt_clocks.get(o.id),
-                fraction=opt_fractions.get(o.id),
-                drawing=opt_drawings.get(o.id),
-            )
-            for o in built.options
-        ],
-        answer=built.answer,
-        pieces=[
-            TemplatePieceOut(
-                id=pc.id,
-                label=pc.label,
-                word=pc.word,
-                picture=pc.picture,
-                caption=piece_captions.get(pc.id, ""),
-                drawing=piece_drawings.get(pc.id),
-            )
-            for pc in built.pieces
-        ],
-        places=[
-            TemplatePlaceOut(
-                id=pl.id,
-                label=pl.label,
-                word=pl.word,
-                picture=pl.picture,
-                takes=list(pl.takes),
-                holds=pl.holds if pl.holds is not None else len(pl.takes),
-            )
-            for pl in built.places
-        ],
-        done_feedback=built.done_feedback,
-        stimulus=stim,
-        read_aloud=step.aids.read_aloud,
-        say_on_hover=step.aids.say_on_hover,
-        tries=tries,
+        prompt=shared_out.prompt,
+        say=shared_out.say,
+        lead=list(shared_out.lead),
+        hear=shared_out.hear,
+        pictures=list(shared_out.pictures),
+        options=options,
+        answer=shared_out.answer,
+        pieces=list(shared_out.pieces),
+        places=list(shared_out.places),
+        done_feedback=shared_out.done_feedback,
+        stimulus=shared_out.stimulus,
+        read_aloud=shared_out.read_aloud,
+        say_on_hover=shared_out.say_on_hover,
+        tries=shared_out.tries,
     )
+
+
+__all__ = [
+    "KEY_SEP",
+    "BuiltRound",
+    "BuiltTemplateRound",
+    "RuntimeTemplate",
+    "TemplateCheckIn",
+    "TemplateCheckOut",
+    "TemplateOptionOut",
+    "TemplatePieceOut",
+    "TemplatePlaceOut",
+    "TemplateRoundOut",
+    "blind_built_round",
+    "build_template_round",
+    "built_round_to_api",
+    "built_round_to_key",
+    "candidate_key",
+    "check_template_response",
+    "expand_candidates",
+    "fallback_runtime_templates",
+    "has_db_templates",
+    "load_runtime_templates",
+    "resolve_template_spec",
+    "split_candidate_key",
+    "templates_from_specs",
+    "validate_round_bounds",
+]

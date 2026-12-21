@@ -3925,7 +3925,7 @@ export interface components {
             /** Correct */
             correct: boolean;
             /** Reason */
-            reason?: string | null;
+            reason: string | null;
             /** Score */
             score: number;
         };
@@ -3960,15 +3960,15 @@ export interface components {
              */
             caption: string;
             /** Clock */
-            clock?: {
+            clock: {
                 [key: string]: unknown;
             } | null;
             /** Correct */
             correct: boolean;
             /** Distractor */
-            distractor?: string | null;
+            distractor: string | null;
             /** Drawing */
-            drawing?: {
+            drawing: {
                 [key: string]: unknown;
             } | null;
             /**
@@ -3977,7 +3977,7 @@ export interface components {
              */
             feedback: string;
             /** Fraction */
-            fraction?: {
+            fraction: {
                 [key: string]: unknown;
             } | null;
             /** Id */
@@ -3985,9 +3985,9 @@ export interface components {
             /** Label */
             label: string;
             /** Picture */
-            picture?: string | null;
+            picture: string | null;
             /** Reveal */
-            reveal?: string | null;
+            reveal: string | null;
             /** Word */
             word: string;
         };
@@ -3999,7 +3999,7 @@ export interface components {
              */
             caption: string;
             /** Drawing */
-            drawing?: {
+            drawing: {
                 [key: string]: unknown;
             } | null;
             /** Id */
@@ -4007,7 +4007,7 @@ export interface components {
             /** Label */
             label: string;
             /** Picture */
-            picture?: string | null;
+            picture: string | null;
             /** Word */
             word: string;
         };
@@ -4023,7 +4023,7 @@ export interface components {
             /** Label */
             label: string;
             /** Picture */
-            picture?: string | null;
+            picture: string | null;
             /** Takes */
             takes: string[];
             /** Word */
@@ -4333,6 +4333,10 @@ export interface components {
             mode: "draft" | "publish";
             /** Ok */
             ok: boolean;
+            /** Snapshot Pins */
+            snapshot_pins: {
+                [key: string]: string[];
+            };
             /** Snapshots */
             snapshots: {
                 [key: string]: string;

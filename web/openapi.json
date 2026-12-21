@@ -8525,7 +8525,8 @@
     },
     "required": [
      "correct",
-     "score"
+     "score",
+     "reason"
     ],
     "title": "TemplateCheckOut",
     "type": "object"
@@ -8706,7 +8707,15 @@
      "id",
      "label",
      "word",
-     "correct"
+     "picture",
+     "correct",
+     "feedback",
+     "distractor",
+     "reveal",
+     "caption",
+     "clock",
+     "fraction",
+     "drawing"
     ],
     "title": "TemplateOptionOut",
     "type": "object"
@@ -8757,7 +8766,10 @@
     "required": [
      "id",
      "label",
-     "word"
+     "word",
+     "picture",
+     "caption",
+     "drawing"
     ],
     "title": "TemplatePieceOut",
     "type": "object"
@@ -8804,7 +8816,9 @@
      "id",
      "label",
      "word",
-     "takes"
+     "picture",
+     "takes",
+     "holds"
     ],
     "title": "TemplatePlaceOut",
     "type": "object"
@@ -9494,6 +9508,16 @@
       "title": "Ok",
       "type": "boolean"
      },
+     "snapshot_pins": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Snapshot Pins",
+      "type": "object"
+     },
      "snapshots": {
       "additionalProperties": {
        "type": "string"
@@ -9526,6 +9550,7 @@
      "template_id",
      "content_hash",
      "snapshots",
+     "snapshot_pins",
      "duration_ms",
      "steps",
      "issues"

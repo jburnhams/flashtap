@@ -62,6 +62,6 @@ def test_wave3_generators_are_registered_without_duplicates() -> None:
     caps = reg.capabilities()
     refs = [(c["ref"], c["version"]) for c in caps]
     assert len(refs) == len(set(refs))
-    assert len(refs) == 67
+    assert len(refs) == 79
     wave3_refs = {(g.ref, g.version) for g in WAVE3_GENERATORS}
     assert wave3_refs <= set(refs)
