@@ -102,7 +102,6 @@ def import_release_bundle(
     When `publish=True`, runs destination `publish`-mode verification (nonzero seed sweep) before promoting the live
     pointer; templates that fail stay staged as unpublished versions and are listed in `failed`.
     """
-    store = TemplateStore(engine, models.TEMPLATES)
     if seeds is not None and seeds < 1:
         raise ValueError(f"seeds must be at least 1, got {seeds}")
     store = TemplateStore(engine, models.TEMPLATES)
