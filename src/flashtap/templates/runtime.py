@@ -314,6 +314,7 @@ class BuiltTemplateRound:
     choices: int
     seed: int
     snapshots: dict[str, str]
+    target_skill: str | None = None
 
 
 class TemplateOptionOut(BaseModel):
@@ -419,6 +420,8 @@ def resolve_template_spec(
                 raise KeyError(f"No version {target} for template {template_id!r}.")
             ctx_snaps = build_verification_context(engine).snapshots
             return stored.spec, stored.version, stored.content_hash, row.status, _snapshots_of(stored, ctx_snaps)
+        if store.list_templates():
+            raise KeyError(f"Unknown template {template_id!r}.")
     fallback = fallback_runtime_templates().get(template_id)
     if fallback is not None and (version is None or version == fallback.version):
         return fallback.spec, fallback.version, fallback.content_hash, fallback.status, dict(fallback.snapshots)
@@ -431,11 +434,13 @@ def _effective_step(spec: RoundTemplate, level: int | None, choices: int | None)
             raise ValueError(f"Step {level} is out of range for {spec.id} (0..{len(spec.steps) - 1}).")
         step = spec.steps[level]
         effective_choices = step.choices or rounds.MIN_CHOICES
+        if step.choices != effective_choices:
+            step = step.model_copy(update={"choices": effective_choices})
         return step, effective_choices
     base = spec.steps[0]
     effective_choices = choices or base.choices or rounds.MIN_CHOICES
-    if choices is not None and base.choices is not None:
-        return base.model_copy(update={"choices": choices}), effective_choices
+    if base.choices != effective_choices:
+        return base.model_copy(update={"choices": effective_choices}), effective_choices
     return base, effective_choices
 
 
@@ -450,6 +455,8 @@ def build_template_round(
     include_draft: bool = True,
     spec_override: RoundTemplate | None = None,
     voice_store: voice.Store | None = None,
+    target_skill: str | None = None,
+    snapshot_hashes: Mapping[str, str] | None = None,
 ) -> BuiltTemplateRound:
     """Build one round deterministically from a DB template (or `spec_override`) and pinned snapshot context."""
     from strata_python.templates import content_hash as template_hash
@@ -460,20 +467,27 @@ def build_template_round(
         spec = spec_override
         ver = version or 1
         digest = template_hash(spec)
-        ctx: VerificationContext = build_verification_context(engine, voice_store=voice_store)
-        snapshots = dict(ctx.snapshots)
+        ctx: VerificationContext = build_verification_context(
+            engine, voice_store=voice_store, snapshot_hashes=snapshot_hashes
+        )
     else:
-        spec, ver, digest, _status, snapshots = resolve_template_spec(
+        spec, ver, digest, _status, resolved_snaps = resolve_template_spec(
             engine, template_id, version, include_draft=include_draft
         )
-        ctx = build_verification_context(engine, voice_store=voice_store)
+        ctx = build_verification_context(
+            engine, voice_store=voice_store, snapshot_hashes=snapshot_hashes or resolved_snaps
+        )
     step, eff_choices = _effective_step(spec, level, choices)
     chosen_seed = random.SystemRandom().randrange(SEED_LIMIT) if seed is None else seed
     reg = default_registry()
     gen = reg.get(spec.generator.ref, spec.generator.version)
     merged_params = {**spec.generator.params, **step.params}
-    if level is None and choices is not None and "choices" in gen.ParamsModel.model_fields:
-        merged_params["choices"] = choices
+    if level is None and choices is not None:
+        if "choices" in gen.ParamsModel.model_fields:
+            merged_params["choices"] = choices
+        if spec.generator.ref == "flashtap.legacy":
+            # Clear inherited step level so LegacyGenerator honors the manual choice count.
+            merged_params.pop("level", None)
     params = gen.ParamsModel.model_validate(merged_params)
     data = gen.DataModel.model_validate(spec.generator.data)
     built = gen.generate(ctx, params, data, spec.wording, step, random.Random(chosen_seed))
@@ -486,7 +500,8 @@ def build_template_round(
         level=level,
         choices=eff_choices,
         seed=chosen_seed,
-        snapshots=snapshots,
+        snapshots=dict(ctx.snapshots),
+        target_skill=target_skill,
     )
 
 
@@ -569,7 +584,15 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
     """Convert a `BuiltTemplateRound` into its typed HTTP response (`TemplateRoundOut`)."""
     built = b.built
     step = b.spec.steps[b.level] if b.level is not None and 0 <= b.level < len(b.spec.steps) else b.spec.steps[0]
-    skills = [SkillRole(skill=link.skill, role=QRole(link.role)) for link in b.spec.curriculum.skills]
+    if b.target_skill is not None and b.spec.curriculum.dynamic_skills:
+        rest = [
+            SkillRole(skill=link.skill, role=QRole.SECONDARY if link.role == "primary" else QRole(link.role))
+            for link in b.spec.curriculum.skills
+            if link.skill != b.target_skill
+        ]
+        skills = [SkillRole(skill=b.target_skill, role=QRole.PRIMARY), *rest]
+    else:
+        skills = [SkillRole(skill=link.skill, role=QRole(link.role)) for link in b.spec.curriculum.skills]
     stim = dict(built.stimulus)
     mixer = stim.get("mixer")
     if isinstance(mixer, dict):

@@ -1031,7 +1031,7 @@ export interface components {
              */
             answered_at: string;
             /** Asked */
-            asked: components["schemas"]["Mode"] | ("next" | "offline" | "player");
+            asked: string;
             /** Choices */
             choices: number;
             /** Content */
@@ -1047,7 +1047,8 @@ export interface components {
             learner_id: string;
             /** Level */
             level?: number | null;
-            mode: components["schemas"]["Mode"];
+            /** Mode */
+            mode: string;
             /**
              * Outcome
              * @enum {string}
@@ -1062,6 +1063,10 @@ export interface components {
             seed: number;
             /** Session Id */
             session_id: string;
+            /** Snapshots */
+            snapshots?: {
+                [key: string]: string;
+            } | null;
             /** Tries */
             tries: number;
             /** Version */
@@ -1676,7 +1681,7 @@ export interface components {
         };
         /**
          * FirstAnswer
-         * @description The first answer given: one option's id (a one-tap round), or where each piece was at the first check.
+         * @description The first answer given: one option's id (a one-tap round), a placement, or a verifier/template response.
          */
         FirstAnswer: {
             /** Option */
@@ -1684,6 +1689,10 @@ export interface components {
             /** Placement */
             placement?: {
                 [key: string]: string;
+            } | null;
+            /** Response */
+            response?: {
+                [key: string]: unknown;
             } | null;
         };
         /** FlashtapSettings */
@@ -2843,7 +2852,7 @@ export interface components {
              */
             answered_at: string;
             /** Asked */
-            asked: components["schemas"]["Mode"] | ("next" | "offline" | "player");
+            asked: string;
             /** Choices */
             choices: number;
             /** Content */
@@ -2859,7 +2868,8 @@ export interface components {
             learner_id: string;
             /** Level */
             level?: number | null;
-            mode: components["schemas"]["Mode"];
+            /** Mode */
+            mode: string;
             /**
              * Outcome
              * @enum {string}
@@ -2876,6 +2886,10 @@ export interface components {
             seed: number;
             /** Session Id */
             session_id: string;
+            /** Snapshots */
+            snapshots?: {
+                [key: string]: string;
+            } | null;
             /** Tries */
             tries: number;
             /** Version */

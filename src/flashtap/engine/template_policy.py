@@ -334,7 +334,19 @@ def decide_from_templates(
     failed_skills: set[str] = set(failed_tpl.pack_skills) if failed_tpl is not None else set()
     recent_keys = played[-4:]
     recent_pair = played[-2:]
-    has_unvoiced = bool(config.unvoiced)
+    unvoiced_lines = config.unvoiced
+    from flashtap.engine.policy import BLENDS
+
+    blend_ids = frozenset(m.value for m in BLENDS)
+    has_unvoiced_sound = any("@" not in line for line in unvoiced_lines)
+    has_unvoiced_any = bool(unvoiced_lines)
+
+    def _template_unvoiced(t: RuntimeTemplate) -> bool:
+        if not t.requires_audio_clips or not has_unvoiced_any:
+            return False
+        needs_blends = bool(t.spec.generator.params.get("requires_blends")) or t.id in blend_ids
+        return has_unvoiced_any if needs_blends else has_unvoiced_sound
+
     live_cfg = config.live
     broken_cfg = config.broken
 
@@ -404,7 +416,7 @@ def decide_from_templates(
             set_aside = SetAside.NOT_YET
         elif tpl_band > band:
             set_aside = SetAside.LATER
-        elif has_unvoiced and tpl.requires_audio_clips:
+        elif _template_unvoiced(tpl):
             set_aside = SetAside.UNVOICED
         elif misses >= HARD_MISSES and p_right < 0.6:
             set_aside = SetAside.FRUSTRATION
@@ -544,7 +556,7 @@ def decide_from_templates(
                 dr.set_aside is not SetAside.LATER
                 or (
                     tpl_bands[dr.mode] <= band + 1
-                    and not (has_unvoiced and active[i].requires_audio_clips)
+                    and not _template_unvoiced(active[i])
                     and not (misses >= GUARDED and dr.p_right < 0.6)
                 )
             )
@@ -582,9 +594,7 @@ def decide_from_templates(
             later_ids = [
                 i
                 for i, dr in enumerate(drafts)
-                if dr.set_aside is SetAside.LATER
-                and dr.mode not in k.stairs
-                and not (has_unvoiced and active[i].requires_audio_clips)
+                if dr.set_aside is SetAside.LATER and dr.mode not in k.stairs and not _template_unvoiced(active[i])
             ]
             if later_ids:
                 low = min(tpl_bands[drafts[i].mode] for i in later_ids)

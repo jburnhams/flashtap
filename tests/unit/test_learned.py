@@ -32,7 +32,7 @@ HAND_W = prior(asdict(POLICY.weights))
 
 
 def first(k: Knowledge | None = None, config: Config = CONFIG, p: Policy = POLICY, key: str = "s:0"):
-    seen: dict[Mode, dict[str, float]] = {}
+    seen: dict[str, dict[str, float]] = {}
     c = decide(k or Knowledge(G), Past(started=T0), config, key, T0, p, seen=seen)
     return c, seen
 

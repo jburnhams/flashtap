@@ -113,7 +113,7 @@ def remake(
     g: Graph,
     ratings: Sequence[Rated] = (),
     told: Sequence[Told] = (),
-    seen: dict[Mode, dict[str, float]] | None = None,
+    seen: dict[str, dict[str, float]] | None = None,
     *,
     templates: Mapping[str, "RuntimeTemplate"] | None = None,
 ) -> Choice:
@@ -181,6 +181,22 @@ def replay(
             t = rounds.TEMPLATES[m]
             out.append(f"{where}: made a round of {t.name} version {v}, which is not kept (now {t.version})")
             continue
+        if templates is not None:
+            from flashtap.templates.runtime import split_candidate_key
+
+            old_tpl = [
+                (tid, v, templates[tid].version)
+                for m, v in served
+                if m is not None
+                and m not in mode_values
+                and v is not None
+                and (tid := split_candidate_key(m)[0]) in templates
+                and v != templates[tid].version
+            ]
+            if old_tpl:
+                tid, v, cur_v = old_tpl[0]
+                out.append(f"{where}: made a round of template {tid} version {v}, which is not kept (now {cur_v})")
+                continue
         drawn = [(d.mode, d.content), *((o.mode, o.content) for o in d.offers or [])]
         moved = [
             (c, now)

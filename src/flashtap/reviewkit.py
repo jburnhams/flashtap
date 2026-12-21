@@ -465,15 +465,16 @@ def template_dossier(
                 "choices": lv.choices,
                 "says": lv.label,
                 "scaffolding": lv.scaffolding,
-                "top": lv.params.get("top") or lv.params.get("max_tier"),
+                "top": eff["top"] if eff.get("top") is not None else eff.get("max_tier"),
                 "exposure_ms": spec.mechanics.stimulus.exposure,
                 "peeks": 0,
                 "heard": lv.aids.hide_cue,
                 "unaided": not lv.aids.read_aloud and not lv.aids.say_on_hover,
-                "params": dict(lv.params),
+                "params": eff,
                 "traps": list(lv.traps),
             }
             for n, lv in enumerate(spec.steps)
+            for eff in ({**spec.generator.params, **lv.params},)
         ],
         "needs": [{"skill": s} for s in spec.scheduling.wait_on_skills],
         "transfer_check": None,

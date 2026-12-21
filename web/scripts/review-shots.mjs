@@ -106,12 +106,15 @@ async function runRenderChecks(page) {
       return rect.width > 1 && rect.height > 1
     })
 
+    const isClipped = el => window.getComputedStyle(el).clipPath !== 'none'
     for (let i = 0; i < controls.length; i += 1) {
       const a = controls[i]
       const ra = a.getBoundingClientRect()
       for (let j = i + 1; j < controls.length; j += 1) {
         const b = controls[j]
         if (a.contains(b) || b.contains(a)) continue
+        // Clipped Hotspots polygons share bounding-box corners while remaining disjoint; occlusion is checked below.
+        if (isClipped(a) || isClipped(b)) continue
         const rb = b.getBoundingClientRect()
         const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left)
         const oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top)
@@ -183,18 +186,26 @@ for (const kit of kits) {
   const roundReports = []
   for (const r of doc.rounds) {
     runtimeErrors = []
-    await page.goto(new URL(r.url, base.endsWith('/') ? base : `${base}/`).toString(), { waitUntil: 'networkidle' })
-    await page.getByTestId('review-round').waitFor({ timeout: 15000 })
-    await page.waitForTimeout(400) // pictures and the board's own settling
-    const domIssues = await runRenderChecks(page)
-    const issues = [...runtimeErrors, ...domIssues]
+    let loaded = true
+    let issues = []
+    try {
+      await page.goto(new URL(r.url, base.endsWith('/') ? base : `${base}/`).toString(), { waitUntil: 'networkidle' })
+      await page.getByTestId('review-round').waitFor({ timeout: 15000 })
+      await page.waitForTimeout(400) // pictures and the board's own settling
+      issues = [...runtimeErrors, ...(await runRenderChecks(page))]
+    } catch (err) {
+      loaded = false
+      issues = [...runtimeErrors, { code: 'ROUND_LOAD_FAILED', severity: 'error', message: String(err) }]
+    }
     const errors = issues.filter(i => i.severity === 'error').length
     totalErrors += errors
     roundReports.push({ id: r.id, shot: r.shot, ok: errors === 0, issues })
-    const file = join(kit, r.shot)
-    mkdirSync(dirname(file), { recursive: true })
-    await page.screenshot({ path: file, fullPage: true })
-    made += 1
+    if (loaded) {
+      const file = join(kit, r.shot)
+      mkdirSync(dirname(file), { recursive: true })
+      await page.screenshot({ path: file, fullPage: true })
+      made += 1
+    }
   }
   const report = {
     ok: roundReports.every(r => r.ok),

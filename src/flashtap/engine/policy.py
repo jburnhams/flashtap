@@ -1546,7 +1546,7 @@ def decide(
     now: datetime,
     policy: Policy = POLICY,
     likes: Mapping[str, float] | None = None,
-    seen: dict[Mode, dict[str, float]] | None = None,
+    seen: dict[str, dict[str, float]] | None = None,
     *,
     templates: Mapping[str, "RuntimeTemplate"] | None = None,
 ) -> Choice:
@@ -1558,15 +1558,7 @@ def decide(
         from flashtap.templates.runtime import fallback_runtime_templates
 
         catalog = templates if templates is not None else fallback_runtime_templates()
-        seen_str: dict[str, dict[str, float]] | None = {} if seen is not None else None
-        out = template_policy.decide_from_templates(
-            k, past, config, key, now, policy, catalog, likes=likes, seen=seen_str
-        )
-        if seen is not None and seen_str is not None:
-            for m_key, feats in seen_str.items():
-                if m_key in _MODE_VALUES_P:
-                    seen[Mode(m_key)] = feats
-        return out
+        return template_policy.decide_from_templates(k, past, config, key, now, policy, catalog, likes=likes, seen=seen)
     played = [Mode(m) for m in past.rounds() if m in _MODE_VALUES_P]
     since = past.since_break()
     # Each run's length: its set length, or more while it is going better than usual (pace.py, utility@11 on). Worked
@@ -1815,7 +1807,7 @@ def _candidate(
     liked: float = 0.0,
     breather: bool = False,
     fit: Learned | None = None,
-    seen: dict[Mode, dict[str, float]] | None = None,
+    seen: dict[str, dict[str, float]] | None = None,
     band: int = len(pathway.BANDS),
 ) -> Candidate:
     w = policy.weights
@@ -2116,8 +2108,14 @@ def step_says(
     """A step of difficulty in a grown-up's words ("numbers to 10, 4 to pick from"); empty for no step."""
     if mode is None or level is None:
         return ""
-    if templates is not None and mode in templates:
-        return templates[mode].step_label(level)
+    if templates is not None:
+        from flashtap.templates.runtime import split_candidate_key
+
+        tid = split_candidate_key(mode)[0]
+        if tid in templates:
+            return templates[tid].step_label(level)
+        if mode in templates:
+            return templates[mode].step_label(level)
     if mode in _MODE_VALUES_P:
         levels = rounds.TEMPLATES[Mode(mode)].levels
         return levels[level].says if 0 <= level < len(levels) else ""

@@ -169,8 +169,12 @@ def _build_for(
     level: int | None,
     config: Config,
     template_id: str | None = None,
+    target_skill: str | None = None,
+    snapshot_hashes: Mapping[str, str] | None = None,
 ) -> tuple[Round | None, TemplateRoundOut | None]:
-    tid = template_id or split_candidate_key(mode)[0]
+    split_tid, split_skill = split_candidate_key(mode)
+    tid = template_id or split_tid
+    eff_target = target_skill or split_skill
     if mode in _MODE_VALUES_S and tid == mode:
         m = Mode(mode)
         r = rounds.generate(m, choices, seed, version, content or None, level)
@@ -183,8 +187,15 @@ def _build_for(
         level=level,
         choices=choices if level is None else None,
         seed=seed,
+        target_skill=eff_target,
+        snapshot_hashes=snapshot_hashes,
     )
-    tries = None if config.tries == 0 else config.tries
+    if config.tries == 0:
+        tries: int | None = None
+    elif built.spec.mechanics.scoring == "option_match":
+        tries = max(1, min(config.tries, max(1, len(built.built.options) - 1)))
+    else:
+        tries = config.tries
     return None, built_round_to_api(built, tries=tries)
 
 
@@ -200,13 +211,35 @@ def _out(
     r: Round | None = None
     tr: TemplateRoundOut | None = None
     if d.action is Action.ROUND and d.mode is not None and d.choices is not None:
-        r, tr = _build_for(db, d.mode, d.choices, d.seed, d.version, d.content, d.level, config, d.template_id)
+        r, tr = _build_for(
+            db,
+            d.mode,
+            d.choices,
+            d.seed,
+            d.version,
+            d.content,
+            d.level,
+            config,
+            d.template_id,
+            d.target_skill,
+            d.snapshots,
+        )
     offers: list[OfferOut] | None = None
     if d.action is Action.CHOICE and d.offers is not None:
         offers = []
         for i, o in enumerate(d.offers):
             o_round, o_tr = _build_for(
-                db, o.mode, o.choices, o.seed, o.version, o.content, o.level, config, o.template_id
+                db,
+                o.mode,
+                o.choices,
+                o.seed,
+                o.version,
+                o.content,
+                o.level,
+                config,
+                o.template_id,
+                o.target_skill,
+                o.snapshots,
             )
             tpl = templates.get(o.template_id or split_candidate_key(o.mode)[0]) if templates else None
             if o.mode in _MODE_VALUES_S:

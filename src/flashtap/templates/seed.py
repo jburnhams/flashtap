@@ -446,10 +446,12 @@ def build_verification_context(
     engine: Engine | None = None,
     *,
     voice_store: voice.Store | None = None,
+    snapshot_hashes: Mapping[str, str] | None = None,
 ) -> VerificationContext:
     """Build a `VerificationContext` from pinned DB snapshots (when present) or packaged defaults.
 
-    Every snapshot hash in `snapshots` strictly corresponds to the restored payload in this context.
+    When `snapshot_hashes` is supplied, loads those exact stored snapshot payloads rather than latest; every hash in
+    the returned `snapshots` dict strictly corresponds to the payload loaded into this context.
     """
     raw_b = _raw_bundle()
     skills = frozenset(str(s["id"]) for s in cast("list[dict[str, Any]]", raw_b.get("skills", [])))
@@ -482,15 +484,28 @@ def build_verification_context(
     }
     if engine is not None:
         store = TemplateStore(engine, models.TEMPLATES)
-        cur_snap = store.latest_snapshot("curriculum_bundle")
+        pinned = snapshot_hashes or {}
+        cur_snap = (
+            store.get_snapshot("curriculum_bundle", pinned["curriculum_bundle"])
+            if "curriculum_bundle" in pinned
+            else store.latest_snapshot("curriculum_bundle")
+        )
         if cur_snap is not None:
             skills, misconceptions, scales = _restore_curriculum(cur_snap.payload)
             snapshots["curriculum_bundle"] = cur_snap.version_hash
-        wl_snap = store.latest_snapshot("wordlist:picture-words")
+        wl_snap = (
+            store.get_snapshot("wordlist:picture-words", pinned["taxonomy:learning/picture-words"])
+            if "taxonomy:learning/picture-words" in pinned
+            else store.latest_snapshot("wordlist:picture-words")
+        )
         if wl_snap is not None:
             word_entries = _restore_wordlist(wl_snap.payload)
             snapshots["taxonomy:learning/picture-words"] = wl_snap.version_hash
-        etch_snap = store.latest_snapshot("etch_manifest")
+        etch_snap = (
+            store.get_snapshot("etch_manifest", pinned["etch_manifest"])
+            if "etch_manifest" in pinned
+            else store.latest_snapshot("etch_manifest")
+        )
         if etch_snap is not None:
             etch_assets = _restore_etch(etch_snap.payload)
             snapshots["etch_manifest"] = etch_snap.version_hash
@@ -564,22 +579,26 @@ def seed_database(engine: Engine, *, include_legacy: bool = True) -> dict[str, i
 
     seeded_native = 0
     seeded_legacy = 0
+    upgraded = 0
     skipped = 0
     for mode in rounds.PLAYABLE:
-        if store.get_template(mode.value) is not None:
-            skipped += 1
-            continue
         builder = NATIVE_BUILDERS.get(mode)
+        fresh = _apply_engine_defaults(mode, builder(mode) if builder is not None else legacy_to_template(mode))
+        existing = store.get_template(mode.value)
+        if existing is not None:
+            latest = store.get_version(mode.value, existing.latest_version)
+            if latest is not None and latest.author == "migration" and latest.spec != fresh:
+                ver = store.save_version(fresh, author="migration", note="upgraded scheduler metadata")
+                if existing.status == "live":
+                    store.publish(mode.value, ver.version, note="upgraded scheduler metadata")
+                upgraded += 1
+            else:
+                skipped += 1
+            continue
         if builder is not None:
-            store.save_version(
-                _apply_engine_defaults(mode, builder(mode)), author="migration", note="seeded native template"
-            )
+            store.save_version(fresh, author="migration", note="seeded native template")
             seeded_native += 1
         elif include_legacy:
-            store.save_version(
-                _apply_engine_defaults(mode, legacy_to_template(mode)),
-                author="migration",
-                note="wrapped in flashtap.legacy",
-            )
+            store.save_version(fresh, author="migration", note="wrapped in flashtap.legacy")
             seeded_legacy += 1
-    return {"native": seeded_native, "legacy": seeded_legacy, "skipped": skipped, "snapshots": 3}
+    return {"native": seeded_native, "legacy": seeded_legacy, "upgraded": upgraded, "skipped": skipped, "snapshots": 3}

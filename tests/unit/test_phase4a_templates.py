@@ -762,3 +762,276 @@ def test_coverage_for_legacy_policy_taste_coverage_and_template_policy_branches(
     assert b_def.choices >= 2
     b_ch = build_template_round(None, "matching", choices=3, seed=3)
     assert b_ch.choices == 3
+
+
+def test_review_fixes_attempts_snapshots_learned_and_upgrades(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from sqlalchemy.orm import Session
+
+    from flashtap.engine import learned as eng_learned
+    from flashtap.engine import sessions as eng_sessions
+    from flashtap.learners import store as learner_store
+    from flashtap.mechanics import Mode
+    from flashtap.templates.runtime import resolve_template_spec
+    from flashtap.templates.seed import build_verification_context, legacy_to_template
+
+    # 1. `policy.step_says` resolves dynamic keys, and `seen` keeps DB-only + dynamic candidate keys.
+    plant = next(t for t in build_track_b_templates() if t.id == "science_plant_parts")
+    dyn = plant.model_copy(
+        update={
+            "id": "dyn_probe",
+            "curriculum": CurriculumSpec(
+                skills=(
+                    SkillLink(skill="science.biology.plant_parts", role="primary"),
+                    SkillLink(skill="science.biology.animal_food_water", role="secondary"),
+                ),
+                dynamic_skills=True,
+            ),
+            "scheduling": SchedulingSpec(band_override="L0.1"),
+        }
+    )
+    sound_only = plant.model_copy(
+        update={
+            "id": "custom_sound",
+            "scheduling": SchedulingSpec(band_override="L0.1", requires_audio_clips=True),
+        }
+    )
+    catalog = templates_from_specs(
+        [plant.model_copy(update={"scheduling": SchedulingSpec(band_override="L0.1")}), dyn, sound_only],
+        status="live",
+    )
+    assert policy.step_says("dyn_probe:science.biology.plant_parts", 0, templates=catalog) == dyn.steps[0].label
+    g = model.graph_for_skills({"science.biology.plant_parts", "science.biology.animal_food_water"})
+    k = Knowledge(g, step_counts=step_counts_of(expand_candidates(catalog)))
+    seen: dict[str, dict[str, float]] = {}
+    cfg = Config(choices=4, tries=0, max_rounds=10, unvoiced=["/k.æ.t@70/"])
+    c = decide(k, Past(started=T0), cfg, "s1:0", T0, policy=policy.POLICY, templates=catalog, seen=seen)
+    assert "science_plant_parts" in seen
+    assert "dyn_probe:science.biology.animal_food_water" in seen
+    # Blend-only unvoiced clips do not close non-blend sound kinds.
+    by_m = {x.mode: x for x in c.candidates}
+    assert by_m["custom_sound"].set_aside is not SetAside.UNVOICED
+
+    # 2. `learned.rows_of` reconstructs utility@62 decisions against DB catalog with DB-only/dynamic keys.
+    logged = policy.Logged(id="d" * 32, session_id="s1", seq=0, at=T0, **c.model_dump())
+    ev = Event(
+        event_id="e" * 32,
+        session_id="s1",
+        decision_id=logged.id,
+        mode=c.mode or "science_plant_parts",
+        version=1,
+        choices=c.choices or 4,
+        seed=c.seed or 0,
+        level=c.level,
+        content={},
+        mechanic="select_one",
+        options=4,
+        skills=[SkillUse(skill="science.biology.plant_parts", role="primary")],
+        asked="next",
+        presented_at=T0,
+        answered_at=T0 + timedelta(seconds=2),
+        first_answer={"option": "a"},
+        first_correct=True,
+        tries=1,
+        outcome="right",
+    )
+    rows = eng_learned.rows_of([ev], [logged], {"s1": (T0, cfg)}, g, horizon=1, templates=catalog)
+    assert len(rows) == 1
+    assert rows[0].areas
+
+    # 3. `replay.replay` reports template version drift distinctly for DB-only decisions.
+    bumped_catalog = {
+        k_id: RuntimeTemplate(
+            id=v.id,
+            version=v.version + 1,
+            status=v.status,
+            spec=v.spec,
+            content_hash=v.content_hash,
+            snapshots=v.snapshots,
+        )
+        for k_id, v in catalog.items()
+    }
+    same, diffs = replay.replay([], [logged], {"s1": (T0, cfg)}, g, templates=bumped_catalog)
+    assert same == 0
+    assert any("version 1, which is not kept" in msg for msg in diffs)
+
+    # 4. `reviewkit.template_dossier` merges generator.params with step.params (preserving explicit top=0).
+    merged_spec = plant.model_copy(
+        update={
+            "generator": plant.generator.model_copy(update={"params": {**plant.generator.params, "top": 2}}),
+            "steps": (
+                plant.steps[0],
+                plant.steps[0].model_copy(update={"params": {**plant.steps[0].params, "top": 0}}),
+            ),
+        }
+    )
+    from flashtap import content as ft_content
+    from flashtap import rounds as ft_rounds
+
+    dossier = reviewkit.template_dossier(
+        merged_spec,
+        1,
+        ft_content.summarise(ft_content.load(), {m.value: ids for m, ids in ft_rounds.MODE_SKILLS.items()}),
+    )
+    assert dossier["levels"][0]["top"] == 2
+    assert dossier["levels"][1]["top"] == 0
+
+    # 5. Manual legacy choices request clears inherited step level.
+    legacy_cnt = legacy_to_template(Mode.COUNTING)
+    b_leg = build_template_round(None, "counting", choices=6, seed=3, spec_override=legacy_cnt)
+    assert b_leg.choices == 6
+    assert len(b_leg.built.options) == 6
+
+    # 6. DB-authority in resolve_template_spec, pinned snapshot loading, empty live snapshot, tries clamping,
+    #    dynamic target_skill promotion, and DB-only attempt recording (option_match + verifier_check).
+    monkeypatch.setenv("FLASHTAP_HOME", str(tmp_path / "home"))
+    app = create_app()
+    with TestClient(app) as client:
+        assert client.get("/api/v1/templates/capabilities").status_code == 200
+        eng = learner_db.open_engine()
+        try:
+            seed_track_b(eng)
+            seed_mep_maths(eng)
+            with pytest.raises(KeyError, match="Unknown template"):
+                resolve_template_spec(eng, "matching")
+
+            # Empty DB live snapshot stays [] instead of falling back to legacy kindstatus.
+            fox = client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
+            sess_empty = client.post("/api/v1/sessions", json={"learner_id": fox}).json()
+            assert sess_empty["config"]["live"] == []
+
+            # Pinned snapshot context loads snapshot A even after snapshot B is saved as latest.
+            store = TemplateStore(eng, models.TEMPLATES)
+            base_ctx = build_verification_context()
+            snap_a = store.save_snapshot(
+                "etch_manifest",
+                "hash-a",
+                {"count": 1},
+                {"alpha": {"look": "early", "regions": ["r1"]}},
+            )
+            store.save_snapshot(
+                "etch_manifest",
+                "hash-b",
+                {"count": 1},
+                {"beta": {"look": "early", "regions": ["r2"]}},
+            )
+            pinned_ctx = build_verification_context(eng, snapshot_hashes={"etch_manifest": snap_a.version_hash})
+            assert pinned_ctx.snapshots["etch_manifest"] == "hash-a"
+            assert "alpha" in pinned_ctx.etch_assets
+            assert "beta" not in pinned_ctx.etch_assets
+            assert base_ctx.snapshots["etch_manifest"] != "hash-a"
+
+            # Save & publish dynamic template + number_pyramid, verify target_skill promotion and tries clamping.
+            store.save_version(dyn, author="strata-agent", note="dyn")
+            store.publish("dyn_probe", 1, note="live")
+            store.publish("science_plant_parts", 1, note="live")
+            store.publish("number_pyramid", 1, note="live")
+
+            with Session(eng) as db:
+                _, tr_dyn = eng_sessions._build_for(  # pyright: ignore[reportPrivateUsage]
+                    db,
+                    "dyn_probe:science.biology.animal_food_water",
+                    2,
+                    1,
+                    1,
+                    None,
+                    0,
+                    Config(choices=4, tries=3, live=["dyn_probe"]),
+                    template_id="dyn_probe",
+                    target_skill="science.biology.animal_food_water",
+                )
+                assert tr_dyn is not None
+                assert tr_dyn.skills[0].skill == "science.biology.animal_food_water"
+                assert tr_dyn.skills[0].role.value == "primary"
+                assert tr_dyn.tries == max(1, min(3, max(1, len(tr_dyn.options) - 1)))
+
+                # Attempt recording for option_match DB-only template round linked to a session decision.
+                s_info = eng_sessions.start(db, fox, Config(choices=4, tries=2, live=["science_plant_parts"]))
+                nxt = eng_sessions.next_decision(db, s_info.id, 0, g, {})
+                assert nxt.template_round is not None
+                tr = nxt.template_round
+                right_opt = next(o.id for o in tr.options if o.correct)
+                ack = learner_store.record(
+                    db,
+                    learner_store.AttemptIn(
+                        event_id="1" * 32,
+                        learner_id=fox,
+                        session_id=s_info.id,
+                        mode=tr.template_id,
+                        version=tr.template_version,
+                        choices=tr.choices,
+                        seed=tr.seed,
+                        level=tr.level,
+                        snapshots=tr.snapshots,
+                        asked="next",
+                        presented_at=T0,
+                        answered_at=T0 + timedelta(seconds=2),
+                        first_answer=learner_store.FirstAnswer(option=right_opt),
+                        tries=1,
+                        outcome="right",
+                        decision_id=nxt.id,
+                    ),
+                    at=T0 + timedelta(seconds=3),
+                )
+                assert ack.first_correct is True
+                assert ack.duplicate is False
+                # Duplicate retry returns duplicate=True.
+                ack_dup = learner_store.record(
+                    db,
+                    learner_store.AttemptIn(
+                        event_id="1" * 32,
+                        learner_id=fox,
+                        session_id=s_info.id,
+                        mode=tr.template_id,
+                        version=tr.template_version,
+                        choices=tr.choices,
+                        seed=tr.seed,
+                        level=tr.level,
+                        snapshots=tr.snapshots,
+                        asked="next",
+                        presented_at=T0,
+                        answered_at=T0 + timedelta(seconds=2),
+                        first_answer=learner_store.FirstAnswer(option=right_opt),
+                        tries=1,
+                        outcome="right",
+                        decision_id=nxt.id,
+                    ),
+                    at=T0 + timedelta(seconds=3),
+                )
+                assert ack_dup.duplicate is True
+
+                # Attempt recording for verifier_check (`number_pyramid`) via `first_answer.response`.
+                b_pyr = build_template_round(eng, "number_pyramid", level=0, seed=7)
+                sol: list[int] = b_pyr.built.key["solution"]
+                ack_pyr = learner_store.record(
+                    db,
+                    learner_store.AttemptIn(
+                        event_id="2" * 32,
+                        learner_id=fox,
+                        session_id=s_info.id,
+                        mode="number_pyramid",
+                        version=1,
+                        choices=b_pyr.choices,
+                        seed=7,
+                        level=0,
+                        asked="number_pyramid",
+                        presented_at=T0 + timedelta(seconds=5),
+                        answered_at=T0 + timedelta(seconds=9),
+                        first_answer=learner_store.FirstAnswer(response={"values": sol}),
+                        tries=1,
+                        outcome="right",
+                    ),
+                    at=T0 + timedelta(seconds=10),
+                )
+                assert ack_pyr.first_correct is True
+
+            # 7. `seed_database` upgrades stale migration-authored templates without touching human-authored ones.
+            stale = legacy_cnt.model_copy(update={"area": "old_area"})
+            store.save_version(stale, author="migration", note="old")
+            store.publish("counting", 1, note="live")
+            counts = seed_database(eng, include_legacy=False)
+            assert counts["upgraded"] >= 1
+            upgraded_row = store.get_template("counting")
+            assert upgraded_row is not None
+            assert upgraded_row.live_version == 2
+        finally:
+            eng.dispose()

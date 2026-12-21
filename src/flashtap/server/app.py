@@ -245,6 +245,7 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
 
     @app.post("/api/v1/sessions", response_model=sessions.SessionInfo, status_code=201)
     def post_session(body: sessions.SessionIn, s: Db) -> sessions.SessionInfo:  # pyright: ignore[reportUnusedFunction]
+        db_live = templates_api.live_ids(database(app).engine())
         config = Config(
             choices=settings.choices(),
             tries=settings.tries(),
@@ -256,8 +257,9 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
             # the latest fit whose offline check passed (`flashtap engine fit`, engine/learned.py), else none
             fit=learned.serving(Path(settings.SETTINGS.home())),
             unvoiced=voice.unvoiced(voice.Store(voice.home()).read()),
-            live=templates_api.live_ids(database(app).engine())
-            or kindstatus.live_modes(s),  # DB templates when populated, else legacy `kindstatus`
+            live=db_live
+            if db_live is not None
+            else kindstatus.live_modes(s),  # DB templates authoritative when populated (even when empty)
         )
         # The voice is made for the kinds learners can reach (jobs.voice_build), and a session is where a learner moves
         # on: one more build after it, which makes nothing when every reachable line already has its clip.
