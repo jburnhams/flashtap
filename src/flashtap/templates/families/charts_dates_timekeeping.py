@@ -45,7 +45,7 @@ from strata_python.templates.model import ScaffoldingStage
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.kinds import charts, clocks, dates
+from flashtap.kinds import Body, charts, clocks, dates
 from flashtap.kinds import timekeeping as tk
 from flashtap.kinds.counting import word as number_word
 from flashtap.kinds.structured import numeral_tiles
@@ -63,12 +63,63 @@ from flashtap.mechanics import (
     TallyDrawing,
     unsolved,
 )
-from flashtap.templates.registry import strip_icon_prefix
+from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
 from flashtap.templates.seed import canonical_skill
 
 ChartMode = Literal["tally_count", "pictogram_most", "pictogram_read", "pictogram_count"]
-DateMode = Literal["days", "missing_day", "tomorrow", "months", "missing_month"]
-TimekeepingMode = Literal["clock_digits", "later", "how_long", "time_facts", "twenty_four", "roman_clock"]
+DateMode = Literal[
+    "days",
+    "missing_day",
+    "tomorrow",
+    "months",
+    "missing_month",
+    "first_day",
+    "day_after",
+    "today",
+    "first_month",
+    "month_after",
+]
+TimekeepingMode = Literal[
+    "clock_digits",
+    "later",
+    "how_long",
+    "time_facts",
+    "twenty_four",
+    "roman_clock",
+    "clock_minutes",
+    "day_parts",
+    "day_order",
+    "digits_for_clock",
+    "read_minutes",
+    "earlier",
+    "how_long_digits",
+    "facts_back",
+    "day_doing",
+    "day_first",
+    "twenty_four_words",
+    "roman_number",
+]
+
+_DATE_TRANSFER_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
+    "first_day": dates.first_day,
+    "day_after": dates.day_after,
+    "today": dates.today,
+    "first_month": dates.first_month,
+    "month_after": dates.month_after,
+}
+_TIMEKEEPING_EXTRA_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
+    "clock_minutes": tk.clock_minutes,
+    "day_parts": tk.day_parts,
+    "digits_for_clock": tk.digits_for_clock,
+    "read_minutes": tk.read_minutes,
+    "earlier": tk.earlier,
+    "how_long_digits": tk.how_long_digits,
+    "facts_back": tk.facts_back,
+    "day_doing": tk.day_doing,
+    "day_first": tk.day_first,
+    "twenty_four_words": tk.twenty_four_words,
+    "roman_number": tk.roman_number,
+}
 
 _SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
     QRole.PRIMARY: "primary",
@@ -250,6 +301,93 @@ def _date_cue_for(names: Sequence[str], tile_id: str, level: int | None) -> tupl
     if names is dates.MONTHS and shown >= dates.CUE_PICTURE:
         return strip_icon_prefix(dates.MONTH_PICTURES[idx]), f"{idx + 1} {names[idx]}"
     return None, str(idx + 1) if shown >= dates.CUE_NUMBER else ""
+
+
+def _body_to_option_round(mode_value: str, body: Body) -> BuiltRound:
+    """Convert a `kinds.Body` with options into a `BuiltRound` matching `legacy_stimulus`."""
+    show_pic = picture_or_none(body.show)
+    stimulus: dict[str, Any] = {"mode": mode_value, "mechanic": "select_one"}
+    if body.show:
+        stimulus["show"] = normalize_show(body.show)
+    if body.clock is not None:
+        stimulus["clock"] = body.clock.model_dump(mode="json")
+    if body.until is not None:
+        stimulus["until"] = body.until.model_dump(mode="json")
+    option_clocks = {o.id: o.clock.model_dump(mode="json") for o in body.options if o.clock is not None}
+    if option_clocks:
+        stimulus["option_clocks"] = option_clocks
+    captions = {o.id: o.caption for o in body.options if o.caption}
+    if captions:
+        stimulus["captions"] = captions
+    options = tuple(
+        BuiltOption(
+            id=o.id,
+            label=o.word,
+            word=o.word,
+            picture=picture_or_none(o.picture),
+            correct=o.correct,
+            feedback=o.feedback,
+            distractor=o.distractor or None,
+            reveal=o.reveal or None,
+        )
+        for o in body.options
+    )
+    distractors = {o.id: o.distractor for o in body.options if o.distractor}
+    return BuiltRound(
+        prompt=body.prompt,
+        say=body.say or body.prompt,
+        lead=tuple(body.lead),
+        hear=body.hear,
+        pictures=(show_pic,) if show_pic is not None else (),
+        options=options,
+        answer=body.answer,
+        key={"kind": "option", "option": body.answer, "distractors": distractors},
+        stimulus=stimulus,
+    )
+
+
+def _check_sequence(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
+    expected = [str(item) for item in cast("list[Any]", key["expected_order"])]
+    raw_order = response.get("order")
+    if isinstance(raw_order, (list, tuple)):
+        placed = [str(item) for item in cast("list[Any] | tuple[Any, ...]", raw_order)]
+        return check_order(placed, expected)
+    raw_placement = response.get("placement")
+    if not isinstance(raw_placement, Mapping):
+        return Verdict(False, 0.0, reason="missing_placement")
+    placement = {str(k): str(v) for k, v in cast("Mapping[Any, Any]", raw_placement).items()}
+    places_raw = cast("list[dict[str, Any]]", key["places"])
+    place_ids = [str(plc["id"]) for plc in places_raw]
+    piece_ids = set(cast("list[str]", key["piece_ids"]))
+    if not set(placement) <= piece_ids or not set(placement.values()) <= set(place_ids):
+        return Verdict(False, 0.0, reason="unknown_piece_or_place")
+    by_place: dict[str, list[str]] = {pid: [] for pid in place_ids}
+    for pc_id, plc_id in placement.items():
+        by_place[plc_id].append(pc_id)
+    if any(len(by_place[str(plc["id"])]) != int(plc["holds"]) for plc in places_raw):
+        reason = "missing" if len(placement) < len(places_raw) else "wrong_place"
+        return Verdict(False, 0.0, reason=reason)
+    placed = [by_place[pid][0] for pid in place_ids]
+    return check_order(placed, expected)
+
+
+def _sample_responses_for_key(key: Mapping[str, Any]) -> SampleResponses:
+    if key.get("kind") != "sequence":
+        answer = str(key["option"])
+        return SampleResponses(valid=({"option_id": answer},), invalid=({"option_id": "__invalid__"},))
+    places_raw = cast("list[dict[str, Any]]", key["places"])
+    placement = {str(plc["takes"][0]): str(plc["id"]) for plc in places_raw}
+    expected = [str(item) for item in cast("list[Any]", key["expected_order"])]
+    reversed_order = list(reversed(expected))
+    swapped_order = [expected[1], expected[0], *expected[2:]]
+    return SampleResponses(
+        valid=({"placement": placement}, {"order": expected}),
+        invalid=({"placement": {}}, {"order": reversed_order}),
+        traps=(
+            TrapResponse(response={"order": reversed_order}, misconception="reversed"),
+            TrapResponse(response={"order": swapped_order}, misconception="adjacent_swap"),
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------- Charts
@@ -529,6 +667,9 @@ class DatesGenerator:
         p = cast("DatesParams", params)
         choices = step.choices or rounds.MIN_CHOICES
 
+        if p.mode in _DATE_TRANSFER_BUILDERS:
+            return _body_to_option_round(p.mode, _DATE_TRANSFER_BUILDERS[p.mode](rng, choices))
+
         if p.mode in ("days", "months"):
             names = dates.DAYS if p.mode == "days" else dates.MONTHS
             prefix = "d" if names is dates.DAYS else "m"
@@ -685,47 +826,11 @@ class DatesGenerator:
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         if key.get("kind") != "sequence":
             return _option_verdict(key, response)
-        expected = [str(item) for item in cast("list[Any]", key["expected_order"])]
-        raw_order = response.get("order")
-        if isinstance(raw_order, (list, tuple)):
-            placed = [str(item) for item in cast("list[Any] | tuple[Any, ...]", raw_order)]
-            return check_order(placed, expected)
-        raw_placement = response.get("placement")
-        if not isinstance(raw_placement, Mapping):
-            return Verdict(False, 0.0, reason="missing_placement")
-        placement = {str(k): str(v) for k, v in cast("Mapping[Any, Any]", raw_placement).items()}
-        places_raw = cast("list[dict[str, Any]]", key["places"])
-        place_ids = [str(plc["id"]) for plc in places_raw]
-        piece_ids = set(cast("list[str]", key["piece_ids"]))
-        if not set(placement) <= piece_ids or not set(placement.values()) <= set(place_ids):
-            return Verdict(False, 0.0, reason="unknown_piece_or_place")
-        by_place: dict[str, list[str]] = {pid: [] for pid in place_ids}
-        for pc_id, plc_id in placement.items():
-            by_place[plc_id].append(pc_id)
-        if any(len(by_place[str(plc["id"])]) != int(plc["holds"]) for plc in places_raw):
-            reason = "missing" if len(placement) < len(places_raw) else "wrong_place"
-            return Verdict(False, 0.0, reason=reason)
-        placed = [by_place[pid][0] for pid in place_ids]
-        return check_order(placed, expected)
+        return _check_sequence(key, response)
 
     def sample_responses(self, built: BuiltRound, key: Mapping[str, Any]) -> SampleResponses:
         del built
-        if key.get("kind") != "sequence":
-            answer = str(key["option"])
-            return SampleResponses(valid=({"option_id": answer},), invalid=({"option_id": "__invalid__"},))
-        places_raw = cast("list[dict[str, Any]]", key["places"])
-        placement = {str(plc["takes"][0]): str(plc["id"]) for plc in places_raw}
-        expected = [str(item) for item in cast("list[Any]", key["expected_order"])]
-        reversed_order = list(reversed(expected))
-        swapped_order = [expected[1], expected[0], *expected[2:]]
-        return SampleResponses(
-            valid=({"placement": placement}, {"order": expected}),
-            invalid=({"placement": {}}, {"order": reversed_order}),
-            traps=(
-                TrapResponse(response={"order": reversed_order}, misconception="reversed"),
-                TrapResponse(response={"order": swapped_order}, misconception="adjacent_swap"),
-            ),
-        )
+        return _sample_responses_for_key(key)
 
 
 # ---------------------------------------------------------------------------- Timekeeping
@@ -759,11 +864,18 @@ class TimekeepingGenerator:
 
     @property
     def allowed_mechanics(self) -> frozenset[str]:
-        return frozenset({"select_one"})
+        return frozenset({"select_one", "sequence"})
 
     @property
     def allowed_scoring(self) -> frozenset[str]:
-        return frozenset({"option_match"})
+        return frozenset({"option_match", "arrangement_match"})
+
+    def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
+        del data
+        p = cast("TimekeepingParams", params)
+        if p.mode == "day_parts":
+            return 3 if (step.choices or rounds.MIN_CHOICES) >= 4 else 2
+        return None
 
     def placeholders(self, params: BaseModel, data: BaseModel) -> frozenset[str]:
         del params, data
@@ -781,6 +893,52 @@ class TimekeepingGenerator:
         del ctx, data, wording
         p = cast("TimekeepingParams", params)
         choices = step.choices or rounds.MIN_CHOICES
+
+        if p.mode in _TIMEKEEPING_EXTRA_BUILDERS:
+            return _body_to_option_round(p.mode, _TIMEKEEPING_EXTRA_BUILDERS[p.mode](rng, choices))
+
+        if p.mode == "day_order":
+            body = tk.day_order(rng, choices)
+            ordered_pieces = unsolved(rng, body.pieces, body.places)
+            captions = {pc.id: pc.caption for pc in ordered_pieces if pc.caption}
+            # Preserve Unicode event glyphs (e.g. breakfast/lunch/sleep) that are not Etch asset IDs,
+            # while keeping prefixed asset IDs (`noto:alarm-clock`, `map:...`) in `BuiltPiece.picture`.
+            piece_pictures = {
+                pc.id: normalize_show(pc.picture)
+                for pc in ordered_pieces
+                if pc.picture and picture_or_none(pc.picture) is None
+            }
+            stimulus: dict[str, Any] = {"mode": p.mode, "mechanic": "sequence", "captions": captions}
+            if piece_pictures:
+                stimulus["piece_pictures"] = piece_pictures
+            expected_order = [plc.takes[0] for plc in body.places]
+            return BuiltRound(
+                prompt=body.prompt,
+                say=body.say or body.prompt,
+                pieces=tuple(
+                    BuiltPiece(id=pc.id, label=pc.word, word=pc.word, picture=picture_or_none(pc.picture))
+                    for pc in ordered_pieces
+                ),
+                places=tuple(
+                    BuiltPlace(
+                        id=plc.id,
+                        label=plc.word,
+                        word=plc.word,
+                        picture=None,
+                        takes=tuple(plc.takes),
+                        holds=plc.holds,
+                    )
+                    for plc in body.places
+                ),
+                done_feedback=body.done_feedback,
+                key={
+                    "kind": "sequence",
+                    "expected_order": expected_order,
+                    "places": [{"id": plc.id, "takes": list(plc.takes), "holds": plc.holds} for plc in body.places],
+                    "piece_ids": [pc.id for pc in ordered_pieces],
+                },
+                stimulus=stimulus,
+            )
 
         if p.mode == "clock_digits":
             minutes = _time_sets(p.top)
@@ -1036,7 +1194,13 @@ class TimekeepingGenerator:
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
+        if key.get("kind") == "sequence":
+            return _check_sequence(key, response)
         return _option_verdict(key, response)
+
+    def sample_responses(self, built: BuiltRound, key: Mapping[str, Any]) -> SampleResponses:
+        del built
+        return _sample_responses_for_key(key)
 
 
 # ---------------------------------------------------------------------------- Template Builders
