@@ -980,6 +980,7 @@ def cmd_templates_seed(args: argparse.Namespace) -> int:
     from flashtap.learners import db as learner_db
     from flashtap.templates import seed_database
     from flashtap.templates.track_b import seed_track_b
+    from flashtap.templates.track_b_mep import seed_mep_maths
 
     eng = learner_db.open_engine()
     try:
@@ -988,14 +989,21 @@ def cmd_templates_seed(args: argparse.Namespace) -> int:
             tb = seed_track_b(eng)
             counts["track_b_seeded"] = tb["seeded"]
             counts["track_b_skipped"] = tb["skipped"]
+        if args.mep_maths:
+            mep = seed_mep_maths(eng)
+            counts["mep_seeded"] = mep["seeded"]
+            counts["mep_skipped"] = mep["skipped"]
     finally:
         eng.dispose()
     if args.json:
         print(json.dumps(counts, indent=2, sort_keys=True))
     else:
-        extra = (
-            f", track_b seeded {counts['track_b_seeded']} skipped {counts['track_b_skipped']}" if args.track_b else ""
-        )
+        extras: list[str] = []
+        if args.track_b:
+            extras.append(f"track_b seeded {counts['track_b_seeded']} skipped {counts['track_b_skipped']}")
+        if args.mep_maths:
+            extras.append(f"mep seeded {counts['mep_seeded']} skipped {counts['mep_skipped']}")
+        extra = f", {', '.join(extras)}" if extras else ""
         print(
             f"seeded {counts['native']} native, {counts['legacy']} legacy, "
             f"skipped {counts['skipped']}, snapshots {counts['snapshots']}{extra}"
@@ -1297,6 +1305,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     tseed = tpsub.add_parser("seed", help="seed snapshots and version 1 of templates into the database")
     tseed.add_argument("--native-only", action="store_true", help="only seed native pool_pick templates")
     tseed.add_argument("--track-b", action="store_true", help="also seed Track B native templates as drafts")
+    tseed.add_argument("--mep-maths", action="store_true", help="also seed Track B MEP maths templates as drafts")
     tseed.add_argument("--json", action="store_true")
     tseed.set_defaults(fn=cmd_templates_seed)
     tex = tpsub.add_parser("export", help="export live templates and snapshots as a portable D1/R2 bundle")

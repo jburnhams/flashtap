@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-21 (`track-b-mep-maths`)
+
+**Track B Part 2: 9 DB-backed MEP maths `RoundTemplate`s wired to `strata_python.maths` (`strata-python` v1.0.15)**
+Adds `src/flashtap/templates/track_b_mep/` registering all nine shared `strata.maths.*@1` generators (`number_pyramid`, `bar_model_missing`, `fact_family_add_sub`, `column_addition`, `missing_equation`, `comparison_signs`, `number_sequence`, `operation_chain`, `fraction_shading`) with canonical `learning-research` skill IDs from `bundle.json` and zero duplicated maths engines in Flashtap.
+- `pyproject.toml`, `uv.lock`: bumped `strata-python[db]` to `>=1.0.15,<2`.
+- `src/flashtap/templates/track_b_mep/__init__.py` (**new**): `build_mep_maths_templates()`, `register_mep_generators()`, and idempotent `seed_mep_maths(engine)`.
+- `src/flashtap/templates/registry.py`: registered `strata.maths.*@1` generators via `register_mep_generators(reg)`.
+- `tests/unit/test_templates_mep_maths.py` (**new**), `tests/unit/test_templates.py`: verifies all 9 MEP maths templates pass `verify_template(..., mode="draft", seeds=200)` with 0 errors and idempotent DB seeding.
+- `AGENTS.md`: documented `src/flashtap/templates/track_b_mep/`.
+
 ## 2026-12-21 (`track-b-curriculum-templates`)
 
 **Track B Part 1: 17 native `RoundTemplate`s and 8 reusable `Generator`s for unserved and diagnostic literacy, early maths, and science skills**
