@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-21 (`claude/templates-track-a-wave3`)
+
+**Track A Wave 3: migrate all 141 remaining non-story/non-lesson modes onto native templates (262 native total; only 78 deferred story/lesson modes remain on `flashtap.legacy@1`)**
+Completes Track A migration across three disjoint slices, reusing existing Wave 2 generators for all 67 variant/transfer twins and adding 13 cohesive native generators for `choose`, `er_words`, `opposites`, `print_concepts`, `spelling`, `phonics`, `phase4`, `start_sounds`, and `th_sounds`. All 141 modes pass seed-for-seed `check_parity(..., seeds=PARITY_SEEDS, check_reasons=True)` with 0 mismatches; 140/141 pass `verify_template(..., mode="draft", seeds=200)` with 0 errors and 0 warnings (see `same_or_more` below).
+- `src/flashtap/templates/families/wave3_twins.py` (**new**, 67 modes, 0 new generators), plus minimal backward-compatible `Literal`/dispatch extensions in `charts_dates_timekeeping.py`, `fractions_measures_space.py`, and `maths_early_place.py`: reuses existing Wave 2 generators (`flashtap.dates@1`, `timekeeping@1` incl. `day_order`, `fraction_shape@1`, `fair_share@1`, `measure_pick@1`, `money_pick@1`, `solid_pick@1`, `turn_pick@1`, `pattern_next@1`, `row_position@1`, `calculation@1`, `counting_sequence@1`, `early_quantity@1`, `equations@1`, `arrangement_maths@1` incl. box sorts and `sort_sounds`) without duplicating generators or changing existing Wave 2 `BUILDERS`/`GENERATORS`.
+  - Pre-existing verifier finding surfaced (not altered here to preserve legacy parity): `early.same_or_more` (`src/flashtap/kinds/early.py`) chooses `"same"` with probability `0.65` in fixed slot 1 (`("top", "same", "bottom")`), causing `DIST_SLOT_BIAS` at `/steps/1` (`0.630 > 0.483`). Rebalance in a follow-up with a `rounds.py` version bump.
+- `src/flashtap/templates/families/wave3_choose_literacy.py` (**new**, 20 modes, 6 generators): `flashtap.choose@1` (12 modes incl. `small_letters`), `flashtap.er_words@1` (2), `flashtap.opposites@1` (2), `flashtap.print_concepts@1` (2), `flashtap.spelling_build@1` (`spell_word`, `sequence`/`arrangement_match`), and `flashtap.spelling_choice@1` (`spelled_right`).
+- `src/flashtap/templates/families/wave3_phonics.py` (**new**, 54 modes, 7 generators): `flashtap.phonics_blend@1` (12), `flashtap.phonics_letters@1` (7), `flashtap.phonics_words@1` (4), `flashtap.phonics_group@1` (10, replacing the `rounds.py` digraph/vowel/robot lambdas), `flashtap.phonics_robot@1` (11), `flashtap.phase4@1` (6), and `flashtap.digraph_pair@1` (`oo_sound`, `same_oo`, `th_sound`, `same_th`).
+- `src/flashtap/templates/families/wave3.py` (**new**), `__init__.py`, `src/flashtap/templates/registry.py`: aggregates `WAVE3_GENERATORS` (13) and `WAVE3_BUILDERS` (141) into `ALL_GENERATORS` (48) and `ALL_BUILDERS` (251; 262 `NATIVE_BUILDERS` total, 67 registered generators total).
+- `tests/unit/test_templates_wave3_twins.py`, `test_templates_wave3_choose_literacy.py`, `test_templates_wave3_phonics.py`, `test_templates_wave3.py` (**new**), `tests/unit/test_templates.py`: per-slice verification/parity tests plus Wave 3 completeness checks asserting 262 native modes, 67 unique generators, and 0 non-story/non-lesson modes left on `flashtap.legacy@1`.
+- `AGENTS.md`: updated generator and native mode counts.
+
 ## 2026-12-21 (`track-b-mep-maths`)
 
 **Track B Part 2: 9 DB-backed MEP maths `RoundTemplate`s wired to `strata_python.maths` (`strata-python` v1.0.15)**
