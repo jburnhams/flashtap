@@ -21,6 +21,15 @@ from flashtap.learners import models
 from flashtap.mechanics import Mode
 from flashtap.templates.parity import PARITY_SEEDS, ParityReport, check_parity
 from flashtap.templates.registry import default_registry
+from flashtap.templates.runtime import (
+    TemplateCheckIn,
+    TemplateCheckOut,
+    TemplateRoundOut,
+    build_template_round,
+    built_round_to_api,
+    check_template_response,
+    has_db_templates,
+)
 from flashtap.templates.seed import DEFAULT_INPUT_SOURCES, NATIVE_BUILDERS, build_verification_context
 
 
@@ -144,6 +153,64 @@ def capabilities(engine: Engine) -> CapabilitiesOut:
 def list_templates(engine: Engine, *, status: TemplateStatus | None = None) -> list[TemplateSummary]:
     store = TemplateStore(engine, models.TEMPLATES)
     return [_summary(r) for r in store.list_templates(status=status)]
+
+
+def live_ids(engine: Engine) -> list[str] | None:
+    """Return live template IDs when `round_templates` is populated, else None (deferring to legacy `kindstatus`)."""
+    if not has_db_templates(engine):
+        return None
+    store = TemplateStore(engine, models.TEMPLATES)
+    return sorted(r.id for r in store.list_templates(status="live") if r.live_version is not None)
+
+
+def list_versions(engine: Engine, template_id: str) -> list[TemplateVersionOut] | None:
+    store = TemplateStore(engine, models.TEMPLATES)
+    if store.get_template(template_id) is None:
+        return None
+    return [_version_out(v) for v in reversed(store.list_versions(template_id))]
+
+
+def template_round(
+    engine: Engine,
+    template_id: str,
+    *,
+    version: int | None = None,
+    level: int | None = None,
+    choices: int | None = None,
+    seed: int | None = None,
+    tries: int | None = None,
+    include_draft: bool = True,
+) -> TemplateRoundOut:
+    built = build_template_round(
+        engine,
+        template_id,
+        version=version,
+        level=level,
+        choices=choices,
+        seed=seed,
+        include_draft=include_draft,
+    )
+    return built_round_to_api(built, tries=tries or None)
+
+
+def check_response(
+    engine: Engine,
+    template_id: str,
+    body: TemplateCheckIn,
+    *,
+    include_draft: bool = True,
+) -> TemplateCheckOut:
+    verdict = check_template_response(
+        engine,
+        template_id,
+        version=body.version,
+        level=body.level,
+        choices=body.choices,
+        seed=body.seed,
+        response=body.response,
+        include_draft=include_draft,
+    )
+    return TemplateCheckOut(correct=verdict.correct, score=verdict.score, reason=verdict.reason)
 
 
 def get_template(engine: Engine, template_id: str) -> TemplateDetail | None:

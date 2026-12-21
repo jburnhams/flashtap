@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-21 (`claude/templates-phase4a`)
+
+**Phase 4A-1: Engine decoupling (`utility@62`), DB-backed template runtime, and pinned `strata-agent` CLI / review-kit contract**
+Moves `utility@62` onto DB template metadata (`round_templates` / `round_template_versions`) and `(template_id, target_skill)` candidate/stair keys via `strata_python.recommend` while keeping `utility@1..61` strictly frozen for historical replay. Enables runtime serving and server-side `Verdict` checking for DB-backed templates (including Track B and `verifier_check` MEP maths templates), adds the pinned `kinds kit --template/--template-file`, `kinds sources --template-file`/DB fallback, and `templates save` CLI contract for Phase 4B (`strata-agent`), and adds headless render checks to `web/scripts/review-shots.mjs` per `verification.md` §3.
+- `src/flashtap/templates/runtime.py` (**new**): `candidate_key` / `split_candidate_key`, `RuntimeTemplate`, `load_runtime_templates`, cached `fallback_runtime_templates`, `expand_candidates`, `build_template_round`, `check_template_response`, `blind_built_round`, `built_round_to_api`, `TemplateRoundOut`, `TemplateCheckIn`/`TemplateCheckOut`.
+- `src/flashtap/engine/template_policy.py` (**new**): `utility@62+` scheduler reading canonical skills, `transfer_for`, `area`, `scheduling` (`band_override`, `wait_on_skills`, `requires_audio_clips`), and `steps` purely from DB templates via `strata_python.recommend`.
+- `src/flashtap/engine/{model,policy,replay,sessions,shared,appraisal,compare,learned}.py`, `src/flashtap/learners/{models,store}.py`, `src/flashtap/player/journey.py`: added nullable `snapshots` JSON column on `attempts`/`decisions` (Alembic revision `817540da053d`), widened `Candidate`/`Offer`/`Choice` `mode` to `str` with `template_id`/`target_skill`/`group`/`snapshots`, bumped `POLICY.version` to `62` while keeping `utility@1..61` frozen, and updated `sessions` to serve DB-only templates via `TemplateRoundOut` and snapshot live DB template IDs.
+- `src/flashtap/templates/seed.py`: added `PACK_SKILL_ALIASES`/`pack_skill`, preserved `step.choices`, and populated scheduler metadata (`area`, `wait_on_skills` excluding all template skills, `band_override`, `requires_audio_clips`) on seeded/legacy templates without modifying `src/flashtap/templates/families/`.
+- `src/flashtap/templates/api.py`, `src/flashtap/server/app.py`, `src/flashtap/templates/__init__.py`: added `GET /api/v1/templates/{id}/versions`, `GET /api/v1/templates/{id}/round`, and `POST /api/v1/templates/{id}/check`; regenerated `web/openapi.json` and `web/src/api.generated.ts`.
+- `src/flashtap/reviewkit.py`, `src/flashtap/kitsources.py`, `src/flashtap/cli.py`: added `kinds kit --template <id>@<version>` / `--template-file <path.json>`, `kinds sources --template-file <path.json>` with DB fallback for non-`Mode` IDs, and `templates save --file <path.json>`.
+- `web/scripts/review-shots.mjs`: added headless render checks (zero-size/failed `<img>`/`<svg>`, viewport/container clipping, overlapping hit targets, unclickable `Hotspots` regions, console/page errors) emitting `<kit>/render-report.json`.
+- `tests/unit/test_phase4a_templates.py` (**new**), `tests/unit/{test_engine,test_server}.py`, `tests/fixtures/player-journey.json`: updated policy-version assertions to `utility@62` and added tests covering `utility@62`, dynamic stairs, N:M `transfer_for`, `verifier_check`, review-kit, `kitsources`, CLI, and HTTP routes.
+
 ## 2026-12-21 (`track-b-mep-maths`)
 
 **Track B Part 2: 9 DB-backed MEP maths `RoundTemplate`s wired to `strata_python.maths` (`strata-python` v1.0.15)**

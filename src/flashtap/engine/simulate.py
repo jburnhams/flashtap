@@ -143,7 +143,8 @@ def play(
             if policy is not None:
                 seen: dict[Mode, dict[str, float]] | None = {} if trace is not None else None
                 c = decide(k, past, config, f"{sid}:{seq}", now, policy, seen=seen)
-                action, mode, seed, level = c.action, c.mode, c.seed, c.level
+                action, mode_str, seed, level = c.action, c.mode, c.seed, c.level
+                mode: Mode | None = Mode(mode_str) if mode_str is not None else None
                 easy = bool(set(c.rationale) & EASY) or c.level == 0  # as Logged.eased
                 if trace is not None and seen is not None and action is Action.ROUND and mode is not None:
                     trace.decisions.append((len(log), c.candidates, seen, mode, sid))

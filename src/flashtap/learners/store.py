@@ -377,7 +377,7 @@ def _check_decision(db: Session, a: AttemptIn, r: rounds.Round) -> None:
         o = logged(d).offered(d.picked)
         if o is None:
             raise ValueError(f"Decision {a.decision_id} is a choice nobody has picked from yet.")
-        chosen = ("round", o.mode.value, o.version, o.choices, o.seed, o.content, o.level)
+        chosen = ("round", o.mode, o.version, o.choices, o.seed, o.content, o.level)
     if chosen != ("round", r.mode.value, r.version, r.choices, r.seed, r.content, r.level):
         raise ValueError(f"Decision {a.decision_id} chose a different round.")
     other = db.scalar(select(Attempt.event_id).where(Attempt.decision_id == a.decision_id))
@@ -610,9 +610,9 @@ def offered(made: list[Logged]) -> list[Offered]:
             o = d.offered(d.picked)
             out.append(
                 Offered(
-                    first=d.offers[0].mode.value,
-                    second=d.offers[1].mode.value,
-                    picked=o.mode.value if o is not None else None,
+                    first=d.offers[0].mode,
+                    second=d.offers[1].mode,
+                    picked=o.mode if o is not None else None,
                     at=d.picked_at,
                 )
             )
@@ -755,6 +755,13 @@ def sessions_of(db: Session, learner_id: str) -> list[SessionOut]:
 
 
 def logged(x: Decision) -> Logged:
+    from flashtap.templates.runtime import split_candidate_key
+
+    version_num = int(x.policy.rsplit("@", 1)[1]) if "@" in x.policy else 0
+    template_id: str | None = None
+    target_skill: str | None = None
+    if version_num >= 62 and x.mode is not None:
+        template_id, target_skill = split_candidate_key(x.mode)
     return Logged(
         id=x.id,
         session_id=x.session_id,
@@ -762,7 +769,7 @@ def logged(x: Decision) -> Logged:
         at=utc(x.at),
         policy=x.policy,
         action=Action(x.action),
-        mode=Mode(x.mode) if x.mode is not None else None,
+        mode=x.mode,
         version=x.version,
         choices=x.choices,
         seed=x.seed,
@@ -777,6 +784,9 @@ def logged(x: Decision) -> Logged:
         rate=x.rate,
         picked=x.picked,
         picked_at=utc(x.picked_at) if x.picked_at is not None else None,
+        template_id=template_id,
+        target_skill=target_skill,
+        snapshots=x.snapshots,
     )
 
 
@@ -806,7 +816,7 @@ def picks_of(db: Session, learner_id: str) -> list[Pick]:
             continue
         chosen = Offer.model_validate(offers[picked])
         other = Offer.model_validate(offers[1 - picked]) if len(offers) == 2 else chosen
-        out.append(Pick(picked=chosen.mode.value, passed=other.mode.value, at=utc(picked_at)))
+        out.append(Pick(picked=chosen.mode, passed=other.mode, at=utc(picked_at)))
     return out
 
 

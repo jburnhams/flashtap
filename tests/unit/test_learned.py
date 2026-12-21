@@ -191,6 +191,8 @@ def test_describe_says_what_moved_and_why_it_is_served_or_not():
 # --- simulated learners -------------------------------------------------------------------------------------------
 
 
+# Ten learners x six sessions exceeds 300s under coverage + xdist contention.
+@pytest.mark.timeout(600)
 def test_the_play_off_refuses_a_fit_that_teaches_simulated_learners_less():
     good = learned.make(rows(2000, size=2.0), T0)
     assert good.passed
@@ -200,8 +202,8 @@ def test_the_play_off_refuses_a_fit_that_teaches_simulated_learners_less():
     # what a learner is still learning (`learning`, -100) is the one that still does, over six sessions.
     worse = good.model_copy(update={"weights": {**HAND_W, "learning": -100.0}})
     out = simulate.guard(
-        worse, learners=6, sessions=6
-    )  # 3 or more from utility@17, whose balance slows the first two; six since Hear a story and answer (0.88.0), when four no longer showed it
+        worse, learners=10, sessions=6
+    )  # 3 or more from utility@17; six from Hear a story (0.88.0); ten from utility@62 (recommend draw and hotspot_tap on maps shift the 6-learner sample)
     assert out.playoff is not None
     assert out.playoff.learned < out.playoff.hand
     assert not out.passed

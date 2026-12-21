@@ -203,13 +203,68 @@ def cmd_kinds_check(args: argparse.Namespace) -> int:
 
 
 def cmd_kinds_kit(args: argparse.Namespace) -> int:
-    """Write a review kit for each kind (src/flashtap/reviewkit.py, docs/round-review.md)."""
+    """Write a review kit for each kind or DB/file `RoundTemplate` (src/flashtap/reviewkit.py, docs/round-review.md)."""
     import json
     from pathlib import Path
 
+    from pydantic import ValidationError
+    from strata_python.templates import RoundTemplate
+    from strata_python.templates.store import TemplateStore
+
     from flashtap import reviewkit, specs
+    from flashtap.learners import db as learner_db
+    from flashtap.learners import models
 
     _utf8()
+    out = Path(args.out)
+    if args.template and args.template_file:
+        print("flashtap kinds: pass --template or --template-file, not both", file=sys.stderr)
+        return 2
+    if args.template_file:
+        try:
+            raw = json.loads(Path(args.template_file).read_text(encoding="utf-8"))
+            spec = RoundTemplate.model_validate(raw)
+        except (OSError, ValueError, ValidationError) as e:
+            print(f"flashtap kinds: {e}", file=sys.stderr)
+            return 2
+        eng = learner_db.open_engine()
+        try:
+            folder = reviewkit.make_template(spec, out, seeds=args.seeds, engine=eng)
+        except (OSError, ValueError, KeyError) as e:
+            print(f"flashtap kinds: {e}", file=sys.stderr)
+            return 2
+        finally:
+            eng.dispose()
+        print(f"{folder.name}: {reviewkit.describe(json.loads((folder / 'kit.json').read_text(encoding='utf-8')))}")
+        return 0
+    if args.template:
+        try:
+            tid, ver = reviewkit.parse_template_ref(args.template)
+        except ValueError as e:
+            print(f"flashtap kinds: {e}", file=sys.stderr)
+            return 2
+        eng = learner_db.open_engine()
+        try:
+            store = TemplateStore(eng, models.TEMPLATES)
+            row = store.get_template(tid)
+            if row is None:
+                print(f"flashtap kinds: no template {tid!r} in the database", file=sys.stderr)
+                return 2
+            chosen_ver = ver if ver is not None else (row.live_version or row.latest_version)
+            stored = store.get_version(tid, chosen_ver)
+            if stored is None:
+                print(f"flashtap kinds: no version {chosen_ver} for template {tid!r}", file=sys.stderr)
+                return 2
+            folder = reviewkit.make_template(
+                stored.spec, out, version=stored.version, status=row.status, seeds=args.seeds, engine=eng
+            )
+        except (OSError, ValueError, KeyError) as e:
+            print(f"flashtap kinds: {e}", file=sys.stderr)
+            return 2
+        finally:
+            eng.dispose()
+        print(f"{folder.name}: {reviewkit.describe(json.loads((folder / 'kit.json').read_text(encoding='utf-8')))}")
+        return 0
     try:
         if args.spec:
             args.modes = [specs.use_file(Path(args.spec)), *args.modes]
@@ -217,29 +272,62 @@ def cmd_kinds_kit(args: argparse.Namespace) -> int:
     except ValueError as e:
         print(f"flashtap kinds: {e}", file=sys.stderr)
         return 2
-    out = Path(args.out)
     for folder in reviewkit.make(modes, out, seeds=args.seeds):
         print(f"{folder.name}: {reviewkit.describe(json.loads((folder / 'kit.json').read_text(encoding='utf-8')))}")
     return 0
 
 
 def cmd_kinds_sources(args: argparse.Namespace) -> int:
-    """Write the material a spec author may read for a kind (src/flashtap/kitsources.py) as <out>/sources.json."""
+    """Write the material a spec/template author may read for a kind as <out>/sources.json."""
     import json
     from pathlib import Path
 
+    from pydantic import ValidationError
+    from strata_python.templates import RoundTemplate
+    from strata_python.templates.store import TemplateStore
+
     from flashtap import kitsources, reviewkit, specs
+    from flashtap.learners import db as learner_db
+    from flashtap.learners import models
 
     _utf8()
-    try:
-        if args.spec:
-            args.mode = specs.use_file(Path(args.spec))
-        (mode,) = reviewkit.parse_modes([args.mode])
-    except ValueError as e:
-        print(f"flashtap kinds: {e}", file=sys.stderr)
-        return 2
-    got = kitsources.sources(mode)
     out = Path(args.out)
+    got: list[dict[str, Any]]
+    if args.template_file:
+        try:
+            raw = json.loads(Path(args.template_file).read_text(encoding="utf-8"))
+            spec = RoundTemplate.model_validate(raw)
+        except (OSError, ValueError, ValidationError) as e:
+            print(f"flashtap kinds: {e}", file=sys.stderr)
+            return 2
+        got = kitsources.sources_for_template(spec)
+    else:
+        try:
+            if args.spec:
+                args.mode = specs.use_file(Path(args.spec))
+            if not args.mode:
+                raise ValueError("pass a kind/template id, --spec, or --template-file")
+            try:
+                (mode,) = reviewkit.parse_modes([args.mode])
+            except ValueError:
+                eng = learner_db.open_engine()
+                try:
+                    store = TemplateStore(eng, models.TEMPLATES)
+                    row = store.get_template(args.mode)
+                    if row is None:
+                        raise ValueError(f"{args.mode!r} is not a known kind or DB template") from None
+                    chosen_ver = row.live_version or row.latest_version
+                    stored = store.get_version(args.mode, chosen_ver)
+                    if stored is None:
+                        raise ValueError(f"no version {chosen_ver} for template {args.mode!r}") from None
+                    got = kitsources.sources_for_template(stored.spec, version=stored.version, status=row.status)
+                finally:
+                    eng.dispose()
+            else:
+                got = kitsources.sources(mode)
+        except ValueError as e:
+            print(f"flashtap kinds: {e}", file=sys.stderr)
+            return 2
     out.mkdir(parents=True, exist_ok=True)
     (out / "sources.json").write_text(json.dumps(got, indent=1, ensure_ascii=False), encoding="utf-8")
     for s in got:
@@ -947,6 +1035,55 @@ def cmd_templates_verify(args: argparse.Namespace) -> int:
     return 0 if report.ok else 1
 
 
+def cmd_templates_save(args: argparse.Namespace) -> int:
+    """Verify a `RoundTemplate` JSON file in draft mode and save a new immutable version in the DB."""
+    import json
+
+    from flashtap.learners import db as learner_db
+    from flashtap.templates import api as templates_api
+
+    _utf8()
+    try:
+        raw_obj: Any = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        if not isinstance(raw_obj, dict):
+            raise ValueError("template JSON must be an object with a non-empty 'id'")
+        raw = cast("dict[str, Any]", raw_obj)
+        if not raw.get("id"):
+            raise ValueError("template JSON must be an object with a non-empty 'id'")
+        template_id = str(raw["id"])
+        body = templates_api.SaveVersionIn(
+            spec=raw,
+            author=args.author,
+            author_run_id=args.author_run_id,
+            note=args.note,
+            seeds=args.seeds,
+        )
+    except (OSError, ValueError) as e:
+        print(f"flashtap templates: {e}", file=sys.stderr)
+        return 2
+    eng = learner_db.open_engine()
+    try:
+        out, report = templates_api.save_version(eng, template_id, body)
+    except ValueError as e:
+        print(f"flashtap templates: {e}", file=sys.stderr)
+        return 2
+    finally:
+        eng.dispose()
+    if out is None:
+        if args.json:
+            print(report.model_dump_json(indent=2))
+        else:
+            print(f"{template_id}: verification failed ({len(report.issues)} issue(s))")
+            for iss in report.issues:
+                print(f"  [{iss.severity}] {iss.code} {iss.path}: {iss.message}")
+        return 1
+    if args.json:
+        print(out.model_dump_json(indent=2))
+    else:
+        print(f"saved {out.version.template_id}@{out.version.version} ({out.version.content_hash[:12]})")
+    return 0
+
+
 def cmd_templates_parity(args: argparse.Namespace) -> int:
     import json
 
@@ -1257,14 +1394,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     kk = ksub.add_parser("kit", help="write a review kit (kind, curriculum, sample rounds, clips) for each kind")
     kk.add_argument("modes", nargs="*", help="kind values, or `all`")
     kk.add_argument("--spec", help="a spec file to use for its kind instead of the one in the repository")
+    kk.add_argument("--template", help="a DB template ref (<id>@<version> or <id>)")
+    kk.add_argument("--template-file", help="a RoundTemplate JSON file to kit without a Mode entry")
     kk.add_argument("--out", required=True, help="folder to write <kind>/kit.json into")
     kk.add_argument("--seeds", type=_seeds, default=3, help="rounds per step (1 to 8)")
     kk.set_defaults(fn=cmd_kinds_kit)
     kx = ksub.add_parser(
         "sources", help="write the material a spec author may read for a kind (its dossier, its words)"
     )
-    kx.add_argument("mode", help="a kind value")
+    kx.add_argument("mode", nargs="?", default="", help="a kind value or DB template id")
     kx.add_argument("--spec", help="a spec file to use for its kind instead of the one in the repository")
+    kx.add_argument("--template-file", help="a RoundTemplate JSON file to build sources from")
     kx.add_argument("--out", required=True, help="folder to write sources.json into")
     kx.set_defaults(fn=cmd_kinds_sources)
     ka = ksub.add_parser(
@@ -1296,6 +1436,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     tv.add_argument("--seeds", type=_positive, default=None)
     tv.add_argument("--json", action="store_true")
     tv.set_defaults(fn=cmd_templates_verify)
+    tsave = tpsub.add_parser("save", help="verify a RoundTemplate JSON file and save a new draft revision")
+    tsave.add_argument("--file", required=True, help="path to a RoundTemplate JSON file")
+    tsave.add_argument("--author", choices=("human", "strata-agent", "migration"), default="strata-agent")
+    tsave.add_argument("--author-run-id", default=None)
+    tsave.add_argument("--note", default=None)
+    tsave.add_argument("--seeds", type=_positive, default=None)
+    tsave.add_argument("--json", action="store_true")
+    tsave.set_defaults(fn=cmd_templates_save)
     tpa = tpsub.add_parser("parity", help="check seed-for-seed parity between a native template and rounds.at_level")
     tpa.add_argument("--mode", required=True, choices=[m.value for m in rounds.PLAYABLE])
     tpa.add_argument("--file", default=None, help="optional RoundTemplate JSON file (default: registered native)")

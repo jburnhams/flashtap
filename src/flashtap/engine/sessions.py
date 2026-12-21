@@ -16,11 +16,12 @@ latest decision, so the next decision and a replay of it see the same pick. The 
 
 import logging
 import uuid
+from collections.abc import Mapping
 from datetime import datetime
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import func, select
+from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from flashtap import rounds
@@ -35,7 +36,6 @@ from flashtap.engine.policy import (
     Choice,
     Config,
     Logged,
-    Offer,
     Why,
     decide,
     explain,
@@ -46,6 +46,16 @@ from flashtap.learners.evidence import told_as_of
 from flashtap.learners.models import Decision, Sitting, utc
 from flashtap.learners.store import Conflict, IdText, now
 from flashtap.mechanics import Mode, Round
+from flashtap.templates.runtime import (
+    TemplateRoundOut,
+    build_template_round,
+    built_round_to_api,
+    load_runtime_templates,
+    split_candidate_key,
+)
+
+if TYPE_CHECKING:
+    from flashtap.templates.runtime import RuntimeTemplate
 
 
 class SessionIn(BaseModel):
@@ -69,12 +79,13 @@ class NextIn(BaseModel):
 class OfferOut(BaseModel):
     """One of a choice's two rounds, ready to play once picked, with its picture and name for the learner."""
 
-    mode: Mode
+    mode: str
     title: str  # the kind's name, said aloud: "Counting"
     picture: str
     skill: str
     skill_title: str
-    round: Round
+    round: Round | None = None
+    template_round: TemplateRoundOut | None = None
     why: str
 
 
@@ -83,8 +94,8 @@ class PickIn(BaseModel):
 
 
 class Next(BaseModel):
-    """`POST /api/v1/sessions/{id}/next`: a round to play (`round`, checked, with its tries), an offered break, or the
-    end of the session, with the rationale codes, the same in words for a grown-up, and what else was weighed."""
+    """`POST /api/v1/sessions/{id}/next`: a round to play (`round` for legacy kinds, `template_round` for DB-only
+    templates), an offered break, or the end of the session, with rationale codes and what else was weighed."""
 
     id: str
     session_id: str
@@ -93,6 +104,7 @@ class Next(BaseModel):
     policy: str
     action: Action
     round: Round | None
+    template_round: TemplateRoundOut | None = None
     skill: str | None
     skill_title: str | None
     rationale: list[Why]
@@ -139,34 +151,86 @@ def _logged(db: Session, session_id: str) -> list[Logged]:
     ]
 
 
-def _round(o: Offer, config: Config) -> Round:
-    r = rounds.generate(o.mode, o.choices, o.seed, o.version, o.content, o.level)
-    r.tries = rounds.tries_allowed(config.tries, r)
-    return r
+_MODE_VALUES_S = frozenset(m.value for m in Mode)
 
 
-def _out(d: Logged, earlier: list[Logged], config: Config, titles: dict[str, str]) -> Next:
-    played = sum(1 for x in earlier if x.played() is not None and x.seq < d.seq)
-    r = None
-    if d.action is Action.ROUND and d.mode is not None and d.choices is not None:
-        r = rounds.generate(d.mode, d.choices, d.seed, d.version, d.content, d.level)
+def _engine_of(db: Session) -> Engine:
+    bind = db.get_bind()
+    return bind if isinstance(bind, Engine) else bind.engine
+
+
+def _build_for(
+    db: Session,
+    mode: str,
+    choices: int,
+    seed: int | None,
+    version: int | None,
+    content: dict[str, int] | None,
+    level: int | None,
+    config: Config,
+    template_id: str | None = None,
+) -> tuple[Round | None, TemplateRoundOut | None]:
+    tid = template_id or split_candidate_key(mode)[0]
+    if mode in _MODE_VALUES_S and tid == mode:
+        m = Mode(mode)
+        r = rounds.generate(m, choices, seed, version, content or None, level)
         r.tries = rounds.tries_allowed(config.tries, r)
-    offers = None
+        return r, None
+    built = build_template_round(
+        _engine_of(db),
+        tid,
+        version=version,
+        level=level,
+        choices=choices if level is None else None,
+        seed=seed,
+    )
+    tries = None if config.tries == 0 else config.tries
+    return None, built_round_to_api(built, tries=tries)
+
+
+def _out(
+    db: Session,
+    d: Logged,
+    earlier: list[Logged],
+    config: Config,
+    titles: dict[str, str],
+    templates: Mapping[str, "RuntimeTemplate"] | None = None,
+) -> Next:
+    played = sum(1 for x in earlier if x.played() is not None and x.seq < d.seq)
+    r: Round | None = None
+    tr: TemplateRoundOut | None = None
+    if d.action is Action.ROUND and d.mode is not None and d.choices is not None:
+        r, tr = _build_for(db, d.mode, d.choices, d.seed, d.version, d.content, d.level, config, d.template_id)
+    offers: list[OfferOut] | None = None
     if d.action is Action.CHOICE and d.offers is not None:
-        offers = [
-            OfferOut(
-                mode=o.mode,
-                title=rounds.MODE_NAMES[o.mode][0],
-                picture=rounds.PICTURES[o.mode],
-                skill=o.skill,
-                skill_title=titles.get(o.skill, o.skill),
-                round=_round(o, config),
-                why=explain(d.model_copy(update={"rationale": []}), titles, config, played, i),
+        offers = []
+        for i, o in enumerate(d.offers):
+            o_round, o_tr = _build_for(
+                db, o.mode, o.choices, o.seed, o.version, o.content, o.level, config, o.template_id
             )
-            for i, o in enumerate(d.offers)
-        ]
+            tpl = templates.get(o.template_id or split_candidate_key(o.mode)[0]) if templates else None
+            if o.mode in _MODE_VALUES_S:
+                m_enum = Mode(o.mode)
+                title = rounds.MODE_NAMES[m_enum][0]
+                pic = rounds.PICTURES[m_enum]
+            else:
+                title = tpl.title if tpl is not None else o.mode
+                pic = tpl.icon_picture if tpl is not None else "red-question-mark"
+            offers.append(
+                OfferOut(
+                    mode=o.mode,
+                    title=title,
+                    picture=pic,
+                    skill=o.skill,
+                    skill_title=titles.get(o.skill, o.skill),
+                    round=o_round,
+                    template_round=o_tr,
+                    why=explain(d.model_copy(update={"rationale": []}), titles, config, played, i, templates=templates),
+                )
+            )
         if d.picked is not None:
             r = offers[d.picked].round
+            tr = offers[d.picked].template_round
     skill = o.skill if (o := d.offered(d.picked)) is not None else d.skill
     return Next(
         id=d.id,
@@ -176,10 +240,11 @@ def _out(d: Logged, earlier: list[Logged], config: Config, titles: dict[str, str
         policy=d.policy,
         action=d.action,
         round=r,
+        template_round=tr,
         skill=skill,
         skill_title=titles.get(skill) if skill else None,
         rationale=d.rationale,
-        why=explain(d, titles, config, played, d.picked),
+        why=explain(d, titles, config, played, d.picked, templates=templates),
         probability=d.probability,
         rounds_played=played,
         candidates=d.candidates,
@@ -198,7 +263,7 @@ def _row(d: Logged, c: Choice, learner_id: str) -> Decision:
         at=d.at,
         policy=c.policy,
         action=c.action.value,
-        mode=c.mode.value if c.mode else None,
+        mode=c.mode,
         version=c.version,
         choices=c.choices,
         seed=c.seed,
@@ -211,25 +276,36 @@ def _row(d: Logged, c: Choice, learner_id: str) -> Decision:
         candidates=[x.model_dump(mode="json") for x in c.candidates],
         offers=[o.model_dump(mode="json") for o in c.offers] if c.offers is not None else None,
         rate=c.rate,
+        snapshots=c.snapshots,
     )
 
 
-def _unbuildable(c: Choice, config: Config) -> list[str]:
+def _unbuildable(db: Session, c: Choice, config: Config) -> list[str]:
     """The kinds of a failed decision that cannot be built: its round's, or, for a choice of two, each offer's that fails
     to build alone. Empty when none can be named (the failure is not a kind's, or it is already set aside)."""
     modes = [c.mode] if c.mode is not None else [o.mode for o in c.offers or []]
     bad: list[str] = []
     for m in modes:
-        if m.value in config.broken:
+        if m in config.broken:
             continue
         if c.mode is not None:
-            bad.append(m.value)
+            bad.append(m)
             continue
-        offer = next(o for o in c.offers or [] if o.mode is m)
+        offer = next(o for o in c.offers or [] if o.mode == m)
         try:
-            _round(offer, config)
+            _build_for(
+                db,
+                offer.mode,
+                offer.choices,
+                offer.seed,
+                offer.version,
+                offer.content,
+                offer.level,
+                config,
+                offer.template_id,
+            )
         except Exception:  # any failure to build is the kind's
-            bad.append(m.value)
+            bad.append(m)
     return bad
 
 
@@ -242,6 +318,7 @@ def next_decision(
     # (the second then finds the first's decision).
     store.hold(db, sitting.learner_id)
     made = _logged(db, session_id)
+    templates = load_runtime_templates(_engine_of(db))
     if seq < len(made):
         db.rollback()
         done = made[
@@ -250,7 +327,7 @@ def next_decision(
         shared.log_decision(
             db, done, session_id, seq, sitting.learner_id, done.at, config.fit.id if config.fit else None
         )
-        return _out(done, made, config, titles)
+        return _out(db, done, made, config, titles, templates)
     if made and made[-1].action is Action.END:
         db.rollback()
         raise Conflict("This session has ended: start a new one.")
@@ -260,23 +337,33 @@ def next_decision(
     log = store.events(db, sitting.learner_id)
     started = utc(sitting.started_at)
     likes = likes_from(store.ratings(db, sitting.learner_id), store.picks_of(db, sitting.learner_id), when)
+    from flashtap.engine.template_policy import step_counts_of
+    from flashtap.templates.runtime import expand_candidates
+
+    step_counts = step_counts_of(expand_candidates(templates))
     for attempt in range(MAX_SKIPS + 1):
+        k = fold(
+            as_of(log, when), g, told=told_as_of(store.told(db, sitting.learner_id), when), step_counts=step_counts
+        )
         c = decide(
-            fold(as_of(log, when), g, told=told_as_of(store.told(db, sitting.learner_id), when)),
+            k,
             past_of(started, made, log, session_id, when, seq),
             config,
             f"{session_id}:{seq}",
             when,
             likes=likes,
+            templates=templates,
         )
         d = Logged(id=uuid.uuid4().hex, session_id=session_id, seq=seq, at=when, **c.model_dump())
         try:
-            out = _out(d, [*made, d], config, titles)  # builds the round: a kind that cannot be built fails here
+            out = _out(
+                db, d, [*made, d], config, titles, templates
+            )  # builds the round: a kind that cannot be built fails here
             db.add(_row(d, c, sitting.learner_id))
             db.commit()  # the unique (session, seq) backs up the lock
         except Exception as e:
             db.rollback()
-            bad = _unbuildable(c, config)
+            bad = _unbuildable(db, c, config)
             if not bad or attempt == MAX_SKIPS:
                 raise
             # One kind failing must not end the session: skip it for the rest of this session, say so, and decide again.
@@ -317,7 +404,8 @@ def pick(
         db.commit()
         shared.log_pick(db, x, offer, x.offers[offer]["mode"], picked_at)
     made = _logged(db, session_id)
-    return _out(made[seq], made, config, titles)
+    templates = load_runtime_templates(_engine_of(db))
+    return _out(db, made[seq], made, config, titles, templates)
 
 
 class SimulatedIn(BaseModel):
@@ -372,7 +460,15 @@ def evaluate(db: Session, body: ReplayIn, g: Graph) -> ReplayOut:
     log = store.events(db, learner)
     made = store.decisions(db, learner)
     sittings = {x.id: (x.started_at, x.config) for x in store.sessions_of(db, learner)}
-    same, diffs = replay(log, made, sittings, g, store.ratings(db, learner), store.told(db, learner))
+    same, diffs = replay(
+        log,
+        made,
+        sittings,
+        g,
+        store.ratings(db, learner),
+        store.told(db, learner),
+        templates=load_runtime_templates(_engine_of(db)),
+    )
     n = db.scalar(select(func.count()).select_from(Decision).where(Decision.learner_id == learner)) or 0
     return ReplayOut(
         policy=POLICY.id,

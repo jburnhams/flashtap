@@ -1,30 +1,207 @@
-// Screenshots for the round review kit (docs/round-review.md): one PNG of each sampled round as the board draws it.
-//   node scripts/review-shots.mjs <base url of a running server> <kit folder>...
-// Reads each folder's kit.json and writes its `shot` path. Uses the local Chromium Playwright finds (or the one named
-// by CHROMIUM_PATH). Nothing is recorded by the page: it is /review/round, which only draws a round.
-import { readFileSync, mkdirSync } from 'node:fs'
+// Screenshots and headless render checks for the round review kit (docs/round-review.md, verification.md §3):
+//   node scripts/review-shots.mjs [--warn-only] <base url of a running server> <kit folder>...
+// Reads each folder's kit.json, writes each round's `shot` path, and emits `<kit>/render-report.json`.
+// Uses the local Chromium Playwright finds (or the one named by CHROMIUM_PATH). Nothing is recorded by the page.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { chromium } from 'playwright'
 
-const [base, ...kits] = process.argv.slice(2)
+const rawArgs = process.argv.slice(2)
+const warnOnly = rawArgs.includes('--warn-only')
+const positional = rawArgs.filter(a => a !== '--warn-only')
+const [base, ...kits] = positional
 if (!base || kits.length === 0) {
-  console.error('usage: review-shots.mjs <base url> <kit folder>...')
+  console.error('usage: review-shots.mjs [--warn-only] <base url> <kit folder>...')
   process.exit(2)
 }
+
+async function runRenderChecks(page) {
+  return page.evaluate(() => {
+    const issues = []
+    const root = document.querySelector('[data-testid="review-round"]')
+    if (!root) {
+      return [{ code: 'MISSING_ROOT', severity: 'error', message: 'Missing [data-testid="review-round"] container.' }]
+    }
+
+    const isVisible = el => {
+      const style = window.getComputedStyle(el)
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return false
+      if (el.closest('.sr-only, [aria-hidden="true"]')) return false
+      return true
+    }
+
+    // 1. Zero-size or failed <img> elements.
+    for (const img of root.querySelectorAll('img')) {
+      const rect = img.getBoundingClientRect()
+      if (!img.complete || img.naturalWidth === 0) {
+        issues.push({
+          code: 'IMAGE_LOAD_FAILED',
+          severity: 'error',
+          message: `Image failed to load: ${img.getAttribute('src') || '(no src)'}`,
+        })
+      } else if (rect.width === 0 || rect.height === 0) {
+        issues.push({
+          code: 'IMAGE_ZERO_SIZE',
+          severity: 'error',
+          message: `Image rendered with zero size (${rect.width}x${rect.height}): ${img.getAttribute('src') || '(no src)'}`,
+        })
+      }
+    }
+
+    // 2. Zero-size visible <svg> elements.
+    for (const svg of root.querySelectorAll('svg')) {
+      const style = window.getComputedStyle(svg)
+      if (style.display === 'none' || style.visibility === 'hidden') continue
+      if (svg.closest('.sr-only')) continue
+      const rect = svg.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) {
+        issues.push({
+          code: 'SVG_ZERO_SIZE',
+          severity: 'error',
+          message: `SVG rendered with zero size (${rect.width}x${rect.height}).`,
+        })
+      }
+    }
+
+    // 3. Horizontal viewport overflow and clipped text/tile overflow.
+    if (document.documentElement.scrollWidth > window.innerWidth + 1) {
+      issues.push({
+        code: 'VIEWPORT_OVERFLOW',
+        severity: 'error',
+        message: `Document horizontal overflow: scrollWidth=${document.documentElement.scrollWidth} > innerWidth=${window.innerWidth}.`,
+      })
+    }
+    const vw = window.innerWidth
+    for (const el of root.querySelectorAll('button, [role="button"], a[href], h1, h2, p, span')) {
+      if (!isVisible(el)) continue
+      const rect = el.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) continue
+      if (rect.right > vw + 2 || rect.left < -2) {
+        issues.push({
+          code: 'ELEMENT_CLIPPED_VIEWPORT',
+          severity: 'error',
+          message: `Element extends outside viewport [${Math.round(rect.left)}, ${Math.round(rect.right)}] vs [0, ${vw}]: ${(el.textContent || '').trim().slice(0, 60)}`,
+        })
+      }
+      const style = window.getComputedStyle(el)
+      if (
+        (style.overflowX === 'hidden' || style.overflowX === 'clip') &&
+        el.scrollWidth > el.clientWidth + 2 &&
+        el.clientWidth > 0
+      ) {
+        issues.push({
+          code: 'TEXT_OR_TILE_CLIPPED',
+          severity: 'error',
+          message: `Clipped horizontal content (scrollWidth=${el.scrollWidth} > clientWidth=${el.clientWidth}): ${(el.textContent || '').trim().slice(0, 60)}`,
+        })
+      }
+    }
+
+    // 4. Overlapping interactive hit targets and unclickable Hotspots regions.
+    const controls = Array.from(root.querySelectorAll('button, [role="button"], a[href]')).filter(el => {
+      if (el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true') return false
+      if (el.closest('[inert]')) return false
+      if (!isVisible(el)) return false
+      const rect = el.getBoundingClientRect()
+      return rect.width > 1 && rect.height > 1
+    })
+
+    for (let i = 0; i < controls.length; i += 1) {
+      const a = controls[i]
+      const ra = a.getBoundingClientRect()
+      for (let j = i + 1; j < controls.length; j += 1) {
+        const b = controls[j]
+        if (a.contains(b) || b.contains(a)) continue
+        const rb = b.getBoundingClientRect()
+        const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left)
+        const oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top)
+        if (ox > 4 && oy > 4) {
+          const area = ox * oy
+          const minArea = Math.min(ra.width * ra.height, rb.width * rb.height)
+          if (area / minArea > 0.2) {
+            issues.push({
+              code: 'OVERLAPPING_HIT_TARGETS',
+              severity: 'error',
+              message: `Interactive targets overlap (${Math.round((area / minArea) * 100)}%): "${(a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 40)}" vs "${(b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40)}".`,
+            })
+          }
+        }
+      }
+    }
+
+    // Check clickable Hotspots regions via elementFromPoint inside each region polygon/box.
+    const parsePolygonCenter = (clipPath, rect) => {
+      const match = clipPath && clipPath.match(/polygon\(([^)]+)\)/)
+      if (!match) return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      const pts = match[1]
+        .split(',')
+        .map(pair => pair.trim().split(/\s+/))
+        .map(([px, py]) => [parseFloat(px), parseFloat(py)])
+        .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
+      if (pts.length < 3) return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length
+      const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length
+      return { x: rect.left + (cx / 100) * rect.width, y: rect.top + (cy / 100) * rect.height }
+    }
+
+    for (const btn of root.querySelectorAll('[data-hotspot], button[style*="clip-path"]')) {
+      if (btn.closest('[inert]') || btn.hasAttribute('disabled') || !isVisible(btn)) continue
+      const rect = btn.getBoundingClientRect()
+      if (rect.width <= 1 || rect.height <= 1) continue
+      const pt = parsePolygonCenter(window.getComputedStyle(btn).clipPath, rect)
+      const hit = document.elementFromPoint(pt.x, pt.y)
+      if (!hit || (!btn.contains(hit) && hit !== btn)) {
+        issues.push({
+          code: 'UNCLICKABLE_HOTSPOT',
+          severity: 'error',
+          message: `Hotspot region "${(btn.getAttribute('aria-label') || '').trim()}" is occluded at (${Math.round(pt.x)}, ${Math.round(pt.y)}).`,
+        })
+      }
+    }
+
+    return issues
+  })
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 const page = await browser.newPage({ viewport: { width: 1100, height: 800 }, deviceScaleFactor: 1 })
+
+let runtimeErrors = []
+page.on('console', msg => {
+  if (msg.type() === 'error') {
+    runtimeErrors.push({ code: 'CONSOLE_ERROR', severity: 'error', message: msg.text() })
+  }
+})
+page.on('pageerror', err => {
+  runtimeErrors.push({ code: 'PAGE_ERROR', severity: 'error', message: String(err) })
+})
+
 let made = 0
+let totalErrors = 0
 for (const kit of kits) {
   const doc = JSON.parse(readFileSync(join(kit, 'kit.json'), 'utf8'))
+  const roundReports = []
   for (const r of doc.rounds) {
-    await page.goto(new URL(r.url, base.endsWith('/') ? base : `${base}/`).toString())
+    runtimeErrors = []
+    await page.goto(new URL(r.url, base.endsWith('/') ? base : `${base}/`).toString(), { waitUntil: 'networkidle' })
     await page.getByTestId('review-round').waitFor({ timeout: 15000 })
     await page.waitForTimeout(400) // pictures and the board's own settling
+    const domIssues = await runRenderChecks(page)
+    const issues = [...runtimeErrors, ...domIssues]
+    const errors = issues.filter(i => i.severity === 'error').length
+    totalErrors += errors
+    roundReports.push({ id: r.id, shot: r.shot, ok: errors === 0, issues })
     const file = join(kit, r.shot)
     mkdirSync(dirname(file), { recursive: true })
     await page.screenshot({ path: file, fullPage: true })
     made += 1
   }
+  const report = {
+    ok: roundReports.every(r => r.ok),
+    rounds: roundReports,
+  }
+  writeFileSync(join(kit, 'render-report.json'), `${JSON.stringify(report, null, 2)}\n`, 'utf8')
 }
 await browser.close()
-console.log(`${made} screenshots`)
+console.log(`${made} screenshots, ${totalErrors} render error(s)`)
+if (totalErrors > 0 && !warnOnly) process.exit(1)

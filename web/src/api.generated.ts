@@ -834,6 +834,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/templates/{template_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Template Check */
+        post: operations["post_template_check_api_v1_templates__template_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/templates/{template_id}/publish": {
         parameters: {
             query?: never;
@@ -851,6 +868,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/templates/{template_id}/round": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template Round */
+        get: operations["get_template_round_api_v1_templates__template_id__round_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/templates/{template_id}/versions": {
         parameters: {
             query?: never;
@@ -858,7 +892,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get Template Versions */
+        get: operations["get_template_versions_api_v1_templates__template_id__versions_get"];
         put?: never;
         /** Post Template Version */
         post: operations["post_template_version_api_v1_templates__template_id__versions_post"];
@@ -1160,6 +1195,8 @@ export interface components {
             enjoyment: number;
             /** Frustration */
             frustration: number;
+            /** Group */
+            group?: string | null;
             /** Information */
             information: number;
             /** Learning */
@@ -1176,7 +1213,8 @@ export interface components {
              * @default 0
              */
             misconception: number;
-            mode: components["schemas"]["Mode"];
+            /** Mode */
+            mode: string;
             /** P Right */
             p_right: number;
             /** Probability */
@@ -1200,6 +1238,10 @@ export interface components {
              * @default 0
              */
             stepped: number;
+            /** Target Skill */
+            target_skill?: string | null;
+            /** Template Id */
+            template_id?: string | null;
             /** Utility */
             utility: number;
         };
@@ -2114,7 +2156,8 @@ export interface components {
             id: string;
             /** Level */
             level?: number | null;
-            mode?: components["schemas"]["Mode"] | null;
+            /** Mode */
+            mode?: string | null;
             /** Offers */
             offers?: components["schemas"]["Offer"][] | null;
             /** Picked */
@@ -2142,6 +2185,14 @@ export interface components {
             session_id: string;
             /** Skill */
             skill?: string | null;
+            /** Snapshots */
+            snapshots?: {
+                [key: string]: string;
+            } | null;
+            /** Target Skill */
+            target_skill?: string | null;
+            /** Template Id */
+            template_id?: string | null;
             /** Version */
             version?: number | null;
         };
@@ -2308,8 +2359,8 @@ export interface components {
         };
         /**
          * Next
-         * @description `POST /api/v1/sessions/{id}/next`: a round to play (`round`, checked, with its tries), an offered break, or the
-         *     end of the session, with the rationale codes, the same in words for a grown-up, and what else was weighed.
+         * @description `POST /api/v1/sessions/{id}/next`: a round to play (`round` for legacy kinds, `template_round` for DB-only
+         *     templates), an offered break, or the end of the session, with rationale codes and what else was weighed.
          */
         Next: {
             action: components["schemas"]["Action"];
@@ -2348,6 +2399,7 @@ export interface components {
             skill: string | null;
             /** Skill Title */
             skill_title: string | null;
+            template_round?: components["schemas"]["TemplateRoundOut"] | null;
             /** Why */
             why: string;
         };
@@ -2411,7 +2463,8 @@ export interface components {
             };
             /** Level */
             level?: number | null;
-            mode: components["schemas"]["Mode"];
+            /** Mode */
+            mode: string;
             /** Probe */
             probe?: string | null;
             /** Rationale */
@@ -2420,6 +2473,14 @@ export interface components {
             seed: number;
             /** Skill */
             skill: string;
+            /** Snapshots */
+            snapshots?: {
+                [key: string]: string;
+            } | null;
+            /** Target Skill */
+            target_skill?: string | null;
+            /** Template Id */
+            template_id?: string | null;
             /** Version */
             version: number;
         };
@@ -2428,14 +2489,16 @@ export interface components {
          * @description One of a choice's two rounds, ready to play once picked, with its picture and name for the learner.
          */
         OfferOut: {
-            mode: components["schemas"]["Mode"];
+            /** Mode */
+            mode: string;
             /** Picture */
             picture: string;
-            round: components["schemas"]["Round"];
+            round?: components["schemas"]["Round"] | null;
             /** Skill */
             skill: string;
             /** Skill Title */
             skill_title: string;
+            template_round?: components["schemas"]["TemplateRoundOut"] | null;
             /** Title */
             title: string;
             /** Why */
@@ -2966,7 +3029,7 @@ export interface components {
             learner_id?: string | null;
             /**
              * Policy
-             * @default utility@61
+             * @default utility@62
              */
             policy: string;
             simulated?: components["schemas"]["SimulatedIn"] | null;
@@ -3738,6 +3801,30 @@ export interface components {
              */
             state: "queued" | "running" | "done" | "failed" | "cancelled";
         };
+        /** TemplateCheckIn */
+        TemplateCheckIn: {
+            /** Choices */
+            choices?: number | null;
+            /** Level */
+            level?: number | null;
+            /** Response */
+            response: {
+                [key: string]: unknown;
+            };
+            /** Seed */
+            seed: number;
+            /** Version */
+            version?: number | null;
+        };
+        /** TemplateCheckOut */
+        TemplateCheckOut: {
+            /** Correct */
+            correct: boolean;
+            /** Reason */
+            reason?: string | null;
+            /** Score */
+            score: number;
+        };
         /** TemplateDetail */
         TemplateDetail: {
             /** Id */
@@ -3760,6 +3847,155 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** TemplateOptionOut */
+        TemplateOptionOut: {
+            /**
+             * Caption
+             * @default
+             */
+            caption: string;
+            /** Clock */
+            clock?: {
+                [key: string]: unknown;
+            } | null;
+            /** Correct */
+            correct: boolean;
+            /** Distractor */
+            distractor?: string | null;
+            /** Drawing */
+            drawing?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Feedback
+             * @default
+             */
+            feedback: string;
+            /** Fraction */
+            fraction?: {
+                [key: string]: unknown;
+            } | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Picture */
+            picture?: string | null;
+            /** Reveal */
+            reveal?: string | null;
+            /** Word */
+            word: string;
+        };
+        /** TemplatePieceOut */
+        TemplatePieceOut: {
+            /**
+             * Caption
+             * @default
+             */
+            caption: string;
+            /** Drawing */
+            drawing?: {
+                [key: string]: unknown;
+            } | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Picture */
+            picture?: string | null;
+            /** Word */
+            word: string;
+        };
+        /** TemplatePlaceOut */
+        TemplatePlaceOut: {
+            /**
+             * Holds
+             * @default 1
+             */
+            holds: number;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Picture */
+            picture?: string | null;
+            /** Takes */
+            takes: string[];
+            /** Word */
+            word: string;
+        };
+        /**
+         * TemplateRoundOut
+         * @description Learner-facing round built directly from a DB-backed `RoundTemplate` (no `Mode` enum required).
+         */
+        TemplateRoundOut: {
+            /** Answer */
+            answer?: string | null;
+            /** Choices */
+            choices: number;
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Done Feedback
+             * @default
+             */
+            done_feedback: string;
+            /**
+             * Hear
+             * @default
+             */
+            hear: string;
+            /** Interaction */
+            interaction: string;
+            /** Lead */
+            lead?: string[];
+            /** Level */
+            level: number | null;
+            /** Option Renderer */
+            option_renderer?: string | null;
+            /** Options */
+            options?: components["schemas"]["TemplateOptionOut"][];
+            /** Pictures */
+            pictures?: string[];
+            /** Pieces */
+            pieces?: components["schemas"]["TemplatePieceOut"][];
+            /** Places */
+            places?: components["schemas"]["TemplatePlaceOut"][];
+            /** Prompt */
+            prompt: string;
+            /**
+             * Read Aloud
+             * @default false
+             */
+            read_aloud: boolean;
+            /** Say */
+            say: string;
+            /**
+             * Say On Hover
+             * @default false
+             */
+            say_on_hover: boolean;
+            /** Scoring */
+            scoring: string;
+            /** Seed */
+            seed: number;
+            /** Skills */
+            skills: components["schemas"]["SkillRole"][];
+            /** Snapshots */
+            snapshots: {
+                [key: string]: string;
+            };
+            /** Stimulus */
+            stimulus?: {
+                [key: string]: unknown;
+            };
+            /** Template Id */
+            template_id: string;
+            /** Template Version */
+            template_version: number;
+            /** Tries */
+            tries?: number | null;
         };
         /** TemplateSummary */
         TemplateSummary: {
@@ -5731,6 +5967,41 @@ export interface operations {
             };
         };
     };
+    post_template_check_api_v1_templates__template_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_template_publish_api_v1_templates__template_id__publish_post: {
         parameters: {
             query?: never;
@@ -5753,6 +6024,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_round_api_v1_templates__template_id__round_get: {
+        parameters: {
+            query?: {
+                version?: number | null;
+                level?: number | null;
+                choices?: number | null;
+                seed?: number | null;
+            };
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateRoundOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_versions_api_v1_templates__template_id__versions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateVersionOut"][];
                 };
             };
             /** @description Validation Error */

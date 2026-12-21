@@ -200,7 +200,15 @@ def rows_of(
             continue
         fitted = config.fit if config.fit is not None and kept(d.policy).version >= LEARNED_FROM else None
         learning = fitted.weights if fitted is not None else hand
-        r = row(d.session_id, c.candidates, seen, c.mode, totals[i + horizon] - totals[i], learning, d.at)
+        r = row(
+            d.session_id,
+            c.candidates,
+            seen,
+            Mode(c.mode) if c.mode is not None else None,
+            totals[i + horizon] - totals[i],
+            learning,
+            d.at,
+        )
         if r is not None:
             out.append(r)
     return out
@@ -217,14 +225,14 @@ def row(
 ) -> Row | None:
     """A decision's row from its candidates and their features, `learning` being the weights its learning terms had
     (the hand-set ones, `features.prior`, or its session's fit); None when the round played is not among them."""
-    open_ = [c for c in candidates if c.probability > 0 and c.mode in seen]
-    picked = next((i for i, c in enumerate(open_) if c.mode is mode), None)
+    open_ = [c for c in candidates if c.probability > 0 and Mode(c.mode) in seen]
+    picked = next((i for i, c in enumerate(open_) if c.mode == mode), None)
     if picked is None:
         return None
     return Row(
         group=group,
-        xs=tuple(seen[c.mode] for c in open_),
-        rests=tuple(c.utility - score(learning, seen[c.mode]) for c in open_),
+        xs=tuple(seen[Mode(c.mode)] for c in open_),
+        rests=tuple(c.utility - score(learning, seen[Mode(c.mode)]) for c in open_),
         chances=tuple(c.probability for c in open_),
         picked=picked,
         reward=reward,

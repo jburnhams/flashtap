@@ -256,7 +256,8 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
             # the latest fit whose offline check passed (`flashtap engine fit`, engine/learned.py), else none
             fit=learned.serving(Path(settings.SETTINGS.home())),
             unvoiced=voice.unvoiced(voice.Store(voice.home()).read()),
-            live=kindstatus.live_modes(s),  # the kinds marked live now; a draft is never chosen (`kindstatus`)
+            live=templates_api.live_ids(database(app).engine())
+            or kindstatus.live_modes(s),  # DB templates when populated, else legacy `kindstatus`
         )
         # The voice is made for the kinds learners can reach (jobs.voice_build), and a session is where a learner moves
         # on: one more build after it, which makes nothing when every reachable line already has its clip.
@@ -408,6 +409,49 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         if detail is None:
             raise HTTPException(404, f"no template {template_id}")
         return detail
+
+    @app.get("/api/v1/templates/{template_id}/versions", response_model=list[templates_api.TemplateVersionOut])
+    def get_template_versions(template_id: str, s: Db) -> list[templates_api.TemplateVersionOut]:  # pyright: ignore[reportUnusedFunction]
+        del s
+        versions = templates_api.list_versions(database(app).engine(), template_id)
+        if versions is None:
+            raise HTTPException(404, f"no template {template_id}")
+        return versions
+
+    @app.get("/api/v1/templates/{template_id}/round", response_model=templates_api.TemplateRoundOut)
+    def get_template_round(  # pyright: ignore[reportUnusedFunction]
+        template_id: str,
+        s: Db,
+        version: Annotated[int | None, Query(ge=1)] = None,
+        level: Annotated[int | None, Query(ge=0)] = None,
+        choices: Annotated[int | None, Query(ge=MIN_CHOICES, le=MAX_CHOICES)] = None,
+        seed: Annotated[int | None, Query(ge=0, lt=SEED_LIMIT)] = None,
+    ) -> templates_api.TemplateRoundOut:
+        del s
+        try:
+            return templates_api.template_round(
+                database(app).engine(),
+                template_id,
+                version=version,
+                level=level,
+                choices=choices,
+                seed=seed,
+                tries=settings.tries(),
+            )
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    @app.post("/api/v1/templates/{template_id}/check", response_model=templates_api.TemplateCheckOut)
+    def post_template_check(  # pyright: ignore[reportUnusedFunction]
+        template_id: str,
+        body: templates_api.TemplateCheckIn,
+        s: Db,
+    ) -> templates_api.TemplateCheckOut:
+        del s
+        try:
+            return templates_api.check_response(database(app).engine(), template_id, body)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
 
     @app.post("/api/v1/templates/{template_id}/versions", response_model=templates_api.SaveVersionOut, status_code=201)
     def post_template_version(template_id: str, body: templates_api.SaveVersionIn, s: Db) -> Any:  # pyright: ignore[reportUnusedFunction]
