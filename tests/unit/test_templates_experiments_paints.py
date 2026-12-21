@@ -90,9 +90,25 @@ def test_experiment_data_uses_strata_floats_and_clean_etch_refs() -> None:
     assert not any(ref.startswith(("noto:", "lucide:")) for ref in refs)
     assert all(ref in ctx.etch_assets for ref in refs)
     assert all(strip_icon_prefix(item.picture) == item.picture for item in DEFAULT_EXPERIMENT_DATA.things)
-    assert {
-        material_floats(item.density, DEFAULT_EXPERIMENT_DATA.fluid_density) for item in DEFAULT_EXPERIMENT_DATA.things
-    } == {True, False}
+    expected_things = {
+        "feather": ("feather", True),
+        "balloon": ("balloon", True),
+        "wood": ("piece of wood", True),
+        "duck": ("duck", True),
+        "rock": ("rock", False),
+        "key": ("key", False),
+        "coin": ("coin", False),
+        "brick": ("brick", False),
+        "sailboat": ("boat", True),
+        "candle": ("candle", True),
+        "paperclip": ("paperclip", False),
+        "gem-stone": ("gem", False),
+    }
+    assert {t.picture for t in DEFAULT_EXPERIMENT_DATA.things} == set(expected_things)
+    for item in DEFAULT_EXPERIMENT_DATA.things:
+        want_name, want_floats = expected_things[item.picture]
+        assert item.name == want_name
+        assert material_floats(item.density, DEFAULT_EXPERIMENT_DATA.fluid_density) is want_floats
     step = Step(label="test", scaffolding="supported", choices=2, params={})
     assert exp_gen.expected_cardinality(params, DEFAULT_EXPERIMENT_DATA, step) == 2
     assert exp_gen.expected_cardinality(ExperimentParams(variant="which_floats"), DEFAULT_EXPERIMENT_DATA, step) is None

@@ -321,18 +321,15 @@ def _body_to_option_round(mode_value: str, body: Body) -> BuiltRound:
     captions = {o.id: o.caption for o in body.options if o.caption}
     if captions:
         stimulus["captions"] = captions
-    option_pictures = {
-        o.id: o.picture
-        for o in body.options
-        if o.clock is None and picture_or_none(o.picture) is None and o.picture != o.word
-    }
-    if option_pictures:
-        stimulus["option_pictures"] = option_pictures
     if body.display is not None:
         stimulus["display"] = helpers.strip_display_prefixes(body.display.model_dump(mode="json"))
-    option_groups = {o.id: o.group.model_dump(mode="json") for o in body.options if o.group is not None}
-    if option_groups:
-        stimulus["option_groups"] = option_groups
+    helpers.populate_option_media(
+        stimulus,
+        body.options,
+        picture_or_none,
+        exclude_id=False,
+        exclude_clock=True,
+    )
     options = tuple(
         BuiltOption(
             id=o.id,

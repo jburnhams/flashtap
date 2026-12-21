@@ -116,15 +116,6 @@ def words_of_day(hours: int, minutes: int) -> str:
     return f"{said} at night" if part == "night" else f"{said} in the {part}"
 
 
-def _sets(top: int | None) -> Sequence[int]:
-    """The minutes a step asks for by `top`: o'clock and half past, the quarters, then every five minutes."""
-    if top == 0:
-        return HOUR_MINUTES[1]
-    if top == 1:
-        return QUARTER_MINUTES[1]
-    return FIVE_MINUTES[1]
-
-
 def _clock_options(
     shown: Sequence[tuple[Time, str]],
     answer: Time,
@@ -157,60 +148,6 @@ SET_DIGITS, SET_ALL, SET_QUARTERS, SET_BARE = 3, 2, 1, 0
 STEPS = {"hours": 30, "quarters": 15, "fives": 5}
 
 
-def _start(answer: Time) -> Time:
-    """Where the hands start: twelve o'clock, or six o'clock when twelve is the answer, so Check is never right at once."""
-    return (6, 0) if answer == (12, 0) else (12, 0)
-
-
-def _set(
-    rng: random.Random, sets: tuple[Sequence[int], Sequence[int]], top: int | None, step: int, face: ClockFace
-) -> Body:
-    minutes = sets[0] if top == 0 else sets[1]
-    answer: Time = (rng.choice(HOURS), rng.choice(minutes))
-    said = words(*answer)
-    h, m = answer
-    named: dict[Time, str] = {}
-    for t, why in (
-        (swapped(answer), dx.SWAPPED_HANDS),
-        (past_to(answer), dx.PAST_TO),
-        ((wrap(h + 1), m), dx.NEAR_HOUR),
-        ((wrap(h - 1), m), dx.NEAR_HOUR),
-    ):
-        if t is not None and t != answer and t not in named:
-            named[t] = why
-    every = [(hh, mm) for hh in HOURS for mm in range(0, 60, step)]
-    start = _start(answer)
-    return Body(
-        prompt=f"Set the clock to {said}.",
-        clock=Clock(hours=start[0], minutes=start[1], face=face, step=step),
-        options=[
-            Option(
-                id=time_id(t),
-                picture=digits(*t),
-                word=words(*t),
-                correct=t == answer,
-                feedback=f"Yes! That’s {said}." if t == answer else f"No, that’s {words(*t)}.",
-                distractor="" if t == answer else named.get(t, dx.NEAR_MINUTES if t[0] == h else dx.RANDOM),
-                reveal=f"This is {said}." if t == answer else "",
-            )
-            for t in every
-        ],
-        answer=time_id(answer),
-    )
-
-
-def set_hours(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _set(rng, HOUR_MINUTES, top, STEPS["hours"], "teaching")
-
-
-def set_quarters(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _set(rng, QUARTER_MINUTES, top, STEPS["quarters"], "teaching")
-
-
-def set_fives(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _set(rng, FIVE_MINUTES, top, STEPS["fives"], "teaching")
-
-
 def set_cue(body: Body, level: int | None) -> Body:
     """The clock to set at a step's cue (None, by hand: the digits and every number)."""
     cue = SET_DIGITS if level is None else level
@@ -226,33 +163,7 @@ def set_cue(body: Body, level: int | None) -> Body:
     )
 
 
-def station_hours(rng: random.Random, choices: int) -> Body:
-    return _set(rng, HOUR_MINUTES, None, STEPS["hours"], "railway")
-
-
-def station_quarters(rng: random.Random, choices: int) -> Body:
-    return _set(rng, QUARTER_MINUTES, None, STEPS["quarters"], "railway")
-
-
-def station_fives(rng: random.Random, choices: int) -> Body:
-    return _set(rng, FIVE_MINUTES, None, STEPS["fives"], "railway")
-
-
 # Digital and analogue
-
-
-def clock_digits(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """A digital clock shown; the analogue clock with the same time found. Said without the time, which is the skill."""
-    minutes = _sets(top)
-    answer: Time = (rng.choice(HOURS), rng.choice(minutes))
-    shown = [(answer, ""), *wrong_times(rng, answer, choices, minutes)]
-    rng.shuffle(shown)
-    return Body(
-        prompt="Which clock shows the same time?",
-        clock=Clock(hours=answer[0], minutes=answer[1], face="segments"),
-        options=_clock_options(shown, answer, words(*answer)),
-        answer=time_id(answer),
-    )
 
 
 def digits_for_clock(rng: random.Random, choices: int) -> Body:
@@ -379,10 +290,6 @@ def _later(rng: random.Random, choices: int, top: int | None, sign: int) -> Body
     )
 
 
-def later(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _later(rng, choices, top, 1)
-
-
 def earlier(rng: random.Random, choices: int) -> Body:
     return _later(rng, choices, None, -1)
 
@@ -455,10 +362,6 @@ def _how_long(rng: random.Random, choices: int, top: int | None, face: ClockFace
     )
 
 
-def how_long(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _how_long(rng, choices, top, "teaching")
-
-
 def how_long_digits(rng: random.Random, choices: int) -> Body:
     return _how_long(rng, choices, None, "segments")
 
@@ -487,36 +390,6 @@ FACTS: tuple[Fact, ...] = (
 # Wrong answers a learner gives on the hundred: an hour of 100 minutes, a minute of 100 seconds (counting time in tens,
 # `maths.time.misconception.decimal_time`).
 _DECIMAL = {"an hour": 100, "a minute": 100, "half an hour": 50, "a day": 10}
-
-
-def time_facts(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    level = 3 if top is None else top
-    fact = rng.choice([f for f in FACTS if f.level <= level])
-    others = sorted({f.many for f in FACTS if f.many != fact.many})
-    preferred: list[tuple[int, str]] = [
-        *([(_DECIMAL[fact.whole], dx.DECIMAL)] if fact.whole in _DECIMAL else []),
-        *((n, dx.SAME_CATEGORY) for n in rng.sample(others, len(others))),  # another fact's number
-    ]
-    pool = [n for n in range(2, 101) if n != fact.many]
-    shown = [(fact.many, ""), *dx.fill(rng, choices - 1, preferred, pool, {fact.many})]
-    rng.shuffle(shown)
-    said = f"There are {fact.many} {fact.of} in {fact.whole}."
-    return Body(
-        prompt=f"How many {fact.of} are there in {fact.whole}?",
-        options=[
-            Option(
-                id=f"n_{n}",
-                picture=str(n),
-                word=str(n),
-                correct=n == fact.many,
-                feedback=f"Yes! {said}" if n == fact.many else f"No, not {n}.",
-                distractor=why,
-                reveal=said if n == fact.many else "",
-            )
-            for n, why in shown
-        ],
-        answer=f"n_{fact.many}",
-    )
 
 
 def facts_back(rng: random.Random, choices: int) -> Body:
@@ -702,13 +575,8 @@ def day_first(rng: random.Random, choices: int) -> Body:
 # 24-hour clock
 
 
-def _hour24(rng: random.Random, top: int | None) -> tuple[int, int]:
-    """A 24-hour time a step asks for: afternoon o'clock, then afternoon to five minutes, then any time of day."""
-    level = 2 if top is None else top
-    if level == 0:
-        return rng.randrange(13, 24), 0
-    if level == 1:
-        return rng.randrange(13, 24), rng.choice(FIVE_MINUTES[1])
+def _hour24(rng: random.Random) -> tuple[int, int]:
+    """A 24-hour time at any hour of the day to five minutes."""
     return rng.randrange(24), rng.choice(FIVE_MINUTES[1])
 
 
@@ -724,38 +592,9 @@ def _wrong24(rng: random.Random, answer: tuple[int, int], choices: int) -> list[
     return dx.fill(rng, choices - 1, preferred, pool, {answer})
 
 
-def twenty_four(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    answer = _hour24(rng, top)
-    shown = [(answer, ""), *_wrong24(rng, answer, choices)]
-    rng.shuffle(shown)
-    twelve = digits(*answer, period=True)
-    said = words_of_day(*answer)
-    return Body(
-        prompt=f"Which 24-hour clock shows {twelve}?",
-        say=f"Which 24-hour clock shows {said}?",
-        clock=Clock(hours=answer[0], minutes=answer[1], face="plain", period=True),
-        options=[
-            Option(
-                id=f"h_{t[0]:02d}{t[1]:02d}",
-                picture=digits(*t, hour12=False),
-                word=digits(*t, hour12=False),
-                correct=t == answer,
-                feedback=f"Yes! {twelve} is {digits(*t, hour12=False)}."
-                if t == answer
-                else f"No, that’s {words_of_day(*t)}.",
-                distractor=why,
-                reveal=f"{twelve} is {digits(*answer, hour12=False)}." if t == answer else "",
-                clock=Clock(hours=t[0], minutes=t[1], face="segments", hour12=False),
-            )
-            for t, why in shown
-        ],
-        answer=f"h_{answer[0]:02d}{answer[1]:02d}",
-    )
-
-
 def twenty_four_words(rng: random.Random, choices: int) -> Body:
     """The other way: a 24-hour clock read in words with its part of the day."""
-    answer = _hour24(rng, None)
+    answer = _hour24(rng)
     shown = [(answer, ""), *_wrong24(rng, answer, choices)]
     rng.shuffle(shown)
     said = words_of_day(*answer)
@@ -790,23 +629,6 @@ _MIRROR = {6: 4, 9: 11, 11: 9}
 def roman(n: int) -> str:
     """An hour as a clock dial writes it in Roman numerals: IIII for four, as dials do."""
     return ROMAN[n % 12]
-
-
-def roman_clock(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    minutes = _sets(top)
-    answer: Time = (rng.choice(HOURS), rng.choice(minutes))
-    h, m = answer
-    preferred: list[tuple[Time, str]] = [
-        *([((_MIRROR[h], m), dx.ROMAN_MIRROR)] if h in _MIRROR else []),
-        *wrong_times(rng, answer, choices, minutes),
-    ]
-    pool = [(hh, mm) for hh in HOURS for mm in minutes]
-    shown = [(answer, ""), *dx.fill(rng, choices - 1, preferred, pool, {answer})]
-    rng.shuffle(shown)
-    said = words(*answer)
-    return Body(
-        prompt=f"Find {said}.", options=_clock_options(shown, answer, said, face="classic"), answer=time_id(answer)
-    )
 
 
 def roman_number(rng: random.Random, choices: int) -> Body:

@@ -168,10 +168,12 @@ def test_the_mirror_side_is_as_far_from_the_middle_on_the_other_side():
 
 
 def test_every_pair_of_paints_makes_a_colour_and_the_right_pair_makes_the_one_asked_for():
-    mix_map = {(min(m.a, m.b), max(m.a, m.b)): m.result for m in ep.DEFAULT_COLOUR_MIX_DATA.mixes}
+    mix_map = {(m.a, m.b): m.result for m in ep.DEFAULT_COLOUR_MIX_DATA.mixes}
+    assert all(m.a < m.b for m in ep.DEFAULT_COLOUR_MIX_DATA.mixes)
+    assert len(mix_map) == len(ep.DEFAULT_COLOUR_MIX_DATA.mixes) == helpers.paints_answer_set(helpers.PAINT_WITH_WHITE)
     for ids in helpers.PAINT_SETS.values():
         for a, b in itertools.combinations(ids, 2):
-            assert mix_map[min(a, b), max(a, b)] is mix_map[min(b, a), max(b, a)]  # no order
+            assert (min(a, b), max(a, b)) in mix_map
     named: set[str] = set()
     for level in (helpers.PAINT_PRIMARIES, helpers.PAINT_WITH_WHITE):
         for seed in range(60):
@@ -217,7 +219,17 @@ def test_the_things_in_the_tank_are_in_the_picture_catalogue_and_float_or_sink_a
             w = rounds.at_level(Mode.WHICH_FLOATS, level + 1, seed)
             assert material_floats(by_pic[w.answer].density, fluid) is True
             assert not any(material_floats(by_pic[o.id].density, fluid) for o in w.options if not o.correct)
-    assert {t.picture for t in things if t.level == helpers.FLOAT_TRICKY} <= {t.picture for t in things}
+    tricky = {f"noto:{t.picture}" for t in things if t.level == helpers.FLOAT_TRICKY}
+    assert tricky
+    assert {
+        rounds.at_level(Mode.PREDICT_FLOAT, helpers.FLOAT_PLAIN, s).experiment.thing for s in range(120)
+    }.isdisjoint(  # type: ignore[union-attr]
+        tricky
+    )
+    assert tricky <= {
+        rounds.at_level(Mode.PREDICT_FLOAT, helpers.FLOAT_TRICKY, s).experiment.thing
+        for s in range(200)  # type: ignore[union-attr]
+    }
     assert {
         rounds.generate(Mode.PREDICT_FLOAT, 2, s).experiment.thing
         for s in range(200)  # type: ignore[union-attr]

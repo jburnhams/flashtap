@@ -39,10 +39,6 @@ PATTERN_AB, PATTERN_THREE, PATTERN_ABC = 0, 1, 2
 PAY_TO_5, PAY_TO_10, PAY_FOUR_COINS = 0, 1, 2
 
 
-def _units(top: int) -> list[str]:
-    return ["AB"] if top == PATTERN_AB else ["AB", "AAB", "ABB"] if top == PATTERN_THREE else list(UNITS)
-
-
 def _pictures(rng: random.Random, k: int) -> list[str]:
     """`k` different pictures from the catalogue, drawn by name (no word is said, though a screen reader reads it)."""
     return [t.picture for t in rng.sample(lexicon.picture_pool(), k)]
@@ -77,26 +73,6 @@ def _answer_id(options: list[Option], right: str) -> str:
     return next(o.id for o in options if o.picture == right)
 
 
-def what_next(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    unit = UNITS[rng.choice(_units(PATTERN_ABC if top is None else top))]
-    kinds = max(unit) + 1
-    pics = _pictures(rng, max(kinds + MOST, 5))
-    pool_in = pics[:kinds]
-    length = len(unit) * 2 + rng.randrange(len(unit))  # two whole runs and some, so only one thing can come next
-    row = [pool_in[unit[i % len(unit)]] for i in range(length)]
-    right = pool_in[unit[length % len(unit)]]
-    slips = [(row[-1], dx.REPEATED_LAST)] if row[-1] != right else []
-    slips += [(p, dx.RANDOM) for p in pool_in if p != right and p != row[-1]]
-    options = _tiles(rng, right, slips, pics, choices)
-    return Body(
-        prompt="What comes next?",
-        say="What comes next in the pattern?",
-        show=" ".join([*row, "?"]),
-        options=options,
-        answer=_answer_id(options, right),
-    )
-
-
 def missing_in_pattern(rng: random.Random, choices: int) -> Body:
     """Transfer for What comes next: the gap is inside the row and the pattern goes on after it."""
     unit = UNITS[rng.choice(list(UNITS))]
@@ -126,11 +102,6 @@ def _coin_values(coins: list[int]) -> list[MoneyValue]:
     return cast("list[MoneyValue]", sorted(coins, reverse=True))
 
 
-def _coins_text(coins: list[int]) -> str:
-    parts = [f"{c}p" for c in sorted(coins, reverse=True)]
-    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + f" and {parts[-1]}"
-
-
 def _split(rng: random.Random, total: int, top: int) -> list[int]:
     """Coins from 1p, 2p, 5p, 10p that make `total` (at most four from the third step, three before): a random way."""
     most = 4 if top >= PAY_FOUR_COINS else 3
@@ -143,33 +114,6 @@ def _split(rng: random.Random, total: int, top: int) -> list[int]:
             left -= coins[-1]
         if not left:
             return coins
-
-
-def pay_exactly(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    top = PAY_FOUR_COINS if top is None else top
-    total = rng.randint(2, 5 if top == PAY_TO_5 else 10)
-    near = [(k, dx.NEAR_NUMBER) for k in dx.near_numbers(total, 2, 10 if top else 5, rng)]
-    shown = [(total, ""), *dx.fill(rng, min(choices, 3) - 1, near, range(2, 11), {total})]
-    rng.shuffle(shown)
-    sets = {k: _split(rng, k, top) for k, _ in shown}
-    return Body(
-        prompt=f"Pay {total}p.",
-        say=f"Which coins pay {total} pence?",
-        options=[
-            Option(
-                id=f"c{k}",
-                picture=_coins_text(sets[k]),  # keeps the tiles told apart; the coins are drawn (`drawing`)
-                word=_coins_text(sets[k]),
-                drawing=CoinsDrawing(pence=_coin_values(sets[k])),
-                correct=k == total,
-                feedback=f"Yes! That makes {total}p." if k == total else f"No, that makes {k}p.",
-                distractor=why,
-                reveal=f"That makes {total}p." if k == total else "",
-            )
-            for k, why in shown
-        ],
-        answer=f"c{total}",
-    )
 
 
 def coins_total(rng: random.Random, choices: int) -> Body:

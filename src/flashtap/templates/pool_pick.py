@@ -302,7 +302,12 @@ class PoolPickSpec(BaseModel):
         templates = [(self.success, probe), (self.wrong, wrong_probe)]
         templates += [(t, probe) for t in [*self.lead, *_all(self.prompt), *_all(self.show), *_all(self.say)]]
         for template, p in templates:
-            fill(template, p.tile, p.fields)
+            try:
+                fill(template, p.tile, p.fields)
+            except (KeyError, IndexError, ValueError) as e:
+                raise ValueError(
+                    f"pool_pick {self.mode}: the template {template!r} is not one the fields fill in ({e})"
+                ) from e
         return self
 
 

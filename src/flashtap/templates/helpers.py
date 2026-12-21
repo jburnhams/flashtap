@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable, Sequence
 from functools import cache
 from pathlib import Path
 from typing import Any, cast
 
-from flashtap.mechanics import Mode, SequencerRow
+from flashtap.mechanics import Mode, Option, SequencerRow
 
 _ICON_SLUG_RE = re.compile(r"^(?:[a-z][a-z0-9]*-[a-z0-9-]+|\d+(?:st|nd|rd|th)-[a-z0-9-]+)$")
 # Single-word Noto emoji used by rounds (`taxonomies#206`) that are not yet listed in `pictures/catalogue.json`.
@@ -97,7 +98,7 @@ TONE_TWO_FAR, TONE_TWO_NEAR, TONE_THREE_NEAR = 0, 1, 2
 # Robot grid sizes (`flashtap.robot_grid@1`).
 ROBOT_SMALL, ROBOT_MIDDLE, ROBOT_LARGE = 0, 1, 2
 
-# Deferred story/lesson-free mode groups that depend on pack maps/cycles for content hashes.
+# Modes whose content depends on the pack's maps / cycles (a seeded round changes when those packs do).
 MAP_MODES = frozenset({Mode.FIND_COUNTRY, Mode.FIND_CONTINENT, Mode.WHICH_COUNTRY, Mode.WHICH_CONTINENT})
 CYCLE_MODES = frozenset({Mode.SEASONS_RING, Mode.LIFE_RING, Mode.SEASON_AFTER, Mode.STAGE_AFTER})
 
@@ -179,3 +180,39 @@ def restore_display_prefixes(raw: dict[str, Any] | None) -> dict[str, Any] | Non
             for it in cast("list[Any]", out["items"])
         ]
     return out
+
+
+def populate_option_media(
+    stimulus: dict[str, Any],
+    options: Sequence[Option],
+    picture_or_none: Callable[[str], str | None],
+    *,
+    include_pictures: bool = True,
+    exclude_id: bool = True,
+    exclude_fraction: bool = False,
+    exclude_drawing: bool = False,
+    exclude_clock: bool = False,
+    include_drawing_pics: bool = False,
+) -> None:
+    """Populate `option_groups` and non-asset `option_pictures` on a generator stimulus dict."""
+    option_groups = {o.id: o.group.model_dump(mode="json") for o in options if o.group is not None}
+    if option_groups:
+        stimulus["option_groups"] = option_groups
+    if not include_pictures:
+        return
+    non_asset_pics = {
+        o.id: o.picture
+        for o in options
+        if (not exclude_fraction or o.fraction is None)
+        and (not exclude_drawing or o.drawing is None)
+        and (not exclude_clock or o.clock is None)
+        and picture_or_none(o.picture) is None
+        and o.picture != o.word
+        and (not exclude_id or o.picture != o.id)
+    }
+    if non_asset_pics:
+        stimulus["option_pictures"] = non_asset_pics
+    if include_drawing_pics:
+        drawing_pics = {o.id: o.picture for o in options if o.drawing is not None and o.picture != o.id}
+        if drawing_pics:
+            stimulus.setdefault("option_pictures", {}).update(drawing_pics)

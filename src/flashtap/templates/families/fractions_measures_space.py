@@ -231,19 +231,14 @@ def _body_to_option_round(mode_value: str, body: Body, *, blank_labels: bool = F
     option_fractions = {o.id: o.fraction.model_dump(mode="json") for o in body.options if o.fraction is not None}
     if option_fractions:
         stimulus["option_fractions"] = option_fractions
-    option_groups = {o.id: o.group.model_dump(mode="json") for o in body.options if o.group is not None}
-    if option_groups:
-        stimulus["option_groups"] = option_groups
-    non_asset_pics = {
-        o.id: o.picture
-        for o in body.options
-        if o.fraction is None and picture_or_none(o.picture) is None and o.picture != o.word and o.picture != o.id
-    }
-    if non_asset_pics:
-        stimulus["option_pictures"] = non_asset_pics
-    drawing_pics = {o.id: o.picture for o in body.options if o.drawing is not None and o.picture != o.id}
-    if drawing_pics:
-        stimulus.setdefault("option_pictures", {}).update(drawing_pics)
+    helpers.populate_option_media(
+        stimulus,
+        body.options,
+        picture_or_none,
+        exclude_id=True,
+        exclude_fraction=True,
+        include_drawing_pics=True,
+    )
     options = tuple(
         _opt(
             o.id,
@@ -1754,6 +1749,17 @@ _EXTRA_POSITION_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
 }
 
 
+def _picture_row_stimulus(mode: Mode, row: list[tuple[str, str]]) -> dict[str, Any]:
+    stripped = [strip_icon_prefix(pic) for pic, _ in row]
+    return {
+        "mode": mode.value,
+        "mechanic": Mechanic.SELECT_ONE.value,
+        "show": normalize_show("  ".join(pic for pic, _ in row)),
+        "show_display": "  ".join(stripped),
+        "display": {"kind": "picture_row", "items": stripped},
+    }
+
+
 class RowPositionGenerator:
     """Native generator for `next_to`, `left_right`, and `hop`."""
 
@@ -1854,13 +1860,7 @@ class RowPositionGenerator:
             options=tuple(options),
             answer=answer_id,
             key={"option": answer_id, "distractors": _distractor_map(options)},
-            stimulus={
-                "mode": Mode.LEFT_RIGHT.value,
-                "mechanic": Mechanic.SELECT_ONE.value,
-                "show": normalize_show("  ".join(pic for pic, _ in row)),
-                "show_display": "  ".join(strip_icon_prefix(pic) for pic, _ in row),
-                "display": {"kind": "picture_row", "items": [strip_icon_prefix(pic) for pic, _ in row]},
-            },
+            stimulus=_picture_row_stimulus(Mode.LEFT_RIGHT, row),
         )
 
     def _next_to(self, rng: random.Random, choices: int, top: int | None) -> BuiltRound:
@@ -1900,13 +1900,7 @@ class RowPositionGenerator:
             options=tuple(options),
             answer=answer_id,
             key={"option": answer_id, "distractors": _distractor_map(options)},
-            stimulus={
-                "mode": Mode.NEXT_TO.value,
-                "mechanic": Mechanic.SELECT_ONE.value,
-                "show": normalize_show("  ".join(pic for pic, _ in row)),
-                "show_display": "  ".join(strip_icon_prefix(pic) for pic, _ in row),
-                "display": {"kind": "picture_row", "items": [strip_icon_prefix(pic) for pic, _ in row]},
-            },
+            stimulus=_picture_row_stimulus(Mode.NEXT_TO, row),
         )
 
     def _hop(self, rng: random.Random, choices: int, top: int | None) -> BuiltRound:
@@ -1948,13 +1942,7 @@ class RowPositionGenerator:
             options=tuple(options),
             answer=answer_id,
             key={"option": answer_id, "distractors": _distractor_map(options)},
-            stimulus={
-                "mode": Mode.HOP.value,
-                "mechanic": Mechanic.SELECT_ONE.value,
-                "show": normalize_show("  ".join(pic for pic, _ in cells)),
-                "show_display": "  ".join(strip_icon_prefix(pic) for pic, _ in cells),
-                "display": {"kind": "picture_row", "items": [strip_icon_prefix(pic) for pic, _ in cells]},
-            },
+            stimulus=_picture_row_stimulus(Mode.HOP, cells),
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:

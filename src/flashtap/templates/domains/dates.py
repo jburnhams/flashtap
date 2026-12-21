@@ -46,7 +46,7 @@ from dataclasses import replace
 
 from flashtap import distractors as dx
 from flashtap.kinds import Body
-from flashtap.mechanics import Option, Piece, Place
+from flashtap.mechanics import Option, Piece
 
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 MONTHS = (
@@ -101,10 +101,6 @@ def _span(names: Sequence[str]) -> str:
     return "week" if names is DAYS else "year"
 
 
-def _start(rng: random.Random, names: Sequence[str], top: int | None) -> int:
-    return rng.randint(0, len(names) - 1 if top is None else min(top, len(names) - 1))
-
-
 def _options(
     names: Sequence[str], shown: Sequence[tuple[int, str]], answer: int, success: str, reveal: str = ""
 ) -> list[Option]:
@@ -136,89 +132,7 @@ def _with(
     return shown
 
 
-def _listed(words: Sequence[str]) -> str:
-    return f"{', '.join(words[:-1])} and {words[-1]}"
-
-
-def _order(rng: random.Random, names: Sequence[str], choices: int, top: int | None) -> Body:
-    k = max(3, min(ORDER_MOST_DAYS if names is DAYS else ORDER_MOST_MONTHS, choices))
-    start = _start(rng, names, top)
-    run = [(start + i) % len(names) for i in range(k)]
-    pieces = [Piece(id=_id(names, i), picture=names[i], word=names[i]) for i in run]
-    rng.shuffle(pieces)
-    what = "days" if names is DAYS else "months"
-    return Body(
-        prompt=f"Put the {what} in order, starting with {names[start]}.",
-        pieces=pieces,
-        places=[
-            Place(id=w, picture="", word=w, takes=[_id(names, i)], holds=1) for w, i in zip(ORDINALS, run, strict=False)
-        ],
-        done_feedback=f"Yes! {_listed([names[i] for i in run])}.",
-    )
-
-
-def days_order(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _order(rng, DAYS, choices, top)
-
-
-def months_order(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _order(rng, MONTHS, choices, top)
-
-
-def _missing(rng: random.Random, names: Sequence[str], choices: int, top: int | None) -> Body:
-    n = len(names)
-    start = _start(rng, names, top)
-    run = [(start + i) % n for i in range(RUN)]
-    gap = rng.randrange(RUN)
-    answer = run[gap]
-    # the names either side of the gap first: saying the one before or after is the slip (as in Missing number)
-    sides = [(i, dx.NEAR_IN_ORDER) for i in ((answer - 1) % n, (answer + 1) % n)]
-    rng.shuffle(sides)
-    parts = ["?" if j == gap else names[i] for j, i in enumerate(run)]
-    return Body(
-        prompt=f"Which {_word(names)} is missing?",
-        # the run is not in what is said: Play reads it after the question a name at a time, "missing" for the gap
-        show=", ".join(parts),
-        run=parts,
-        options=_options(names, _with(rng, names, answer, choices, sides), answer, f"Yes! {names[answer]} is missing."),
-        answer=_id(names, answer),
-    )
-
-
-def missing_day(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _missing(rng, DAYS, choices, top)
-
-
-def missing_month(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _missing(rng, MONTHS, choices, top)
-
-
 TOMORROW_ONLY = 0  # Tomorrow's `top`: ask only for tomorrow; 1 asks for either
-
-
-def tomorrow(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    n = len(DAYS)
-    today = rng.randrange(n)
-    after = top == TOMORROW_ONLY or rng.random() < 0.5
-    answer = (today + (1 if after else -1)) % n
-    other = (today + (-1 if after else 1)) % n
-    shown = _with(rng, DAYS, answer, choices, [(other, dx.OTHER_SIDE), (today, dx.GIVEN)])
-    if after:
-        prompt, done = (
-            f"Pretend today is {DAYS[today]}. What day is tomorrow?",
-            f"Yes! Tomorrow would be {DAYS[answer]}.",
-        )
-    else:
-        prompt, done = (
-            f"Pretend today is {DAYS[today]}. What day was yesterday?",
-            f"Yes! Yesterday would be {DAYS[answer]}.",
-        )
-    return Body(
-        prompt=prompt,
-        show=DAYS[today],
-        options=_options(DAYS, shown, answer, done),
-        answer=_id(DAYS, answer),
-    )
 
 
 # Transfer kinds

@@ -23,11 +23,18 @@ from flashtap.kinds import Body
 from flashtap.mechanics import Option, PictogramDrawing, PictogramRow, TallyDrawing
 from flashtap.templates.domains.counting import word
 from flashtap.templates.domains.structured import numeral_tiles
+from flashtap.templates.helpers import (
+    TALLY_TO_10 as TALLY_TO_10,
+)
+from flashtap.templates.helpers import (
+    TALLY_TO_20 as TALLY_TO_20,
+)
+from flashtap.templates.helpers import (
+    TALLY_TO_30 as TALLY_TO_30,
+)
 
 MOST = 4  # tiles at most
 
-# `top` for Tally count: the most strokes.
-TALLY_TO_10, TALLY_TO_20, TALLY_TO_30 = 10, 20, 30
 # `top` for Which has the most: 0 asks for the most, 1 for the most or the fewest.
 ASK_MOST, ASK_EITHER = 0, 1
 # `top` for Read the pictogram: the most the rows may show, which sets what one picture stands for (a tenth of it).

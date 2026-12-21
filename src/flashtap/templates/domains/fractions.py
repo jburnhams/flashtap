@@ -30,7 +30,7 @@ from collections.abc import Sequence
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.mechanics import Fraction, FractionCut, FractionOutline, Option, Piece, Place
+from flashtap.mechanics import Fraction, FractionCut, FractionOutline, Option
 
 OUTLINES: tuple[FractionOutline, ...] = ("circle", "square", "rectangle", "triangle")
 FIRST_OUTLINES: tuple[FractionOutline, ...] = ("circle", "rectangle")  # the shapes a half is first met in
@@ -68,125 +68,12 @@ def _cut_for(rng: random.Random, shape: FractionOutline, parts: int, top: int | 
     return rng.choice(able)
 
 
-def _id(f: Fraction) -> str:
-    return f"{f.shape}_{f.parts}_{f.cut}_{'.'.join(map(str, f.shaded))}"
-
-
-def _word(f: Fraction) -> str:
-    """What a tile is, for a screen reader and the feedback: "a circle cut in 2 equal parts, 1 shaded"."""
-    size = "equal" if f.cut != "unequal" or f.parts == 1 else "unequal"
-    return f"a {f.shape} cut in {f.parts} {size} part{'s' if f.parts > 1 else ''}, {len(f.shaded)} shaded"
-
-
-def _said(f: Fraction) -> str:
-    """What a tile shows, said after a wrong tap: "that’s a quarter", "those parts are not the same size"."""
-    if f.cut == "unequal" and f.parts > 1:
-        return "those parts are not the same size"
-    words = fraction_words(len(f.shaded), f.parts)
-    return "that’s none shaded" if words == "none" else f"that’s {words}"
-
-
-def _wrong_shapes(rng: random.Random, answer: Fraction, choices: int, top: int | None) -> list[tuple[Fraction, str]]:
-    """`choices - 1` wrong shapes: the same number of parts not the same size first, then other fractions."""
-    n = answer.parts
-
-    def shape() -> FractionOutline:
-        return rng.choice(OUTLINES) if top in (MIXED_SHAPES, None) else answer.shape
-
-    def equal(parts: int, shaded: int) -> Fraction:
-        s = shape()
-        return Fraction(shape=s, parts=parts, shaded=list(range(shaded)), cut=_cut_for(rng, s, parts, top))
-
-    unequal = Fraction(shape=shape(), parts=n, shaded=[rng.randrange(n)], cut="unequal")
-    others = [equal(4, 1), equal(2, 1), equal(3, 1), equal(n, n), equal(4, 3), equal(n, 0)]
-    others = [f for f in others if (f.parts, len(f.shaded)) != (n, 1)]  # never another right answer
-    rng.shuffle(others)
-    preferred = [(unequal, dx.UNEQUAL_PARTS), *((f, dx.OTHER_FRACTION) for f in others)]
-    out: list[tuple[Fraction, str]] = []
-    seen = {_id(answer)}
-    for f, why in preferred:
-        if len(out) == choices - 1:
-            break
-        if _id(f) not in seen:
-            seen.add(_id(f))
-            out.append((f, why))
-    return out
-
-
 MOST = 4  # tiles at most in every fraction kind (`rounds.Template.most`): the shapes, shares and words run out past it
-
-
-def _find(rng: random.Random, choices: int, top: int | None, parts: int) -> Body:
-    choices = min(choices, MOST)
-    outline = rng.choice(FIRST_OUTLINES if top == FIRST_SHAPES else OUTLINES)
-    answer = Fraction(shape=outline, parts=parts, shaded=[rng.randrange(parts)], cut=_cut_for(rng, outline, parts, top))
-    name = fraction_words(1, parts).removeprefix("one ")
-    shown = [(answer, ""), *_wrong_shapes(rng, answer, choices, top)]
-    rng.shuffle(shown)
-    return Body(
-        prompt=f"Find the shape with {'half' if parts == 2 else 'a quarter'} shaded.",
-        options=[
-            Option(
-                id=_id(f),
-                picture=_id(f),  # never drawn: the shape is; it keeps the tiles told apart
-                word=_word(f),
-                correct=f is answer,
-                feedback=f"Yes! One {name} is shaded." if f is answer else f"No, {_said(f)}.",
-                distractor=why,
-                reveal=f"The right one was one {name}." if f is answer else "",
-                fraction=f,
-            )
-            for f, why in shown
-        ],
-        answer=_id(answer),
-    )
-
-
-def halves(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _find(rng, choices, top, 2)
-
-
-def quarters(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _find(rng, choices, top, 4)
 
 
 # Amounts: `top` is the largest whole asked about. Halves of even numbers, quarters of fours; None keeps the first set.
 HALF_FIRST = 6
 QUARTER_FIRST = 8
-
-
-def _amount(rng: random.Random, top: int | None, first: int, step: int) -> int:
-    return rng.choice(range(step, (first if top is None else top) + 1, step))
-
-
-def _give(rng: random.Random, top: int | None, parts: int) -> Body:
-    whole = _amount(rng, top, HALF_FIRST if parts == 2 else QUARTER_FIRST, parts)
-    thing = rng.choice(lexicon.words().countable)
-    n = whole // parts
-    part = "half" if parts == 2 else "a quarter"
-    pieces = [Piece(id=f"{thing.id}{i + 1}", picture=thing.picture, word=thing.word) for i in range(whole)]
-    return Body(
-        prompt=f"Put {part} of the {whole} {thing.many} on the plate.",
-        pieces=pieces,
-        places=[
-            Place(
-                id="plate",
-                picture="noto:fork-and-knife-with-plate",
-                word="the plate",
-                takes=[p.id for p in pieces],
-                holds=n,
-            )
-        ],
-        done_feedback=f"Yes! {part.capitalize()} of {whole} is {n}.",
-    )
-
-
-def half_of(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _give(rng, top, 2)
-
-
-def quarter_of(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    return _give(rng, top, 4)
 
 
 # Sharing fairly: `top` is the largest amount shared; past `SHARE_TWO` the amount is shared between 3 plates.
@@ -207,107 +94,6 @@ def _share_amount(rng: random.Random, top: int | None, remainder: bool = False) 
     if remainder:
         return rng.choice([n for n in range(plates * 2 + 1, most + 1) if n % plates]), plates
     return rng.choice(range(plates * 2, most + 1, plates)), plates
-
-
-def _shares(rng: random.Random, whole: int, plates: int, choices: int) -> list[tuple[tuple[int, ...], str]]:
-    each = whole // plates
-    fair = (each,) * plates
-    unfair = [tuple(each + d * (1 if i == 0 else -1 if i == 1 else 0) for i in range(plates)) for d in (1, 2)]
-    short = [tuple(each - 1 if i == 0 else each for i in range(plates)), (each - 1,) * plates]
-    preferred = [
-        *((u, dx.UNEQUAL_SHARE) for u in unfair if min(u) > 0),
-        *((s, dx.LEFT_OVER) for s in short if min(s) > 0),
-    ]
-    rng.shuffle(preferred)
-    pool: Sequence[tuple[int, ...]] = [
-        tuple(rng.randint(1, whole) for _ in range(plates)) for _ in range(20)
-    ]  # any shares, for the rare round that needs more
-    return [(fair, ""), *dx.fill(rng, choices - 1, preferred, [p for p in pool if p != fair], {fair})]
-
-
-def _uneven_shares(rng: random.Random, whole: int, plates: int, count: int) -> list[tuple[tuple[int, ...], str]]:
-    """Shares of an amount that cannot be shared fairly: all of it given out unevenly (UNEQUAL_SHARE), or the same on
-    each plate with some left over (LEFT_OVER, 3 and 3 of 7). Each is wrong whichever the learner thinks."""
-    even_left = (whole // plates,) * plates
-    if plates == 2:
-        unique = [(a, whole - a) for a in range(1, whole // 2 + 1) if a != whole - a]
-    else:
-        unique = [(a, b, whole - a - b) for a in range(1, whole) for b in range(a, whole) if whole - a - b >= b]
-    rng.shuffle(unique)
-    near = [u for u in unique if max(u) - min(u) <= 2] or unique
-    shown: list[tuple[tuple[int, ...], str]] = [(even_left, dx.LEFT_OVER)]
-    for u in [*near, *unique]:
-        if len(shown) >= count:
-            break
-        if all(u != s for s, _ in shown):
-            shown.append((u, dx.UNEQUAL_SHARE))
-    return shown[:count]
-
-
-def fair_share(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """Which tile shares the amount fairly between the plates. From the second step a tile "Can’t be shared equally" is
-    always among them: right when the amount leaves some over whatever the shares (7 between 2), wrong when it shares
-    fairly, so a learner cannot take its presence as the answer (Share fairly review: the skill names that case)."""
-    choices = min(choices, MOST)
-    none_tile = choices >= 3
-    cannot = none_tile and rng.random() < 1 / CANT_SHARE_ONE_IN
-    whole, plates = _share_amount(rng, top, cannot)
-    thing = rng.choice(lexicon.words().countable)
-    fair = (whole // plates,) * plates
-    wanted = choices - 1 if none_tile else choices
-    shown = _uneven_shares(rng, whole, plates, wanted) if cannot else _shares(rng, whole, plates, wanted)
-    rng.shuffle(shown)
-
-    def tile(share: tuple[int, ...]) -> str:
-        return GAP.join(" ".join([thing.picture] * k) for k in share)
-
-    def said(share: tuple[int, ...]) -> str:
-        return " and ".join(map(str, share)) if len(set(share)) > 1 else f"{share[0]} on each"
-
-    def wrong(s: tuple[int, ...]) -> str:
-        left = f" It leaves {whole - sum(s)} over." if sum(s) < whole else ""
-        if len(set(s)) > 1:  # uneven, and perhaps short as well: the plates differ first
-            return f"No, that’s not the same on each plate.{left}"
-        return f"No, that leaves {whole - sum(s)} over." if left else "No, that’s not the same on each plate."
-
-    options = [
-        Option(
-            id="s" + "_".join(map(str, s)),
-            picture=tile(s),
-            plates=[[thing.picture] * k for k in s],
-            word=said(s),
-            correct=(not cannot) and s == fair,
-            feedback=f"Yes! {whole // plates} on each plate." if (not cannot and s == fair) else wrong(s),
-            distractor=why,
-            reveal=f"The right one was {whole // plates} on each plate." if (not cannot and s == fair) else "",
-        )
-        for s, why in shown
-    ]
-    if none_tile:
-        options.append(
-            Option(
-                id=NONE_ID,
-                picture=NONE_TILE,
-                word=NONE_TILE.lower(),
-                correct=cannot,
-                feedback=(
-                    f"Yes! {whole} {thing.many} cannot be shared equally between {plates} plates: some are left over."
-                    if cannot
-                    else f"No, {whole} can be shared: {whole // plates} on each plate."
-                ),
-                distractor="" if cannot else dx.CANT_SHARE,
-                reveal="Some are always left over, so it cannot be shared equally." if cannot else "",
-            )
-        )
-        rng.shuffle(options)
-    return Body(
-        prompt=f"Which shares the {whole} {thing.many} fairly between {plates} plates?"
-        if not none_tile
-        else f"Which shares the {whole} {thing.many} fairly between {plates} plates, or can’t they be shared equally?",
-        show=" ".join([thing.picture] * whole),
-        options=options,
-        answer=NONE_ID if cannot else "s" + "_".join(map(str, fair)),
-    )
 
 
 # Transfer kinds

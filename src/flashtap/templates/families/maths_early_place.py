@@ -313,23 +313,18 @@ def _build_option_round(mode_value: str, mechanic: str, body: Body) -> BuiltRoun
     option_drawings = {o.id: o.drawing.model_dump(mode="json") for o in body.options if o.drawing is not None}
     if option_drawings:
         stimulus["option_drawings"] = option_drawings
-    option_groups = {o.id: o.group.model_dump(mode="json") for o in body.options if o.group is not None}
-    if option_groups:
-        stimulus["option_groups"] = option_groups
-    if mode_value in _MULTI_PICTURE_OPTION_MODES:
+    is_multi_pic = mode_value in _MULTI_PICTURE_OPTION_MODES
+    helpers.populate_option_media(
+        stimulus,
+        body.options,
+        picture_or_none,
+        include_pictures=not is_multi_pic,
+        exclude_id=True,
+        exclude_drawing=True,
+        include_drawing_pics=True,
+    )
+    if is_multi_pic:
         stimulus["option_pictures"] = {o.id: _strip_all_icon_prefixes(o.picture) for o in body.options}
-    else:
-        non_asset_pics = {
-            o.id: o.picture
-            for o in body.options
-            if o.drawing is None and picture_or_none(o.picture) is None and o.picture != o.word and o.picture != o.id
-        }
-        if non_asset_pics:
-            stimulus["option_pictures"] = non_asset_pics
-        # Drawing options whose picture differs from their id (e.g. `empty_frame`: "0" vs "f0").
-        drawing_pics = {o.id: o.picture for o in body.options if o.drawing is not None and o.picture != o.id}
-        if drawing_pics:
-            stimulus.setdefault("option_pictures", {}).update(drawing_pics)
     blank_labels = mode_value in _BLANK_LABEL_MODES
     options = tuple(
         BuiltOption(
