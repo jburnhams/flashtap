@@ -635,10 +635,19 @@ def test_every_native_pool_pick_spec_matches_legacy_parity(spec_mode: str) -> No
     mode = Mode(spec_mode)
     report = check_parity(spec_to_template(mode), mode, seeds=PARITY_SEEDS)
     assert report.ok, f"{spec_mode} parity mismatch: {[m.model_dump() for m in report.mismatches]}"
-    assert len(NATIVE_BUILDERS) == 93
+    assert len(NATIVE_BUILDERS) == 121
     refs = {g["ref"] for g in default_registry().capabilities()}
     assert {
         "flashtap.pool_pick",
+        "flashtap.hotspot_map",
+        "flashtap.cycle_wheel",
+        "flashtap.clock_set",
+        "flashtap.clock_read",
+        "flashtap.experiment",
+        "flashtap.colour_mix",
+        "flashtap.chart_build",
+        "flashtap.stamp_mirror",
+        "flashtap.step_rhythm",
         "flashtap.robot_grid",
         "flashtap.beat_tap",
         "flashtap.steady_beat",
