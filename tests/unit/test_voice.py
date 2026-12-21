@@ -247,6 +247,30 @@ def test_store_keeps_a_clip_by_its_content_and_replaces_a_line(store: voice.Stor
     assert store.read().clips == {}
 
 
+def test_store_parses_the_manifest_once_until_it_changes(store: voice.Store, monkeypatch: pytest.MonkeyPatch):
+    c = store.put("Find the cow.", sine_wav(0.5, rate=24000), source="generated", voice="bf_emma")
+    parses = 0
+    real = voice.Manifest.model_validate_json
+
+    def counted(*a: Any, **k: Any) -> voice.Manifest:
+        nonlocal parses
+        parses += 1
+        return real(*a, **k)
+
+    monkeypatch.setattr(voice.Manifest, "model_validate_json", counted)
+    for _ in range(3):
+        assert store.path_of(Path(c.file).name) == store.root / c.file
+        assert "Find the cow." in store.read().clips
+    assert parses <= 1
+    other = voice.Store(store.root)  # another Store on the same folder shares what was parsed
+    assert other.path_of(Path(c.file).name) == store.root / c.file
+    assert parses <= 1
+    d = store.put("Find the hen.", sine_wav(0.7, rate=24000, hz=330), source="generated", voice="bf_emma")
+    assert store.path_of(Path(d.file).name) == store.root / d.file  # a write is seen at once
+    store.remove("Find the hen.")
+    assert store.path_of(Path(d.file).name) is None
+
+
 def test_store_refuses_what_is_not_a_short_pcm_wav(store: voice.Store):
     with pytest.raises(WavError):
         store.put("/m/", b"RIFF....not a wav", source="recorded", voice="recording")
@@ -396,3 +420,13 @@ def test_the_packaged_blend_lines_are_what_the_blend_kinds_say() -> None:
     if os.environ.get("UPDATE_FIXTURES"):
         voice.BLEND_LINES_FILE.write_text("\n".join(swept) + "\n", encoding="utf-8")
     assert voice.blend_lines() == swept
+
+
+def test_voice_json_is_the_voice_out_and_follows_a_change(store: voice.Store):
+    store.put("Find the cow.", sine_wav(0.5, rate=24000), source="generated", voice="bf_emma")
+    first = voice.voice_json(store)
+    assert voice.voice_json(store) is first  # made once
+    assert json.loads(first) == json.loads(voice.voice_out(store).model_dump_json(by_alias=True))
+    assert "Find the cow." in json.loads(first)["clips"]
+    store.put("Find the hen.", sine_wav(0.7, rate=24000, hz=330), source="generated", voice="bf_emma")
+    assert "Find the hen." in json.loads(voice.voice_json(store))["clips"]

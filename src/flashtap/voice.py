@@ -470,6 +470,17 @@ def home() -> Path:
 
 
 @dataclass
+class _Cached:
+    key: tuple[int, int, int] | None  # the manifest file's inode, size and modified time when it was parsed
+    manifest: Manifest
+    files: dict[str, str]  # served name (`<hash>.wav`) -> the clip's file under the store
+    served: bytes | None = None  # `GET /api/v1/voice` as JSON, made on first ask
+
+
+_PARSED: dict[Path, _Cached] = {}
+
+
+@dataclass
 class Store:
     root: Path
 
@@ -477,25 +488,46 @@ class Store:
     def manifest_path(self) -> Path:
         return self.root / "manifest.json"
 
-    def read(self) -> Manifest:
+    def _load(self) -> Manifest:
         try:
             return Manifest.model_validate_json(self.manifest_path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return Manifest()
+
+    def _cached(self) -> _Cached:
+        """The manifest as last parsed, parsed again only when the file changed (every write replaces it atomically, so
+        its inode, size or time moves). With tens of thousands of clips it is 17 MB: parsing it for every clip served
+        took 0.4 s a clip, and 0.45 s again for the clip list (0.123.1)."""
+        try:
+            st = self.manifest_path.stat()
+            key: tuple[int, int, int] | None = (st.st_ino, st.st_size, st.st_mtime_ns)
+        except FileNotFoundError:
+            key = None
+        hit = _PARSED.get(self.root)
+        if hit is not None and hit.key == key:
+            return hit
+        m = self._load()
+        made = _Cached(key, m, {Path(c.file).name: c.file for c in m.clips.values()})
+        _PARSED[self.root] = made
+        return made
+
+    def read(self) -> Manifest:
+        """The manifest. Shared between readers: do not change it (`_edit` reads its own copy)."""
+        return self._cached().manifest
 
     def clip(self, line: str) -> Clip | None:
         return self.read().clips.get(line)
 
     def path_of(self, name: str) -> Path | None:
         """The file of a clip by its served name (`<hash>.wav`), or None for any name the manifest does not hold."""
-        files = {Path(c.file).name: c.file for c in self.read().clips.values()}
+        files = self._cached().files
         return self.root / files[name] if name in files else None
 
     def _edit(self, change: Callable[[Manifest], None]) -> None:
         """Read, change and write the manifest under a lock: `build` and a recording from the app can overlap."""
         self.root.mkdir(parents=True, exist_ok=True)
         with (self.root / ".lock").open("a+") as lock, oslib.file_lock(lock):
-            m = self.read()
+            m = self._load()
             change(m)
             files.write_text_atomic(self.manifest_path, m.model_dump_json(indent=1))
 
@@ -759,6 +791,15 @@ def unvoiced(m: Manifest) -> list[str]:
     (`/k.æ.t@70/`), which the blend kinds wait for as well."""
     sounds = [r.line for r in sound_rows(m) if r.clip is None]
     return sounds + [x for x in blend_lines() if x not in m.clips]
+
+
+def voice_json(store: Store) -> bytes:
+    """`GET /api/v1/voice` already encoded: 64,000 lines take 0.4 s to build and 5 MB to write, so it is made once for
+    each version of the manifest."""
+    c = store._cached()  # pyright: ignore[reportPrivateUsage]
+    if c.served is None:
+        c.served = voice_out(store).model_dump_json(by_alias=True).encode()
+    return c.served
 
 
 def voice_out(store: Store) -> VoiceOut:
