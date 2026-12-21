@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 from sqlalchemy.engine import Engine
@@ -62,6 +62,11 @@ class PublishIn(BaseModel):
     version: int = Field(ge=1)
     note: str = ""
     seeds: int | None = Field(default=None, ge=1, le=5000)
+
+
+class StatusIn(BaseModel):
+    status: Literal["draft", "retired"]
+    note: str = ""
 
 
 class ParityIn(BaseModel):
@@ -317,6 +322,14 @@ def publish_version(
         note=body.note,
     )
     return PublishOut(template=_summary(updated), report=report), report
+
+
+def set_template_status(engine: Engine, template_id: str, body: StatusIn) -> TemplateSummary | None:
+    store = TemplateStore(engine, models.TEMPLATES)
+    if store.get_template(template_id) is None:
+        return None
+    updated = store.set_status(template_id, body.status, note=body.note)
+    return _summary(updated)
 
 
 def check_template_parity(engine: Engine, body: ParityIn) -> ParityReport:

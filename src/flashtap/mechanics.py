@@ -635,6 +635,51 @@ Drawing = Annotated[
 ]
 
 
+class TileGroup(ApiModel):
+    """A group of repeated pictures drawn on a tile (`More or fewer`, `Same number`, `Which group`, `Match the number`)."""
+
+    items: list[str]
+    spread: bool = False
+
+
+class TakeAwayItem(ApiModel):
+    """One pictured object in a take-away round; `gone` marks items crossed out."""
+
+    picture: str
+    gone: bool = False
+
+
+class TakeAwayDisplay(ApiModel):
+    kind: Literal["take_away"] = "take_away"
+    items: list[TakeAwayItem]
+
+
+class RowsDisplay(ApiModel):
+    kind: Literal["rows"] = "rows"
+    rows: list[list[str]]
+
+
+class PictureRowDisplay(ApiModel):
+    kind: Literal["picture_row"] = "picture_row"
+    items: list[str]
+
+
+class GroupsDisplay(ApiModel):
+    kind: Literal["groups"] = "groups"
+    groups: list[list[str]]
+
+
+class SentenceDisplay(ApiModel):
+    kind: Literal["sentence"] = "sentence"
+    text: str
+
+
+RoundDisplay = Annotated[
+    TakeAwayDisplay | RowsDisplay | PictureRowDisplay | GroupsDisplay | SentenceDisplay,
+    Field(discriminator="kind"),
+]
+
+
 class Option(BaseModel):
     id: str
     picture: str  # what the tile shows: an emoji, a numeral or a letter
@@ -656,6 +701,9 @@ class Option(BaseModel):
     # A coin, a 3-D shape, a glass, a balance, a length or an arrow drawn on the tile in place of `picture` (0.44.0), as
     # `clock` is.
     drawing: Drawing | None = None
+    # Typed tile payloads (Phase 4A-2), replacing magic separators and `round.mode` switches on the client.
+    group: TileGroup | None = None
+    plates: list[list[str]] | None = None
 
 
 class Piece(BaseModel):
@@ -882,6 +930,8 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     # (0.32.0, the owner: Missing number, day and month "read out as part of question, highlighted in turn"). Empty:
     # `show` is one picture, not a run.
     run: list[str] = Field(default_factory=list[str])
+    # Typed display payload (Phase 4A-2), replacing magic string separators and `round.mode` switches in `Board.tsx`.
+    display: RoundDisplay | None = None
     exposure_ms: int | None = None  # brief exposure: `show` is hidden after this long
     # Brief exposure (0.21.0): looks again the learner may ask for once `show` has gone, each counted down and timed
     # like the first. A step of difficulty sets it with `exposure_ms` (rounds.Level); it changes no answer.

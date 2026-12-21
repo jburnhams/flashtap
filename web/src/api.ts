@@ -11,9 +11,9 @@ import { createOutbox, createTypedApi, fetchJson, withBase, type Delivery } from
 // a list ranked lowest first.
 import type { paths as ApiPaths, Schema } from './api.generated'
 // A round's own shapes are the shared play UI's (../play/round.ts), which both players draw from.
-import type { Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round } from '../play/round'
+import type { Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round, RoundDisplay, TakeAwayItem, TemplateRoundOut, TileGroup } from '../play/round'
 export { isLesson, PLACE_MECHANICS } from '../play/round'
-export type { Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round }
+export type { Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round, RoundDisplay, TakeAwayItem, TemplateRoundOut, TileGroup }
 
 /** The kinds of round, as the server lists them (src/flashtap/mechanics.py `Mode`), Mixed last. */
 // The kinds a grown-up picks from: the transfer kinds are left out, being held out of practice (0.13.0).
@@ -72,10 +72,10 @@ export const isPlayChoice = (v: string | null): v is PlayChoice => v === 'next' 
 /** `POST /api/v1/sessions`: a session the engine plans, with the settings it runs with. */
 export type SessionInfo = Schema<'SessionInfo'>
 /** One of the two rounds a choice offers, with its picture and name for the learner. */
-export type OfferOut = Omit<Schema<'OfferOut'>, 'round'> & { round: Round }
+export type OfferOut = Omit<Schema<'OfferOut'>, 'round' | 'template_round'> & { round: Round | null; template_round?: TemplateRoundOut | null }
 /** `POST /api/v1/sessions/{id}/next`: a round, a choice of two, an offered break or the end, with why
  * (src/flashtap/engine/policy.py). A choice's `round` is the picked offer's once it is picked. */
-export type Next = Omit<Schema<'Next'>, 'round' | 'offers'> & { round: Round | null; offers: OfferOut[] | null }
+export type Next = Omit<Schema<'Next'>, 'round' | 'offers' | 'template_round'> & { round: Round | null; offers: OfferOut[] | null; template_round?: TemplateRoundOut | null }
 /** The three faces after a round: liked it, all right, did not. */
 /** A grown-up's observation of one skill, labelled with who said it (src/flashtap/learners/evidence.py `Told`). */
 export type Told = Schema<'Told'>
@@ -111,6 +111,15 @@ export type StoryDetail = Schema<'StoryDetail'>
 export type CandidateOut = Schema<'CandidateOut'>
 export type StoryScore = Schema<'ScoreOut'>
 
+/** A DB-backed round template and its immutable revisions (src/flashtap/templates/api.py). */
+export type TemplateSummary = Schema<'TemplateSummary'>
+export type TemplateDetail = Schema<'TemplateDetail'>
+export type TemplateVersionOut = Schema<'TemplateVersionOut'>
+export type TemplateCheckIn = Schema<'TemplateCheckIn'>
+export type TemplateCheckOut = Schema<'TemplateCheckOut'>
+export type VerificationReport = Schema<'VerificationReport'>
+export type VerificationIssue = Schema<'VerificationIssue'>
+
 /** A random 32-hex-digit id for an event or a session. Not `crypto.randomUUID`: that needs a secure context, and the
  * app is often served over plain http on a home network; `getRandomValues` works anywhere. */
 export function newId(): string {
@@ -132,6 +141,7 @@ export const paths = {
   voice: '/api/v1/voice',
   pathway: '/api/v1/pathway',
   kinds: '/api/v1/kinds',
+  templates: '/api/v1/templates',
   stories: '/api/v1/stories',
 } as const
 
@@ -153,6 +163,10 @@ export const keys = {
   pathway: ['pathway'],
   kinds: ['kinds'],
   kind: (mode: string) => ['kinds', mode],
+  templates: ['templates'],
+  template: (id: string) => ['templates', id],
+  templateVersions: (id: string) => ['templates', id, 'versions'],
+  templateRound: (id: string, version: number | null, level: number | null, seed: number) => ['templates', id, 'round', version, level, seed],
   // A teacher's example: a kind at a step, by seed (screens/PathwayScreen.tsx).
   example: (mode: Mode, level: number, seed: number) => ['example', mode, level, seed],
   overlay: (ids: string[]) => ['pathway', 'learners', ids],
@@ -190,6 +204,19 @@ export const api = {
   kind: (mode: Mode) => http.get('/api/v1/kinds/{mode}', { path: { mode } }),
   /** Publishes kinds (`live`) or takes them back to drafts, with a note on why. */
   setKinds: (modes: Mode[], status: 'live' | 'draft', note: string) => http.put('/api/v1/kinds/status', { json: { modes, status, note } }),
+  /** DB-backed round templates (src/flashtap/templates/api.py). */
+  templates: () => http.get('/api/v1/templates'),
+  template: (id: string) => http.get('/api/v1/templates/{template_id}', { path: { template_id: id } }),
+  templateVersions: (id: string) => http.get('/api/v1/templates/{template_id}/versions', { path: { template_id: id } }),
+  templateRound: (id: string, query: { version?: number | null; level?: number | null; seed?: number }, signal?: AbortSignal) =>
+    http.get('/api/v1/templates/{template_id}/round', { path: { template_id: id }, query, signal }),
+  templateCheck: (id: string, body: TemplateCheckIn) => http.post('/api/v1/templates/{template_id}/check', { path: { template_id: id }, json: body }),
+  verifyTemplateVersion: (id: string, version: number, mode: 'draft' | 'publish') =>
+    http.post('/api/v1/templates/{template_id}/versions/{version}/verify', { path: { template_id: id, version }, json: { mode } }),
+  publishTemplate: (id: string, version: number, note = '') =>
+    http.post('/api/v1/templates/{template_id}/publish', { path: { template_id: id }, json: { version, note } }),
+  setTemplateStatus: (id: string, status: 'draft' | 'retired', note = '') =>
+    http.post('/api/v1/templates/{template_id}/status', { path: { template_id: id }, json: { status, note } }),
   voice: () => http.get('/api/v1/voice'),
   stories: () => http.get('/api/v1/stories'),
   story: (id: string) => http.get('/api/v1/stories/{story_id}', { path: { story_id: id } }),

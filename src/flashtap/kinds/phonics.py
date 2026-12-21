@@ -40,7 +40,7 @@ from flashtap.content.model import GPC
 from flashtap.kinds import Body
 from flashtap.kinds.choose import sound_token
 from flashtap.lexicon import Thing
-from flashtap.mechanics import InvalidRound, Option
+from flashtap.mechanics import InvalidRound, Option, SentenceDisplay
 
 MOST = 4  # options to pick from at most
 ODD_MOST = 3  # Odd one out: a pair that rhymes and the odd one
@@ -770,6 +770,7 @@ def missing_word(rng: random.Random, choices: int) -> Body:
         prompt="Listen, then tap the missing word.",
         say=sentence,
         show=gapped,
+        display=SentenceDisplay(text=gapped),
         options=_word_options(shown, word, f"Yes! {sentence}", capital),
         answer=f"w_{word.lower()}",
     )

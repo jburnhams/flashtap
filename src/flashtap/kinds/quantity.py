@@ -26,7 +26,7 @@ from flashtap.kinds import Body
 from flashtap.kinds.counting import word
 from flashtap.kinds.early import frame_tiles
 from flashtap.kinds.structured import numeral_tiles
-from flashtap.mechanics import Option, Piece, Place, TenFrameDrawing
+from flashtap.mechanics import Option, Piece, Place, TenFrameDrawing, TileGroup
 
 MOST = 4  # tiles to pick from at most
 # `top` for Match the number and Frames and numbers: the most the numeral or frame stands for.
@@ -63,6 +63,7 @@ def match_number(rng: random.Random, choices: int, top: int | None = None) -> Bo
             Option(
                 id=f"n{k}",
                 picture=" ".join([thing.picture] * k),
+                group=TileGroup(items=[thing.picture] * k, spread=False),
                 word=f"{k} {thing.word if k == 1 else thing.many}",
                 correct=k == n,
                 feedback=f"Yes! {n} is this many." if k == n else f"No, that group has {k}. Count them.",

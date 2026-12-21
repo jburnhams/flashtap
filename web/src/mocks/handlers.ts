@@ -7,7 +7,7 @@
 // state: `server.use(roundError)` in a test, `msw.use(roundError)` in a story's beforeEach,
 // `states: { error: [roundError] }` in the visual config.
 import { delay, http, HttpResponse } from 'msw'
-import { isMode, paths, type AttemptIn, type Made, type TalkOut, type LearnerRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type Told } from '../api'
+import { isMode, paths, type AttemptIn, type Made, type TalkOut, type LearnerRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type VerificationReport } from '../api'
 import { content } from './content'
 import { kindDetails, kindList } from './kinds'
 import { appraisals, outline, overlayOf } from './pathway'
@@ -58,6 +58,11 @@ export const mock = {
   examples: [] as { mode: string; level: number; seed: number }[],
   /** The kinds as the server holds them: each one's state and note. Publishing changes them. */
   kinds: structuredClone(kindList),
+  /** DB-backed templates (`GET /api/v1/templates`). Empty by default so legacy Kinds tests stay unchanged. */
+  templates: [] as TemplateSummary[],
+  templateVersions: {} as Record<string, TemplateVersionOut[]>,
+  templateRounds: {} as Record<string, TemplateRoundOut>,
+  templateVerify: {} as Record<string, VerificationReport>,
   /** The learners laid over the pathway, as asked for (their ids), in order. */
   overlays: [] as string[][],
   /** The stories as the server holds them (src/mocks/stories.ts). Writes change them. */
@@ -95,6 +100,10 @@ export function resetMock() {
   mock.keptRequests = []
   mock.examples = []
   mock.kinds = structuredClone(kindList)
+  mock.templates = []
+  mock.templateVersions = {}
+  mock.templateRounds = {}
+  mock.templateVerify = {}
   mock.overlays = []
   mock.learners = [...learners]
   mock.stories = structuredClone(storyDetails)
@@ -258,6 +267,68 @@ export const handlers = [
     const base = kindDetails[mode]
     if (!held || !base) return HttpResponse.json({ detail: `${mode} is not a kind of round with a review of its own` }, { status: 400 })
     return HttpResponse.json({ ...base, status: held.status, note: held.note })
+  }),
+  http.get(at(paths.templates), () => HttpResponse.json(mock.templates)),
+  http.get(at(`${paths.templates}/:id`), ({ params }) => {
+    const id = String(params.id)
+    const row = mock.templates.find(t => t.id === id)
+    if (!row) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
+    const vers = mock.templateVersions[id] ?? []
+    const live = row.live_version === null ? null : vers.find(v => v.version === row.live_version) ?? null
+    const latest = vers.find(v => v.version === row.latest_version) ?? null
+    return HttpResponse.json({ ...row, live, latest })
+  }),
+  http.get(at(`${paths.templates}/:id/versions`), ({ params }) => {
+    const id = String(params.id)
+    if (!mock.templates.some(t => t.id === id)) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
+    return HttpResponse.json(mock.templateVersions[id] ?? [])
+  }),
+  http.get(at(`${paths.templates}/:id/round`), ({ params, request }) => {
+    const id = String(params.id)
+    const base = mock.templateRounds[id]
+    if (!base) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
+    const q = new URL(request.url).searchParams
+    const seed = q.has('seed') ? Number(q.get('seed')) : base.seed
+    const level = q.has('level') ? Number(q.get('level')) : base.level
+    const version = q.has('version') ? Number(q.get('version')) : base.template_version
+    return HttpResponse.json({ ...base, seed, level, template_version: version })
+  }),
+  http.post(at(`${paths.templates}/:id/check`), async ({ params, request }) => {
+    const id = String(params.id)
+    const body = (await request.json()) as { response: Record<string, unknown> }
+    const vals = body.response.values
+    if (id === 'number_pyramid' && Array.isArray(vals)) {
+      const correct = vals.join(',') === '7,3,4'
+      return HttpResponse.json({ correct, score: correct ? 1 : 0, reason: correct ? null : 'Check the sum of the two bricks below.' })
+    }
+    const correct = body.response.answer === 'ok'
+    return HttpResponse.json({ correct, score: correct ? 1 : 0, reason: correct ? null : 'Try again.' })
+  }),
+  http.post(at(`${paths.templates}/:id/versions/:version/verify`), ({ params }) => {
+    const id = String(params.id)
+    const report = mock.templateVerify[id]
+    if (report) return HttpResponse.json(report)
+    return HttpResponse.json({ template_id: id, content_hash: 'abc', mode: 'publish', ok: true, duration_ms: 5, issues: [], steps: [], snapshots: {} })
+  }),
+  http.post(at(`${paths.templates}/:id/publish`), async ({ params, request }) => {
+    const id = String(params.id)
+    const body = (await request.json()) as { version: number; note?: string }
+    const idx = mock.templates.findIndex(t => t.id === id)
+    if (idx < 0) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
+    const report = mock.templateVerify[id] ?? { template_id: id, content_hash: 'abc', mode: 'publish', ok: true, duration_ms: 5, issues: [], steps: [], snapshots: {} }
+    if (!report.ok) return HttpResponse.json(report, { status: 422 })
+    const updated: TemplateSummary = { ...mock.templates[idx]!, status: 'live', live_version: body.version, note: body.note ?? '' }
+    mock.templates = mock.templates.map((t, i) => (i === idx ? updated : t))
+    return HttpResponse.json({ template: updated, report })
+  }),
+  http.post(at(`${paths.templates}/:id/status`), async ({ params, request }) => {
+    const id = String(params.id)
+    const body = (await request.json()) as { status: 'draft' | 'retired'; note?: string }
+    const idx = mock.templates.findIndex(t => t.id === id)
+    if (idx < 0) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
+    const updated: TemplateSummary = { ...mock.templates[idx]!, status: body.status, note: body.note ?? '' }
+    mock.templates = mock.templates.map((t, i) => (i === idx ? updated : t))
+    return HttpResponse.json(updated)
   }),
   http.get(at(`${paths.pathway}/learners`), ({ request }) => {
     const ids = new URL(request.url).searchParams.getAll('ids')

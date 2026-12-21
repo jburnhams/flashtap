@@ -30,7 +30,7 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import SPEAKER, Body
-from flashtap.mechanics import InvalidRound, Option
+from flashtap.mechanics import InvalidRound, Option, TileGroup
 
 
 def _numerals(
@@ -301,6 +301,7 @@ def which_group(rng: random.Random, choices: int, top: int | None = None) -> Bod
             Option(
                 id=f"n{k}",
                 picture=" ".join([thing.picture] * k),
+                group=TileGroup(items=[thing.picture] * k, spread=False),
                 word=str(k),
                 correct=k == n,
                 feedback=f"Yes! That group has {n}." if k == n else f"No, that group has {k}.",

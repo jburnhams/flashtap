@@ -40,7 +40,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
-import { Board, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, type Answered, type Played, type RoundSource } from '../../play'
+import { Board, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
 import { activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -512,6 +512,11 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
     last.current = kept.id
     sending.current = [kept.delivered]
   }
+  const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
+    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.template_id, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
+    last.current = kept.id
+    sending.current = [kept.delivered]
+  }
   const rated = (v: Face) => {
     const p = rate(learner, last.current, v)
     sending.current = [...sending.current, p]
@@ -527,6 +532,18 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />
             <Board key={d.id} round={d.round} onNext={() => { onward(); embedded?.onPlayed() }} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
+            <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
+          </div>
+        ) : (d.action === 'round' || d.action === 'choice') && d.template_round ? (
+          <div className="grid gap-4">
+            <TemplateBoard
+              key={d.id}
+              round={d.template_round}
+              onCheck={response => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response })}
+              onNext={() => { onward(); embedded?.onPlayed() }}
+              onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
+              onRated={d.rate ? rated : undefined}
+            />
             <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
           </div>
         ) : d.action === 'choice' && d.offers ? (

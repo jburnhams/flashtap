@@ -34,7 +34,7 @@ from collections.abc import Sequence
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.mechanics import Option
+from flashtap.mechanics import Option, RowsDisplay, TakeAwayDisplay, TakeAwayItem, TileGroup
 
 MOST = 4  # numerals to pick from at most (`rounds.Template.most`)
 GROUPS = 3  # groups to compare at most: a fourth group of up to ten pictures does not fit a phone's tiles
@@ -138,6 +138,7 @@ def more_fewer(rng: random.Random, choices: int, top: int | None = None) -> Body
             Option(
                 id=f"g{k}",
                 picture=_group(thing.picture, k, spread[k]),
+                group=TileGroup(items=[thing.picture] * k, spread=spread[k]),
                 word=f"{k} {thing.word if k == 1 else thing.many}",
                 correct=k == n,
                 feedback=f"Yes! {k} is {word}." if k == n else f"No, that has {k}. Count them.",
@@ -167,6 +168,7 @@ def more_or_same(rng: random.Random, choices: int) -> Body:
         prompt=f"More {a.many} or more {b.many}?",
         say=f"Are there more {a.many} or more {b.many}, or the same?",
         show=show,
+        display=RowsDisplay(rows=[[a.picture] * na, [b.picture] * nb]),
         options=[
             Option(
                 id=i,
@@ -367,11 +369,26 @@ def take_away(rng: random.Random, choices: int, top: int | None = None) -> Body:
     thing = _picture_thing(rng)
     pictures = top <= PICTURES_TO_10
     show = " ".join([thing.picture] * n + [GONE + thing.picture] * b) if pictures else ""
+    display = (
+        TakeAwayDisplay(
+            items=[
+                *(TakeAwayItem(picture=thing.picture, gone=False) for _ in range(n)),
+                *(TakeAwayItem(picture=thing.picture, gone=True) for _ in range(b)),
+            ]
+        )
+        if pictures
+        else None
+    )
     preferred = [(a + b, dx.WRONG_OPERATION), (b, dx.GIVEN), (a, dx.WHOLE_AMOUNT)]
     shown = _numerals(rng, n, choices, preferred, 0, max(a + b, 5))
-    return _pick_number(
+    body = _pick_number(
         f"{a} {MINUS} {b} = ?", f"{a} take away {b} leaves how many?", show, n, shown, f"{a} take away {b} leaves {n}."
     )
+    if display is None:
+        return body
+    from dataclasses import replace
+
+    return replace(body, display=display)
 
 
 def add_missing(rng: random.Random, choices: int) -> Body:

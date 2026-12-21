@@ -503,6 +503,14 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
             return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
         return out
 
+    @app.post("/api/v1/templates/{template_id}/status", response_model=templates_api.TemplateSummary)
+    def post_template_status(template_id: str, body: templates_api.StatusIn, s: Db) -> templates_api.TemplateSummary:  # pyright: ignore[reportUnusedFunction]
+        del s
+        updated = templates_api.set_template_status(database(app).engine(), template_id, body)
+        if updated is None:
+            raise HTTPException(404, f"no template {template_id}")
+        return updated
+
 
 def add_teacher_routes(app: FastAPI, g: model.Graph, skills: list[SkillInfo]) -> None:
     """The teacher's pages (src/flashtap/engine/outline.py, appraisal.py): the pathway, learners laid over it, and one

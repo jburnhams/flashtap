@@ -26,7 +26,7 @@ import random
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import Body
-from flashtap.mechanics import Option
+from flashtap.mechanics import GroupsDisplay, Option
 
 MOST = 4  # numerals or words to pick from at most
 RUN = 5  # numbers in a run, the gap included (as Missing number)
@@ -220,6 +220,7 @@ def count_groups(rng: random.Random, choices: int) -> Body:
         prompt=f"How many {thing.many}? Count in {STEP_WORDS[step]}.",
         say=f"How many {thing.many}? Count in {SAID_STEPS[step]}.",
         show=show,
+        display=GroupsDisplay(groups=[[thing.picture] * step for _ in range(k)]),
         options=_options(shown, n, f"Yes! {n}."),
         answer=f"n{n}",
     )

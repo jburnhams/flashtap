@@ -885,6 +885,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/templates/{template_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Template Status */
+        post: operations["post_template_status_api_v1_templates__template_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/templates/{template_id}/versions": {
         parameters: {
             query?: never;
@@ -1809,6 +1826,16 @@ export interface components {
             /** Width */
             width: number;
         };
+        /** GroupsDisplay */
+        GroupsDisplay: {
+            /** Groups */
+            groups: string[][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "groups";
+        };
         /**
          * GroupsDrawing
          * @description Equal groups (`EqualGroups`): `groups` outlines with `per_group` dots in each, up to ten of each.
@@ -2533,10 +2560,13 @@ export interface components {
             /** Feedback */
             feedback: string;
             fraction?: components["schemas"]["Fraction"] | null;
+            group?: components["schemas"]["TileGroup"] | null;
             /** Id */
             id: string;
             /** Picture */
             picture: string;
+            /** Plates */
+            plates?: string[][] | null;
             /**
              * Reveal
              * @default
@@ -2790,6 +2820,16 @@ export interface components {
             label: string;
             /** Value */
             value: number;
+        };
+        /** PictureRowDisplay */
+        PictureRowDisplay: {
+            /** Items */
+            items: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "picture_row";
         };
         /** Piece */
         Piece: {
@@ -3094,6 +3134,8 @@ export interface components {
             content: {
                 [key: string]: number;
             };
+            /** Display */
+            display: (components["schemas"]["TakeAwayDisplay"] | components["schemas"]["RowsDisplay"] | components["schemas"]["PictureRowDisplay"] | components["schemas"]["GroupsDisplay"] | components["schemas"]["SentenceDisplay"]) | null;
             /**
              * Done Feedback
              * @default
@@ -3164,6 +3206,16 @@ export interface components {
             until: components["schemas"]["Clock"] | null;
             /** Version */
             version: number;
+        };
+        /** RowsDisplay */
+        RowsDisplay: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "rows";
+            /** Rows */
+            rows: string[][];
         };
         /**
          * Rule
@@ -3339,6 +3391,16 @@ export interface components {
             struck: boolean;
             /** Tries */
             tries: number;
+        };
+        /** SentenceDisplay */
+        SentenceDisplay: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "sentence";
+            /** Text */
+            text: string;
         };
         /**
          * SequencerPicture
@@ -3759,6 +3821,29 @@ export interface components {
                 [key: string]: boolean;
             };
         };
+        /** TakeAwayDisplay */
+        TakeAwayDisplay: {
+            /** Items */
+            items: components["schemas"]["TakeAwayItem"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "take_away";
+        };
+        /**
+         * TakeAwayItem
+         * @description One pictured object in a take-away round; `gone` marks items crossed out.
+         */
+        TakeAwayItem: {
+            /**
+             * Gone
+             * @default false
+             */
+            gone: boolean;
+            /** Picture */
+            picture: string;
+        };
         /** TalkOut */
         TalkOut: {
             /** Lines */
@@ -4072,6 +4157,19 @@ export interface components {
             kind: "ten_frame";
         };
         /**
+         * TileGroup
+         * @description A group of repeated pictures drawn on a tile (`More or fewer`, `Same number`, `Which group`, `Match the number`).
+         */
+        TileGroup: {
+            /** Items */
+            items: string[];
+            /**
+             * Spread
+             * @default false
+             */
+            spread: boolean;
+        };
+        /**
          * Told
          * @description A grown-up's observation of one skill, as the log keeps it and an export carries it.
          */
@@ -4313,6 +4411,19 @@ export interface components {
         flashtap__stories_api__StatusIn: {
             /** Status */
             status: string;
+        };
+        /** StatusIn */
+        flashtap__templates__api__StatusIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "retired";
         };
     };
     responses: never;
@@ -6074,6 +6185,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateRoundOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_template_status_api_v1_templates__template_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["flashtap__templates__api__StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateSummary"];
                 };
             };
             /** @description Validation Error */

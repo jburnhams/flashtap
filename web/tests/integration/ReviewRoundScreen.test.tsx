@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mock } from '../utils/server'
 import { installFakeSpeech } from 'strata-react/testing'
+import { samplePyramidRound } from '../../src/mocks/templates'
 import { openApp, screen, waitFor } from '../utils/render'
 
 describe('Review round, one exact round for the review kit', () => {
@@ -16,6 +17,27 @@ describe('Review round, one exact round for the review kit', () => {
     openApp('/review/round?mode=same_start&seed=5&level=0')
     expect(await screen.findByTestId('review-round')).toBeInTheDocument()
     expect(mock.examples).toContainEqual({ mode: 'same_start', level: 0, seed: 5 })
+  })
+
+  it('draws a DB-backed template round with ?template=, checks responses, and validates bad params', async () => {
+    mock.templateRounds.number_pyramid = samplePyramidRound
+    const { user } = openApp('/review/round?template=number_pyramid&version=2&seed=7&level=0')
+    expect(await screen.findByRole('heading', { level: 1, name: samplePyramidRound.prompt })).toBeInTheDocument()
+    expect(screen.getByTestId('review-round')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Row 1, brick 1'), '7')
+    await user.click(screen.getByRole('button', { name: /^Row 2, brick 1,/i }))
+    await user.type(screen.getByLabelText('Row 2, brick 1'), '3')
+    await user.click(screen.getByRole('button', { name: /^Row 2, brick 2,/i }))
+    await user.type(screen.getByLabelText('Row 2, brick 2'), '4')
+    await user.click(screen.getByRole('button', { name: 'Check' }))
+    expect(await screen.findByText('That’s right.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    openApp('/review/round?template=number_pyramid&seed=7')
+    expect(await screen.findByTestId('review-round')).toBeInTheDocument()
+
+    openApp('/review/round?template=bad-id&seed=7')
+    expect(await screen.findByText('Name a round')).toBeInTheDocument()
   })
 
   it('draws the board still: no tile is lit in turn as it is read, however the kind reads its tiles', async () => {

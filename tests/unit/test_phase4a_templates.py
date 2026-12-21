@@ -1035,3 +1035,57 @@ def test_review_fixes_attempts_snapshots_learned_and_upgrades(tmp_path: Path, mo
             assert upgraded_row.live_version == 2
         finally:
             eng.dispose()
+
+
+def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from flashtap.mechanics import (
+        GroupsDisplay,
+        Mode,
+        PictureRowDisplay,
+        RowsDisplay,
+        SentenceDisplay,
+        TakeAwayDisplay,
+    )
+    from flashtap.rounds import generate
+
+    # Typed display / group / plates payloads match legacy string encodings without dropping legacy fields.
+    mf = generate(Mode.MORE_FEWER, choices=3, seed=7)
+    assert all(o.group is not None and len(o.group.items) >= 1 for o in mf.options)
+    fs = generate(Mode.FAIR_SHARE, choices=3, seed=7)
+    assert all(o.id == "none" or (o.plates is not None and len(o.plates) >= 2) for o in fs.options)
+    assert any(o.plates is not None for o in fs.options)
+    ta = generate(Mode.TAKE_AWAY, choices=3, seed=7, level=0)
+    assert isinstance(ta.display, TakeAwayDisplay)
+    ms = generate(Mode.MORE_OR_SAME, choices=3, seed=7)
+    assert isinstance(ms.display, RowsDisplay)
+    lr = generate(Mode.LEFT_RIGHT, choices=3, seed=7)
+    assert isinstance(lr.display, PictureRowDisplay)
+    cg = generate(Mode.COUNT_GROUPS, choices=4, seed=7)
+    assert isinstance(cg.display, GroupsDisplay)
+    mw = generate(Mode.MISSING_WORD, choices=4, seed=7)
+    assert isinstance(mw.display, SentenceDisplay)
+
+    # POST /api/v1/templates/{id}/status toggles live -> draft -> retired and returns 404 for unknown IDs.
+    monkeypatch.setenv("FLASHTAP_HOME", str(tmp_path / "home"))
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/templates/capabilities").status_code == 200
+        eng = learner_db.open_engine()
+        try:
+            seed_mep_maths(eng)
+        finally:
+            eng.dispose()
+        pub = client.post("/api/v1/templates/number_pyramid/publish", json={"version": 1, "note": "live"})
+        assert pub.status_code == 200
+        assert pub.json()["template"]["status"] == "live"
+
+        draft = client.post("/api/v1/templates/number_pyramid/status", json={"status": "draft", "note": "paused"})
+        assert draft.status_code == 200
+        assert draft.json()["status"] == "draft"
+        assert draft.json()["note"] == "paused"
+
+        retired = client.post("/api/v1/templates/number_pyramid/status", json={"status": "retired", "note": "done"})
+        assert retired.status_code == 200
+        assert retired.json()["status"] == "retired"
+
+        missing = client.post("/api/v1/templates/no_such_tpl/status", json={"status": "draft"})
+        assert missing.status_code == 404

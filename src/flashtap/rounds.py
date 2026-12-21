@@ -2490,6 +2490,7 @@ def generate(
             ladder=b.ladder,
             sequencer=b.sequencer,
             run=b.run,
+            display=b.display,
             exposure_ms=exposure_ms,
             peeks=peeks,
             options=b.options,

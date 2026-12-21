@@ -22,8 +22,14 @@ export type Place = Schema<'Place'>
  * exactly one right; a placing round has `pieces` and `places`. `mode` is the kind actually played, never Mixed (the
  * server's type is the whole enum). */
 export type Round = Omit<Schema<'Round'>, 'mode'> & { mode: Exclude<Mode, 'mixed'> }
-/** A round's first answer as both players send it: the tile tapped, or where each piece was put. */
-export type FirstAnswer = { option: string } | { placement: Record<string, string> }
+/** A round's first answer as both players send it: the tile tapped, where each piece was put, or a verifier check response. */
+export type FirstAnswer = { option: string } | { placement: Record<string, string> } | { response: Record<string, unknown> }
+/** Typed stimulus display payload for rounds with structured visual layouts. */
+export type RoundDisplay = NonNullable<Round['display']>
+export type TileGroup = Schema<'TileGroup'>
+export type TakeAwayItem = Schema<'TakeAwayItem'>
+/** A round built directly from a DB-backed `RoundTemplate`. */
+export type TemplateRoundOut = Schema<'TemplateRoundOut'>
 /** What a round reports once it ends; the rest of an attempt (who, which session, the round's own fields) comes from
  * the player that showed it. */
 export type Answered = Pick<Schema<'AttemptIn'>, 'tries' | 'outcome' | 'presented_at' | 'answered_at'> & { first_answer: FirstAnswer }
