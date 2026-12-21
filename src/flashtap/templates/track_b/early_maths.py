@@ -12,7 +12,7 @@ import random
 from collections.abc import Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from strata_python.exercises import Verdict
 from strata_python.templates import (
     BuiltOption,
@@ -50,6 +50,12 @@ class LastNumberParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     min_count: int = Field(default=3, ge=2, le=12)
     max_count: int = Field(default=6, ge=2, le=12)
+
+    @model_validator(mode="after")
+    def _check_bounds(self) -> LastNumberParams:
+        if self.min_count > self.max_count:
+            raise ValueError(f"min_count ({self.min_count}) must be <= max_count ({self.max_count}).")
+        return self
 
 
 class LastNumberGenerator:
@@ -148,6 +154,12 @@ class OneToOneParams(BaseModel):
     min_items: int = Field(default=3, ge=2, le=10)
     max_items: int = Field(default=6, ge=2, le=10)
 
+    @model_validator(mode="after")
+    def _check_bounds(self) -> OneToOneParams:
+        if self.min_items > self.max_items:
+            raise ValueError(f"min_items ({self.min_items}) must be <= max_items ({self.max_items}).")
+        return self
+
 
 class OneToOneGenerator:
     """Spots accurate one-to-one tagging vs skipped/double-counted tags (`flashtap.one_to_one_check@1`)."""
@@ -196,7 +208,8 @@ class OneToOneGenerator:
         skip_pos = rng.randrange(count)
         skipped_tags = [str(i + 1) if i != skip_pos else "—" for i in range(count)]
         dup_pos = rng.randrange(1, count)
-        double_tags = [str(i + 1 if i < dup_pos else i) for i in range(count)]
+        # Repeat one tag while keeping all 1..count numbers present, isolating double-counting from skipping.
+        double_tags = [*good_tags[:dup_pos], good_tags[dup_pos - 1], *good_tags[dup_pos:]]
         opts = [
             BuiltOption(
                 id="exact",
@@ -247,6 +260,12 @@ class VerbalDirectionParams(BaseModel):
     direction: Literal["forwards", "backwards", "mixed"] = "mixed"
     min_start: int = Field(default=1, ge=1, le=30)
     max_start: int = Field(default=15, ge=5, le=40)
+
+    @model_validator(mode="after")
+    def _check_bounds(self) -> VerbalDirectionParams:
+        if self.min_start > self.max_start:
+            raise ValueError(f"min_start ({self.min_start}) must be <= max_start ({self.max_start}).")
+        return self
 
 
 class VerbalDirectionGenerator:

@@ -6,11 +6,13 @@ import json
 import random
 
 import pytest
+from pydantic import ValidationError
 from strata_python.db.scratch import scratch_database
 from strata_python.db.testing import scratch_engine
 from strata_python.templates import Step, Wording, verify_template
 from strata_python.templates.store import TemplateStore
 
+from flashtap import cli
 from flashtap.learners import db as learner_db
 from flashtap.learners import models
 from flashtap.templates import build_verification_context, default_registry
@@ -160,9 +162,22 @@ def test_track_b_generators_check_and_trap_reasons() -> None:
     assert len(rln_five.options) == 4
 
     oo_gen = OneToOneGenerator()
-    roo = oo_gen.generate(ctx, oo_gen.ParamsModel(), oo_gen.DataModel(), Wording(), step, random.Random(6))
+    roo = oo_gen.generate(
+        ctx, oo_gen.ParamsModel(min_items=4, max_items=4), oo_gen.DataModel(), Wording(), step, random.Random(6)
+    )
     assert oo_gen.check(roo.key, {"option": "skipped"}).reason == "skipped_item"
     assert oo_gen.check(roo.key, {"option": "double"}).reason == "double_counted"
+    # Double-counting distractor keeps every 1..count number present while repeating one count.
+    double_opt = next(o for o in roo.options if o.id == "double")
+    double_nums = double_opt.label.split()
+    assert len(double_nums) == 5
+    assert set(double_nums) == {"1", "2", "3", "4"}
+    with pytest.raises(ValidationError):
+        ln_gen.ParamsModel(min_count=6, max_count=3)
+    with pytest.raises(ValidationError):
+        oo_gen.ParamsModel(min_items=6, max_items=3)
+    with pytest.raises(ValidationError):
+        VerbalDirectionGenerator().ParamsModel(min_start=10, max_start=5)
 
     vd_gen = VerbalDirectionGenerator()
     rvd = vd_gen.generate(
@@ -257,3 +272,12 @@ def test_seed_track_b_idempotent() -> None:
             assert json.loads(ver.spec.model_dump_json())["id"] == "science_living_or_not"
         finally:
             eng.dispose()
+
+
+def test_cli_templates_seed_track_b(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["templates", "seed", "--native-only", "--track-b", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["track_b_seeded"] == 17
+    assert payload["track_b_skipped"] == 0
+    assert cli.main(["templates", "seed", "--native-only", "--track-b"]) == 0
+    assert "track_b seeded 0 skipped 17" in capsys.readouterr().out
