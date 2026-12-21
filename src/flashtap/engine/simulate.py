@@ -92,8 +92,8 @@ class Trace:
     """What a fit needs from a simulated learner's decisions: each round's candidates and their features, the
     attempt it became, and how many skills the learner truly knew before each attempt and after the last."""
 
-    decisions: list[tuple[int, list[Candidate], dict[Mode, dict[str, float]], Mode, str]] = field(
-        default_factory=list[tuple[int, list[Candidate], dict[Mode, dict[str, float]], Mode, str]]
+    decisions: list[tuple[int, list[Candidate], dict[str, dict[str, float]], Mode, str]] = field(
+        default_factory=list[tuple[int, list[Candidate], dict[str, dict[str, float]], Mode, str]]
     )
     known: list[int] = field(default_factory=list[int])
     learning: dict[str, float] = field(default_factory=lambda: prior(asdict(POLICY.weights)))  # the weights played
@@ -141,9 +141,10 @@ def play(
             past = Past(started=past.started, decisions=list(decisions), answers=list(answered), eased=list(eased))
             easy = False
             if policy is not None:
-                seen: dict[Mode, dict[str, float]] | None = {} if trace is not None else None
+                seen: dict[str, dict[str, float]] | None = {} if trace is not None else None
                 c = decide(k, past, config, f"{sid}:{seq}", now, policy, seen=seen)
-                action, mode, seed, level = c.action, c.mode, c.seed, c.level
+                action, mode_str, seed, level = c.action, c.mode, c.seed, c.level
+                mode: Mode | None = Mode(mode_str) if mode_str is not None else None
                 easy = bool(set(c.rationale) & EASY) or c.level == 0  # as Logged.eased
                 if trace is not None and seen is not None and action is Action.ROUND and mode is not None:
                     trace.decisions.append((len(log), c.candidates, seen, mode, sid))

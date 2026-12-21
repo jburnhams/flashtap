@@ -160,7 +160,7 @@ def test_a_round_eased_after_a_slow_answer_says_so() -> None:
     )
     for i in range(4000):
         c = decide(k, mid, CONFIG, f"s:{i}", T0 + timedelta(minutes=10))
-        if c.mode is M:
+        if c.mode == M:
             break
     else:
         pytest.fail("matching never drawn")
@@ -191,7 +191,7 @@ def test_a_breather_comes_first_and_after_every_two_stretches() -> None:
 def matching(k: Knowledge, p: Past, policy_: Policy = policy.POLICY) -> policy.Choice:
     for i in range(4000):  # more kinds on the path share the draw, so it takes more tries to hit this one
         c = decide(k, p, CONFIG, f"s:{i}", T0 + timedelta(minutes=10), policy=policy_)
-        if c.mode is M:
+        if c.mode == M:
             return c
     pytest.fail("matching never drawn")
 
@@ -232,7 +232,7 @@ def test_a_breather_leaves_out_the_bonus_for_what_is_not_known_yet() -> None:
 
 def test_a_step_at_the_bottom_is_no_breather() -> None:
     k = fold([], G, told=opened())
-    c = next(x for x in decide(k, past(), CONFIG, "s:0", T0).candidates if x.mode is M)
+    c = next(x for x in decide(k, past(), CONFIG, "s:0", T0).candidates if x.mode == M)
     assert (c.level, c.breather) == (0, False)
 
 
@@ -244,7 +244,7 @@ def test_after_misses_the_eased_step_is_the_reason_not_a_breather() -> None:
         answers=[(Mode.SAME_COLOUR, False)] * 2,
         eased=[False, False],
     )
-    c = next(x for x in decide(k, missed, CONFIG, "s:0", T0).candidates if x.mode is M)
+    c = next(x for x in decide(k, missed, CONFIG, "s:0", T0).candidates if x.mode == M)
     assert (c.level, c.breather) == (2, False)
 
 

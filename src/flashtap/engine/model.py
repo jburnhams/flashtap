@@ -164,6 +164,11 @@ def graph(registry: Registry | None = None, skills: Iterable[str] | None = None)
     return _closed(wanted, {s: frozenset(p) for s, p in direct.items()})
 
 
+def graph_for_skills(skills: Iterable[str], registry: Registry | None = None) -> Graph:
+    """Build a prerequisite closure over an explicit set of skills (used by `utility@62+` with DB templates)."""
+    return graph(registry, skills=skills)
+
+
 @dataclass
 class SkillState:
     p: float
@@ -243,11 +248,13 @@ class Knowledge:
     skills: dict[str, SkillState] = field(default_factory=dict[str, SkillState])
     shown: set[str] = field(default_factory=set[str])
     counted: int = 0  # counted answers over every skill
-    stairs: dict[Mode, Stair] = field(default_factory=dict[Mode, Stair])  # per kind, once played at a step
+    stairs: dict[str, Stair] = field(default_factory=dict[str, Stair])  # per template/kind key, once played at a step
     recent: list[bool] = field(default_factory=list[bool])  # the last `params.calm` first answers at a step, any kind
-    # Per kind: the latest `KEPT` right first answers at a step that were not pauses, (step, seconds), oldest first.
-    times: dict[Mode, list[tuple[int, float]]] = field(default_factory=dict[Mode, list[tuple[int, float]]])
+    # Per template/kind key: latest `KEPT` right first answers at a step that were not pauses, (step, seconds).
+    times: dict[str, list[tuple[int, float]]] = field(default_factory=dict[str, list[tuple[int, float]]])
     mistakes: dict[str, Tally] = field(default_factory=dict[str, Tally])  # per misconception a round has offered
+    # Optional step counts per candidate key (`utility@62+` DB templates), overriding `rounds.TEMPLATES`.
+    step_counts: Mapping[str, int] = field(default_factory=dict[str, int])
     # Per skill: counted primary answers right in its practice kinds, and its transfer answers, oldest first
     # (learners/transfer.py): what the scheduler needs to know whether a transfer check is due.
     practised: dict[str, int] = field(default_factory=dict[str, int])
@@ -270,15 +277,23 @@ class Knowledge:
     def observe(self, e: Event) -> None:
         tally(self.mistakes, e)
         if e.level is not None and e.struck is None:
-            mode = Mode(e.mode)
-            steps = len(rounds.TEMPLATES[mode].levels)
-            stair = self.stairs.setdefault(mode, Stair(level=e.level, last=e.level))
+            if e.mode in self.step_counts:
+                stair_key: str = e.mode
+                steps = self.step_counts[e.mode]
+            elif e.mode in _MODE_VALUES:
+                mode = Mode(e.mode)
+                stair_key = mode
+                steps = len(rounds.TEMPLATES[mode].levels)
+            else:
+                stair_key = e.mode
+                steps = max(e.level + 1, 1)
+            stair = self.stairs.setdefault(stair_key, Stair(level=e.level, last=e.level))
             pace = self.pace(e, stair.dawdled)
             stair.climb(e.level, e.first_correct, steps, self.up(), self.params.down, pace)
             if self.params.calm:
                 self.recent = [*self.recent, e.first_correct and pace != "eased"][-self.params.calm :]
             if self.params.very_slow and e.first_correct and 0 <= e.seconds <= AWAY:
-                self.times[mode] = [*self.times.get(mode, []), (e.level, e.seconds)][-KEPT:]
+                self.times[stair_key] = [*self.times.get(stair_key, []), (e.level, e.seconds)][-KEPT:]
         for u in judge(e, self.shown):
             if not u.counted:
                 continue
@@ -310,7 +325,7 @@ class Knowledge:
             return "quick"
         if not 0 <= e.seconds <= AWAY:
             return "slow"  # a pause: nothing to read in it, so no climb and no ease
-        times = self.times.get(Mode(e.mode), [])
+        times = self.times.get(e.mode, [])
         same = [s for lv, s in times if lv == e.level]
         ref = same if len(same) >= TIMED else [s for lv, s in times if lv <= e.level]
         if len(ref) < TIMED:
@@ -370,10 +385,17 @@ class Knowledge:
                     self.state(d).p = min(self.p(d), p)
 
 
-def fold(events: Iterable[Event], g: Graph, params: Params | None = None, told: Iterable[Told] = ()) -> Knowledge:
+def fold(
+    events: Iterable[Event],
+    g: Graph,
+    params: Params | None = None,
+    told: Iterable[Told] = (),
+    *,
+    step_counts: Mapping[str, int] | None = None,
+) -> Knowledge:
     """The log folded oldest first; each override in `told` (those standing, `evidence.told_as_of`) is taken at its
     time, before an answer shown at the same moment."""
-    k = Knowledge(g, params or Params())
+    k = Knowledge(g, params or Params(), step_counts=step_counts or {})
     pending = sorted(told, key=lambda t: (t.at, t.id))
     for e in ordered(events):
         while pending and pending[0].at <= e.presented_at:
@@ -465,3 +487,4 @@ SHAPES: tuple[RoundShape, ...] = tuple(
     for t in rounds.TEMPLATES.values()
 )
 SHAPE = {s.mode: s for s in SHAPES}
+_MODE_VALUES = frozenset(m.value for m in Mode)

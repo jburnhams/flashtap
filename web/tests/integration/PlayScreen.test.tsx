@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AttemptIn } from '../../src/api'
+import { modeLabel } from '../../src/screens/PlayScreen'
 import { rounds } from '../../src/mocks/fixtures'
 import { storyQuestionRound, attemptRefused, attemptUnreachable, decisionFor, handlers, learnersError, nextChoice, nextError, nextUnreachable, pickFails, quickLookGoes, ratingRefused, roundError, roundUnreachable, scoreError, scoreLoading, SESSION, sessionError, talkError, talkWritten, voiceLoading } from '../../src/mocks/handlers'
 import { act, openApp, screen, waitFor, within } from '../utils/render'
@@ -1053,5 +1054,15 @@ describe('Play: a story\'s question (sentences, not words)', () => {
     openApp('/')
     const heading = await screen.findByRole('heading', { level: 1, name: 'Find the cow.' })
     expect(heading.closest('[data-prompt]')).toHaveAttribute('data-prompt', 'normal')
+  })
+})
+
+describe('modeLabel', () => {
+  it('labels legacy modes, lesson modes, unknown lessons, and DB-only template keys', () => {
+    expect(modeLabel('counting')).toBe('Counting')
+    expect(modeLabel('lesson_detail_science_biology_plant_parts')).toBe('Which did the lesson say')
+    expect(modeLabel('lesson_unknown_kind')).toBe('lesson_unknown_kind')
+    expect(modeLabel('lesson_')).toBe('lesson_')
+    expect(modeLabel('science_plant_parts')).toBe('science_plant_parts')
   })
 })

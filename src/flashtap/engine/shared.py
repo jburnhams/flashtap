@@ -25,9 +25,11 @@ from strata_python.recommend.store import DecisionLog
 from flashtap.engine.policy import _AREA_OF, ENGINE_FROM, Action, Choice, kept  # pyright: ignore[reportPrivateUsage]
 from flashtap.learners.models import RECOMMEND, Decision, utc
 from flashtap.learners.store import logged
+from flashtap.mechanics import Mode
 
 LOG = logging.getLogger(__name__)
 SURFACE = "flashtap:next"
+_MODE_VALUES = frozenset(m.value for m in Mode)
 
 
 def mirror(
@@ -40,7 +42,7 @@ def mirror(
     policy = kept(c.policy)
     candidates = tuple(
         recommend.Considered(
-            id=x.mode.value,
+            id=str(x.mode),
             set_aside=None if x.probability > 0 else (x.set_aside.value if x.set_aside is not None else "not drawn"),
             score=x.utility if x.probability > 0 else None,  # the shared engine scores only what was open
             accept=1.0,  # the app's own score is the whole of it: an activity as `decide` records one given only a utility
@@ -56,7 +58,11 @@ def mirror(
                 "action": x.action.value,
                 "level": x.level,
             },
-            group=_AREA_OF[x.mode],
+            group=(
+                x.group
+                if x.group is not None
+                else (_AREA_OF.get(Mode(x.mode), "general") if x.mode in _MODE_VALUES else "general")
+            ),
             chance=x.probability if x.probability > 0 else None,
             exposure=None,
             own=True,
@@ -66,10 +72,10 @@ def mirror(
     if c.action is Action.CHOICE and c.offers:
         # The first offer is the draw; the second is put forward as the best of the rest, so it is certain once the first is known.
         offered = tuple(
-            recommend.Offered(o.mode.value, i, c.probability if i == 0 else 1.0) for i, o in enumerate(c.offers)
+            recommend.Offered(str(o.mode), i, c.probability if i == 0 else 1.0) for i, o in enumerate(c.offers)
         )
     else:
-        offered = (recommend.Offered(c.mode.value if c.mode else "", 0, c.probability),)
+        offered = (recommend.Offered(str(c.mode) if c.mode else "", 0, c.probability),)
     d = recommend.Decision(
         id=f"{session_id}:{seq}",
         person=learner_id,

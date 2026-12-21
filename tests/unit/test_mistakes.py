@@ -378,7 +378,7 @@ def suspicious(*more: Event) -> Knowledge:
 
 
 def counting(c: policy.Choice) -> policy.Candidate:
-    return next(x for x in c.candidates if x.mode is Mode.COUNTING)
+    return next(x for x in c.candidates if x.mode == Mode.COUNTING)
 
 
 def test_a_suspected_misconception_gives_rounds_that_can_offer_its_trap_a_bonus() -> None:
@@ -388,7 +388,7 @@ def test_a_suspected_misconception_gives_rounds_that_can_offer_its_trap_a_bonus(
     c = decide(k, Past(started=T0), Config(choices=4, tries=0), "s:0", T0)
     x = counting(c)
     assert (x.probe, x.misconception) == (SIX_NINE, 1.0)
-    missing = next(y for y in c.candidates if y.mode is Mode.MISSING)
+    missing = next(y for y in c.candidates if y.mode == Mode.MISSING)
     assert missing.probe is None  # Missing number starts at its easiest step: numbers to 5, no 6 or 9
     k.stairs[Mode.COUNTING] = model.Stair(level=0, last=0)
     assert counting(decide(k, Past(started=T0), Config(choices=4, tries=0), "s:0", T0)).probe is None
@@ -413,9 +413,9 @@ def test_an_unclear_one_gets_half_and_the_suspected_comes_first() -> None:
 def probed(k: Knowledge, config: Config | None = None) -> policy.Choice:
     for i in range(1500):
         c = decide(k, Past(started=T0), config or Config(choices=4, tries=0), f"s:{i}", T0, policy.kept("utility@57"))
-        if c.action is Action.ROUND and c.mode is Mode.COUNTING:
+        if c.action is Action.ROUND and c.mode == Mode.COUNTING:
             return c
-        if c.offers and c.offers[0].mode is Mode.COUNTING:
+        if c.offers and c.offers[0].mode == Mode.COUNTING:
             return c
     raise AssertionError("Counting never picked")
 

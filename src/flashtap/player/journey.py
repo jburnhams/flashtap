@@ -135,7 +135,7 @@ def rule_for(k: Knowledge) -> Rule:
 def _ordered(cands: Sequence[Candidate], n: int, new_most: int) -> list[Candidate]:
     """Up to `n` candidates, best first, with no more than `new_most` new skills, and the next one from another area
     than the last wherever one is left."""
-    pool = sorted(cands, key=lambda c: (-c.utility, c.mode.value))
+    pool = sorted(cands, key=lambda c: (-c.utility, c.mode))
     out: list[Candidate] = []
     new = 0
     while pool and len(out) < n:
@@ -156,7 +156,8 @@ def plan(
     """The topics and the reviews of a journey: the engine's candidates for a session starting `now`, as it would
     score them for its first round, split by what each is for (module docstring)."""
     c = decide(k, Past(started=now), config.model_copy(update={"choice_every": 0}), key, now, likes=likes)
-    open_ = [x for x in c.candidates if x.set_aside is None]
+    mode_values = {m.value for m in Mode}
+    open_ = [x for x in c.candidates if x.set_aside is None and x.mode in mode_values]
     topics = _ordered([x for x in open_ if x.action in TAUGHT], TOPICS, NEW_MOST)
     reviews = _ordered([x for x in open_ if x.action in KEPT], REVIEWS, REVIEWS)
     if not topics:  # everything open is known: keep it going, a step at a time
@@ -178,18 +179,19 @@ def _rounds(mode: Mode, level: int, n: int, key: str, tries: int) -> list[Round]
 
 
 def _topic(c: Candidate, titles: Mapping[str, str], key: str, tries: int, per_step: int, review: bool) -> Topic:
-    t = rounds.TEMPLATES[c.mode]
+    mode = Mode(c.mode)
+    t = rounds.TEMPLATES[mode]
     start = c.level or 0
     levels = [start] if review else range(len(t.levels))
     return Topic(
-        mode=c.mode,
+        mode=mode,
         title=t.name,
         skill=c.skill,
         skill_title=titles.get(c.skill, c.skill),
         why=c.action,
         utility=c.utility,
         start=start,
-        steps=[Step(level=i, says=t.levels[i].says, rounds=_rounds(c.mode, i, per_step, key, tries)) for i in levels],
+        steps=[Step(level=i, says=t.levels[i].says, rounds=_rounds(mode, i, per_step, key, tries)) for i in levels],
     )
 
 

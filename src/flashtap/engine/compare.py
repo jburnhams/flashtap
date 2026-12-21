@@ -176,8 +176,9 @@ class State:
 
 
 def features(c: Candidate, s: State, played: Sequence[Mode]) -> list[float]:
-    steps = len(rounds.TEMPLATES[c.mode].levels)
-    switch = bool(played) and SHAPE[played[-1]].mechanic is not SHAPE[c.mode].mechanic
+    cm = Mode(c.mode)
+    steps = len(rounds.TEMPLATES[cm].levels)
+    switch = bool(played) and SHAPE[played[-1]].mechanic is not SHAPE[cm].mechanic
     return [
         1.0,
         c.p_right,
@@ -261,14 +262,14 @@ def choose_value(
     accept, right = m.accept.draw(child.log), m.right.draw(child.log)
     wanted = {c.mode: desirability(c) for c in pool}
     if child.log.random() < RANDOM_SHARE:
-        top = sorted(pool, key=lambda c: (-wanted[c.mode], c.mode.value))[:SHORTLIST]
+        top = sorted(pool, key=lambda c: (-wanted[c.mode], c.mode))[:SHORTLIST]
         return child.log.choice(top)
 
     def p_accept(c: Candidate, at: State, before: Sequence[Mode]) -> float:
         z = dot(accept, features(c, at, before))
-        return sigmoid(z + child.liked.get(SHAPE[c.mode].mechanic.value, 0.0))
+        return sigmoid(z + child.liked.get(SHAPE[Mode(c.mode)].mechanic.value, 0.0))
 
-    target = max(pool, key=lambda c: (wanted[c.mode], c.mode.value))
+    target = max(pool, key=lambda c: (wanted[c.mode], c.mode))
 
     def ready(at: State, before: Sequence[Mode]) -> float:  # the design's potential: the chance the most wanted
         return p_accept(target, at, before) * wanted[target.mode]  # round would be played from there
@@ -283,18 +284,18 @@ def choose_value(
             return now
         p = sigmoid(dot(right, features(c, s, played)))
         easy = c.p_right >= EASY_P
-        then = [*played, c.mode]  # what comes next follows this round, so a change of mechanic is counted from it
+        then = [*played, Mode(c.mode)]  # what comes next follows this round, so a change of mechanic is counted from it
         hit, miss = ready(s.right(easy), then), ready(s.miss(), then)
         return now + GAMMA * (a * (p * hit + (1 - p) * miss) + (1 - a) * refused)
 
-    best = max(pool, key=lambda c: (score(c), c.mode.value))
+    best = max(pool, key=lambda c: (score(c), c.mode))
     if look and rest and GAMMA * ready(s.rest(), played) > score(best):
         return None
     return best
 
 
 def _zpdes(child: Child, pool: Sequence[Candidate]) -> Candidate:
-    w = [child.zw.get(c.mode, 1.0) for c in pool]
+    w = [child.zw.get(Mode(c.mode), 1.0) for c in pool]
     total = sum(w)
     p = [(1 - Z_GAMMA) * (x / total if total else 1 / len(pool)) + Z_GAMMA / len(pool) for x in w]
     return child.log.choices(pool, weights=p)[0]
@@ -358,7 +359,7 @@ def session(child: Child, picker: Picker, setting: Setting, n: int, day: int, m:
         if c.action is not Action.BREAK and c.mode is not None:
             pool = [x for x in c.candidates if x.probability > 0]
             if picker == "engine":
-                pick = next(x for x in pool if x.mode is c.mode)
+                pick = next(x for x in pool if x.mode == c.mode)
             elif picker == "uniform":
                 pick = child.log.choice(pool)
             elif picker == "zpdes":
@@ -375,12 +376,13 @@ def session(child: Child, picker: Picker, setting: Setting, n: int, day: int, m:
             will, s, now = min(1.0, will + RESTED), s.rest(), now + timedelta(minutes=1)
             continue
 
-        shape = SHAPE[pick.mode]
+        pick_mode = Mode(pick.mode)
+        shape = SHAPE[pick_mode]
         mechanic = shape.mechanic.value
         level = pick.level
-        p = chance(child, pick.mode, level)
+        p = chance(child, pick_mode, level)
         x = features(pick, s, played)
-        same = bool(played) and played[-1] is pick.mode
+        same = bool(played) and played[-1] is pick_mode
         # Willing or not: their state, their taste for the mechanic, and a third of the same thing is less welcome.
         take = rng.random() < sigmoid(-1.5 + 5 * will + child.taste[mechanic] - (0.6 if same else 0.0))
         t.offered += 1
@@ -403,23 +405,23 @@ def session(child: Child, picker: Picker, setting: Setting, n: int, day: int, m:
         t.hard += p < HARD_P
         t.repeats += same
         m.answered.append((x, right))
-        _progress(child, pick.mode, right)
+        _progress(child, pick_mode, right)
         will += TIRED + (RIGHT if right else MISS) + (EASY_EFFECT[setting] if easy and right else 0.0)
         will = min(1.0, max(0.0, will))
         s = s.right(pick.p_right >= EASY_P) if right else s.miss()
-        decisions.append((Action.ROUND, pick.mode))
+        decisions.append((Action.ROUND, pick_mode))
         eased.append(pick.breather or pick.level == 0)
-        answered.append((pick.mode, right))
-        played.append(pick.mode)
-        choices = simulate.CONFIG.choices if level is None else rounds.TEMPLATES[pick.mode].levels[level].choices
+        answered.append((pick_mode, right))
+        played.append(pick_mode)
+        choices = simulate.CONFIG.choices if level is None else rounds.TEMPLATES[pick_mode].levels[level].choices
         child.knowledge.observe(
             Event(
                 event_id=f"{rng.getrandbits(128):032x}",
                 session_id=sid,
-                mode=pick.mode.value,
+                mode=pick.mode,
                 version=shape.version,
                 choices=choices,
-                content=rounds.content_of(pick.mode),
+                content=rounds.content_of(pick_mode),
                 seed=rng.randrange(SEED_LIMIT),
                 level=level,
                 mechanic=mechanic,
@@ -434,7 +436,7 @@ def session(child: Child, picker: Picker, setting: Setting, n: int, day: int, m:
                 outcome="right",
             )
         )
-        simulate.learns(sim, pick.mode, child.knowledge.graph)
+        simulate.learns(sim, pick_mode, child.knowledge.graph)
 
 
 def children(learners: int, seed: int, setting: Setting, g: Graph) -> list[Child]:
