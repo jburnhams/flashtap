@@ -78,6 +78,7 @@ Without the web build, `flashtap serve` answers with a plain stand-in page that 
 | [docs/player.md](docs/player.md) | The Flashtap player: a Cloudflare Worker (`player/`) and its page (`web/player/`) playing journeys Flashtap makes, into the same log |
 | [docs/progress.md](docs/progress.md) | The log of what was tried, measured and decided |
 | [docs/deploying.md](docs/deploying.md) | Running it as a service |
+| [docs/etch-pilot.md](docs/etch-pilot.md) | The initial exact Etch metadata/SVG/PNG checks; snapshots/export still to come |
 | [AGENTS.md](AGENTS.md) | Repository conventions and commands (for people and coding agents) |
 
 ## Tests
@@ -96,4 +97,4 @@ Visual baselines must come from the Chromium of the pinned Playwright (`web/pack
 
 ## Licences
 
-MIT ([LICENSE](LICENSE)). The pictures are [Twemoji](https://github.com/jdecked/twemoji) (graphics CC-BY 4.0) through `twemoji-colr-font` (OFL-1.1), and the face is [Andika](https://software.sil.org/andika/) (OFL-1.1); see [NOTICE](NOTICE).
+MIT ([LICENSE](LICENSE)). The pictures are [Twemoji](https://github.com/jdecked/twemoji) (graphics CC-BY 4.0) through `twemoji-colr-font` (OFL-1.1), and the face is [Andika](https://software.sil.org/andika/) (OFL-1.1); see [NOTICE](NOTICE). The [Etch pilot's test SVG fixture](tests/fixtures/README.md) is unmodified Noto icon data (Apache-2.0), with its source and attribution recorded there.
