@@ -9,7 +9,6 @@ from flashtap import distractors as dx
 from flashtap import kinds, lexicon, mistakes, rounds, voice
 from flashtap import mechanics as mx
 from flashtap.engine import policy
-from flashtap.kinds import clocks, dates
 from flashtap.mechanics import (
     CHOOSE,
     PLACE,
@@ -24,6 +23,7 @@ from flashtap.mechanics import (
     SkillRole,
 )
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, TEMPLATES
+from flashtap.templates.domains import clocks, dates
 from flashtap.templates.families import overlays as story_overlays
 
 modes = st.sampled_from([m for m in Mode if m not in rounds.DISABLED])

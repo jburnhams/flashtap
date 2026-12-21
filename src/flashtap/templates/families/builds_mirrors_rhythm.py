@@ -39,9 +39,10 @@ from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.kinds import builds, charts, mirror, rhythm
-from flashtap.kinds.counting import word
 from flashtap.mechanics import ChartCategory, ChartPicture, Mechanic, Mode, QRole, SequencerPicture, StampPicture
+from flashtap.templates import helpers
+from flashtap.templates.domains import charts
+from flashtap.templates.domains.counting import word
 from flashtap.templates.registry import strip_icon_prefix
 from flashtap.templates.seed import canonical_skill, scaffolding
 
@@ -237,8 +238,9 @@ class ChartBuildGenerator:
     ) -> BuiltRound:
         del ctx, data, step
         p = cast("ChartBuildParams", params)
+        things: list[tuple[str, str]] | None = None
         if p.kind == "tally":
-            high = builds.TALLY_TO_30 if p.top is None else p.top
+            high = helpers.TALLY_TO_30 if p.top is None else p.top
             n = rng.randint(1, high)
             answer = str(n)
             fields = {"n": answer, "word_n": word(n), "counts_said": ""}
@@ -251,11 +253,11 @@ class ChartBuildGenerator:
             mode = Mode.MAKE_TALLY
             target_counts = [n]
         else:
-            rows, most = builds.SHAPES[rng.choice(list(builds.SHAPES)) if p.top is None else p.top]
+            rows, most = helpers.BUILD_SHAPES[rng.choice(list(helpers.BUILD_SHAPES)) if p.top is None else p.top]
             pics = charts.things(rng, rows)
             things = [(pic.title_singular.lower(), pic.title_plural.lower()) for pic in pics]
             target = tuple(rng.randint(1, most) for _ in range(rows))
-            answer = builds.counts_id(target)
+            answer = helpers.counts_id(target)
             fields = {"n": "", "word_n": "", "counts_said": _said_counts(target, things)}
             chart = ChartPicture(
                 title="Our pictogram",
@@ -269,16 +271,19 @@ class ChartBuildGenerator:
             target_counts = list(target)
         prompt_text = _pick_text(wording.prompt, p.kind).format(**fields)
         say_text = _pick_text(wording.say, p.kind).format(**fields)
+        key: dict[str, Any] = {
+            "kind": p.kind,
+            "answer": answer,
+            "target_counts": target_counts,
+            "max": chart.max,
+        }
+        if things is not None:
+            key["things"] = [[one, many] for one, many in things]
         return BuiltRound(
             prompt=prompt_text,
             say=say_text,
             answer=answer,
-            key={
-                "kind": p.kind,
-                "answer": answer,
-                "target_counts": target_counts,
-                "max": chart.max,
-            },
+            key=key,
             stimulus={
                 "mode": mode.value,
                 "mechanic": Mechanic.BUILD_CHART.value,
@@ -376,16 +381,16 @@ class StampMirrorGenerator:
         del ctx, data, step
         p = cast("StampMirrorParams", params)
         level_step = (
-            rng.choice((mirror.MIRROR_HELPS, mirror.FINISH_SMALL, mirror.FINISH_LARGE)) if p.top is None else p.top
+            rng.choice((helpers.MIRROR_HELPS, helpers.FINISH_SMALL, helpers.FINISH_LARGE)) if p.top is None else p.top
         )
-        vertical = level_step != mirror.FINISH_LARGE or rng.random() < 0.5
+        vertical = level_step != helpers.FINISH_LARGE or rng.random() < 0.5
         axis: Literal["vertical", "horizontal"] = "vertical" if vertical else "horizontal"
-        rows, columns = (2, 4) if level_step != mirror.FINISH_LARGE else ((3, 4) if vertical else (4, 3))
+        rows, columns = (2, 4) if level_step != helpers.FINISH_LARGE else ((3, 4) if vertical else (4, 3))
         half_rows, half_columns = (rows, columns // 2) if vertical else (rows // 2, columns)
         given = [[rng.random() < 0.5 for _ in range(half_columns)] for _ in range(half_rows)]
         if not any(cell for row in given for cell in row):
             given = [[True for _ in range(half_columns)], *given[1:]]
-        picture, label = rng.choice(mirror.STAMPS)
+        picture, label = rng.choice(helpers.MIRROR_STAMPS)
         reflected = [[bool(cell) for cell in row] for row in reflect_grid(given, axis)]
         if vertical:
             target_grid = [a + b for a, b in zip(given, reflected, strict=True)]
@@ -394,11 +399,11 @@ class StampMirrorGenerator:
             target_grid = [*given, *reflected]
             copied_grid = [*given, *given]
         target_rows = _rows_to_strings(target_grid)
-        answer = mirror.grid_id(target_rows)
+        answer = helpers.grid_id(target_rows)
         where = "down the middle" if vertical else "across the middle"
         empty = ["." * columns] * rows
         keep = _rows_to_strings(given)
-        mirror_helps = level_step == mirror.MIRROR_HELPS
+        mirror_helps = level_step == helpers.MIRROR_HELPS
         if mirror_helps:
             variant = _MIRROR_HELP_KEY
             start = empty
@@ -530,7 +535,7 @@ class StepRhythmGenerator:
     ) -> BuiltRound:
         del ctx, data, step
         p = cast("StepRhythmParams", params)
-        rows, steps = rhythm.SHAPES[rng.choice(list(rhythm.SHAPES)) if p.top is None else p.top]
+        rows, steps = helpers.RHYTHM_SHAPES[rng.choice(list(helpers.RHYTHM_SHAPES)) if p.top is None else p.top]
         while True:
             target = ["".join(rng.choice("#.") for _ in range(steps)) for _ in range(rows)]
             beats = sum(row.count("#") for row in target)
@@ -538,13 +543,15 @@ class StepRhythmGenerator:
                 break
         answer = "/".join(target)
         told = (
-            "; ".join(f"{rhythm.ROWS[i].label}: {_said_row(row)}" for i, row in enumerate(target))
+            "; ".join(f"{helpers.RHYTHM_ROWS[i].label}: {_said_row(row)}" for i, row in enumerate(target))
             if rows > 1
             else _said_row(target[0])
         )
         prompt_text = _pick_text(wording.prompt, "default").format(told=told)
         say_text = _pick_text(wording.say, "default").format(told=told)
-        sequencer = SequencerPicture(title="Make a rhythm", rows=list(rhythm.ROWS[:rows]), steps=steps, target=target)
+        sequencer = SequencerPicture(
+            title="Make a rhythm", rows=list(helpers.RHYTHM_ROWS[:rows]), steps=steps, target=target
+        )
         return BuiltRound(
             prompt=prompt_text,
             say=say_text,

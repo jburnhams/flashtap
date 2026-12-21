@@ -5,9 +5,9 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import mistakes, rounds
-from flashtap.kinds import timekeeping as tk
-from flashtap.kinds.clocks import past_to, words
 from flashtap.mechanics import CHOOSE, Mechanic, Mode
+from flashtap.templates.domains import timekeeping as tk
+from flashtap.templates.domains.clocks import past_to, words
 
 SETS = (Mode.SET_HOURS, Mode.SET_QUARTERS, Mode.SET_FIVES)
 STATIONS = (Mode.STATION_HOURS, Mode.STATION_QUARTERS, Mode.STATION_FIVES)

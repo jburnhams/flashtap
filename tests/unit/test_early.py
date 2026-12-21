@@ -6,8 +6,8 @@ import pytest
 
 from flashtap import rounds
 from flashtap.engine import pathway, policy
-from flashtap.kinds import early
 from flashtap.mechanics import BondDrawing, Mode, TenFrameDrawing
+from flashtap.templates.domains import early
 
 EARLY = [Mode.COUNT_NONE, Mode.TWO_PARTS, Mode.FIVE_AND, Mode.SAME_NUMBER_GROUP]
 HELD_OUT = [Mode.EMPTY_FRAME, Mode.WHICH_BOND, Mode.FIVE_FRAME, Mode.SAME_OR_MORE]

@@ -15,9 +15,10 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
-from flashtap import content, reviewkit, rounds, specs
+from flashtap import content, reviewkit, rounds
 from flashtap.engine import model
 from flashtap.mechanics import Mode
+from flashtap.templates.pool_pick import POOL_PICK_SPECS
 
 if TYPE_CHECKING:
     from strata_python.templates import RoundTemplate
@@ -73,7 +74,8 @@ def sources(mode: Mode) -> list[dict[str, Any]]:
             "text": json.dumps(d, ensure_ascii=False, indent=1),
         }
     ]
-    if specs.SpecBuild(mode.value).spec.pool in WORD_POOLS:
+    pool_spec = POOL_PICK_SPECS.get(mode.value)
+    if pool_spec is not None and pool_spec.pool in WORD_POOLS:
         top = max([int(lv["top"] or 0) for lv in d["levels"]] or [0])
         out.append(
             {

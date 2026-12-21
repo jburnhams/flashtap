@@ -16,7 +16,7 @@ from strata_python.db.testing import scratch_engine
 from strata_python.templates import Step, Wording, verify_template
 from strata_python.templates.store import TemplateStore
 
-from flashtap import cli, rounds, specs, voice
+from flashtap import cli, rounds, voice
 from flashtap.learners import db as learner_db
 from flashtap.learners import models, transfer
 from flashtap.learners.evidence import Event, SkillUse
@@ -25,14 +25,13 @@ from flashtap.server.app import create_app
 from flashtap.templates import (
     LEGACY_SKILL_ALIASES,
     NATIVE_BUILDERS,
-    PARITY_SEEDS,
     PoolPickParams,
     build_verification_context,
     canonical_skill,
-    check_parity,
     default_registry,
     export_release_bundle,
     import_release_bundle,
+    pool_pick,
     seed_database,
     spec_to_template,
     strip_icon_prefix,
@@ -159,7 +158,7 @@ def test_canonical_skill_and_icon_helpers() -> None:
     assert _pick_lead({"a": ("one",)}, "missing") == ("one",)
 
 
-@pytest.mark.parametrize("spec_mode", sorted(specs.load()))
+@pytest.mark.parametrize("spec_mode", sorted(pool_pick.POOL_PICK_SPECS))
 def test_every_native_pool_pick_spec_template_verifies(spec_mode: str) -> None:
     tpl = spec_to_template(Mode(spec_mode))
     ctx = build_verification_context()
@@ -524,9 +523,6 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
         with pytest.raises(SystemExit) as exc_info:
             cli.main(["templates", "verify", "--file", str(tpl_path), "--seeds", bad_seeds])
         assert exc_info.value.code == 2
-    with pytest.raises(SystemExit) as exc_info:
-        cli.main(["templates", "parity", "--mode", "matching", "--seeds", "0"])
-    assert exc_info.value.code == 2
 
     assert cli.main(["templates", "seed", "--native-only"]) == 0
     assert "seeded" in capsys.readouterr().out
@@ -550,21 +546,8 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert cli.main(["templates", "import", str(fail_bundle_path), "--seeds", "5"]) == 1
     assert "failed publish verification" in capsys.readouterr().out
 
-    assert cli.main(["templates", "parity", "--mode", "matching", "--seeds", "10"]) == 0
-    assert "matching (flashtap.pool_pick@1): ok" in capsys.readouterr().out
-    assert (
-        cli.main(["templates", "parity", "--mode", "matching", "--file", str(tpl_path), "--seeds", "10", "--json"]) == 0
-    )
-    assert json.loads(capsys.readouterr().out)["ok"] is True
-    assert cli.main(["templates", "parity", "--mode", "matching", "--file", str(bad_path), "--seeds", "5"]) == 1
-    assert "mismatch" in capsys.readouterr().out
 
-
-@pytest.mark.parametrize("spec_mode", sorted(specs.load()))
-def test_every_native_pool_pick_spec_matches_legacy_parity(spec_mode: str) -> None:
-    mode = Mode(spec_mode)
-    report = check_parity(spec_to_template(mode), mode, seeds=PARITY_SEEDS)
-    assert report.ok, f"{spec_mode} parity mismatch: {[m.model_dump() for m in report.mismatches]}"
+def test_default_registry_contains_all_68_generators() -> None:
     assert len(NATIVE_BUILDERS) == 284
     refs = {g["ref"] for g in default_registry().capabilities()}
     assert "flashtap.legacy" not in refs
@@ -638,252 +621,3 @@ def test_every_native_pool_pick_spec_matches_legacy_parity(spec_mode: str) -> No
         "strata.maths.operation_chain",
         "strata.maths.fraction_shading",
     } <= refs
-    assert report.verdicts_checked > 0
-
-
-def test_parity_detects_mismatches_and_checks_arrangement_and_verifier_modes() -> None:
-    from flashtap.templates.parity import _legacy_option_to_response
-
-    assert _legacy_option_to_response(rounds.Mechanic.SET_CLOCK, "t_0315") == {
-        "hours": 3,
-        "minutes": 15,
-    }
-    assert _legacy_option_to_response(rounds.Mechanic.BUILD_CHART, "2,4") == {"counts": [2, 4]}
-    assert _legacy_option_to_response(rounds.Mechanic.STAMP_GRID, "#./.#") == {"grid": [[True, False], [False, True]]}
-    assert _legacy_option_to_response(rounds.Mechanic.MIX_PAINTS, "yellow+red") == {"paints": ["red", "yellow"]}
-    assert _legacy_option_to_response(rounds.Mechanic.STEP_PATTERN, "#..#") == {"pattern": "#..#"}
-    assert _legacy_option_to_response(rounds.Mechanic.SELECT_ONE, "opt1") == {"option_id": "opt1"}
-
-    # Mismatched wording, metadata, and step count are caught.
-    bad = spec_to_template(Mode.MATCHING).model_dump(mode="json")
-    bad["role"] = "transfer"
-    bad["curriculum"]["skills"] = [{"skill": "wrong.skill", "role": "primary"}]
-    bad["curriculum"]["transfer_for"] = ["wrong.skill"]
-    bad["wording"]["prompt"] = "Find something else {word}?"
-    bad["steps"] = bad["steps"][:1]
-    from strata_python.templates import RoundTemplate
-
-    rep = check_parity(RoundTemplate.model_validate(bad), Mode.MATCHING, seeds=(0, 1))
-    assert not rep.ok
-    fields = {m.field for m in rep.mismatches}
-    assert {"role", "curriculum.skills", "steps.count", "prompt"} <= fields
-
-    # Check parity across option_match, arrangement_match, and verifier_check using deterministic mirror generators.
-    from strata_python.exercises import Verdict
-    from strata_python.templates import BuiltOption, BuiltPiece, BuiltPlace, BuiltRound, EmptyModel, GeneratorRegistry
-
-    class MirrorParams(EmptyModel):
-        idx: int = 0
-        seed: int = 0
-
-    class MirrorGen:
-        ref = "test.mirror"
-        version = 1
-        ParamsModel = MirrorParams
-        DataModel = EmptyModel
-        ExtensionsModel = EmptyModel
-        allowed_mechanics = frozenset({"select_one", "give_n", "set_clock"})
-        allowed_scoring = frozenset({"option_match", "arrangement_match", "verifier_check"})
-
-        def __init__(self, target_mode: Mode, mode_kind: str, *, corrupt: str = "") -> None:
-            self.target_mode = target_mode
-            self.mode_kind = mode_kind
-            self.corrupt = corrupt
-
-        def placeholders(self, params: Any, data: Any) -> frozenset[str]:
-            return frozenset()
-
-        def generate(self, ctx: Any, params: Any, data: Any, wording: Any, step: Any, rng: Any) -> BuiltRound:
-            idx = int(step.params.get("idx", 0))
-            seed = int(step.params.get("seed", 0))
-            r = rounds.at_level(self.target_mode, idx, seed)
-            from flashtap.templates.registry import legacy_stimulus
-
-            show_pic = picture_or_none(r.show)
-            pics = (show_pic,) if show_pic is not None else ()
-            stim = legacy_stimulus(self.target_mode, r)
-            if self.mode_kind == "option_match":
-                bad = self.corrupt == "fields"
-                short = self.corrupt == "short"
-                opts = tuple(
-                    BuiltOption(
-                        id=("bad_id" if bad else o.id),
-                        label=o.word,
-                        word=("bad_w" if bad else o.word),
-                        picture="bad_pic" if bad else strip_icon_prefix(o.picture),
-                        correct=(not o.correct if bad else o.correct),
-                        feedback=("bad_fb" if bad else o.feedback),
-                        distractor=("bad_d" if bad else (o.distractor or None)),
-                        reveal=("bad_r" if bad else (o.reveal or None)),
-                    )
-                    for o in r.options
-                )
-                return BuiltRound(
-                    prompt=r.prompt,
-                    say=("bad_say" if bad else r.say),
-                    lead=(("bad_lead",) if bad else tuple(r.lead)),
-                    hear=("bad_hear" if bad else r.hear),
-                    pictures=pics,
-                    options=opts[:1] if short else opts,
-                    answer="wrong" if bad else r.answer,
-                    key={"right": r.answer, "dists": {o.id: o.distractor for o in r.options if o.distractor}},
-                    stimulus=stim,
-                )
-            if self.mode_kind == "arrangement_match":
-                pieces = tuple(
-                    BuiltPiece(
-                        id=p.id,
-                        word=p.word,
-                        picture=strip_icon_prefix(p.picture)
-                        if p.picture.lower().startswith(("noto:", "lucide:"))
-                        else None,
-                    )
-                    for p in r.pieces
-                )
-                places = tuple(BuiltPlace(id=p.id, word=p.word, takes=tuple(p.takes), holds=p.holds) for p in r.places)
-                return BuiltRound(
-                    prompt=r.prompt,
-                    say=r.say,
-                    lead=tuple(r.lead),
-                    hear=r.hear,
-                    pictures=pics,
-                    pieces=() if self.corrupt else pieces,
-                    places=() if self.corrupt else places,
-                    done_feedback="wrong_fb" if self.corrupt else r.done_feedback,
-                    key={"places": [{"id": p.id, "takes": list(p.takes), "holds": p.holds} for p in r.places]},
-                    stimulus=stim,
-                )
-            return BuiltRound(
-                prompt=r.prompt,
-                say=r.say,
-                lead=tuple(r.lead),
-                hear=r.hear,
-                pictures=pics,
-                answer="t_9999" if self.corrupt else r.answer,
-                key={"answer": r.answer},
-                stimulus=stim,
-            )
-
-        def check(self, key: Any, response: Any) -> Verdict:
-            if self.mode_kind == "option_match":
-                oid = response.get("option_id")
-                if self.corrupt == "fields":
-                    return Verdict(False, 0.0, reason="wrong_reason")
-                if oid == key["right"]:
-                    return Verdict(True, 1.0)
-                return Verdict(False, 0.0, reason=key["dists"].get(oid))
-            if self.mode_kind == "arrangement_match":
-                if self.corrupt:
-                    return Verdict(True, 1.0)
-                pl = response.get("placement", {})
-                ok = all(
-                    sum(1 for pid, loc in pl.items() if loc == p["id"] and pid in p["takes"]) == p["holds"]
-                    and all(pid in p["takes"] for pid, loc in pl.items() if loc == p["id"])
-                    for p in key["places"]
-                )
-                return Verdict(ok, 1.0 if ok else 0.0)
-            chosen = f"t_{int(response['hours']):02d}{int(response['minutes']):02d}"
-            ok = (chosen != key["answer"]) if self.corrupt else (chosen == key["answer"])
-            return Verdict(ok, 1.0 if ok else 0.0)
-
-    def _mirror_tpl(mode: Mode, scoring: str) -> RoundTemplate:
-        base = NATIVE_BUILDERS[mode](mode).model_dump(mode="json")
-        base["generator"] = {"ref": "test.mirror", "version": 1, "params": {}, "data": {}}
-        base["mechanics"]["scoring"] = scoring
-        base["steps"] = [{**s, "params": {"idx": i, "seed": 0}} for i, s in enumerate(base["steps"])]
-        return RoundTemplate.model_validate(base)
-
-    for mode, scoring in (
-        (Mode.MATCHING, "option_match"),
-        (Mode.GIVE, "arrangement_match"),
-        (Mode.SET_HOURS, "verifier_check"),
-    ):
-        reg_ok = GeneratorRegistry()
-        reg_ok.register(MirrorGen(mode, scoring))
-        assert check_parity(_mirror_tpl(mode, scoring), mode, registry=reg_ok, seeds=(0,)).ok
-
-        reg_bad = GeneratorRegistry()
-        reg_bad.register(MirrorGen(mode, scoring, corrupt="fields"))
-        rep_bad = check_parity(_mirror_tpl(mode, scoring), mode, registry=reg_bad, seeds=(0,), max_mismatches=50)
-        assert not rep_bad.ok
-        assert rep_bad.mismatches
-
-    reg_short = GeneratorRegistry()
-    reg_short.register(MirrorGen(Mode.MATCHING, "option_match", corrupt="short"))
-    rep_short = check_parity(_mirror_tpl(Mode.MATCHING, "option_match"), Mode.MATCHING, registry=reg_short, seeds=(0,))
-    assert any(m.field == "options.count" for m in rep_short.mismatches)
-
-    # Check cap stop (`max_mismatches=1`) across steps and seeds.
-    rep_cap = check_parity(
-        _mirror_tpl(Mode.MATCHING, "option_match"),
-        Mode.MATCHING,
-        registry=reg_short,
-        seeds=(0, 1),
-        max_mismatches=1,
-    )
-    assert len(rep_cap.mismatches) == 1
-
-    class BadReasonGen(MirrorGen):
-        def check(self, key: Any, response: Any) -> Verdict:
-            oid = response.get("option_id")
-            if oid == key["right"]:
-                return Verdict(False, 0.0)
-            return Verdict(False, 0.0, reason="wrong_reason")
-
-    reg_r = GeneratorRegistry()
-    reg_r.register(BadReasonGen(Mode.MATCHING, "option_match"))
-    rep_r = check_parity(_mirror_tpl(Mode.MATCHING, "option_match"), Mode.MATCHING, registry=reg_r, seeds=(0,))
-    assert not rep_r.ok
-    assert any("verdict" in m.field for m in rep_r.mismatches)
-
-    bad_aids = _mirror_tpl(Mode.MATCHING, "option_match").model_dump(mode="json")
-    bad_aids["steps"][0]["aids"]["read_aloud"] = True
-    bad_aids["steps"][0]["aids"]["say_on_hover"] = True
-    bad_aids["steps"][0]["aids"]["hide_cue"] = True
-    reg_ok2 = GeneratorRegistry()
-    reg_ok2.register(MirrorGen(Mode.MATCHING, "option_match"))
-    rep_aids = check_parity(RoundTemplate.model_validate(bad_aids), Mode.MATCHING, registry=reg_ok2, seeds=(0,))
-    assert {"aids.hide_cue", "aids.read_aloud", "aids.say_on_hover"} <= {m.field for m in rep_aids.mismatches}
-
-    # Parity catches missing visual stimulus (`show` cleared or missing picture / mechanic payload).
-    no_show = spec_to_template(Mode.SAME_PICTURE).model_dump(mode="json")
-    no_show["generator"]["params"]["show"] = ""
-    rep_no_show = check_parity(RoundTemplate.model_validate(no_show), Mode.SAME_PICTURE, seeds=(0,))
-    assert not rep_no_show.ok
-    assert {"stimulus.show", "pictures"} <= {m.field for m in rep_no_show.mismatches}
-
-    from flashtap.templates.parity import _check_stimulus
-
-    seen_stim: list[str] = []
-    clock_legacy = rounds.at_level(Mode.SET_HOURS, 0, 0)
-    _check_stimulus(
-        BuiltRound(prompt=clock_legacy.prompt, stimulus={"show": "", "clock": {"bad": True}}),
-        clock_legacy,
-        Mode.SET_HOURS,
-        0,
-        0,
-        lambda _s, _sd, field, _l, _t: seen_stim.append(field),
-    )
-    assert "stimulus.clock" in seen_stim
-    seen_missing: list[str] = []
-    _check_stimulus(
-        BuiltRound(prompt=clock_legacy.prompt, stimulus={}),
-        clock_legacy,
-        Mode.SET_HOURS,
-        0,
-        0,
-        lambda _s, _sd, field, _l, _t: seen_missing.append(field),
-    )
-    assert "stimulus.clock" in seen_missing
-
-    # HTTP parity endpoint works for registered native mode, explicit spec, and rejects unregistered mode.
-    app = create_app()
-    with TestClient(app) as client:
-        ok_resp = client.post("/api/v1/templates/parity", json={"mode": "matching", "seeds": 5})
-        assert ok_resp.status_code == 200
-        assert ok_resp.json()["ok"] is True
-        no_native = client.post(
-            "/api/v1/templates/parity",
-            json={"mode": "lesson_detail_science_biology_animal_food_water", "seeds": 5},
-        )
-        assert no_native.status_code == 400

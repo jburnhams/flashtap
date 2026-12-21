@@ -52,9 +52,9 @@ from strata_python.clients.models import RoleSettings, Unavailable, role_setting
 from strata_python.contracts import ApiModel
 from strata_python.wav import read_wav
 
-from flashtap import blend, lexicon, rounds, settings, specs, talk
-from flashtap.kinds import dates, timekeeping
+from flashtap import blend, lexicon, rounds, settings, talk
 from flashtap.mechanics import Mechanic
+from flashtap.templates.domains import dates, timekeeping
 
 APP = "flashtap"  # the app name strata-models files the jobs under
 DEFAULT_VOICE = "bf_emma"  # Kokoro's UK English voices start b (bf_ female, bm_ male); a clear, unhurried one
@@ -358,8 +358,6 @@ def fingerprint() -> str:
     h = hashlib.sha256()
     for f in sorted([*root.rglob("*.py"), *root.rglob("*.toml")]):
         h.update(f.relative_to(root).as_posix().encode())
-        h.update(f.read_bytes())
-    for f in specs.env_files():  # a candidate spec outside the package (a review server) is a different set of lines
         h.update(f.read_bytes())
     return h.hexdigest()
 

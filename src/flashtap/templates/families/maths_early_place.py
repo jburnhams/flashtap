@@ -51,8 +51,10 @@ from strata_python.templates import (
 from strata_python.templates.model import ScaffoldingStage
 
 from flashtap import kinds, rounds
-from flashtap.kinds import Body, calculation, counting, early, equations, place, quantity, starter, structured
+from flashtap.kinds import Body
 from flashtap.mechanics import Mechanic, Mode, QRole, unsolved
+from flashtap.templates import helpers
+from flashtap.templates.domains import calculation, counting, early, equations, place, quantity, starter, structured
 from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
 from flashtap.templates.seed import canonical_skill
 
@@ -304,12 +306,24 @@ def _build_option_round(mode_value: str, mechanic: str, body: Body) -> BuiltRoun
             stimulus["show_display"] = display_show
     if body.drawing is not None:
         stimulus["drawing"] = body.drawing.model_dump(mode="json")
+    if body.display is not None:
+        stimulus["display"] = helpers.strip_display_prefixes(body.display.model_dump(mode="json"))
     if body.run:
         stimulus["run"] = list(body.run)
     option_drawings = {o.id: o.drawing.model_dump(mode="json") for o in body.options if o.drawing is not None}
     if option_drawings:
         stimulus["option_drawings"] = option_drawings
-    if mode_value in _MULTI_PICTURE_OPTION_MODES:
+    is_multi_pic = mode_value in _MULTI_PICTURE_OPTION_MODES
+    helpers.populate_option_media(
+        stimulus,
+        body.options,
+        picture_or_none,
+        include_pictures=not is_multi_pic,
+        exclude_id=True,
+        exclude_drawing=True,
+        include_drawing_pics=True,
+    )
+    if is_multi_pic:
         stimulus["option_pictures"] = {o.id: _strip_all_icon_prefixes(o.picture) for o in body.options}
     blank_labels = mode_value in _BLANK_LABEL_MODES
     options = tuple(
@@ -755,6 +769,18 @@ class ArrangementMathsGenerator:
         piece_drawings = {pc.id: pc.drawing.model_dump(mode="json") for pc in pieces if pc.drawing is not None}
         if piece_drawings:
             stimulus["piece_drawings"] = piece_drawings
+        piece_pictures = {
+            pc.id: pc.picture for pc in pieces if picture_or_none(pc.picture) is None and pc.picture != pc.word
+        }
+        if piece_pictures:
+            stimulus["piece_pictures"] = piece_pictures
+        place_pictures = {
+            plc.id: plc.picture
+            for plc in body.places
+            if picture_or_none(plc.picture) is None and plc.picture != plc.word
+        }
+        if place_pictures:
+            stimulus["place_pictures"] = place_pictures
         captions = {pc.id: pc.caption for pc in pieces if pc.caption}
         if captions:
             stimulus["captions"] = captions

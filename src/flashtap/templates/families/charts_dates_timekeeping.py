@@ -45,10 +45,7 @@ from strata_python.templates.model import ScaffoldingStage
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.kinds import Body, charts, clocks, dates
-from flashtap.kinds import timekeeping as tk
-from flashtap.kinds.counting import word as number_word
-from flashtap.kinds.structured import numeral_tiles
+from flashtap.kinds import Body
 from flashtap.mechanics import (
     Clock,
     ClockFace,
@@ -63,6 +60,11 @@ from flashtap.mechanics import (
     TallyDrawing,
     unsolved,
 )
+from flashtap.templates import helpers
+from flashtap.templates.domains import charts, clocks, dates
+from flashtap.templates.domains import timekeeping as tk
+from flashtap.templates.domains.counting import word as number_word
+from flashtap.templates.domains.structured import numeral_tiles
 from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
 from flashtap.templates.seed import canonical_skill
 
@@ -319,6 +321,15 @@ def _body_to_option_round(mode_value: str, body: Body) -> BuiltRound:
     captions = {o.id: o.caption for o in body.options if o.caption}
     if captions:
         stimulus["captions"] = captions
+    if body.display is not None:
+        stimulus["display"] = helpers.strip_display_prefixes(body.display.model_dump(mode="json"))
+    helpers.populate_option_media(
+        stimulus,
+        body.options,
+        picture_or_none,
+        exclude_id=False,
+        exclude_clock=True,
+    )
     options = tuple(
         BuiltOption(
             id=o.id,
@@ -705,7 +716,11 @@ class DatesGenerator:
             what = "days" if names is dates.DAYS else "months"
             listed = f"{', '.join(names[i] for i in run[:-1])} and {names[run[-1]]}"
             prompt = f"Put the {what} in order, starting with {names[start]}."
-            stimulus: dict[str, Any] = {"mode": p.mode, "mechanic": "sequence"}
+            stimulus: dict[str, Any] = {
+                "mode": p.mode,
+                "mechanic": "sequence",
+                "place_pictures": {plc.id: plc.picture for plc in raw_places},
+            }
             if captions:
                 stimulus["captions"] = captions
             expected_order = [plc.takes[0] for plc in raw_places]
@@ -895,7 +910,10 @@ class TimekeepingGenerator:
         choices = step.choices or rounds.MIN_CHOICES
 
         if p.mode in _TIMEKEEPING_EXTRA_BUILDERS:
-            return _body_to_option_round(p.mode, _TIMEKEEPING_EXTRA_BUILDERS[p.mode](rng, choices))
+            body = _TIMEKEEPING_EXTRA_BUILDERS[p.mode](rng, choices)
+            if p.mode == "clock_minutes":
+                body = clocks.cue(body, p.cue)
+            return _body_to_option_round(p.mode, body)
 
         if p.mode == "day_order":
             body = tk.day_order(rng, choices)
@@ -908,7 +926,12 @@ class TimekeepingGenerator:
                 for pc in ordered_pieces
                 if pc.picture and picture_or_none(pc.picture) is None
             }
-            stimulus: dict[str, Any] = {"mode": p.mode, "mechanic": "sequence", "captions": captions}
+            stimulus: dict[str, Any] = {
+                "mode": p.mode,
+                "mechanic": "sequence",
+                "captions": captions,
+                "place_pictures": {plc.id: plc.picture for plc in body.places},
+            }
             if piece_pictures:
                 stimulus["piece_pictures"] = piece_pictures
             expected_order = [plc.takes[0] for plc in body.places]

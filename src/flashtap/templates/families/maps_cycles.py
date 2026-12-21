@@ -426,7 +426,10 @@ class CycleWheelGenerator:
                     "places": [{"id": plc.id, "takes": list(plc.takes), "holds": plc.holds} for plc in raw_places],
                     "piece_ids": [pc.id for pc in ordered_pieces],
                 },
-                stimulus={"ring": ring.model_dump(mode="json")},
+                stimulus={
+                    "ring": ring.model_dump(mode="json"),
+                    "place_pictures": {plc.id: plc.picture for plc in raw_places},
+                },
             )
 
         noun = p.noun.strip()

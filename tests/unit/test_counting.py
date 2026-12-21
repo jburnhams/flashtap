@@ -7,8 +7,8 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import mistakes, rounds
-from flashtap.kinds import counting as cnt
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import counting as cnt
 
 SEEDS = range(300)
 

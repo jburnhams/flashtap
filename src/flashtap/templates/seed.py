@@ -11,7 +11,7 @@ import json
 from collections.abc import Callable, Mapping
 from functools import cache
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from sqlalchemy.engine import Engine
 from strata_python.templates import (
@@ -35,11 +35,12 @@ from strata_python.templates import (
 from strata_python.templates.model import ScaffoldingStage
 from strata_python.templates.store import TemplateStore
 
-from flashtap import kinds, lexicon, rounds, snapshots, specs, voice
+from flashtap import kinds, lexicon, rounds, snapshots, voice
 from flashtap.content import bundle
-from flashtap.kinds import dates
 from flashtap.learners import models
 from flashtap.mechanics import Mode, QRole
+from flashtap.templates import pool_pick
+from flashtap.templates.domains import dates
 from flashtap.templates.registry import strip_icon_prefix
 
 CATALOGUE_PATH = Path(__file__).resolve().parent.parent / "pictures" / "catalogue.json"
@@ -102,7 +103,7 @@ def scaffolding(idx: int, total: int, *, heard: bool) -> ScaffoldingStage:
     return "supported" if idx == 0 else "independent"
 
 
-def _strip_show(show: specs.Text) -> specs.Text:
+def _strip_show(show: pool_pick.Text) -> pool_pick.Text:
     if isinstance(show, dict):
         return {k: strip_icon_prefix(v) if v.startswith(("noto:", "lucide:")) else v for k, v in show.items()}
     return strip_icon_prefix(show) if show.startswith(("noto:", "lucide:")) else show
@@ -198,9 +199,9 @@ def _apply_engine_defaults(mode: Mode, spec: RoundTemplate) -> RoundTemplate:
 
 
 def spec_to_template(mode: Mode) -> RoundTemplate:
-    """Convert one of the 11 `specs/*.toml` modes into a native `flashtap.pool_pick` `RoundTemplate`."""
+    """Convert one of the 11 canonical `POOL_PICK_SPECS` modes into a native `flashtap.pool_pick` `RoundTemplate`."""
     tpl = rounds.TEMPLATES[mode]
-    sp = specs.load()[mode.value]
+    sp = pool_pick.POOL_PICK_SPECS[mode.value]
     steps: list[Step] = []
     total = len(tpl.levels)
     for idx, lv in enumerate(tpl.levels):
@@ -494,16 +495,24 @@ def build_verification_context(
     )
 
 
+@cache
 def _native_builders() -> dict[Mode, Callable[[Mode], RoundTemplate]]:
     from flashtap.templates.families import ALL_BUILDERS
 
     return {
-        **{Mode(name): spec_to_template for name in sorted(specs.load())},
+        **{Mode(name): spec_to_template for name in sorted(pool_pick.POOL_PICK_SPECS)},
         **ALL_BUILDERS,
     }
 
 
-NATIVE_BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = _native_builders()
+if TYPE_CHECKING:
+    NATIVE_BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]]
+
+
+def __getattr__(name: str) -> Any:
+    if name == "NATIVE_BUILDERS":
+        return _native_builders()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def seed_database(engine: Engine) -> dict[str, int]:
@@ -560,10 +569,11 @@ def seed_database(engine: Engine) -> dict[str, int]:
     seeded_native = 0
     upgraded = 0
     skipped = 0
+    builders = _native_builders()
     specs_to_seed: list[RoundTemplate] = [
         _apply_engine_defaults(mode, builder(mode))
         for mode in rounds.PLAYABLE
-        if (builder := NATIVE_BUILDERS.get(mode)) is not None
+        if (builder := builders.get(mode)) is not None
     ]
     specs_to_seed.extend(builder() for _, builder in sorted(LESSON_BUILDERS.items()))
     for fresh in specs_to_seed:

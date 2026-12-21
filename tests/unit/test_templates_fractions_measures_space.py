@@ -34,7 +34,6 @@ from flashtap.templates.families.fractions_measures_space import (
     TurnPickGenerator,
     TurnPickParams,
 )
-from flashtap.templates.parity import PARITY_SEEDS, check_parity
 from flashtap.templates.seed import build_verification_context
 
 ALL_MODES: tuple[Mode, ...] = (
@@ -113,16 +112,6 @@ def test_verify_template_draft_200_seeds(mode: Mode) -> None:
     report = verify_template(tpl, reg, ctx, mode="draft", seeds=200)
     assert report.ok, report.issues
     assert not [i for i in report.issues if i.severity == "error"]
-
-
-@pytest.mark.parametrize("mode", ALL_MODES)
-def test_check_parity_all_seeds(mode: Mode) -> None:
-    reg = _registry()
-    ctx = build_verification_context()
-    tpl = BUILDERS[mode](mode)
-    report = check_parity(tpl, mode, registry=reg, ctx=ctx, seeds=PARITY_SEEDS)
-    assert report.ok, report.mismatches
-    assert report.verdicts_checked > 0
 
 
 def test_fair_share_emits_no_single_option_picture_or_raw_prefix() -> None:

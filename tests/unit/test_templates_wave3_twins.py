@@ -1,4 +1,4 @@
-"""Unit, verification, and seed-parity tests for `flashtap.templates.families.wave3_twins` (67 modes)."""
+"""Unit and verification tests for `flashtap.templates.families.wave3_twins` (67 modes)."""
 
 from __future__ import annotations
 
@@ -49,7 +49,6 @@ from flashtap.templates.families.maths_early_place import (
     canonical_solution,
 )
 from flashtap.templates.families.wave3_twins import BUILDERS, GENERATORS
-from flashtap.templates.parity import PARITY_SEEDS, check_parity
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import build_verification_context
 
@@ -166,16 +165,6 @@ def test_verify_template_draft_200_seeds(mode: Mode) -> None:
         assert report.ok, f"{mode.value} failed verify_template: {[i.model_dump() for i in report.issues]}"
         assert report.issues == [], f"{mode.value} emitted unexpected issues: {[i.model_dump() for i in report.issues]}"
     assert not tpl.icon.picture.lower().startswith(("noto:", "lucide:"))
-
-
-@pytest.mark.parametrize("mode", ALL_MODES, ids=lambda m: m.value)
-def test_parity_matches_legacy(mode: Mode) -> None:
-    reg = _registry()
-    ctx = build_verification_context()
-    tpl = BUILDERS[mode](mode)
-    report = check_parity(tpl, mode, registry=reg, ctx=ctx, seeds=PARITY_SEEDS, check_reasons=True)
-    assert report.ok, f"{mode.value} parity mismatch: {[m.model_dump() for m in report.mismatches]}"
-    assert report.verdicts_checked > 0
 
 
 @pytest.mark.parametrize("mode", ALL_MODES, ids=lambda m: m.value)

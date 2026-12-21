@@ -7,8 +7,8 @@ import pytest
 
 from flashtap import rounds
 from flashtap.engine import policy
-from flashtap.kinds import position
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import position
 
 SEEDS = range(300)
 

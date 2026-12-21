@@ -1,8 +1,8 @@
 """Opposites (kinds/opposites.py): a spoken word and pictures."""
 
 from flashtap import rounds
-from flashtap.kinds import opposites
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import opposites
 
 
 def _opposite_pairs():

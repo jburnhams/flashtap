@@ -9,7 +9,6 @@ import pytest
 from flashtap import distractors as dx
 from flashtap import rounds
 from flashtap.engine import model, policy
-from flashtap.kinds import charts, structured
 from flashtap.mechanics import (
     BaseTenDrawing,
     GroupsDrawing,
@@ -18,6 +17,7 @@ from flashtap.mechanics import (
     PictogramDrawing,
     TallyDrawing,
 )
+from flashtap.templates.domains import charts, structured
 
 SEEDS = range(300)
 

@@ -1,4 +1,4 @@
-"""Unit tests, 6-layer verification, and golden-seed parity checks for Robot, Beats, Tones, Mirror & Rhythm templates."""
+"""Unit tests and 6-layer verification checks for Robot, Beats, Tones, Mirror & Rhythm templates."""
 
 from __future__ import annotations
 
@@ -13,10 +13,8 @@ from strata_python.templates import (
 )
 
 from flashtap import distractors as dx
-from flashtap.kinds import robot
 from flashtap.mechanics import Mode
 from flashtap.templates.families import robot_audio_mirror_rhythm as family
-from flashtap.templates.parity import PARITY_SEEDS, check_parity
 from flashtap.templates.seed import build_verification_context
 
 ALL_MODES: tuple[Mode, ...] = (
@@ -63,7 +61,7 @@ def test_exports_cover_all_twelve_modes_with_clean_asset_refs() -> None:
 
 
 @pytest.mark.parametrize("mode", ALL_MODES)
-def test_verify_template_and_parity_pass_for_every_mode(mode: Mode) -> None:
+def test_verify_template_passes_for_every_mode(mode: Mode) -> None:
     reg = _registry()
     ctx = build_verification_context()
     tpl = family.BUILDERS[mode](mode)
@@ -71,10 +69,6 @@ def test_verify_template_and_parity_pass_for_every_mode(mode: Mode) -> None:
     report = verify_template(tpl, reg, ctx, mode="draft", seeds=200)
     assert report.ok, report.model_dump_json(indent=2)
     assert not [i for i in report.issues if i.severity == "error"]
-
-    parity = check_parity(tpl, mode, registry=reg, ctx=ctx, seeds=PARITY_SEEDS)
-    assert parity.ok, parity.model_dump_json(indent=2)
-    assert parity.verdicts_checked > 0
 
 
 @pytest.mark.parametrize("mode", ALL_MODES)
@@ -242,15 +236,15 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
     assert family._scaffolding(0, 3, heard=True) == "independent"  # pyright: ignore[reportPrivateUsage]
     assert family._scaffolding(3, 4, heard=False) == "stretch"  # pyright: ignore[reportPrivateUsage]
     assert (
-        family._robot_told(robot.Shape(3, 3, 2, 1), (0, 0), frozenset({(1, 1)}), (2, 2)).count("is a wall") == 1  # pyright: ignore[reportPrivateUsage]
+        family._robot_told(family._RobotShape(3, 3, 2, 1), (0, 0), frozenset({(1, 1)}), (2, 2)).count("is a wall") == 1  # pyright: ignore[reportPrivateUsage]
     )
 
 
 def test_robot_wrong_runs_and_plan_trapped_edge_cases() -> None:
-    shape = robot.Shape(3, 3, 2, 0)
+    shape = family._RobotShape(3, 3, 2, 0)  # pyright: ignore[reportPrivateUsage]
     # First start (0, 0) is walled off at (1, 0) and (0, 1) so open_moves is empty and _robot_plan retries.
     plan_rng = _FixedChoiceRng([(0, 0), (2, 2), "left", "up"])
-    start, chosen_walls, prog, end = family._robot_plan(plan_rng, robot.Shape(3, 3, 2, 2))  # pyright: ignore[reportPrivateUsage]
+    start, chosen_walls, prog, end = family._robot_plan(plan_rng, family._RobotShape(3, 3, 2, 2))  # pyright: ignore[reportPrivateUsage]
     assert start == (2, 2)
     assert len(chosen_walls) == 2
     assert len(prog) == 2
@@ -260,11 +254,11 @@ def test_robot_wrong_runs_and_plan_trapped_edge_cases() -> None:
     wrongs = family._robot_wrong_runs(random.Random(0), shape, frozenset(), (1, 1), ("up", "down"), 30)  # pyright: ignore[reportPrivateUsage]
     assert wrongs
     assert len(wrongs) < 30
-    assert all(robot.run(shape, frozenset(), (1, 1), p) != (1, 1) for p, _ in wrongs)
+    assert all(family._robot_run(shape, frozenset(), (1, 1), p) != (1, 1) for p, _ in wrongs)  # pyright: ignore[reportPrivateUsage]
 
     # Cover zero-wall grid where a slip ends on the same square as right (blocked by edge).
     edge_wrongs = family._robot_wrong_runs(  # pyright: ignore[reportPrivateUsage]
-        random.Random(0), robot.Shape(2, 1, 1, 0), frozenset(), (0, 0), ("right",), 1
+        random.Random(0), family._RobotShape(2, 1, 1, 0), frozenset(), (0, 0), ("right",), 1
     )
     assert edge_wrongs
 

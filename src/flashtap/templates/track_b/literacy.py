@@ -44,7 +44,7 @@ from strata_python.templates import (
 
 from flashtap import lexicon
 from flashtap.content.model import GPC
-from flashtap.kinds.phonics import VOWEL_LETTERS
+from flashtap.templates.domains.phonics import VOWEL_LETTERS
 from flashtap.templates.registry import strip_icon_prefix
 
 _PACKS_DIR = Path(__file__).resolve().parents[2] / "packs"

@@ -3,7 +3,6 @@ pictures it draws, and the wrong answers each slip would give."""
 
 from flashtap import distractors as dx
 from flashtap import mistakes, rounds
-from flashtap.kinds import measures as ms
 from flashtap.mechanics import (
     BalanceDrawing,
     FillDrawing,
@@ -14,6 +13,7 @@ from flashtap.mechanics import (
     SolidDrawing,
     TurnDrawing,
 )
+from flashtap.templates.domains import measures as ms
 
 SEEDS = range(300)
 
@@ -114,7 +114,12 @@ def test_find_the_coin_draws_coins_to_scale_and_sets_look_alikes_then_pence_besi
         assert any(o.distractor == dx.PENCE_POUNDS for o in pounds.options)
         want = right(pounds).drawing
         assert isinstance(want, MoneyDrawing)
-        assert pounds.prompt == f"Find {ms._named(want.pence)}."  # pyright: ignore[reportPrivateUsage]
+        expected = (
+            f"the {ms.money_words(want.pence)}"
+            if want.pence < 100
+            else f"the {ms.money_words(want.pence)} {'coin' if want.pence <= 200 else 'note'}"
+        )
+        assert pounds.prompt == f"Find {expected}."
     assert [ms.money_words(p) for p in (1, 50, 100, 2000)] == ["1p", "50p", "£1", "£20"]
 
 

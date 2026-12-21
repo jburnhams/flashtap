@@ -45,8 +45,10 @@ from strata_python.templates import (
 )
 
 from flashtap import kinds, rounds
-from flashtap.kinds import Body, choose, er_words, opposites, print_concepts, spelling
+from flashtap.kinds import Body
 from flashtap.mechanics import Mechanic, Mode, QRole, unsolved
+from flashtap.templates import helpers
+from flashtap.templates.domains import choose, er_words, opposites, print_concepts, spelling
 from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
 from flashtap.templates.seed import canonical_skill, scaffolding
 
@@ -155,14 +157,30 @@ def _build_option_round(
         stimulus["show"] = norm_show
     if body.drawing is not None:
         stimulus["drawing"] = body.drawing.model_dump(mode="json")
+    if body.display is not None:
+        stimulus["display"] = helpers.strip_display_prefixes(body.display.model_dump(mode="json"))
     if body.run:
         stimulus["run"] = list(body.run)
+    option_groups = {o.id: o.group.model_dump(mode="json") for o in body.options if o.group is not None}
+    if option_groups:
+        stimulus["option_groups"] = option_groups
+    captions = {o.id: o.caption for o in body.options if o.caption}
+    if captions:
+        stimulus["captions"] = captions
     if exposure_ms is not None:
         stimulus["exposure_ms"] = exposure_ms
     if peeks:
         stimulus["peeks"] = peeks
     if mode_value in _MULTI_PICTURE_OPTION_MODES:
         stimulus["option_pictures"] = {o.id: normalize_show(o.picture) for o in body.options}
+    else:
+        non_asset_pics = {
+            o.id: o.picture
+            for o in body.options
+            if picture_or_none(o.picture) is None and o.picture != o.word and o.picture != o.id
+        }
+        if non_asset_pics:
+            stimulus["option_pictures"] = non_asset_pics
     options = tuple(
         BuiltOption(
             id=o.id,
@@ -516,7 +534,11 @@ class SpellingBuildGenerator:
             body = kinds.heard(body)
         show_pic = picture_or_none(body.show)
         norm_show = normalize_show(body.show) if body.show else ""
-        stimulus: dict[str, Any] = {"mode": Mode.SPELL_WORD.value, "mechanic": Mechanic.SEQUENCE.value}
+        stimulus: dict[str, Any] = {
+            "mode": Mode.SPELL_WORD.value,
+            "mechanic": Mechanic.SEQUENCE.value,
+            "place_pictures": {plc.id: plc.picture for plc in body.places},
+        }
         if norm_show:
             stimulus["show"] = norm_show
         expected_order = [plc.takes[0] for plc in body.places]
