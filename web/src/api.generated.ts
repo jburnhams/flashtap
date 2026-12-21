@@ -4273,6 +4273,10 @@ export interface components {
             mode: "draft" | "publish";
             /** Ok */
             ok: boolean;
+            /** Snapshot Pins */
+            snapshot_pins: {
+                [key: string]: string[];
+            };
             /** Snapshots */
             snapshots: {
                 [key: string]: string;

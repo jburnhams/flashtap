@@ -38,7 +38,7 @@ from strata_python.db import NAMING_CONVENTION
 from strata_python.recommend.store import recommend_tables
 from strata_python.stories.store import story_tables
 from strata_python.tasks.queue import jobs_table
-from strata_python.templates.store import templates_tables
+from strata_python.templates.store import overlay_tables, templates_tables
 
 ID_LENGTH = 36  # a UUID as text, the longest id the browser sends; ours are 32 hex digits
 MODE_LENGTH = 120  # a kind of round: the lesson kinds are `lesson_<sort>_<skill id>`, 57 characters and more
@@ -252,6 +252,7 @@ RECOMMEND = recommend_tables(
 TEMPLATES = templates_tables(
     Base.metadata
 )  # DB-backed round templates, immutable versions, and pinned input snapshots (templates/)
+OVERLAYS = overlay_tables(Base.metadata)  # versioned story and spoken-lesson template overlays (templates/overlays.py)
 
 
 class StoryStructure(Base):

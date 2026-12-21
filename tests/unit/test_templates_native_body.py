@@ -112,7 +112,7 @@ def test_pool_pick_spec_validation_errors() -> None:
 
 def test_native_body_edge_branches() -> None:
     assert native_body.is_native_mode(Mode.COUNTING) is True
-    assert native_body.is_native_mode(Mode.STORY_FIX) is False
+    assert native_body.is_native_mode(Mode.LESSON_DETAIL_SCIENCE_BIOLOGY_ANIMAL_FOOD_WATER) is False
     assert native_body._restore_tokens("") == ""  # pyright: ignore[reportPrivateUsage]
 
     frac = Fraction(shape="circle", parts=2, shaded=[0], cut="strips")
@@ -161,7 +161,7 @@ def test_native_body_edge_branches() -> None:
 
     with pytest.raises(KeyError, match="has no native template"):
         native_body.build_native_round(
-            Mode.STORY_FIX,
+            Mode.LESSON_DETAIL_SCIENCE_BIOLOGY_ANIMAL_FOOD_WATER,
             version=1,
             content_versions={},
             choices=2,

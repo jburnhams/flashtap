@@ -1,9 +1,10 @@
-"""Hear a story and answer (kinds/story_rounds.py): a story and a question said aloud over the pack's stories, answered by tapping."""
+"""Hear a story and answer (overlay-backed `flashtap.story_overlay@1`): a story and a question said aloud, answered by tapping."""
 
 from flashtap import content, rounds
 from flashtap.engine import pathway, policy
-from flashtap.kinds import story_rounds
 from flashtap.mechanics import Mode
+from flashtap.templates.families import overlays as story_overlays
+from flashtap.templates.overlays import pack_id_of
 
 
 def test_a_round_says_a_packs_story_then_its_question_and_has_one_right_answer():
@@ -31,9 +32,9 @@ def test_the_first_step_offers_two_answers_and_the_same_seed_gives_the_same_roun
 
 
 def test_only_detail_questions_are_asked_and_every_story_gives_some():
-    asked = story_rounds.questions()
+    asked = story_overlays.story_questions()
     assert {q.kind for _, q in asked} == {"detail"}
-    assert {s.id for s, _ in asked} == set(content.load().stories)
+    assert {pack_id_of(ov) for ov, _ in asked} == set(content.load().stories)
 
 
 def test_the_kind_credits_listening_to_a_story_and_opens_with_utility_44():
@@ -71,7 +72,11 @@ def test_the_voice_sweep_reaches_every_story_sentence_and_answer():
     said = voice._sweep_kind(Mode.STORY_ANSWER, list(range(1500)), list(range(1500)))  # pyright: ignore[reportPrivateUsage]
     # cut as the round says it (the whole story, then the question): a paragraph that ends on a quoted "Hello!" is cut
     # differently alone than joined to the next, so a story is never cut a paragraph at a time
-    sentences = {x for s, q in story_rounds.questions() for x in voice.segments(f"{' '.join(s.paragraphs)} {q.prompt}")}
-    answers = {c for _, q in story_rounds.questions() for c in q.choices}
+    sentences = {
+        x
+        for ov, q in story_overlays.story_questions()
+        for x in voice.segments(f"{' '.join(ov.extensions['paragraphs'])} {q.prompt}")
+    }
+    answers = {c.text for _, q in story_overlays.story_questions() for c in q.choices}
     assert sentences <= said
     assert answers <= said

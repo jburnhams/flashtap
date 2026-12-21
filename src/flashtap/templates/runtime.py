@@ -33,7 +33,6 @@ from flashtap.templates.seed import (
     NATIVE_BUILDERS,
     _apply_engine_defaults,  # pyright: ignore[reportPrivateUsage]
     build_verification_context,
-    legacy_to_template,
     pack_skill,
 )
 
@@ -97,21 +96,28 @@ class RuntimeTemplate:
             skills = (primary, *rest_skills)
             rest_roles = tuple((s.skill, s.role) for s in spec_links if s.skill != self.target_skill)
             roles: tuple[tuple[str, str], ...] = ((primary, "primary"), *rest_roles)
-        else:
+        elif spec_links:
             primary = next((link.skill for link in spec_links if link.role == "primary"), spec_links[0].skill)
             skills = tuple(s.skill for s in spec_links)
             roles = tuple((s.skill, s.role) for s in spec_links)
+        else:
+            primary = ""
+            skills = ()
+            roles = ()
         key = candidate_key(self.id, self.target_skill, dynamic=curr.dynamic_skills)
         legacy = rounds.Mode(self.id) if self.target_skill is None and self.id in _MODE_VALUES_RT else None
         object.__setattr__(self, "key", key)
         object.__setattr__(self, "primary_skill", primary)
-        object.__setattr__(self, "pack_primary_skill", pack_skill(primary))
+        object.__setattr__(self, "pack_primary_skill", pack_skill(primary) if primary else "")
         object.__setattr__(self, "skills", skills)
         object.__setattr__(self, "pack_skills", tuple(pack_skill(s) for s in skills))
         object.__setattr__(self, "roles", roles)
         object.__setattr__(self, "pack_roles", tuple((pack_skill(s), r) for s, r in roles))
-        object.__setattr__(self, "transfer_for", curr.transfer_for)
-        object.__setattr__(self, "pack_transfer_for", tuple(pack_skill(s) for s in curr.transfer_for))
+        transfer_for = (
+            (primary,) if self.spec.role == "transfer" and curr.dynamic_skills and primary else curr.transfer_for
+        )
+        object.__setattr__(self, "transfer_for", transfer_for)
+        object.__setattr__(self, "pack_transfer_for", tuple(pack_skill(s) for s in transfer_for))
         waits = self.spec.scheduling.wait_on_skills
         object.__setattr__(self, "wait_on_skills", waits)
         object.__setattr__(self, "pack_wait_on_skills", tuple(pack_skill(s) for s in waits))
@@ -226,14 +232,21 @@ def templates_from_specs(
 
 @cache
 def fallback_runtime_templates() -> dict[str, RuntimeTemplate]:
-    """Cached in-memory catalog matching `rounds.PLAYABLE`, used only when `round_templates` is empty."""
+    """Cached in-memory catalog of all native templates (262 + 22 story + 4 reusable lesson), used when DB is empty."""
+    from flashtap.templates.families import LESSON_BUILDERS
+
     ctx = build_verification_context()
-    specs: list[RoundTemplate] = []
-    for mode in rounds.PLAYABLE:
-        builder = NATIVE_BUILDERS.get(mode)
-        raw = builder(mode) if builder is not None else legacy_to_template(mode)
-        specs.append(_apply_engine_defaults(mode, raw))
-    return templates_from_specs(specs, status="live", snapshots=ctx.snapshots)
+    specs: list[RoundTemplate] = [
+        _apply_engine_defaults(mode, builder(mode))
+        for mode in rounds.PLAYABLE
+        if (builder := NATIVE_BUILDERS.get(mode)) is not None
+    ]
+    out = templates_from_specs(specs, status="live", snapshots=ctx.snapshots)
+    # Dynamic overlay-backed lesson templates stay `draft` in the unseeded fallback (matching `template-overlays.md`)
+    # so legacy Mode-keyed runners (`simulate`, `compare`, `utility@62` fallback) only offer Mode-addressable rounds.
+    lesson_specs = [builder() for _, builder in sorted(LESSON_BUILDERS.items())]
+    out.update(templates_from_specs(lesson_specs, status="draft", snapshots=ctx.snapshots))
+    return dict(sorted(out.items()))
 
 
 def load_runtime_templates(
@@ -279,8 +292,16 @@ def load_runtime_templates(
     return out
 
 
-def expand_candidates(catalog: Mapping[str, RuntimeTemplate]) -> list[RuntimeTemplate]:
+def expand_candidates(
+    catalog: Mapping[str, RuntimeTemplate],
+    *,
+    overlays: Sequence[Any] | None = None,
+) -> list[RuntimeTemplate]:
     """Expand dynamic-skill templates into one `RuntimeTemplate` per `(template_id, target_skill)` candidate."""
+    from strata_python.templates.overlay import bind_overlay, check_overlay_eligibility, extract_overlay_binding
+
+    from flashtap.templates.overlays import load_pack_overlays
+
     out: list[RuntimeTemplate] = []
     for tpl in catalog.values():
         if tpl.dynamic_skills and len(tpl.spec.curriculum.skills) > 1:
@@ -294,6 +315,26 @@ def expand_candidates(catalog: Mapping[str, RuntimeTemplate]) -> list[RuntimeTem
                         content_hash=tpl.content_hash,
                         snapshots=tpl.snapshots,
                         target_skill=link.skill,
+                    )
+                )
+        elif tpl.dynamic_skills and extract_overlay_binding(tpl.spec) is not None:
+            pool = tuple(overlays) if overlays is not None else (*load_pack_overlays()[0], *load_pack_overlays()[1])
+            seen_skills: list[str] = []
+            for ov in pool:
+                if check_overlay_eligibility(tpl.spec, ov).eligible:
+                    bound = bind_overlay(tpl.spec, ov)
+                    if bound.target_skill and bound.target_skill not in seen_skills:
+                        seen_skills.append(bound.target_skill)
+            for skill in sorted(seen_skills):
+                out.append(
+                    RuntimeTemplate(
+                        id=tpl.id,
+                        version=tpl.version,
+                        status=tpl.status,
+                        spec=tpl.spec,
+                        content_hash=tpl.content_hash,
+                        snapshots=tpl.snapshots,
+                        target_skill=skill,
                     )
                 )
         else:
@@ -462,8 +503,13 @@ def build_template_round(
     """Build one round deterministically from a DB template (or `spec_override`) and pinned snapshot context."""
     from strata_python.templates import content_hash as template_hash
 
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from flashtap.templates.overlays import OVERLAY_SOURCE_LESSON, OVERLAY_SOURCE_STORY, load_db_overlays
+
     if level is not None and choices is not None:
         raise ValueError("A step of difficulty sets the number of choices: send level or choices, not both.")
+    base_id, split_skill = split_candidate_key(template_id)
+    effective_skill = target_skill if target_skill is not None else split_skill
     if spec_override is not None:
         spec = spec_override
         ver = version or 1
@@ -473,7 +519,7 @@ def build_template_round(
         )
     else:
         spec, ver, digest, _status, resolved_snaps = resolve_template_spec(
-            engine, template_id, version, include_draft=include_draft
+            engine, base_id, version, include_draft=include_draft
         )
         ctx = build_verification_context(
             engine, voice_store=voice_store, snapshot_hashes=snapshot_hashes or resolved_snaps
@@ -483,15 +529,29 @@ def build_template_round(
     reg = default_registry()
     gen = reg.get(spec.generator.ref, spec.generator.version)
     merged_params = {**spec.generator.params, **step.params}
-    if level is None and choices is not None:
-        if "choices" in gen.ParamsModel.model_fields:
-            merged_params["choices"] = choices
-        if spec.generator.ref == "flashtap.legacy":
-            # Clear inherited step level so LegacyGenerator honors the manual choice count.
-            merged_params.pop("level", None)
+    if level is None and choices is not None and "choices" in gen.ParamsModel.model_fields:
+        merged_params["choices"] = choices
+    if effective_skill is not None and "target_skill" in gen.ParamsModel.model_fields:
+        merged_params["target_skill"] = effective_skill
     params = gen.ParamsModel.model_validate(merged_params)
     data = gen.DataModel.model_validate(spec.generator.data)
-    built = gen.generate(ctx, params, data, spec.wording, step, random.Random(chosen_seed))
+    if spec.generator.ref in ("flashtap.story_overlay", "flashtap.lesson_overlay"):
+        ov_stories = (
+            load_db_overlays(engine, overlay_kind="story", snapshot_hash=ctx.snapshots.get(OVERLAY_SOURCE_STORY))
+            if spec.generator.ref == "flashtap.story_overlay"
+            else None
+        )
+        ov_lessons = (
+            load_db_overlays(
+                engine, overlay_kind="spoken_lesson", snapshot_hash=ctx.snapshots.get(OVERLAY_SOURCE_LESSON)
+            )
+            if spec.generator.ref == "flashtap.lesson_overlay"
+            else None
+        )
+        with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
+            built = gen.generate(ctx, params, data, spec.wording, step, random.Random(chosen_seed))
+    else:
+        built = gen.generate(ctx, params, data, spec.wording, step, random.Random(chosen_seed))
     return BuiltTemplateRound(
         template_id=spec.id,
         template_version=ver,
@@ -502,7 +562,7 @@ def build_template_round(
         choices=eff_choices,
         seed=chosen_seed,
         snapshots=dict(ctx.snapshots),
-        target_skill=target_skill,
+        target_skill=effective_skill,
     )
 
 
@@ -599,7 +659,7 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
     if isinstance(mixer, dict):
         # Never leak mixer answer map before checking; frontend checks via `/check`.
         stim["mixer"] = {k: v for k, v in cast("dict[str, Any]", mixer).items() if k != "mixes"}
-    # Strip legacy nested `round` dump if present on a transitional `flashtap.legacy` round.
+    # Strip any nested `round` dump if present in a stored stimulus payload.
     stim.pop("round", None)
     opt_captions: Mapping[str, str] = (
         cast("Mapping[str, str]", stim.get("option_captions", {}))

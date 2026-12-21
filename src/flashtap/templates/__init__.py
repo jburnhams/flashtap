@@ -1,4 +1,4 @@
-"""DB-backed round templates, generator registry, seeding, verification helpers, and portable release bundles.
+"""DB-backed round templates, generator registry, overlays, seeding, verification helpers, and release bundles.
 
 Re-exports are resolved lazily so submodules (`helpers`, `domains.*`, `pool_pick`) can be imported from `rounds.py`
 and `voice.py` without triggering circular imports.
@@ -10,9 +10,15 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from flashtap.templates.export import export_release_bundle, import_release_bundle
+    from flashtap.templates.overlays import (
+        OVERLAY_SOURCE_LESSON,
+        OVERLAY_SOURCE_STORY,
+        load_db_overlays,
+        load_pack_overlays,
+        seed_overlays,
+    )
     from flashtap.templates.registry import (
         INTERACTIVE_MECHANICS,
-        LegacyParams,
         PoolPickParams,
         default_registry,
         strip_icon_prefix,
@@ -40,7 +46,6 @@ if TYPE_CHECKING:
         PACK_SKILL_ALIASES,
         build_verification_context,
         canonical_skill,
-        legacy_to_template,
         pack_skill,
         seed_database,
         spec_to_template,
@@ -49,8 +54,12 @@ if TYPE_CHECKING:
 _EXPORTS: dict[str, str] = {
     "export_release_bundle": "flashtap.templates.export",
     "import_release_bundle": "flashtap.templates.export",
+    "OVERLAY_SOURCE_LESSON": "flashtap.templates.overlays",
+    "OVERLAY_SOURCE_STORY": "flashtap.templates.overlays",
+    "load_db_overlays": "flashtap.templates.overlays",
+    "load_pack_overlays": "flashtap.templates.overlays",
+    "seed_overlays": "flashtap.templates.overlays",
     "INTERACTIVE_MECHANICS": "flashtap.templates.registry",
-    "LegacyParams": "flashtap.templates.registry",
     "PoolPickParams": "flashtap.templates.registry",
     "default_registry": "flashtap.templates.registry",
     "strip_icon_prefix": "flashtap.templates.registry",
@@ -74,7 +83,6 @@ _EXPORTS: dict[str, str] = {
     "PACK_SKILL_ALIASES": "flashtap.templates.seed",
     "build_verification_context": "flashtap.templates.seed",
     "canonical_skill": "flashtap.templates.seed",
-    "legacy_to_template": "flashtap.templates.seed",
     "pack_skill": "flashtap.templates.seed",
     "seed_database": "flashtap.templates.seed",
     "spec_to_template": "flashtap.templates.seed",
@@ -94,9 +102,10 @@ __all__ = [
     "INTERACTIVE_MECHANICS",
     "LEGACY_SKILL_ALIASES",
     "NATIVE_BUILDERS",
+    "OVERLAY_SOURCE_LESSON",
+    "OVERLAY_SOURCE_STORY",
     "PACK_SKILL_ALIASES",
     "BuiltTemplateRound",
-    "LegacyParams",
     "PoolPickParams",
     "RuntimeTemplate",
     "TemplateCheckIn",
@@ -115,10 +124,12 @@ __all__ = [
     "fallback_runtime_templates",
     "has_db_templates",
     "import_release_bundle",
-    "legacy_to_template",
+    "load_db_overlays",
+    "load_pack_overlays",
     "load_runtime_templates",
     "pack_skill",
     "seed_database",
+    "seed_overlays",
     "spec_to_template",
     "split_candidate_key",
     "strip_icon_prefix",

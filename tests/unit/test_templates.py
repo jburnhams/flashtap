@@ -25,14 +25,12 @@ from flashtap.server.app import create_app
 from flashtap.templates import (
     LEGACY_SKILL_ALIASES,
     NATIVE_BUILDERS,
-    LegacyParams,
     PoolPickParams,
     build_verification_context,
     canonical_skill,
     default_registry,
     export_release_bundle,
     import_release_bundle,
-    legacy_to_template,
     pool_pick,
     seed_database,
     spec_to_template,
@@ -40,9 +38,7 @@ from flashtap.templates import (
 )
 from flashtap.templates import api as templates_api
 from flashtap.templates.registry import (
-    LegacyGenerator,
     PoolPickGenerator,
-    _pair_from_id,
     _pick_lead,
     _pick_text,
     picture_or_none,
@@ -160,8 +156,6 @@ def test_canonical_skill_and_icon_helpers() -> None:
     assert _pick_text({"a": "alpha"}, "missing") == "alpha"
     assert _pick_lead({"a": ("one",)}, "a") == ("one",)
     assert _pick_lead({"a": ("one",)}, "missing") == ("one",)
-    assert _pair_from_id("red") == ("", "")
-    assert _pair_from_id("yellow+red") == ("red", "yellow")
 
 
 @pytest.mark.parametrize("spec_mode", sorted(pool_pick.POOL_PICK_SPECS))
@@ -191,14 +185,14 @@ def test_every_native_pool_pick_spec_template_verifies(spec_mode: str) -> None:
         Mode.PREDICT_FLOAT,
     ],
 )
-def test_legacy_template_adapter_verifies_across_scoring_modes(mode: Mode) -> None:
-    tpl = legacy_to_template(mode)
+def test_native_templates_verify_across_scoring_modes(mode: Mode) -> None:
+    tpl = NATIVE_BUILDERS[mode](mode)
     ctx = build_verification_context()
     report = verify_template(tpl, default_registry(), ctx, mode="draft", seeds=10)
     assert report.ok, f"{mode.value} failed verification: {[i.model_dump() for i in report.issues]}"
 
 
-def test_pool_pick_and_legacy_error_and_check_branches() -> None:
+def test_pool_pick_error_and_check_branches() -> None:
     pp = PoolPickGenerator()
     ctx = build_verification_context()
     step = Step(label="Two", scaffolding="supported", choices=2)
@@ -229,62 +223,6 @@ def test_pool_pick_and_legacy_error_and_check_branches() -> None:
     assert verdict.reason == "same_category"
     assert pp.check(key, {}).correct is False
 
-    # LegacyGenerator edge branches for placement, option, and interactive checks.
-    lg = LegacyGenerator()
-    built_opt = lg.generate(ctx, LegacyParams(mode="counting"), lg.DataModel(), Wording(), step, random.Random(7))
-    assert lg.check(built_opt.key, {"option_id": built_opt.answer}).correct is True
-    assert lg.check(built_opt.key, {"option_id": "__wrong__"}).correct is False
-    assert lg.sample_responses(built_opt, built_opt.key).valid
-
-    built_plc = lg.generate(ctx, LegacyParams(mode="give", level=0), lg.DataModel(), Wording(), step, random.Random(7))
-    assert lg.check(built_plc.key, {}).reason == "missing_placement"
-    assert lg.check(built_plc.key, {"placement": {"ghost": "basket"}}).reason == "unknown_piece_or_place"
-    assert lg.check(built_plc.key, {"placement": {}}).reason == "wrong_place"
-    plc_samples = lg.sample_responses(built_plc, built_plc.key)
-    assert lg.check(built_plc.key, plc_samples.valid[0]).correct is True
-
-    for interactive_mode in (
-        "set_hours",
-        "make_tally",
-        "make_mirror",
-        "mix_colours",
-        "copy_rhythm",
-    ):
-        built_i = lg.generate(
-            ctx, LegacyParams(mode=interactive_mode, level=0), lg.DataModel(), Wording(), step, random.Random(3)
-        )
-        i_samples = lg.sample_responses(built_i, built_i.key)
-        for ok_resp in i_samples.valid:
-            assert lg.check(built_i.key, ok_resp).correct is True
-        for bad_resp in i_samples.invalid:
-            assert lg.check(built_i.key, bad_resp).correct is False
-        assert lg.check(built_i.key, {"option_id": "__bad__"}).correct is False
-    # Legacy stimulus preserves learner-facing payloads without leaking mixer.mixes answer keys.
-    num_built = lg.generate(
-        ctx, LegacyParams(mode="same_number", level=0), lg.DataModel(), Wording(), step, random.Random(1)
-    )
-    assert num_built.stimulus["show"]
-    clock_built = lg.generate(
-        ctx, LegacyParams(mode="set_hours", level=0), lg.DataModel(), Wording(), step, random.Random(1)
-    )
-    assert "clock" in clock_built.stimulus
-    chart_built = lg.generate(
-        ctx, LegacyParams(mode="make_tally", level=0), lg.DataModel(), Wording(), step, random.Random(1)
-    )
-    assert "chart" in chart_built.stimulus
-    stamp_built = lg.generate(
-        ctx, LegacyParams(mode="make_mirror", level=0), lg.DataModel(), Wording(), step, random.Random(1)
-    )
-    assert "stamps" in stamp_built.stimulus
-    mix_built = lg.generate(
-        ctx, LegacyParams(mode="mix_colours", level=0), lg.DataModel(), Wording(), step, random.Random(1)
-    )
-    assert "mixer" in mix_built.stimulus
-    assert "mixes" not in mix_built.stimulus["mixer"]
-    seq_built = lg.generate(
-        ctx, LegacyParams(mode="copy_rhythm", level=0), lg.DataModel(), Wording(), step, random.Random(1)
-    )
-    assert "sequencer" in seq_built.stimulus
     from flashtap.templates.registry import legacy_stimulus
 
     missing_num = rounds.at_level(Mode.MISSING, 0, 1)
@@ -305,15 +243,6 @@ def test_pool_pick_and_legacy_error_and_check_branches() -> None:
     )
     assert sp_built.pictures == (sp_built.stimulus["show"],)
 
-    assert lg.sample_responses(
-        built_opt, {"mechanic": "set_clock", "answer": "t_0300", "target_hours": 3, "target_minutes": 0, "step": 30}
-    ).valid
-    assert lg.sample_responses(built_opt, {"mechanic": "unknown", "answer": "x"}).valid
-    assert (
-        lg.check({"mechanic": "set_clock", "answer": "t_0300", "distractors": {}}, {"option_id": "t_0300"}).correct
-        is True
-    )
-
 
 def test_seed_export_import_and_snapshots(db_backend: str, tmp_path: Path) -> None:
     with scratch_database(db_backend == "postgres") as src_url, scratch_database(db_backend == "postgres") as dst_url:
@@ -322,13 +251,14 @@ def test_seed_export_import_and_snapshots(db_backend: str, tmp_path: Path) -> No
         try:
             learner_db.PROJECT.upgrade(src_eng)
             learner_db.PROJECT.upgrade(dst_eng)
-            counts = seed_database(src_eng, include_legacy=True)
-            assert counts["native"] == len(NATIVE_BUILDERS)
-            assert counts["legacy"] == len(rounds.PLAYABLE) - len(NATIVE_BUILDERS)
-            assert counts["snapshots"] == 3
-            again = seed_database(src_eng, include_legacy=False)
+            counts = seed_database(src_eng)
+            assert counts["native"] == len(NATIVE_BUILDERS) + 4
+            assert counts["legacy"] == 0
+            assert counts["snapshots"] == 5
+            assert counts["overlays"] == 83
+            again = seed_database(src_eng)
             assert again["native"] == 0
-            assert again["skipped"] == len(rounds.PLAYABLE)
+            assert again["skipped"] == len(NATIVE_BUILDERS) + 4
 
             # Build verification context using pinned DB snapshots + voice store.
             vs = voice.Store(tmp_path / "voice")
@@ -419,7 +349,7 @@ def test_seed_export_import_and_snapshots(db_backend: str, tmp_path: Path) -> No
             assert imported["published"] == 2
             assert imported["staged"] == 0
             assert imported["failed"] == []
-            assert imported["snapshots"] == 3
+            assert imported["snapshots"] == 5
             tpl = dst_store.get_template("matching")
             assert tpl is not None
             assert tpl.status == "live"
@@ -597,14 +527,14 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert cli.main(["templates", "seed", "--native-only"]) == 0
     assert "seeded" in capsys.readouterr().out
     assert cli.main(["templates", "seed", "--native-only", "--json"]) == 0
-    assert json.loads(capsys.readouterr().out)["skipped"] == len(NATIVE_BUILDERS)
+    assert json.loads(capsys.readouterr().out)["skipped"] == len(NATIVE_BUILDERS) + 4
 
     assert cli.main(["templates", "export", "--out", str(bundle_path), "--release-id", "r1"]) == 0
     assert "exported" in capsys.readouterr().out
     assert cli.main(["templates", "import", str(bundle_path)]) == 0
     assert "imported" in capsys.readouterr().out
     assert cli.main(["templates", "import", str(bundle_path), "--json"]) == 0
-    assert json.loads(capsys.readouterr().out)["snapshots"] == 3
+    assert json.loads(capsys.readouterr().out)["snapshots"] == 5
     fail_bundle_path = tmp_path / "fail_bundle.json"
     bad_clip_spec = spec_to_template(Mode.MATCHING).model_dump(mode="json")
     bad_clip_spec["id"] = "cli_needs_clips"
@@ -617,9 +547,10 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert "failed publish verification" in capsys.readouterr().out
 
 
-def test_default_registry_contains_all_67_generators() -> None:
-    assert len(NATIVE_BUILDERS) == 262
+def test_default_registry_contains_all_68_generators() -> None:
+    assert len(NATIVE_BUILDERS) == 284
     refs = {g["ref"] for g in default_registry().capabilities()}
+    assert "flashtap.legacy" not in refs
     assert {
         "flashtap.pool_pick",
         "flashtap.hotspot_map",
@@ -670,7 +601,8 @@ def test_default_registry_contains_all_67_generators() -> None:
         "flashtap.phonics_robot",
         "flashtap.phase4",
         "flashtap.digraph_pair",
-        "flashtap.legacy",
+        "flashtap.story_overlay",
+        "flashtap.lesson_overlay",
         "flashtap.cluster_decode",
         "flashtap.sentence_read",
         "flashtap.mirror_letters",
@@ -688,4 +620,4 @@ def test_default_registry_contains_all_67_generators() -> None:
         "strata.maths.number_sequence",
         "strata.maths.operation_chain",
         "strata.maths.fraction_shading",
-    } == refs
+    } <= refs

@@ -258,7 +258,7 @@ def test_seed_track_b_idempotent() -> None:
         eng = scratch_engine(db_url)
         try:
             learner_db.PROJECT.upgrade(eng)
-            seed_database(eng, include_legacy=False)
+            seed_database(eng)
             first = seed_track_b(eng)
             assert first == {"seeded": 17, "skipped": 0}
             second = seed_track_b(eng)

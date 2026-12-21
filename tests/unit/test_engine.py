@@ -2038,9 +2038,9 @@ def test_with_nothing_to_learn_open_new_topics_the_pacing_held_back_come_in() ->
     known = band_skills(0, 1)
     answered = [event(Mode.MATCHING, at=T0 - timedelta(minutes=60 - i)) for i in range(12)]
     k = fold(answered, G, told=started(*known))
-    base = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
     band = pathway.reached(lambda sk: policy._shown(k, sk), 39)  # pyright: ignore[reportPrivateUsage]
     bands = pathway.band_of(39)
+    base = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates if x.mode in bands}
     near = next(m for m, b in bands.items() if b == band + 1 and base[m].action is Why.INTRODUCE)
     far = next(m for m, b in bands.items() if b >= band + 2 and base[m].action is Why.INTRODUCE)
     enough = next(m for m, b in bands.items() if b <= band and base[m].action is Why.INTRODUCE)
@@ -2398,10 +2398,11 @@ def test_a_taste_lifts_the_lowest_closed_band_and_not_while_placing_or_missing()
     assert pathway.band_of(59).get(found.mode, 0) > band
     assert found.mode not in k.stairs
     assert pick.set_aside is None
+    mode_values = {m.value for m in Mode}
     assert all(
         x.set_aside is not None
         for x in found.candidates
-        if x.mode != found.mode and pathway.band_of(59).get(Mode(x.mode), 0) <= band
+        if x.mode != found.mode and x.mode in mode_values and pathway.band_of(59).get(Mode(x.mode), 0) <= band
     )
     lows = {pathway.band_of(59).get(x.mode, 0) for x in found.candidates if x.set_aside is None}
     assert len(lows) == 1  # only the lowest closed band came in
@@ -2469,7 +2470,8 @@ def test_an_older_policy_ignores_the_live_kinds_and_none_means_all() -> None:
     old = decide(k, past(), config, "s:0", T0, policy=policy.kept("utility@60"))
     assert not any(x.set_aside is SetAside.DRAFT for x in old.candidates)
     new = decide(k, past(), CONFIG, "s:0", T0)
-    assert not any(x.set_aside is SetAside.DRAFT for x in new.candidates)
+    # Dynamic lesson overlay templates stay `draft` in the unseeded fallback until reviewed/published.
+    assert not any(x.set_aside is SetAside.DRAFT for x in new.candidates if not x.mode.startswith("lesson_"))
 
 
 def test_a_kind_that_cannot_be_built_is_skipped_for_the_session_and_the_session_goes_on(

@@ -8,10 +8,12 @@ from typing import Any, cast
 
 from sqlalchemy.engine import Engine
 from strata_python.templates import RoundTemplate, content_hash, verify_template
-from strata_python.templates.store import TemplateStore
+from strata_python.templates.overlay import TemplateOverlay, overlay_content_hash
+from strata_python.templates.store import OverlayStore, TemplateStore
 
 from flashtap import __version__, voice
 from flashtap.learners import models
+from flashtap.templates.overlays import load_db_overlays
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import build_verification_context, catalogue_assets
 
@@ -73,6 +75,28 @@ def export_release_bundle(
             if line in allowed:
                 voice_manifest[line] = f"voice/{clip.file}"
     bundle["voice_manifest"] = voice_manifest
+    ov_store = OverlayStore(engine, models.OVERLAYS)
+    exported_overlays: list[dict[str, Any]] = []
+    for ov_row in ov_store.list_overlays():
+        if ov_row.status == "retired":
+            continue
+        target_ver = (
+            ov_row.live_version
+            if ov_row.status == "live" and ov_row.live_version is not None
+            else ov_row.latest_version
+        )
+        stored_ov = ov_store.get_version(ov_row.id, target_ver)
+        if stored_ov is not None:
+            exported_overlays.append(
+                {
+                    "id": stored_ov.overlay_id,
+                    "version": stored_ov.version,
+                    "content_hash": stored_ov.content_hash,
+                    "spec": stored_ov.spec.model_dump(mode="json"),
+                }
+            )
+    if exported_overlays:
+        bundle["overlays"] = exported_overlays
     return bundle
 
 
@@ -103,8 +127,23 @@ def import_release_bundle(
         )
         snaps_imported += 1
 
+    ov_store = OverlayStore(engine, models.OVERLAYS)
+    for ov_entry in cast("list[Mapping[str, Any]]", bundle_data.get("overlays", [])):
+        ov_spec = TemplateOverlay.model_validate(ov_entry["spec"])
+        ov_digest = str(ov_entry.get("content_hash") or overlay_content_hash(ov_spec))
+        existing_ov = ov_store.get_overlay(ov_spec.id)
+        if existing_ov is not None:
+            latest_ov = ov_store.get_version(ov_spec.id, existing_ov.latest_version)
+            if latest_ov is not None and latest_ov.content_hash == ov_digest:
+                continue
+        ov_store.save_version(ov_spec, author="migration", note="imported release")
+
+    from flashtap.templates.families.overlays import use_overlay_pool
+
     ctx = build_verification_context(engine, voice_store=voice_store) if publish else None
     reg = default_registry() if publish else None
+    ov_stories = load_db_overlays(engine, overlay_kind="story") if publish else ()
+    ov_lessons = load_db_overlays(engine, overlay_kind="spoken_lesson") if publish else ()
     tpls_imported = 0
     tpls_skipped = 0
     published = 0
@@ -135,7 +174,15 @@ def import_release_bundle(
             stored = store.get_version(spec.id, target_version)
             if stored is None:
                 raise RuntimeError(f"Saved version {spec.id}@{target_version} could not be reloaded.")
-            report = verify_template(stored.spec, reg, ctx, mode="publish", seeds=seeds)
+            with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
+                report = verify_template(
+                    stored.spec,
+                    reg,
+                    ctx,
+                    mode="publish",
+                    seeds=seeds,
+                    overlays=(*ov_stories, *ov_lessons),
+                )
             if report.ok:
                 store.publish(spec.id, target_version, note="imported release")
                 published += 1
