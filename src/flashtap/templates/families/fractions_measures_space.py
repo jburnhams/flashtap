@@ -51,7 +51,7 @@ from strata_python.templates.model import ScaffoldingStage
 
 from flashtap import distractors as dx
 from flashtap import lexicon, rounds
-from flashtap.kinds import everyday, fractions, measures, position, sizes
+from flashtap.kinds import Body, everyday, fractions, measures, position, sizes
 from flashtap.mechanics import (
     BalanceDown,
     BalanceDrawing,
@@ -208,6 +208,45 @@ def _distractor_map(options: Sequence[BuiltOption]) -> dict[str, str]:
     return {o.id: o.distractor for o in options if o.distractor}
 
 
+def _body_to_option_round(mode_value: str, body: Body, *, blank_labels: bool = False) -> BuiltRound:
+    """Convert a `kinds.Body` with options into a `BuiltRound` matching `legacy_stimulus`."""
+    show_pic = picture_or_none(body.show)
+    stimulus: dict[str, Any] = {"mode": mode_value, "mechanic": Mechanic.SELECT_ONE.value}
+    if body.show:
+        stimulus["show"] = normalize_show(body.show)
+    if body.drawing is not None:
+        stimulus["drawing"] = body.drawing.model_dump(mode="json")
+    if body.fraction is not None:
+        stimulus["fraction"] = body.fraction.model_dump(mode="json")
+    option_drawings = {o.id: o.drawing.model_dump(mode="json") for o in body.options if o.drawing is not None}
+    if option_drawings:
+        stimulus["option_drawings"] = option_drawings
+    options = tuple(
+        _opt(
+            o.id,
+            o.word,
+            label="" if blank_labels else o.word,
+            picture=picture_or_none(o.picture),
+            correct=o.correct,
+            feedback=o.feedback,
+            distractor=o.distractor,
+            reveal=o.reveal,
+        )
+        for o in body.options
+    )
+    return BuiltRound(
+        prompt=body.prompt,
+        say=body.say or body.prompt,
+        lead=tuple(body.lead),
+        hear=body.hear,
+        pictures=(show_pic,) if show_pic is not None else (),
+        options=options,
+        answer=body.answer,
+        key={"option": body.answer, "distractors": _distractor_map(options)},
+        stimulus=stimulus,
+    )
+
+
 # ------------------------------------------------------------------------------------------------ fractions: shapes
 
 
@@ -272,6 +311,7 @@ class FractionShapeParams(BaseModel):
 
     parts: Literal[2, 4]
     top: int | None = None
+    variant: Literal["find", "name_half", "name_quarter"] = "find"
 
 
 class FractionShapeGenerator:
@@ -307,6 +347,8 @@ class FractionShapeGenerator:
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del data, step
         p = cast("FractionShapeParams", params)
+        if p.variant in ("name_half", "name_quarter"):
+            return 2
         return 2 if p.top == fractions.FIRST_SHAPES else None
 
     def generate(
@@ -321,6 +363,10 @@ class FractionShapeGenerator:
         del ctx, data, wording
         p = cast("FractionShapeParams", params)
         choices = min(step.choices or rounds.MIN_CHOICES, fractions.MOST)
+        if p.variant == "name_half":
+            return _body_to_option_round(p.variant, fractions.name_half(rng, choices))
+        if p.variant == "name_quarter":
+            return _body_to_option_round(p.variant, fractions.name_quarter(rng, choices))
         outline = rng.choice(fractions.FIRST_OUTLINES if p.top == fractions.FIRST_SHAPES else fractions.OUTLINES)
         answer = Fraction(
             shape=outline,
@@ -546,7 +592,15 @@ def _uneven_shares(rng: random.Random, whole: int, plates: int, count: int) -> l
 class FairShareParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    kind: Literal["fair_share", "half_count", "quarter_count", "share_count"] = "fair_share"
     top: int | None = None
+
+
+_FRACTION_COUNT_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
+    "half_count": fractions.half_count,
+    "quarter_count": fractions.quarter_count,
+    "share_count": fractions.share_count,
+}
 
 
 class FairShareGenerator:
@@ -582,6 +636,10 @@ class FairShareGenerator:
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del data
         p = cast("FairShareParams", params)
+        if p.kind == "half_count":
+            return 4
+        if p.kind in ("quarter_count", "share_count"):
+            return 3
         most = fractions.SHARE_FIRST if p.top is None else p.top
         if most <= fractions.SHARE_TWO and (step.choices or rounds.MIN_CHOICES) == 2:
             return len(range(4, most + 1, 2))
@@ -599,6 +657,8 @@ class FairShareGenerator:
         del ctx, data, wording
         p = cast("FairShareParams", params)
         choices = min(step.choices or rounds.MIN_CHOICES, fractions.MOST)
+        if p.kind in _FRACTION_COUNT_BUILDERS:
+            return _body_to_option_round(p.kind, _FRACTION_COUNT_BUILDERS[p.kind](rng, choices))
         none_tile = choices >= 3
         cannot = none_tile and rng.random() < 1 / fractions.CANT_SHARE_ONE_IN
         whole, plates = _share_amount(rng, p.top, cannot)
@@ -698,8 +758,26 @@ T_item = TypeVar("T_item")
 class MeasurePickParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    kind: Literal["longer", "heavier", "fuller"]
+    kind: Literal[
+        "longer",
+        "heavier",
+        "fuller",
+        "how_many_cubes",
+        "which_balance",
+        "how_full",
+        "next_longer",
+        "long_or_short",
+    ]
     top: int | None = None
+
+
+_EXTRA_MEASURE_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
+    "how_many_cubes": measures.how_many_cubes,
+    "which_balance": measures.which_balance,
+    "how_full": measures.how_full,
+    "next_longer": sizes.next_longer,
+    "long_or_short": sizes.long_or_short,
+}
 
 
 class MeasurePickGenerator:
@@ -735,6 +813,12 @@ class MeasurePickGenerator:
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del data, step
         p = cast("MeasurePickParams", params)
+        if p.kind == "which_balance":
+            return 1
+        if p.kind == "long_or_short":
+            return 2
+        if p.kind in ("how_full", "next_longer"):
+            return 5
         if p.kind == "fuller":
             if p.top in (measures.FULL_EMPTY, measures.FULL_AMONG):
                 return 2
@@ -754,6 +838,8 @@ class MeasurePickGenerator:
         del ctx, data, wording
         p = cast("MeasurePickParams", params)
         choices = step.choices or rounds.MIN_CHOICES
+        if p.kind in _EXTRA_MEASURE_BUILDERS:
+            return _body_to_option_round(p.kind, _EXTRA_MEASURE_BUILDERS[p.kind](rng, choices))
         if p.kind == "longer":
             return self._longer(rng, choices, p.top)
         if p.kind == "heavier":
@@ -1041,8 +1127,15 @@ def _split_coins(rng: random.Random, total: int, top: int) -> list[int]:
 class MoneyPickParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    kind: Literal["find_coin", "worth_more", "pay_exactly"]
+    kind: Literal["find_coin", "worth_more", "pay_exactly", "name_coin", "more_pence", "coins_total"]
     top: int | None = None
+
+
+_EXTRA_MONEY_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
+    "name_coin": measures.name_coin,
+    "more_pence": measures.more_pence,
+    "coins_total": everyday.coins_total,
+}
 
 
 class MoneyPickGenerator:
@@ -1087,6 +1180,8 @@ class MoneyPickGenerator:
         del ctx, data, wording
         p = cast("MoneyPickParams", params)
         choices = step.choices or rounds.MIN_CHOICES
+        if p.kind in _EXTRA_MONEY_BUILDERS:
+            return _body_to_option_round(p.kind, _EXTRA_MONEY_BUILDERS[p.kind](rng, choices))
         if p.kind == "find_coin":
             return self._find_coin(rng, choices, p.top)
         if p.kind == "worth_more":
@@ -1230,6 +1325,7 @@ class SolidPickParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     top: int | None = None
+    variant: Literal["shapes_3d", "name_shape_3d"] = "shapes_3d"
 
 
 class SolidPickGenerator:
@@ -1274,6 +1370,8 @@ class SolidPickGenerator:
         del ctx, data, wording
         p = cast("SolidPickParams", params)
         choices = min(step.choices or rounds.MIN_CHOICES, measures.MOST)
+        if p.variant == "name_shape_3d":
+            return _body_to_option_round(p.variant, measures.name_shape_3d(rng, choices))
         level = measures.SOLID_FLAT if p.top is None else p.top
         pool = measures.FIRST_SOLIDS if level == measures.SOLID_FIRST else measures.SOLIDS
         want = rng.choice(pool)
@@ -1345,6 +1443,7 @@ class TurnPickParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     top: int | None = None
+    variant: Literal["turns", "name_turn"] = "turns"
 
 
 class TurnPickGenerator:
@@ -1388,6 +1487,8 @@ class TurnPickGenerator:
     ) -> BuiltRound:
         del ctx, data, wording
         p = cast("TurnPickParams", params)
+        if p.variant == "name_turn":
+            return _body_to_option_round(p.variant, measures.name_turn(rng, step.choices or rounds.MIN_CHOICES))
         level = measures.TURN_THREE if p.top is None else p.top
         choices = min(step.choices or rounds.MIN_CHOICES, measures.MOST)
         sizes_map = {
@@ -1481,6 +1582,7 @@ class PatternNextParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     top: int | None = None
+    variant: Literal["what_next", "missing_in_pattern"] = "what_next"
 
 
 class PatternNextGenerator:
@@ -1525,6 +1627,8 @@ class PatternNextGenerator:
         del ctx, data, wording
         p = cast("PatternNextParams", params)
         choices = step.choices or rounds.MIN_CHOICES
+        if p.variant == "missing_in_pattern":
+            return _body_to_option_round(p.variant, everyday.missing_in_pattern(rng, choices), blank_labels=True)
         level = everyday.PATTERN_ABC if p.top is None else p.top
         unit = everyday.UNITS[rng.choice(_pattern_units(level))]
         kinds_count = max(unit) + 1
@@ -1613,8 +1717,15 @@ def _row_tiles(
 class RowPositionParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    kind: Literal["next_to", "left_right", "hop"]
+    kind: Literal["next_to", "left_right", "hop", "name_place", "true_sentence", "hop_back"]
     top: int | None = None
+
+
+_EXTRA_POSITION_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
+    "name_place": position.name_place,
+    "true_sentence": position.true_sentence,
+    "hop_back": position.hop_back,
+}
 
 
 class RowPositionGenerator:
@@ -1647,6 +1758,13 @@ class RowPositionGenerator:
         del params, data
         return frozenset()
 
+    def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
+        del data
+        p = cast("RowPositionParams", params)
+        if p.kind == "name_place":
+            return 3 if (step.choices or rounds.MIN_CHOICES) >= 3 else 2
+        return None
+
     def generate(
         self,
         ctx: VerificationContext,
@@ -1659,6 +1777,8 @@ class RowPositionGenerator:
         del ctx, data, wording
         p = cast("RowPositionParams", params)
         choices = step.choices or rounds.MIN_CHOICES
+        if p.kind in _EXTRA_POSITION_BUILDERS:
+            return _body_to_option_round(p.kind, _EXTRA_POSITION_BUILDERS[p.kind](rng, choices))
         if p.kind == "next_to":
             return self._next_to(rng, choices, p.top)
         if p.kind == "left_right":
