@@ -11,6 +11,7 @@ Completes Track A migration across three disjoint slices, reusing existing Wave 
 - `src/flashtap/templates/families/wave3.py` (**new**), `__init__.py`, `src/flashtap/templates/registry.py`: aggregates `WAVE3_GENERATORS` (13) and `WAVE3_BUILDERS` (141) into `ALL_GENERATORS` (48) and `ALL_BUILDERS` (251; 262 `NATIVE_BUILDERS` total, 67 registered generators total).
 - `tests/unit/test_templates_wave3_twins.py`, `test_templates_wave3_choose_literacy.py`, `test_templates_wave3_phonics.py`, `test_templates_wave3.py` (**new**), `tests/unit/test_templates.py`: per-slice verification/parity tests plus Wave 3 completeness checks asserting 262 native modes, 67 unique generators, and 0 non-story/non-lesson modes left on `flashtap.legacy@1`.
 - `AGENTS.md`: updated generator and native mode counts.
+- Review fix (CodeRabbit `5002299997`): preserved non-asset Unicode event glyphs for `day_order` in `stimulus["piece_pictures"]` (matching `option_pictures` convention in `maths_early_place.py` and `wave3_choose_literacy.py`) while keeping prefixed asset IDs (`noto:alarm-clock`) in `BuiltPiece.picture`, with parity/assertion coverage in `tests/unit/test_templates_wave3_twins.py`.
 
 ## 2026-12-21 (`track-b-mep-maths`)
 

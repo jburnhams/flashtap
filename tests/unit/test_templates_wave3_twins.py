@@ -241,6 +241,15 @@ def test_extended_dates_and_timekeeping_branches() -> None:
             ctx, TimekeepingParams(mode="day_order"), EmptyModel(), Wording(), step, random.Random(5)
         )
         assert "captions" in built.stimulus
+        piece_pics = built.stimulus.get("piece_pictures", {})
+        for lp in legacy.pieces:
+            bp = next(pc for pc in built.pieces if pc.id == lp.id)
+            if lp.picture.startswith(("noto:", "lucide:")):
+                assert bp.picture == lp.picture.split(":", 1)[1]
+                assert lp.id not in piece_pics
+            elif lp.picture:
+                assert bp.picture is None
+                assert piece_pics[lp.id] == lp.picture
         canonical = {plc.takes[0]: plc.id for plc in built.places}
         assert arranged_right(legacy, canonical) is True
         assert tk_gen.check(built.key, {"placement": canonical}).correct is True

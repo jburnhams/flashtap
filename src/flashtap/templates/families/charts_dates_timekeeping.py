@@ -901,7 +901,16 @@ class TimekeepingGenerator:
             body = tk.day_order(rng, choices)
             ordered_pieces = unsolved(rng, body.pieces, body.places)
             captions = {pc.id: pc.caption for pc in ordered_pieces if pc.caption}
+            # Preserve Unicode event glyphs (e.g. breakfast/lunch/sleep) that are not Etch asset IDs,
+            # while keeping prefixed asset IDs (`noto:alarm-clock`, `map:...`) in `BuiltPiece.picture`.
+            piece_pictures = {
+                pc.id: normalize_show(pc.picture)
+                for pc in ordered_pieces
+                if pc.picture and picture_or_none(pc.picture) is None
+            }
             stimulus: dict[str, Any] = {"mode": p.mode, "mechanic": "sequence", "captions": captions}
+            if piece_pictures:
+                stimulus["piece_pictures"] = piece_pictures
             expected_order = [plc.takes[0] for plc in body.places]
             return BuiltRound(
                 prompt=body.prompt,
