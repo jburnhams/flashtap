@@ -675,6 +675,14 @@ def test_every_native_pool_pick_spec_matches_legacy_parity(spec_mode: str) -> No
         "flashtap.early_quantity",
         "flashtap.arrangement_maths",
         "flashtap.legacy",
+        "flashtap.cluster_decode",
+        "flashtap.sentence_read",
+        "flashtap.mirror_letters",
+        "flashtap.grapheme_sound",
+        "flashtap.last_number_check",
+        "flashtap.one_to_one_check",
+        "flashtap.verbal_direction",
+        "flashtap.science_classify",
     } == refs
     assert report.verdicts_checked > 0
 

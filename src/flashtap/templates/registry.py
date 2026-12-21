@@ -627,12 +627,15 @@ class LegacyGenerator:
 
 @cache
 def default_registry() -> GeneratorRegistry:
-    """Flashtap's default generator registry (`flashtap.pool_pick@1`, Track A Wave 1 + 2, `flashtap.legacy@1`)."""
+    """Flashtap's default generator registry (`flashtap.pool_pick@1`, Track A Wave 1 + 2, Track B natives, `flashtap.legacy@1`)."""
     from flashtap.templates.families import ALL_GENERATORS
+    from flashtap.templates.track_b import TRACK_B_GENERATORS
 
     reg = GeneratorRegistry()
     reg.register(PoolPickGenerator())
     for gen in ALL_GENERATORS:
         reg.register(gen)
     reg.register(LegacyGenerator())
+    for gen in TRACK_B_GENERATORS:
+        reg.register(gen)
     return reg
