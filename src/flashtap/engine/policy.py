@@ -324,6 +324,8 @@ class TrialSlotSnapshot(BaseModel):
     ahead_of_band: bool = False
     is_live_refinement: bool = False
     snapshots: dict[str, str] | None = None
+    run_id: str | None = None
+    revoked_at_seq: int | None = None
 
 
 class Config(BaseModel):

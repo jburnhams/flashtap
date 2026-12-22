@@ -14,7 +14,7 @@ import { appraisals, outline, overlayOf } from './pathway'
 import { defaultSettings, modes, rounds } from './fixtures'
 import { countingEvidence, foxProfile, FOX, learners, owlProfile } from './learners'
 import { storyDetails } from './stories'
-import { emptyTrialQueue, sampleTrialQueue } from './templates'
+import { emptyTrialQueue } from './templates'
 import { voice } from './voice'
 
 /** A round of a kind, a choice between two kinds (`pick:a/b`), a break or the end. `+rate` asks for the faces after it. */
@@ -786,8 +786,6 @@ export const erWordForPictureRound = http.get(at(paths.round), () => HttpRespons
  * A quick beat to tap (0.102.0: Tap the beat): two beats 200 ms apart and a tolerance of 150 ms, so a test can tap along in
  * under half a second. The fixture's own round is the first step's slow pulse of four.
  */
-export const withTrialQueue = http.get(at(`${paths.templates}/trials`), () => HttpResponse.json(sampleTrialQueue))
-
 export const quickBeat = http.get(at(paths.round), () => {
   const base = roundFor('tap_beat')
   return HttpResponse.json({ ...base, beat: { title: 'Tap with the beat', pulse: 200, beats: 2, tolerance: 150 } })

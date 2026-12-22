@@ -217,13 +217,13 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
     setRefusal(undefined)
     try {
       await fn()
-      await refresh()
     } catch (e) {
       const reason = (e as HttpError).reason
       setRefusal(reason)
       throw e
     } finally {
       setPending(false)
+      await refresh()
     }
   }
   const publish = async (version: number, note: string) => runTrialOp(() => api.publishTemplate(detail.id, version, note))
@@ -248,8 +248,10 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
   }
   const revisions = (versions.status === 'ready' ? versions.data : []).map(toTemplateRevision)
   const provenanceSummary =
-    selectedRev?.review_summary ?? detail.live?.review_summary ?? detail.latest?.review_summary ?? null
-  const provenance = templateReviewProvenance(provenanceSummary as TemplateReviewSummary | null)
+    selectedRev !== undefined
+      ? selectedRev.review_summary
+      : (detail.live?.review_summary ?? detail.latest?.review_summary)
+  const provenance = templateReviewProvenance(provenanceSummary as TemplateReviewSummary | null | undefined)
   const error = refusal ?? check.error
   return (
     <>
@@ -411,7 +413,7 @@ function Kind({ kind }: { kind: KindDetail }) {
             <Field label="Note" error={change.error}>
               <Input value={note} maxLength={200} onChange={e => setNote(e.target.value)} />
             </Field>
-            {dbRow && priorLiveVersion !== null && (
+            {live && dbRow && priorLiveVersion !== null && (
               <Button variant="outline" disabled={change.pending} onClick={() => void rollbackLegacy(priorLiveVersion)}>{`Rollback to v${priorLiveVersion}`}</Button>
             )}
             <Button disabled={change.pending || publishBlocked} onClick={() => void change.run()}>{live ? 'Back to draft' : 'Publish'}</Button>

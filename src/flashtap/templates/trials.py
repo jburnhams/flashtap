@@ -10,11 +10,19 @@ Thin app layer over `strata_python.templates.trial` and `TemplateStore`'s atomic
 from __future__ import annotations
 
 import datetime
+import hashlib
+import json
 import logging
-from collections.abc import Mapping, Sequence
+import math
+import re
+import threading
+import uuid
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, Field
+from sqlalchemy import case, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from strata_python.contracts import ApiModel
@@ -41,14 +49,14 @@ from strata_python.templates.trial import (
     trial_queue_key,
 )
 
-from flashtap import kindstatus, settings, voice
+from flashtap import settings, voice
 from flashtap.engine import model as engine_model
-from flashtap.engine.policy import TrialSlotSnapshot
+from flashtap.engine.policy import TrialSlotSnapshot, Why
 from flashtap.engine.template_policy import band_of_template, step_counts_of
 from flashtap.learners import models
 from flashtap.learners import store as learner_store
 from flashtap.learners.evidence import told_as_of
-from flashtap.learners.models import Attempt, Decision, Rating
+from flashtap.learners.models import Attempt, Decision, Rating, Sitting
 from flashtap.mechanics import Mode
 from flashtap.templates.runtime import RuntimeTemplate, expand_candidates, load_runtime_templates, split_candidate_key
 
@@ -56,6 +64,117 @@ log_ = logging.getLogger(__name__)
 
 _MODE_VALUES = frozenset(m.value for m in Mode)
 MAX_BRIEF_SAMPLES = 15
+MAX_OBSERVED_KEYS = 200
+_ALLOWED_RESPONSE_KEYS = frozenset(
+    {
+        "answer",
+        "carries",
+        "cells",
+        "complement",
+        "counts",
+        "digits",
+        "equations",
+        "folds",
+        "grid",
+        "hours",
+        "matching",
+        "minutes",
+        "onsets_ms",
+        "option",
+        "option_id",
+        "order",
+        "paints",
+        "pairs",
+        "pattern",
+        "placement",
+        "point",
+        "rows",
+        "selections",
+        "signs",
+        "start_ms",
+        "value",
+        "values",
+    }
+)
+_PII_KEY_SUBSTRINGS = ("learner", "nick", "name", "session", "event", "user", "email", "phone", "token", "secret")
+_HEX_OR_UUID = re.compile(
+    r"^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+)
+_SAFE_NESTED_KEY = re.compile(r"^[A-Za-z0-9_.-]{1,32}$")
+_PRIVATE_META_KEYS = frozenset({"_observed", "samples"})
+
+_LOCK_REGISTRY_GUARD = threading.Lock()
+_TRIAL_LOCKS: dict[tuple[str, str], threading.Lock] = {}
+
+
+def _trial_lock(engine: Engine, template_id: str) -> threading.Lock:
+    key = (str(engine.url), template_id)
+    with _LOCK_REGISTRY_GUARD:
+        lock = _TRIAL_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _TRIAL_LOCKS[key] = lock
+        return lock
+
+
+@dataclass(slots=True)
+class _MutatedTrial:
+    id: str
+    status: TemplateStatus
+    live_version: int | None
+    trial_version: int
+    trial_meta: dict[str, Any]
+
+
+def _is_pii_key(key: str) -> bool:
+    low = key.lower()
+    return any(tok in low for tok in _PII_KEY_SUBSTRINGS)
+
+
+def _sanitize_value(value: object, depth: int = 0) -> object:
+    if value is None or isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, str):
+        if _HEX_OR_UUID.match(value):
+            return "[redacted]"
+        return value[:64]
+    if depth >= 3:
+        return None
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_value(item, depth + 1) for item in cast("Sequence[object]", value)[:32]]
+    if isinstance(value, Mapping):
+        out: dict[str, Any] = {}
+        for idx, (k, v) in enumerate(cast("Mapping[object, object]", value).items()):
+            if idx >= 32 or not isinstance(k, str):
+                continue
+            if not _SAFE_NESTED_KEY.match(k) or _is_pii_key(k):
+                continue
+            out[k] = _sanitize_value(v, depth + 1)
+        return out
+    return None
+
+
+def _sanitize_response(raw: object) -> dict[str, Any]:
+    """Project an attempt response strictly onto non-PII allowlisted mechanic keys."""
+    if not isinstance(raw, Mapping):
+        return {}
+    out: dict[str, Any] = {}
+    for k, v in cast("Mapping[object, object]", raw).items():
+        if not isinstance(k, str) or k not in _ALLOWED_RESPONSE_KEYS or _is_pii_key(k):
+            continue
+        out[k] = _sanitize_value(v, depth=0)
+    return out
+
+
+def _public_trial_meta(raw: Mapping[str, Any] | None) -> dict[str, Any]:
+    if not raw:
+        return {}
+    return {k: v for k, v in raw.items() if k not in _PRIVATE_META_KEYS}
+
 
 ReviewProvenance = Literal["unreviewed_legacy", "reviewed_with_findings", "verified_clean"]
 
@@ -189,7 +308,7 @@ def _sanitize_samples(raw: object) -> list[dict[str, Any]]:
                 "stage": item.get("stage", "calibration"),
                 "step": item.get("step"),
                 "seed": item.get("seed", 0),
-                "response": dict(cast("Mapping[str, Any]", raw_resp)) if isinstance(raw_resp, Mapping) else {},
+                "response": _sanitize_response(raw_resp),
                 "tries": max(1, int(item.get("tries", 1))),
                 "outcome": str(item.get("outcome", "left")),
                 "latency_ms": max(0, int(item.get("latency_ms", 0))),
@@ -227,7 +346,7 @@ def build_refinement_brief(
                 "stage": s.get("stage", stage),
                 "step": s.get("step"),
                 "seed": int(s.get("seed", 0)),
-                "response": dict(s["response"]) if isinstance(s.get("response"), Mapping) else {},
+                "response": _sanitize_response(s.get("response")),
                 "tries": max(1, int(s.get("tries", 1))),
                 "outcome": str(s.get("outcome", "left")),
                 "latency_ms": max(0, int(s.get("latency_ms", 0))),
@@ -263,7 +382,7 @@ def _sample_from_attempt(
         stage=stage,
         step=attempt.level,
         seed=attempt.seed,
-        response=dict(attempt.first_answer),
+        response=_sanitize_response(attempt.first_answer),
         tries=max(1, attempt.tries),
         outcome=attempt.outcome,
         latency_ms=latency_ms,
@@ -412,7 +531,7 @@ def list_trial_queue(
             status=row.status,
             live_version=row.live_version,
             trial_version=ver.version,
-            trial_meta=dict(row.trial_meta) if row.trial_meta is not None else {},
+            trial_meta=_public_trial_meta(row.trial_meta),
             review_provenance=review_provenance_of(ver.review_summary),
         )
         for row, ver in active_pairs
@@ -438,6 +557,153 @@ def list_trial_queue(
         queued=queued_out,
         quarantined_briefs=briefs,
     )
+
+
+def _claim_inactive_trial(
+    engine: Engine,
+    template_id: str,
+    version: int,
+    meta: Mapping[str, Any],
+    note: str,
+) -> bool:
+    """Atomically start a trial ONLY when the template is not retired and currently has no active trial."""
+    tbl = models.TEMPLATES.templates
+    vers = models.TEMPLATES.versions
+    now = datetime.datetime.now(datetime.UTC)
+    with _trial_lock(engine, template_id), engine.begin() as conn:
+        stmt = select(tbl.c.status, tbl.c.live_version, tbl.c.trial_version, tbl.c.trial_meta).where(
+            tbl.c.id == template_id
+        )
+        if engine.dialect.name != "sqlite":
+            stmt = stmt.with_for_update()
+        row = conn.execute(stmt).mappings().first()
+        if row is None or row["status"] == "retired" or row["trial_version"] is not None:
+            return False
+        if row["status"] == "live" and row["live_version"] == version:
+            return False
+        exists = conn.execute(
+            select(vers.c.version).where(vers.c.template_id == template_id, vers.c.version == version)
+        ).first()
+        if exists is None:
+            return False
+        raw_existing = row["trial_meta"]
+        existing_meta: Mapping[str, Any] = {}
+        if isinstance(raw_existing, str):
+            try:
+                parsed = json.loads(raw_existing)
+                if isinstance(parsed, Mapping):
+                    existing_meta = cast("Mapping[str, Any]", parsed)
+            except json.JSONDecodeError:
+                pass
+        elif isinstance(raw_existing, Mapping):
+            existing_meta = cast("Mapping[str, Any]", raw_existing)
+        new_meta: dict[str, Any] = dict(meta)
+        new_meta.setdefault("stage", "calibration")
+        new_meta.setdefault("started_at", now.isoformat())
+        new_meta.setdefault("run_id", uuid.uuid4().hex)
+        existing_prior = existing_meta.get("prior_live_version")
+        if (
+            row["live_version"] is not None
+            and isinstance(existing_prior, int)
+            and not isinstance(existing_prior, bool)
+            and existing_prior >= 1
+        ):
+            new_meta["prior_live_version"] = existing_prior
+        else:
+            new_meta.setdefault("prior_live_version", None)
+        res = conn.execute(
+            update(tbl)
+            .where(tbl.c.id == template_id, tbl.c.status != "retired", tbl.c.trial_version.is_(None))
+            .values(
+                status=case((tbl.c.status == "live", "live"), else_="trial"),
+                trial_version=version,
+                trial_meta=json.dumps(new_meta, sort_keys=True),
+                note=note,
+                updated_at=now,
+            )
+        )
+        return (res.rowcount or 0) == 1
+
+
+def _mutate_trial_meta(
+    engine: Engine,
+    template_id: str,
+    version: int,
+    mutator: Callable[[dict[str, Any]], None],
+    *,
+    expected_run_id: str | None = None,
+    obs_key: str | None = None,
+) -> _MutatedTrial | None:
+    """Atomically read, validate run_id + idempotency key, mutate, and persist `trial_meta` for an active trial."""
+    tbl = models.TEMPLATES.templates
+    with _trial_lock(engine, template_id), engine.begin() as conn:
+        stmt = select(tbl.c.id, tbl.c.status, tbl.c.live_version, tbl.c.trial_version, tbl.c.trial_meta).where(
+            tbl.c.id == template_id
+        )
+        if engine.dialect.name != "sqlite":
+            stmt = stmt.with_for_update()
+        row = conn.execute(stmt).mappings().first()
+        if row is None or row["trial_version"] != version:
+            return None
+        raw_meta = row["trial_meta"]
+        parsed_meta: object = None
+        if isinstance(raw_meta, str):
+            try:
+                parsed_meta = json.loads(raw_meta)
+            except json.JSONDecodeError:
+                parsed_meta = None
+        else:
+            parsed_meta = raw_meta
+        meta: dict[str, Any] = (
+            dict(cast("Mapping[str, Any]", parsed_meta))
+            if isinstance(parsed_meta, Mapping)
+            else initial_trial_meta(stage="calibration")
+        )
+        raw_run = meta.get("run_id")
+        current_run_id = raw_run if isinstance(raw_run, str) else None
+        if expected_run_id is not None and current_run_id is not None and expected_run_id != current_run_id:
+            return None
+        if obs_key is not None:
+            digest = hashlib.sha256(f"{current_run_id or version}:{obs_key}".encode()).hexdigest()[:16]
+            observed_raw = meta.get("_observed")
+            observed = [str(x) for x in cast("list[object]", observed_raw)] if isinstance(observed_raw, list) else []
+            if digest in observed:
+                return None
+            mutator(meta)
+            observed.append(digest)
+            meta["_observed"] = observed[-MAX_OBSERVED_KEYS:]
+        else:
+            mutator(meta)
+        conn.execute(
+            update(tbl)
+            .where(tbl.c.id == template_id, tbl.c.trial_version == version)
+            .values(trial_meta=json.dumps(meta, sort_keys=True), updated_at=datetime.datetime.now(datetime.UTC))
+        )
+        return _MutatedTrial(
+            id=str(row["id"]),
+            status=cast("TemplateStatus", str(row["status"])),
+            live_version=int(row["live_version"]) if row["live_version"] is not None else None,
+            trial_version=version,
+            trial_meta=meta,
+        )
+
+
+def _session_run_id(db: Session, session_id: str, template_id: str, version: int) -> str | None:
+    sitting = db.get(Sitting, session_id)
+    if sitting is None or not isinstance(sitting.config, Mapping):
+        return None
+    raw_cands = sitting.config.get("trial_candidates")
+    if not isinstance(raw_cands, list):
+        return None
+    for raw_slot in cast("list[object]", raw_cands):
+        if not isinstance(raw_slot, Mapping):
+            continue
+        slot = cast("Mapping[str, Any]", raw_slot)
+        if slot.get("template_id") == template_id and slot.get("version") == version:
+            run_id = slot.get("run_id")
+            if isinstance(run_id, str):
+                return run_id
+    return None
 
 
 def rotate_trial_slots(
@@ -473,13 +739,14 @@ def rotate_trial_slots(
         )
         meta["ahead_of_band"] = ahead
         meta["samples"] = []
-        try:
-            store.start_trial(
-                cand.template_id,
-                cand.version,
-                meta=meta,
-                note=f"auto-started canary trial ({meta['queue_reason']})",
-            )
+        claimed = _claim_inactive_trial(
+            engine,
+            cand.template_id,
+            cand.version,
+            meta,
+            note=f"auto-started canary trial ({meta['queue_reason']})",
+        )
+        if claimed:
             started.append(cand.template_id)
             log_.info(
                 "canary trial started: template=%s version=%d stage=%s ahead_of_band=%s reason=%s",
@@ -489,7 +756,7 @@ def rotate_trial_slots(
                 ahead,
                 meta["queue_reason"],
             )
-        except ValueError:
+        else:
             log_.info("skipping concurrent trial start for %s@%d", cand.template_id, cand.version)
     return started
 
@@ -530,6 +797,7 @@ def active_trial_snapshots(
         raw_stage = meta.get("stage", "calibration")
         stage: TrialStage = "ramp" if raw_stage == "ramp" else "calibration"
         ahead = bool(meta.get("ahead_of_band", False))
+        raw_run = meta.get("run_id")
         out.append(
             TrialSlotSnapshot(
                 template_id=row.id,
@@ -542,28 +810,17 @@ def active_trial_snapshots(
                 ahead_of_band=ahead,
                 is_live_refinement=row.live_version is not None,
                 snapshots=ctx_snaps,
+                run_id=raw_run if isinstance(raw_run, str) else None,
             )
         )
         band_counts[b] = band_counts.get(b, 0) + 1
     return out
 
 
-def _sync_kindstatus_if_legacy(
-    db: Session | None, template_id: str, status: Literal["live", "draft"], note: str
-) -> None:
-    if db is None or template_id not in _MODE_VALUES:
-        return
-    try:
-        kindstatus.set_status(db, [Mode(template_id)], status, note)
-    except Exception:
-        db.rollback()
-        log_.warning("could not sync kindstatus for %s -> %s", template_id, status)
-
-
 def _apply_decision(
     engine: Engine,
     db: Session | None,
-    row: StoredTemplate,
+    row: _MutatedTrial,
     version: int,
     meta: dict[str, Any],
     decision: TrialDecision,
@@ -581,11 +838,12 @@ def _apply_decision(
     if decision.action == "continue":
         return decision
     if decision.action == "advance_to_ramp":
-        next_meta = {**meta, "stage": "ramp", "samples": samples}
-        try:
-            store.update_trial_meta(row.id, next_meta, expected_version=version)
-        except ValueError:
-            return decision
+
+        def _advance(cur: dict[str, Any]) -> None:
+            if cur.get("stage") != "ramp":
+                cur["stage"] = "ramp"
+
+        _mutate_trial_meta(engine, row.id, version, _advance, expected_run_id=run_id)
         log_.info("canary trial advanced to ramp: template=%s version=%d reason=%s", row.id, version, decision.reason)
         return decision
     if decision.action == "promote":
@@ -596,8 +854,9 @@ def _apply_decision(
                 **(existing_ver.review_summary if existing_ver is not None and existing_ver.review_summary else {}),
                 **verification_summary(report),
             }
+            prior = store.get_template(row.id)
             try:
-                store.promote_trial(
+                promoted = store.promote_trial(
                     row.id,
                     review_summary=merged_summary,
                     expected_version=version,
@@ -606,7 +865,14 @@ def _apply_decision(
                 )
             except ValueError:
                 return decision
-            _sync_kindstatus_if_legacy(db, row.id, "live", f"auto-promoted v{version}")
+            if prior is not None and db is not None and row.id in _MODE_VALUES:
+                try:
+                    templates_api.sync_legacy_status(
+                        engine, db, prior, promoted, Mode(row.id), "live", f"auto-promoted v{version}"
+                    )
+                except Exception:
+                    log_.exception("auto-promote rolled back after kindstatus sync failed for %s", row.id)
+                    return TrialDecision(action="continue", stage=stage, reason="legacy_status_sync_failed")
             log_.info("canary trial promoted: template=%s version=%d prior_live=%s", row.id, version, row.live_version)
             rotate_trial_slots(engine, db=db)
             return decision
@@ -667,11 +933,6 @@ def observe_trial_attempt(
     ver = store.get_version(tid, attempt.version)
     if ver is None:
         return None
-    meta = dict(row.trial_meta) if row.trial_meta is not None else initial_trial_meta(stage="calibration")
-    raw_stage = meta.get("stage", "calibration")
-    stage: TrialStage = "ramp" if raw_stage == "ramp" else "calibration"
-    ahead = bool(meta.get("ahead_of_band", False))
-
     # Compute learner mastery & expected accuracy strictly from prior non-trial evidence.
     catalog = load_runtime_templates(engine, include_drafts=True)
     expanded = expand_candidates(catalog)
@@ -690,37 +951,57 @@ def observe_trial_attempt(
     skill_ids = [s["skill"] for s in attempt.skills if isinstance(s.get("skill"), str)]
     expected_p = k.p_right(skill_ids or ([primary_skill] if primary_skill else []), attempt.options)
 
-    if stage == "calibration":
-        if attempt.first_correct:
-            meta["t1_pass"] = int(meta.get("t1_pass", 0)) + 1
-        else:
-            meta["t1_miss"] = int(meta.get("t1_miss", 0)) + 1
-    else:
-        meta["t2_seen"] = int(meta.get("t2_seen", 0)) + 1
-        if attempt.first_correct:
-            meta["t2_right"] = int(meta.get("t2_right", 0)) + 1
-        meta["t2_expected_right"] = round(float(meta.get("t2_expected_right", 0.0)) + expected_p, 6)
-        if (attempt.level or 0) > 0 and p_primary < DEFAULT_NOVICE_MASTERY_THRESHOLD:
-            meta["novice_hard_seen"] = int(meta.get("novice_hard_seen", 0)) + 1
+    rationale = decision.rationale if decision is not None else []
+    decision_stage: TrialStage | None = (
+        "calibration"
+        if Why.TRIAL_CALIBRATION.value in rationale
+        else ("ramp" if Why.TRIAL_RAMP.value in rationale else None)
+    )
+    expected_run_id = _session_run_id(db, attempt.session_id, tid, attempt.version)
+
+    def _apply_attempt(cur: dict[str, Any]) -> None:
+        raw_cur_stage = cur.get("stage", "calibration")
+        cur_stage: TrialStage = "ramp" if raw_cur_stage == "ramp" else "calibration"
+        ev_stage: TrialStage = decision_stage if decision_stage is not None else cur_stage
+        if ev_stage == "calibration":
             if attempt.first_correct:
-                meta["novice_hard_right"] = int(meta.get("novice_hard_right", 0)) + 1
-            chance = (1.0 / attempt.options) if attempt.options > 0 else DEFAULT_NOVICE_CHANCE_RATE
-            prev_chance = float(meta.get("novice_chance_rate", chance))
-            meta["novice_chance_rate"] = round(max(prev_chance, chance), 6)
+                cur["t1_pass"] = int(cur.get("t1_pass", 0)) + 1
+            else:
+                cur["t1_miss"] = int(cur.get("t1_miss", 0)) + 1
+        else:
+            cur["t2_seen"] = int(cur.get("t2_seen", 0)) + 1
+            if attempt.first_correct:
+                cur["t2_right"] = int(cur.get("t2_right", 0)) + 1
+            cur["t2_expected_right"] = round(float(cur.get("t2_expected_right", 0.0)) + expected_p, 6)
+            if (attempt.level or 0) > 0 and p_primary < DEFAULT_NOVICE_MASTERY_THRESHOLD:
+                cur["novice_hard_seen"] = int(cur.get("novice_hard_seen", 0)) + 1
+                if attempt.first_correct:
+                    cur["novice_hard_right"] = int(cur.get("novice_hard_right", 0)) + 1
+                chance = (1.0 / attempt.options) if attempt.options > 0 else DEFAULT_NOVICE_CHANCE_RATE
+                prev_chance = float(cur.get("novice_chance_rate", chance))
+                cur["novice_chance_rate"] = round(max(prev_chance, chance), 6)
 
-    if attempt.outcome == "left":
-        meta["left_count"] = int(meta.get("left_count", 0)) + 1
+        if attempt.outcome == "left":
+            cur["left_count"] = int(cur.get("left_count", 0)) + 1
 
-    samples = _sanitize_samples(meta.get("samples"))
-    samples.append(_sample_from_attempt(tid, attempt, stage))
-    meta["samples"] = samples[-MAX_BRIEF_SAMPLES:]
+        cur_samples = _sanitize_samples(cur.get("samples"))
+        cur_samples.append(_sample_from_attempt(tid, attempt, ev_stage))
+        cur["samples"] = cur_samples[-MAX_BRIEF_SAMPLES:]
 
-    try:
-        updated = store.update_trial_meta(tid, meta, expected_version=attempt.version)
-    except ValueError:
+    updated = _mutate_trial_meta(
+        engine,
+        tid,
+        attempt.version,
+        _apply_attempt,
+        expected_run_id=expected_run_id,
+        obs_key=f"attempt:{attempt.event_id}",
+    )
+    if updated is None:
         return None
-    persisted_meta = dict(updated.trial_meta or meta)
-    verdict = evaluate_trial_progress(persisted_meta, config=config, ahead_of_band=ahead)
+    persisted_meta = updated.trial_meta
+    verdict = evaluate_trial_progress(
+        persisted_meta, config=config, ahead_of_band=bool(persisted_meta.get("ahead_of_band", False))
+    )
     return _apply_decision(engine, db, updated, attempt.version, persisted_meta, verdict, voice_store=voice_store)
 
 
@@ -736,26 +1017,38 @@ def observe_trial_rating(
     if not attempt.trial or rating.scale != "enjoyment" or rating.value != -1:
         return None
     tid = split_candidate_key(attempt.mode)[0]
-    store = TemplateStore(engine, models.TEMPLATES)
-    row = store.get_template(tid)
-    if row is None or row.trial_version != attempt.version:
-        return None
-    meta = dict(row.trial_meta) if row.trial_meta is not None else initial_trial_meta(stage="calibration")
-    raw_stage = meta.get("stage", "calibration")
-    stage: TrialStage = "ramp" if raw_stage == "ramp" else "calibration"
-    ahead = bool(meta.get("ahead_of_band", False))
+    expected_run_id = _session_run_id(db, attempt.session_id, tid, attempt.version)
+    dec = db.get(Decision, attempt.decision_id) if attempt.decision_id is not None else None
+    rationale = dec.rationale if dec is not None else []
+    decision_stage: TrialStage | None = (
+        "calibration"
+        if Why.TRIAL_CALIBRATION.value in rationale
+        else ("ramp" if Why.TRIAL_RAMP.value in rationale else None)
+    )
 
-    meta["sad_count"] = int(meta.get("sad_count", 0)) + 1
-    samples = _sanitize_samples(meta.get("samples"))
-    samples.append(_sample_from_attempt(tid, attempt, stage, rating=-1))
-    meta["samples"] = samples[-MAX_BRIEF_SAMPLES:]
+    def _apply_rating(cur: dict[str, Any]) -> None:
+        raw_cur_stage = cur.get("stage", "calibration")
+        cur_stage: TrialStage = "ramp" if raw_cur_stage == "ramp" else "calibration"
+        ev_stage: TrialStage = decision_stage if decision_stage is not None else cur_stage
+        cur["sad_count"] = int(cur.get("sad_count", 0)) + 1
+        cur_samples = _sanitize_samples(cur.get("samples"))
+        cur_samples.append(_sample_from_attempt(tid, attempt, ev_stage, rating=-1))
+        cur["samples"] = cur_samples[-MAX_BRIEF_SAMPLES:]
 
-    try:
-        updated = store.update_trial_meta(tid, meta, expected_version=attempt.version)
-    except ValueError:
+    updated = _mutate_trial_meta(
+        engine,
+        tid,
+        attempt.version,
+        _apply_rating,
+        expected_run_id=expected_run_id,
+        obs_key=f"rating:{attempt.event_id}:{rating.scale}",
+    )
+    if updated is None:
         return None
-    persisted_meta = dict(updated.trial_meta or meta)
-    verdict = evaluate_trial_progress(persisted_meta, config=config, ahead_of_band=ahead)
+    persisted_meta = updated.trial_meta
+    verdict = evaluate_trial_progress(
+        persisted_meta, config=config, ahead_of_band=bool(persisted_meta.get("ahead_of_band", False))
+    )
     return _apply_decision(engine, db, updated, attempt.version, persisted_meta, verdict)
 
 
@@ -769,18 +1062,15 @@ def record_trial_runtime_error(
     config: TrialConfig | None = None,
 ) -> TrialDecision | None:
     """Increment `runtime_errors` for an active trial revision and auto-quarantine immediately."""
-    store = TemplateStore(engine, models.TEMPLATES)
-    row = store.get_template(template_id)
-    if row is None or row.trial_version != version:
+
+    def _apply_error(cur: dict[str, Any]) -> None:
+        cur["runtime_errors"] = int(cur.get("runtime_errors", 0)) + 1
+        cur["last_runtime_error"] = reason[:200]
+
+    updated = _mutate_trial_meta(engine, template_id, version, _apply_error)
+    if updated is None:
         return None
-    meta = dict(row.trial_meta) if row.trial_meta is not None else initial_trial_meta(stage="calibration")
-    meta["runtime_errors"] = int(meta.get("runtime_errors", 0)) + 1
-    meta["last_runtime_error"] = reason[:200]
-    try:
-        updated = store.update_trial_meta(template_id, meta, expected_version=version)
-    except ValueError:
-        return None
-    persisted_meta = dict(updated.trial_meta or meta)
+    persisted_meta = updated.trial_meta
     verdict = evaluate_trial_progress(
         persisted_meta,
         config=config,

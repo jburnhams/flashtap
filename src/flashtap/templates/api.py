@@ -281,7 +281,7 @@ def _restore_template_row(engine: Engine, prior: StoredTemplate, promoted: Store
         )
 
 
-def _sync_legacy_status(
+def sync_legacy_status(
     engine: Engine,
     db: Session,
     prior: StoredTemplate,
@@ -336,7 +336,7 @@ def publish_version(
         note=body.note,
     )
     if body.sync_legacy and db is not None and template_id in _MODE_VALUES:
-        _sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note)
+        sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note)
     return PublishOut(template=_summary(updated), report=report), report
 
 
@@ -367,7 +367,7 @@ def set_template_status(
         raise ValueError("At least one kind must stay live: a learner would have nothing to play.")
     updated = store.set_status(template_id, body.status, note=body.note)
     if sync_mode is not None and db is not None:
-        _sync_legacy_status(engine, db, prior, updated, sync_mode, "draft", body.note)
+        sync_legacy_status(engine, db, prior, updated, sync_mode, "draft", body.note)
     return _summary(updated)
 
 
@@ -389,6 +389,7 @@ def start_trial(
     template_id: str,
     body: StartTrialIn,
 ) -> TemplateSummary | None:
+    """Explicit operator start; intentionally allows overriding automatic WIP caps enforced by `rotate_trial_slots`."""
     store = TemplateStore(engine, models.TEMPLATES)
     if store.get_template(template_id) is None:
         return None
@@ -413,10 +414,12 @@ def promote_trial(
     target_version = body.expected_version if body.expected_version is not None else prior.trial_version
     if target_version != prior.trial_version:
         raise ValueError(f"Expected trial version {target_version}, found {prior.trial_version}.")
+    raw_run = (prior.trial_meta or {}).get("run_id")
+    captured_run_id = body.expected_run_id or (raw_run if isinstance(raw_run, str) else None)
     report = verify_version(
         engine,
         template_id,
-        prior.trial_version,
+        target_version,
         mode="publish",
         seeds=body.seeds,
         voice_store=voice_store,
@@ -425,7 +428,7 @@ def promote_trial(
         return None, None
     if not report.ok:
         return None, report
-    existing_ver = store.get_version(template_id, prior.trial_version)
+    existing_ver = store.get_version(template_id, target_version)
     merged_summary = {
         **(existing_ver.review_summary if existing_ver is not None and existing_ver.review_summary else {}),
         **verification_summary(report),
@@ -433,12 +436,12 @@ def promote_trial(
     updated = store.promote_trial(
         template_id,
         review_summary=merged_summary,
-        expected_version=body.expected_version,
-        expected_run_id=body.expected_run_id,
+        expected_version=target_version,
+        expected_run_id=captured_run_id,
         note=body.note,
     )
     if sync_legacy and db is not None and template_id in _MODE_VALUES:
-        _sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note or "")
+        sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note or "")
     trials.rotate_trial_slots(engine, db=db)
     return PublishOut(template=_summary(updated), report=report), report
 
@@ -458,29 +461,33 @@ def quarantine_trial(
         return None
     meta = dict(body.meta) if body.meta is not None else {}
     existing_meta = prior.trial_meta or {}
+    meta.pop("samples", None)
+    meta.pop("refinement_brief", None)
     meta.setdefault("quarantined_version", prior.trial_version)
-    if "refinement_brief" not in meta:
-        raw_stage = existing_meta.get("stage", "calibration")
-        stage = "ramp" if raw_stage == "ramp" else "calibration"
-        raw_samples = existing_meta.get("samples")
-        samples: list[dict[str, Any]] = (
-            [
-                dict(cast("Mapping[str, Any]", item))
-                for item in cast("list[object]", raw_samples)
-                if isinstance(item, Mapping)
-            ]
-            if isinstance(raw_samples, list)
-            else []
-        )
-        meta["refinement_brief"] = trials.build_refinement_brief(
-            template_id, prior.trial_version, stage, body.reason, samples
-        )
+    raw_stage = existing_meta.get("stage", "calibration")
+    stage = "ramp" if raw_stage == "ramp" else "calibration"
+    raw_samples = existing_meta.get("samples")
+    samples: list[dict[str, Any]] = (
+        [
+            dict(cast("Mapping[str, Any]", item))
+            for item in cast("list[object]", raw_samples)
+            if isinstance(item, Mapping)
+        ]
+        if isinstance(raw_samples, list)
+        else []
+    )
+    meta["refinement_brief"] = trials.build_refinement_brief(
+        template_id, prior.trial_version, stage, body.reason, samples
+    )
+    raw_run = existing_meta.get("run_id")
+    captured_run_id = body.expected_run_id or (raw_run if isinstance(raw_run, str) else None)
+    captured_version = body.expected_version if body.expected_version is not None else prior.trial_version
     updated = store.quarantine_trial(
         template_id,
         reason=body.reason,
         meta=meta,
-        expected_version=body.expected_version,
-        expected_run_id=body.expected_run_id,
+        expected_version=captured_version,
+        expected_run_id=captured_run_id,
         note=body.note,
     )
     trials.rotate_trial_slots(engine, db=db)
@@ -519,14 +526,15 @@ def rollback_live(
         return None, None
     if not report.ok:
         return None, report
+    captured_live = body.expected_live_version if body.expected_live_version is not None else prior.live_version
     updated = store.rollback_live(
         template_id,
-        version=body.version,
-        expected_live_version=body.expected_live_version,
+        version=target_version,
+        expected_live_version=captured_live,
         note=body.note,
     )
     if sync_legacy and db is not None and template_id in _MODE_VALUES:
-        _sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note or "")
+        sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note or "")
     return PublishOut(template=_summary(updated), report=report), report
 
 

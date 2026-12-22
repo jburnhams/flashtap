@@ -43,7 +43,7 @@ export function KindsScreen() {
         <Kinds
           kinds={k}
           templates={templates.status === 'ready' ? templates.data : []}
-          trials={trials.status === 'ready' ? trials.data : null}
+          trials={trials}
         />
       )}
     </DataView>
@@ -78,7 +78,7 @@ const statusTone = (status: TemplateSummary['status']): 'success' | 'info' | 'wa
 const statusLabel = (status: TemplateSummary['status']): string =>
   `${status[0]!.toUpperCase()}${status.slice(1)}`
 
-function Kinds({ kinds, templates, trials }: { kinds: KindStatus[]; templates: TemplateSummary[]; trials: TrialQueueOut | null }) {
+function Kinds({ kinds, templates, trials }: { kinds: KindStatus[]; templates: TemplateSummary[]; trials: ReturnType<typeof useLoad<TrialQueueOut>> }) {
   const queryClient = useQueryClient()
   const [chosen, setChosen] = useSearchParam<string>('show', { default: 'all' })
   const show: Show = SHOWN.find(s => s === chosen) ?? 'all'
@@ -87,15 +87,16 @@ function Kinds({ kinds, templates, trials }: { kinds: KindStatus[]; templates: T
     () => (show === 'all' ? kinds : show === 'trial' ? [] : kinds.filter(k => k.status === show)),
     [kinds, show],
   )
+  const trialData = trials.status === 'ready' ? trials.data : null
   const provenanceById = useMemo(() => {
     const map = new Map<string, TemplateReviewProvenance>()
-    if (!trials) return map
-    for (const a of trials.active) map.set(a.id, a.review_provenance)
-    for (const q of trials.queued) {
+    if (!trialData) return map
+    for (const a of trialData.active) map.set(a.id, a.review_provenance)
+    for (const q of trialData.queued) {
       if (!map.has(q.id)) map.set(q.id, q.review_provenance)
     }
     return map
-  }, [trials])
+  }, [trialData])
   const templateColumns = useMemo<Column<TemplateSummary>[]>(() => [
     { key: 'id', header: 'Template', value: t => t.id, cell: t => <TextLink to={`/kinds/${t.id}`}>{t.id}</TextLink> },
     {
@@ -138,16 +139,24 @@ function Kinds({ kinds, templates, trials }: { kinds: KindStatus[]; templates: T
       queryClient.invalidateQueries({ queryKey: keys.templates }),
       queryClient.invalidateQueries({ queryKey: keys.kinds }),
     ])
-  const activeTrials: TemplateTrialEntry[] = (trials?.active ?? []).map(a => ({
-    id: a.id,
-    title: a.title,
-    band: a.band,
-    status: a.status,
-    live_version: a.live_version,
-    trial_version: a.trial_version,
-    trial_meta: a.trial_meta as TemplateTrialMeta,
-    review_provenance: a.review_provenance,
-  }))
+  const runQueueAction = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn()
+    } finally {
+      await refreshTrials()
+    }
+  }
+  const toActiveEntries = (data: TrialQueueOut): TemplateTrialEntry[] =>
+    data.active.map(a => ({
+      id: a.id,
+      title: a.title,
+      band: a.band,
+      status: a.status,
+      live_version: a.live_version,
+      trial_version: a.trial_version,
+      trial_meta: a.trial_meta as TemplateTrialMeta,
+      review_provenance: a.review_provenance,
+    }))
   const first = drafts[0]
   return (
     <>
@@ -157,29 +166,29 @@ function Kinds({ kinds, templates, trials }: { kinds: KindStatus[]; templates: T
         finding={{ text: `${format.count(kinds.length - drafts.length, 'kind')} live, ${format.count(drafts.length, 'kind')} still drafts.` }}
         actions={first && <ButtonLink to={`/kinds/${first.mode}?review=1`}>Review drafts</ButtonLink>}
       />
-      {trials && (trials.active.length > 0 || trials.queued.length > 0) && (
-        <TemplateTrialQueue
-          className="my-4"
-          active={activeTrials}
-          queued={trials.queued}
-          maxActive={trials.max_active}
-          maxPerBand={trials.max_per_band}
-          renderLink={(id, label) => <TextLink to={`/kinds/${id}`}>{label}</TextLink>}
-          onPromote={async entry => {
-            await api.promoteTemplateTrial(entry.id, '', entry.trial_version)
-            await refreshTrials()
-          }}
-          onQuarantine={async entry => {
-            await api.quarantineTemplateTrial(entry.id, 'manual_quarantine', '', entry.trial_version)
-            await refreshTrials()
-          }}
-          onRollback={async entry => {
-            const prior = entry.trial_meta?.prior_live_version as number
-            await api.rollbackTemplateLive(entry.id, prior, '', entry.live_version)
-            await refreshTrials()
-          }}
-        />
-      )}
+      <DataView
+        state={trials}
+        isEmpty={q => q.active.length === 0 && q.queued.length === 0}
+        skeleton={<Skeleton className="my-4 h-24 w-full" />}
+        empty={null}
+      >
+        {q => (
+          <TemplateTrialQueue
+            className="my-4"
+            active={toActiveEntries(q)}
+            queued={q.queued}
+            maxActive={q.max_active}
+            maxPerBand={q.max_per_band}
+            renderLink={(id, label) => <TextLink to={`/kinds/${id}`}>{label}</TextLink>}
+            onPromote={entry => runQueueAction(() => api.promoteTemplateTrial(entry.id, '', entry.trial_version))}
+            onQuarantine={entry => runQueueAction(() => api.quarantineTemplateTrial(entry.id, 'manual_quarantine', '', entry.trial_version))}
+            onRollback={entry => {
+              const prior = entry.trial_meta?.prior_live_version as number
+              return runQueueAction(() => api.rollbackTemplateLive(entry.id, prior, '', entry.live_version))
+            }}
+          />
+        )}
+      </DataView>
       <label className="grid max-w-xs gap-1 type-label">
         Show
         <NativeSelect value={show} onChange={e => setChosen(e.target.value === 'all' ? null : e.target.value)}>

@@ -223,13 +223,12 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: vo
     @app.post("/api/attempts", response_model=store.Ack)
     def post_attempt(body: store.AttemptIn, s: Db) -> store.Ack:  # pyright: ignore[reportUnusedFunction]
         ack = store.record(s, body)
-        if not ack.duplicate:
-            from flashtap.learners.models import Attempt, Decision
+        from flashtap.learners.models import Attempt, Decision
 
-            attempt = s.get(Attempt, body.event_id)
-            if attempt is not None and attempt.trial:
-                dec = s.get(Decision, attempt.decision_id) if attempt.decision_id is not None else None
-                template_trials.observe_trial_attempt(s, database(app).engine(), attempt, dec, voice_store=voice_store)
+        attempt = s.get(Attempt, body.event_id)
+        if attempt is not None and attempt.trial:
+            dec = s.get(Decision, attempt.decision_id) if attempt.decision_id is not None else None
+            template_trials.observe_trial_attempt(s, database(app).engine(), attempt, dec, voice_store=voice_store)
         return ack
 
     @app.post("/api/attempts/{event_id}/strike", status_code=204)
@@ -240,13 +239,12 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: vo
     @app.post("/api/attempts/{event_id}/rating", response_model=store.RatingAck)
     def post_rating(event_id: str, body: store.RatingIn, s: Db) -> store.RatingAck:  # pyright: ignore[reportUnusedFunction]
         ack = store.rate(s, event_id, body)
-        if not ack.duplicate:
-            from flashtap.learners.models import Attempt, Rating
+        from flashtap.learners.models import Attempt, Rating
 
-            attempt = s.get(Attempt, event_id)
-            rating = s.get(Rating, (event_id, body.scale))
-            if attempt is not None and attempt.trial and rating is not None:
-                template_trials.observe_trial_rating(s, database(app).engine(), attempt, rating)
+        attempt = s.get(Attempt, event_id)
+        rating = s.get(Rating, (event_id, body.scale))
+        if attempt is not None and attempt.trial and rating is not None:
+            template_trials.observe_trial_rating(s, database(app).engine(), attempt, rating)
         return ack
 
     known = set(titles)

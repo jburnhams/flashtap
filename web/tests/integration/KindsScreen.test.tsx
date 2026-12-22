@@ -450,24 +450,63 @@ describe('Kind', () => {
     await user.click(screen.getByRole('button', { name: 'Rollback Set the clock: quarters to v1' }))
     await waitFor(() => expect(mock.templateTrials.active.find(a => a.id === 'set_quarters')?.live_version).toBe(1))
 
+    // Rejected queue action still triggers refresh of trials/templates/kinds
+    let trialFetches = 0
+    server.use(
+      http.get(`*${paths.templates}/trials`, () => {
+        trialFetches += 1
+        return HttpResponse.json(mock.templateTrials)
+      }),
+      http.post(`*${paths.templates}/matching/trial/promote`, () => HttpResponse.json({ detail: 'stale' }, { status: 409 })),
+    )
+    const before = trialFetches
+    await user.click(screen.getByRole('button', { name: 'Promote Matching v2' }))
+    await waitFor(() => expect(trialFetches).toBeGreaterThan(before))
+    server.resetHandlers()
+
     await user.click(screen.getByRole('button', { name: 'Promote Matching v2' }))
     await waitFor(() => expect(mock.templateTrials.active.find(a => a.id === 'matching')).toBeUndefined())
 
     await user.click(screen.getByRole('button', { name: 'Quarantine Number pyramid v1' }))
     await waitFor(() => expect(mock.templateTrials.active.find(a => a.id === 'number_pyramid')).toBeUndefined())
 
-    // Optional-arg defaults on trial API helpers
+    // Optional-arg defaults omit expected_version / version / expected_live_version from the JSON body
+    const sent: Record<string, unknown>[] = []
     mock.templateTrials = structuredClone(sampleTrialQueue)
+    server.use(
+      http.post(`*${paths.templates}/matching/trial/promote`, async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json({ template: mock.templates[0], report: sampleVerifyPass })
+      }),
+      http.post(`*${paths.templates}/number_pyramid/trial/quarantine`, async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json(mock.templates[0])
+      }),
+      http.post(`*${paths.templates}/set_quarters/rollback`, async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json({ template: mock.templates[0], report: sampleVerifyPass })
+      }),
+    )
     await api.promoteTemplateTrial('matching')
     await api.quarantineTemplateTrial('number_pyramid', 'manual')
     await api.rollbackTemplateLive('set_quarters')
+    expect(sent).toEqual([
+      { note: '' },
+      { reason: 'manual', note: '' },
+      { note: '' },
+    ])
   })
 
-  it('still renders /kinds cleanly when /api/v1/templates/trials fails', async () => {
+  it('keeps legacy kinds usable and shows retry when /api/v1/templates/trials fails', async () => {
     server.use(http.get(`*${paths.templates}/trials`, () => HttpResponse.json({ detail: 'down' }, { status: 503 })))
-    openApp('/kinds')
+    const { user } = openApp('/kinds')
     expect(await screen.findByRole('heading', { level: 1, name: 'Kinds' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Canary trial queue' })).not.toBeInTheDocument()
+    expect(screen.getByRole('grid', { name: 'Kinds of round' })).toBeInTheDocument()
+    const retry = await screen.findByRole('button', { name: /try again/i })
+    server.resetHandlers()
+    mock.templateTrials = structuredClone(sampleTrialQueue)
+    await user.click(retry)
+    expect(await screen.findByRole('heading', { name: 'Canary trial queue' })).toBeInTheDocument()
   })
 
   it('supports starting, promoting, quarantining, and rolling back a trial on KindScreen and legacy Kind', async () => {
@@ -542,18 +581,38 @@ describe('Kind', () => {
     await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.trial_version).toBeNull())
     first.unmount()
 
-    // TemplateKind rollback + null review_summary provenance fallback
+    // TemplateKind provenance stays bound to the selected revision (null v1 is NOT masked by verified_clean live v2)
     mock.templates = mock.templates.map(t =>
       t.id === 'number_pyramid'
         ? { ...t, status: 'live', live_version: 2, trial_version: null, trial_meta: { prior_live_version: 1 } }
         : t,
     )
-    mock.templateVersions.number_pyramid = mock.templateVersions.number_pyramid!.map(v => ({ ...v, review_summary: null }))
+    mock.templateVersions.number_pyramid = [
+      {
+        ...samplePyramidVersions[0]!,
+        version: 2,
+        review_summary: {
+          ok: true,
+          verify_errors: 0,
+          verify_warnings: 0,
+          render_defects: 0,
+          review_findings: 0,
+          sanity_ok: true,
+          model_families: ['anthropic', 'google'],
+        },
+      },
+      { ...samplePyramidVersions[1]!, version: 1, review_summary: null },
+    ]
     const rollbackView = openApp('/kinds/number_pyramid')
+    expect(await screen.findByText('Verified clean')).toBeInTheDocument()
+    const rbRevs = await screen.findByRole('list', { name: 'Revisions' })
+    await rollbackView.user.click(within(rbRevs).getByRole('button', { name: /^v1/ }))
+    await waitFor(() => expect(screen.queryByText('Verified clean')).not.toBeInTheDocument())
     await rollbackView.user.click(await screen.findByRole('button', { name: 'Rollback to v1' }))
     await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.live_version).toBe(1))
     rollbackView.unmount()
 
+    mock.kinds = mock.kinds.map(k => (k.mode === 'give' ? { ...k, status: 'live' } : k))
     server.use(http.post(`*${paths.templates}/give/rollback`, () => HttpResponse.json({ detail: 'rollback boom' }, { status: 500 })))
     const second = openApp('/kinds/give')
     expect(await screen.findByText('Verified clean')).toBeInTheDocument()

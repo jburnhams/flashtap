@@ -294,7 +294,7 @@ def build(
     with their preferences from ratings and picks, as the engine reads them for a session starting `now`."""
     row = store.learner_row(db, learner_id)
     k = fold(as_of(store.events(db, learner_id), now), g, told=told_as_of(store.told(db, learner_id), now))
-    likes = likes_from(store.ratings(db, learner_id), store.picks_of(db, learner_id), now)
+    likes = likes_from(store.ratings(db, learner_id, include_trial=False), store.picks_of(db, learner_id), now)
     return make(
         k,
         learner_id=learner_id,

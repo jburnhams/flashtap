@@ -200,28 +200,6 @@ def load_runtime_templates(
     }
 
 
-def load_trial_runtime_template(engine: Engine, template_id: str, version: int) -> RuntimeTemplate | None:
-    """Load a specific immutable revision into a `RuntimeTemplate` for `utility@63+` canary serving."""
-    store = TemplateStore(engine, models.TEMPLATES)
-    row = store.get_template(template_id)
-    if row is None or row.status == "retired":
-        return None
-    ver = store.get_version(template_id, version)
-    if ver is None:
-        return None
-    ctx_snaps = build_verification_context(engine).snapshots
-    return RuntimeTemplate(
-        id=row.id,
-        version=ver.version,
-        status=row.status,
-        spec=ver.spec,
-        content_hash=ver.content_hash,
-        snapshots=dict(ctx_snaps),
-        trial_version=row.trial_version,
-        trial_meta=dict(row.trial_meta) if row.trial_meta is not None else None,
-    )
-
-
 def expand_candidates(
     catalog: Mapping[str, RuntimeTemplate],
     *,
@@ -566,7 +544,6 @@ __all__ = [
     "fallback_runtime_templates",
     "has_db_templates",
     "load_runtime_templates",
-    "load_trial_runtime_template",
     "resolve_template_spec",
     "split_candidate_key",
     "templates_from_specs",

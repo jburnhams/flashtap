@@ -672,6 +672,7 @@ def decide_from_templates(
     ]
 
     # utility@63+: WIP-capped, easiest-first canary trial draw (utility@1..62 stay strictly frozen).
+    p_normal = 1.0
     if (
         policy.version >= TRIALS_FROM
         and config.trial_max_active > 0
@@ -721,6 +722,7 @@ def decide_from_templates(
                     if tpl.band_override is not None and tpl.band_override in band_idx
                     else skill_idx.get(tpl.primary_skill, 0)
                 )
+                raw_run = meta.get("run_id")
                 slots.append(
                     TrialSlotSnapshot(
                         template_id=tpl.id,
@@ -733,12 +735,16 @@ def decide_from_templates(
                         ahead_of_band=bool(meta.get("ahead_of_band", False)),
                         is_live_refinement=tpl.status == "live",
                         snapshots=dict(tpl.snapshots),
+                        run_id=raw_run if isinstance(raw_run, str) else None,
                     )
                 )
 
+        seq_idx = len(past.decisions)
         eligible: list[tuple[TrialSlotSnapshot, Why, float]] = []
         for slot in slots:
             if slot.template_id in broken_cfg:
+                continue
+            if slot.revoked_at_seq is not None and seq_idx >= slot.revoked_at_seq:
                 continue
             tpl_opt = templates.get(slot.template_id)
             if tpl_opt is not None and (tpl_opt.status == "retired" or _template_unvoiced(tpl_opt)):
@@ -752,6 +758,8 @@ def decide_from_templates(
                     eligible.append((slot, Why.TRIAL_RAMP, exp))
 
         if eligible:
+            p_trial = sum(exp for _, _, exp in eligible) / len(eligible)
+            p_normal = round(max(0.0, 1.0 - p_trial), 6)
             rng_t = random.Random(f"{key}:trial")
             chosen_slot, trial_why, exposure = rng_t.choice(eligible)
             if rng_t.random() < exposure:
@@ -790,6 +798,8 @@ def decide_from_templates(
                     snapshots=snaps,
                 )
 
+    if p_normal < 1.0:
+        logged = [c.model_copy(update={"probability": round(c.probability * p_normal, 6)}) for c in logged]
     pool = [c for c in logged if c.probability > 0]
     pick = next(c for c in pool if c.mode == picked_key)
     rng = random.Random(f"{key}:seed")

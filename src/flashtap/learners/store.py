@@ -766,7 +766,7 @@ def profile(
 ) -> Profile:
     log = events(db, learner_id) if log is None else log
     said = told(db, learner_id) if said is None else said
-    rated = ratings(db, learner_id) if rated is None else rated
+    rated = ratings(db, learner_id, include_trial=False) if rated is None else rated
     made = decisions(db, learner_id) if made is None else made
     names = {m.value: n for m, (n, _) in rounds.MODE_NAMES.items()}
     return Profile(

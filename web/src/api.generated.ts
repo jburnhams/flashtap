@@ -4743,6 +4743,10 @@ export interface components {
             is_live_refinement: boolean;
             /** Primary Skill */
             primary_skill: string;
+            /** Revoked At Seq */
+            revoked_at_seq?: number | null;
+            /** Run Id */
+            run_id?: string | null;
             /** Snapshots */
             snapshots?: {
                 [key: string]: string;

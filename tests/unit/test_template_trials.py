@@ -267,9 +267,8 @@ def test_utility62_frozen_and_utility63_safeguards_exposure_and_replay() -> None
             assert c.level == 0
             trial_decision = c
             trial_key = f"t1:{i}"
-    assert 0.06 <= t1_hits / 500 <= 0.20
+    assert abs(t1_hits / 500 - DEFAULT_T1_EXPOSURE) <= 0.035
     assert trial_decision is not None
-    assert DEFAULT_T1_EXPOSURE == 0.12
 
     cfg_t2 = cfg.model_copy(
         update={
@@ -292,8 +291,7 @@ def test_utility62_frozen_and_utility63_safeguards_exposure_and_replay() -> None
             decide(k, past_ok, cfg_t2, f"t2:{i}", T0, policy=Policy(version=63), templates=catalog).rationale
         )
     )
-    assert 0.15 <= t2_hits / 500 <= 0.30
-    assert DEFAULT_T2_EXPOSURE == 0.22
+    assert abs(t2_hits / 500 - DEFAULT_T2_EXPOSURE) <= 0.04
 
     # Replay reproduces utility@63 decision identically even after tpl_trial promotes to live (via Config.live + trial_candidates snapshots).
     mastery_events = [
@@ -563,7 +561,7 @@ def test_live_refinement_serving_telemetry_auto_quarantine_and_http_routes(tmp_p
                 saved_att = s.get(Attempt, ev_id)
                 assert saved_att is not None
                 assert saved_att.trial is True
-                # Trial attempt is excluded from running score? No, score counts all non-struck; BKT excludes it:
+                # Trial events stay flagged as trial in the learner log (and trial ratings stay filtered out).
                 assert learner_store.events(s, learner["id"])[0].trial is True
                 assert learner_store.ratings(s, learner["id"], include_trial=False) == []
 
@@ -633,9 +631,321 @@ def test_live_refinement_serving_telemetry_auto_quarantine_and_http_routes(tmp_p
             assert rt.trial_version == 2
             assert rt.trial_meta is not None
             assert rt.trial_meta["stage"] == "ramp"
-            # Suppress unused import warning on sessions.
+            # Pin the current utility@63 policy version.
             assert sessions.POLICY.version == 63
             with eng.connect() as conn:
                 assert conn.execute(select(Attempt.trial)).scalars().first() is True
+        finally:
+            eng.dispose()
+
+
+def test_review_fixes_sanitization_revocation_idempotency_probability_and_pinning(tmp_path: Path, monkeypatch) -> None:
+    from sqlalchemy.orm import Session
+
+    from flashtap import talk, voice
+    from flashtap.learners import engagement
+    from flashtap.learners.engagement import Rated
+    from flashtap.player import journey
+    from flashtap.templates import api as templates_api
+
+    # 1. Nested PII fields in responses are stripped; valid fields are kept; private meta keys excluded from queue API.
+    brief = trials.build_refinement_brief(
+        "clock_set",
+        1,
+        "calibration",
+        "mastered_misses",
+        [
+            {
+                "template_id": "clock_set",
+                "version": 1,
+                "stage": "calibration",
+                "step": 0,
+                "seed": 3,
+                "response": {
+                    "hours": 3,
+                    "minutes": 15,
+                    "learner_id": "SECRET_NESTED_ID",
+                    "nickname": "HiddenKid",
+                    "extra_note": "should_drop",
+                    "option_id": "a" * 32,
+                },
+                "tries": 1,
+                "outcome": "missed",
+                "latency_ms": 900,
+            }
+        ],
+    )
+    resp = brief["samples"][0]["response"]
+    assert resp == {"hours": 3, "minutes": 15, "option_id": "[redacted]"}
+    assert "SECRET_NESTED_ID" not in json.dumps(brief)
+    assert "HiddenKid" not in json.dumps(brief)
+    assert "extra_note" not in json.dumps(brief)
+
+    # 2. Normal-pick probability scales by (1 - p_trial) when trial slots are eligible.
+    live_spec = _plant_spec("tpl_live", "L0.1")
+    trial_spec = _plant_spec("tpl_trial", "L0.1")
+    catalog = templates_from_specs([live_spec, trial_spec], status="live")
+    g = model.graph_for_skills({"science.biology.plant_parts"})
+    k = Knowledge(g, step_counts={"tpl_live": 2, "tpl_trial": 2})
+    k.state("science.biology.plant_parts").p = 0.95
+    k.state("science.biology.plant_parts").own = 5
+    past_ok = Past(
+        started=T0, decisions=[(policy.Action.ROUND, "tpl_live")], eased=[True], answers=[("tpl_live", True)]
+    )
+    cfg = Config(
+        choices=4,
+        tries=0,
+        max_rounds=20,
+        trial_max_active=4,
+        trial_max_per_band=2,
+        trial_candidates=[
+            TrialSlotSnapshot(
+                template_id="tpl_trial",
+                version=1,
+                stage="calibration",
+                band=0,
+                primary_skill="science.biology.plant_parts",
+                steps_count=2,
+                run_id="run-1",
+            )
+        ],
+    )
+    normal_choice = next(
+        c
+        for i in range(100)
+        if not is_trial_rationale(
+            (c := decide(k, past_ok, cfg, f"prob:{i}", T0, policy=Policy(version=63), templates=catalog)).rationale
+        )
+    )
+    assert abs(sum(c.probability for c in normal_choice.candidates) - round(1.0 - DEFAULT_T1_EXPOSURE, 6)) < 1e-4
+    chosen_cand = next(c for c in normal_choice.candidates if c.mode == normal_choice.mode)
+    assert normal_choice.probability == chosen_cand.probability
+
+    # Revoked slot at seq 1 is skipped for seq >= 1.
+    cfg_revoked = cfg.model_copy(
+        update={
+            "trial_candidates": [cfg.trial_candidates[0].model_copy(update={"revoked_at_seq": 1})]
+            if cfg.trial_candidates
+            else []
+        }
+    )
+    for i in range(60):
+        c_rev = decide(k, past_ok, cfg_revoked, f"t1:{i}", T0, policy=Policy(version=63), templates=catalog)
+        assert not is_trial_rationale(c_rev.rationale)
+
+    # 3. Engagement report excludes trial events & trial ratings.
+    ev_normal = _trial_event(mode="matching", trial=False, event_id="1" * 32)
+    ev_trial = _trial_event(mode="matching", trial=True, event_id="2" * 32)
+    eng_rep = engagement.report(
+        [ev_normal, ev_trial],
+        [
+            Rated(event_id="1" * 32, session_id="b" * 32, mode="matching", value=1, at=T0),
+            Rated(event_id="2" * 32, session_id="b" * 32, mode="matching", value=-1, at=T0),
+        ],
+        [],
+        {"matching": "Matching"},
+    )
+    assert len(eng_rep.kinds) == 1
+    assert eng_rep.kinds[0].rounds == 1
+    assert eng_rep.kinds[0].liked == 1
+    assert eng_rep.kinds[0].disliked == 0
+
+    # 4. End-to-end DB checks: inactive-only claim, decision-stage classification, run_id guard,
+    #    idempotency + retry recovery, public queue meta redaction, live revocation, replay/journey/profile isolation,
+    #    and promote/rollback pointer pinning.
+    monkeypatch.setenv("FLASHTAP_HOME", str(tmp_path / "home2"))
+    monkeypatch.setenv("STRATA_DB_URL", f"sqlite:///{tmp_path / 'fixes.db'}")
+    app = create_app()
+    with TestClient(app) as client:
+        eng = learner_db.open_engine(f"sqlite:///{tmp_path / 'fixes.db'}")
+        try:
+            seed_database(eng)
+            store = TemplateStore(eng, models.TEMPLATES)
+            matching_v1 = _apply_engine_defaults(Mode.MATCHING, NATIVE_BUILDERS[Mode.MATCHING](Mode.MATCHING))
+            matching_v2 = matching_v1.model_copy(update={"title": "Matching v2"})
+            store.publish("matching", 1, note="live")
+            store.save_version(matching_v2, author="strata-agent", review_summary=_perfect_summary())
+
+            # Inactive-only claim refuses overwriting an active run.
+            first_started = trials.rotate_trial_slots(eng, max_active=1, max_per_band=1)
+            assert first_started == ["matching"]
+            row_active = store.get_template("matching")
+            assert row_active is not None
+            assert row_active.trial_meta is not None
+            orig_run_id = row_active.trial_meta["run_id"]
+            assert not trials._claim_inactive_trial(eng, "matching", 2, {"stage": "ramp", "run_id": "hijack"}, "nope")
+            assert store.get_template("matching").trial_meta["run_id"] == orig_run_id  # type: ignore[union-attr,index]
+
+            # Record a learner + sitting with run_id snapshot.
+            learner = client.post("/api/learners", json={"nickname": "Fox"}).json()
+            sess_resp = client.post("/api/v1/sessions", json={"learner_id": learner["id"]})
+            assert sess_resp.status_code == 201
+            sess_id = sess_resp.json()["id"]
+
+            # Advance row to ramp BEFORE a T1 calibration attempt arrives; attempt must still count as t1_pass!
+            trials._mutate_trial_meta(eng, "matching", 2, lambda m: m.update({"stage": "ramp"}))
+            with Session(eng) as s:
+                dec_id = "f" * 32
+                s.add(
+                    Decision(
+                        id=dec_id,
+                        learner_id=learner["id"],
+                        session_id=sess_id,
+                        seq=0,
+                        at=T0,
+                        policy="utility@63",
+                        action="round",
+                        mode="matching",
+                        version=2,
+                        choices=2,
+                        seed=5,
+                        content={},
+                        skill="language.vocabulary.receptive",
+                        rationale=[Why.TRIAL_CALIBRATION.value],
+                        probability=0.12,
+                        candidates=[],
+                        level=0,
+                    )
+                )
+                s.commit()
+
+            rnd = client.get("/api/v1/templates/matching/round?version=2&level=0&seed=5").json()
+            right_opt = next(o["id"] for o in rnd["options"] if o["correct"])
+            ev_id = "7" * 32
+            att_body = AttemptIn(
+                event_id=ev_id,
+                learner_id=learner["id"],
+                session_id=sess_id,
+                mode="matching",
+                version=2,
+                choices=rnd["choices"],
+                seed=5,
+                level=0,
+                content={},
+                snapshots=rnd["snapshots"],
+                asked="next",
+                presented_at=T0,
+                answered_at=T0 + timedelta(seconds=1),
+                first_answer=FirstAnswer(option=right_opt),
+                tries=1,
+                outcome="right",
+                decision_id=dec_id,
+            ).model_dump(mode="json")
+
+            # Simulate observer failure after commit, then verify duplicate retry recovers & counts ONCE.
+            real_obs = trials.observe_trial_attempt
+            monkeypatch.setattr(trials, "observe_trial_attempt", lambda *_a, **_kw: None)
+            assert client.post("/api/attempts", json=att_body).status_code == 200
+            assert store.get_template("matching").trial_meta.get("t1_pass", 0) == 0  # type: ignore[union-attr]
+            monkeypatch.setattr(trials, "observe_trial_attempt", real_obs)
+            assert client.post("/api/attempts", json=att_body).json()["duplicate"] is True
+            assert client.post("/api/attempts", json=att_body).json()["duplicate"] is True
+            meta_after = store.get_template("matching").trial_meta  # type: ignore[union-attr]
+            assert meta_after is not None
+            assert meta_after["t1_pass"] == 1
+            assert meta_after["t2_seen"] == 0
+
+            # Queue API omits private _observed and samples keys.
+            q_active = next(a for a in trials.list_trial_queue(eng).active if a.id == "matching")
+            assert "_observed" not in q_active.trial_meta
+            assert "samples" not in q_active.trial_meta
+
+            # Negative trial rating is excluded from profile, journey, and replay, yet preserved in export.
+            assert (
+                client.post(
+                    f"/api/attempts/{ev_id}/rating",
+                    json=RatingIn(value=-1, scale="enjoyment").model_dump(mode="json"),
+                ).status_code
+                == 200
+            )
+            with Session(eng) as s:
+                prof = learner_store.profile(s, learner["id"], [])
+                assert prof.engagement.kinds == []
+                journey_ratings: list[Any] = []
+                orig_likes_from = journey.likes_from
+
+                def _spy_likes(rs: Any, *args: Any, **kwargs: Any):
+                    journey_ratings.extend(rs)
+                    return orig_likes_from(rs, *args, **kwargs)
+
+                monkeypatch.setattr(journey, "likes_from", _spy_likes)
+                j = journey.build(
+                    s,
+                    learner["id"],
+                    model.graph_for_skills({"language.vocabulary.receptive"}),
+                    Config(choices=4, tries=0),
+                    now=T0 + timedelta(minutes=1),
+                    book=talk.Book(),
+                    manifest=voice.Manifest(),
+                    titles={},
+                )
+                assert j is not None
+                assert journey_ratings == []
+                exp = learner_store.export(s, learner["id"], [])
+                assert len(exp.ratings) == 1
+                rep = sessions.evaluate(
+                    s,
+                    sessions.ReplayIn(policy="utility@63", learner_id=learner["id"]),
+                    model.graph_for_skills({"language.vocabulary.receptive"}),
+                )
+                assert rep.decisions == 1
+
+            # Late observation from a superseded run_id is ignored after restart.
+            stale_attempt = None
+            with Session(eng) as s:
+                stale_attempt = s.get(Attempt, ev_id)
+                assert stale_attempt is not None
+            store.quarantine_trial("matching", reason="restart_test")
+            store.start_trial("matching", 2, meta={"stage": "calibration", "run_id": "new-run-999"})
+            with Session(eng) as s:
+                res_stale = trials.observe_trial_attempt(s, eng, stale_attempt, s.get(Decision, dec_id))
+            assert res_stale is None
+            assert store.get_template("matching").trial_meta.get("t1_pass", 0) == 0  # type: ignore[union-attr]
+
+            # Active sitting detects withdrawn/restarted trial and records revoked_at_seq in Sitting.config.
+            with Session(eng) as s:
+                sessions.next_decision(
+                    s,
+                    sess_id,
+                    1,
+                    model.graph_for_skills({"language.vocabulary.receptive"}),
+                    {"language.vocabulary.receptive": "Vocab"},
+                    at=T0 + timedelta(minutes=2),
+                )
+                updated_sit = s.get(models.Sitting, sess_id)
+                assert updated_sit is not None
+                slot0 = updated_sit.config["trial_candidates"][0]
+                assert slot0["revoked_at_seq"] == 1
+
+            # promote_trial & rollback_live pin resolved versions and run_id even when body omits them.
+            seen_prom: dict[str, Any] = {}
+            orig_prom = TemplateStore.promote_trial
+
+            def _spy_prom(self: TemplateStore, tid: str, **kw: Any):
+                seen_prom.update({"tid": tid, **kw})
+                return orig_prom(self, tid, **kw)
+
+            monkeypatch.setattr(TemplateStore, "promote_trial", _spy_prom)
+            out_p, rep_p = templates_api.promote_trial(eng, "matching", templates_api.PromoteTrialIn(seeds=20))
+            assert out_p is not None
+            assert rep_p is not None
+            assert rep_p.ok
+            assert seen_prom["expected_version"] == 2
+            assert seen_prom["expected_run_id"] == "new-run-999"
+
+            seen_rb: dict[str, Any] = {}
+            orig_rb = TemplateStore.rollback_live
+
+            def _spy_rb(self: TemplateStore, tid: str, **kw: Any):
+                seen_rb.update({"tid": tid, **kw})
+                return orig_rb(self, tid, **kw)
+
+            monkeypatch.setattr(TemplateStore, "rollback_live", _spy_rb)
+            out_r, rep_r = templates_api.rollback_live(eng, "matching", templates_api.RollbackLiveIn(seeds=20))
+            assert out_r is not None
+            assert rep_r is not None
+            assert rep_r.ok
+            assert seen_rb["version"] == 1
+            assert seen_rb["expected_live_version"] == 2
         finally:
             eng.dispose()
