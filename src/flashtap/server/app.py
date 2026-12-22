@@ -54,7 +54,7 @@ from flashtap import __version__, content, jobs, kindstatus, rounds, settings, s
 from flashtap.engine import appraisal, learned, model, outline, sessions
 from flashtap.engine.policy import Config
 from flashtap.learners import db as learner_db
-from flashtap.learners import store
+from flashtap.learners import ink, store
 from flashtap.learners.evidence import Told
 from flashtap.learners.report import EvidenceRow, SkillInfo, evidence_rows
 from flashtap.player import activity, journey, sync
@@ -199,6 +199,9 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: vo
 
     @app.delete("/api/learners/{learner_id}", status_code=204)
     def delete_learner(learner_id: str, s: Db) -> Response:  # pyright: ignore[reportUnusedFunction]
+        store.get_learner(s, learner_id)
+        # The recordings first: if one cannot go, the learner stays and the delete can be asked again.
+        ink.store(database(app).engine()).delete_learner(learner_id)
         store.delete_learner(s, learner_id)
         return Response(status_code=204)
 
@@ -233,6 +236,11 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: vo
             dec = s.get(Decision, attempt.decision_id) if attempt.decision_id is not None else None
             template_trials.observe_trial_attempt(s, database(app).engine(), attempt, dec, voice_store=voice_store)
         return ack
+
+    @app.put("/api/attempts/{event_id}/ink", status_code=204)
+    def put_ink(event_id: str, body: dict[str, Any], s: Db) -> Response:  # pyright: ignore[reportUnusedFunction]
+        ink.keep(s, database(app).engine(), event_id, body)
+        return Response(status_code=204)
 
     @app.post("/api/attempts/{event_id}/strike", status_code=204)
     def post_strike(event_id: str, body: StrikeIn, s: Db) -> Response:  # pyright: ignore[reportUnusedFunction]

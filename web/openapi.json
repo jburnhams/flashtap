@@ -11055,6 +11055,50 @@
     "summary": "Post Attempt"
    }
   },
+  "/api/attempts/{event_id}/ink": {
+   "put": {
+    "operationId": "put_ink_api_attempts__event_id__ink_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "event_id",
+      "required": true,
+      "schema": {
+       "title": "Event Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Body",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Ink"
+   }
+  },
   "/api/attempts/{event_id}/rating": {
    "post": {
     "operationId": "post_rating_api_attempts__event_id__rating_post",

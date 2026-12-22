@@ -283,6 +283,7 @@ export const handlers = [
     const latest = vers.find(v => v.version === row.latest_version) ?? null
     return HttpResponse.json({ ...row, live, latest })
   }),
+  http.put(at(`${paths.attempts}/:id/ink`), () => new HttpResponse(null, { status: 204 })),
   http.post(at(`${paths.templates}/:id/play`), async ({ request }) => {
     const { events } = (await request.json()) as { events: unknown[] }
     return HttpResponse.json({ view: { events } })

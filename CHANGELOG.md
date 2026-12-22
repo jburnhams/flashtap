@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-22 (pen recordings)
+
+**What is drawn on a pen sheet is kept**
+Asked: fix pen recordings.
+- `web/play/TemplateBoard.tsx`, `round.ts`, `src/api.ts`, `PlayScreen.tsx`: a `pen_canvas` sheet records its strokes (strata-react's `strata.ink`); after the answer the recording waits in the device's queue and is sent. An empty one, or one over 500,000 characters, is not kept.
+- `src/flashtap/learners/ink.py` (**new**), `server/app.py`: **new** `PUT /api/attempts/{event_id}/ink`. Checked by strata-python's `CaptureStore`, stored in the data folder (`captures/`), never exported or scored, deleted with the learner.
+- `learners/models.py` and a migration: the capture tables.
+- `pyproject.toml`, `web/package.json`: the releases that keep a recording and record keyboard lines.
+- `tests/unit/test_ink.py` (**new**), `web/tests/integration/TemplateBoard.test.tsx`.
+- Recordings from rounds the grown-up picks by hand are not kept: only an attempt that is logged has one.
+
 ## 2026-12-22 (board games and explanations)
 
 **Board games can be played, `explain` answers are judged, unmarked answers are not misses**

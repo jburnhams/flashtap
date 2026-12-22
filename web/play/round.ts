@@ -1,6 +1,7 @@
 // The shapes a round is drawn from, the same for both players: Flashtap's server makes every round (src/flashtap/
 // rounds.py) and the player's journeys carry them as made (src/flashtap/player/journey.py), so both read the schema
 // the server's OpenAPI document generates (../src/api.generated.ts). What the schema cannot say is narrowed here.
+import type { InkRecording } from 'strata-react'
 import type { Schema } from '../src/api.generated'
 
 export type Mode = Schema<'Mode'>
@@ -32,7 +33,7 @@ export type TakeAwayItem = Schema<'TakeAwayItem'>
 export type TemplateRoundOut = Schema<'TemplateRoundOut'>
 /** What a round reports once it ends; the rest of an attempt (who, which session, the round's own fields) comes from
  * the player that showed it. */
-export type Answered = Pick<Schema<'AttemptIn'>, 'tries' | 'outcome' | 'presented_at' | 'answered_at'> & { first_answer: FirstAnswer }
+export type Answered = Pick<Schema<'AttemptIn'>, 'tries' | 'outcome' | 'presented_at' | 'answered_at'> & { first_answer: FirstAnswer; ink?: InkRecording }
 /** A round's report, with whether its first answer was right by the round's own key (for a running score; the
  * server judges it again). */
 export type OnAnswered = (a: Answered, right: boolean) => void

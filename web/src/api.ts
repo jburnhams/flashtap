@@ -11,7 +11,7 @@ import { createOutbox, createTypedApi, fetchJson, withBase, type Delivery } from
 // a list ranked lowest first.
 import type { paths as ApiPaths, Schema } from './api.generated'
 // A round's own shapes are the shared play UI's (../play/round.ts), which both players draw from.
-import type { Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round, RoundDisplay, TakeAwayItem, TemplateRoundOut, TileGroup } from '../play/round'
+import type { Answered, Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round, RoundDisplay, TakeAwayItem, TemplateRoundOut, TileGroup } from '../play/round'
 export { isLesson, PLACE_MECHANICS } from '../play/round'
 export type { Face, FirstAnswer, Listed, Made, Mechanic, Mode, Option, Piece, Place, Round, RoundDisplay, TakeAwayItem, TemplateRoundOut, TileGroup }
 
@@ -289,6 +289,16 @@ export const answers = createOutbox({ name: 'flashtap-answers' })
 /** Keeps an answered round to send; `delivered` says how its first try went, so Play goes on without the server. */
 export function keepAttempt(a: AttemptIn, label: string): Promise<Delivery> {
   return answers.add({ method: 'POST', path: paths.attempts, json: a, id: a.event_id, label }).delivered
+}
+
+/** The most a recording may take of the device's queue (it shares a few MB of storage with the answers); a bigger one
+ * is not kept. */
+export const MAX_INK_CHARS = 500_000
+
+/** Keeps a pen recording to send after the answer it belongs to. */
+export function keepInk(eventId: string, ink: NonNullable<Answered['ink']>, label: string): void {
+  if (!ink.events.length || JSON.stringify(ink).length > MAX_INK_CHARS) return
+  void answers.add({ method: 'PUT', path: `${paths.attempts}/${encodeURIComponent(eventId)}/ink`, json: ink, after: eventId, label })
 }
 
 /** Keeps a face to send after the answer it rates. */
