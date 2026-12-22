@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import random
 
 import pytest
@@ -60,18 +61,28 @@ def test_other_words_that_sound_the_same_are_never_offered() -> None:
         assert homophone not in by_word[word]
 
 
-@pytest.mark.parametrize("group", groups())
-def test_every_group_builds_a_round(group: str) -> None:
+def _three_choice_groups() -> set[str]:
+    return {w.skill for w in spelling_words() if len(wrong_spellings(w)) >= 2}
+
+
+def test_only_oi_and_ow_stop_at_two_choices() -> None:
+    assert set(groups()) - _three_choice_groups() == {"gpc_alt_oi", "gpc_alt_ow"}
+
+
+@pytest.mark.parametrize(
+    ("group", "choices"), [(g, c) for g in groups() for c in (2, 3) if c == 2 or g in _three_choice_groups()]
+)
+def test_every_group_builds_a_round(group: str, choices: int) -> None:
     gen = SpellingPatternGenerator()
     built = gen.generate(
         build_verification_context(),
         SpellingPatternParams(group=group),
         EmptyModel(),
         Wording(),
-        Step(label="s", scaffolding="supported", choices=2),
+        Step(label="s", scaffolding="supported", choices=choices),
         random.Random(1),
     )
-    assert len({o.word for o in built.options}) == 2
+    assert len({o.word for o in built.options}) == choices
     assert gen.check(built.key, {"option": built.answer}).correct
     wrong = next(o.id for o in built.options if not o.correct)
     assert gen.check(built.key, {"option": wrong}).reason == "wrong_spelling"
@@ -85,3 +96,11 @@ def test_an_unknown_group_is_refused() -> None:
 def test_the_w_of_wor_is_kept() -> None:
     by_word = {w.word: w for w in spelling_words()}
     assert wrong_spellings(by_word["word"]) == ("werd", "wird", "wurd")
+
+
+def test_the_wrong_tiles_have_all_been_read() -> None:
+    """Homophones are excluded by eye, so any change to the candidates must be read again before this moves."""
+    tiles = "\n".join(f"{w.id}:{','.join(wrong_spellings(w))}" for w in spelling_words())
+    assert (
+        hashlib.sha256(tiles.encode()).hexdigest() == "a0649967baf3aa1dbad83cce83915b3188aadf91175a810b069bf0fcd319862e"
+    )

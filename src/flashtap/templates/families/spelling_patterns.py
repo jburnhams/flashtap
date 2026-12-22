@@ -163,10 +163,10 @@ def spelling_words() -> tuple[SpellingWord, ...]:
     with (snapshots.SNAPSHOTS_DIR / "spelling-words.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     raw = json.loads((snapshots.SNAPSHOTS_DIR / "spelling-words-provenance.json").read_text(encoding="utf-8"))
-    skills = {
-        str(w["id"]): str(cast("list[str]", w["skills"])[0]).removeprefix(_SKILL_PREFIX)
-        for w in cast("list[dict[str, Any]]", raw["words"])
-    }
+    skills: dict[str, str] = {}
+    for w in cast("list[dict[str, Any]]", raw["words"]):
+        (skill,) = cast("list[str]", w["skills"])  # a second skill would need a second group: fail, never drop it
+        skills[str(w["id"])] = skill.removeprefix(_SKILL_PREFIX)
     return tuple(SpellingWord(r["id"], r["word"], r["sound"], r["spelling"], skills[r["id"]]) for r in rows)
 
 
