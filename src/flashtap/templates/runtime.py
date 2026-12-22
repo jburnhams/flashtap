@@ -26,7 +26,6 @@ from strata_python.templates import runtime as shared_runtime
 from strata_python.templates.model import TemplateStatus
 from strata_python.templates.runtime import (
     KEY_SEP,
-    TemplateCheckOut,
     TemplateOptionOut,
     TemplatePieceOut,
     TemplatePlaceOut,
@@ -42,11 +41,15 @@ from strata_python.templates.runtime import (
 from strata_python.templates.runtime import (
     RuntimeTemplate as SharedRuntimeTemplate,
 )
+from strata_python.templates.runtime import (
+    TemplateCheckOut as SharedTemplateCheckOut,
+)
 from strata_python.templates.store import TemplateStore
 
 from flashtap import rounds, voice
 from flashtap.learners import models
 from flashtap.mechanics import PLACE, SEED_LIMIT, QRole, SkillRole
+from flashtap.templates.feedback import board_feedback
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import (
     build_verification_context,
@@ -284,6 +287,16 @@ class TemplateCheckIn(BaseModel):
     choices: int | None = Field(default=None, ge=rounds.MIN_CHOICES, le=rounds.MAX_CHOICES)
     seed: int = Field(ge=0, lt=SEED_LIMIT)
     response: dict[str, Any]
+    attempt: int = Field(default=1, ge=1, le=100)  # this learner's checks of this round, from 1
+
+
+class TemplateCheckOut(SharedTemplateCheckOut):
+    """The shared verdict with what a maths board can show beside it (`flashtap.templates.feedback`)."""
+
+    message: str | None = None
+    highlight: list[str] = Field(default_factory=list)
+    demo: Any = None
+    act_out: dict[str, Any] | None = None
 
 
 def resolve_template_spec(
@@ -435,8 +448,10 @@ def check_template_response(
     seed: int,
     response: Mapping[str, Any],
     include_draft: bool = True,
-) -> Verdict:
-    """Rebuild a template round deterministically and judge `response` via its `Generator.check`."""
+    attempt: int = 1,
+) -> tuple[Verdict, dict[str, Any]]:
+    """Rebuild a template round deterministically, judge `response` via its `Generator.check`, and gather what its
+    board is told about it."""
     built_round = build_template_round(
         engine,
         template_id,
@@ -447,7 +462,9 @@ def check_template_response(
         include_draft=include_draft,
     )
     gen = default_registry().get(built_round.spec.generator.ref, built_round.spec.generator.version)
-    return gen.check(built_round.built.key, response)
+    verdict = gen.check(built_round.built.key, response)
+    key, stimulus = built_round.built.key, built_round.built.stimulus
+    return verdict, board_feedback(gen, key, stimulus, response, verdict, attempt)
 
 
 def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> TemplateRoundOut:
@@ -492,7 +509,9 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         hear=shared_out.hear,
         pictures=list(shared_out.pictures),
         options=options,
-        answer=shared_out.answer,
+        # A maths board is marked here and never reads the answer, so it is not sent ahead of the learner's try (nor
+        # ahead of the `demo` and `act_out` that only a second miss shows).
+        answer=None if b.spec.generator.ref.startswith("strata.maths.") else shared_out.answer,
         pieces=list(shared_out.pieces),
         places=list(shared_out.places),
         done_feedback=shared_out.done_feedback,

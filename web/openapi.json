@@ -9227,6 +9227,13 @@
    },
    "TemplateCheckIn": {
     "properties": {
+     "attempt": {
+      "default": 1,
+      "maximum": 100.0,
+      "minimum": 1.0,
+      "title": "Attempt",
+      "type": "integer"
+     },
      "choices": {
       "anyOf": [
        {
@@ -9284,10 +9291,86 @@
     "type": "object"
    },
    "TemplateCheckOut": {
+    "description": "The shared verdict with what a maths board can show beside it (`flashtap.templates.feedback`).",
     "properties": {
+     "act_out": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Act Out"
+     },
      "correct": {
       "title": "Correct",
       "type": "boolean"
+     },
+     "demo": {
+      "title": "Demo"
+     },
+     "highlight": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Highlight",
+      "type": "array"
+     },
+     "item_messages": {
+      "anyOf": [
+       {
+        "items": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Messages"
+     },
+     "item_statuses": {
+      "anyOf": [
+       {
+        "items": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Statuses"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
      },
      "reason": {
       "anyOf": [
@@ -9308,7 +9391,13 @@
     "required": [
      "correct",
      "score",
-     "reason"
+     "reason",
+     "item_statuses",
+     "item_messages",
+     "message",
+     "highlight",
+     "demo",
+     "act_out"
     ],
     "title": "TemplateCheckOut",
     "type": "object"

@@ -288,9 +288,9 @@ def test_runtime_round_and_verifier_check_for_track_b_and_mep(tmp_path: Path) ->
         assert api_sci.template_id == "science_plant_parts"
         assert api_sci.tries == 2
         right_opt = next(o.id for o in b_sci.built.options if o.correct)
-        assert check_template_response(
-            eng, "science_plant_parts", level=0, seed=11, response={"option_id": right_opt}
-        ).correct
+        assert check_template_response(eng, "science_plant_parts", level=0, seed=11, response={"option_id": right_opt})[
+            0
+        ].correct
 
         b_pyr = build_template_round(eng, "number_pyramid", level=0, seed=7)
         assert b_pyr.spec.mechanics.scoring == "verifier_check"
@@ -300,9 +300,11 @@ def test_runtime_round_and_verifier_check_for_track_b_and_mep(tmp_path: Path) ->
         assert "solution" not in json.dumps(blind)
 
         sol: list[int] = b_pyr.built.key["solution"]
-        assert check_template_response(eng, "number_pyramid", level=0, seed=7, response={"values": sol}).correct
+        assert check_template_response(eng, "number_pyramid", level=0, seed=7, response={"values": sol})[0].correct
         wrong = [v + 99 for v in sol]
-        assert not check_template_response(eng, "number_pyramid", level=0, seed=7, response={"values": wrong}).correct
+        assert not check_template_response(eng, "number_pyramid", level=0, seed=7, response={"values": wrong})[
+            0
+        ].correct
     finally:
         eng.dispose()
 

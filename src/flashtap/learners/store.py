@@ -294,6 +294,31 @@ def _judge_template(db: Session, a: AttemptIn) -> tuple[Any, bool]:
     return built, right
 
 
+def _storable(a: AttemptIn, built: Any) -> dict[str, Any]:
+    """The first answer as it may be logged. An open calendar question asks something personal (a birth month, a
+    favourite), so strata-python's `redact` drops what was said before it is ever written."""
+    out = a.first_answer.model_dump(exclude_none=True)
+    if built.spec.generator.ref == "strata.maths.calendar_days" and a.first_answer.response is not None:
+        from strata_python.maths import calendar_days
+
+        params = calendar_days.CalendarDaysParams.model_validate(built.built.key["params"])
+        out["response"] = calendar_days.redact(params, a.first_answer.response)
+        if params.is_open:
+            # Marked beside the response, where no client can send it (`FirstAnswer` drops it), for `_sent_answer`.
+            out["redacted"] = True
+    return out
+
+
+def _sent_answer(old: Attempt, a: AttemptIn) -> dict[str, Any]:
+    """`a`'s first answer in the form `old` was logged in, so a retry of a redacted attempt is still the same one."""
+    out = a.first_answer.model_dump(exclude_none=True)
+    if old.first_answer.get("redacted") and a.first_answer.response is not None:
+        answered = a.first_answer.response.get("answer") is not None
+        out["response"] = {"answer": None, "answered": answered, "events": []}
+        out["redacted"] = True
+    return out
+
+
 def _row_template(a: AttemptIn, built: Any, right: bool, received: datetime, *, trial: bool = False) -> Attempt:
     tapped = next((o for o in built.built.options if o.id == a.first_answer.option), None)
     if built.target_skill is not None and built.spec.curriculum.dynamic_skills:
@@ -322,7 +347,7 @@ def _row_template(a: AttemptIn, built: Any, right: bool, received: datetime, *, 
         asked=str(a.asked),
         presented_at=a.presented_at.astimezone(UTC),
         answered_at=a.answered_at.astimezone(UTC),
-        first_answer=a.first_answer.model_dump(exclude_none=True),
+        first_answer=_storable(a, built),
         first_correct=right,
         tries=a.tries,
         outcome=a.outcome,
@@ -404,7 +429,7 @@ def _same(old: Attempt, a: AttemptIn) -> bool:
         a.seed,
         a.level,
         str(a.asked),
-        a.first_answer.model_dump(exclude_none=True),
+        _sent_answer(old, a),
         a.tries,
         a.outcome,
         a.decision_id,

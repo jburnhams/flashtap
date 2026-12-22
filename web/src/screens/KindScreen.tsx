@@ -283,7 +283,7 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
           <TemplateBoard
             key={`${r.template_id}-${r.template_version}-${r.seed}-${level}`}
             round={r}
-            onCheck={response => api.templateCheck(r.template_id, { version: r.template_version, level: r.level, seed: r.seed, response })}
+            onCheck={(response, attempt) => api.templateCheck(r.template_id, { version: r.template_version, level: r.level, seed: r.seed, response, attempt })}
             onNext={() => setSeed(n => n + 1)}
           />
         )}

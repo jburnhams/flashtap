@@ -317,7 +317,7 @@ describe('TemplateBoard', () => {
     // set_clock (teaching + digits + railway)
     const c1 = mount(<TemplateBoard round={{ ...base, interaction: 'set_clock', stimulus: { clock: { hours: 3, minutes: 0, face: 'teaching', numbers: 'all', minute_numbers: false, digits: true, step: 30 } } }} onNext={() => undefined} onCheck={ok} />)
     await c1.user.click(screen.getByRole('button', { name: 'Check' }))
-    await waitFor(() => expect(ok).toHaveBeenCalledWith({ hours: 3, minutes: 0 }))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith({ hours: 3, minutes: 0 }, 1))
     c1.unmount()
 
     const c2 = mount(<TemplateBoard round={{ ...base, interaction: 'set_clock', stimulus: { clock: { hours: 15, minutes: 0, face: 'railway', numbers: 'all', minute_numbers: false, digits: false, step: 30 } } }} onNext={() => undefined} onCheck={ok} />)
@@ -328,14 +328,14 @@ describe('TemplateBoard', () => {
     const ch = mount(<TemplateBoard round={{ ...base, interaction: 'build_chart', stimulus: { chart: { title: 'Chart', look: 'pictogram', max: 3, categories: [{ id: 'a', label: 'A', picture: 'noto:cow' }, { id: 'b', label: 'B', picture: 'noto:pig' }] } } }} onNext={() => undefined} onCheck={ok} />)
     await ch.user.click(screen.getByRole('button', { name: 'Add one A' }))
     await ch.user.click(screen.getByRole('button', { name: 'Check' }))
-    await waitFor(() => expect(ok).toHaveBeenCalledWith({ counts: [1, 0] }))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith({ counts: [1, 0] }, 1))
     ch.unmount()
 
     // stamp_grid (with mirror + target)
     const sg = mount(<TemplateBoard round={{ ...base, interaction: 'stamp_grid', stimulus: { stamps: { title: 'Grid', rows: 2, columns: 2, stamp: 'noto:star', label: 'star', mirror: 'vertical', start: ['#.', '..'], target: ['.#', '..'] } } }} onNext={() => undefined} onCheck={ok} />)
     await sg.user.click(screen.getAllByRole('gridcell')[1]!)
     await sg.user.click(screen.getByRole('button', { name: 'Check' }))
-    await waitFor(() => expect(ok).toHaveBeenCalledWith(expect.objectContaining({ grid: expect.any(Array) })))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith(expect.objectContaining({ grid: expect.any(Array) }), expect.any(Number)))
     sg.unmount()
 
     // stamp_grid (no mirror, no target)
@@ -347,7 +347,7 @@ describe('TemplateBoard', () => {
     const beat1 = screen.getByRole('button', { name: /Drum.*beat 1/i })
     await sq.user.click(beat1)
     await sq.user.click(screen.getByRole('button', { name: 'Check' }))
-    await waitFor(() => expect(ok).toHaveBeenCalledWith({ pattern: '#.' }))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith({ pattern: '#.' }, 1))
     await sq.user.click(beat1) // no-op when done
     sq.unmount()
 
@@ -362,7 +362,7 @@ describe('TemplateBoard', () => {
     await mx.user.click(blue)
     await mx.user.click(yellow) // ignored when 2 already picked
     await mx.user.click(screen.getByRole('button', { name: 'Check' }))
-    await waitFor(() => expect(ok).toHaveBeenCalledWith({ paints: ['r', 'b'] }))
+    await waitFor(() => expect(ok).toHaveBeenCalledWith({ paints: ['r', 'b'] }, 1))
     await mx.user.click(red) // no-op when done
     mx.unmount()
 
@@ -371,7 +371,7 @@ describe('TemplateBoard', () => {
     await bt.user.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Tap' })).toBeInTheDocument(), { timeout: 2000 })
     await bt.user.click(screen.getByRole('button', { name: 'Tap' }))
-    await waitFor(() => expect(ok).toHaveBeenCalledWith(expect.objectContaining({ start_ms: 0, onsets_ms: expect.any(Array) })), { timeout: 2000 })
+    await waitFor(() => expect(ok).toHaveBeenCalledWith(expect.objectContaining({ start_ms: 0, onsets_ms: expect.any(Array) }), expect.any(Number)), { timeout: 2000 })
     bt.unmount()
 
     const btNoCheck = mount(<TemplateBoard round={{ ...base, interaction: 'select_one', stimulus: { beat: { title: 'Beat', pulse: 80, beats: 2, tolerance: 150 } } }} onNext={() => undefined} />)
@@ -418,5 +418,20 @@ describe('TemplateBoard', () => {
       expect(view.getByLabelText('Answer')).toBeInTheDocument()
       view.unmount()
     }
+  })
+
+  it('draws a picture board and shows what the server says about a miss, counting the checks', async () => {
+    const onCheck = vi.fn().mockResolvedValue({
+      correct: false, score: 0, reason: 'wrong_value', message: 'Count both sides again.',
+      item_statuses: ['wrong', null], item_messages: ['Count both sides again.', null], highlight: [], demo: null, act_out: null,
+    })
+    const round: TemplateRoundOut = { ...samplePyramidRound, tries: 3, stimulus: { kind: 'sequence_rule', mode: 'terms', display: 'list', sequences: [{ shown: [1, 2, 3, 4], ask: 2 }], instruction: 'What comes next?' } }
+    const { user, container } = mount(<TemplateBoard round={round} onNext={() => undefined} onCheck={onCheck} />)
+    expect(container.querySelector('[data-stimulus-kind="sequence_rule"]')).not.toBeNull()
+    expect(screen.queryByLabelText('Answer')).toBeNull()
+    await user.type(screen.getByLabelText('Term 1 value'), '9')
+    await user.click(screen.getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(onCheck).toHaveBeenCalledWith(expect.anything(), 1))
+    expect((await screen.findAllByText(/Count both sides again/)).length).toBeGreaterThan(0)
   })
 })

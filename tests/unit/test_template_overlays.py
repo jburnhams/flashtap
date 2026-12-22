@@ -205,7 +205,7 @@ def test_overlay_store_seeding_pinned_replay_and_release_bundle_roundtrip(db_bac
                 seed=7,
             )
             assert built.target_skill == "science.earth.seasonal_changes"
-            verdict = check_template_response(
+            verdict, _ = check_template_response(
                 src_eng,
                 "lesson_detail:science.earth.seasonal_changes",
                 level=0,

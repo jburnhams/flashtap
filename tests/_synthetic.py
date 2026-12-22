@@ -5,7 +5,7 @@ Provides:
 - Two tiny fictional story overlays covering all 22 story round affordances (`synthetic_story_overlays`).
 - Two tiny fictional spoken-lesson overlays covering all 4 lesson round kinds, including one unchecked source
   (`synthetic_lesson_overlays`).
-- One minimal valid `RoundTemplate` for every one of the 80 registered generators in `default_registry()`
+- One minimal valid `RoundTemplate` for every one of the 100 registered generators in `default_registry()`
   (`synthetic_templates_for_all_generators`).
 - Minimal synthetic mode-keyed `RoundTemplate`s covering all 13 mechanics and modes exercised by system tests
   (`synthetic_legacy_mode_templates`).
@@ -635,7 +635,7 @@ def _step(choices: int | None = 3, *, params: Mapping[str, Any] | None = None, r
 
 
 def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
-    """Return 1 minimal valid `RoundTemplate` for every one of the 80 registered generators."""
+    """Return 1 minimal valid `RoundTemplate` for every one of the 100 registered generators."""
     exp_data = synthetic_experiment_data()
     mix_data = synthetic_colour_mix_data()
     sci_data = synthetic_science_data()
@@ -993,7 +993,7 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             skills=(SkillLink(skill="maths.number.verbal.forwards_backwards", role="primary"),),
         ),
         synthetic_template("syn_which_rhythm", "flashtap.which_rhythm", steps=(_step(2),), area="music"),
-        # 21 strata.maths.*@1 generators
+        # 41 strata.maths.*@1 generators
         synthetic_template(
             "syn_bar_model",
             "strata.maths.bar_model",
@@ -1158,6 +1158,166 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             "syn_shape_properties",
             "strata.maths.shape_properties",
             params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_arrow_diagram",
+            "strata.maths.arrow_diagram",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_calendar_days",
+            "strata.maths.calendar_days",
+            params={"op": "weekday_nth"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_coin_model",
+            "strata.maths.coin_model",
+            params={"task": "group"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_comparison_count",
+            "strata.maths.comparison_count",
+            params={"op": "count"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_equation_from_picture",
+            "strata.maths.equation_from_picture",
+            params={"mode": "fixed"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_game_engine",
+            "strata.maths.game_engine",
+            params={"rules": "dog"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_inequality_set",
+            "strata.maths.inequality_set",
+            params={"mode": "any"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_manipulatives",
+            "strata.maths.manipulatives",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_measure_compare",
+            "strata.maths.measure_compare",
+            params={"task": "order"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_number_line_marking",
+            "strata.maths.number_line_marking",
+            params={"task": "mark"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_part_whole",
+            "strata.maths.part_whole",
+            params={"mode": "complement"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_path_count",
+            "strata.maths.path_count",
+            params={"task": "reach"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_pattern_continue",
+            "strata.maths.pattern_continue",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_pen_canvas",
+            "strata.maths.pen_canvas",
+            params={"task": "colour"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_position_ordinal",
+            "strata.maths.position_ordinal",
+            params={"op": "nth"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_rubric_marker",
+            "strata.maths.rubric_marker",
+            params={"bank": "make_total"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_rule_rewrite",
+            "strata.maths.rule_rewrite",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_sequence_rule",
+            "strata.maths.sequence_rule",
+            params={"mode": "terms"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_shape_attributes",
+            "strata.maths.shape_attributes",
+            params={"task": "count_sides"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_word_problem_story",
+            "strata.maths.word_problem_story",
+            params={"kind": "join"},
             mechanic="encode_compose",
             scoring="verifier_check",
             steps=(_step(None),),

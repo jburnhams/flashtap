@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-22 (`claude/project-thread-fmni22`)
+
+**Twenty more `strata.maths` generators, with their board feedback**
+Asked: add the 20 new generators to Flashtap as draft round templates, and wire what strata-python says about a marked round. #243 (zero templates in Git) landed first, so no template is checked in: the drafts are saved into a database with `flashtap templates save --file`.
+- `pyproject.toml`, `uv.lock`: `strata-python>=1.0.23`, so all 41 `strata.maths.*@1` generators are registered. `web/package.json`: `strata-react ^3.2.1`.
+- `src/flashtap/templates/feedback.py` (**new**), `runtime.py`, `api.py`: `/templates/{id}/check` takes `attempt` and answers with `message`, `item_statuses`, `item_messages`, `highlight`, `demo` and `act_out` (a story, from the second miss).
+- `src/flashtap/learners/store.py`: an open calendar answer is redacted before it is logged.
+- `runtime.py`: a `strata.maths` round is sent without its `answer` (review: it could be read before trying).
+- `web/play/TemplateBoard.tsx`, the three screens that check a template, `web/openapi.json`, `web/src/api.generated.ts`: every `strata-react` MEP board is drawn (before, only the nine slot kinds; the rest fell back to a text box), and shows the feedback.
+- `tests/_synthetic.py`: a synthetic template for each new generator. `tests/unit/test_templates_mep_feedback.py` (**new**), `test_templates_mep_maths.py`, `test_templates.py`, `web/tests/integration/TemplateBoard.test.tsx`.
+- `src/flashtap/cli.py`: `templates capabilities` and `verify` write UTF-8 (the new schemas' minus sign broke a Windows console).
+- Not wired: stepping a `game_engine` game (no route, so its board is read-only), a judge for `explain` rubric questions, ink recordings.
+
 ## 2026-12-22 (`claude/flashtap-trial-lifecycle`)
 
 **WIP-capped, easiest-first `trial` canary lifecycle (`utility@63`, `Attempt.trial`, and `/kinds` queue UI on `strata-react` v3.1.0)**
