@@ -1098,13 +1098,17 @@ def cmd_templates_export(args: argparse.Namespace) -> int:
             eng,
             release_id=args.release_id,
             voice_store=voice.Store(voice.home()),
+            include_drafts=args.include_drafts,
         )
     finally:
         eng.dispose()
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(bundle_out, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"exported {len(bundle_out['templates'])} live template(s) to {out_path}")
+    scope = "template(s) (including drafts)" if args.include_drafts else "live template(s)"
+    ov_count = len(bundle_out.get("overlays", ()))
+    ov_note = f" and {ov_count} overlay(s)" if ov_count else ""
+    print(f"exported {len(bundle_out['templates'])} {scope}{ov_note} to {out_path}")
     return 0
 
 
@@ -1127,16 +1131,25 @@ def cmd_templates_import(args: argparse.Namespace) -> int:
         )
     finally:
         eng.dispose()
+    failed_overlays = counts.get("overlays_failed", [])
     if args.json:
         print(json.dumps(counts, indent=2, sort_keys=True))
     else:
+        ov_part = (
+            f", overlays {counts.get('overlays', 0)} (published {counts.get('overlays_published', 0)}, "
+            f"staged {counts.get('overlays_staged', 0)}, skipped {counts.get('overlays_skipped', 0)})"
+            if any(counts.get(k, 0) for k in ("overlays", "overlays_published", "overlays_staged", "overlays_skipped"))
+            else ""
+        )
         print(
             f"imported {counts['templates']} template(s), published {counts['published']}, "
-            f"staged {counts['staged']}, skipped {counts['skipped']}, snapshots {counts['snapshots']}"
+            f"staged {counts['staged']}, skipped {counts['skipped']}, snapshots {counts['snapshots']}{ov_part}"
         )
         if counts["failed"]:
             print("failed publish verification: " + ", ".join(counts["failed"]))
-    return 1 if counts["failed"] else 0
+        if failed_overlays:
+            print("failed overlays: " + ", ".join(failed_overlays))
+    return 1 if (counts["failed"] or failed_overlays) else 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -1376,9 +1389,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     tseed.add_argument("--mep-maths", action="store_true", help="also seed Track B MEP maths templates as drafts")
     tseed.add_argument("--json", action="store_true")
     tseed.set_defaults(fn=cmd_templates_seed)
-    tex = tpsub.add_parser("export", help="export live templates and snapshots as a portable D1/R2 bundle")
+    tex = tpsub.add_parser("export", help="export templates and snapshots as a portable D1/R2 bundle")
     tex.add_argument("--out", required=True, help="output JSON path")
     tex.add_argument("--release-id", default=None)
+    tex.add_argument(
+        "--include-drafts",
+        action="store_true",
+        help="include draft and reviewed templates and overlays with status metadata",
+    )
     tex.set_defaults(fn=cmd_templates_export)
     tim = tpsub.add_parser("import", help="import a portable release bundle into the database")
     tim.add_argument("bundle", help="input JSON bundle path")

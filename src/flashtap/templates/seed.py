@@ -13,6 +13,7 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from strata_python.templates import (
     CurriculumSpec,
@@ -566,9 +567,16 @@ def seed_database(engine: Engine) -> dict[str, int]:
     )
     ov_counts = seed_overlays(engine)
 
+    with engine.connect() as conn:
+        live_from_legacy = {
+            str(m)
+            for m in conn.scalars(select(models.RoundStatus.mode).where(models.RoundStatus.status == "live")).all()
+        }
+
     seeded_native = 0
     upgraded = 0
     skipped = 0
+    live_migrated = 0
     builders = _native_builders()
     specs_to_seed: list[RoundTemplate] = [
         _apply_engine_defaults(mode, builder(mode))
@@ -580,21 +588,36 @@ def seed_database(engine: Engine) -> dict[str, int]:
         existing = store.get_template(fresh.id)
         if existing is not None:
             latest = store.get_version(fresh.id, existing.latest_version)
+            target_version = existing.latest_version
             if latest is not None and latest.author == "migration" and latest.spec != fresh:
                 ver = store.save_version(fresh, author="migration", note="upgraded template metadata")
+                target_version = ver.version
                 if existing.status == "live":
                     store.publish(fresh.id, ver.version, note="upgraded template metadata")
                 upgraded += 1
             else:
                 skipped += 1
+            if (
+                fresh.id in live_from_legacy
+                and existing.status == "draft"
+                and existing.live_version is None
+                and latest is not None
+                and latest.author == "migration"
+            ):
+                store.publish(fresh.id, target_version, note="migrated live status from round_status")
+                live_migrated += 1
             continue
-        store.save_version(fresh, author="migration", note="seeded native template")
+        ver = store.save_version(fresh, author="migration", note="seeded native template")
+        if fresh.id in live_from_legacy:
+            store.publish(fresh.id, ver.version, note="migrated live status from round_status")
+            live_migrated += 1
         seeded_native += 1
     return {
         "native": seeded_native,
         "legacy": 0,
         "upgraded": upgraded,
         "skipped": skipped,
+        "live_migrated": live_migrated,
         "snapshots": 3 + ov_counts["snapshots"],
         "overlays": ov_counts["seeded"],
     }

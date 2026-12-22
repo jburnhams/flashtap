@@ -3,7 +3,7 @@ revision = 5
 requires-python = ">=3.11"
 
 [manifest]
-overrides = [{ name = "strata-python", extras = ["db", "dev", "svg"], specifier = ">=1.0.18,<2" }]
+overrides = [{ name = "strata-python", extras = ["db", "dev", "svg"], specifier = ">=1.0.20,<2" }]
 
 [[package]]
 name = "alembic"
@@ -254,7 +254,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.0.18,<2" }]
+requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.0.20,<2" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1196,7 +1196,7 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "1.0.18"
+version = "1.0.20"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -1205,9 +1205,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/25/40/edfb744bda9af14174f34b5edec5f35110e02c967566bd94b3d1082aba7d/strata_python-1.0.18.tar.gz", hash = "sha256:b58ad156dc90e192ac54ae22cb6a37e8ad9b77ddd80d29a144df2268c2a5af54", size = 1006584, upload-time = "2026-12-21T19:29:11.804Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/24/aa/c98c7c6aba3797dae881a162313ef3a96aa9ed53eb0343afac0b957c5f1f/strata_python-1.0.20.tar.gz", hash = "sha256:b9f9c5b579334d49e79b09ef6e3323cd7e3f3cfb63a48ad50ba204e3e28116f6", size = 1031512, upload-time = "2026-12-22T00:20:58.054Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/75/20/66a5f317f0c8f6cfc13ed6c9dc2fb3788dca9d1c3e61553441827d6a1146/strata_python-1.0.18-py3-none-any.whl", hash = "sha256:3d5a447791d941d77024c7c53f2e14c7b39466ae2c7d1a9fe48c5e2e462027ca", size = 699261, upload-time = "2026-12-21T19:29:10.115Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/60/f5c9f59a1bb126d6eba08dde96784cab23cd13a83d1414ff0f609a6d36b2/strata_python-1.0.20-py3-none-any.whl", hash = "sha256:37de178c31598572dd1d85be8e373d3b86ed7ad5a720ebb9003457372a879300", size = 712382, upload-time = "2026-12-22T00:20:56.435Z" },
 ]
 
 [package.optional-dependencies]

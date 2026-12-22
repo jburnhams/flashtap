@@ -271,16 +271,34 @@ def test_overlay_store_seeding_pinned_replay_and_release_bundle_roundtrip(db_bac
             with pytest.raises(KeyError, match="Unknown overlays:story"):
                 load_db_overlays(src_eng, overlay_kind="story", snapshot_hash="deadbeef")
 
-            # Portable release bundle round-trips overlays and published story template cleanly.
+            # Default export (include_drafts=False) keeps only live templates and live overlays.
             tpl_store.publish("story_answer", 1, note="ready")
-            bundle = export_release_bundle(src_eng, release_id="rel-ov-1")
+            live_bundle = export_release_bundle(src_eng, release_id="rel-ov-live")
+            assert [t["template_id"] for t in live_bundle["templates"]] == ["story_answer"]
+            assert "overlays" not in live_bundle
+
+            # Full-inventory export (include_drafts=True) round-trips all 83 overlays and preserves live vs draft status.
+            bundle = export_release_bundle(src_eng, release_id="rel-ov-1", include_drafts=True)
             assert len(bundle["overlays"]) == 83
+            assert len(bundle["templates"]) == 288
             raw_bundle: dict[str, Any] = json.loads(json.dumps(bundle))
             imported = import_release_bundle(dst_eng, raw_bundle, seeds=20, publish=True)
             assert imported["published"] == 1
+            assert imported["staged"] == 287
             assert imported["failed"] == []
+            assert imported["overlays"] == 83
+            assert imported["overlays_published"] == 0
+            assert imported["overlays_staged"] == 83
+            dst_tpl_store = TemplateStore(dst_eng, models.TEMPLATES)
+            dst_story_answer = dst_tpl_store.get_template("story_answer")
+            dst_matching = dst_tpl_store.get_template("matching")
+            assert dst_story_answer is not None
+            assert (dst_story_answer.status, dst_story_answer.live_version) == ("live", 1)
+            assert dst_matching is not None
+            assert (dst_matching.status, dst_matching.live_version) == ("draft", None)
             dst_ov_store = OverlayStore(dst_eng, models.OVERLAYS)
             assert len(dst_ov_store.list_overlays()) == 83
+            assert all(o.status == "draft" and o.live_version is None for o in dst_ov_store.list_overlays())
         finally:
             src_eng.dispose()
             dst_eng.dispose()
@@ -327,9 +345,11 @@ def test_overlay_edge_cases_and_error_guards(monkeypatch: pytest.MonkeyPatch) ->
             ov_store.set_status(stories[2].id, "retired")
             assert [o.id for o in load_db_overlays(eng, include_drafts=False)] == [stories[0].id]
             assert {o.id for o in load_db_overlays(eng, include_drafts=True)} == {stories[0].id, stories[1].id}
-            # Export skips retired overlays cleanly.
-            bundle = export_release_bundle(eng, release_id="rel-ov-skip")
-            assert stories[2].id not in {e["id"] for e in bundle.get("overlays", [])}
+            # Default export includes only live overlays; include_drafts includes live + draft and skips retired.
+            live_only_ov = export_release_bundle(eng, release_id="rel-ov-live-only")
+            assert [e["id"] for e in live_only_ov.get("overlays", [])] == [stories[0].id]
+            bundle = export_release_bundle(eng, release_id="rel-ov-skip", include_drafts=True)
+            assert {e["id"] for e in bundle.get("overlays", [])} == {stories[0].id, stories[1].id}
         finally:
             eng.dispose()
 
