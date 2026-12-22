@@ -60,6 +60,7 @@ from flashtap.learners.report import EvidenceRow, SkillInfo, evidence_rows
 from flashtap.player import activity, journey, sync
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
 from flashtap.templates import api as templates_api
+from flashtap.templates import overlays_api
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 LANDING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "landing.html")
@@ -149,6 +150,7 @@ def create_app() -> FastAPI:
     add_story_routes(app)
     voice_store = voice.Store(voice.home())
     add_template_routes(app, voice_store)
+    add_overlay_routes(app, voice_store)
     add_voice_routes(app, voice_store)
     add_jobs(app, lambda: job_queue(app))
 
@@ -502,6 +504,75 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         if updated is None:
             raise HTTPException(404, f"no template {template_id}")
         return updated
+
+
+def add_overlay_routes(app: FastAPI, voice_store: voice.Store) -> None:
+    """DB-backed story and spoken-lesson `TemplateOverlay` routes (`flashtap.templates.overlays_api`)."""
+    from strata_python.templates.overlay import OverlayKind
+
+    @app.get("/api/v1/overlays", response_model=list[overlays_api.OverlaySummary])
+    def get_overlays(  # pyright: ignore[reportUnusedFunction]
+        s: Db,
+        overlay_kind: OverlayKind | None = None,
+        status: templates_api.TemplateStatus | None = None,
+        primary_skill: str | None = None,
+    ) -> list[overlays_api.OverlaySummary]:
+        del s
+        return overlays_api.list_overlays(
+            database(app).engine(),
+            overlay_kind=overlay_kind,
+            status=status,
+            primary_skill=primary_skill,
+        )
+
+    @app.get("/api/v1/overlays/{overlay_id}", response_model=overlays_api.OverlayDetail)
+    def get_overlay_detail(overlay_id: str, s: Db) -> overlays_api.OverlayDetail:  # pyright: ignore[reportUnusedFunction]
+        del s
+        detail = overlays_api.get_overlay(database(app).engine(), overlay_id)
+        if detail is None:
+            raise HTTPException(404, f"no overlay {overlay_id}")
+        return detail
+
+    @app.post("/api/v1/overlays/verify", response_model=templates_api.VerificationReport)
+    def post_overlay_verify(body: overlays_api.VerifyOverlayIn, s: Db) -> templates_api.VerificationReport:  # pyright: ignore[reportUnusedFunction]
+        del s
+        return overlays_api.verify_overlay_spec(
+            database(app).engine(),
+            body.spec,
+            overlay_kind=body.overlay_kind,
+            mode=body.mode,
+            voice_store=voice_store,
+        )
+
+    @app.post(
+        "/api/v1/overlays/{overlay_id}/versions",
+        response_model=overlays_api.SaveOverlayVersionOut,
+        status_code=201,
+    )
+    def post_overlay_version(overlay_id: str, body: overlays_api.SaveOverlayVersionIn, s: Db) -> Any:  # pyright: ignore[reportUnusedFunction]
+        del s
+        try:
+            out, report = overlays_api.save_overlay_version(database(app).engine(), overlay_id, body)
+        except overlays_api.OverlayConflictError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        if out is None:
+            return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
+        return out
+
+    @app.post("/api/v1/overlays/{overlay_id}/publish", response_model=overlays_api.PublishOverlayOut)
+    def post_overlay_publish(overlay_id: str, body: overlays_api.PublishOverlayIn, s: Db) -> Any:  # pyright: ignore[reportUnusedFunction]
+        del s
+        out, report = overlays_api.publish_overlay_version(
+            database(app).engine(),
+            overlay_id,
+            body,
+            voice_store=voice_store,
+        )
+        if report is None:
+            raise HTTPException(404, f"no version {body.version} for overlay {overlay_id}")
+        if out is None:
+            return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
+        return out
 
 
 def add_teacher_routes(app: FastAPI, g: model.Graph, skills: list[SkillInfo]) -> None:

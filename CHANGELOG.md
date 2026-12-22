@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-22 (`claude/overlays-api`)
+
+**Overlay HTTP API (`/api/v1/overlays/*`) for `TemplateOverlay` authoring, verification, and publishing**
+Exposes Flashtap's DB-backed `OverlayStore` over HTTP so `strata-agent`'s `story` and `lesson` kinds (and human reviewers) can list, inspect, verify, idempotently submit drafts, and publish overlays without touching Git packs (`docs/tech/code/learning-architecture/review-and-trial.md` §7).
+- `src/flashtap/templates/overlays_api.py` (**new**): added typed DTOs (`OverlaySummary`, `OverlayVersionOut`, `OverlayDetail`, `VerifyOverlayIn`, `SaveOverlayVersionIn`, `SaveOverlayVersionOut`, `PublishOverlayIn`, `PublishOverlayOut`), `OverlayConflictError`, raw `story` / `spoken_lesson` coercion into `TemplateOverlay`, `verify_overlay`-gated draft saves with `idempotency_key` / `(author, author_run_id, content_hash)` deduplication and 3-attempt concurrency retry, and publish-mode verification + `input_snapshots` live manifest pinning.
+- `src/flashtap/server/app.py`: mounted `add_overlay_routes` (`GET /api/v1/overlays`, `GET /api/v1/overlays/{overlay_id}`, `POST /api/v1/overlays/verify`, `POST /api/v1/overlays/{overlay_id}/versions`, `POST /api/v1/overlays/{overlay_id}/publish`).
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated OpenAPI schema and TypeScript types.
+- `tests/unit/test_overlays_api.py` (**new**): unit and TestClient coverage for listing/filtering, detail, verify (envelope + raw + invalid), draft saving (envelope + raw story + raw lesson + idempotency + 409 conflict + kind/id mismatch), and publish-mode gating + snapshot pinning.
+- `AGENTS.md`: noted `/api/v1/overlays/*` alongside `/api/v1/templates/*`.
+
 ## 2026-12-21 (`claude/mep-maths-wave2-templates`)
 
 **Track B Part 2 Wave 2: 21 DB-backed MEP maths `RoundTemplate`s wired to `strata_python.maths` (`strata-python` v1.0.18)**
