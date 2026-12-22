@@ -509,7 +509,9 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         hear=shared_out.hear,
         pictures=list(shared_out.pictures),
         options=options,
-        answer=shared_out.answer,
+        # A maths board is marked here and never reads the answer, so it is not sent ahead of the learner's try (nor
+        # ahead of the `demo` and `act_out` that only a second miss shows).
+        answer=None if b.spec.generator.ref.startswith("strata.maths.") else shared_out.answer,
         pieces=list(shared_out.pieces),
         places=list(shared_out.places),
         done_feedback=shared_out.done_feedback,

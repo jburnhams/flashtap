@@ -303,16 +303,19 @@ def _storable(a: AttemptIn, built: Any) -> dict[str, Any]:
 
         params = calendar_days.CalendarDaysParams.model_validate(built.built.key["params"])
         out["response"] = calendar_days.redact(params, a.first_answer.response)
+        if params.is_open:
+            # Marked beside the response, where no client can send it (`FirstAnswer` drops it), for `_sent_answer`.
+            out["redacted"] = True
     return out
 
 
 def _sent_answer(old: Attempt, a: AttemptIn) -> dict[str, Any]:
     """`a`'s first answer in the form `old` was logged in, so a retry of a redacted attempt is still the same one."""
     out = a.first_answer.model_dump(exclude_none=True)
-    kept = old.first_answer.get("response")
-    if isinstance(kept, dict) and "answered" in kept and a.first_answer.response is not None:
+    if old.first_answer.get("redacted") and a.first_answer.response is not None:
         answered = a.first_answer.response.get("answer") is not None
         out["response"] = {"answer": None, "answered": answered, "events": []}
+        out["redacted"] = True
     return out
 
 

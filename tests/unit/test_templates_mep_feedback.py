@@ -17,7 +17,7 @@ from flashtap.learners import db as learner_db
 from flashtap.learners import models, store
 from flashtap.templates import api as templates_api
 from flashtap.templates import build_verification_context, default_registry
-from flashtap.templates.runtime import TemplateCheckIn, build_template_round
+from flashtap.templates.runtime import TemplateCheckIn, build_template_round, built_round_to_api
 from tests import _synthetic as syn
 
 TEMPLATES = {
@@ -126,5 +126,13 @@ def test_check_endpoint_carries_the_feedback_and_open_calendar_answers_are_not_l
                 row = db.get(models.Attempt, "00000000-0000-0000-0000-000000000001")
                 assert row is not None
                 assert row.first_answer["response"] == {"answer": None, "answered": True, "events": []}
+                assert row.first_answer["redacted"] is True
         finally:
             eng.dispose()
+
+
+def test_a_maths_round_is_sent_without_its_answer() -> None:
+    spec = TEMPLATES["word_problem_story"]
+    built = build_template_round(None, spec.id, level=0, seed=3, spec_override=spec)
+    assert built.built.answer  # the generator does state one
+    assert built_round_to_api(built).answer is None
