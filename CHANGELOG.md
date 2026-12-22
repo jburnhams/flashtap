@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-22 (`claude/export-include-drafts`)
+
+**Full-inventory portable export/import (`--include-drafts`) and `round_status` live-status preservation on seed (`strata-python` v1.0.20)**
+Upgrades `strata-python` to `>=1.0.20,<2`, adds the additive Alembic migration for `trial_version`/`trial_meta` on `round_templates` and `template_overlays`, regenerates `web/openapi.json` and `web/src/api.generated.ts`, and extends `flashtap templates export` / `import` to round-trip the complete DB catalog (both `live` and `draft`/`reviewed` templates and overlays plus `input_snapshots`) without auto-publishing drafts, while keeping default `export` strictly `live`-only and compatible with the Cloudflare Worker release schema.
+- `pyproject.toml`, `uv.lock`: bumped `strata-python` pin to `>=1.0.20,<2`.
+- `src/flashtap/migrations/*_add_trial_columns_to_round_templates_and_template_overlays.py`: additive migration adding nullable `trial_version` and `trial_meta` columns to `round_templates` and `template_overlays` (matching `strata-python` 1.0.20).
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated for `strata-python` 1.0.20's trial endpoints and optional `trial_version`/`trial_meta`/`trial` fields.
+- `web/src/screens/KindScreen.tsx`, `web/src/mocks/templates.ts`, `web/tests/integration/KindsScreen.test.tsx`: narrowed `'trial'` to `'draft'` for `strata-react`'s `TemplatePublishPanel` until trial UI lands, updated mock `TemplateSummary` fixtures with `trial_version`/`trial_meta`, and added a `'trial'` rendering test.
+- `src/flashtap/templates/export.py`: delegated both `export_release_bundle(..., include_drafts=False)` and `import_release_bundle(...)` directly to `strata_python.templates.export` with `OverlayStore` and overlay-aware `verify_fn`.
+- `src/flashtap/cli.py`: added `--include-drafts` to `flashtap templates export` and surfaced overlay import counts and failure exit codes in `flashtap templates import`.
+- `src/flashtap/templates/seed.py`: `seed_database()` preserves pre-existing `round_status.status == "live"` rows by promoting matching newly seeded `round_templates` rows to `live` without mutating `round_status` or existing `round_templates`.
+- `tests/unit/test_templates.py`, `tests/unit/test_template_overlays.py`: covered live-only vs `--include-drafts` export/import status preservation, overlay counts, CLI flags, and `round_status` live migration on seed.
+
 ## 2026-12-21 (`claude/mep-maths-wave2-templates`)
 
 **Track B Part 2 Wave 2: 21 DB-backed MEP maths `RoundTemplate`s wired to `strata_python.maths` (`strata-python` v1.0.18)**

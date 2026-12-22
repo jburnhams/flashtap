@@ -440,6 +440,62 @@ def test_seed_export_import_and_snapshots(db_backend: str, tmp_path: Path) -> No
             dst_eng.dispose()
 
 
+def test_seed_preserves_legacy_round_status_live_and_include_drafts_round_trip(db_backend: str) -> None:
+    import datetime
+
+    from sqlalchemy import insert
+
+    with scratch_database(db_backend == "postgres") as src_url, scratch_database(db_backend == "postgres") as dst_url:
+        src_eng = scratch_engine(src_url)
+        dst_eng = scratch_engine(dst_url)
+        try:
+            learner_db.PROJECT.upgrade(src_eng)
+            learner_db.PROJECT.upgrade(dst_eng)
+            now = datetime.datetime.now(datetime.UTC)
+            with src_eng.begin() as conn:
+                conn.execute(
+                    insert(models.RoundStatus),
+                    [
+                        {"mode": "matching", "status": "live", "note": "live before cutover", "changed_at": now},
+                        {"mode": "colours", "status": "draft", "note": "draft before cutover", "changed_at": now},
+                    ],
+                )
+            counts = seed_database(src_eng)
+            assert counts["live_migrated"] == 1
+            src_store = TemplateStore(src_eng, models.TEMPLATES)
+            matching_row = src_store.get_template("matching")
+            colours_row = src_store.get_template("colours")
+            assert matching_row is not None
+            assert (matching_row.status, matching_row.live_version) == ("live", 1)
+            assert colours_row is not None
+            assert (colours_row.status, colours_row.live_version) == ("draft", None)
+
+            full_bundle = export_release_bundle(src_eng, release_id="rel-full-status", include_drafts=True)
+            assert len(full_bundle["templates"]) == len(NATIVE_BUILDERS) + 4
+            assert len(full_bundle["overlays"]) == 83
+            by_id = {t["template_id"]: t for t in full_bundle["templates"]}
+            assert (by_id["matching"]["status"], by_id["matching"]["live_version"]) == ("live", 1)
+            assert (by_id["colours"]["status"], by_id["colours"]["live_version"]) == ("draft", None)
+
+            # Import into clean destination DB preserves live vs draft without auto-publishing drafts.
+            imported = import_release_bundle(dst_eng, full_bundle, seeds=5, publish=True)
+            assert imported["published"] == 1
+            assert imported["staged"] == len(NATIVE_BUILDERS) + 3
+            assert imported["failed"] == []
+            assert imported["overlays"] == 83
+            assert imported["overlays_published"] == 0
+            dst_store = TemplateStore(dst_eng, models.TEMPLATES)
+            dst_matching = dst_store.get_template("matching")
+            dst_colours = dst_store.get_template("colours")
+            assert dst_matching is not None
+            assert (dst_matching.status, dst_matching.live_version) == ("live", 1)
+            assert dst_colours is not None
+            assert (dst_colours.status, dst_colours.live_version) == ("draft", None)
+        finally:
+            src_eng.dispose()
+            dst_eng.dispose()
+
+
 def test_templates_api_and_routes_unit() -> None:
     app = create_app()
     with TestClient(app) as client:
@@ -538,6 +594,20 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
 
     assert cli.main(["templates", "export", "--out", str(bundle_path), "--release-id", "r1"]) == 0
     assert "exported" in capsys.readouterr().out
+    full_bundle_path = tmp_path / "full_bundle.json"
+    assert (
+        cli.main(["templates", "export", "--out", str(full_bundle_path), "--release-id", "r-full", "--include-drafts"])
+        == 0
+    )
+    full_export_out = capsys.readouterr().out
+    assert "including drafts" in full_export_out
+    assert "overlay(s)" in full_export_out
+    full_data = json.loads(full_bundle_path.read_text(encoding="utf-8"))
+    assert len(full_data["templates"]) == len(NATIVE_BUILDERS) + 4
+    assert len(full_data["overlays"]) == 83
+    assert all(t["status"] == "draft" and t["live_version"] is None for t in full_data["templates"])
+    assert cli.main(["templates", "import", str(full_bundle_path)]) == 0
+    assert "overlays" in capsys.readouterr().out
     assert cli.main(["templates", "import", str(bundle_path)]) == 0
     assert "imported" in capsys.readouterr().out
     assert cli.main(["templates", "import", str(bundle_path), "--json"]) == 0

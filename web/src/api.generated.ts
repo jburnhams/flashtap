@@ -3885,7 +3885,14 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "draft" | "reviewed" | "live" | "retired";
+            status: "draft" | "reviewed" | "trial" | "live" | "retired";
+            trial: components["schemas"]["TemplateVersionOut"] | null;
+            /** Trial Meta */
+            trial_meta: {
+                [key: string]: unknown;
+            } | null;
+            /** Trial Version */
+            trial_version: number | null;
             /**
              * Updated At
              * Format: date-time
@@ -4060,7 +4067,13 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "draft" | "reviewed" | "live" | "retired";
+            status: "draft" | "reviewed" | "trial" | "live" | "retired";
+            /** Trial Meta */
+            trial_meta: {
+                [key: string]: unknown;
+            } | null;
+            /** Trial Version */
+            trial_version: number | null;
             /**
              * Updated At
              * Format: date-time
@@ -5906,7 +5919,7 @@ export interface operations {
     get_templates_api_v1_templates_get: {
         parameters: {
             query?: {
-                status?: ("draft" | "reviewed" | "live" | "retired") | null;
+                status?: ("draft" | "reviewed" | "trial" | "live" | "retired") | null;
             };
             header?: never;
             path?: never;

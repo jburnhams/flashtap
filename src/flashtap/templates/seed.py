@@ -13,6 +13,7 @@ from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from strata_python.templates import (
     CurriculumSpec,
@@ -566,9 +567,16 @@ def seed_database(engine: Engine) -> dict[str, int]:
     )
     ov_counts = seed_overlays(engine)
 
+    with engine.connect() as conn:
+        live_from_legacy = {
+            str(m)
+            for m in conn.scalars(select(models.RoundStatus.mode).where(models.RoundStatus.status == "live")).all()
+        }
+
     seeded_native = 0
     upgraded = 0
     skipped = 0
+    live_migrated = 0
     builders = _native_builders()
     specs_to_seed: list[RoundTemplate] = [
         _apply_engine_defaults(mode, builder(mode))
@@ -588,13 +596,17 @@ def seed_database(engine: Engine) -> dict[str, int]:
             else:
                 skipped += 1
             continue
-        store.save_version(fresh, author="migration", note="seeded native template")
+        ver = store.save_version(fresh, author="migration", note="seeded native template")
+        if fresh.id in live_from_legacy:
+            store.publish(fresh.id, ver.version, note="migrated live status from round_status")
+            live_migrated += 1
         seeded_native += 1
     return {
         "native": seeded_native,
         "legacy": 0,
         "upgraded": upgraded,
         "skipped": skipped,
+        "live_migrated": live_migrated,
         "snapshots": 3 + ov_counts["snapshots"],
         "overlays": ov_counts["seeded"],
     }

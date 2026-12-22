@@ -193,7 +193,7 @@ describe('Kind', () => {
   it('lists DB-only templates alongside legacy kinds and filters them with Show', async () => {
     mock.templates = [
       ...sampleTemplates,
-      { id: 'old_tpl', status: 'retired', live_version: null, latest_version: 1, note: 'done', updated_at: '2026-12-01T00:00:00Z' },
+      { id: 'old_tpl', status: 'retired', live_version: null, latest_version: 1, trial_version: null, trial_meta: null, note: 'done', updated_at: '2026-12-01T00:00:00Z' },
     ]
     const { user } = openApp('/kinds')
     const table = await screen.findByRole('grid', { name: 'DB templates' })
@@ -276,7 +276,7 @@ describe('Kind', () => {
   })
 
   it('handles template verify/publish/status errors and specs without title or step labels', async () => {
-    mock.templates = [{ id: 'bare_db', status: 'draft', live_version: null, latest_version: 1, note: '', updated_at: '2026-12-20T00:00:00Z' }]
+    mock.templates = [{ id: 'bare_db', status: 'draft', live_version: null, latest_version: 1, trial_version: null, trial_meta: null, note: '', updated_at: '2026-12-20T00:00:00Z' }]
     mock.templateVersions = {
       bare_db: [{
         template_id: 'bare_db',
@@ -322,7 +322,7 @@ describe('Kind', () => {
   })
 
   it('syncs legacy KindScreen publish/draft toggles with matching round_templates rows and gates Publish on verify', async () => {
-    mock.templates = [{ id: 'give', status: 'draft', live_version: null, latest_version: 1, note: '', updated_at: '2026-12-20T00:00:00Z' }]
+    mock.templates = [{ id: 'give', status: 'draft', live_version: null, latest_version: 1, trial_version: null, trial_meta: null, note: '', updated_at: '2026-12-20T00:00:00Z' }]
     mock.templateVersions = {
       give: [{
         template_id: 'give',
@@ -367,8 +367,8 @@ describe('Kind', () => {
 
   it('resets verification state when navigating between two templates with the same latest_version', async () => {
     mock.templates = [
-      { id: 'tpl_a', status: 'draft', live_version: null, latest_version: 1, note: '', updated_at: '2026-12-20T00:00:00Z' },
-      { id: 'tpl_b', status: 'draft', live_version: null, latest_version: 1, note: '', updated_at: '2026-12-20T00:00:00Z' },
+      { id: 'tpl_a', status: 'draft', live_version: null, latest_version: 1, trial_version: null, trial_meta: null, note: '', updated_at: '2026-12-20T00:00:00Z' },
+      { id: 'tpl_b', status: 'draft', live_version: null, latest_version: 1, trial_version: null, trial_meta: null, note: '', updated_at: '2026-12-20T00:00:00Z' },
     ]
     mock.templateVersions = {
       tpl_a: [{ ...sampleScienceVersions[0]!, template_id: 'tpl_a' }],
@@ -387,5 +387,30 @@ describe('Kind', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Publish v1' })).toBeDisabled())
     expect(await screen.findByText('Passed')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Verification report' })).not.toBeInTheDocument()
+  })
+
+  it('renders a trial template cleanly in KindScreen while narrowing panel status to draft', async () => {
+    mock.templates = [
+      {
+        id: 'trial_tpl',
+        status: 'trial',
+        live_version: null,
+        latest_version: 1,
+        trial_version: 1,
+        trial_meta: { stage: 'calibration' },
+        note: 'calibrating',
+        updated_at: '2026-12-22T00:00:00Z',
+      },
+    ]
+    mock.templateVersions = {
+      trial_tpl: [{ ...sampleScienceVersions[0]!, template_id: 'trial_tpl' }],
+    }
+    mock.templateRounds = {
+      trial_tpl: { ...sampleScienceRound, template_id: 'trial_tpl', template_version: 1 },
+    }
+    openApp('/kinds/trial_tpl')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Plant parts' })).toBeInTheDocument()
+    expect(await screen.findByText(/trial: latest v1, never published\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Verify' })).toBeInTheDocument()
   })
 })
