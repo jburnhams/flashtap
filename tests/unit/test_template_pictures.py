@@ -39,7 +39,6 @@ def test_template_round_draws_what_the_learners_round_draws(mode_id: str, engine
         assert stimulus["show"] == native.show
         assert [p.picture for p in out.pieces] == [p.picture for p in native.pieces]
         assert [p.picture for p in out.places] == [p.picture for p in native.places]
-        if len(out.options) == len(native.options):
-            assert [o.picture for o in out.options] == [o.picture for o in native.options]
-            plates = cast("dict[str, list[list[str]]]", stimulus.get("option_plates") or {})
-            assert [plates.get(o.id) for o in out.options] == [o.plates for o in native.options]
+        assert [o.picture for o in out.options] == [o.picture for o in native.options]
+        plates = cast("dict[str, list[list[str]]]", stimulus.get("option_plates") or {})
+        assert [plates.get(o.id) for o in out.options] == [o.plates for o in native.options]
