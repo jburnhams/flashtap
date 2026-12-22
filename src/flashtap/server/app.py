@@ -494,6 +494,18 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         except KeyError as exc:
             raise HTTPException(404, str(exc)) from exc
 
+    @app.post("/api/v1/templates/{template_id}/play", response_model=templates_api.TemplatePlayOut)
+    def post_template_play(  # pyright: ignore[reportUnusedFunction]
+        template_id: str,
+        body: templates_api.TemplatePlayIn,
+        s: Db,
+    ) -> templates_api.TemplatePlayOut:
+        del s
+        try:
+            return templates_api.play_step(database(app).engine(), template_id, body)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+
     @app.post("/api/v1/templates/{template_id}/versions", response_model=templates_api.SaveVersionOut, status_code=201)
     def post_template_version(template_id: str, body: templates_api.SaveVersionIn, s: Db) -> Any:  # pyright: ignore[reportUnusedFunction]
         del s

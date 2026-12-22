@@ -9,10 +9,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, cast
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
+from strata_python.games import engine as games
 from strata_python.templates import RoundTemplate, VerificationReport, verify_template
 from strata_python.templates.api import (
     SAVE_RETRY_ATTEMPTS,
@@ -151,6 +152,39 @@ def check_response(
         attempt=body.attempt,
     )
     return TemplateCheckOut(correct=verdict.correct, score=verdict.score, reason=verdict.reason, **extra)
+
+
+class TemplatePlayIn(BaseModel):
+    """One step of a `game_engine` round: the round (as for a check), what has happened so far, and what to do next."""
+
+    version: int | None = Field(default=None, ge=1)
+    level: int | None = Field(default=None, ge=0)
+    choices: int | None = None
+    seed: int
+    events: list[dict[str, Any]] = Field(max_length=5000)
+    action: dict[str, Any]
+
+
+class TemplatePlayOut(BaseModel):
+    view: dict[str, Any]
+
+
+def play_step(engine: Engine, template_id: str, body: TemplatePlayIn) -> TemplatePlayOut:
+    """The next view of a game: the log is replayed from the round's seed, so nothing is kept here and a log that the
+    rules would not produce is refused."""
+    built = build_template_round(
+        engine,
+        template_id,
+        version=body.version,
+        level=body.level,
+        choices=body.choices,
+        seed=body.seed,
+        include_draft=True,
+    )
+    if built.spec.generator.ref != "strata.maths.game_engine":
+        raise ValueError(f"template {template_id} is not a game")
+    params = games.GameParams.model_validate(built.built.key["params"])
+    return TemplatePlayOut(view=games.play(params, body.events, body.action).view())
 
 
 def get_template(engine: Engine, template_id: str) -> TemplateDetail | None:
@@ -554,6 +588,8 @@ __all__ = [
     "TemplateCheckOut",
     "TemplateConflictError",
     "TemplateDetail",
+    "TemplatePlayIn",
+    "TemplatePlayOut",
     "TemplateRoundOut",
     "TemplateService",
     "TemplateStatus",
@@ -569,6 +605,7 @@ __all__ = [
     "list_templates",
     "list_versions",
     "live_ids",
+    "play_step",
     "promote_trial",
     "publish_version",
     "quarantine_trial",
