@@ -598,6 +598,7 @@ def _built_to_round(
     say_on_hover: bool,
     tpl_words_shown: bool = False,
     data_model: BaseModel | None = None,
+    checked: bool = True,
 ) -> Round:
     stim = built.stimulus
     opt_clocks = cast("Mapping[str, dict[str, Any]] | None", stim.get("option_clocks"))
@@ -722,52 +723,51 @@ def _built_to_round(
     if mode in (Mode.WHICH_FLOATS, Mode.PICTOGRAM_MOST):
         raw_answer = restore_icon_prefix(raw_answer)
 
-    return check(
-        Round(
-            mode=mode,
-            version=version,
-            content=dict(content_versions),
-            choices=choices,
-            seed=seed,
-            level=level,
-            mechanic=mechanic,
-            skills=skills,
-            prompt=built.prompt,
-            say=built.say or built.prompt,
-            lead=list(built.lead),
-            hear=built.hear,
-            show=_restore_show(mode, built),
-            clock=Clock.model_validate(raw_clock) if raw_clock is not None else None,
-            until=Clock.model_validate(raw_until) if raw_until is not None else None,
-            fraction=Fraction.model_validate(raw_fraction) if raw_fraction is not None else None,
-            drawing=_DRAWING_ADAPTER.validate_python(raw_drawing) if raw_drawing is not None else None,
-            map=MapPicture.model_validate(raw_map) if raw_map is not None else None,
-            ring=RingPicture.model_validate(raw_ring) if raw_ring is not None else None,
-            chart=ChartPicture.model_validate(raw_chart) if raw_chart is not None else None,
-            grid=GridPicture.model_validate(raw_grid) if raw_grid is not None else None,
-            stamps=StampPicture.model_validate(raw_stamps) if raw_stamps is not None else None,
-            mixer=_parse_mixer(cast("Mapping[str, Any] | None", raw_mixer), data_model),
-            experiment=ExperimentPicture.model_validate(raw_exp) if raw_exp is not None else None,
-            beat=BeatPicture.model_validate(raw_beat) if raw_beat is not None else None,
-            ladder=LadderPicture.model_validate(raw_ladder) if raw_ladder is not None else None,
-            sequencer=SequencerPicture.model_validate(raw_seq) if raw_seq is not None else None,
-            run=list(cast("list[str]", stim.get("run") or [])),
-            display=(
-                _DISPLAY_ADAPTER.validate_python(helpers.restore_display_prefixes(cast("dict[str, Any]", raw_display)))
-                if raw_display is not None
-                else None
-            ),
-            exposure_ms=cast("int | None", stim.get("exposure_ms")),
-            peeks=int(stim.get("peeks") or 0),
-            options=options,
-            answer=raw_answer,
-            pieces=pieces,
-            places=places,
-            done_feedback=built.done_feedback,
-            read_aloud=read_aloud,
-            say_on_hover=say_on_hover,
-        )
+    r = Round(
+        mode=mode,
+        version=version,
+        content=dict(content_versions),
+        choices=choices,
+        seed=seed,
+        level=level,
+        mechanic=mechanic,
+        skills=skills,
+        prompt=built.prompt,
+        say=built.say or built.prompt,
+        lead=list(built.lead),
+        hear=built.hear,
+        show=_restore_show(mode, built),
+        clock=Clock.model_validate(raw_clock) if raw_clock is not None else None,
+        until=Clock.model_validate(raw_until) if raw_until is not None else None,
+        fraction=Fraction.model_validate(raw_fraction) if raw_fraction is not None else None,
+        drawing=_DRAWING_ADAPTER.validate_python(raw_drawing) if raw_drawing is not None else None,
+        map=MapPicture.model_validate(raw_map) if raw_map is not None else None,
+        ring=RingPicture.model_validate(raw_ring) if raw_ring is not None else None,
+        chart=ChartPicture.model_validate(raw_chart) if raw_chart is not None else None,
+        grid=GridPicture.model_validate(raw_grid) if raw_grid is not None else None,
+        stamps=StampPicture.model_validate(raw_stamps) if raw_stamps is not None else None,
+        mixer=_parse_mixer(cast("Mapping[str, Any] | None", raw_mixer), data_model),
+        experiment=ExperimentPicture.model_validate(raw_exp) if raw_exp is not None else None,
+        beat=BeatPicture.model_validate(raw_beat) if raw_beat is not None else None,
+        ladder=LadderPicture.model_validate(raw_ladder) if raw_ladder is not None else None,
+        sequencer=SequencerPicture.model_validate(raw_seq) if raw_seq is not None else None,
+        run=list(cast("list[str]", stim.get("run") or [])),
+        display=(
+            _DISPLAY_ADAPTER.validate_python(helpers.restore_display_prefixes(cast("dict[str, Any]", raw_display)))
+            if raw_display is not None
+            else None
+        ),
+        exposure_ms=cast("int | None", stim.get("exposure_ms")),
+        peeks=int(stim.get("peeks") or 0),
+        options=options,
+        answer=raw_answer,
+        pieces=pieces,
+        places=places,
+        done_feedback=built.done_feedback,
+        read_aloud=read_aloud,
+        say_on_hover=say_on_hover,
     )
+    return check(r) if checked else r
 
 
 @cache
@@ -869,4 +869,45 @@ def build_native_round(
         say_on_hover=say_on_hover,
         tpl_words_shown=tpl_words_shown,
         data_model=data_model,
+    )
+
+
+def as_learners_see(
+    template_id: str,
+    *,
+    choices: int,
+    seed: int,
+    level: int | None,
+    skills: list[SkillRole],
+    built: BuiltRound,
+    mechanic: str,
+) -> Round | None:
+    """A template round of a built-in kind as `rounds.generate` draws it, or None for a kind with no built-in mode.
+
+    A generator names pictures without their set (`cow`, not `noto:cow`), which a board prints as a word. The one
+    conversion that puts the set back is the one learners' rounds already go through, so it is reused, not copied.
+    """
+    # The five widget mechanics are drawn from the stimulus by their own component, not from tiles.
+    widgets = (
+        Mechanic.SET_CLOCK,
+        Mechanic.BUILD_CHART,
+        Mechanic.STAMP_GRID,
+        Mechanic.MIX_PAINTS,
+        Mechanic.STEP_PATTERN,
+    )
+    if template_id not in Mode._value2member_map_ or Mechanic(mechanic) in widgets:
+        return None
+    return _built_to_round(
+        Mode(template_id),
+        1,
+        {},
+        choices,
+        seed,
+        level,
+        Mechanic(mechanic),
+        skills,
+        built,
+        read_aloud=False,
+        say_on_hover=False,
+        checked=False,  # the template was verified when it was saved; drawing it must not add a way to fail
     )
