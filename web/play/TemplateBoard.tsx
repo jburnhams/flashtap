@@ -2,7 +2,7 @@
 // `option_match` and `arrangement_match` map directly onto `Board`; `verifier_check` dispatches to the matching
 // interactive strata-react widget and grades responses via `onCheck` (POST /api/v1/templates/{id}/check).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, Picture, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict } from 'strata-react'
+import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, Picture, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView } from 'strata-react'
 import { Board, HowWasIt, Say } from './Board'
 import type { Answered, Face, OnAnswered, Round, TemplateRoundOut } from './round'
 
@@ -18,6 +18,9 @@ export type TemplateCheckResult = {
   demo?: unknown
   act_out?: unknown
 }
+
+// No verdict either way: an open question, or a judge that could not be asked. It is not a try and not a miss.
+const UNMARKED = new Set(['answered', 'review'])
 
 const boardVerdict = (result: TemplateCheckResult, feedback: string): ExerciseVerdict => ({
   correct: result.correct,
@@ -38,6 +41,8 @@ export type TemplateBoardProps = {
   onRated?: (v: Face) => Promise<unknown>
   /** `attempt` counts this round's checks from 1: a second miss is shown more than a first. */
   onCheck?: (response: Record<string, unknown>, attempt: number) => Promise<TemplateCheckResult>
+  /** Steps a `game_engine` round (POST /api/v1/templates/{id}/play). Without it the game's board cannot be played. */
+  onPlay?: (events: GameView['events'], action: GameAction) => Promise<{ view: Record<string, unknown> }>
   still?: boolean
 }
 
@@ -143,11 +148,12 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     tries: 0,
     sent: false,
   }))
-  const [over, setOver] = useState<'right' | 'missed' | null>(null)
+  const [over, setOver] = useState<'right' | 'missed' | 'noted' | null>(null)
   const [checking, setChecking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [verdict, setVerdict] = useState<ExerciseVerdict | null>(null)
+  const [stuck, setStuck] = useState(false)
 
   const ended = useCallback((outcome: Answered['outcome']) => {
     if (log.sent || !log.first) return
@@ -172,6 +178,16 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     setError(null)
     try {
       const result = await checkFn(response, log.tries + 1)
+      if (!result.correct && result.reason && UNMARKED.has(result.reason)) {
+        const noted = result.reason === 'answered'
+        const msg = result.message || (noted ? 'Thank you. This one is not marked.' : 'Have another go.')
+        setFeedback(msg)
+        setVerdict(boardVerdict(result, msg))
+        if (noted) setOver('noted')
+        // The judge could not settle it, and may not next time either: there must be a way on.
+        else setStuck(true)
+        return null
+      }
       log.tries += 1
       log.first ??= { response, at: answeredAt, right: result.correct }
       if (result.correct) {
@@ -201,7 +217,7 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     }
   }
 
-  return { over, checking, error, feedback, verdict, setVerdict, submit }
+  return { over, stuck, checking, error, feedback, verdict, setVerdict, submit }
 }
 
 type VerifierTurn = ReturnType<typeof useVerifierTurn>
@@ -214,7 +230,7 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
         title={round.prompt}
         actions={<Say text={round.say} verb="Say again" />}
         finding={{
-          text: turn.over === 'missed' ? 'Out of tries for this one.' : 'That’s right.',
+          text: turn.over === 'missed' ? 'Out of tries for this one.' : turn.over === 'noted' ? turn.feedback! : 'That’s right.',
           hidden: !done,
           action: <Button variant="default" onClick={onNext}>Next</Button>,
         }}
@@ -223,21 +239,42 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
       {children}
       {!done && turn.error && <p role="alert" className="type-body text-center text-danger">{turn.error}</p>}
       {!hideFeedback && !done && turn.feedback && <p role="status" className="type-body text-center text-muted-foreground">{turn.feedback}</p>}
-      {done && onRated && <HowWasIt onRated={onRated} />}
+      {!done && turn.stuck && <Button className="justify-self-center" variant="outline" onClick={onNext}>Skip this one</Button>}
+      {/* An unmarked answer logs no attempt, so a rating would land on the round before. */}
+      {done && turn.over !== 'noted' && onRated && <HowWasIt onRated={onRated} />}
     </section>
   )
 }
 
-function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
+function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck, onPlay }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
   const turn = useVerifierTurn(round, onAnswered)
   const done = turn.over !== null
+  // A game's state is its log, held here: the server replays it from the round's seed for every step.
+  const [view, setView] = useState<GameView | undefined>(undefined)
+  const [playError, setPlayError] = useState<string | null>(null)
+  const playing = useRef(false)
+  const latestView = view ?? (stimulus.kind === 'game_engine' ? (stimulus as unknown as { view: GameView }).view : undefined)
+  const play = async (action: GameAction) => {
+    // One step at a time: a second tap before the answer would be made against a board that has moved on.
+    if (playing.current) return
+    playing.current = true
+    try {
+      const next = await onPlay!(latestView!.events, action)
+      setView(next.view as unknown as GameView)
+      setPlayError(null)
+    } catch {
+      setPlayError('Could not make that move. Try again.')
+    } finally {
+      playing.current = false
+    }
+  }
   // Keep `verdict` intact for board correctness styling while overriding `VerdictNotice`'s fallback copy on completion
   // (until `strata-react` adds `showVerdictNotice?: boolean` on `ExerciseBoard`).
   const shownVerdict = turn.verdict
     ? done
       ? {
           ...turn.verdict,
-          feedback: turn.over === 'missed' ? turn.feedback : 'Well done — every part matches.',
+          feedback: turn.over !== 'right' ? turn.feedback : 'Well done — every part matches.',
         }
       : turn.verdict
     : null
@@ -250,9 +287,11 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
         verdict={shownVerdict}
         disabled={done || turn.checking}
         onChange={() => { if (turn.verdict && !done) turn.setVerdict(null) }}
+        game={stimulus.kind === 'game_engine' && onPlay ? { view: latestView, onAction: action => void play(action) } : undefined}
         onSubmit={onCheck ? response => void turn.submit(response as Record<string, unknown>, onCheck) : undefined}
         className="mx-auto w-full max-w-2xl"
       />
+      {playError && <p role="alert" className="type-body text-center text-danger">{playError}</p>}
     </VerifierShell>
   )
 }

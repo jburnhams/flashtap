@@ -7,7 +7,7 @@
 // (A run of parts, Missing number's, is still read and lit in turn: it is the round's own content.)
 import { useMemo } from 'react'
 import { DataView, EmptyState, useLoad, useSearchParam } from 'strata-react'
-import { api, keys, type PlayChoice } from '../api'
+import { playStep, api, keys, type PlayChoice } from '../api'
 import { Board, PLAY_AREA, RoundSkeleton, TemplateBoard } from '../../play'
 import type { Mode, Round } from '../../play'
 
@@ -55,6 +55,7 @@ export function ReviewRoundScreen() {
               still
               onNext={() => undefined}
               onCheck={(response, attempt) => api.templateCheck(r.template_id, { version: r.template_version, level: r.level, seed: r.seed, response, attempt })}
+              onPlay={playStep(r)}
             />
           </div>
         )}

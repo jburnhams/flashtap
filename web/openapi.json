@@ -9731,6 +9731,85 @@
     "title": "TemplatePlaceOut",
     "type": "object"
    },
+   "TemplatePlayIn": {
+    "description": "One step of a `game_engine` round: the round (as for a check), what has happened so far, and what to do next.",
+    "properties": {
+     "action": {
+      "additionalProperties": true,
+      "title": "Action",
+      "type": "object"
+     },
+     "choices": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Choices"
+     },
+     "events": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "maxItems": 5000,
+      "title": "Events",
+      "type": "array"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "required": [
+     "seed",
+     "events",
+     "action"
+    ],
+    "title": "TemplatePlayIn",
+    "type": "object"
+   },
+   "TemplatePlayOut": {
+    "properties": {
+     "view": {
+      "additionalProperties": true,
+      "title": "View",
+      "type": "object"
+     }
+    },
+    "required": [
+     "view"
+    ],
+    "title": "TemplatePlayOut",
+    "type": "object"
+   },
    "TemplateRoundOut": {
     "description": "Learner-facing round built directly from a DB-backed `RoundTemplate` (no `Mode` enum required).",
     "properties": {
@@ -13613,6 +13692,55 @@
      }
     },
     "summary": "Post Template Check"
+   }
+  },
+  "/api/v1/templates/{template_id}/play": {
+   "post": {
+    "operationId": "post_template_play_api_v1_templates__template_id__play_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "template_id",
+      "required": true,
+      "schema": {
+       "title": "Template Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TemplatePlayIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TemplatePlayOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Template Play"
    }
   },
   "/api/v1/templates/{template_id}/publish": {

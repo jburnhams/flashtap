@@ -116,6 +116,7 @@ export type TemplateSummary = Schema<'TemplateSummary'>
 export type TemplateDetail = Schema<'TemplateDetail'>
 export type TemplateVersionOut = Schema<'TemplateVersionOut'>
 export type TemplateCheckIn = Schema<'TemplateCheckIn'>
+export type TemplatePlayIn = Schema<'TemplatePlayIn'>
 export type TemplateCheckOut = Schema<'TemplateCheckOut'>
 export type TrialQueueOut = Schema<'TrialQueueOut'>
 export type ActiveTrialOut = Schema<'ActiveTrialOut'>
@@ -216,6 +217,7 @@ export const api = {
   templateRound: (id: string, query: { version?: number | null; level?: number | null; seed?: number }, signal?: AbortSignal) =>
     http.get('/api/v1/templates/{template_id}/round', { path: { template_id: id }, query, signal }),
   templateCheck: (id: string, body: TemplateCheckIn) => http.post('/api/v1/templates/{template_id}/check', { path: { template_id: id }, json: body }),
+  templatePlay: (id: string, body: TemplatePlayIn) => http.post('/api/v1/templates/{template_id}/play', { path: { template_id: id }, json: body }),
   verifyTemplateVersion: (id: string, version: number, mode: 'draft' | 'publish') =>
     http.post('/api/v1/templates/{template_id}/versions/{version}/verify', { path: { template_id: id, version }, json: { mode } }),
   publishTemplate: (id: string, version: number, note = '', syncLegacy = false) =>
@@ -293,3 +295,8 @@ export function keepAttempt(a: AttemptIn, label: string): Promise<Delivery> {
 export function keepRating(eventId: string, value: Face, label: string): Promise<Delivery> {
   return answers.add({ method: 'POST', path: `${paths.attempts}/${encodeURIComponent(eventId)}/rating`, json: { value, scale: 'enjoyment' }, after: eventId, label }).delivered
 }
+
+/** The `onPlay` of a `TemplateBoard`: one step of this round's game (POST /api/v1/templates/{id}/play). */
+export const playStep = (r: { template_id: string; template_version: number; level: number | null; seed: number }) =>
+  (events: readonly object[], action: object) =>
+    api.templatePlay(r.template_id, { version: r.template_version, level: r.level, seed: r.seed, events: events as Record<string, unknown>[], action: action as Record<string, unknown> })
