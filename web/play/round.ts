@@ -1,7 +1,6 @@
 // The shapes a round is drawn from, the same for both players: Flashtap's server makes every round (src/flashtap/
 // rounds.py) and the player's journeys carry them as made (src/flashtap/player/journey.py), so both read the schema
 // the server's OpenAPI document generates (../src/api.generated.ts). What the schema cannot say is narrowed here.
-import type { InkRecording } from 'strata-react'
 import type { Schema } from '../src/api.generated'
 
 export type Mode = Schema<'Mode'>
@@ -23,6 +22,9 @@ export type Place = Schema<'Place'>
  * exactly one right; a placing round has `pieces` and `places`. `mode` is the kind actually played, never Mixed (the
  * server's type is the whole enum). */
 export type Round = Omit<Schema<'Round'>, 'mode'> & { mode: Exclude<Mode, 'mixed'> }
+/** A pen recording as far as this file needs it: the player type-checks it without strata-react installed, so the
+ * full `InkRecording` cannot be named here. */
+export type Ink = { events: readonly unknown[] }
 /** A round's first answer as both players send it: the tile tapped, where each piece was put, or a verifier check response. */
 export type FirstAnswer = { option: string } | { placement: Record<string, string> } | { response: Record<string, unknown> }
 /** Typed stimulus display payload for rounds with structured visual layouts. */
@@ -33,7 +35,7 @@ export type TakeAwayItem = Schema<'TakeAwayItem'>
 export type TemplateRoundOut = Schema<'TemplateRoundOut'>
 /** What a round reports once it ends; the rest of an attempt (who, which session, the round's own fields) comes from
  * the player that showed it. */
-export type Answered = Pick<Schema<'AttemptIn'>, 'tries' | 'outcome' | 'presented_at' | 'answered_at'> & { first_answer: FirstAnswer; ink?: InkRecording }
+export type Answered = Pick<Schema<'AttemptIn'>, 'tries' | 'outcome' | 'presented_at' | 'answered_at'> & { first_answer: FirstAnswer; ink?: Ink }
 /** A round's report, with whether its first answer was right by the round's own key (for a running score; the
  * server judges it again). */
 export type OnAnswered = (a: Answered, right: boolean) => void
