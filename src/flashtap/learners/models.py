@@ -138,6 +138,8 @@ class Attempt(Base):
     traps: Mapped[dict[str, list[str]] | None] = mapped_column(default=None)
     # Pinned input snapshot hashes ({source: version_hash}) for DB-backed template rounds (round-templates.md §1).
     snapshots: Mapped[dict[str, str] | None] = mapped_column(JSON, default=None)
+    # Canary trial flag (review-and-trial.md): excluded from BKT mastery, stairs, misconceptions, and pathway bands.
+    trial: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class Decision(Base):

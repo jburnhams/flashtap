@@ -90,7 +90,7 @@ class Tally:
 
 def observe(tallies: dict[str, Tally], e: Event) -> None:
     """Fold one attempt into `tallies`, by misconception id."""
-    if e.struck is not None or not e.traps:
+    if e.struck is not None or e.trial or not e.traps:
         return
     showed = e.showed()
     primary = [s.skill for s in e.skills if s.role == "primary"]

@@ -7,13 +7,14 @@
 // state: `server.use(roundError)` in a test, `msw.use(roundError)` in a story's beforeEach,
 // `states: { error: [roundError] }` in the visual config.
 import { delay, http, HttpResponse } from 'msw'
-import { isMode, paths, type AttemptIn, type Made, type TalkOut, type LearnerRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type VerificationReport } from '../api'
+import { isMode, paths, type AttemptIn, type Made, type TalkOut, type LearnerRow, type Next, type OfferOut, type OverrideIn, type Round, type Score, type Settings, type TemplateRoundOut, type TemplateSummary, type TemplateVersionOut, type Told, type TrialQueueOut, type VerificationReport } from '../api'
 import { content } from './content'
 import { kindDetails, kindList } from './kinds'
 import { appraisals, outline, overlayOf } from './pathway'
 import { defaultSettings, modes, rounds } from './fixtures'
 import { countingEvidence, foxProfile, FOX, learners, owlProfile } from './learners'
 import { storyDetails } from './stories'
+import { emptyTrialQueue } from './templates'
 import { voice } from './voice'
 
 /** A round of a kind, a choice between two kinds (`pick:a/b`), a break or the end. `+rate` asks for the faces after it. */
@@ -63,6 +64,7 @@ export const mock = {
   templateVersions: {} as Record<string, TemplateVersionOut[]>,
   templateRounds: {} as Record<string, TemplateRoundOut>,
   templateVerify: {} as Record<string, VerificationReport>,
+  templateTrials: structuredClone(emptyTrialQueue) as TrialQueueOut,
   /** The learners laid over the pathway, as asked for (their ids), in order. */
   overlays: [] as string[][],
   /** The stories as the server holds them (src/mocks/stories.ts). Writes change them. */
@@ -104,6 +106,7 @@ export function resetMock() {
   mock.templateVersions = {}
   mock.templateRounds = {}
   mock.templateVerify = {}
+  mock.templateTrials = structuredClone(emptyTrialQueue)
   mock.overlays = []
   mock.learners = [...learners]
   mock.stories = structuredClone(storyDetails)
@@ -268,6 +271,8 @@ export const handlers = [
     if (!held || !base) return HttpResponse.json({ detail: `${mode} is not a kind of round with a review of its own` }, { status: 400 })
     return HttpResponse.json({ ...base, status: held.status, note: held.note })
   }),
+  http.get(at(`${paths.templates}/trials`), () => HttpResponse.json(mock.templateTrials)),
+  http.post(at(`${paths.templates}/trials/rotate`), () => HttpResponse.json(mock.templateTrials)),
   http.get(at(paths.templates), () => HttpResponse.json(mock.templates)),
   http.get(at(`${paths.templates}/:id`), ({ params }) => {
     const id = String(params.id)
@@ -327,10 +332,101 @@ export const handlers = [
     const body = (await request.json()) as { status: 'draft' | 'retired'; note?: string; sync_legacy?: boolean }
     const idx = mock.templates.findIndex(t => t.id === id)
     if (idx < 0) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
-    const updated: TemplateSummary = { ...mock.templates[idx]!, status: body.status, note: body.note ?? '' }
+    const updated: TemplateSummary = { ...mock.templates[idx]!, status: body.status, trial_version: null, note: body.note ?? '' }
     mock.templates = mock.templates.map((t, i) => (i === idx ? updated : t))
     if (body.sync_legacy) mock.kinds = mock.kinds.map(k => (k.mode === id ? { ...k, status: 'draft', note: body.note ?? '' } : k))
     return HttpResponse.json(updated)
+  }),
+  http.post(at(`${paths.templates}/:id/trial`), async ({ params, request }) => {
+    const id = String(params.id)
+    const body = (await request.json()) as { version: number; note?: string }
+    const idx = mock.templates.findIndex(t => t.id === id)
+    if (idx < 0) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
+    const cur = mock.templates[idx]!
+    const updated: TemplateSummary = {
+      ...cur,
+      status: cur.status === 'live' ? 'live' : 'trial',
+      trial_version: body.version,
+      trial_meta: { ...(cur.trial_meta ?? {}), stage: 'calibration', t1_pass: 0, t1_miss: 0, t2_seen: 0, t2_right: 0, left_count: 0, sad_count: 0, runtime_errors: 0, leak_flags: 0 },
+      note: body.note ?? cur.note,
+    }
+    mock.templates = mock.templates.map((t, i) => (i === idx ? updated : t))
+    return HttpResponse.json(updated)
+  }),
+  http.post(at(`${paths.templates}/:id/trial/promote`), async ({ params, request }) => {
+    const id = String(params.id)
+    const body = (await request.json()) as { note?: string }
+    const idx = mock.templates.findIndex(t => t.id === id)
+    const active = mock.templateTrials.active.find(a => a.id === id)
+    const report = mock.templateVerify[id] ?? { template_id: id, content_hash: 'abc', mode: 'publish', ok: true, duration_ms: 5, issues: [], steps: [], snapshots: {} }
+    if (idx < 0 && !active) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
+    if (!report.ok) return HttpResponse.json(report, { status: 400 })
+    const cur = idx >= 0 ? mock.templates[idx]! : null
+    const trialVer = cur?.trial_version ?? active?.trial_version ?? 1
+    const priorLive = cur?.live_version ?? active?.live_version ?? null
+    const updated: TemplateSummary = {
+      id,
+      status: 'live',
+      live_version: trialVer,
+      latest_version: Math.max(cur?.latest_version ?? trialVer, trialVer),
+      trial_version: null,
+      trial_meta: { ...(cur?.trial_meta ?? active?.trial_meta ?? {}), prior_live_version: priorLive },
+      note: body.note ?? '',
+      updated_at: cur?.updated_at ?? '2026-12-22T00:00:00Z',
+    }
+    if (idx >= 0) mock.templates = mock.templates.map((t, i) => (i === idx ? updated : t))
+    mock.templateTrials = { ...mock.templateTrials, active: mock.templateTrials.active.filter(a => a.id !== id) }
+    return HttpResponse.json({ template: updated, report })
+  }),
+  http.post(at(`${paths.templates}/:id/trial/quarantine`), async ({ params, request }) => {
+    const id = String(params.id)
+    const body = (await request.json()) as { reason: string; note?: string }
+    const idx = mock.templates.findIndex(t => t.id === id)
+    const active = mock.templateTrials.active.find(a => a.id === id)
+    if (idx < 0 && !active) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
+    const cur = idx >= 0 ? mock.templates[idx]! : null
+    const updated: TemplateSummary = {
+      id,
+      status: cur?.live_version != null ? 'live' : 'draft',
+      live_version: cur?.live_version ?? active?.live_version ?? null,
+      latest_version: cur?.latest_version ?? active?.trial_version ?? 1,
+      trial_version: null,
+      trial_meta: { ...(cur?.trial_meta ?? active?.trial_meta ?? {}), quarantine_reason: body.reason },
+      note: body.note ?? '',
+      updated_at: cur?.updated_at ?? '2026-12-22T00:00:00Z',
+    }
+    if (idx >= 0) mock.templates = mock.templates.map((t, i) => (i === idx ? updated : t))
+    mock.templateTrials = { ...mock.templateTrials, active: mock.templateTrials.active.filter(a => a.id !== id) }
+    return HttpResponse.json(updated)
+  }),
+  http.post(at(`${paths.templates}/:id/rollback`), async ({ params, request }) => {
+    const id = String(params.id)
+    const body = (await request.json()) as { version?: number; note?: string }
+    const idx = mock.templates.findIndex(t => t.id === id)
+    const active = mock.templateTrials.active.find(a => a.id === id)
+    const report = mock.templateVerify[id] ?? { template_id: id, content_hash: 'abc', mode: 'publish', ok: true, duration_ms: 5, issues: [], steps: [], snapshots: {} }
+    if (idx < 0 && !active) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
+    if (!report.ok) return HttpResponse.json(report, { status: 400 })
+    const cur = idx >= 0 ? mock.templates[idx]! : null
+    const meta = (cur?.trial_meta ?? active?.trial_meta ?? {}) as Record<string, unknown>
+    const target = body.version ?? (typeof meta.prior_live_version === 'number' ? meta.prior_live_version : 1)
+    const displaced = cur?.live_version ?? active?.live_version ?? null
+    const updated: TemplateSummary = {
+      id,
+      status: 'live',
+      live_version: target,
+      latest_version: Math.max(cur?.latest_version ?? target, target),
+      trial_version: cur?.trial_version ?? active?.trial_version ?? null,
+      trial_meta: { ...meta, prior_live_version: displaced },
+      note: body.note ?? '',
+      updated_at: cur?.updated_at ?? '2026-12-22T00:00:00Z',
+    }
+    if (idx >= 0) mock.templates = mock.templates.map((t, i) => (i === idx ? updated : t))
+    mock.templateTrials = {
+      ...mock.templateTrials,
+      active: mock.templateTrials.active.map(a => (a.id === id ? { ...a, live_version: target, trial_meta: updated.trial_meta ?? {} } : a)),
+    }
+    return HttpResponse.json({ template: updated, report })
   }),
   http.get(at(`${paths.pathway}/learners`), ({ request }) => {
     const ids = new URL(request.url).searchParams.getAll('ids')

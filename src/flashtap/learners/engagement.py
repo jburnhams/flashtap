@@ -128,12 +128,15 @@ def report(
     events: Iterable[Event], ratings: Sequence[Rated], offers: Sequence[Offered], titles: Mapping[str, str]
 ) -> Engagement:
     """`offers`: every choice between two activities offered to the learner."""
-    live = [e for e in ordered(events) if e.struck is None]
+    event_list = list(events)
+    trial_ids = {e.event_id for e in event_list if e.trial}
+    live = [e for e in ordered(event_list) if e.struck is None and not e.trial]
+    non_trial_ratings = [r for r in ratings if r.event_id not in trial_ids]
     by_mode: dict[str, list[Event]] = {}
     for e in live:
         by_mode.setdefault(e.mode, []).append(e)
     rated: dict[str, list[int]] = {}
-    for r in ratings:
+    for r in non_trial_ratings:
         rated.setdefault(r.mode, []).append(r.value)
     offered: dict[str, int] = {}
     picked: dict[str, int] = {}
@@ -143,7 +146,7 @@ def report(
         for m in (o.first, o.second):
             offered[m] = offered.get(m, 0) + 1
         picked[o.picked] = picked.get(o.picked, 0) + 1
-    prefs = preferences(ratings, [p for o in offers if (p := o.pick()) is not None])
+    prefs = preferences(non_trial_ratings, [p for o in offers if (p := o.pick()) is not None])
     kinds: list[KindRow] = []
     for m in sorted(set(by_mode) | set(rated) | set(offered), key=lambda k: titles.get(k, k)):
         es = by_mode.get(m, [])

@@ -19,6 +19,13 @@ from functools import cache
 from typing import TYPE_CHECKING
 
 from strata_python import recommend
+from strata_python.templates.trial import (
+    DEFAULT_T1_EXPOSURE,
+    DEFAULT_T1_MASTERY_THRESHOLD,
+    DEFAULT_T2_EXPOSURE,
+    TrialCandidate,
+    select_trial_slots,
+)
 
 from flashtap.content import bundle
 from flashtap.engine.features import Learned
@@ -32,6 +39,7 @@ if TYPE_CHECKING:
     from flashtap.templates.runtime import RuntimeTemplate
 
 TEMPLATES_FROM = 62
+TRIALS_FROM = 63
 
 
 @dataclass(slots=True)
@@ -662,6 +670,136 @@ def decide_from_templates(
         )
         for i, dr in enumerate(drafts)
     ]
+
+    # utility@63+: WIP-capped, easiest-first canary trial draw (utility@1..62 stay strictly frozen).
+    p_normal = 1.0
+    if (
+        policy.version >= TRIALS_FROM
+        and config.trial_max_active > 0
+        and len(played) >= 1
+        and past.trials == 0
+        and misses == 0
+        and not just_broke
+        and k.struggling() == 0
+    ):
+        from flashtap.engine.policy import TrialSlotSnapshot
+
+        slots: list[TrialSlotSnapshot]
+        if config.trial_candidates is not None:
+            slots = list(config.trial_candidates)
+        else:
+            raw_cands: list[TrialCandidate] = []
+            tpl_by_id: dict[str, RuntimeTemplate] = {}
+            for tpl in templates.values():
+                if tpl.status == "retired" or tpl.trial_version is None:
+                    continue
+                b = (
+                    band_idx[tpl.band_override]
+                    if tpl.band_override is not None and tpl.band_override in band_idx
+                    else skill_idx.get(tpl.primary_skill, 0)
+                )
+                raw_cands.append(
+                    TrialCandidate(
+                        template_id=tpl.id,
+                        version=tpl.trial_version,
+                        band=f"B{b}",
+                        is_live_refinement=tpl.status == "live",
+                    )
+                )
+                tpl_by_id[tpl.id] = tpl
+            picked_slots = select_trial_slots(
+                raw_cands,
+                (),
+                max_active=config.trial_max_active,
+                max_per_band=config.trial_max_per_band or None,
+            )
+            slots = []
+            for cand_s in picked_slots:
+                tpl = tpl_by_id[cand_s.template_id]
+                meta = tpl.trial_meta or {}
+                b = (
+                    band_idx[tpl.band_override]
+                    if tpl.band_override is not None and tpl.band_override in band_idx
+                    else skill_idx.get(tpl.primary_skill, 0)
+                )
+                raw_run = meta.get("run_id")
+                slots.append(
+                    TrialSlotSnapshot(
+                        template_id=tpl.id,
+                        version=cand_s.version,
+                        stage="ramp" if meta.get("stage") == "ramp" else "calibration",
+                        band=b,
+                        primary_skill=tpl.pack_primary_skill,
+                        steps_count=max(1, tpl.steps_count),
+                        step_choices=[s.choices for s in tpl.spec.steps],
+                        ahead_of_band=bool(meta.get("ahead_of_band", False)),
+                        is_live_refinement=tpl.status == "live",
+                        snapshots=dict(tpl.snapshots),
+                        run_id=raw_run if isinstance(raw_run, str) else None,
+                    )
+                )
+
+        seq_idx = len(past.decisions)
+        eligible: list[tuple[TrialSlotSnapshot, Why, float]] = []
+        for slot in slots:
+            if slot.template_id in broken_cfg:
+                continue
+            if slot.revoked_at_seq is not None and seq_idx >= slot.revoked_at_seq:
+                continue
+            tpl_opt = templates.get(slot.template_id)
+            if tpl_opt is not None and (tpl_opt.status == "retired" or _template_unvoiced(tpl_opt)):
+                continue
+            if slot.stage == "calibration" and not slot.ahead_of_band:
+                if (slot.primary_skill and k.p(slot.primary_skill) >= DEFAULT_T1_MASTERY_THRESHOLD) or band > slot.band:
+                    eligible.append((slot, Why.TRIAL_CALIBRATION, DEFAULT_T1_EXPOSURE))
+            else:
+                if slot.band <= band or slot.ahead_of_band:
+                    exp = DEFAULT_T1_EXPOSURE if slot.ahead_of_band else DEFAULT_T2_EXPOSURE
+                    eligible.append((slot, Why.TRIAL_RAMP, exp))
+
+        if eligible:
+            p_trial = sum(exp for _, _, exp in eligible) / len(eligible)
+            p_normal = round(max(0.0, 1.0 - p_trial), 6)
+            rng_t = random.Random(f"{key}:trial")
+            chosen_slot, trial_why, exposure = rng_t.choice(eligible)
+            if rng_t.random() < exposure:
+                if trial_why is Why.TRIAL_CALIBRATION or chosen_slot.steps_count <= 1:
+                    trial_level = 0
+                else:
+                    trial_level = random.Random(f"{key}:trial_step").randrange(chosen_slot.steps_count)
+                tpl_opt = templates.get(chosen_slot.template_id)
+                if chosen_slot.step_choices is not None and 0 <= trial_level < len(chosen_slot.step_choices):
+                    trial_choices = chosen_slot.step_choices[trial_level] or config.choices
+                elif tpl_opt is not None and 0 <= trial_level < tpl_opt.steps_count:
+                    trial_choices = tpl_opt.step_choices(trial_level, config.choices)
+                else:
+                    trial_choices = config.choices
+                snaps = (
+                    dict(chosen_slot.snapshots)
+                    if chosen_slot.snapshots is not None
+                    else (dict(tpl_opt.snapshots) if tpl_opt is not None else None)
+                )
+                return Choice(
+                    policy=policy.id,
+                    action=Action.ROUND,
+                    mode=chosen_slot.template_id,
+                    version=chosen_slot.version,
+                    content={},
+                    choices=trial_choices,
+                    seed=random.Random(f"{key}:trial_seed").randrange(SEED_LIMIT),
+                    level=trial_level,
+                    skill=chosen_slot.primary_skill,
+                    rationale=[trial_why, *extra],
+                    probability=round(exposure / len(eligible), 6),
+                    candidates=logged,
+                    rate=bool(config.rate_every),
+                    template_id=chosen_slot.template_id,
+                    target_skill=None,
+                    snapshots=snaps,
+                )
+
+    if p_normal < 1.0:
+        logged = [c.model_copy(update={"probability": round(c.probability * p_normal, 6)}) for c in logged]
     pool = [c for c in logged if c.probability > 0]
     pick = next(c for c in pool if c.mode == picked_key)
     rng = random.Random(f"{key}:seed")
@@ -733,6 +871,7 @@ def decide_from_templates(
 
 __all__ = [
     "TEMPLATES_FROM",
+    "TRIALS_FROM",
     "band_of_template",
     "decide_from_templates",
     "step_counts_of",

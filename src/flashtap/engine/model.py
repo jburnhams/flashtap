@@ -275,6 +275,8 @@ class Knowledge:
         return known * (1 - self.params.slip) + (1 - known) * guess(options)
 
     def observe(self, e: Event) -> None:
+        if e.trial:
+            return
         tally(self.mistakes, e)
         if e.level is not None and e.struck is None:
             if e.mode in self.step_counts:
