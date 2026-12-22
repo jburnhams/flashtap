@@ -9,6 +9,17 @@ Asked: build the unbuilt spelling rounds as new-style templates, with the word l
 - `src/flashtap/templates/families/__init__.py`: registers the generator.
 - `tests/unit/test_spelling_patterns.py` (**new**), `tests/_synthetic.py`, `tests/unit/test_templates.py`, `AGENTS.md`: 101 generators.
 
+## 2026-12-22 (board games and explanations)
+
+**Board games can be played, `explain` answers are judged, unmarked answers are not misses**
+Asked: fix the components for board games and explanations.
+- `src/flashtap/templates/api.py`, `server/app.py`: **new** `POST /api/v1/templates/{id}/play`, one step of a `game_engine` round, replayed from the round's seed (nothing is kept on the server).
+- `web/play/TemplateBoard.tsx` (`onPlay`), `src/api.ts`, the three screens: the game board is no longer read-only.
+- `src/flashtap/templates/judge.py` (**new**), `templates/track_b_mep/__init__.py`: the rubric marker has strata-models' `judge-text` role. A round the judge cannot settle offers "Skip this one", and a noted answer asks for no rating. A reply is kept in the data folder (`judge/`, pruned after 30 days; it quotes the answer), so the board's check and a later logged attempt agree, restarts included.
+- `web/play/TemplateBoard.tsx`: an open question ("answered") or an answer the judge could not mark ("review") is no longer a try or a logged miss.
+- `web/openapi.json`, `src/api.generated.ts`; tests `tests/unit/test_templates_play_and_judge.py`, `tests/integration/test_templates_play.py` (**new**), `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/utils/game-round.json` (**new**).
+- Corrects the entry below: games and the judge are now wired; ink recordings are still not.
+
 ## 2026-12-22 (`fix/template-round-pictures`)
 
 **Template rounds draw pictures again**

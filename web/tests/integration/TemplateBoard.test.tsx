@@ -4,8 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { renderRoutes } from 'strata-react/testing'
 import { TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
-import { paths, type Next } from '../../src/api'
+import { paths, playStep, type Next } from '../../src/api'
 import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/templates'
+import game from '../utils/game-round.json'
 import { openApp, screen, waitFor } from '../utils/render'
 import { mock, server } from '../utils/server'
 
@@ -434,4 +435,58 @@ describe('TemplateBoard', () => {
     await waitFor(() => expect(onCheck).toHaveBeenCalledWith(expect.anything(), 1))
     expect((await screen.findAllByText(/Count both sides again/)).length).toBeGreaterThan(0)
   })
+
+  it('plays a game a step at a time through onPlay, and says when a step fails', async () => {
+    const onPlay = vi.fn().mockRejectedValueOnce(new Error('away')).mockResolvedValue({ view: game.drawn })
+    const round = game.round as unknown as TemplateRoundOut
+    const { user } = mount(<TemplateBoard round={round} onNext={() => undefined} onPlay={onPlay} />)
+    const die = await screen.findByRole('button', { name: /throw/i })
+    await user.click(die)
+    expect(await screen.findByText('Could not make that move. Try again.')).toBeInTheDocument()
+    await user.click(die)
+    await waitFor(() => expect(screen.queryByText('Could not make that move. Try again.')).not.toBeInTheDocument())
+    expect(onPlay).toHaveBeenLastCalledWith(game.round.stimulus.view.events, expect.objectContaining({ type: 'draw' }))
+  })
+
+  it('does not count an unmarked answer as a try or a miss', async () => {
+    const onAnswered = vi.fn()
+    const onCheck = vi.fn()
+      .mockResolvedValueOnce({ correct: false, score: 0, reason: 'review' })
+      .mockResolvedValueOnce({ correct: false, score: 0, reason: 'answered' })
+    const round: TemplateRoundOut = { ...(game.round as unknown as TemplateRoundOut), stimulus: {}, prompt: 'Tell me why' }
+    const onNext = vi.fn()
+    const { user } = mount(<TemplateBoard round={round} onNext={onNext} onAnswered={onAnswered} onCheck={onCheck} onRated={async () => undefined} />)
+    await user.type(await screen.findByLabelText('Answer'), 'because')
+    await user.click(screen.getByRole('button', { name: 'Check' }))
+    expect(await screen.findByText('Have another go.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Skip this one' }))
+    expect(onNext).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Check' }))
+    expect(await screen.findByText('Thank you. This one is not marked.')).toBeInTheDocument()
+    expect(onAnswered).not.toHaveBeenCalled()
+    expect(screen.queryByText('How was that one?')).not.toBeInTheDocument()
+  })
+
+
+  it('sends a game step to the play route', async () => {
+    let sent: unknown = null
+    server.use(http.post('*/api/v1/templates/:id/play', async ({ request }) => {
+      sent = await request.json()
+      return HttpResponse.json({ view: game.drawn })
+    }))
+    const round = game.round as unknown as TemplateRoundOut
+    await expect(playStep(round)([], { type: 'draw' })).resolves.toEqual({ view: game.drawn })
+    expect(sent).toMatchObject({ seed: round.seed, events: [], action: { type: 'draw' } })
+  })
+
+
+  it('makes one step at a time', async () => {
+    const onPlay = vi.fn(() => new Promise<{ view: Record<string, unknown> }>(() => undefined))
+    const { user } = mount(<TemplateBoard round={game.round as unknown as TemplateRoundOut} onNext={() => undefined} onPlay={onPlay} />)
+    const die = await screen.findByRole('button', { name: /throw/i })
+    await user.click(die)
+    await user.click(die)
+    expect(onPlay).toHaveBeenCalledTimes(1)
+  })
+
 })

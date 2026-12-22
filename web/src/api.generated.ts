@@ -953,6 +953,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/templates/{template_id}/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Template Play */
+        post: operations["post_template_play_api_v1_templates__template_id__play_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/templates/{template_id}/publish": {
         parameters: {
             query?: never;
@@ -4506,6 +4523,35 @@ export interface components {
             word: string;
         };
         /**
+         * TemplatePlayIn
+         * @description One step of a `game_engine` round: the round (as for a check), what has happened so far, and what to do next.
+         */
+        TemplatePlayIn: {
+            /** Action */
+            action: {
+                [key: string]: unknown;
+            };
+            /** Choices */
+            choices?: number | null;
+            /** Events */
+            events: {
+                [key: string]: unknown;
+            }[];
+            /** Level */
+            level?: number | null;
+            /** Seed */
+            seed: number;
+            /** Version */
+            version?: number | null;
+        };
+        /** TemplatePlayOut */
+        TemplatePlayOut: {
+            /** View */
+            view: {
+                [key: string]: unknown;
+            };
+        };
+        /**
          * TemplateRoundOut
          * @description Learner-facing round built directly from a DB-backed `RoundTemplate` (no `Mode` enum required).
          */
@@ -6864,6 +6910,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_template_play_api_v1_templates__template_id__play_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplatePlayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplatePlayOut"];
                 };
             };
             /** @description Validation Error */
