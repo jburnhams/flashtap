@@ -172,7 +172,7 @@ def test_a_fair_share_miss_counts_what_is_left_over_or_says_the_plates_differ() 
                 assert o.feedback.startswith("No, that’s not the same on each plate.")
                 assert ("leaves" in o.feedback) == (shared < whole)
             elif shared < whole:
-                assert o.feedback == f"No, that leaves {whole - shared} over."
+                assert o.feedback.startswith(f"No, that leaves {whole - shared} over. ")
             else:
                 assert "not the same on each plate" in o.feedback
 

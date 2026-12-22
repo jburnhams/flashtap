@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-22 (`fix/helpful-wrong-taps`)
+
+**A wrong tap asks the question again and says how to work it out**
+The owner: a general fix in code, so a wrong tap restates the question and prods in the right direction ("No, not 4." helps nobody).
+- `src/flashtap/templates/nudges.py` (**new**): a bare "No …" line is followed by the round's question and a nudge for that kind. A line that already explains is left as written.
+- `native_body.py`, `runtime.py`: applied to learners' rounds and template rounds alike.
+- New nudge lines need voice clips: run `flashtap voice build` after deploying.
+- `tests/unit/test_nudges.py` (**new**), exact-line expectations and `tests/fixtures/player-journey.json` updated.
+
 ## 2026-12-22 (board games and explanations)
 
 **Board games can be played, `explain` answers are judged, unmarked answers are not misses**

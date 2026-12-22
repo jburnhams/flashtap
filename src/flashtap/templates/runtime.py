@@ -49,6 +49,7 @@ from strata_python.templates.store import TemplateStore
 from flashtap import rounds, voice
 from flashtap.learners import models
 from flashtap.mechanics import PLACE, SEED_LIMIT, QRole, SkillRole
+from flashtap.templates import nudges
 from flashtap.templates.feedback import board_feedback
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import (
@@ -429,7 +430,7 @@ def build_template_round(
         template_version=built_shared.template_version,
         content_hash=digest,
         spec=spec,
-        built=built_shared.built,
+        built=nudges.nudged(built_shared.template_id, built_shared.built),
         level=built_shared.level,
         choices=built_shared.choices,
         seed=built_shared.seed,
