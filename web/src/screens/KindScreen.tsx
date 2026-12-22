@@ -272,7 +272,8 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
       <TemplatePublishPanel
         template={{
           id: detail.id,
-          status: detail.status,
+          // strata-react's TemplatePublishPanel does not yet accept 'trial'; display as 'draft' until trial UI lands.
+          status: detail.status === 'trial' ? 'draft' : detail.status,
           live_version: detail.live_version,
           latest_version: detail.latest_version,
           note: detail.note,
