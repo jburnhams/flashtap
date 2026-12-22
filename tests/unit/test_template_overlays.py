@@ -276,8 +276,7 @@ def test_overlay_edge_cases_and_error_guards(monkeypatch: pytest.MonkeyPatch) ->
             ov_store.save_version(STORIES[0], author="migration")
             ov_store.publish(STORIES[0].id, 1)
             ov_store.save_version(STORIES[1], author="migration")
-            retired = ov_store.save_version(STORIES[1].model_copy(update={"id": "synth-retired"}), author="migration")
-            del retired
+            ov_store.save_version(STORIES[1].model_copy(update={"id": "synth-retired"}), author="migration")
             ov_store.set_status("synth-retired", "retired")
             assert [o.id for o in load_db_overlays(eng, include_drafts=False)] == [STORIES[0].id]
             assert {o.id for o in load_db_overlays(eng, include_drafts=True)} == {STORIES[0].id, STORIES[1].id}
@@ -463,6 +462,12 @@ def test_db_overlay_caches_load_filter_and_miss_cleanly() -> None:
                 assert sc1 is sc2
                 assert sc1.pool("first", overlay_id=STORIES[0].id)
                 assert sc1.pool("first", overlay_id="no-such-story") == ()
+                key_before = ov_fam._overlay_cache_key("story")
+                OverlayStore(eng, models.OVERLAYS).publish(STORIES[0].id, 1)
+                key_after = ov_fam._overlay_cache_key("story")
+                assert key_after != key_before
+                sc3 = ov_fam._active_story_cache()
+                assert sc3 is not sc1
                 lc1 = ov_fam._active_lesson_cache()
                 lc2 = ov_fam._active_lesson_cache()
                 assert lc1 is lc2
@@ -546,3 +551,42 @@ def test_overlay_pool_skips_unbuildable_and_who_guards(monkeypatch: pytest.Monke
     )
     with pytest.raises(CannotBuild, match="caption begins with"):
         ov_fam._who(two_chars_no_cap, random.Random(0), 4)
+
+
+def test_expand_candidates_reads_active_overlay_pool(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    from strata_python.templates import overlay as shared_overlay
+
+    from flashtap.templates.runtime import expand_candidates, templates_from_specs
+
+    base_lesson = syn.synthetic_lesson_templates_all_kinds()["lesson_detail"]
+    lesson_tpl = base_lesson.model_copy(
+        update={
+            "id": "dyn_lesson",
+            "curriculum": base_lesson.curriculum.model_copy(update={"skills": (), "dynamic_skills": True}),
+        }
+    )
+    story_base = syn.synthetic_story_templates_all_kinds()[Mode.STORY_ANSWER]
+    story_tpl = story_base.model_copy(
+        update={
+            "id": "dyn_story",
+            "curriculum": story_base.curriculum.model_copy(update={"skills": (), "dynamic_skills": True}),
+        }
+    )
+    other_tpl = story_tpl.model_copy(update={"id": "dyn_other"})
+    catalog = templates_from_specs([lesson_tpl, story_tpl], status="live")
+    with ov_fam.use_overlay_pool(stories=STORIES, lessons=LESSONS):
+        expanded = expand_candidates(catalog)
+    assert any(t.id == "dyn_lesson" for t in expanded)
+    assert any(t.id == "dyn_story" for t in expanded)
+
+    orig_extract = shared_overlay.extract_overlay_binding
+    monkeypatch.setattr(
+        shared_overlay,
+        "extract_overlay_binding",
+        lambda tpl: SimpleNamespace(overlay_kind="other") if tpl.id == "dyn_other" else orig_extract(tpl),
+    )
+    other_catalog = templates_from_specs([other_tpl], status="live")
+    with ov_fam.use_overlay_pool(stories=STORIES, lessons=LESSONS):
+        assert expand_candidates(other_catalog) == []

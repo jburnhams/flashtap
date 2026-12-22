@@ -6,7 +6,8 @@ adding Flashtap's `sync_legacy` `kindstatus` sync, `status` endpoint, and `Templ
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel
 from sqlalchemy import update
@@ -16,9 +17,13 @@ from strata_python.templates import RoundTemplate, VerificationReport, verify_te
 from strata_python.templates.api import (
     SAVE_RETRY_ATTEMPTS,
     CapabilitiesOut,
+    PromoteTrialIn,
     PublishOut,
+    QuarantineTrialIn,
+    RollbackLiveIn,
     SaveVersionIn,
     SaveVersionOut,
+    StartTrialIn,
     TemplateConflictError,
     TemplateDetail,
     TemplateService,
@@ -47,6 +52,9 @@ from flashtap.templates.runtime import (
     check_template_response,
 )
 from flashtap.templates.seed import DEFAULT_INPUT_SOURCES, build_verification_context
+
+if TYPE_CHECKING:
+    from flashtap.templates.trials import TrialQueueOut
 
 _MODE_VALUES = frozenset(m.value for m in Mode)
 
@@ -79,6 +87,8 @@ def _summary(row: StoredTemplate) -> TemplateSummary:
         latest_version=row.latest_version,
         note=row.note,
         updated_at=row.updated_at,
+        trial_version=row.trial_version,
+        trial_meta=dict(row.trial_meta) if row.trial_meta is not None else None,
     )
 
 
@@ -245,9 +255,11 @@ def verify_version(
 def _restore_template_row(engine: Engine, prior: StoredTemplate, promoted: StoredTemplate) -> None:
     """Best-effort rollback of `round_templates` when a paired `kindstatus` write fails.
 
-    Conditional on `promoted`'s exact `(status, live_version, updated_at)` so a failed rollback never overwrites an
-    intervening status change (for example another operator taking the kind back to draft).
+    Conditional on `promoted`'s exact `(status, live_version, trial_version, updated_at)` so a failed rollback never
+    overwrites an intervening status change (for example another operator taking the kind back to draft).
     """
+    import json
+
     with engine.begin() as conn:
         conn.execute(
             update(models.TEMPLATES.templates)
@@ -255,18 +267,21 @@ def _restore_template_row(engine: Engine, prior: StoredTemplate, promoted: Store
                 models.TEMPLATES.templates.c.id == prior.id,
                 models.TEMPLATES.templates.c.status == promoted.status,
                 models.TEMPLATES.templates.c.live_version == promoted.live_version,
+                models.TEMPLATES.templates.c.trial_version == promoted.trial_version,
                 models.TEMPLATES.templates.c.updated_at == promoted.updated_at,
             )
             .values(
                 status=prior.status,
                 live_version=prior.live_version,
+                trial_version=prior.trial_version,
+                trial_meta=json.dumps(prior.trial_meta) if prior.trial_meta is not None else None,
                 note=prior.note,
                 updated_at=prior.updated_at,
             )
         )
 
 
-def _sync_legacy_status(
+def sync_legacy_status(
     engine: Engine,
     db: Session,
     prior: StoredTemplate,
@@ -321,7 +336,7 @@ def publish_version(
         note=body.note,
     )
     if body.sync_legacy and db is not None and template_id in _MODE_VALUES:
-        _sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note)
+        sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note)
     return PublishOut(template=_summary(updated), report=report), report
 
 
@@ -352,16 +367,187 @@ def set_template_status(
         raise ValueError("At least one kind must stay live: a learner would have nothing to play.")
     updated = store.set_status(template_id, body.status, note=body.note)
     if sync_mode is not None and db is not None:
-        _sync_legacy_status(engine, db, prior, updated, sync_mode, "draft", body.note)
+        sync_legacy_status(engine, db, prior, updated, sync_mode, "draft", body.note)
     return _summary(updated)
+
+
+def trial_queue(engine: Engine) -> TrialQueueOut:
+    from flashtap.templates import trials
+
+    return trials.list_trial_queue(engine)
+
+
+def rotate_trials(engine: Engine, *, db: Session | None = None) -> TrialQueueOut:
+    from flashtap.templates import trials
+
+    trials.rotate_trial_slots(engine, db=db)
+    return trials.list_trial_queue(engine)
+
+
+def start_trial(
+    engine: Engine,
+    template_id: str,
+    body: StartTrialIn,
+) -> TemplateSummary | None:
+    """Explicit operator start; intentionally allows overriding automatic WIP caps enforced by `rotate_trial_slots`."""
+    store = TemplateStore(engine, models.TEMPLATES)
+    if store.get_template(template_id) is None:
+        return None
+    return _service(engine).start_trial(template_id, body)
+
+
+def promote_trial(
+    engine: Engine,
+    template_id: str,
+    body: PromoteTrialIn,
+    *,
+    voice_store: voice.Store | None = None,
+    db: Session | None = None,
+    sync_legacy: bool = True,
+) -> tuple[PublishOut | None, VerificationReport | None]:
+    from flashtap.templates import trials
+
+    store = TemplateStore(engine, models.TEMPLATES)
+    prior = store.get_template(template_id)
+    if prior is None or prior.trial_version is None:
+        return None, None
+    target_version = body.expected_version if body.expected_version is not None else prior.trial_version
+    if target_version != prior.trial_version:
+        raise ValueError(f"Expected trial version {target_version}, found {prior.trial_version}.")
+    raw_run = (prior.trial_meta or {}).get("run_id")
+    captured_run_id = body.expected_run_id or (raw_run if isinstance(raw_run, str) else None)
+    report = verify_version(
+        engine,
+        template_id,
+        target_version,
+        mode="publish",
+        seeds=body.seeds,
+        voice_store=voice_store,
+    )
+    if report is None:
+        return None, None
+    if not report.ok:
+        return None, report
+    existing_ver = store.get_version(template_id, target_version)
+    merged_summary = {
+        **(existing_ver.review_summary if existing_ver is not None and existing_ver.review_summary else {}),
+        **verification_summary(report),
+    }
+    updated = store.promote_trial(
+        template_id,
+        review_summary=merged_summary,
+        expected_version=target_version,
+        expected_run_id=captured_run_id,
+        note=body.note,
+    )
+    if sync_legacy and db is not None and template_id in _MODE_VALUES:
+        sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note or "")
+    trials.rotate_trial_slots(engine, db=db)
+    return PublishOut(template=_summary(updated), report=report), report
+
+
+def quarantine_trial(
+    engine: Engine,
+    template_id: str,
+    body: QuarantineTrialIn,
+    *,
+    db: Session | None = None,
+) -> TemplateSummary | None:
+    from flashtap.templates import trials
+
+    store = TemplateStore(engine, models.TEMPLATES)
+    prior = store.get_template(template_id)
+    if prior is None or prior.trial_version is None:
+        return None
+    meta = dict(body.meta) if body.meta is not None else {}
+    existing_meta = prior.trial_meta or {}
+    meta.pop("samples", None)
+    meta.pop("refinement_brief", None)
+    meta.setdefault("quarantined_version", prior.trial_version)
+    raw_stage = existing_meta.get("stage", "calibration")
+    stage = "ramp" if raw_stage == "ramp" else "calibration"
+    raw_samples = existing_meta.get("samples")
+    samples: list[dict[str, Any]] = (
+        [
+            dict(cast("Mapping[str, Any]", item))
+            for item in cast("list[object]", raw_samples)
+            if isinstance(item, Mapping)
+        ]
+        if isinstance(raw_samples, list)
+        else []
+    )
+    meta["refinement_brief"] = trials.build_refinement_brief(
+        template_id, prior.trial_version, stage, body.reason, samples
+    )
+    raw_run = existing_meta.get("run_id")
+    captured_run_id = body.expected_run_id or (raw_run if isinstance(raw_run, str) else None)
+    captured_version = body.expected_version if body.expected_version is not None else prior.trial_version
+    updated = store.quarantine_trial(
+        template_id,
+        reason=body.reason,
+        meta=meta,
+        expected_version=captured_version,
+        expected_run_id=captured_run_id,
+        note=body.note,
+    )
+    trials.rotate_trial_slots(engine, db=db)
+    return _summary(updated)
+
+
+def rollback_live(
+    engine: Engine,
+    template_id: str,
+    body: RollbackLiveIn,
+    *,
+    voice_store: voice.Store | None = None,
+    db: Session | None = None,
+    sync_legacy: bool = True,
+) -> tuple[PublishOut | None, VerificationReport | None]:
+    store = TemplateStore(engine, models.TEMPLATES)
+    prior = store.get_template(template_id)
+    if prior is None:
+        return None, None
+    target_version = body.version
+    if target_version is None:
+        raw_prior = (prior.trial_meta or {}).get("prior_live_version")
+        if isinstance(raw_prior, int) and not isinstance(raw_prior, bool) and raw_prior >= 1:
+            target_version = raw_prior
+    if target_version is None:
+        raise ValueError(f"Template {template_id} has no prior_live_version recorded for rollback.")
+    report = verify_version(
+        engine,
+        template_id,
+        target_version,
+        mode="publish",
+        seeds=body.seeds,
+        voice_store=voice_store,
+    )
+    if report is None:
+        return None, None
+    if not report.ok:
+        return None, report
+    captured_live = body.expected_live_version if body.expected_live_version is not None else prior.live_version
+    updated = store.rollback_live(
+        template_id,
+        version=target_version,
+        expected_live_version=captured_live,
+        note=body.note,
+    )
+    if sync_legacy and db is not None and template_id in _MODE_VALUES:
+        sync_legacy_status(engine, db, prior, updated, Mode(template_id), "live", body.note or "")
+    return PublishOut(template=_summary(updated), report=report), report
 
 
 __all__ = [
     "CapabilitiesOut",
+    "PromoteTrialIn",
     "PublishIn",
     "PublishOut",
+    "QuarantineTrialIn",
+    "RollbackLiveIn",
     "SaveVersionIn",
     "SaveVersionOut",
+    "StartTrialIn",
     "StatusIn",
     "TemplateCheckIn",
     "TemplateCheckOut",
@@ -382,10 +568,16 @@ __all__ = [
     "list_templates",
     "list_versions",
     "live_ids",
+    "promote_trial",
     "publish_version",
+    "quarantine_trial",
+    "rollback_live",
+    "rotate_trials",
     "save_version",
     "set_template_status",
+    "start_trial",
     "template_round",
+    "trial_queue",
     "verification_summary",
     "verify_spec",
     "verify_version",

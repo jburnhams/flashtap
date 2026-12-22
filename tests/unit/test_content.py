@@ -97,21 +97,15 @@ def test_words_resolve_to_their_sounds():
 
 
 def test_decodability_follows_the_sequence():
+    from flashtap.content.model import Word
+
     r = content.load()
     lex_by_id = {t.id: t for t in lexicon.words().all}
-    ph = r.phonics["phonics.ls"]
 
     def _after(wid: str) -> str | None:
         t = lex_by_id[wid]
-        if not t.sounds:
-            return None
-        need = {g.key for g in t.sounds}
-        seen: set[str] = set()
-        for s in ph.sets:
-            seen |= {g.key for g in s.gpcs}
-            if need <= seen:
-                return s.id
-        return None
+        w = Word(id=t.id, word=t.word, category=t.category, segments=tuple(g.key for g in t.sounds))
+        return r.decodable_after(w, "phonics.ls")
 
     after = {k: _after(k) for k in ("cat", "map", "fox", "ship", "moon", "horse")}
     assert after == {

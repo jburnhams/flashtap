@@ -35,7 +35,7 @@ from strata_python.templates import (
 
 from flashtap import rounds
 from flashtap.kinds import Body
-from flashtap.mechanics import Mechanic, Mode, QRole
+from flashtap.mechanics import Mechanic, Mode
 from flashtap.templates import helpers
 from flashtap.templates.domains import phase4, phonics, start_sounds, th_sounds
 from flashtap.templates.registry import normalize_show, picture_or_none
@@ -90,12 +90,6 @@ DigraphPair = Literal["oo", "th"]
 
 _StepBuilder = Callable[[random.Random, int, int | None], Body]
 _PlainBuilder = Callable[[random.Random, int], Body]
-
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 
 _BLEND_STEP_BUILDERS: Mapping[str, _StepBuilder] = {
     "blend_continuous": phonics.blend_continuous,

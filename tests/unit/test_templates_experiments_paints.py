@@ -155,7 +155,7 @@ def test_experiment_generate_top_none_dict_wording_and_check_contract() -> None:
 
     which_tpl = BUILDERS[Mode.WHICH_FLOATS](Mode.WHICH_FLOATS)
     seen_which: set[str] = set()
-    for seed in range(60):
+    for seed in range(120):
         built = exp_gen.generate(
             ctx,
             ExperimentParams(variant="which_floats", top=None),
@@ -165,54 +165,59 @@ def test_experiment_generate_top_none_dict_wording_and_check_contract() -> None:
             random.Random(seed),
         )
         seen_which.add(built.answer or "")
-    assert "feather" in seen_which
+    # Both borderline level-1 items near the fluid density threshold must be reached.
+    assert "candle" in seen_which
+    assert "sailboat" in seen_which
 
 
 def test_colour_mix_never_exposes_mixes_and_checks_all_payload_shapes() -> None:
     ctx = build_verification_context()
     mix_gen = ColourMixGenerator()
     tpl = BUILDERS[Mode.MIX_COLOURS](Mode.MIX_COLOURS)
-    ids = MIX_DATA.sets["0"]
 
     with native_body.use_template_specs({Mode.MIX_COLOURS.value: tpl}):
-        for seed in range(15):
-            legacy = rounds.at_level(Mode.MIX_COLOURS, 0, seed)
-            built = mix_gen.generate(
-                ctx,
-                ColourMixParams(variant="mix_colours", top=0),
-                MIX_DATA,
-                tpl.wording,
-                tpl.steps[0],
-                random.Random(seed),
-            )
-            assert not _has_key_recursive(built.stimulus, "mixes")
-            assert not _has_key_recursive(strip_answer(built), "mixes")
-            assert set(built.stimulus["mixer"]) == {"title", "paints"}
+        for step_idx in (0, 1):
+            ids = MIX_DATA.sets[str(step_idx)]
+            for seed in range(15):
+                legacy = rounds.at_level(Mode.MIX_COLOURS, step_idx, seed)
+                built = mix_gen.generate(
+                    ctx,
+                    ColourMixParams(variant="mix_colours", top=step_idx),
+                    MIX_DATA,
+                    tpl.wording,
+                    tpl.steps[step_idx],
+                    random.Random(seed),
+                )
+                assert not _has_key_recursive(built.stimulus, "mixes")
+                assert not _has_key_recursive(strip_answer(built), "mixes")
+                assert set(built.stimulus["mixer"]) == {"title", "paints"}
 
-            samples = mix_gen.sample_responses(built, built.key)
-            for resp in samples.valid:
-                assert mix_gen.check(built.key, resp).correct is True
-            for resp in samples.invalid:
-                assert mix_gen.check(built.key, resp).correct is False
-            for trap in samples.traps:
-                verdict = mix_gen.check(built.key, trap.response)
-                assert verdict.correct is False
-                assert verdict.reason == trap.misconception
+                samples = mix_gen.sample_responses(built, built.key)
+                for resp in samples.valid:
+                    assert mix_gen.check(built.key, resp).correct is True
+                for resp in samples.invalid:
+                    assert mix_gen.check(built.key, resp).correct is False
+                expected_traps = {dx.ONE_PAINT_RIGHT} if step_idx == 0 else {dx.ONE_PAINT_RIGHT, dx.OTHER_MIX}
+                assert {t.misconception for t in samples.traps} == expected_traps
+                for trap in samples.traps:
+                    verdict = mix_gen.check(built.key, trap.response)
+                    assert verdict.correct is False
+                    assert verdict.reason == trap.misconception
 
-            legacy_by_id = {o.id: o for o in legacy.options}
-            for a, b in itertools.combinations(sorted(ids), 2):
-                lo = legacy_by_id[f"{a}+{b}"]
-                for pair in ([a, b], [b, a]):
-                    v = mix_gen.check(built.key, {"paints": pair})
-                    assert v.correct is lo.correct
-                    assert (v.reason or "") == lo.distractor
-                for key_name in ("option_id", "option"):
-                    v = mix_gen.check(built.key, {key_name: f"{a}+{b}"})
-                    assert v.correct is lo.correct
-                    assert (v.reason or "") == lo.distractor
+                legacy_by_id = {o.id: o for o in legacy.options}
+                for a, b in itertools.combinations(sorted(ids), 2):
+                    lo = legacy_by_id[f"{a}+{b}"]
+                    for pair in ([a, b], [b, a]):
+                        v = mix_gen.check(built.key, {"paints": pair})
+                        assert v.correct is lo.correct
+                        assert (v.reason or "") == lo.distractor
+                    for key_name in ("option_id", "option"):
+                        v = mix_gen.check(built.key, {key_name: f"{a}+{b}"})
+                        assert v.correct is lo.correct
+                        assert (v.reason or "") == lo.distractor
 
-            assert mix_gen.check(built.key, {"paints": [ids[0], ids[0]]}).reason == dx.OTHER_MIX
-            assert mix_gen.check(built.key, {"option_id": "invalid+pair"}).reason is None
+                assert mix_gen.check(built.key, {"paints": [ids[0], ids[0]]}).reason == dx.OTHER_MIX
+                assert mix_gen.check(built.key, {"option_id": "invalid+pair"}).reason is None
 
 
 def test_colour_mix_top_none_invalid_top_and_mix_makes_samples() -> None:
@@ -221,15 +226,18 @@ def test_colour_mix_top_none_invalid_top_and_mix_makes_samples() -> None:
     tpl_mix = BUILDERS[Mode.MIX_COLOURS](Mode.MIX_COLOURS)
     tpl_makes = BUILDERS[Mode.MIX_MAKES](Mode.MIX_MAKES)
 
-    built = mix_gen.generate(
-        ctx,
-        ColourMixParams(variant="mix_colours", top=None),
-        MIX_DATA,
-        tpl_mix.wording,
-        Step(label="manual", scaffolding="supported", choices=None, params={}),
-        random.Random(3),
-    )
-    assert len(built.stimulus["mixer"]["paints"]) == 3
+    seen_paint_counts: set[int] = set()
+    for seed in range(30):
+        built = mix_gen.generate(
+            ctx,
+            ColourMixParams(variant="mix_colours", top=None),
+            MIX_DATA,
+            tpl_mix.wording,
+            Step(label="manual", scaffolding="supported", choices=None, params={}),
+            random.Random(seed),
+        )
+        seen_paint_counts.add(len(built.stimulus["mixer"]["paints"]))
+    assert seen_paint_counts == {3, 4}
 
     built_makes = mix_gen.generate(
         ctx,

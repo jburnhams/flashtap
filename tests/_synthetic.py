@@ -73,7 +73,7 @@ SYNTHETIC_LESSON_IDS = ("synth-lesson-seasons", "synth-lesson-materials")
 
 
 def synthetic_experiment_data() -> dict[str, Any]:
-    """Minimal 6-object synthetic float-or-sink dataset (3 floaters, 3 sinkers at level 0)."""
+    """Minimal synthetic float-or-sink dataset (3 floaters, 3 sinkers at level 0, 2 borderline items at level 1)."""
     return {
         "title": "Synthetic tank",
         "fluid_density": 1.0,
@@ -84,6 +84,8 @@ def synthetic_experiment_data() -> dict[str, Any]:
             {"picture": "rock", "name": "pebble", "density": 2.6, "level": 0},
             {"picture": "pen", "name": "metal pen", "density": 4.0, "level": 0},
             {"picture": "key", "name": "iron key", "density": 7.8, "level": 0},
+            {"picture": "candle", "name": "candle", "density": 0.95, "level": 1},
+            {"picture": "sailboat", "name": "sailboat", "density": 0.90, "level": 1},
         ],
     }
 
@@ -1963,6 +1965,11 @@ def _synthetic_spec_for_mode(mode: Mode) -> RoundTemplate:
                         per_level_params=per_lv,
                     )
     raise ValueError(f"No synthetic template mapping for mode {mode!r}")
+
+
+def scoped_legacy_modes() -> list[Mode]:
+    """Modes covered by synthetic unit fixtures (excludes `MIXED` and DB-overlay-derived `lesson_*` modes)."""
+    return [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
 
 
 def synthetic_templates_for_modes(modes: Iterable[Mode]) -> dict[str, RoundTemplate]:

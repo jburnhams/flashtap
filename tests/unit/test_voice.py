@@ -195,10 +195,15 @@ def test_every_step_of_difficulty_is_in_the_lines(full_sweep: set[str]):
         native_body.use_template_specs(syn.synthetic_legacy_mode_templates()),
         use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
     ):
+        expected_modes = sorted(syn.synthetic_legacy_mode_templates())
+        checked_modes: list[str] = []
         for mode in (m for m in rounds.PLAYABLE if m not in rounds.DISABLED and voice._is_sweepable(m)):
+            checked_modes.append(mode.value)
             for level in range(len(rounds.TEMPLATES[mode].levels)):
                 for seed in range(10**6, 10**6 + 40):
                     assert set(voice.segments(rounds.at_level(mode, level, seed).say)) <= said
+        assert expected_modes
+        assert set(expected_modes) <= set(checked_modes)
 
 
 def test_the_app_lines_are_the_web_apps_own_wording():

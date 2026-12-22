@@ -46,7 +46,7 @@ from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.mechanics import BeatPicture, Cell, GridPicture, LadderPicture, LadderTone, Mode, QRole
+from flashtap.mechanics import BeatPicture, Cell, GridPicture, LadderPicture, LadderTone, Mode
 from flashtap.templates import helpers
 
 _ROBOT_MOVES = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
@@ -121,11 +121,6 @@ _TONE_LOUDER = (
     ("a car horn", "a ticking watch"),
 )
 
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 _ROBOT_PLACEHOLDERS = frozenset({"told", "commands"})
 _TONE_COMPARE_PLACEHOLDERS = frozenset({"word", "answer"})
 _TONE_WORDS_PLACEHOLDERS = frozenset({"word", "option_cap"})

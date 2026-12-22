@@ -85,12 +85,18 @@ def full_sweep(tmp_path_factory: pytest.TempPathFactory, worker_id: str) -> set[
 def voice_lines(swept: str) -> Iterator[Path]:
     """The small sweep's lines put where this test's `voice.lines()` reads them (`voice.LINES_FILE` in its home)."""
     from flashtap import voice
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
 
+    swept_data = voice.Swept.model_validate_json(swept)
+    swept_ids = set(syn.synthetic_legacy_mode_templates()) | {Mode.CLOCK_MINUTES.value, Mode.BLEND_CONTINUOUS.value}
+    active_ids = set(native_body.available_template_ids())
+    assert active_ids <= swept_ids, f"voice_lines missing modes: {sorted(active_ids - swept_ids)}"
     path = voice.home() / voice.LINES_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Align the cached sweep's key with the calling test's active template/overlay scope so `voice.kept()` never
-    # triggers a full 2M-round sweep when pytest-randomly runs tests in any order.
-    aligned = voice.Swept.model_validate_json(swept).model_copy(update={"key": voice.fingerprint()})
+    # Reuse the cached subset sweep under the caller's active fingerprint so `voice.kept()` never triggers a 2M-round
+    # sweep under pytest-randomly, after asserting above that every active template ID was covered by `swept`.
+    aligned = swept_data.model_copy(update={"key": voice.fingerprint()})
     path.write_text(aligned.model_dump_json(), encoding="utf-8")
     voice.kept.cache_clear()
     try:

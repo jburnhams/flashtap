@@ -276,9 +276,6 @@ def test_a_session_going_better_than_usual_runs_longer_and_replays_exactly(db_se
     assert same == 4 * 7 + 6
 
 
-_SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
-
-
 @pytest.fixture(scope="module", autouse=True)
 def _synthetic_specs():
     from flashtap.templates import native_body
@@ -286,7 +283,7 @@ def _synthetic_specs():
     from tests import _synthetic as syn
 
     with (
-        native_body.use_template_specs(syn.synthetic_templates_for_modes(_SCOPED_MODES)),
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(syn.scoped_legacy_modes())),
         use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
     ):
         yield
@@ -297,7 +294,7 @@ def _seed_db(request: pytest.FixtureRequest) -> None:
     if "db_session" in request.fixturenames:
         from tests import _synthetic as syn
 
-        specs = syn.synthetic_templates_for_modes(_SCOPED_MODES)
+        specs = syn.synthetic_templates_for_modes(syn.scoped_legacy_modes())
         syn.seed_synthetic_db(
             request.getfixturevalue("db_session").get_bind(),
             templates=list(specs.values()),

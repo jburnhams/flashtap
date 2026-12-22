@@ -115,8 +115,7 @@ def summarise(r: Registry, modes: dict[str, tuple[str, ...]]) -> ContentSummary:
     ]
     from flashtap import snapshots
 
-    def _decodable_from_snapshots(ph_id: str, word_id: str, segments: tuple[str, ...]) -> str | None:
-        del word_id
+    def _decodable_from_snapshots(ph_id: str, segments: tuple[str, ...]) -> str | None:
         if not segments:
             return None
         resolved = [g for s in segments if (g := r.resolve(s)) is not None]
@@ -136,7 +135,7 @@ def summarise(r: Registry, modes: dict[str, tuple[str, ...]]) -> ContentSummary:
             decodable_pairs = [(w.word, r.decodable_after(w, ph.id)) for w in r.words.values()]
         else:
             decodable_pairs = [
-                (w.word, _decodable_from_snapshots(ph.id, w.id, w.segments)) for w in snapshots.load_picture_words()
+                (w.word, _decodable_from_snapshots(ph.id, w.segments)) for w in snapshots.load_picture_words()
             ]
         phonics.append(
             PhonicsRow(

@@ -62,6 +62,9 @@ _NO_GUESS_SCORING = frozenset({"arrangement_match", "verifier_check", "capture_o
 class RuntimeTemplate(SharedRuntimeTemplate):
     """Flashtap metadata view of a DB-backed `RoundTemplate` revision used by `utility@62+` and runtime serving."""
 
+    trial_version: int | None = None
+    trial_meta: dict[str, Any] | None = None
+
     def __post_init__(self) -> None:
         SharedRuntimeTemplate.__post_init__(self)
         curr = self.spec.curriculum
@@ -104,7 +107,12 @@ class RuntimeTemplate(SharedRuntimeTemplate):
         return self.step_choices(level, choices)
 
 
-def _to_flashtap_runtime(tpl: SharedRuntimeTemplate) -> RuntimeTemplate:
+def _to_flashtap_runtime(
+    tpl: SharedRuntimeTemplate,
+    *,
+    trial_version: int | None = None,
+    trial_meta: dict[str, Any] | None = None,
+) -> RuntimeTemplate:
     return RuntimeTemplate(
         id=tpl.id,
         version=tpl.version,
@@ -113,6 +121,8 @@ def _to_flashtap_runtime(tpl: SharedRuntimeTemplate) -> RuntimeTemplate:
         content_hash=tpl.content_hash,
         snapshots=dict(tpl.snapshots),
         target_skill=tpl.target_skill,
+        trial_version=trial_version,
+        trial_meta=dict(trial_meta) if trial_meta is not None else None,
     )
 
 
@@ -146,8 +156,10 @@ def load_runtime_templates(
     if engine is None:
         return {}
     store = TemplateStore(engine, models.TEMPLATES)
-    if not store.list_templates():
+    rows = store.list_templates()
+    if not rows:
         return {}
+    meta_by_id = {r.id: (r.trial_version, r.trial_meta) for r in rows}
     ctx_snaps = build_verification_context(engine).snapshots
     raw = shared_runtime.load_runtime_templates(
         store,
@@ -156,7 +168,14 @@ def load_runtime_templates(
         include_drafts=include_drafts,
         include_retired=include_retired,
     )
-    return {k: _to_flashtap_runtime(v) for k, v in raw.items()}
+    return {
+        k: _to_flashtap_runtime(
+            v,
+            trial_version=meta_by_id.get(v.id, (None, None))[0],
+            trial_meta=meta_by_id.get(v.id, (None, None))[1],
+        )
+        for k, v in raw.items()
+    }
 
 
 def expand_candidates(
@@ -180,10 +199,22 @@ def expand_candidates(
                         content_hash=tpl.content_hash,
                         snapshots=dict(tpl.snapshots),
                         target_skill=link.skill,
+                        trial_version=tpl.trial_version,
+                        trial_meta=dict(tpl.trial_meta) if tpl.trial_meta is not None else None,
                     )
                 )
-        elif tpl.dynamic_skills and extract_overlay_binding(tpl.spec) is not None:
-            pool = tuple(overlays) if overlays is not None else ()
+        elif tpl.dynamic_skills and (binding := extract_overlay_binding(tpl.spec)) is not None:
+            if overlays is not None:
+                pool: tuple[Any, ...] = tuple(overlays)
+            else:
+                from flashtap.templates.families import overlays as ov_fam
+
+                if binding.overlay_kind == "story":
+                    pool = ov_fam._active_story_cache().overlays  # pyright: ignore[reportPrivateUsage]
+                elif binding.overlay_kind == "spoken_lesson":
+                    pool = ov_fam._active_lesson_cache().overlays  # pyright: ignore[reportPrivateUsage]
+                else:
+                    pool = ()
             seen_skills: list[str] = []
             for ov in pool:
                 if check_overlay_eligibility(tpl.spec, ov).eligible:
@@ -200,6 +231,8 @@ def expand_candidates(
                         content_hash=tpl.content_hash,
                         snapshots=dict(tpl.snapshots),
                         target_skill=skill,
+                        trial_version=tpl.trial_version,
+                        trial_meta=dict(tpl.trial_meta) if tpl.trial_meta is not None else None,
                     )
                 )
         else:

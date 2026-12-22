@@ -39,7 +39,7 @@ from strata_python.templates import (
 
 from flashtap import kinds, rounds
 from flashtap.kinds import Body
-from flashtap.mechanics import Mechanic, Mode, QRole, unsolved
+from flashtap.mechanics import Mechanic, Mode, unsolved
 from flashtap.templates import helpers
 from flashtap.templates.domains import calculation, counting, early, equations, place, quantity, starter, structured
 from flashtap.templates.registry import normalize_show, picture_or_none
@@ -129,11 +129,6 @@ def _plain_body(fn: Callable[[random.Random, int], Body]) -> Callable[[random.Ra
     return lambda rng, choices, _top: fn(rng, choices)
 
 
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 _RAW_ICON_PREFIX_RE = re.compile(r"(?i)(?<![a-z0-9])(?:noto|lucide):")
 
 _STRUCTURED_BUILDERS: Mapping[StructuredVariant, Callable[[random.Random, int, int | None], Body]] = {
@@ -219,21 +214,6 @@ _ARRANGEMENT_BUILDERS: Mapping[ArrangementVariant, Callable[[random.Random, int,
 _DRAWING_OPTION_VARIANTS = frozenset({"blocks_for_number", "line_for_number", "tally_for_number"})
 _MULTI_PICTURE_OPTION_MODES = frozenset({"more_fewer", "match_number", "same_number_group"})
 _BLANK_LABEL_MODES = frozenset({"same_number_group"})
-_PICTURE_INPUT_MODES = frozenset(
-    {
-        "more_fewer",
-        "bonds_5",
-        "bonds_10",
-        "doubles",
-        "odd_even",
-        "add",
-        "take_away",
-        "match_number",
-        "same_number_group",
-        "give",
-        "number_card",
-    }
-)
 
 
 def _strip_all_icon_prefixes(raw: str) -> str:

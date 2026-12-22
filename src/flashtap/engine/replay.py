@@ -39,6 +39,7 @@ from flashtap.engine.policy import (
     Logged,
     Past,
     decide,
+    is_trial_rationale,
     kept,
     later_skills,
 )
@@ -80,6 +81,7 @@ def past_of(
         answers=[(e.mode, e.first_correct) for e in here],
         seconds=[e.seconds for e in here],
         usual=usual(seen, session),
+        trials=sum(1 for d in mine if is_trial_rationale(d.rationale)),
     )
 
 
@@ -171,32 +173,33 @@ def replay(
             )
             continue
         served = [(d.mode, d.version), *((o.mode, o.version) for o in d.offers or [])]
-        old = [
-            (Mode(m), v)
-            for m, v in served
-            if m is not None and m in mode_values and v is not None and v != rounds.TEMPLATES[Mode(m)].version
-        ]
-        if old:
-            m, v = old[0]
-            t = rounds.TEMPLATES[m]
-            out.append(f"{where}: made a round of {t.name} version {v}, which is not kept (now {t.version})")
-            continue
-        if templates is not None:
-            from flashtap.templates.runtime import split_candidate_key
-
-            old_tpl = [
-                (tid, v, templates[tid].version)
+        if not is_trial_rationale(d.rationale):
+            old = [
+                (Mode(m), v)
                 for m, v in served
-                if m is not None
-                and m not in mode_values
-                and v is not None
-                and (tid := split_candidate_key(m)[0]) in templates
-                and v != templates[tid].version
+                if m is not None and m in mode_values and v is not None and v != rounds.TEMPLATES[Mode(m)].version
             ]
-            if old_tpl:
-                tid, v, cur_v = old_tpl[0]
-                out.append(f"{where}: made a round of template {tid} version {v}, which is not kept (now {cur_v})")
+            if old:
+                m, v = old[0]
+                t = rounds.TEMPLATES[m]
+                out.append(f"{where}: made a round of {t.name} version {v}, which is not kept (now {t.version})")
                 continue
+            if templates is not None:
+                from flashtap.templates.runtime import split_candidate_key
+
+                old_tpl = [
+                    (tid, v, templates[tid].version)
+                    for m, v in served
+                    if m is not None
+                    and m not in mode_values
+                    and v is not None
+                    and (tid := split_candidate_key(m)[0]) in templates
+                    and v != templates[tid].version
+                ]
+                if old_tpl:
+                    tid, v, cur_v = old_tpl[0]
+                    out.append(f"{where}: made a round of template {tid} version {v}, which is not kept (now {cur_v})")
+                    continue
         drawn = [(d.mode, d.content), *((o.mode, o.content) for o in d.offers or [])]
         moved = [
             (c, now)

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from strata_python.tasks.flight import Conflict as FlightConflict
 
 from flashtap import __version__, mistakes, rounds
-from flashtap.engine.policy import Action, Candidate, Config, Logged, Offer, Why
+from flashtap.engine.policy import Action, Candidate, Config, Logged, Offer, Why, is_trial_rationale
 from flashtap.learners import engagement, misconceptions
 from flashtap.learners.engagement import Engagement, Offered, Pick, Rated
 from flashtap.learners.evidence import Event, Observer, Says, SkillUse, Told
@@ -294,7 +294,7 @@ def _judge_template(db: Session, a: AttemptIn) -> tuple[Any, bool]:
     return built, right
 
 
-def _row_template(a: AttemptIn, built: Any, right: bool, received: datetime) -> Attempt:
+def _row_template(a: AttemptIn, built: Any, right: bool, received: datetime, *, trial: bool = False) -> Attempt:
     tapped = next((o for o in built.built.options if o.id == a.first_answer.option), None)
     if built.target_skill is not None and built.spec.curriculum.dynamic_skills:
         rest = [
@@ -330,6 +330,7 @@ def _row_template(a: AttemptIn, built: Any, right: bool, received: datetime) -> 
         decision_id=a.decision_id,
         distractor=tapped.distractor if tapped is not None else None,
         traps=None,
+        trial=trial,
     )
 
 
@@ -361,7 +362,7 @@ def _judge(a: AttemptIn) -> tuple[rounds.Round, bool]:
     return r, right
 
 
-def _row(a: AttemptIn, r: rounds.Round, right: bool, received: datetime) -> Attempt:
+def _row(a: AttemptIn, r: rounds.Round, right: bool, received: datetime, *, trial: bool = False) -> Attempt:
     tapped = next((o for o in r.options if o.id == a.first_answer.option), None)  # None for a placing round
     return Attempt(
         event_id=a.event_id,
@@ -387,6 +388,7 @@ def _row(a: AttemptIn, r: rounds.Round, right: bool, received: datetime) -> Atte
         decision_id=a.decision_id,
         distractor=tapped.distractor if tapped is not None else None,
         traps=mistakes.traps(r) if tapped is not None else None,
+        trial=trial,
     )
 
 
@@ -453,23 +455,26 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
                 f"Event {a.event_id} is already logged with different contents; an event is never rewritten."
             )
         db.rollback()  # nothing to write: let the lock go
-        _copy_answer(
-            db, old.decision_id, old.event_id, old.mode, old.first_correct, old.answered_at
-        )  # a failed copy is made again
+        if not old.trial:
+            _copy_answer(
+                db, old.decision_id, old.event_id, old.mode, old.first_correct, old.answered_at
+            )  # a failed copy is made again
         return Ack(event_id=a.event_id, first_correct=old.first_correct, duplicate=True)
-    if _is_legacy_attempt(a):
+    dec = db.get(Decision, a.decision_id) if a.decision_id is not None else None
+    is_trial = dec is not None and is_trial_rationale(dec.rationale)
+    if _is_legacy_attempt(a) and not is_trial and a.snapshots is None:
         from flashtap.templates import native_body
 
         bind = db.get_bind()
         with native_body.use_engine_if_unscoped(lambda: bind if isinstance(bind, Engine) else bind.engine):
             r, right = _judge(a)
-        row = _row(a, r, right, at or now())
+        row = _row(a, r, right, at or now(), trial=False)
         if a.decision_id is not None:
             _check_decision(db, a, r)
         logged_mode = r.mode.value
     else:
         built, right = _judge_template(db, a)
-        row = _row_template(a, built, right, at or now())
+        row = _row_template(a, built, right, at or now(), trial=is_trial)
         if a.decision_id is not None:
             _check_decision_template(db, a, built)
         logged_mode = a.mode
@@ -485,7 +490,8 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
         sitting.last_at = max(utc(sitting.last_at), row.answered_at)
     db.add(row)
     db.commit()
-    _copy_answer(db, a.decision_id, a.event_id, logged_mode, right, row.answered_at)
+    if not is_trial:
+        _copy_answer(db, a.decision_id, a.event_id, logged_mode, right, row.answered_at)
     return Ack(event_id=a.event_id, first_correct=right, duplicate=False)
 
 
@@ -570,13 +576,15 @@ def rate(db: Session, event_id: str, body: RatingIn, at: datetime | None = None)
     return RatingAck(event_id=event_id, scale=body.scale, value=body.value, duplicate=False)
 
 
-def ratings(db: Session, learner_id: str) -> list[Rated]:
+def ratings(db: Session, learner_id: str, *, include_trial: bool = True) -> list[Rated]:
     q = (
         select(Rating, Attempt.session_id, Attempt.mode)
         .join(Attempt, Attempt.event_id == Rating.event_id)
         .where(Rating.learner_id == learner_id)
-        .order_by(Rating.at, Rating.event_id)
     )
+    if not include_trial:
+        q = q.where(Attempt.trial.is_(False))
+    q = q.order_by(Rating.at, Rating.event_id)
     return [
         Rated(
             event_id=r.event_id,
@@ -688,6 +696,7 @@ def events(db: Session, learner_id: str) -> list[Event]:
             decision_id=x.decision_id,
             distractor=x.distractor,
             traps=x.traps,
+            trial=bool(x.trial),
         )
         for x, reason, struck_at in db.execute(q).all()
     ]
@@ -761,7 +770,7 @@ def profile(
 ) -> Profile:
     log = events(db, learner_id) if log is None else log
     said = told(db, learner_id) if said is None else said
-    rated = ratings(db, learner_id) if rated is None else rated
+    rated = ratings(db, learner_id, include_trial=False) if rated is None else rated
     made = decisions(db, learner_id) if made is None else made
     names = {m.value: n for m, (n, _) in rounds.MODE_NAMES.items()}
     return Profile(

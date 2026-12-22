@@ -265,14 +265,12 @@ def test_a_player_that_cannot_be_reached_stops_the_sync(db_session: Session) -> 
 
 @pytest.fixture(scope="module", autouse=True)
 def _synthetic_specs():
-    from flashtap.mechanics import Mode
     from flashtap.templates import native_body
     from flashtap.templates.families.overlays import use_overlay_pool
     from tests import _synthetic as syn
 
-    scoped = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
     with (
-        native_body.use_template_specs(syn.synthetic_templates_for_modes(scoped)),
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(syn.scoped_legacy_modes())),
         use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
     ):
         yield
@@ -280,11 +278,9 @@ def _synthetic_specs():
 
 @pytest.fixture(autouse=True)
 def _seed_db() -> None:
-    from flashtap.mechanics import Mode
     from tests import _synthetic as syn
 
-    scoped = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
-    specs = syn.synthetic_templates_for_modes(scoped)
+    specs = syn.synthetic_templates_for_modes(syn.scoped_legacy_modes())
     eng = learner_db.open_engine()
     try:
         syn.seed_synthetic_db(eng, templates=list(specs.values()), live_ids=list(specs))

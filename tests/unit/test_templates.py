@@ -324,7 +324,9 @@ def test_seed_export_import_and_snapshots(db_backend: str, tmp_path: Path) -> No
             assert tpl.live_version == 1
 
             dst_store.save_snapshot("etch_manifest", "only-one", {}, {"only-pic": {"look": "early", "regions": []}})
-            assert list(build_verification_context(dst_eng).etch_assets or {}) == ["only-pic"]
+            restored_ctx = build_verification_context(dst_eng)
+            assert restored_ctx.etch_assets is not None
+            assert list(restored_ctx.etch_assets) == ["only-pic"]
             dst_store.save_snapshot("etch_manifest", "bad-etch", {}, "oops")
             with pytest.raises(ValueError, match="etch_manifest"):
                 build_verification_context(dst_eng)

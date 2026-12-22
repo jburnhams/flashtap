@@ -58,7 +58,6 @@ from flashtap.mechanics import (
     MoneyValue,
     Piece,
     Place,
-    QRole,
     SolidDrawing,
     SolidShape,
     TurnDrawing,
@@ -67,12 +66,6 @@ from flashtap.mechanics import (
 from flashtap.templates import helpers
 from flashtap.templates.domains import everyday, fractions, measures, position, sizes
 from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
-
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 
 
 def _response_option(response: Mapping[str, Any]) -> str | None:

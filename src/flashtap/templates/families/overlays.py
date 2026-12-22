@@ -66,7 +66,7 @@ from strata_python.templates.overlay import OverlayBinding, TemplateOverlay
 from flashtap import lessonmodes
 from flashtap.kinds import Body
 from flashtap.learners.store import arranged_right
-from flashtap.mechanics import Mechanic, Mode, Option, Piece, Place, QRole, Round
+from flashtap.mechanics import Mechanic, Mode, Option, Piece, Place, Round
 from flashtap.templates.overlays import (
     OVERLAY_SOURCE_LESSON,
     OVERLAY_SOURCE_STORY,
@@ -128,22 +128,6 @@ LESSON_LISTEN: Mapping[LessonRoundKind, str] = {
     "gap": "tap the missing word",
     "new": "tap what the example shows",
 }
-LESSON_TITLES: Mapping[LessonRoundKind, tuple[str, str]] = {
-    "detail": ("Which did the lesson say", "Hear a short lesson and tap what it said"),
-    "truefalse": ("True or not true", "Hear a short lesson and a sentence, and tap true or false"),
-    "gap": ("The missing word", "Hear a short lesson and a sentence with a word missing, and tap the word"),
-    "new": (
-        "Shown by a new example",
-        "Hear a short lesson and a new example, and tap what the lesson said that it shows",
-    ),
-}
-LESSON_ICONS: Mapping[LessonRoundKind, str] = {
-    "detail": "open-book",
-    "truefalse": "check-mark-button",
-    "gap": "memo",
-    "new": "light-bulb",
-}
-
 _STORY_POOL_VAR: ContextVar[_StoryPoolCache | None] = ContextVar("flashtap_story_overlay_pool", default=None)
 _LESSON_POOL_VAR: ContextVar[_LessonPoolCache | None] = ContextVar("flashtap_lesson_overlay_pool", default=None)
 
@@ -233,11 +217,12 @@ class _LessonPoolCache:
         )
 
 
-_default_story_cache: tuple[tuple[str, int, int], _StoryPoolCache] | None = None
-_default_lesson_cache: tuple[tuple[str, int, int], _LessonPoolCache] | None = None
+_OverlayCacheKey = tuple[str, tuple[tuple[str, str, int | None, int], ...]]
+_default_story_cache: tuple[_OverlayCacheKey, _StoryPoolCache] | None = None
+_default_lesson_cache: tuple[_OverlayCacheKey, _LessonPoolCache] | None = None
 
 
-def _overlay_cache_key(overlay_kind: str) -> tuple[str, int, int] | None:
+def _overlay_cache_key(overlay_kind: str) -> tuple[str, tuple[tuple[str, str, int | None, int], ...]] | None:
     from strata_python.templates.store import OverlayStore
 
     from flashtap.learners import models
@@ -250,8 +235,10 @@ def _overlay_cache_key(overlay_kind: str) -> tuple[str, int, int] | None:
         rows = OverlayStore(eng, models.OVERLAYS).list_overlays(overlay_kind=cast("Any", overlay_kind))
     except Exception:
         return None
-    ver_sum = sum(r.latest_version for r in rows)
-    return (str(eng.url), len(rows), ver_sum)
+    return (
+        str(eng.url),
+        tuple((r.id, r.status, r.live_version, r.latest_version) for r in sorted(rows, key=lambda r: r.id)),
+    )
 
 
 def _active_story_cache(override: Sequence[TemplateOverlay] | None = None) -> _StoryPoolCache:
@@ -264,7 +251,7 @@ def _active_story_cache(override: Sequence[TemplateOverlay] | None = None) -> _S
     from flashtap.templates import native_body
 
     key = _overlay_cache_key("story")
-    if key is None or key[1] == 0:
+    if key is None or not key[1]:
         return _StoryPoolCache(())
     if _default_story_cache is not None and _default_story_cache[0] == key:
         return _default_story_cache[1]
@@ -285,7 +272,7 @@ def _active_lesson_cache(override: Sequence[TemplateOverlay] | None = None) -> _
     from flashtap.templates import native_body
 
     key = _overlay_cache_key("spoken_lesson")
-    if key is None or key[1] == 0:
+    if key is None or not key[1]:
         return _LessonPoolCache(())
     if _default_lesson_cache is not None and _default_lesson_cache[0] == key:
         return _default_lesson_cache[1]
@@ -622,37 +609,6 @@ _STORY_AFFORDANCES: Mapping[StoryRoundKind, tuple[str, ...]] = {
     "next": ("next-event",),
     "problem_fix": ("fixes",),
     "change": ("changes",),
-}
-
-_STORY_MODES: dict[StoryRoundKind, Mode] = {
-    "answer": Mode.STORY_ANSWER,
-    "heard": Mode.STORY_HEARD,
-    "first": Mode.STORY_FIRST,
-    "who": Mode.STORY_WHO,
-    "truefalse": Mode.STORY_TRUEFALSE,
-    "gap": Mode.STORY_GAP,
-    "fix": Mode.STORY_FIX,
-    "clue": Mode.STORY_CLUE,
-    "ordinal": Mode.STORY_ORDINAL,
-    "sum": Mode.STORY_SUM,
-    "difference": Mode.STORY_DIFFERENCE,
-    "feelings": Mode.STORY_FEELINGS,
-    "notin": Mode.STORY_NOTIN,
-    "next": Mode.STORY_NEXT,
-    "problem_fix": Mode.STORY_PROBLEM_FIX,
-    "change": Mode.STORY_CHANGE,
-    "count": Mode.STORY_COUNT,
-    "compare": Mode.STORY_COMPARE,
-    "order": Mode.STORY_ORDER,
-    "route": Mode.STORY_ROUTE,
-    "cause": Mode.STORY_CAUSE,
-    "scene": Mode.STORY_SCENE,
-}
-
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
 }
 
 

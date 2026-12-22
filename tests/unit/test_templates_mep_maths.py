@@ -17,6 +17,7 @@ def test_mep_maths_generators_registered_and_unique() -> None:
     for gen in MATHS_GENERATORS:
         assert gen.ref in refs
     assert len(MEP_TEMPLATES) == 21
+    assert len({t.id for t in MEP_TEMPLATES}) == len(MEP_TEMPLATES)
     assert {t.generator.ref for t in MEP_TEMPLATES} == {g.ref for g in MATHS_GENERATORS}
 
 
@@ -24,6 +25,6 @@ def test_mep_maths_generators_registered_and_unique() -> None:
 def test_every_mep_maths_synthetic_template_passes_verify_draft(tpl) -> None:
     ctx = build_verification_context()
     reg = default_registry()
-    report = verify_template(tpl, reg, ctx, mode="draft", seeds=50)
+    report = verify_template(tpl, reg, ctx, mode="draft", seeds=200)
     assert report.ok, f"{tpl.id} failed verification: {report.issues}"
     assert [i for i in report.issues if i.severity == "error"] == []

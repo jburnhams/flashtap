@@ -44,7 +44,6 @@ from flashtap.mechanics import (
     PictogramRow,
     Piece,
     Place,
-    QRole,
     TallyDrawing,
     unsolved,
 )
@@ -108,12 +107,6 @@ _TIMEKEEPING_EXTRA_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] 
     "day_first": tk.day_first,
     "twenty_four_words": tk.twenty_four_words,
     "roman_number": tk.roman_number,
-}
-
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
 }
 _CLOCK_NUMBERS: Mapping[int, ClockNumbers] = {
     clocks.CUE_NO_NUMBERS: "none",

@@ -205,15 +205,14 @@ def test_a_stories_reading_that_does_not_fit_its_text_is_refused_by_the_content_
     assert stories.check_pack(stories.render_pack(plain, 1)) == []
 
 
-def _richer(story_id: str | None = None):
-    del story_id
+def _richer():
     ov, st = _told()[0]
     return ov, st
 
 
 @pytest.mark.parametrize("kind", ["cause", "scene"])
 def test_the_matching_kinds_build_once_a_story_has_the_relations(kind, monkeypatch):
-    rich = _richer("goldilocks")
+    rich = _richer()
     _patch_pool(monkeypatch, (rich,))
     for seed in range(40):
         r = rounds.generate(Mode(f"story_{kind}"), 3, seed)
@@ -507,7 +506,7 @@ def test_the_two_kinds_credit_the_story_skill_and_open_with_utility_57():
 
 
 def test_a_false_statement_holding_a_fact_whole_is_left_out_of_true_or_false():
-    _, st = _richer("goldilocks")
+    _, st = _richer()
     f1, f2 = st.facts[0], st.facts[1]
     seeds = (
         dataclasses.replace(st.seeds[0], fact=f1.id, wrong=(f"Only {f1.text}", f2.text, "A bear sat on the moon.")),

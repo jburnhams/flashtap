@@ -81,6 +81,7 @@ from flashtap.learners.misconceptions import observe as tally
 from flashtap.learners.transfer import is_practice, is_transfer, passed
 from flashtap.mechanics import PLACE, Mechanic, Mode
 from flashtap.templates import helpers
+from flashtap.templates.domains import timekeeping as _timekeeping
 
 DAY = 86400.0
 TIMED = 3  # right first answers at a kind (at a step, or at the easier ones) before a time is judged slow or not
@@ -275,6 +276,8 @@ class Knowledge:
         return known * (1 - self.params.slip) + (1 - known) * guess(options)
 
     def observe(self, e: Event) -> None:
+        if e.trial:
+            return
         tally(self.mistakes, e)
         if e.level is not None and e.struck is None:
             if e.mode in self.step_counts:
@@ -473,12 +476,12 @@ class RoundShape:
 
 
 _CLOCK_GRID_STEPS: dict[Mode, int] = {
-    Mode.SET_HOURS: 30,
-    Mode.STATION_HOURS: 30,
-    Mode.SET_QUARTERS: 15,
-    Mode.STATION_QUARTERS: 15,
-    Mode.SET_FIVES: 5,
-    Mode.STATION_FIVES: 5,
+    Mode.SET_HOURS: _timekeeping.STEPS["hours"],
+    Mode.STATION_HOURS: _timekeeping.STEPS["hours"],
+    Mode.SET_QUARTERS: _timekeeping.STEPS["quarters"],
+    Mode.STATION_QUARTERS: _timekeeping.STEPS["quarters"],
+    Mode.SET_FIVES: _timekeeping.STEPS["fives"],
+    Mode.STATION_FIVES: _timekeeping.STEPS["fives"],
 }
 
 

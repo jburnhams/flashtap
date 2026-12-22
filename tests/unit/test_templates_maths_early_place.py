@@ -548,10 +548,10 @@ def test_expected_cardinality_and_arrangement_branches() -> None:
         Step(label="s", scaffolding="supported", choices=4),
         random.Random(2),
     )
-    if "expected_labels" in sb.key:
-        s_samples = gen.sample_responses(sb, sb.key)
-        assert gen.check(sb.key, s_samples.valid[0]).correct is True
-        assert gen.check(sb.key, s_samples.traps[0].response).correct is False
+    assert "expected_labels" in sb.key
+    s_samples = gen.sample_responses(sb, sb.key)
+    assert gen.check(sb.key, s_samples.valid[0]).correct is True
+    assert gen.check(sb.key, s_samples.traps[0].response).correct is False
     # Exercise sort with `expected_labels` explicitly even if `sort_sounds` uses bucket checks.
     lbl_key = {
         "kind": "sort",

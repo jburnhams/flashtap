@@ -35,7 +35,7 @@ from strata_python.templates import (
 
 from flashtap import kinds, rounds
 from flashtap.kinds import Body
-from flashtap.mechanics import Mechanic, Mode, QRole, unsolved
+from flashtap.mechanics import Mechanic, Mode, unsolved
 from flashtap.templates import helpers
 from flashtap.templates.domains import choose, er_words, opposites, print_concepts, spelling
 from flashtap.templates.registry import normalize_show, picture_or_none
@@ -57,12 +57,6 @@ ChooseVariant = Literal[
 ErWordsVariant = Literal["read_er", "er_word_for_picture"]
 OppositesVariant = Literal["opposite_of", "opposite_heard"]
 PrintConceptsVariant = Literal["book_parts", "robot_book"]
-
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 
 _CHOOSE_BUILDERS: Mapping[ChooseVariant, Callable[[random.Random, int, int | None], Body]] = {
     "counting": choose.counting,
@@ -91,9 +85,7 @@ _PRINT_CONCEPTS_BUILDERS: Mapping[PrintConceptsVariant, Callable[[random.Random,
     "robot_book": lambda rng, choices, _top: print_concepts.robot_book(rng, choices),
 }
 
-_CHOOSE_PICTURE_MODES = frozenset({"counting", "find_number", "quick_look", "listen", "hear_number", "which_group"})
 _MULTI_PICTURE_OPTION_MODES = frozenset({"which_group"})
-_CHOOSE_WORD_TILE_MODES = frozenset({"listen", "sounds", "small_letters"})
 
 
 def _response_option(response: Mapping[str, Any]) -> str | None:

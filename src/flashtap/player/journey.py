@@ -40,7 +40,7 @@ from sqlalchemy.orm import Session
 from flashtap import __version__, rounds, settings, soundclips, talk, voice
 from flashtap.engine import learned
 from flashtap.engine.model import Graph, Knowledge, fold
-from flashtap.engine.policy import POLICY, Candidate, Config, Past, Why, area, decide, kept
+from flashtap.engine.policy import POLICY, Candidate, Config, Past, Why, area, decide
 from flashtap.engine.replay import as_of, likes_from
 from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
@@ -165,14 +165,13 @@ def plan(
 ) -> tuple[list[Candidate], list[Candidate]]:
     """The topics and the reviews of a journey: the engine's candidates for a session starting `now`, as it would
     score them for its first round, split by what each is for (module docstring)."""
-    pol = kept("utility@61") if POLICY.version >= 62 and templates is None else POLICY
     c = decide(
         k,
         Past(started=now),
         config.model_copy(update={"choice_every": 0}),
         key,
         now,
-        pol,
+        POLICY,
         likes=likes,
         templates=templates,
     )
@@ -324,7 +323,7 @@ def build(
         templates = loaded or None
     row = store.learner_row(db, learner_id)
     k = fold(as_of(store.events(db, learner_id), now), g, told=told_as_of(store.told(db, learner_id), now))
-    likes = likes_from(store.ratings(db, learner_id), store.picks_of(db, learner_id), now)
+    likes = likes_from(store.ratings(db, learner_id, include_trial=False), store.picks_of(db, learner_id), now)
     with native_body.use_engine_if_unscoped(lambda: eng):
         return make(
             k,

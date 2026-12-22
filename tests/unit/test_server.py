@@ -189,6 +189,8 @@ def test_settings_refuse_a_bad_value(client):
         "choice_every": 5,
         "rate_every": 4,
         "next_after": 3,
+        "trial_max_active": 4,
+        "trial_max_per_band": 2,
     }  # numbers: Settings(numbers=True)
 
 
@@ -311,7 +313,7 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@62"
+    assert s["policy"] == "utility@63"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
     from tests import _synthetic as syn
 
@@ -326,6 +328,9 @@ def test_engine_sessions_next_and_replay(client):
         "choice_every": 5,
         "rate_every": 4,
         "fit": None,
+        "trial_max_active": 4,
+        "trial_max_per_band": 2,
+        "trial_candidates": [],
     }
     n = client.post(f"/api/v1/sessions/{s['id']}/next", json={"seq": 0}).json()
     assert n["action"] == "round"
