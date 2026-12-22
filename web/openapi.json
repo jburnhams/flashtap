@@ -4826,6 +4826,258 @@
     "title": "Overlay",
     "type": "object"
    },
+   "OverlayDetail": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "latest": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OverlayVersionOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "latest_version": {
+      "title": "Latest Version",
+      "type": "integer"
+     },
+     "live": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OverlayVersionOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "live_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Live Version"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "overlay_kind": {
+      "enum": [
+       "story",
+       "spoken_lesson"
+      ],
+      "title": "Overlay Kind",
+      "type": "string"
+     },
+     "primary_skill": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Primary Skill"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "reviewed",
+       "trial",
+       "live",
+       "retired"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "overlay_kind",
+     "status",
+     "live_version",
+     "latest_version",
+     "primary_skill",
+     "note",
+     "updated_at",
+     "live",
+     "latest"
+    ],
+    "title": "OverlayDetail",
+    "type": "object"
+   },
+   "OverlaySummary": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "latest_version": {
+      "title": "Latest Version",
+      "type": "integer"
+     },
+     "live_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Live Version"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "overlay_kind": {
+      "enum": [
+       "story",
+       "spoken_lesson"
+      ],
+      "title": "Overlay Kind",
+      "type": "string"
+     },
+     "primary_skill": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Primary Skill"
+     },
+     "status": {
+      "enum": [
+       "draft",
+       "reviewed",
+       "trial",
+       "live",
+       "retired"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "overlay_kind",
+     "status",
+     "live_version",
+     "latest_version",
+     "primary_skill",
+     "note",
+     "updated_at"
+    ],
+    "title": "OverlaySummary",
+    "type": "object"
+   },
+   "OverlayVersionOut": {
+    "properties": {
+     "affordances": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Affordances",
+      "type": "array"
+     },
+     "author": {
+      "title": "Author",
+      "type": "string"
+     },
+     "author_run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Author Run Id"
+     },
+     "content_hash": {
+      "title": "Content Hash",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "overlay_id": {
+      "title": "Overlay Id",
+      "type": "string"
+     },
+     "review_summary": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Summary"
+     },
+     "skills": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "spec": {
+      "additionalProperties": true,
+      "title": "Spec",
+      "type": "object"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "overlay_id",
+     "version",
+     "content_hash",
+     "affordances",
+     "skills",
+     "author",
+     "author_run_id",
+     "review_summary",
+     "spec",
+     "created_at"
+    ],
+    "title": "OverlayVersionOut",
+    "type": "object"
+   },
    "OverrideIn": {
     "description": "`POST /api/v1/learners/{id}/overrides`: a grown-up's observation of one skill (spec §15 \"scoped human\nobservation\"): the skill is its scope, `observer` its source label.",
     "properties": {
@@ -5837,6 +6089,41 @@
     "title": "PublishOut",
     "type": "object"
    },
+   "PublishOverlayIn": {
+    "properties": {
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "PublishOverlayIn",
+    "type": "object"
+   },
+   "PublishOverlayOut": {
+    "properties": {
+     "overlay": {
+      "$ref": "#/components/schemas/OverlaySummary"
+     },
+     "report": {
+      "$ref": "#/components/schemas/VerificationReport"
+     }
+    },
+    "required": [
+     "overlay",
+     "report"
+    ],
+    "title": "PublishOverlayOut",
+    "type": "object"
+   },
    "QRole": {
     "enum": [
      "primary",
@@ -6691,6 +6978,106 @@
      "wrong"
     ],
     "title": "RunningScore",
+    "type": "object"
+   },
+   "SaveOverlayVersionIn": {
+    "properties": {
+     "author": {
+      "default": "human",
+      "enum": [
+       "human",
+       "strata-agent",
+       "migration"
+      ],
+      "title": "Author",
+      "type": "string"
+     },
+     "author_run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Author Run Id"
+     },
+     "idempotency_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Idempotency Key"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "overlay_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "story",
+         "spoken_lesson"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overlay Kind"
+     },
+     "review_summary": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Summary"
+     },
+     "spec": {
+      "additionalProperties": true,
+      "title": "Spec",
+      "type": "object"
+     }
+    },
+    "required": [
+     "spec"
+    ],
+    "title": "SaveOverlayVersionIn",
+    "type": "object"
+   },
+   "SaveOverlayVersionOut": {
+    "properties": {
+     "report": {
+      "$ref": "#/components/schemas/VerificationReport"
+     },
+     "version": {
+      "$ref": "#/components/schemas/OverlayVersionOut"
+     }
+    },
+    "required": [
+     "version",
+     "report"
+    ],
+    "title": "SaveOverlayVersionOut",
     "type": "object"
    },
    "SaveVersionIn": {
@@ -9533,6 +9920,44 @@
     "title": "VerifyIn",
     "type": "object"
    },
+   "VerifyOverlayIn": {
+    "properties": {
+     "mode": {
+      "default": "draft",
+      "enum": [
+       "draft",
+       "publish"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "overlay_kind": {
+      "anyOf": [
+       {
+        "enum": [
+         "story",
+         "spoken_lesson"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overlay Kind"
+     },
+     "spec": {
+      "additionalProperties": true,
+      "title": "Spec",
+      "type": "object"
+     }
+    },
+    "required": [
+     "spec"
+    ],
+    "title": "VerifyOverlayIn",
+    "type": "object"
+   },
    "VerifyVersionIn": {
     "properties": {
      "mode": {
@@ -11123,6 +11548,274 @@
      }
     },
     "summary": "Get Talk"
+   }
+  },
+  "/api/v1/overlays": {
+   "get": {
+    "operationId": "get_overlays_api_v1_overlays_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "overlay_kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "story",
+          "spoken_lesson"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Overlay Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "draft",
+          "reviewed",
+          "trial",
+          "live",
+          "retired"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "primary_skill",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Primary Skill"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OverlaySummary"
+         },
+         "title": "Response Get Overlays Api V1 Overlays Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Overlays"
+   }
+  },
+  "/api/v1/overlays/verify": {
+   "post": {
+    "operationId": "post_overlay_verify_api_v1_overlays_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VerifyOverlayIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VerificationReport"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Overlay Verify"
+   }
+  },
+  "/api/v1/overlays/{overlay_id}": {
+   "get": {
+    "operationId": "get_overlay_detail_api_v1_overlays__overlay_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "overlay_id",
+      "required": true,
+      "schema": {
+       "title": "Overlay Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OverlayDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Overlay Detail"
+   }
+  },
+  "/api/v1/overlays/{overlay_id}/publish": {
+   "post": {
+    "operationId": "post_overlay_publish_api_v1_overlays__overlay_id__publish_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "overlay_id",
+      "required": true,
+      "schema": {
+       "title": "Overlay Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PublishOverlayIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublishOverlayOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Overlay Publish"
+   }
+  },
+  "/api/v1/overlays/{overlay_id}/versions": {
+   "post": {
+    "operationId": "post_overlay_version_api_v1_overlays__overlay_id__versions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "overlay_id",
+      "required": true,
+      "schema": {
+       "title": "Overlay Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveOverlayVersionIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SaveOverlayVersionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Overlay Version"
    }
   },
   "/api/v1/pathway": {
