@@ -24,7 +24,23 @@ def test_every_listed_word_holds_its_spelling_and_has_a_wrong_one() -> None:
         assert respell(w.word, w.spelling, w.spelling) == w.word, w.word
     # every other way to write these is heard as a word (way, hare, rite) or is one (trey, try), so they are never asked
     unasked = {w.word for w in spelling_words() if not wrong_spellings(w)}
-    assert unasked == set("weigh tree few out air hair pair pear dear deer dodge write wrote wrap want".split())
+    assert unasked == {
+        "weigh",
+        "tree",
+        "few",
+        "out",
+        "air",
+        "hair",
+        "pair",
+        "pear",
+        "dear",
+        "deer",
+        "dodge",
+        "write",
+        "wrote",
+        "wrap",
+        "want",
+    }
 
 
 def test_a_capital_stays() -> None:
