@@ -20,8 +20,10 @@ import {
   PageHeader,
   Skeleton,
   TableSkeleton,
+  TemplateProvenanceBadge,
   TemplatePublishPanel,
   TemplateRevisionList,
+  templateReviewProvenance,
   TextLink,
   VerificationReportView,
   useLoad,
@@ -29,6 +31,7 @@ import {
   type Column,
   type TemplateReviewSummary,
   type TemplateRevision,
+  type TemplateTrialMeta,
   type VerificationReport as StrataVerificationReport,
 } from 'strata-react'
 import { Board, RoundSkeleton, TemplateBoard } from '../../play'
@@ -121,6 +124,7 @@ function VerificationPanel({
   report,
   latestVersion,
   liveVersion,
+  trialVersion,
   verifying,
   onVerify,
 }: {
@@ -128,6 +132,7 @@ function VerificationPanel({
   report: VerificationReport | null
   latestVersion: number
   liveVersion: number | null
+  trialVersion: number | null
   verifying: boolean
   onVerify: () => void
 }) {
@@ -144,6 +149,7 @@ function VerificationPanel({
         revisions={versions.map(toTemplateRevision)}
         liveVersion={liveVersion}
         latestVersion={latestVersion}
+        trialVersion={trialVersion}
         label="Template revisions"
       />
     </section>
@@ -202,14 +208,15 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
   const activeReport = check.forVersion(selectedVersion)
   const refresh = () => Promise.all([
     queryClient.invalidateQueries({ queryKey: keys.templates }),
+    queryClient.invalidateQueries({ queryKey: keys.templateTrials }),
     queryClient.invalidateQueries({ queryKey: keys.template(detail.id) }),
     queryClient.invalidateQueries({ queryKey: keys.templateVersions(detail.id) }),
   ])
-  const publish = async (version: number, note: string) => {
+  const runTrialOp = async (fn: () => Promise<unknown>) => {
     setPending(true)
     setRefusal(undefined)
     try {
-      await api.publishTemplate(detail.id, version, note)
+      await fn()
       await refresh()
     } catch (e) {
       const reason = (e as HttpError).reason
@@ -219,6 +226,13 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
       setPending(false)
     }
   }
+  const publish = async (version: number, note: string) => runTrialOp(() => api.publishTemplate(detail.id, version, note))
+  const startTrial = async (version: number, note: string) => runTrialOp(() => api.startTemplateTrial(detail.id, version, note))
+  const promoteTrial = async (note: string) => runTrialOp(() => api.promoteTemplateTrial(detail.id, note, detail.trial_version))
+  const quarantineTrial = async (reason: string, note: string) =>
+    runTrialOp(() => api.quarantineTemplateTrial(detail.id, reason, note, detail.trial_version))
+  const rollbackLive = async (version: number, note: string) =>
+    runTrialOp(() => api.rollbackTemplateLive(detail.id, version, note, detail.live_version))
   const setStatus = async (status: 'draft' | 'retired') => {
     setPending(true)
     setRefusal(undefined)
@@ -233,13 +247,16 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
     }
   }
   const revisions = (versions.status === 'ready' ? versions.data : []).map(toTemplateRevision)
+  const provenanceSummary =
+    selectedRev?.review_summary ?? detail.live?.review_summary ?? detail.latest?.review_summary ?? null
+  const provenance = templateReviewProvenance(provenanceSummary as TemplateReviewSummary | null)
   const error = refusal ?? check.error
   return (
     <>
       <PageHeader
         title={specText(activeSpec, 'title', detail.id)}
         scope={specText(activeSpec, 'description', `Template ${detail.id}`)}
-        finding={{ text: `${detail.status}: latest v${detail.latest_version}${detail.live_version === null ? ', never published' : `, live v${detail.live_version}`}.` }}
+        finding={{ text: `${detail.status}: latest v${detail.latest_version}${detail.live_version === null ? ', never published' : `, live v${detail.live_version}`}${detail.trial_version !== null ? `, trial v${detail.trial_version}` : ''}.` }}
         actions={
           <div className="flex flex-wrap items-end gap-2">
             {detail.status !== 'retired' && (
@@ -272,10 +289,12 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
       <TemplatePublishPanel
         template={{
           id: detail.id,
-          // strata-react's TemplatePublishPanel does not yet accept 'trial'; display as 'draft' until trial UI lands.
-          status: detail.status === 'trial' ? 'draft' : detail.status,
+          status: detail.status,
           live_version: detail.live_version,
           latest_version: detail.latest_version,
+          trial_version: detail.trial_version ?? null,
+          trial_meta: (detail.trial_meta ?? null) as TemplateTrialMeta | null,
+          review_provenance: provenance,
           note: detail.note,
           title: specText(activeSpec, 'title', detail.id),
           description: specText(activeSpec, 'description', `Template ${detail.id}`),
@@ -288,8 +307,13 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
         verifyMode="publish"
         onVerify={version => check.verify(version)}
         onPublish={publish}
+        onStartTrial={startTrial}
+        onPromoteTrial={promoteTrial}
+        onQuarantineTrial={quarantineTrial}
+        onRollbackLive={rollbackLive}
         verifying={check.verifying}
         publishing={pending}
+        trialBusy={pending}
         error={error ?? null}
         requirePassingVerification
         confirmPublish
@@ -315,9 +339,37 @@ function Kind({ kind }: { kind: KindDetail }) {
   const dbCheck = useTemplateVerify(kind.mode)
   const latestVersion = dbRow?.latest_version ?? 1
   const dbReport = dbCheck.forVersion(latestVersion)
+  const priorLiveRaw = (dbRow?.trial_meta as TemplateTrialMeta | null | undefined)?.prior_live_version
+  const priorLiveVersion =
+    typeof priorLiveRaw === 'number' && Number.isInteger(priorLiveRaw) && priorLiveRaw >= 1 && priorLiveRaw !== dbRow?.live_version
+      ? priorLiveRaw
+      : null
+  const dbLiveSummary =
+    dbVersions.status === 'ready'
+      ? (dbVersions.data.find(v => v.version === (dbRow?.live_version ?? latestVersion))?.review_summary ?? null)
+      : null
   const live = kind.status === 'live'
   const [refusal, setRefusal] = useState<string | undefined>()
   const [pending, setPending] = useState(false)
+  const rollbackLegacy = async (targetVersion: number) => {
+    setPending(true)
+    setRefusal(undefined)
+    try {
+      await api.rollbackTemplateLive(kind.mode, targetVersion, note, dbRow!.live_version)
+    } catch (e) {
+      setRefusal((e as HttpError).reason)
+    } finally {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.kind(kind.mode) }),
+        queryClient.invalidateQueries({ queryKey: keys.kinds }),
+        queryClient.invalidateQueries({ queryKey: keys.templates }),
+        queryClient.invalidateQueries({ queryKey: keys.templateTrials }),
+        queryClient.invalidateQueries({ queryKey: keys.template(kind.mode) }),
+        queryClient.invalidateQueries({ queryKey: keys.templateVersions(kind.mode) }),
+      ])
+      setPending(false)
+    }
+  }
   const run = async () => {
     setPending(true)
     setRefusal(undefined)
@@ -359,6 +411,9 @@ function Kind({ kind }: { kind: KindDetail }) {
             <Field label="Note" error={change.error}>
               <Input value={note} maxLength={200} onChange={e => setNote(e.target.value)} />
             </Field>
+            {dbRow && priorLiveVersion !== null && (
+              <Button variant="outline" disabled={change.pending} onClick={() => void rollbackLegacy(priorLiveVersion)}>{`Rollback to v${priorLiveVersion}`}</Button>
+            )}
             <Button disabled={change.pending || publishBlocked} onClick={() => void change.run()}>{live ? 'Back to draft' : 'Publish'}</Button>
           </div>
         }
@@ -393,14 +448,22 @@ function Kind({ kind }: { kind: KindDetail }) {
         )}
       </DataView>
       {dbRow && (
-        <VerificationPanel
-          versions={dbVersions.status === 'ready' ? dbVersions.data : []}
-          report={dbReport}
-          latestVersion={latestVersion}
-          liveVersion={dbRow.live_version}
-          verifying={dbCheck.verifying}
-          onVerify={() => void dbCheck.verify(latestVersion)}
-        />
+        <div className="grid gap-3">
+          {dbVersions.status === 'ready' && (
+            <div>
+              <TemplateProvenanceBadge provenance={templateReviewProvenance(dbLiveSummary as TemplateReviewSummary | null)} />
+            </div>
+          )}
+          <VerificationPanel
+            versions={dbVersions.status === 'ready' ? dbVersions.data : []}
+            report={dbReport}
+            latestVersion={latestVersion}
+            liveVersion={dbRow.live_version}
+            trialVersion={dbRow.trial_version ?? null}
+            verifying={dbCheck.verifying}
+            onVerify={() => void dbCheck.verify(latestVersion)}
+          />
+        </div>
       )}
       <section aria-labelledby="kind-about" className="grid gap-3">
         <h2 id="kind-about" className="type-heading">About this kind</h2>

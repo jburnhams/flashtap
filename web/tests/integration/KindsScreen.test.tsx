@@ -1,8 +1,8 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { paths } from '../../src/api'
+import { api, paths } from '../../src/api'
 import { kindError, kindLoading, kindRefused, kindsEmpty, kindsError, kindsLoading } from '../../src/mocks/handlers'
-import { samplePyramidRound, samplePyramidVersions, sampleScienceRound, sampleScienceVersions, sampleTemplates, sampleVerifyFail, sampleVerifyPass } from '../../src/mocks/templates'
+import { samplePyramidRound, samplePyramidVersions, sampleScienceRound, sampleScienceVersions, sampleTemplates, sampleTrialQueue, sampleVerifyFail, sampleVerifyPass } from '../../src/mocks/templates'
 import { openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 
@@ -389,7 +389,7 @@ describe('Kind', () => {
     expect(screen.queryByRole('region', { name: 'Verification report' })).not.toBeInTheDocument()
   })
 
-  it('renders a trial template cleanly in KindScreen while narrowing panel status to draft', async () => {
+  it('renders a trial template natively in KindScreen with canary status and trial version', async () => {
     mock.templates = [
       {
         id: 'trial_tpl',
@@ -397,7 +397,7 @@ describe('Kind', () => {
         live_version: null,
         latest_version: 1,
         trial_version: 1,
-        trial_meta: { stage: 'calibration' },
+        trial_meta: { stage: 'calibration', t1_pass: 1, t1_miss: 0 },
         note: 'calibrating',
         updated_at: '2026-12-22T00:00:00Z',
       },
@@ -410,7 +410,158 @@ describe('Kind', () => {
     }
     openApp('/kinds/trial_tpl')
     expect(await screen.findByRole('heading', { level: 1, name: 'Plant parts' })).toBeInTheDocument()
-    expect(await screen.findByText(/trial: latest v1, never published\./)).toBeInTheDocument()
+    expect(await screen.findByText(/trial: latest v1, never published, trial v1\./)).toBeInTheDocument()
+    expect(screen.getAllByText('Trial').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText(/T1 calibration/).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByRole('button', { name: 'Verify' })).toBeInTheDocument()
+  })
+
+  it('renders TemplateTrialQueue on /kinds, supports Show=trial, and handles Promote/Quarantine/Rollback', async () => {
+    mock.templateTrials = structuredClone(sampleTrialQueue)
+    mock.templateTrials.queued.push({
+      id: 'matching',
+      title: 'Matching',
+      version: 2,
+      band: 'B0',
+      is_live_refinement: true,
+      skill_served: true,
+      queue_reason: 'live_refinement:B0',
+      review_provenance: 'verified_clean',
+    })
+    mock.templates = [
+      { id: 'number_pyramid', status: 'trial', live_version: null, latest_version: 2, trial_version: 1, trial_meta: { stage: 'calibration' }, note: 't1', updated_at: '2026-12-22T00:00:00Z' },
+      { id: 'live_canary', status: 'live', live_version: 1, latest_version: 2, trial_version: 2, trial_meta: null, note: 'canary', updated_at: '2026-12-22T00:00:00Z' },
+      { id: 'science_plant_parts', status: 'live', live_version: 1, latest_version: 1, trial_version: null, trial_meta: null, note: 'live', updated_at: '2026-12-18T09:00:00Z' },
+    ]
+    const { user } = openApp('/kinds')
+    expect(await screen.findByRole('heading', { name: 'Canary trial queue' })).toBeInTheDocument()
+    expect(screen.getByText('3 / 4')).toBeInTheDocument()
+    expect(screen.getAllByText('Verified clean').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText('Reviewed with findings')).toBeInTheDocument()
+    expect(await screen.findByText('science_plant_parts')).toBeInTheDocument()
+    expect(screen.getByText('Trial v2')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Show'), 'trial')
+    const dbTable = await screen.findByRole('grid', { name: 'DB templates' })
+    expect(within(dbTable).getByText('number_pyramid')).toBeInTheDocument()
+    expect(within(dbTable).getByText('live_canary')).toBeInTheDocument()
+    expect(within(dbTable).queryByText('science_plant_parts')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Rollback Set the clock: quarters to v1' }))
+    await waitFor(() => expect(mock.templateTrials.active.find(a => a.id === 'set_quarters')?.live_version).toBe(1))
+
+    await user.click(screen.getByRole('button', { name: 'Promote Matching v2' }))
+    await waitFor(() => expect(mock.templateTrials.active.find(a => a.id === 'matching')).toBeUndefined())
+
+    await user.click(screen.getByRole('button', { name: 'Quarantine Number pyramid v1' }))
+    await waitFor(() => expect(mock.templateTrials.active.find(a => a.id === 'number_pyramid')).toBeUndefined())
+
+    // Optional-arg defaults on trial API helpers
+    mock.templateTrials = structuredClone(sampleTrialQueue)
+    await api.promoteTemplateTrial('matching')
+    await api.quarantineTemplateTrial('number_pyramid', 'manual')
+    await api.rollbackTemplateLive('set_quarters')
+  })
+
+  it('still renders /kinds cleanly when /api/v1/templates/trials fails', async () => {
+    server.use(http.get(`*${paths.templates}/trials`, () => HttpResponse.json({ detail: 'down' }, { status: 503 })))
+    openApp('/kinds')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Kinds' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Canary trial queue' })).not.toBeInTheDocument()
+  })
+
+  it('supports starting, promoting, quarantining, and rolling back a trial on KindScreen and legacy Kind', async () => {
+    mock.templates = [
+      {
+        id: 'number_pyramid',
+        status: 'draft',
+        live_version: null,
+        latest_version: 2,
+        trial_version: null,
+        trial_meta: null,
+        note: 'draft',
+        updated_at: '2026-12-22T00:00:00Z',
+      },
+      {
+        id: 'give',
+        status: 'live',
+        live_version: 2,
+        latest_version: 2,
+        trial_version: null,
+        trial_meta: { prior_live_version: 1 },
+        note: 'live',
+        updated_at: '2026-12-22T00:00:00Z',
+      },
+    ]
+    mock.templateVersions = {
+      number_pyramid: structuredClone(samplePyramidVersions),
+      give: [
+        {
+          template_id: 'give',
+          version: 2,
+          content_hash: '2222222222222222',
+          author: 'strata-agent',
+          author_run_id: null,
+          created_at: '2026-12-22T00:00:00Z',
+          review_summary: {
+            ok: true,
+            verify_errors: 0,
+            verify_warnings: 0,
+            render_defects: 0,
+            review_findings: 0,
+            sanity_ok: true,
+            model_families: ['anthropic', 'google'],
+          },
+          spec: { id: 'give', steps: [{ label: 'numbers to 5' }] },
+        },
+        {
+          template_id: 'give',
+          version: 1,
+          content_hash: '1111111111111111',
+          author: 'migration',
+          author_run_id: null,
+          created_at: '2026-12-20T00:00:00Z',
+          review_summary: null,
+          spec: { id: 'give', steps: [{ label: 'numbers to 5' }] },
+        },
+      ],
+    }
+    mock.templateRounds = { number_pyramid: samplePyramidRound }
+    mock.templateVerify = { number_pyramid: sampleVerifyPass }
+
+    const first = openApp('/kinds/number_pyramid')
+    await first.user.click(await screen.findByRole('button', { name: 'Start trial v2' }))
+    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')).toMatchObject({ status: 'trial', trial_version: 2 }))
+    await first.user.click(await screen.findByRole('button', { name: 'Promote trial v2' }))
+    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')).toMatchObject({ status: 'live', live_version: 2, trial_version: null }))
+    const revList = screen.getByRole('list', { name: 'Revisions' })
+    await first.user.click(within(revList).getByRole('button', { name: /^v1/ }))
+    await first.user.click(await screen.findByRole('button', { name: 'Start trial v1' }))
+    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.trial_version).toBe(1))
+    await first.user.click(await screen.findByRole('button', { name: 'Quarantine trial' }))
+    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.trial_version).toBeNull())
+    first.unmount()
+
+    // TemplateKind rollback + null review_summary provenance fallback
+    mock.templates = mock.templates.map(t =>
+      t.id === 'number_pyramid'
+        ? { ...t, status: 'live', live_version: 2, trial_version: null, trial_meta: { prior_live_version: 1 } }
+        : t,
+    )
+    mock.templateVersions.number_pyramid = mock.templateVersions.number_pyramid!.map(v => ({ ...v, review_summary: null }))
+    const rollbackView = openApp('/kinds/number_pyramid')
+    await rollbackView.user.click(await screen.findByRole('button', { name: 'Rollback to v1' }))
+    await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.live_version).toBe(1))
+    rollbackView.unmount()
+
+    server.use(http.post(`*${paths.templates}/give/rollback`, () => HttpResponse.json({ detail: 'rollback boom' }, { status: 500 })))
+    const second = openApp('/kinds/give')
+    expect(await screen.findByText('Verified clean')).toBeInTheDocument()
+    await second.user.click(screen.getByRole('button', { name: 'Rollback to v1' }))
+    expect(await screen.findByText('rollback boom')).toBeInTheDocument()
+    server.resetHandlers()
+    await second.user.click(screen.getByRole('button', { name: 'Rollback to v1' }))
+    await waitFor(() => expect(mock.templates.find(t => t.id === 'give')?.live_version).toBe(1))
+    second.unmount()
   })
 })

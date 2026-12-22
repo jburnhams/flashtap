@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { kindError, kindLoading, kindsEmpty, kindsError, kindsLoading } from '../src/mocks/handlers'
+import { kindError, kindLoading, kindsEmpty, kindsError, kindsLoading, withTrialQueue } from '../src/mocks/handlers'
 import { AppAt } from './app-at'
 
 const meta = {
@@ -11,6 +11,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const List: Story = {}
+/** Active WIP-capped canary trials, provenance badges, easiest-first queue, and 1-click rollback. */
+export const CanaryTrials: Story = { beforeEach: ({ msw }) => msw.use(withTrialQueue) }
 /** A draft kind opened: the draft banner, a round to play at each step, and its details. */
 export const DraftKind: Story = { render: () => <AppAt route="/kinds/give" /> }
 /** A kind in use: how often it has been played at each step, and how it went. */

@@ -39,6 +39,7 @@ from flashtap.engine.policy import (
     Why,
     decide,
     explain,
+    is_trial_rationale,
 )
 from flashtap.engine.replay import as_of, likes_from, past_of, replay
 from flashtap.learners import store
@@ -171,11 +172,12 @@ def _build_for(
     template_id: str | None = None,
     target_skill: str | None = None,
     snapshot_hashes: Mapping[str, str] | None = None,
+    force_template: bool = False,
 ) -> tuple[Round | None, TemplateRoundOut | None]:
     split_tid, split_skill = split_candidate_key(mode)
     tid = template_id or split_tid
     eff_target = target_skill or split_skill
-    if mode in _MODE_VALUES_S and tid == mode:
+    if not force_template and mode in _MODE_VALUES_S and tid == mode:
         m = Mode(mode)
         r = rounds.generate(m, choices, seed, version, content or None, level)
         r.tries = rounds.tries_allowed(config.tries, r)
@@ -223,6 +225,7 @@ def _out(
             d.template_id,
             d.target_skill,
             d.snapshots,
+            force_template=is_trial_rationale(d.rationale),
         )
     offers: list[OfferOut] | None = None
     if d.action is Action.CHOICE and d.offers is not None:
@@ -369,7 +372,9 @@ def next_decision(
     when = at or now()
     log = store.events(db, sitting.learner_id)
     started = utc(sitting.started_at)
-    likes = likes_from(store.ratings(db, sitting.learner_id), store.picks_of(db, sitting.learner_id), when)
+    likes = likes_from(
+        store.ratings(db, sitting.learner_id, include_trial=False), store.picks_of(db, sitting.learner_id), when
+    )
     from flashtap.engine.template_policy import step_counts_of
     from flashtap.templates.runtime import expand_candidates
 
@@ -396,6 +401,16 @@ def next_decision(
             db.commit()  # the unique (session, seq) backs up the lock
         except Exception as e:
             db.rollback()
+            if is_trial_rationale(c.rationale) and c.template_id is not None and c.version is not None:
+                from flashtap.templates import trials
+
+                trials.record_trial_runtime_error(
+                    _engine_of(db),
+                    c.template_id,
+                    version=c.version,
+                    reason=f"{type(e).__name__}: {e}",
+                    db=db,
+                )
             bad = _unbuildable(db, c, config)
             if not bad or attempt == MAX_SKIPS:
                 raise

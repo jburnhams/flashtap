@@ -158,7 +158,7 @@ def skill_reports(
     out: list[SkillReport] = []
     for s in known:
         all_uses = by_skill.get(s.id, [])
-        live = [u for u in all_uses if u.event.struck is None]
+        live = [u for u in all_uses if u.event.struck is None and not u.event.trial]
         counted = [u for u in live if u.counted]
         obs = observations(counted)
         points = [(t.at, TOLD_P[t.says]) for t in said.get(s.id, [])]

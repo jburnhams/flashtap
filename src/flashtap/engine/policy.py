@@ -188,7 +188,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
 from strata_python import recommend
@@ -261,6 +261,16 @@ class Why(StrEnum):
     )
     TASTE = "taste_of_harder"  # a kind from a band they have not reached, for a taste: its result says how much more to show (utility@59)
     WARM_UP = "warm_up"  # a step below its stair as the session's first round (utility@13 on)
+    TRIAL_CALIBRATION = "trial_calibration"  # T1 canary calibration probe on a verified_clean revision (utility@63 on)
+    TRIAL_RAMP = "trial_ramp"  # T2 canary ramp round on a verified_clean revision (utility@63 on)
+
+
+TRIAL_WHYS: frozenset[Why] = frozenset({Why.TRIAL_CALIBRATION, Why.TRIAL_RAMP})
+
+
+def is_trial_rationale(rationale: Sequence[str | Why]) -> bool:
+    """Return True when a decision's rationale marks it as a canary trial round (`utility@63+`)."""
+    return any(w in TRIAL_WHYS for w in rationale)
 
 
 class SetAside(StrEnum):
@@ -301,6 +311,21 @@ SOFT = frozenset(
 EASY = frozenset({Why.BREATHER, Why.WARM_UP, Why.EASIER, Why.STEP_DOWN, Why.SLOWER, Why.CONSOLIDATE, Why.REVIEW})
 
 
+class TrialSlotSnapshot(BaseModel):
+    """Immutable session-start snapshot of an active canary trial slot for deterministic `utility@63+` replay."""
+
+    template_id: str
+    version: int = Field(ge=1)
+    stage: Literal["calibration", "ramp"]
+    band: int = Field(ge=0)
+    primary_skill: str
+    steps_count: int = Field(default=1, ge=1)
+    step_choices: list[int | None] | None = None
+    ahead_of_band: bool = False
+    is_live_refinement: bool = False
+    snapshots: dict[str, str] | None = None
+
+
 class Config(BaseModel):
     """A session's settings, snapshotted when it starts (§15 "consent/config snapshot"), so a replay uses the same."""
 
@@ -325,6 +350,10 @@ class Config(BaseModel):
     # utility@59 on: the kinds whose round could not be built or saved for this session (`sessions.next_decision` adds
     # one when a decision fails and decides again), set aside as `disabled` so the learner skips it, not the session.
     broken: list[str] = Field(default_factory=list[str])
+    # utility@63 on: WIP caps and immutable session-start snapshot of active canary trial slots (`review-and-trial.md`).
+    trial_max_active: int = Field(default=4, ge=0, le=20)
+    trial_max_per_band: int = Field(default=2, ge=0, le=20)
+    trial_candidates: list[TrialSlotSnapshot] | None = None
 
 
 class Candidate(BaseModel):
@@ -440,6 +469,7 @@ class Past:
     answers: Sequence[tuple[str, bool]] = ()
     seconds: Sequence[float] = ()
     usual: Usual | None = None
+    trials: int = 0  # prior canary trial rounds in this sitting (utility@63 on: max 1 per sitting)
 
     def rounds(self) -> list[str]:
         return [m for a, m in self.decisions if a in (Action.ROUND, Action.CHOICE) and m is not None]
@@ -610,7 +640,8 @@ class Policy:
     # 60 (0.108.0): the story and lesson kinds are not offered while their presentation and levels are reworked (the owner, 2026-12-15: the content is good, the way it is shown and its difficulty are not); 59 and before replay with them.
     # 61 (0.109.0): a kind is a draft or live (`kindstatus`): only the kinds marked live when the session started are chosen (`Config.live`, `draft`); the story and lesson kinds are offered again but are drafts; 60 and before replay as they were.
     # 62 (0.123.0): DB-backed round templates (`template_policy.py`) drive candidates, skills, `transfer_for`, `area`, `scheduling`, and `steps` with `(template_id, target_skill)` candidate/stair keys via `strata_python.recommend`; 1..61 stay strictly frozen for replay.
-    version: int = 62
+    # 63 (0.124.0): WIP-capped, easiest-first `trial` canary scheduling (`T1 calibration -> T2 ramp`, max 1 per sitting, never first round, never frustrated, `Attempt.trial=True` BKT isolation); 1..62 stay strictly frozen for replay.
+    version: int = 63
     weights: Weights = field(default_factory=Weights)
     tau: float = 0.15  # softmax temperature: lower picks the best more often
     epsilon: float = 0.1  # share of every pick that is uniform over the eligible candidates
@@ -1520,9 +1551,13 @@ EQUATION_WAITS: dict[Mode, frozenset[str]] = {
 }
 
 TEMPLATES_FROM = template_policy.TEMPLATES_FROM
+TRIALS_FROM = template_policy.TRIALS_FROM
 POLICY = Policy()
 POLICY_VERSION = POLICY.version
-REPLAYS = frozenset(OFFERS) | {f"utility@{TEMPLATES_FROM}"}  # logged policies the current code remakes exactly
+REPLAYS = frozenset(OFFERS) | {
+    f"utility@{TEMPLATES_FROM}",
+    f"utility@{TRIALS_FROM}",
+}  # logged policies the current code remakes exactly
 
 
 def kept(policy_id: str) -> Policy:
@@ -2090,6 +2125,8 @@ _SAY: dict[Why, str] = {
     Why.SLOWER: "A step easier, as the last one of these took them much longer than usual: {step}.",
     Why.BREATHER: "The last {mix} rounds were hard ones, so this one is a step easier, to balance them out: {step}.",
     Why.WARM_UP: "The first round of the session, so a step easier, to start gently: {step}.",
+    Why.TRIAL_CALIBRATION: "A quick calibration check on a newly reviewed round.",
+    Why.TRIAL_RAMP: "A carefully limited trial of a newly reviewed round.",
 }
 
 

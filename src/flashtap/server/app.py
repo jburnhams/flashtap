@@ -61,6 +61,7 @@ from flashtap.player import activity, journey, sync
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
 from flashtap.templates import api as templates_api
 from flashtap.templates import overlays_api
+from flashtap.templates import trials as template_trials
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 LANDING = os.path.join(os.path.dirname(os.path.abspath(__file__)), "landing.html")
@@ -138,8 +139,11 @@ def create_app() -> FastAPI:
         return summary  # the packs ship with the app and are read once, so the summary is built once too
 
     add_database(app, learner_db.PROJECT, default=learner_db.default_url)
+    voice_store = voice.Store(voice.home())
     add_learner_routes(
-        app, [SkillInfo(id=s.id, title=s.title, domain=s.domain, strand=s.strand) for s in summary.skills]
+        app,
+        [SkillInfo(id=s.id, title=s.title, domain=s.domain, strand=s.strand) for s in summary.skills],
+        voice_store=voice_store,
     )
     add_engine_routes(app, model.graph(registry), {s.id: s.title for s in summary.skills})
     add_teacher_routes(
@@ -148,7 +152,6 @@ def create_app() -> FastAPI:
         [SkillInfo(id=s.id, title=s.title, domain=s.domain, strand=s.strand) for s in summary.skills],
     )
     add_story_routes(app)
-    voice_store = voice.Store(voice.home())
     add_template_routes(app, voice_store)
     add_overlay_routes(app, voice_store)
     add_voice_routes(app, voice_store)
@@ -167,7 +170,7 @@ def create_app() -> FastAPI:
 Db = DbSession
 
 
-def add_learner_routes(app: FastAPI, skills: list[SkillInfo]) -> None:
+def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: voice.Store | None = None) -> None:
     """The learner records' routes (src/flashtap/learners/)."""
     titles = {s.id: s.title for s in skills}
 
@@ -219,7 +222,15 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo]) -> None:
 
     @app.post("/api/attempts", response_model=store.Ack)
     def post_attempt(body: store.AttemptIn, s: Db) -> store.Ack:  # pyright: ignore[reportUnusedFunction]
-        return store.record(s, body)
+        ack = store.record(s, body)
+        if not ack.duplicate:
+            from flashtap.learners.models import Attempt, Decision
+
+            attempt = s.get(Attempt, body.event_id)
+            if attempt is not None and attempt.trial:
+                dec = s.get(Decision, attempt.decision_id) if attempt.decision_id is not None else None
+                template_trials.observe_trial_attempt(s, database(app).engine(), attempt, dec, voice_store=voice_store)
+        return ack
 
     @app.post("/api/attempts/{event_id}/strike", status_code=204)
     def post_strike(event_id: str, body: StrikeIn, s: Db) -> Response:  # pyright: ignore[reportUnusedFunction]
@@ -228,7 +239,15 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo]) -> None:
 
     @app.post("/api/attempts/{event_id}/rating", response_model=store.RatingAck)
     def post_rating(event_id: str, body: store.RatingIn, s: Db) -> store.RatingAck:  # pyright: ignore[reportUnusedFunction]
-        return store.rate(s, event_id, body)
+        ack = store.rate(s, event_id, body)
+        if not ack.duplicate:
+            from flashtap.learners.models import Attempt, Rating
+
+            attempt = s.get(Attempt, event_id)
+            rating = s.get(Rating, (event_id, body.scale))
+            if attempt is not None and attempt.trial and rating is not None:
+                template_trials.observe_trial_rating(s, database(app).engine(), attempt, rating)
+        return ack
 
     known = set(titles)
 
@@ -247,7 +266,17 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
 
     @app.post("/api/v1/sessions", response_model=sessions.SessionInfo, status_code=201)
     def post_session(body: sessions.SessionIn, s: Db) -> sessions.SessionInfo:  # pyright: ignore[reportUnusedFunction]
-        db_live = templates_api.live_ids(database(app).engine())
+        eng = database(app).engine()
+        db_live = templates_api.live_ids(eng)
+        trial_max_active = settings.trial_max_active()
+        trial_max_per_band = settings.trial_max_per_band()
+        if db_live is not None:
+            template_trials.rotate_trial_slots(eng, max_active=trial_max_active, max_per_band=trial_max_per_band, db=s)
+            trial_candidates = template_trials.active_trial_snapshots(
+                eng, max_active=trial_max_active, max_per_band=trial_max_per_band
+            )
+        else:
+            trial_candidates = []
         config = Config(
             choices=settings.choices(),
             tries=settings.tries(),
@@ -262,6 +291,9 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
             live=db_live
             if db_live is not None
             else kindstatus.live_modes(s),  # DB templates authoritative when populated (even when empty)
+            trial_max_active=trial_max_active,
+            trial_max_per_band=trial_max_per_band,
+            trial_candidates=trial_candidates,
         )
         # The voice is made for the kinds learners can reach (jobs.voice_build), and a session is where a learner moves
         # on: one more build after it, which makes nothing when every reachable line already has its clip.
@@ -396,6 +428,15 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
             voice_store=voice_store,
         )
 
+    @app.get("/api/v1/templates/trials", response_model=template_trials.TrialQueueOut)
+    def get_template_trials(s: Db) -> template_trials.TrialQueueOut:  # pyright: ignore[reportUnusedFunction]
+        del s
+        return templates_api.trial_queue(database(app).engine())
+
+    @app.post("/api/v1/templates/trials/rotate", response_model=template_trials.TrialQueueOut)
+    def post_template_trials_rotate(s: Db) -> template_trials.TrialQueueOut:  # pyright: ignore[reportUnusedFunction]
+        return templates_api.rotate_trials(database(app).engine(), db=s)
+
     @app.get("/api/v1/templates", response_model=list[templates_api.TemplateSummary])
     def get_templates(s: Db, status: templates_api.TemplateStatus | None = None) -> list[templates_api.TemplateSummary]:  # pyright: ignore[reportUnusedFunction]
         del s
@@ -504,6 +545,51 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         if updated is None:
             raise HTTPException(404, f"no template {template_id}")
         return updated
+
+    @app.post("/api/v1/templates/{template_id}/trial", response_model=templates_api.TemplateSummary)
+    def post_template_start_trial(  # pyright: ignore[reportUnusedFunction]
+        template_id: str, body: templates_api.StartTrialIn, s: Db
+    ) -> templates_api.TemplateSummary:
+        del s
+        updated = templates_api.start_trial(database(app).engine(), template_id, body)
+        if updated is None:
+            raise HTTPException(404, f"no template {template_id}")
+        return updated
+
+    @app.post("/api/v1/templates/{template_id}/trial/promote", response_model=templates_api.PublishOut)
+    def post_template_promote_trial(  # pyright: ignore[reportUnusedFunction]
+        template_id: str, body: templates_api.PromoteTrialIn, s: Db
+    ) -> Any:
+        out, report = templates_api.promote_trial(
+            database(app).engine(), template_id, body, voice_store=voice_store, db=s
+        )
+        if report is None:
+            raise HTTPException(404, f"no active trial for template {template_id}")
+        if out is None:
+            return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
+        return out
+
+    @app.post("/api/v1/templates/{template_id}/trial/quarantine", response_model=templates_api.TemplateSummary)
+    def post_template_quarantine_trial(  # pyright: ignore[reportUnusedFunction]
+        template_id: str, body: templates_api.QuarantineTrialIn, s: Db
+    ) -> templates_api.TemplateSummary:
+        updated = templates_api.quarantine_trial(database(app).engine(), template_id, body, db=s)
+        if updated is None:
+            raise HTTPException(404, f"no active trial for template {template_id}")
+        return updated
+
+    @app.post("/api/v1/templates/{template_id}/rollback", response_model=templates_api.PublishOut)
+    def post_template_rollback(  # pyright: ignore[reportUnusedFunction]
+        template_id: str, body: templates_api.RollbackLiveIn, s: Db
+    ) -> Any:
+        out, report = templates_api.rollback_live(
+            database(app).engine(), template_id, body, voice_store=voice_store, db=s
+        )
+        if report is None:
+            raise HTTPException(404, f"no template or rollback revision for {template_id}")
+        if out is None:
+            return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
+        return out
 
 
 def add_overlay_routes(app: FastAPI, voice_store: voice.Store) -> None:
