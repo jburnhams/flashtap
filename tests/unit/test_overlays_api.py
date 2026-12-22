@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 from strata_python.db.web import database
 from strata_python.templates.store import OverlayStore, TemplateStore
 
@@ -299,9 +300,77 @@ def test_overlays_list_detail_verify_save_idempotency_and_publish(
         assert live_detail["live"]["version"] == 2
         assert live_detail["status"] == "live"
 
-        # Seeded packs also list cleanly via GET /api/v1/overlays
+        # Seeded packs also list cleanly via GET /api/v1/overlays without dropping any pack overlay.
         seed_overlays(eng)
-        assert len(client.get("/api/v1/overlays").json()) >= 83
+        pack_stories, pack_lessons = load_pack_overlays()
+        expected_pack_ids = {ov.id for ov in (*pack_stories, *pack_lessons)}
+        listed_ids = {row["id"] for row in client.get("/api/v1/overlays").json()}
+        assert expected_pack_ids <= listed_ids
+        assert len(listed_ids) == len(expected_pack_ids | {"red-fox-draft", "lesson-unchecked-test"})
+
+
+def test_overlay_spoofed_idempotency_key_raw_mismatch_and_integrity_retries(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    app = create_app()
+    with TestClient(app) as client:
+        story_spec = _sample_story_overlay()
+        story_id = story_spec["id"]
+
+        # Caller review_summary cannot inject idempotency_key when body.idempotency_key is absent.
+        r1 = client.post(
+            f"/api/v1/overlays/{story_id}/versions",
+            json={"spec": story_spec, "review_summary": {"idempotency_key": "spoofed-key"}},
+        )
+        assert r1.status_code == 201
+        assert "idempotency_key" not in r1.json()["version"]["review_summary"]
+
+        modified = copy.deepcopy(story_spec)
+        modified["title"] = "Fresh Title"
+        r2 = client.post(
+            f"/api/v1/overlays/{story_id}/versions",
+            json={"spec": modified, "idempotency_key": "spoofed-key"},
+        )
+        assert r2.status_code == 201
+        assert r2.json()["version"]["version"] == 2
+
+        # Raw lesson id mismatch returns 400 directly.
+        raw_lesson = _raw_lesson_payload()
+        assert (
+            client.post(
+                "/api/v1/overlays/different-lesson-id/versions",
+                json={"overlay_kind": "spoken_lesson", "spec": raw_lesson},
+            ).status_code
+            == 400
+        )
+
+        # Transient IntegrityError retries and succeeds (201); persistent IntegrityError returns 409.
+        orig_save = OverlayStore.save_version
+        attempts = {"count": 0}
+
+        def _flaky_save(self: OverlayStore, *args: Any, **kwargs: Any) -> Any:
+            attempts["count"] += 1
+            if attempts["count"] == 1:
+                raise IntegrityError("INSERT", {}, Exception("dup"))
+            return orig_save(self, *args, **kwargs)
+
+        monkeypatch.setattr(OverlayStore, "save_version", _flaky_save)
+        r3 = client.post(
+            "/api/v1/overlays/retry-story-once/versions",
+            json={"overlay_kind": "story", "spec": _raw_story_payload()},
+        )
+        assert r3.status_code == 201
+        assert attempts["count"] == 2
+
+        def _always_fail(self: OverlayStore, *args: Any, **kwargs: Any) -> Any:
+            raise IntegrityError("INSERT", {}, Exception("dup"))
+
+        monkeypatch.setattr(OverlayStore, "save_version", _always_fail)
+        r4 = client.post(
+            "/api/v1/overlays/retry-story-exhausted/versions",
+            json={"overlay_kind": "story", "spec": _raw_story_payload()},
+        )
+        assert r4.status_code == 409
 
 
 def test_coerce_overlay_edge_cases() -> None:
@@ -340,3 +409,25 @@ def test_coerce_overlay_edge_cases() -> None:
 
     with pytest.raises(ValueError, match="overlay_kind"):
         overlays_api.coerce_overlay(story_spec, overlay_kind="spoken_lesson")
+
+    # Malformed question entry, unmatched key, and unmatched evidence raise ValueError instead of dropping data.
+    bad_item = _raw_story_payload()
+    bad_item["questions"] = ["not-an-object"]
+    with pytest.raises(ValueError, match="must be objects"):
+        overlays_api.coerce_overlay(bad_item, overlay_id="bad-item", overlay_kind="story")
+
+    bad_key = _raw_story_payload()
+    bad_key["questions"][0]["key"] = "nonexistent choice"
+    with pytest.raises(ValueError, match="does not match any choice"):
+        overlays_api.coerce_overlay(bad_key, overlay_id="bad-key", overlay_kind="story")
+
+    bad_seq_key = _raw_story_payload()
+    bad_seq_key["questions"][0]["kind"] = "sequence"
+    bad_seq_key["questions"][0]["key"] = "a brown nut > missing"
+    with pytest.raises(ValueError, match="sequence key parts"):
+        overlays_api.coerce_overlay(bad_seq_key, overlay_id="bad-seq", overlay_kind="story")
+
+    bad_ev = _raw_story_payload()
+    bad_ev["questions"][0]["evidence"] = [99]
+    with pytest.raises(ValueError, match="does not resolve to a sentence"):
+        overlays_api.coerce_overlay(bad_ev, overlay_id="bad-ev", overlay_kind="story")

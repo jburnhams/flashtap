@@ -174,7 +174,7 @@ def _raw_story_to_overlay(
     questions: list[sm.Question] = []
     for raw_q in cast("list[Any]", raw_questions or []):
         if not isinstance(raw_q, Mapping):
-            continue
+            raise ValueError("story question entries must be objects")
         q = cast("Mapping[str, Any]", raw_q)
         raw_choices_val = q.get("choices")
         if raw_choices_val is not None and not isinstance(raw_choices_val, list):
@@ -187,19 +187,33 @@ def _raw_story_to_overlay(
         kind = raw_kind
         raw_key = str(q.get("key") or "")
         if kind == "sequence":
-            parts = [part.strip() for part in raw_key.split(">")]
-            by_text = {c.text: c.id for c in cards}
-            key = tuple(by_text[part] for part in parts if part in by_text)
-        else:
+            if raw_key.strip():
+                parts = [part.strip() for part in raw_key.split(">")]
+                by_text = {c.text: c.id for c in cards}
+                unknown = [part for part in parts if not part or part not in by_text]
+                if unknown:
+                    raise ValueError(f"sequence key parts {unknown!r} do not match any choice")
+                key = tuple(by_text[part] for part in parts)
+            else:
+                key = ()
+        elif raw_key:
             match = next((c.id for c in cards if c.text == raw_key), None)
-            key = (match,) if match is not None else ()
-        raw_ev = cast("list[Any]", q.get("evidence") or [])
+            if match is None:
+                raise ValueError(f"story question key {raw_key!r} does not match any choice")
+            key = (match,)
+        else:
+            key = ()
+        raw_ev_val = q.get("evidence")
+        if raw_ev_val is not None and not isinstance(raw_ev_val, list):
+            raise ValueError("story question `evidence` must be a list")
         evidence_list: list[str] = []
-        for idx in raw_ev:
+        for idx in cast("list[Any]", raw_ev_val or []):
             if isinstance(idx, int) and not isinstance(idx, bool) and 1 <= idx <= len(sent_ids):
                 evidence_list.append(sent_ids[idx - 1])
             elif isinstance(idx, str) and idx in sent_id_set:
                 evidence_list.append(idx)
+            else:
+                raise ValueError(f"story question evidence entry {idx!r} does not resolve to a sentence")
         raw_skill = str(q.get("skill") or "").strip()
         q_skill = canonical_skill(raw_skill) if raw_skill else ""
         questions.append(
@@ -419,6 +433,7 @@ def save_overlay_version(
         **(dict(body.review_summary) if body.review_summary else {}),
         **verification_summary(report),
     }
+    merged_summary.pop("idempotency_key", None)
     if idem_key:
         merged_summary["idempotency_key"] = idem_key
 
