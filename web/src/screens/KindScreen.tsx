@@ -222,8 +222,8 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
       setRefusal(reason)
       throw e
     } finally {
-      setPending(false)
       await refresh()
+      setPending(false)
     }
   }
   const publish = async (version: number, note: string) => runTrialOp(() => api.publishTemplate(detail.id, version, note))
