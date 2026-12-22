@@ -891,7 +891,7 @@ def test_same_letter_says_the_letters_name_when_asked_and_answered():
         assert right.reveal == f"The right one was {g}."
         for o in r.options:
             if not o.correct:
-                assert o.feedback == f"No, that's {o.picture}."
+                assert o.feedback.startswith(f"No, that's {o.picture}. {r.say} ")
                 assert o.reveal == ""
         assert voice.segments(r.say) == [f"Find the same letter: {g}."]
 
