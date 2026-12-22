@@ -492,6 +492,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/overlays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overlays */
+        get: operations["get_overlays_api_v1_overlays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/overlays/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Overlay Verify */
+        post: operations["post_overlay_verify_api_v1_overlays_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/overlays/{overlay_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overlay Detail */
+        get: operations["get_overlay_detail_api_v1_overlays__overlay_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/overlays/{overlay_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Overlay Publish */
+        post: operations["post_overlay_publish_api_v1_overlays__overlay_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/overlays/{overlay_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Overlay Version */
+        post: operations["post_overlay_version_api_v1_overlays__overlay_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pathway": {
         parameters: {
             query?: never;
@@ -2568,6 +2653,96 @@ export interface components {
             /** Learners */
             learners: components["schemas"]["Placed"][];
         };
+        /** OverlayDetail */
+        OverlayDetail: {
+            /** Id */
+            id: string;
+            latest: components["schemas"]["OverlayVersionOut"] | null;
+            /** Latest Version */
+            latest_version: number;
+            live: components["schemas"]["OverlayVersionOut"] | null;
+            /** Live Version */
+            live_version: number | null;
+            /** Note */
+            note: string;
+            /**
+             * Overlay Kind
+             * @enum {string}
+             */
+            overlay_kind: "story" | "spoken_lesson";
+            /** Primary Skill */
+            primary_skill: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "reviewed" | "trial" | "live" | "retired";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** OverlaySummary */
+        OverlaySummary: {
+            /** Id */
+            id: string;
+            /** Latest Version */
+            latest_version: number;
+            /** Live Version */
+            live_version: number | null;
+            /** Note */
+            note: string;
+            /**
+             * Overlay Kind
+             * @enum {string}
+             */
+            overlay_kind: "story" | "spoken_lesson";
+            /** Primary Skill */
+            primary_skill: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "reviewed" | "trial" | "live" | "retired";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** OverlayVersionOut */
+        OverlayVersionOut: {
+            /** Affordances */
+            affordances: string[];
+            /** Author */
+            author: string;
+            /** Author Run Id */
+            author_run_id: string | null;
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Overlay Id */
+            overlay_id: string;
+            /** Review Summary */
+            review_summary: {
+                [key: string]: unknown;
+            } | null;
+            /** Skills */
+            skills: {
+                [key: string]: unknown;
+            }[];
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+            /** Version */
+            version: number;
+        };
         /**
          * OverrideIn
          * @description `POST /api/v1/learners/{id}/overrides`: a grown-up's observation of one skill (spec §15 "scoped human
@@ -2937,6 +3112,21 @@ export interface components {
             report: components["schemas"]["VerificationReport"];
             template: components["schemas"]["TemplateSummary"];
         };
+        /** PublishOverlayIn */
+        PublishOverlayIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Version */
+            version: number;
+        };
+        /** PublishOverlayOut */
+        PublishOverlayOut: {
+            overlay: components["schemas"]["OverlaySummary"];
+            report: components["schemas"]["VerificationReport"];
+        };
         /**
          * QRole
          * @enum {string}
@@ -3241,6 +3431,36 @@ export interface components {
             right: number;
             /** Wrong */
             wrong: number;
+        };
+        /** SaveOverlayVersionIn */
+        SaveOverlayVersionIn: {
+            /**
+             * Author
+             * @default human
+             * @enum {string}
+             */
+            author: "human" | "strata-agent" | "migration";
+            /** Author Run Id */
+            author_run_id?: string | null;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Overlay Kind */
+            overlay_kind?: ("story" | "spoken_lesson") | null;
+            /** Review Summary */
+            review_summary?: {
+                [key: string]: unknown;
+            } | null;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+        };
+        /** SaveOverlayVersionOut */
+        SaveOverlayVersionOut: {
+            report: components["schemas"]["VerificationReport"];
+            version: components["schemas"]["OverlayVersionOut"];
         };
         /** SaveVersionIn */
         SaveVersionIn: {
@@ -4314,6 +4534,21 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** VerifyOverlayIn */
+        VerifyOverlayIn: {
+            /**
+             * Mode
+             * @default draft
+             * @enum {string}
+             */
+            mode: "draft" | "publish";
+            /** Overlay Kind */
+            overlay_kind?: ("story" | "spoken_lesson") | null;
+            /** Spec */
+            spec: {
+                [key: string]: unknown;
+            };
+        };
         /** VerifyVersionIn */
         VerifyVersionIn: {
             /**
@@ -5346,6 +5581,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TalkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overlays_api_v1_overlays_get: {
+        parameters: {
+            query?: {
+                overlay_kind?: ("story" | "spoken_lesson") | null;
+                status?: ("draft" | "reviewed" | "trial" | "live" | "retired") | null;
+                primary_skill?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverlaySummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_overlay_verify_api_v1_overlays_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyOverlayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overlay_detail_api_v1_overlays__overlay_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                overlay_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverlayDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_overlay_publish_api_v1_overlays__overlay_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                overlay_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishOverlayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishOverlayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_overlay_version_api_v1_overlays__overlay_id__versions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                overlay_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveOverlayVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveOverlayVersionOut"];
                 };
             };
             /** @description Validation Error */
