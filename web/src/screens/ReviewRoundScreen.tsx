@@ -54,7 +54,7 @@ export function ReviewRoundScreen() {
               round={r}
               still
               onNext={() => undefined}
-              onCheck={response => api.templateCheck(r.template_id, { version: r.template_version, level: r.level, seed: r.seed, response })}
+              onCheck={(response, attempt) => api.templateCheck(r.template_id, { version: r.template_version, level: r.level, seed: r.seed, response, attempt })}
             />
           </div>
         )}

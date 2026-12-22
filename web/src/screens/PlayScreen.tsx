@@ -540,7 +540,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
             <TemplateBoard
               key={d.id}
               round={d.template_round}
-              onCheck={response => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response })}
+              onCheck={(response, attempt) => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response, attempt })}
               onNext={() => { onward(); embedded?.onPlayed() }}
               onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
               onRated={d.rate ? rated : undefined}

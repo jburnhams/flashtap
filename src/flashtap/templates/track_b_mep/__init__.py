@@ -7,7 +7,7 @@ from strata_python.templates import GeneratorRegistry
 
 
 def register_mep_generators(registry: GeneratorRegistry) -> None:
-    """Register all 21 `strata.maths.*@1` generators on `registry`."""
+    """Register all 41 `strata.maths.*@1` generators on `registry`."""
     register_maths_generators(registry)
 
 

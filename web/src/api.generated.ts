@@ -4354,6 +4354,11 @@ export interface components {
         };
         /** TemplateCheckIn */
         TemplateCheckIn: {
+            /**
+             * Attempt
+             * @default 1
+             */
+            attempt: number;
             /** Choices */
             choices?: number | null;
             /** Level */
@@ -4367,10 +4372,27 @@ export interface components {
             /** Version */
             version?: number | null;
         };
-        /** TemplateCheckOut */
+        /**
+         * TemplateCheckOut
+         * @description The shared verdict with what a maths board can show beside it (`flashtap.templates.feedback`).
+         */
         TemplateCheckOut: {
+            /** Act Out */
+            act_out: {
+                [key: string]: unknown;
+            } | null;
             /** Correct */
             correct: boolean;
+            /** Demo */
+            demo: unknown;
+            /** Highlight */
+            highlight: string[];
+            /** Item Messages */
+            item_messages: (string | null)[] | null;
+            /** Item Statuses */
+            item_statuses: (string | null)[] | null;
+            /** Message */
+            message: string | null;
             /** Reason */
             reason: string | null;
             /** Score */

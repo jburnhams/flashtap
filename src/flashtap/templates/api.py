@@ -139,7 +139,7 @@ def check_response(
     *,
     include_draft: bool = True,
 ) -> TemplateCheckOut:
-    verdict = check_template_response(
+    verdict, extra = check_template_response(
         engine,
         template_id,
         version=body.version,
@@ -148,8 +148,9 @@ def check_response(
         seed=body.seed,
         response=body.response,
         include_draft=include_draft,
+        attempt=body.attempt,
     )
-    return TemplateCheckOut(correct=verdict.correct, score=verdict.score, reason=verdict.reason)
+    return TemplateCheckOut(correct=verdict.correct, score=verdict.score, reason=verdict.reason, **extra)
 
 
 def get_template(engine: Engine, template_id: str) -> TemplateDetail | None:

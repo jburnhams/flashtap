@@ -2,28 +2,52 @@
 // `option_match` and `arrangement_match` map directly onto `Board`; `verifier_check` dispatches to the matching
 // interactive strata-react widget and grades responses via `onCheck` (POST /api/v1/templates/{id}/check).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, PageHeader, Picture, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict } from 'strata-react'
+import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, Picture, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict } from 'strata-react'
 import { Board, HowWasIt, Say } from './Board'
 import type { Answered, Face, OnAnswered, Round, TemplateRoundOut } from './round'
 
-export type TemplateCheckResult = { correct: boolean; score: number; reason?: string | null }
+export type TemplateCheckResult = {
+  correct: boolean
+  score: number
+  reason?: string | null
+  // What a `strata.maths` board shows beside the verdict (`flashtap.templates.feedback`).
+  message?: string | null
+  item_statuses?: (string | null)[] | null
+  item_messages?: (string | null)[] | null
+  highlight?: string[]
+  demo?: unknown
+  act_out?: unknown
+}
+
+const boardVerdict = (result: TemplateCheckResult, feedback: string): ExerciseVerdict => ({
+  correct: result.correct,
+  score: result.score,
+  reason: result.reason,
+  feedback,
+  item_statuses: result.item_statuses?.map(s => (s === 'correct' || s === 'wrong' ? s : undefined)),
+  item_messages: result.item_messages?.map(m => m ?? undefined),
+  highlight: result.highlight,
+  demo: result.demo ?? undefined,
+  act_out: result.act_out ?? undefined,
+})
 
 export type TemplateBoardProps = {
   round: TemplateRoundOut
   onNext: () => void
   onAnswered?: OnAnswered
   onRated?: (v: Face) => Promise<unknown>
-  onCheck?: (response: Record<string, unknown>) => Promise<TemplateCheckResult>
+  /** `attempt` counts this round's checks from 1: a second miss is shown more than a first. */
+  onCheck?: (response: Record<string, unknown>, attempt: number) => Promise<TemplateCheckResult>
   still?: boolean
 }
 
 const stimObj = (r: TemplateRoundOut): Record<string, unknown> => r.stimulus ?? {}
 const stimField = <T,>(stim: Record<string, unknown>, key: string): T | null => (key in stim ? (stim[key] as T) : null)
 
-const BUILT_IN_SET = new Set<string>(BUILT_IN_STIMULUS_KINDS)
+const BOARD_KINDS = new Set<string>([...BUILT_IN_STIMULUS_KINDS, ...MEP_BOARD_KINDS])
 
 function asExerciseStimulus(stimulus: Record<string, unknown> | undefined): ExerciseStimulus | null {
-  if (!stimulus || typeof stimulus.kind !== 'string' || !BUILT_IN_SET.has(stimulus.kind)) return null
+  if (!stimulus || typeof stimulus.kind !== 'string' || !BOARD_KINDS.has(stimulus.kind)) return null
   if (stimulus.kind === 'number_pyramid' && (!Array.isArray(stimulus.rows) || !Array.isArray(stimulus.hidden))) return null
   if (stimulus.kind === 'bar_model' && !Array.isArray(stimulus.parts)) return null
   if (stimulus.kind === 'column_addition' && !Array.isArray(stimulus.terms)) return null
@@ -147,25 +171,25 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     setChecking(true)
     setError(null)
     try {
-      const result = await checkFn(response)
+      const result = await checkFn(response, log.tries + 1)
       log.tries += 1
       log.first ??= { response, at: answeredAt, right: result.correct }
       if (result.correct) {
         const msg = 'That’s right.'
         setFeedback(msg)
-        setVerdict({ correct: true, score: result.score, reason: result.reason, feedback: msg })
+        setVerdict(boardVerdict(result, msg))
         setOver('right')
         ended('right')
       } else if (round.tries !== null && round.tries !== undefined && log.tries >= round.tries) {
-        const msg = result.reason || 'Not quite yet.'
+        const msg = result.message || result.reason || 'Not quite yet.'
         setFeedback(msg)
-        setVerdict({ correct: false, score: result.score, reason: result.reason, feedback: msg })
+        setVerdict(boardVerdict(result, msg))
         setOver('missed')
         ended('missed')
       } else {
-        const msg = result.reason || 'Not quite yet. Have another try.'
+        const msg = result.message || result.reason || 'Not quite yet. Have another try.'
         setFeedback(msg)
-        setVerdict({ correct: false, score: result.score, reason: result.reason, feedback: msg })
+        setVerdict(boardVerdict(result, msg))
         if (leftRef.current) ended('left')
       }
       return result.correct
