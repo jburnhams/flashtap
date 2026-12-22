@@ -6,6 +6,7 @@
 Asked: build the unbuilt spelling rounds as new-style templates, with the word list kept in `taxonomies`. Spell the word and Spelled right cover one spelling per sound; nothing asked which spelling a word takes (rain, day, cake).
 - `src/flashtap/templates/families/spelling_patterns.py` (**new**): `flashtap.spelling_pattern@1`. A word is said and the learner taps its spelling among others that sound the same. Real words and homophones are never offered. No template is checked in.
 - `src/flashtap/snapshots/`: **new** `spelling-words.csv` (`taxonomies`) and `spelling-words-provenance.json` (`learning-research`), pinned in `manifest.json`.
+- `src/flashtap/templates/families/__init__.py`: registers the generator.
 - `tests/unit/test_spelling_patterns.py` (**new**), `tests/_synthetic.py`, `tests/unit/test_templates.py`, `AGENTS.md`: 101 generators.
 
 ## 2026-12-22 (`fix/template-round-pictures`)

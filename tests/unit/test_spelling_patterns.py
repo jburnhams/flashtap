@@ -26,6 +26,8 @@ def test_every_listed_word_holds_its_spelling_and_has_a_wrong_one() -> None:
     unasked = {w.word for w in spelling_words() if not wrong_spellings(w)}
     assert unasked == {
         "weigh",
+        "toe",
+        "clue",
         "tree",
         "few",
         "out",
@@ -78,3 +80,8 @@ def test_every_group_builds_a_round(group: str) -> None:
 def test_an_unknown_group_is_refused() -> None:
     with pytest.raises(ValidationError):
         SpellingPatternParams(group="nope")
+
+
+def test_the_w_of_wor_is_kept() -> None:
+    by_word = {w.word: w for w in spelling_words()}
+    assert wrong_spellings(by_word["word"]) == ("werd", "wird", "wurd")

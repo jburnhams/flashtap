@@ -133,6 +133,9 @@ _OTHER_WORDS = frozenset(
         "trey",
         "troo",
         "choo",
+        "clew",
+        "nock",
+        "tow",
         "wai",
         "waw",
         "way",
@@ -208,10 +211,12 @@ def _real_words() -> frozenset[str]:
 def wrong_spellings(word: SpellingWord) -> tuple[str, ...]:
     options = _AR_SPELLINGS if word.spelling == "ar" else _SPELLINGS[word.sound]
     out: list[str] = []
+    # The list marks the `or` of word and worm as `wor`: the w is not part of the sound, so it stays.
+    old = "or" if word.spelling == "wor" else word.spelling
     for new in options:
-        if new == word.spelling:
+        if new == old:
             continue
-        spelt = respell(word.word, word.spelling, new)
+        spelt = respell(word.word, old, new)
         if spelt and spelt.lower() != word.word.lower() and spelt.lower() not in _real_words() and spelt not in out:
             out.append(spelt)
     return tuple(out)
