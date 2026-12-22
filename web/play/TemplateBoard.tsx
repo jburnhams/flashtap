@@ -113,8 +113,8 @@ export function templateRoundToRound(r: TemplateRoundOut, still = false): Round 
       clock: (o.clock as Round['clock']) ?? null,
       fraction: (o.fraction as Round['fraction']) ?? null,
       drawing: (o.drawing as Round['drawing']) ?? null,
-      group: null,
-      plates: null,
+      group: stimField<Record<string, Round['options'][number]['group']>>(stim, 'option_groups')?.[o.id] ?? null,
+      plates: stimField<Record<string, string[][]>>(stim, 'option_plates')?.[o.id] ?? null,
     })),
     answer: r.answer ?? '',
     pieces: (r.pieces ?? []).map(p => ({

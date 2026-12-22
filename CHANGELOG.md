@@ -11,6 +11,14 @@ Asked: fix the components for board games and explanations.
 - `web/openapi.json`, `src/api.generated.ts`; tests `tests/unit/test_templates_play_and_judge.py`, `tests/integration/test_templates_play.py` (**new**), `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/utils/game-round.json` (**new**).
 - Corrects the entry below: games and the judge are now wired; ink recordings are still not.
 
+## 2026-12-22 (`fix/template-round-pictures`)
+
+**Template rounds draw pictures again**
+Asked: fix the live templates until they pass review. The round review found tiles printing picture names ("large-orange-diamond"): a generator names pictures without their set, and only learners' rounds put it back.
+- `src/flashtap/templates/native_body.py` (`as_learners_see`), `runtime.py` (`built_round_to_api`): a built-in kind's template round takes its pictures, shown row, display, captions and plates from the same conversion as the learner's round.
+- `web/play/TemplateBoard.tsx`: draws a tile's group and plates.
+- `tests/unit/test_template_pictures.py` (**new**). Draft templates with no built-in kind (the maths boards, Track B) are unchanged.
+
 ## 2026-12-22 (`claude/project-thread-fmni22`)
 
 **Twenty more `strata.maths` generators, with their board feedback**

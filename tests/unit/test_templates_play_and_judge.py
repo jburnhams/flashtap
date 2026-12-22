@@ -36,6 +36,8 @@ def test_a_reply_is_kept_and_a_failure_asked_again(tmp_path: Path) -> None:
     assert remembering(judge, lambda: tmp_path)("why", {}) == {"criteria": []}
     assert calls == ["why"] * 3
     kept = next(tmp_path.glob("*.json"))
+    kept.write_text('{"crit', encoding="utf-8")  # torn: asked again rather than raising
+    assert remembering(lambda p, s: {"criteria": []}, lambda: tmp_path)("why", {}) == {"criteria": []}
     os.utime(kept, (0, 0))
     remembering(lambda p, s: "{}", lambda: tmp_path)("another", {})
     assert not kept.exists()

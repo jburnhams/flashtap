@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -32,8 +34,12 @@ def remembering(judge: Judge, root: Callable[[], Path] = home) -> Judge:
 
     def ask(prompt: str, schema: dict[str, Any]) -> object:
         path = root() / f"{hashlib.sha256(prompt.encode()).hexdigest()}.json"
-        if path.is_file():
+        try:
             return json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            pass
+        except ValueError:
+            path.unlink(missing_ok=True)  # a damaged file is a miss, not thirty days of errors
         out = judge(prompt, schema)
         if out is None or (isinstance(out, str) and not out.strip()):
             raise LookupError("no reply")
@@ -42,7 +48,10 @@ def remembering(judge: Judge, root: Callable[[], Path] = home) -> Judge:
         for stale in path.parent.glob("*.json"):
             if stale.stat().st_mtime < old:
                 stale.unlink(missing_ok=True)
-        path.write_text(json.dumps(out), encoding="utf-8")
+        # Renamed into place, so a reader never sees half a reply.
+        part = path.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")
+        part.write_text(json.dumps(out), encoding="utf-8")
+        os.replace(part, path)
         return out
 
     return ask
