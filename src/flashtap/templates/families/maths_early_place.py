@@ -19,7 +19,6 @@ from __future__ import annotations
 import random
 import re
 from collections.abc import Callable, Mapping
-from functools import partial
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
@@ -29,34 +28,21 @@ from strata_python.templates import (
     BuiltPiece,
     BuiltPlace,
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    ManualChoices,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     TrapResponse,
     VerificationContext,
     Wording,
 )
-from strata_python.templates.model import ScaffoldingStage
 
 from flashtap import kinds, rounds
 from flashtap.kinds import Body
-from flashtap.mechanics import Mechanic, Mode, QRole, unsolved
+from flashtap.mechanics import Mechanic, Mode, unsolved
 from flashtap.templates import helpers
 from flashtap.templates.domains import calculation, counting, early, equations, place, quantity, starter, structured
-from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
-from flashtap.templates.seed import canonical_skill
+from flashtap.templates.registry import normalize_show, picture_or_none
 
 StructuredVariant = Literal[
     "ten_frame",
@@ -143,11 +129,6 @@ def _plain_body(fn: Callable[[random.Random, int], Body]) -> Callable[[random.Ra
     return lambda rng, choices, _top: fn(rng, choices)
 
 
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 _RAW_ICON_PREFIX_RE = re.compile(r"(?i)(?<![a-z0-9])(?:noto|lucide):")
 
 _STRUCTURED_BUILDERS: Mapping[StructuredVariant, Callable[[random.Random, int, int | None], Body]] = {
@@ -233,21 +214,6 @@ _ARRANGEMENT_BUILDERS: Mapping[ArrangementVariant, Callable[[random.Random, int,
 _DRAWING_OPTION_VARIANTS = frozenset({"blocks_for_number", "line_for_number", "tally_for_number"})
 _MULTI_PICTURE_OPTION_MODES = frozenset({"more_fewer", "match_number", "same_number_group"})
 _BLANK_LABEL_MODES = frozenset({"same_number_group"})
-_PICTURE_INPUT_MODES = frozenset(
-    {
-        "more_fewer",
-        "bonds_5",
-        "bonds_10",
-        "doubles",
-        "odd_even",
-        "add",
-        "take_away",
-        "match_number",
-        "same_number_group",
-        "give",
-        "number_card",
-    }
-)
 
 
 def _strip_all_icon_prefixes(raw: str) -> str:
@@ -269,29 +235,6 @@ def _option_verdict(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verd
         return Verdict(True, 1.0)
     distractors = cast("Mapping[str, str]", key.get("distractors", {}))
     return Verdict(False, 0.0, reason=distractors.get(chosen or "") or None)
-
-
-def _scaffolding(idx: int, total: int) -> ScaffoldingStage:
-    if idx == total - 1 and total >= 3:
-        return "stretch" if total >= 4 else "independent"
-    return "supported" if idx == 0 else "independent"
-
-
-def _curriculum_for(mode: Mode) -> CurriculumSpec:
-    tpl = rounds.TEMPLATES[mode]
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
-    return CurriculumSpec(
-        skills=skills,
-        dynamic_skills=False,
-        scales=(),
-        misconceptions=(),
-        transfer_for=(canonical_skill(primary),) if tpl.held_out else (),
-    )
-
-
-def _icon_for(mode: Mode) -> IconRef:
-    return IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early")
 
 
 def _build_option_round(mode_value: str, mechanic: str, body: Body) -> BuiltRound:
@@ -923,115 +866,6 @@ class ArrangementMathsGenerator:
         )
 
 
-def _inputs_for(mode: Mode) -> dict[str, InputBinding]:
-    if mode.value in _PICTURE_INPUT_MODES:
-        return {
-            "items": InputBinding(source="procedural"),
-            "pictures": InputBinding(source="etch", look="early"),
-        }
-    return {"items": InputBinding(source="procedural")}
-
-
-def _renderer_for(mode: Mode) -> str | None:
-    if mode.value in _DRAWING_OPTION_VARIANTS:
-        return "drawing_tile"
-    if mode.value in _MULTI_PICTURE_OPTION_MODES:
-        return "picture_tile"
-    if mode.value in ("odd_even", "sign", "which_true", "number_words", "two_parts"):
-        return "word_tile"
-    return "numeral_tile"
-
-
-def _build_option_template(mode: Mode, *, generator_ref: str, area: str) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    total = len(tpl.levels)
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=_scaffolding(idx, total),
-            choices=lv.choices,
-            aids=StepAids(
-                read_aloud=tpl.read_aloud and not lv.unaided,
-                say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                hide_cue=lv.heard,
-                worked_example=False,
-            ),
-            params={"top": lv.top} if lv.top is not None else {},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area=area,
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring="option_match",
-            option_renderer=_renderer_for(mode),
-        ),
-        inputs=_inputs_for(mode),
-        generator=GeneratorSpec(ref=generator_ref, version=1, params={"variant": mode.value}, data={}),
-        wording=Wording(),
-        steps=steps,
-        scheduling=SchedulingSpec(
-            manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most),
-        ),
-        extensions={},
-    )
-
-
-def _build_arrangement_template(mode: Mode) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    total = len(tpl.levels)
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=_scaffolding(idx, total),
-            choices=None,
-            aids=StepAids(
-                read_aloud=tpl.read_aloud and not lv.unaided,
-                say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                hide_cue=lv.heard,
-                worked_example=False,
-            ),
-            params={"choices": lv.choices, **({"top": lv.top} if lv.top is not None else {})},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area="place_value",
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring="arrangement_match",
-            option_renderer=None,
-        ),
-        inputs=_inputs_for(mode),
-        generator=GeneratorSpec(ref="flashtap.arrangement_maths", version=1, params={"variant": mode.value}, data={}),
-        wording=Wording(),
-        steps=steps,
-        scheduling=SchedulingSpec(
-            manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most),
-        ),
-        extensions={},
-    )
-
-
 GENERATORS: tuple[Generator, ...] = (
     StructuredMathsGenerator(),
     CalculationGenerator(),
@@ -1040,55 +874,3 @@ GENERATORS: tuple[Generator, ...] = (
     EarlyQuantityGenerator(),
     ArrangementMathsGenerator(),
 )
-
-_build_structured = partial(_build_option_template, generator_ref="flashtap.structured_maths", area="structured")
-_build_calculation = partial(_build_option_template, generator_ref="flashtap.calculation", area="calculation")
-_build_equations = partial(_build_option_template, generator_ref="flashtap.equations", area="equations")
-_build_counting = partial(_build_option_template, generator_ref="flashtap.counting_sequence", area="counting")
-_build_early_quantity = partial(_build_option_template, generator_ref="flashtap.early_quantity", area="early_quantity")
-
-_WAVE2_CALCULATION_MODES: tuple[Mode, ...] = (
-    Mode.MORE_FEWER,
-    Mode.BONDS_5,
-    Mode.BONDS_10,
-    Mode.DOUBLES,
-    Mode.ODD_EVEN,
-    Mode.ADD,
-    Mode.TAKE_AWAY,
-)
-_WAVE2_EQUATION_MODES: tuple[Mode, ...] = (
-    Mode.SIGN,
-    Mode.WHICH_TRUE,
-    Mode.SUM_GAP,
-    Mode.TEN_MORE,
-)
-_WAVE2_COUNTING_MODES: tuple[Mode, ...] = (
-    Mode.COUNT_ON,
-    Mode.COUNT_STEPS,
-    Mode.NUMBER_WORDS,
-)
-_WAVE2_EARLY_QUANTITY_MODES: tuple[Mode, ...] = (
-    Mode.MATCH_NUMBER,
-    Mode.HOW_MANY_MORE,
-    Mode.COUNT_NONE,
-    Mode.TWO_PARTS,
-    Mode.FIVE_AND,
-    Mode.SAME_NUMBER_GROUP,
-    Mode.SAME_NUMBER,
-)
-_WAVE2_ARRANGEMENT_MODES: tuple[Mode, ...] = (
-    Mode.GIVE,
-    Mode.NUMBER_CARD,
-    Mode.ORDER,
-    Mode.FRAMES_AND_NUMBERS,
-    Mode.NUMBER_TWINS,
-)
-
-BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    **dict.fromkeys((Mode(v) for v in _STRUCTURED_BUILDERS), _build_structured),
-    **dict.fromkeys(_WAVE2_CALCULATION_MODES, _build_calculation),
-    **dict.fromkeys(_WAVE2_EQUATION_MODES, _build_equations),
-    **dict.fromkeys(_WAVE2_COUNTING_MODES, _build_counting),
-    **dict.fromkeys(_WAVE2_EARLY_QUANTITY_MODES, _build_early_quantity),
-    **dict.fromkeys(_WAVE2_ARRANGEMENT_MODES, _build_arrangement_template),
-}

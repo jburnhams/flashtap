@@ -23,7 +23,6 @@ from collections.abc import Callable, Mapping, Sequence
 from collections.abc import Generator as PyGenerator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from functools import cache
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
@@ -55,39 +54,28 @@ from strata_python.templates import (
     BuiltPiece,
     BuiltPlace,
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    ManualChoices,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     VerificationContext,
     Wording,
 )
 from strata_python.templates.overlay import OverlayBinding, TemplateOverlay
 
-from flashtap import lessonmodes, rounds
+from flashtap import lessonmodes
 from flashtap.kinds import Body
 from flashtap.learners.store import arranged_right
-from flashtap.mechanics import Mechanic, Mode, Option, Piece, Place, QRole, Round
+from flashtap.mechanics import Mechanic, Mode, Option, Piece, Place, Round
 from flashtap.templates.overlays import (
-    load_pack_overlays,
+    OVERLAY_SOURCE_LESSON,
+    OVERLAY_SOURCE_STORY,
+    load_db_overlays,
     normalize_overlay_id,
     overlay_to_lesson,
     overlay_to_story,
     pack_id_of,
 )
-from flashtap.templates.registry import strip_icon_prefix
-from flashtap.templates.seed import canonical_skill, scaffolding
 
 StoryRoundKind = Literal[
     "answer",
@@ -140,22 +128,6 @@ LESSON_LISTEN: Mapping[LessonRoundKind, str] = {
     "gap": "tap the missing word",
     "new": "tap what the example shows",
 }
-LESSON_TITLES: Mapping[LessonRoundKind, tuple[str, str]] = {
-    "detail": ("Which did the lesson say", "Hear a short lesson and tap what it said"),
-    "truefalse": ("True or not true", "Hear a short lesson and a sentence, and tap true or false"),
-    "gap": ("The missing word", "Hear a short lesson and a sentence with a word missing, and tap the word"),
-    "new": (
-        "Shown by a new example",
-        "Hear a short lesson and a new example, and tap what the lesson said that it shows",
-    ),
-}
-LESSON_ICONS: Mapping[LessonRoundKind, str] = {
-    "detail": "open-book",
-    "truefalse": "check-mark-button",
-    "gap": "memo",
-    "new": "light-bulb",
-}
-
 _STORY_POOL_VAR: ContextVar[_StoryPoolCache | None] = ContextVar("flashtap_story_overlay_pool", default=None)
 _LESSON_POOL_VAR: ContextVar[_LessonPoolCache | None] = ContextVar("flashtap_lesson_overlay_pool", default=None)
 
@@ -245,14 +217,77 @@ class _LessonPoolCache:
         )
 
 
-@cache
-def _default_story_cache() -> _StoryPoolCache:
-    return _StoryPoolCache(load_pack_overlays()[0])
+_OverlayCacheKey = tuple[str, tuple[tuple[str, str, int | None, int], ...]]
+_default_story_cache: tuple[_OverlayCacheKey, _StoryPoolCache] | None = None
+_default_lesson_cache: tuple[_OverlayCacheKey, _LessonPoolCache] | None = None
 
 
-@cache
-def _default_lesson_cache() -> _LessonPoolCache:
-    return _LessonPoolCache(load_pack_overlays()[1])
+def _overlay_cache_key(overlay_kind: str) -> tuple[str, tuple[tuple[str, str, int | None, int], ...]] | None:
+    from strata_python.templates.store import OverlayStore
+
+    from flashtap.learners import models
+    from flashtap.templates import native_body
+
+    eng = native_body.active_db_engine()
+    if eng is None:
+        return None
+    try:
+        rows = OverlayStore(eng, models.OVERLAYS).list_overlays(overlay_kind=cast("Any", overlay_kind))
+    except Exception:
+        return None
+    return (
+        str(eng.url),
+        tuple((r.id, r.status, r.live_version, r.latest_version) for r in sorted(rows, key=lambda r: r.id)),
+    )
+
+
+def _active_story_cache(override: Sequence[TemplateOverlay] | None = None) -> _StoryPoolCache:
+    global _default_story_cache
+    if override is not None:
+        return _StoryPoolCache(override)
+    scoped = _STORY_POOL_VAR.get()
+    if scoped is not None:
+        return scoped
+    from flashtap.templates import native_body
+
+    key = _overlay_cache_key("story")
+    if key is None or not key[1]:
+        return _StoryPoolCache(())
+    if _default_story_cache is not None and _default_story_cache[0] == key:
+        return _default_story_cache[1]
+    eng = native_body.active_db_engine()
+    loaded = load_db_overlays(eng, overlay_kind="story") if eng is not None else ()
+    built = _StoryPoolCache(loaded)
+    _default_story_cache = (key, built)
+    return built
+
+
+def _active_lesson_cache(override: Sequence[TemplateOverlay] | None = None) -> _LessonPoolCache:
+    global _default_lesson_cache
+    if override is not None:
+        return _LessonPoolCache(override)
+    scoped = _LESSON_POOL_VAR.get()
+    if scoped is not None:
+        return scoped
+    from flashtap.templates import native_body
+
+    key = _overlay_cache_key("spoken_lesson")
+    if key is None or not key[1]:
+        return _LessonPoolCache(())
+    if _default_lesson_cache is not None and _default_lesson_cache[0] == key:
+        return _default_lesson_cache[1]
+    eng = native_body.active_db_engine()
+    loaded = load_db_overlays(eng, overlay_kind="spoken_lesson") if eng is not None else ()
+    built = _LessonPoolCache(loaded)
+    _default_lesson_cache = (key, built)
+    return built
+
+
+def clear_overlay_caches() -> None:
+    """Drop cached DB overlay pools (called on DB URL change or in tests)."""
+    global _default_story_cache, _default_lesson_cache
+    _default_story_cache = None
+    _default_lesson_cache = None
 
 
 @contextmanager
@@ -269,20 +304,6 @@ def use_overlay_pool(
     finally:
         _STORY_POOL_VAR.reset(tok_s)
         _LESSON_POOL_VAR.reset(tok_l)
-
-
-def _active_story_cache(override: Sequence[TemplateOverlay] | None = None) -> _StoryPoolCache:
-    if override is not None:
-        return _StoryPoolCache(override)
-    scoped = _STORY_POOL_VAR.get()
-    return scoped if scoped is not None else _default_story_cache()
-
-
-def _active_lesson_cache(override: Sequence[TemplateOverlay] | None = None) -> _LessonPoolCache:
-    if override is not None:
-        return _LessonPoolCache(override)
-    scoped = _LESSON_POOL_VAR.get()
-    return scoped if scoped is not None else _default_lesson_cache()
 
 
 def _active_lesson_overlays(override: Sequence[TemplateOverlay] | None = None) -> tuple[TemplateOverlay, ...]:
@@ -590,37 +611,6 @@ _STORY_AFFORDANCES: Mapping[StoryRoundKind, tuple[str, ...]] = {
     "change": ("changes",),
 }
 
-_STORY_MODES: dict[StoryRoundKind, Mode] = {
-    "answer": Mode.STORY_ANSWER,
-    "heard": Mode.STORY_HEARD,
-    "first": Mode.STORY_FIRST,
-    "who": Mode.STORY_WHO,
-    "truefalse": Mode.STORY_TRUEFALSE,
-    "gap": Mode.STORY_GAP,
-    "fix": Mode.STORY_FIX,
-    "clue": Mode.STORY_CLUE,
-    "ordinal": Mode.STORY_ORDINAL,
-    "sum": Mode.STORY_SUM,
-    "difference": Mode.STORY_DIFFERENCE,
-    "feelings": Mode.STORY_FEELINGS,
-    "notin": Mode.STORY_NOTIN,
-    "next": Mode.STORY_NEXT,
-    "problem_fix": Mode.STORY_PROBLEM_FIX,
-    "change": Mode.STORY_CHANGE,
-    "count": Mode.STORY_COUNT,
-    "compare": Mode.STORY_COMPARE,
-    "order": Mode.STORY_ORDER,
-    "route": Mode.STORY_ROUTE,
-    "cause": Mode.STORY_CAUSE,
-    "scene": Mode.STORY_SCENE,
-}
-
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
-
 
 def _derive_story_item(kind: str, story: Story, rng: random.Random, n: int, peers: Sequence[Story]) -> Item:
     if kind == "notin":
@@ -633,14 +623,11 @@ def story_questions(overlays: Sequence[TemplateOverlay] | None = None) -> tuple[
     return _active_story_cache(overlays).questions()
 
 
-def story_pool(kind: str) -> tuple[tuple[TemplateOverlay, Story], ...]:
-    """Pack-level story pool for `kind` (mirrors legacy `story_structure.pool`)."""
-    return _default_story_cache().pool(kind)
-
-
-def story_without_stories() -> frozenset[Mode]:
-    """Any story-structure mode with zero eligible overlays in the shipped pack."""
-    return frozenset(Mode(f"story_{kind}") for kind in DERIVE if not story_pool(kind))
+def story_pool(
+    kind: str, *, overlays: Sequence[TemplateOverlay] | None = None
+) -> tuple[tuple[TemplateOverlay, Story], ...]:
+    """Story pool for `kind` from active DB/scoped overlays (or explicit `overlays`)."""
+    return _active_story_cache(overlays).pool(kind)
 
 
 def _key_ids(item: Item) -> set[str]:
@@ -1085,6 +1072,8 @@ def _derive_lesson_item(kind: LessonRoundKind, lesson: sl.Lesson, rng: random.Ra
 
 
 def _lesson_skill_match(overlay: TemplateOverlay, target_skill: str) -> bool:
+    from flashtap.templates.seed import canonical_skill
+
     canon = canonical_skill(target_skill)
     primary = next((s.skill for s in overlay.skills if s.role == "primary"), "")
     return primary == canon
@@ -1415,152 +1404,29 @@ class LessonOverlayGenerator:
         return _sample_overlay_responses(built, key)
 
 
-def build_story_template(mode: Mode) -> RoundTemplate:
-    """Build one of the 22 native `flashtap.story_overlay@1` `RoundTemplate`s."""
-    kind = cast("StoryRoundKind", mode.value.removeprefix("story_"))
-    tpl = rounds.TEMPLATES[mode]
-    is_arranged = kind in ("order", "route", "cause", "scene")
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
-    transfer_for = (canonical_skill(primary),) if tpl.held_out else ()
-    total = len(tpl.levels)
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, total, heard=lv.heard),
-            choices=lv.choices,
-            aids=StepAids(read_aloud=False, say_on_hover=True, hide_cue=lv.heard, worked_example=False),
-            params={},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    binding = OverlayBinding(
-        overlay_kind="story",
-        round_kind=kind,
-        required_affordances=_STORY_AFFORDANCES[kind],
-        skill_mode="template_primary",
-        requires_peer_pool=kind in ("heard", "notin"),
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early"),
-        area="listening",
-        curriculum=CurriculumSpec(
-            skills=skills,
-            dynamic_skills=False,
-            scales=(),
-            misconceptions=(),
-            transfer_for=transfer_for,
-        ),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring="arrangement_match" if is_arranged else "option_match",
-            option_renderer=None if is_arranged else "word_tile",
-        ),
-        inputs={"overlay": InputBinding(source="overlay:story")},
-        generator=GeneratorSpec(ref="flashtap.story_overlay", version=1, params={"round_kind": kind}, data={}),
-        wording=Wording(),
-        steps=steps,
-        scheduling=SchedulingSpec(
-            manual_choices=None if is_arranged else ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most),
-        ),
-        extensions={"overlay": binding.model_dump(mode="json")},
-    )
-
-
-def build_lesson_template(kind: LessonRoundKind) -> RoundTemplate:
-    """Build one of the 4 reusable native `flashtap.lesson_overlay@1` `RoundTemplate`s (`dynamic_skills=True`)."""
-    title, description = LESSON_TITLES[kind]
-    is_transfer = kind == "new"
-    choice_steps = (2, 3) if kind in ("detail", "new") else (2,)
-    total = len(choice_steps)
-    steps = tuple(
-        Step(
-            label=f"{n} to pick from",
-            scaffolding=scaffolding(idx, total, heard=False),
-            choices=n,
-            aids=StepAids(read_aloud=False, say_on_hover=True, hide_cue=False, worked_example=False),
-            params={},
-            traps=(),
-        )
-        for idx, n in enumerate(choice_steps)
-    )
-    binding = OverlayBinding(
-        overlay_kind="spoken_lesson",
-        round_kind=kind,
-        required_affordances=("transfer" if kind == "new" else kind,),
-        skill_mode="overlay_primary",
-        requires_peer_pool=False,
-    )
-    most = MOST_LESSON if kind in ("detail", "new") else 2
-    return RoundTemplate(
-        schema_version=1,
-        id=f"lesson_{kind}",
-        role="transfer" if is_transfer else "practice",
-        title=title,
-        description=description,
-        icon=IconRef(picture=LESSON_ICONS[kind], look="early"),
-        area="lessons",
-        curriculum=CurriculumSpec(
-            skills=(),
-            dynamic_skills=True,
-            scales=(),
-            misconceptions=(),
-            transfer_for=(),
-        ),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction="audio_respond",
-            scoring="option_match",
-            option_renderer="word_tile",
-        ),
-        inputs={"overlay": InputBinding(source="overlay:spoken_lesson")},
-        generator=GeneratorSpec(ref="flashtap.lesson_overlay", version=1, params={"round_kind": kind}, data={}),
-        wording=Wording(),
-        steps=steps,
-        scheduling=SchedulingSpec(
-            band_override="L0.2",
-            manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=most),
-        ),
-        extensions={"overlay": binding.model_dump(mode="json")},
-    )
-
-
 GENERATORS: tuple[Generator, ...] = (StoryOverlayGenerator(), LessonOverlayGenerator())
-STORY_BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = dict.fromkeys(_STORY_MODES.values(), build_story_template)
-LESSON_BUILDERS: dict[str, Callable[[], RoundTemplate]] = {
-    f"lesson_{k}": (lambda kind=k: build_lesson_template(kind)) for k in ("detail", "truefalse", "gap", "new")
-}
 
 __all__ = [
     "DERIVE",
     "FEELING_FAMILIES",
     "FEELING_WRONG",
-    "LESSON_BUILDERS",
     "LESSON_TEMPLATE_IDS",
     "MOST_LESSON",
     "MOST_STORY",
     "ORDINALS",
+    "OVERLAY_SOURCE_LESSON",
+    "OVERLAY_SOURCE_STORY",
     "PICK_MOST",
-    "STORY_BUILDERS",
     "LessonOverlayGenerator",
     "LessonOverlayParams",
     "StoryOverlayGenerator",
     "StoryOverlayParams",
     "build_lesson_body",
-    "build_lesson_template",
     "build_story_body",
-    "build_story_template",
+    "clear_overlay_caches",
     "lesson_pool",
     "lesson_skills",
     "story_pool",
     "story_questions",
-    "story_without_stories",
     "use_overlay_pool",
 ]

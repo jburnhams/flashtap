@@ -81,6 +81,7 @@ from flashtap.learners.misconceptions import observe as tally
 from flashtap.learners.transfer import is_practice, is_transfer, passed
 from flashtap.mechanics import PLACE, Mechanic, Mode
 from flashtap.templates import helpers
+from flashtap.templates.domains import timekeeping as _timekeeping
 
 DAY = 86400.0
 TIMED = 3  # right first answers at a kind (at a step, or at the easier ones) before a time is judged slow or not
@@ -470,15 +471,25 @@ class RoundShape:
             Mode.HEAR_HIGHER,
             Mode.HEAR_LOUDER,
         ):  # the sounds follow `choices` by hand, up to three (kinds/tones.py)
-            return min(choices, 3) if level is None else len(rounds.at_level(self.mode, level, 0).options)
+            return min(choices, 3) if level is None else min(rounds.TEMPLATES[self.mode].levels[level].choices, 3)
         return choices
+
+
+_CLOCK_GRID_STEPS: dict[Mode, int] = {
+    Mode.SET_HOURS: _timekeeping.STEPS["hours"],
+    Mode.STATION_HOURS: _timekeeping.STEPS["hours"],
+    Mode.SET_QUARTERS: _timekeeping.STEPS["quarters"],
+    Mode.STATION_QUARTERS: _timekeeping.STEPS["quarters"],
+    Mode.SET_FIVES: _timekeeping.STEPS["fives"],
+    Mode.STATION_FIVES: _timekeeping.STEPS["fives"],
+}
 
 
 @cache
 def _clock_grid(mode: Mode, level: int | None) -> int:
-    """The times a Set the clock round's hands can show: the same at every seed of a step (kinds/timekeeping.py)."""
-    r = rounds.generate(mode, rounds.MIN_CHOICES, 0) if level is None else rounds.at_level(mode, level, 0)
-    return len(r.options)
+    """The times a Set the clock round's hands can show: pure 12 * 60 // step (no template build needed)."""
+    del level
+    return 12 * 60 // _CLOCK_GRID_STEPS[mode]
 
 
 SHAPES: tuple[RoundShape, ...] = tuple(

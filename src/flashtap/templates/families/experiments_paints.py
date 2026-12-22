@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import itertools
 import random
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
@@ -13,21 +13,10 @@ from strata_python.exercises import floats as material_floats
 from strata_python.templates import (
     BuiltOption,
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    ManualChoices,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     TrapResponse,
     VerificationContext,
     Wording,
@@ -36,17 +25,11 @@ from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.mechanics import Mode, QRole
+from flashtap.mechanics import Mode
 from flashtap.templates.registry import strip_icon_prefix
-from flashtap.templates.seed import canonical_skill, scaffolding
 
 _EXPERIMENT_PLACEHOLDERS = frozenset({"name", "answer", "answer_name"})
 _COLOUR_MIX_PLACEHOLDERS = frozenset({"first", "first_cap", "second", "colour"})
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 
 
 def _pick_text(text: Text) -> str:
@@ -64,23 +47,6 @@ def _option_from_response(response: Mapping[str, Any]) -> str | None:
 
 def _pair_id(a: str, b: str) -> str:
     return "+".join(sorted((a, b)))
-
-
-def _curriculum_for(mode: Mode) -> CurriculumSpec:
-    tpl = rounds.TEMPLATES[mode]
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
-    return CurriculumSpec(
-        skills=skills,
-        dynamic_skills=False,
-        scales=(),
-        misconceptions=(),
-        transfer_for=(canonical_skill(primary),) if tpl.held_out else (),
-    )
-
-
-def _icon_for(mode: Mode) -> IconRef:
-    return IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early")
 
 
 class ExperimentThing(BaseModel):
@@ -108,27 +74,6 @@ class ExperimentData(BaseModel):
     fluid_density: float = 1.0
     distractor: str = dx.FLOAT_SINK_SWAPPED
     things: tuple[ExperimentThing, ...]
-
-
-DEFAULT_EXPERIMENT_DATA = ExperimentData(
-    title="Float or sink",
-    fluid_density=1.0,
-    distractor=dx.FLOAT_SINK_SWAPPED,
-    things=(
-        ExperimentThing(picture="feather", name="feather", density=0.05, level=0),
-        ExperimentThing(picture="balloon", name="balloon", density=0.1, level=0),
-        ExperimentThing(picture="wood", name="piece of wood", density=0.6, level=0),
-        ExperimentThing(picture="duck", name="duck", density=0.4, level=0),
-        ExperimentThing(picture="rock", name="rock", density=2.6, level=0),
-        ExperimentThing(picture="key", name="key", density=7.8, level=0),
-        ExperimentThing(picture="coin", name="coin", density=8.9, level=0),
-        ExperimentThing(picture="brick", name="brick", density=1.9, level=0),
-        ExperimentThing(picture="sailboat", name="boat", density=0.5, level=1),
-        ExperimentThing(picture="candle", name="candle", density=0.9, level=1),
-        ExperimentThing(picture="paperclip", name="paperclip", density=7.8, level=1),
-        ExperimentThing(picture="gem-stone", name="gem", density=3.5, level=1),
-    ),
-)
 
 
 class ExperimentGenerator:
@@ -321,31 +266,6 @@ class ColourMixData(BaseModel):
     other_mix_distractor: str = dx.OTHER_MIX
 
 
-DEFAULT_COLOUR_MIX_DATA = ColourMixData(
-    title="Mix two paints",
-    paints=(
-        PaintDef(id="red", label="Red", css="#d63b3b"),
-        PaintDef(id="yellow", label="Yellow", css="#f2c230"),
-        PaintDef(id="blue", label="Blue", css="#3a6fd8"),
-        PaintDef(id="white", label="White", css="#f6f6f2"),
-    ),
-    mixes=(
-        PaintMixDef(a="red", b="yellow", result=PaintDef(id="orange", label="Orange", css="#f08a24")),
-        PaintMixDef(a="blue", b="yellow", result=PaintDef(id="green", label="Green", css="#3fa34d")),
-        PaintMixDef(a="blue", b="red", result=PaintDef(id="purple", label="Purple", css="#7b4bb0")),
-        PaintMixDef(a="red", b="white", result=PaintDef(id="pink", label="Pink", css="#f2a0b8")),
-        PaintMixDef(a="blue", b="white", result=PaintDef(id="light blue", label="Light blue", css="#8fc1ee")),
-        PaintMixDef(a="white", b="yellow", result=PaintDef(id="cream", label="Cream", css="#f7ecb5")),
-    ),
-    sets={
-        "0": ("red", "yellow", "blue"),
-        "1": ("red", "yellow", "blue", "white"),
-    },
-    one_paint_right_distractor=dx.ONE_PAINT_RIGHT,
-    other_mix_distractor=dx.OTHER_MIX,
-)
-
-
 class ColourMixGenerator:
     """Native generator for `mix_colours` and `mix_makes` with server-only mix lookup rules in `generator.data`."""
 
@@ -523,212 +443,7 @@ class ColourMixGenerator:
         )
 
 
-def _build_predict_float(mode: Mode) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, len(tpl.levels), heard=lv.heard),
-            choices=lv.choices,
-            aids=StepAids(read_aloud=tpl.read_aloud, say_on_hover=tpl.read_aloud, hide_cue=False, worked_example=False),
-            params={"top": lv.top},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area="science",
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction="select_one",
-            scoring="option_match",
-            option_renderer="picture_tile",
-        ),
-        inputs={
-            "items": InputBinding(source="procedural"),
-            "pictures": InputBinding(source="etch", look="early"),
-        },
-        generator=GeneratorSpec(
-            ref="flashtap.experiment",
-            version=1,
-            params={"variant": "predict_float"},
-            data=DEFAULT_EXPERIMENT_DATA.model_dump(mode="json"),
-        ),
-        wording=Wording(
-            prompt="Will the {name} float or sink?",
-            say="Will the {name} float or sink?",
-            success="Yes! The {name} {answer}.",
-            wrong="No, the {name} {answer}.",
-            reveal="The {name} {answer}.",
-        ),
-        steps=steps,
-        scheduling=SchedulingSpec(manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most)),
-        extensions={},
-    )
-
-
-def _build_which_floats(mode: Mode) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, len(tpl.levels), heard=lv.heard),
-            choices=lv.choices,
-            aids=StepAids(read_aloud=tpl.read_aloud, say_on_hover=tpl.read_aloud, hide_cue=False, worked_example=False),
-            params={"top": lv.top},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area="science",
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction="select_one",
-            scoring="option_match",
-            option_renderer="picture_tile",
-        ),
-        inputs={
-            "items": InputBinding(source="procedural"),
-            "pictures": InputBinding(source="etch", look="early"),
-        },
-        generator=GeneratorSpec(
-            ref="flashtap.experiment",
-            version=1,
-            params={"variant": "which_floats"},
-            data=DEFAULT_EXPERIMENT_DATA.model_dump(mode="json"),
-        ),
-        wording=Wording(
-            prompt="Which one floats?",
-            say="Which one floats?",
-            success="Yes! The {name} floats.",
-            wrong="No, the {name} sinks.",
-            reveal="The {answer_name} floats.",
-        ),
-        steps=steps,
-        scheduling=SchedulingSpec(manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most)),
-        extensions={},
-    )
-
-
-def _build_mix_colours(mode: Mode) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, len(tpl.levels), heard=lv.heard),
-            choices=None,
-            aids=StepAids(read_aloud=False, say_on_hover=False, hide_cue=False, worked_example=False),
-            params={"top": lv.top},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area="art",
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="mix_paints", prompt_modality="spoken_and_text"),
-            interaction="mix_paints",
-            scoring="verifier_check",
-            option_renderer=None,
-        ),
-        inputs={"items": InputBinding(source="procedural")},
-        generator=GeneratorSpec(
-            ref="flashtap.colour_mix",
-            version=1,
-            params={"variant": "mix_colours"},
-            data=DEFAULT_COLOUR_MIX_DATA.model_dump(mode="json"),
-        ),
-        wording=Wording(
-            prompt="Mix two paints to make {colour}.",
-            say="Mix two paints to make {colour}.",
-            success="Yes! Those two paints make {colour}.",
-            wrong="No, those two paints make another colour.",
-            reveal="{first_cap} and {second} make {colour}.",
-        ),
-        steps=steps,
-        scheduling=SchedulingSpec(manual_choices=None),
-        extensions={},
-    )
-
-
-def _build_mix_makes(mode: Mode) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, len(tpl.levels), heard=lv.heard),
-            choices=lv.choices,
-            aids=StepAids(read_aloud=tpl.read_aloud, say_on_hover=tpl.read_aloud, hide_cue=False, worked_example=False),
-            params={"top": lv.top},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area="art",
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction="select_one",
-            scoring="option_match",
-            option_renderer="picture_tile",
-        ),
-        inputs={"items": InputBinding(source="procedural")},
-        generator=GeneratorSpec(
-            ref="flashtap.colour_mix",
-            version=1,
-            params={"variant": "mix_makes"},
-            data=DEFAULT_COLOUR_MIX_DATA.model_dump(mode="json"),
-        ),
-        wording=Wording(
-            prompt="What do {first} and {second} make?",
-            say="What do {first} and {second} make?",
-            success="Yes!",
-            wrong="No, that is not what they make.",
-            reveal="{first_cap} and {second} make {colour}.",
-        ),
-        steps=steps,
-        scheduling=SchedulingSpec(manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most)),
-        extensions={},
-    )
-
-
 GENERATORS: tuple[Generator, ...] = (
     ExperimentGenerator(),
     ColourMixGenerator(),
 )
-
-BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    Mode.PREDICT_FLOAT: _build_predict_float,
-    Mode.WHICH_FLOATS: _build_which_floats,
-    Mode.MIX_COLOURS: _build_mix_colours,
-    Mode.MIX_MAKES: _build_mix_makes,
-}

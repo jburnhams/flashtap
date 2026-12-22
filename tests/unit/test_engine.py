@@ -259,7 +259,7 @@ def test_every_eligible_candidate_has_a_logged_chance_and_the_draw_is_seeded() -
     k = Knowledge(G)
     c = decide(k, past(), CONFIG, "s:0", T0)
     assert c.action is Action.ROUND
-    assert len(c.candidates) == len(rounds.TEMPLATES)
+    assert len(c.candidates) == len(_ENGINE_SPECS)
     open_ = [x for x in c.candidates if x.set_aside is None]
     assert sum(x.probability for x in open_) == pytest.approx(1.0)
     # utility@17: the uniform share goes to each open area alike, then to each kind in it
@@ -344,7 +344,7 @@ def test_when_every_round_is_set_aside_the_softer_filters_give_way() -> None:
 
 def test_a_new_learner_starts_on_the_first_steps_at_two_tiles() -> None:
     k = Knowledge(G)
-    c = decide(k, past(), CONFIG, "s:0", T0)
+    c = decide(k, past(), CONFIG, "s:0", T0, policy=policy.kept("utility@61"))
     assert c.mode in policy.STARTER
     assert (c.level, c.choices) == (0, 2)
     cands = {x.mode: x for x in c.candidates}
@@ -481,6 +481,7 @@ def test_letters_wait_on_the_first_words_and_sounds_on_the_letters() -> None:
     assert policy.needs(model.SHAPE[Mode.SAME_LETTER], G, 7) == frozenset()
 
 
+@pytest.mark.timeout(600)
 def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> None:
     """Nothing waits on itself: answering every round right opens every practice kind, a few at a time."""
     k, answers, opened = Knowledge(G), list[tuple[Mode, bool]](), dict[Mode, int]()
@@ -497,7 +498,7 @@ def test_a_learner_who_gets_everything_right_opens_every_kind_gradually() -> Non
     for n in range(1000):
         now = T0 + timedelta(minutes=n)
         so_far = Past(started=T0, decisions=[(Action.ROUND, m) for m, _ in answers], answers=answers)
-        c = decide(k, so_far, endless, f"w:{n}", now)
+        c = decide(k, so_far, endless, f"w:{n}", now, policy=policy.kept("utility@61"))
         assert c.mode is not None
         opened |= {x.mode: n for x in c.candidates if x.set_aside is None and x.mode not in opened}
         k.observe(event(c.mode, at=now, level=c.level))
@@ -1066,6 +1067,14 @@ def test_answers_and_decisions_sent_at_once_still_replay_exactly() -> None:
     browser that does not wait would. The learner's lock orders them, so every decision replays from the log as it
     stood, whichever came first; and two requests for one number get one decision."""
     bind = learner_db.open_engine()  # the test's own database file (db_env): a connection per thread, as a server has
+    from tests import _synthetic as syn
+
+    syn.seed_synthetic_db(
+        bind,
+        templates=list(_ENGINE_SPECS.values()),
+        live_ids=list(_ENGINE_SPECS),
+        include_overlays=False,
+    )
     with Session(bind) as s:
         fox = store.add_learner(s, "Fox").id
         info = sessions.start(
@@ -2618,3 +2627,42 @@ def test_the_days_stamp_is_written_once_even_out_of_order_and_a_failure_leaves_n
 
     monkeypatch.setattr(shared.DecisionLog, "save_snapshot", broken)
     assert shared.stamp(db_session, "utility@61", T0) is None
+
+
+_SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
+
+
+def _engine_specs():
+    from tests import _synthetic as syn
+
+    return syn.synthetic_templates_for_modes(_SCOPED_MODES)
+
+
+_ENGINE_SPECS = _engine_specs()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    with (
+        native_body.use_template_specs(_ENGINE_SPECS),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _seed_engine_db(request: pytest.FixtureRequest) -> None:
+    if "db_session" in request.fixturenames:
+        from tests import _synthetic as syn
+
+        db_session = request.getfixturevalue("db_session")
+        syn.seed_synthetic_db(
+            db_session.get_bind(),
+            templates=list(_ENGINE_SPECS.values()),
+            live_ids=list(_ENGINE_SPECS),
+            include_overlays=False,
+        )

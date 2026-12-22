@@ -126,14 +126,15 @@ def test_parse_modes_refuses_mixed_which_has_no_kind_of_its_own() -> None:
         reviewkit.parse_modes(["mixed"])
 
 
+_MODES = (Mode.COUNTING, Mode.MISSING, Mode.MIX_COLOURS, Mode.ORDER, Mode.SAME_PICTURE, Mode.SAME_START, Mode.SOUNDS)
+
+
 def test_before_answer_covers_a_runs_parts_and_read_aloud_tile_words() -> None:
-    r = next(
-        r for m, t in rounds.TEMPLATES.items() if m not in rounds.DISABLED for r in [rounds.at_level(m, 0, 11)] if r.run
-    )
+    r = next(r for m in _MODES if m not in rounds.DISABLED for r in [rounds.at_level(m, 0, 11)] if r.run)
     assert set(r.run) - {"?"} <= reviewkit._asked(r)  # pyright: ignore[reportPrivateUsage]
     read = next(
         r
-        for m in rounds.TEMPLATES
+        for m in _MODES
         if m not in rounds.DISABLED
         for r in [rounds.at_level(m, 0, 11)]
         if r.read_aloud or r.say_on_hover
@@ -161,3 +162,49 @@ def test_a_kit_of_picture_words_carries_the_word_table_and_how_to_propose_a_chan
 
 def test_a_kit_of_numbers_carries_no_word_table(kit_for) -> None:
     assert "words" not in kit_for(Mode.COUNTING)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes(_MODES)):
+        yield
+
+
+def test_reviewkit_unknown_skills_and_names_mode() -> None:
+    from flashtap import content
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    empty_summary = content.ContentSummary(
+        packs=[], sources=[], objectives=[], domains=[], strands=[], skills=[], misconceptions=[], phonics=[]
+    )
+    unknown = reviewkit._skills(Mode.COUNTING, empty_summary)  # pyright: ignore[reportPrivateUsage]
+    assert unknown
+    assert "title" not in unknown[0]
+
+    matching_tpl = syn.synthetic_legacy_mode_templates()[Mode.MATCHING.value]
+    matching_with_names = matching_tpl.model_copy(
+        update={
+            "generator": matching_tpl.generator.model_copy(
+                update={"params": {**matching_tpl.generator.params, "names_mode": "told"}}
+            )
+        }
+    )
+    with native_body.use_template_specs({Mode.MATCHING.value: matching_with_names}):
+        assert reviewkit._names(Mode.MATCHING) == "told"  # pyright: ignore[reportPrivateUsage]
+
+    from strata_python.templates import SkillLink
+
+    unknown_tpl = matching_tpl.model_copy(
+        update={
+            "curriculum": matching_tpl.curriculum.model_copy(
+                update={"skills": (SkillLink(skill="no.such.skill", role="primary"),)}
+            )
+        }
+    )
+    got = reviewkit._template_skills(unknown_tpl, empty_summary)  # pyright: ignore[reportPrivateUsage]
+    assert got
+    assert got[0]["id"] == "no.such.skill"

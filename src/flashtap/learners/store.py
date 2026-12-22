@@ -16,7 +16,7 @@ from enum import StrEnum
 from typing import Any, Literal, Self, cast
 
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.orm import Session
 from strata_python.tasks.flight import Conflict as FlightConflict
 
@@ -463,7 +463,11 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
     dec = db.get(Decision, a.decision_id) if a.decision_id is not None else None
     is_trial = dec is not None and is_trial_rationale(dec.rationale)
     if _is_legacy_attempt(a) and not is_trial and a.snapshots is None:
-        r, right = _judge(a)
+        from flashtap.templates import native_body
+
+        bind = db.get_bind()
+        with native_body.use_engine_if_unscoped(lambda: bind if isinstance(bind, Engine) else bind.engine):
+            r, right = _judge(a)
         row = _row(a, r, right, at or now(), trial=False)
         if a.decision_id is not None:
             _check_decision(db, a, r)

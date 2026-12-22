@@ -137,3 +137,23 @@ def test_every_counting_kind_has_a_transfer_kind_and_four_tiles_at_most():
         for level in range(len(rounds.TEMPLATES[m].levels)):
             want = rounds.TEMPLATES[m].levels[level].choices
             assert all(len(rounds.at_level(m, level, s).options) == want for s in range(50))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.COUNT_GROUPS,
+                Mode.COUNT_ON,
+                Mode.COUNT_STEPS,
+                Mode.NEXT_NUMBER,
+                Mode.NUMBER_WORDS,
+                Mode.WORD_TO_NUMBER,
+            ]
+        )
+    ):
+        yield

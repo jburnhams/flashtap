@@ -104,9 +104,12 @@ def cmd_content_check(args: argparse.Namespace) -> int:
                 f"{len(drifted.problems)} difference(s) between the packs and the curriculum bundle ({b.meta.content_hash})"
             )
             return 1
+    from flashtap import snapshots
+
+    word_count = len(r.words) or len(snapshots.load_picture_words())
     print(
         f"ok: {len(r.packs)} packs, {len(r.skills)} skills, {len(r.edges)} edges, {len(r.misconceptions)} misconceptions, "
-        f"{len(r.gpcs())} GPCs, {len(r.words)} words; {len(r.objectives)} objectives from the bundle"
+        f"{len(r.gpcs())} GPCs, {word_count} words; {len(r.objectives)} objectives from the bundle"
     )
     for p in drifted.notes:
         print(f"note: {p}")
@@ -383,9 +386,11 @@ def cmd_learners_rebuild(args: argparse.Namespace) -> int:
 
 def _replay(saved: "store.Export") -> tuple[int, list[str]]:
     from flashtap.engine import model, replay
+    from flashtap.templates import native_body
 
     starts = {x.id: (x.started_at, x.config) for x in saved.sessions}
-    return replay.replay(saved.events, saved.decisions, starts, model.graph())
+    templates = native_body.load_active_runtime_templates()
+    return replay.replay(saved.events, saved.decisions, starts, model.graph(), templates=templates)
 
 
 def cmd_engine_simulate(args: argparse.Namespace) -> int:
@@ -717,19 +722,27 @@ def cmd_talk_write(args: argparse.Namespace) -> int:
 
 
 def cmd_words_sentences(args: argparse.Namespace) -> int:
-    from flashtap import content, sentences
+    from flashtap import content, sentences, snapshots
 
     _utf8()
     path = content.PACKS / "sentences.toml"
     table, version = sentences.read(path)
     r = content.load()
-    many = {w.id: (w.word, w.plural or f"{w.word}s") for w in r.words.values() if w.category != "shapes"}
+    if r.words:
+        many = {w.id: (w.word, w.plural or f"{w.word}s") for w in r.words.values() if w.category != "shapes"}
+        others = {x for w in r.words.values() for x in (w.word, w.plural or f"{w.word}s")}
+        kinds = {x.word: x.category for x in r.words.values() if x.category != "things"}
+    else:
+        raw_words = snapshots.load_picture_words()
+        many = {
+            snapshots.legacy_word_id(w): (w.word, w.plural or f"{w.word}s")
+            for w in raw_words
+            if snapshots.legacy_category(w.category, w.tier) != "shapes"
+        }
+        others = {x for w in raw_words for x in (w.word, w.plural or f"{w.word}s")}
+        kinds = {w.word: cat for w in raw_words if (cat := snapshots.legacy_category(w.category, w.tier)) != "things"}
     only = set(args.word or [])
     todo = {i: v for i, v in many.items() if not only or i in only}
-    others = {
-        x for w in r.words.values() for x in (w.word, w.plural or f"{w.word}s")
-    }  # shapes too: content check counts them
-    kinds = {x.word: x.category for x in r.words.values() if x.category != "things"}
     new, w = sentences.write(table, todo, others, per_word=args.per, kinds=kinds, say=print)
     for line in w.refused:
         print(f"refused  {line}")
@@ -1048,43 +1061,6 @@ def cmd_templates_save(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_templates_seed(args: argparse.Namespace) -> int:
-    import json
-
-    from flashtap.learners import db as learner_db
-    from flashtap.templates import seed_database
-    from flashtap.templates.track_b import seed_track_b
-    from flashtap.templates.track_b_mep import seed_mep_maths
-
-    eng = learner_db.open_engine()
-    try:
-        counts = seed_database(eng)
-        if args.track_b:
-            tb = seed_track_b(eng)
-            counts["track_b_seeded"] = tb["seeded"]
-            counts["track_b_skipped"] = tb["skipped"]
-        if args.mep_maths:
-            mep = seed_mep_maths(eng)
-            counts["mep_seeded"] = mep["seeded"]
-            counts["mep_skipped"] = mep["skipped"]
-    finally:
-        eng.dispose()
-    if args.json:
-        print(json.dumps(counts, indent=2, sort_keys=True))
-    else:
-        extras: list[str] = []
-        if args.track_b:
-            extras.append(f"track_b seeded {counts['track_b_seeded']} skipped {counts['track_b_skipped']}")
-        if args.mep_maths:
-            extras.append(f"mep seeded {counts['mep_seeded']} skipped {counts['mep_skipped']}")
-        extra = f", {', '.join(extras)}" if extras else ""
-        print(
-            f"seeded {counts['native']} native, {counts['legacy']} legacy, "
-            f"skipped {counts['skipped']}, snapshots {counts['snapshots']}{extra}"
-        )
-    return 0
-
-
 def cmd_templates_export(args: argparse.Namespace) -> int:
     import json
 
@@ -1125,7 +1101,7 @@ def cmd_templates_import(args: argparse.Namespace) -> int:
         counts = import_release_bundle(
             eng,
             data,
-            voice_store=voice.Store(voice.home()),
+            voice_store=None if args.skip_voice_check else voice.Store(voice.home()),
             seeds=args.seeds,
             publish=not args.no_publish,
         )
@@ -1360,7 +1336,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     kseed.add_argument("--min-right", type=int, default=5)
     kseed.set_defaults(fn=cmd_kinds_seed)
-    tp = sub.add_parser("templates", help="DB-backed round templates, verification, seeding, and release bundles")
+    tp = sub.add_parser("templates", help="DB-backed round templates, verification, and release bundles")
     tpsub = tp.add_subparsers(dest="templates_cmd", required=True)
     tc = tpsub.add_parser("capabilities", help="print registered generators, schemas, and input sources")
     tc.add_argument("--json", action="store_true")
@@ -1379,16 +1355,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     tsave.add_argument("--seeds", type=_positive, default=None)
     tsave.add_argument("--json", action="store_true")
     tsave.set_defaults(fn=cmd_templates_save)
-    tseed = tpsub.add_parser("seed", help="seed snapshots and version 1 of templates into the database")
-    tseed.add_argument(
-        "--native-only",
-        action="store_true",
-        help="deprecated no-op: all templates are now native",
-    )
-    tseed.add_argument("--track-b", action="store_true", help="also seed Track B native templates as drafts")
-    tseed.add_argument("--mep-maths", action="store_true", help="also seed Track B MEP maths templates as drafts")
-    tseed.add_argument("--json", action="store_true")
-    tseed.set_defaults(fn=cmd_templates_seed)
     tex = tpsub.add_parser("export", help="export templates and snapshots as a portable D1/R2 bundle")
     tex.add_argument("--out", required=True, help="output JSON path")
     tex.add_argument("--release-id", default=None)
@@ -1404,6 +1370,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--seeds", type=_positive, default=None, help="seeds per step for destination publish verification"
     )
     tim.add_argument("--no-publish", action="store_true", help="stage imported versions without promoting live")
+    tim.add_argument(
+        "--skip-voice-check",
+        action="store_true",
+        help="skip voice-manifest clip verification when bootstrapping a DB without local audio clips",
+    )
     tim.add_argument("--json", action="store_true")
     tim.set_defaults(fn=cmd_templates_import)
     wd = sub.add_parser("words", help="the picture words")

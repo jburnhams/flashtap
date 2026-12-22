@@ -7,10 +7,9 @@ import random
 import pytest
 from strata_python.templates import EmptyModel, GeneratorRegistry, Step, Wording, verify_template
 
-from flashtap import content
+from flashtap import snapshots
 from flashtap.mechanics import Mode
 from flashtap.templates.families.maps_cycles import (
-    BUILDERS,
     GENERATORS,
     CycleWheelGenerator,
     CycleWheelParams,
@@ -18,6 +17,7 @@ from flashtap.templates.families.maps_cycles import (
     HotspotMapParams,
 )
 from flashtap.templates.seed import build_verification_context
+from tests import _synthetic as syn
 
 ALL_MODES: tuple[Mode, ...] = (
     Mode.FIND_COUNTRY,
@@ -29,6 +29,35 @@ ALL_MODES: tuple[Mode, ...] = (
     Mode.SEASON_AFTER,
     Mode.STAGE_AFTER,
 )
+
+BUILDERS = {
+    Mode.FIND_COUNTRY: lambda m: syn.synthetic_mode_template(
+        m, "flashtap.hotspot_map", params={"map_id": "uk", "variant": "find", "noun": "country"}
+    ),
+    Mode.FIND_CONTINENT: lambda m: syn.synthetic_mode_template(
+        m, "flashtap.hotspot_map", params={"map_id": "world", "variant": "find", "noun": "continent"}
+    ),
+    Mode.WHICH_COUNTRY: lambda m: syn.synthetic_mode_template(
+        m, "flashtap.hotspot_map", params={"map_id": "uk", "variant": "which", "noun": "a country in the UK"}
+    ),
+    Mode.WHICH_CONTINENT: lambda m: syn.synthetic_mode_template(
+        m, "flashtap.hotspot_map", params={"map_id": "world", "variant": "which", "noun": "a continent"}
+    ),
+    Mode.SEASONS_RING: lambda m: syn.synthetic_mode_template(
+        m, "flashtap.cycle_wheel", params={"variant": "ring", "cycle_id": "cycle.seasons"}
+    ),
+    Mode.LIFE_RING: lambda m: syn.synthetic_mode_template(
+        m, "flashtap.cycle_wheel", params={"variant": "ring", "skill": "science.biology.life_cycles"}
+    ),
+    Mode.SEASON_AFTER: lambda m: syn.synthetic_mode_template(
+        m, "flashtap.cycle_wheel", params={"variant": "after", "cycle_id": "cycle.seasons", "noun": "season"}
+    ),
+    Mode.STAGE_AFTER: lambda m: syn.synthetic_mode_template(
+        m,
+        "flashtap.cycle_wheel",
+        params={"variant": "after", "skill": "science.biology.life_cycles", "noun": "stage"},
+    ),
+}
 
 
 def _registry() -> GeneratorRegistry:
@@ -101,21 +130,23 @@ def test_hotspot_map_generator_contract_and_checks() -> None:
         Step(label="x", scaffolding="supported", choices=4),
         random.Random(0),
     )
-    uk = content.load().maps["uk"]
-    target_region = next(r for r in uk.regions if r.id == built.answer)
-    other_region = next(r for r in uk.regions if r.id != built.answer)
+    uk = snapshots.load_etch_maps()["map:uk"]
+    target_region = next(r for r in uk.regions if r["id"] == built.answer)
+    other_region = next(r for r in uk.regions if r["id"] != built.answer)
+    t_pts = tuple((float(p[0]), float(p[1])) for p in target_region["points"])
+    o_pts = tuple((float(p[0]), float(p[1])) for p in other_region["points"])
 
-    assert gen.check(built.key, {"point": _interior_point(target_region.points)}).correct is True
-    other_verdict = gen.check(built.key, {"point": list(_interior_point(other_region.points))})
+    assert gen.check(built.key, {"point": _interior_point(t_pts)}).correct is True
+    other_verdict = gen.check(built.key, {"point": list(_interior_point(o_pts))})
     assert other_verdict.correct is False
-    assert other_verdict.reason == f"other:{other_region.id}"
+    assert other_verdict.reason == f"other:{other_region['id']}"
     outside_verdict = gen.check(built.key, {"point": (0.01, 0.01)})
     assert outside_verdict.correct is False
     assert outside_verdict.reason == "outside"
 
     assert gen.check(built.key, {"option_id": built.answer}).correct is True
     assert gen.check(built.key, {"option": built.answer}).correct is True
-    wrong_opt = gen.check(built.key, {"option_id": other_region.id})
+    wrong_opt = gen.check(built.key, {"option_id": other_region["id"]})
     assert wrong_opt.correct is False
     assert wrong_opt.reason == "other_place"
     assert gen.check(built.key, {"option_id": "__unknown__"}).reason is None

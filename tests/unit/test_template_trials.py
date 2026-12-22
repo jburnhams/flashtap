@@ -27,8 +27,7 @@ from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
 from flashtap.templates import trials
 from flashtap.templates.runtime import load_runtime_templates, templates_from_specs
-from flashtap.templates.seed import NATIVE_BUILDERS, _apply_engine_defaults, seed_database
-from flashtap.templates.track_b import build_track_b_templates
+from tests import _synthetic as syn
 
 T0 = datetime(2026, 12, 22, 10, 0, tzinfo=UTC)
 
@@ -52,10 +51,15 @@ def _engine(tmp_path: Path) -> Engine:
 
 
 def _plant_spec(template_id: str = "science_plant_parts", band: str = "L0.1"):
-    base = next(t for t in build_track_b_templates() if t.id == "science_plant_parts")
+    base = next(t for t in syn.synthetic_templates_for_all_generators() if t.id == "syn_science_classify")
+    s0 = base.steps[0]
     return base.model_copy(
         update={
             "id": template_id,
+            "steps": (
+                s0.model_copy(update={"label": "Step 1", "choices": 3}),
+                s0.model_copy(update={"label": "Step 2", "choices": 4}),
+            ),
             "scheduling": SchedulingSpec(band_override=band),
         }
     )
@@ -460,9 +464,9 @@ def test_live_refinement_serving_telemetry_auto_quarantine_and_http_routes(tmp_p
     with TestClient(app) as client:
         eng = learner_db.open_engine(f"sqlite:///{tmp_path / 'api.db'}")
         try:
-            seed_database(eng)
+            syn.seed_synthetic_db(eng, include_overlays=False)
             store = TemplateStore(eng, models.TEMPLATES)
-            matching_v1 = _apply_engine_defaults(Mode.MATCHING, NATIVE_BUILDERS[Mode.MATCHING](Mode.MATCHING))
+            matching_v1 = syn.synthetic_legacy_mode_templates()[Mode.MATCHING.value]
             matching_v2 = matching_v1.model_copy(update={"title": "Matching Canary v2"})
             store.publish("matching", 1, note="legacy live")
             saved_v2 = store.save_version(matching_v2, author="strata-agent", review_summary=_perfect_summary())
@@ -759,9 +763,9 @@ def test_review_fixes_sanitization_revocation_idempotency_probability_and_pinnin
     with TestClient(app) as client:
         eng = learner_db.open_engine(f"sqlite:///{tmp_path / 'fixes.db'}")
         try:
-            seed_database(eng)
+            syn.seed_synthetic_db(eng, include_overlays=False)
             store = TemplateStore(eng, models.TEMPLATES)
-            matching_v1 = _apply_engine_defaults(Mode.MATCHING, NATIVE_BUILDERS[Mode.MATCHING](Mode.MATCHING))
+            matching_v1 = syn.synthetic_legacy_mode_templates()[Mode.MATCHING.value]
             matching_v2 = matching_v1.model_copy(update={"title": "Matching v2"})
             store.publish("matching", 1, note="live")
             store.save_version(matching_v2, author="strata-agent", review_summary=_perfect_summary())
@@ -999,7 +1003,7 @@ def test_trials_edge_cases_and_full_lifecycle_coverage(tmp_path: Path, monkeypat
     eng = _engine(tmp_path)
     try:
         assert trials._is_ahead_of_band(None, eng, "science.biology.plant_parts", 0) is False
-        seed_database(eng)
+        syn.seed_synthetic_db(eng, include_overlays=False)
         store = TemplateStore(eng, models.TEMPLATES)
         with Session(eng) as s:
             # No learners yet.
@@ -1136,7 +1140,7 @@ def test_trials_edge_cases_and_full_lifecycle_coverage(tmp_path: Path, monkeypat
 
         # 4. Full lifecycle: non-trial/inactive exits, T1 -> advance_to_ramp -> T2 (novice_hard + left) -> promote
         #    (verify fail -> quarantine; sync_legacy_status error -> rollback; happy promote -> rotate).
-        matching_v1 = _apply_engine_defaults(Mode.MATCHING, NATIVE_BUILDERS[Mode.MATCHING](Mode.MATCHING))
+        matching_v1 = syn.synthetic_legacy_mode_templates()[Mode.MATCHING.value]
         matching_v2 = matching_v1.model_copy(update={"title": "Matching v2"})
         store.publish("matching", 1, note="live")
         store.save_version(matching_v2, author="human", review_summary=_perfect_summary())

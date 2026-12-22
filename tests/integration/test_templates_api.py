@@ -10,9 +10,15 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from strata_python.templates import verify_template
 
+from flashtap.learners import db as learner_db
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
-from flashtap.templates import NATIVE_BUILDERS, build_verification_context, default_registry, spec_to_template
+from flashtap.templates import build_verification_context, default_registry, export_release_bundle
+from tests import _synthetic as syn
+
+
+def _matching_template():
+    return syn.synthetic_legacy_mode_templates()[Mode.MATCHING.value]
 
 
 def test_templates_http_api_lifecycle(tmp_path: Path) -> None:
@@ -27,7 +33,7 @@ def test_templates_http_api_lifecycle(tmp_path: Path) -> None:
         assert "flashtap.legacy" not in refs
         assert "curriculum_bundle" in body["snapshots"]
 
-        tpl = spec_to_template(Mode.MATCHING).model_dump(mode="json")
+        tpl = _matching_template().model_dump(mode="json")
         v_resp = client.post("/api/v1/templates/verify", json={"spec": tpl, "mode": "draft", "seeds": 10})
         assert v_resp.status_code == 200
         assert v_resp.json()["ok"] is True
@@ -71,13 +77,18 @@ def test_templates_http_api_lifecycle(tmp_path: Path) -> None:
         assert pub.json()["template"]["status"] == "live"
         assert pub.json()["template"]["live_version"] == 1
 
+        rnd = client.get("/api/v1/templates/matching/round?seed=1")
+        assert rnd.status_code == 200
+        assert rnd.json()["template_id"] == "matching"
+
         pub_missing = client.post("/api/v1/templates/matching/publish", json={"version": 99, "seeds": 10})
         assert pub_missing.status_code == 404
 
 
 def test_templates_cli_end_to_end(tmp_path: Path) -> None:
+    tpl = _matching_template()
     tpl_path = tmp_path / "matching.json"
-    tpl_path.write_text(spec_to_template(Mode.MATCHING).model_dump_json(indent=2), encoding="utf-8")
+    tpl_path.write_text(tpl.model_dump_json(indent=2), encoding="utf-8")
     bundle_path = tmp_path / "release.json"
 
     def run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -96,20 +107,24 @@ def test_templates_cli_end_to_end(tmp_path: Path) -> None:
     assert ver.returncode == 0, ver.stderr
     assert json.loads(ver.stdout)["ok"] is True
 
-    seeded = run("seed", "--native-only", "--json")
-    assert seeded.returncode == 0, seeded.stderr
-    assert json.loads(seeded.stdout)["native"] == len(NATIVE_BUILDERS) + 4
-
-    # Publish matching indirectly via verify_template check + export/import round-trip.
-    rep = verify_template(
-        spec_to_template(Mode.MATCHING), default_registry(), build_verification_context(), mode="draft", seeds=5
-    )
+    rep = verify_template(tpl, default_registry(), build_verification_context(), mode="draft", seeds=5)
     assert rep.ok
 
-    exported = run("export", "--out", str(bundle_path), "--release-id", "cli-rel")
-    assert exported.returncode == 0, exported.stderr
-    assert bundle_path.is_file()
+    # Seed via synthetic helper, export with drafts, then re-import with --skip-voice-check.
+    eng = learner_db.open_engine()
+    try:
+        syn.seed_synthetic_db(eng, templates=[tpl], live_ids=["matching"])
+        bundle = export_release_bundle(eng, release_id="cli-rel", include_drafts=True)
+    finally:
+        eng.dispose()
+    bundle_path.write_text(json.dumps(bundle), encoding="utf-8")
 
-    imported = run("import", str(bundle_path), "--json")
+    exported = run(
+        "export", "--out", str(tmp_path / "cli-export.json"), "--release-id", "cli-rel-2", "--include-drafts"
+    )
+    assert exported.returncode == 0, exported.stderr
+    assert (tmp_path / "cli-export.json").is_file()
+
+    imported = run("import", str(bundle_path), "--skip-voice-check", "--json")
     assert imported.returncode == 0, imported.stderr
     assert json.loads(imported.stdout)["snapshots"] == 5

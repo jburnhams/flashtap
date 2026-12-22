@@ -100,3 +100,12 @@ def test_the_engine_offers_a_chart_its_whole_answer_set_so_a_guess_is_not_a_coin
             assert shape.options(2, level) > 2
         # a round by hand has no step: the tally's most, the smallest pictogram (the highest chance of a guess)
         assert shape.options(2) == (31 if mode is Mode.MAKE_TALLY else 36)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.MAKE_PICTOGRAM, Mode.MAKE_TALLY])):
+        yield

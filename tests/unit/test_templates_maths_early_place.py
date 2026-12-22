@@ -12,8 +12,8 @@ from flashtap import distractors as dx
 from flashtap import rounds
 from flashtap.learners.store import arranged_right
 from flashtap.mechanics import Mode
+from flashtap.templates import native_body
 from flashtap.templates.families.maths_early_place import (
-    BUILDERS,
     GENERATORS,
     ArrangementMathsGenerator,
     ArrangementMathsParams,
@@ -30,6 +30,7 @@ from flashtap.templates.families.maths_early_place import (
     canonical_solution,
 )
 from flashtap.templates.seed import build_verification_context
+from tests import _synthetic as syn
 
 ALL_MODES: tuple[Mode, ...] = (
     # structured (10)
@@ -77,6 +78,48 @@ ALL_MODES: tuple[Mode, ...] = (
     Mode.SAME_NUMBER,
     Mode.NUMBER_TWINS,
 )
+
+_STRUCTURED = {
+    Mode.TEN_FRAME,
+    Mode.REKENREK,
+    Mode.NUMBER_BOND,
+    Mode.TENS_ONES,
+    Mode.NUMBER_LINE,
+    Mode.GROUPS_OF,
+    Mode.BLOCKS_FOR_NUMBER,
+    Mode.LINE_FOR_NUMBER,
+    Mode.GROUPS_SUM,
+    Mode.TALLY_FOR_NUMBER,
+}
+_CALC = {Mode.MORE_FEWER, Mode.BONDS_5, Mode.BONDS_10, Mode.DOUBLES, Mode.ODD_EVEN, Mode.ADD, Mode.TAKE_AWAY}
+_EQ = {Mode.SIGN, Mode.WHICH_TRUE, Mode.SUM_GAP, Mode.TEN_MORE}
+_CNT = {Mode.COUNT_ON, Mode.COUNT_STEPS, Mode.NUMBER_WORDS}
+_EARLY = {
+    Mode.MATCH_NUMBER,
+    Mode.HOW_MANY_MORE,
+    Mode.COUNT_NONE,
+    Mode.TWO_PARTS,
+    Mode.FIVE_AND,
+    Mode.SAME_NUMBER_GROUP,
+    Mode.SAME_NUMBER,
+}
+
+
+def _mep_early_builder(mode: Mode):
+    if mode in _STRUCTURED:
+        return syn.synthetic_mode_template(mode, "flashtap.structured_maths", params={"variant": mode.value})
+    if mode in _CALC:
+        return syn.synthetic_mode_template(mode, "flashtap.calculation", params={"variant": mode.value})
+    if mode in _EQ:
+        return syn.synthetic_mode_template(mode, "flashtap.equations", params={"variant": mode.value})
+    if mode in _CNT:
+        return syn.synthetic_mode_template(mode, "flashtap.counting_sequence", params={"variant": mode.value})
+    if mode in _EARLY:
+        return syn.synthetic_mode_template(mode, "flashtap.early_quantity", params={"variant": mode.value})
+    return syn.synthetic_mode_template(mode, "flashtap.arrangement_maths", params={"variant": mode.value, "choices": 3})
+
+
+BUILDERS = dict.fromkeys(ALL_MODES, _mep_early_builder)
 
 
 def _registry() -> GeneratorRegistry:
@@ -370,7 +413,8 @@ def test_arrangement_maths_direct_check_edges_and_legacy_parity() -> None:
         step,
         random.Random(7),
     )
-    g_legacy = rounds.at_level(Mode.GIVE, 1, 7)
+    with native_body.use_template_specs({Mode.GIVE.value: BUILDERS[Mode.GIVE](Mode.GIVE)}):
+        g_legacy = rounds.at_level(Mode.GIVE, 1, 7)
     g_canon = canonical_solution(gb.key)
     assert gen.check(gb.key, {"placement": g_canon}).correct is True
     assert arranged_right(g_legacy, g_canon) is True
@@ -457,3 +501,66 @@ def test_arrangement_maths_direct_check_edges_and_legacy_parity() -> None:
     assert "piece_drawings" not in tb.stimulus
     assert gen.check(tb.key, {"placement": canonical_solution(tb.key)}).correct is True
     assert gen.check(tb.key, {"placement": {}}).reason == "missing"
+
+
+def test_expected_cardinality_and_arrangement_branches() -> None:
+    from flashtap.templates.families.maths_early_place import EarlyQuantityGenerator, EarlyQuantityParams
+
+    ctx = build_verification_context()
+    step = Step(label="s", scaffolding="supported", choices=3)
+    eq = EarlyQuantityGenerator()
+    for variant, expected in (
+        ("empty_frame", 1),
+        ("same_or_more", 3),
+        ("five_frame", 5),
+        ("which_bond", 6),
+        ("five_and", 5),
+        ("how_many_more", 9),
+        ("same_number", None),
+    ):
+        assert eq.expected_cardinality(EarlyQuantityParams(variant=variant), eq.DataModel(), step) == expected
+    assert eq.expected_cardinality(EarlyQuantityParams(variant="same_number", top=4), eq.DataModel(), step) == 4
+    calc = CalculationGenerator()
+    assert calc.expected_cardinality(CalculationParams(variant="more_or_same"), calc.DataModel(), step) == 3
+
+    gen = ArrangementMathsGenerator()
+    gb = gen.generate(
+        ctx,
+        ArrangementMathsParams(variant="give", choices=3, top=5),
+        gen.DataModel(),
+        Wording(),
+        step,
+        random.Random(1),
+    )
+    plc_id = gb.places[0].id
+    holds = gb.places[0].holds
+    takes = list(gb.places[0].takes)
+    assert gen.check(gb.key, {"placement": {}}).reason == "too_few"
+    assert gen.check(gb.key, {"placement": dict.fromkeys(takes, plc_id)}).reason == "too_many"
+    assert gen.check(gb.key, {"placement": dict.fromkeys(takes[:holds], plc_id)}).correct is True
+    assert gen.check(gb.key, {"placement": {"not_a_piece": plc_id}}).reason == "unknown_piece_or_place"
+
+    sb = gen.generate(
+        ctx,
+        ArrangementMathsParams(variant="sort_sounds", choices=4, top=2),
+        gen.DataModel(),
+        Wording(),
+        Step(label="s", scaffolding="supported", choices=4),
+        random.Random(2),
+    )
+    assert "expected_labels" in sb.key
+    s_samples = gen.sample_responses(sb, sb.key)
+    assert gen.check(sb.key, s_samples.valid[0]).correct is True
+    assert gen.check(sb.key, s_samples.traps[0].response).correct is False
+    # Exercise sort with `expected_labels` explicitly even if `sort_sounds` uses bucket checks.
+    lbl_key = {
+        "kind": "sort",
+        "expected_labels": {"p1": "a", "p2": "b"},
+        "places": [{"id": "a", "holds": 1, "takes": ["p1"]}, {"id": "b", "holds": 1, "takes": ["p2"]}],
+        "piece_ids": ["p1", "p2"],
+    }
+    assert gen.check(lbl_key, {"placement": {"p1": "a", "p2": "b"}}).correct is True
+    assert gen.check(lbl_key, {"placement": {"p1": "b", "p2": "a"}}).correct is False
+    lbl_samples = gen.sample_responses(sb, lbl_key)
+    assert gen.check(lbl_key, lbl_samples.valid[0]).correct is True
+    assert gen.check(lbl_key, lbl_samples.traps[0].response).correct is False

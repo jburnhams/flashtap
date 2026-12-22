@@ -28,26 +28,14 @@ from strata_python.templates import (
     BuiltPiece,
     BuiltPlace,
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    ManualChoices,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     TrapResponse,
     VerificationContext,
     Wording,
 )
-from strata_python.templates.model import ScaffoldingStage
 
 from flashtap import distractors as dx
 from flashtap import lexicon, rounds
@@ -70,7 +58,6 @@ from flashtap.mechanics import (
     MoneyValue,
     Piece,
     Place,
-    QRole,
     SolidDrawing,
     SolidShape,
     TurnDrawing,
@@ -79,13 +66,6 @@ from flashtap.mechanics import (
 from flashtap.templates import helpers
 from flashtap.templates.domains import everyday, fractions, measures, position, sizes
 from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
-from flashtap.templates.seed import canonical_skill
-
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 
 
 def _response_option(response: Mapping[str, Any]) -> str | None:
@@ -102,85 +82,6 @@ def _option_verdict(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verd
         return Verdict(True, 1.0)
     distractors = cast("Mapping[str, str]", key.get("distractors", {}))
     return Verdict(False, 0.0, reason=distractors.get(chosen or "") or None)
-
-
-def _scaffolding(idx: int, total: int, *, heard: bool = False) -> ScaffoldingStage:
-    if heard or (idx == total - 1 and total >= 3):
-        return "stretch" if idx == total - 1 and total >= 4 else "independent"
-    return "supported" if idx == 0 else "independent"
-
-
-def _template_base(
-    mode: Mode,
-    *,
-    area: str,
-    stage: str,
-    scoring: Literal["option_match", "arrangement_match"],
-    option_renderer: str | None,
-    generator_ref: str,
-    generator_params: dict[str, Any],
-    inputs: dict[str, InputBinding],
-    use_count_param: bool = False,
-) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
-    total = len(tpl.levels)
-    steps: list[Step] = []
-    for idx, lv in enumerate(tpl.levels):
-        step_params: dict[str, Any] = {"top": lv.top}
-        if use_count_param:
-            step_params["count"] = lv.choices
-        steps.append(
-            Step(
-                label=lv.says,
-                scaffolding=_scaffolding(idx, total, heard=lv.heard),
-                choices=None if scoring == "arrangement_match" else lv.choices,
-                aids=StepAids(
-                    read_aloud=tpl.read_aloud and not lv.unaided,
-                    say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                    hide_cue=lv.heard,
-                    worked_example=False,
-                ),
-                params=step_params,
-                traps=(),
-            )
-        )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early"),
-        area=area,
-        curriculum=CurriculumSpec(
-            skills=skills,
-            dynamic_skills=False,
-            scales=(),
-            misconceptions=(),
-            transfer_for=(canonical_skill(primary),) if tpl.held_out else (),
-        ),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage=stage, exposure=None, prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring=scoring,
-            option_renderer=option_renderer,
-        ),
-        inputs=inputs,
-        generator=GeneratorSpec(ref=generator_ref, version=1, params=generator_params, data={}),
-        wording=Wording(),
-        steps=tuple(steps),
-        scheduling=SchedulingSpec(
-            band_override=None,
-            wait_on_skills=(),
-            requires_audio_clips=False,
-            manual_choices=(
-                None if scoring == "arrangement_match" else ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most)
-            ),
-        ),
-        extensions={},
-    )
 
 
 def _opt(
@@ -2223,179 +2124,6 @@ class SizeArrangeGenerator:
         )
 
 
-# ------------------------------------------------------------------------------------------------ builders
-
-
-def build_fraction_shape(mode: Mode) -> RoundTemplate:
-    parts = 2 if mode is Mode.HALVES else 4
-    return _template_base(
-        mode,
-        area="fractions",
-        stage="none",
-        scoring="option_match",
-        option_renderer="fraction_tile",
-        generator_ref="flashtap.fraction_shape",
-        generator_params={"parts": parts},
-        inputs={"items": InputBinding(source="procedural")},
-    )
-
-
-def build_fraction_give(mode: Mode) -> RoundTemplate:
-    parts = 2 if mode is Mode.HALF_OF else 4
-    return _template_base(
-        mode,
-        area="fractions",
-        stage="none",
-        scoring="arrangement_match",
-        option_renderer=None,
-        generator_ref="flashtap.fraction_give",
-        generator_params={"parts": parts},
-        inputs={
-            "items": InputBinding(source="procedural"),
-            "pictures": InputBinding(source="etch", look="early"),
-        },
-        use_count_param=True,
-    )
-
-
-def build_fair_share(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        area="fractions",
-        stage="none",
-        scoring="option_match",
-        option_renderer="picture_tile",
-        generator_ref="flashtap.fair_share",
-        generator_params={},
-        inputs={
-            "items": InputBinding(source="procedural"),
-            "pictures": InputBinding(source="etch", look="early"),
-        },
-    )
-
-
-def build_measure_pick(mode: Mode) -> RoundTemplate:
-    kind_map: dict[Mode, Literal["longer", "heavier", "fuller"]] = {
-        Mode.LONGER: "longer",
-        Mode.HEAVIER: "heavier",
-        Mode.FULLER: "fuller",
-    }
-    kind = kind_map[mode]
-    return _template_base(
-        mode,
-        area="measures",
-        stage="balance" if mode is Mode.HEAVIER else "none",
-        scoring="option_match",
-        option_renderer="picture_tile" if mode is Mode.HEAVIER else "drawing_tile",
-        generator_ref="flashtap.measure_pick",
-        generator_params={"kind": kind},
-        inputs=(
-            {"items": InputBinding(source="procedural"), "pictures": InputBinding(source="etch", look="early")}
-            if mode is Mode.HEAVIER
-            else {"items": InputBinding(source="procedural")}
-        ),
-    )
-
-
-def build_money_pick(mode: Mode) -> RoundTemplate:
-    kind_map: dict[Mode, Literal["find_coin", "worth_more", "pay_exactly"]] = {
-        Mode.FIND_COIN: "find_coin",
-        Mode.WORTH_MORE: "worth_more",
-        Mode.PAY_EXACTLY: "pay_exactly",
-    }
-    return _template_base(
-        mode,
-        area="money",
-        stage="none",
-        scoring="option_match",
-        option_renderer="drawing_tile",
-        generator_ref="flashtap.money_pick",
-        generator_params={"kind": kind_map[mode]},
-        inputs={"items": InputBinding(source="procedural")},
-    )
-
-
-def build_solid_pick(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        area="geometry",
-        stage="none",
-        scoring="option_match",
-        option_renderer="drawing_tile",
-        generator_ref="flashtap.solid_pick",
-        generator_params={},
-        inputs={"items": InputBinding(source="procedural")},
-    )
-
-
-def build_turn_pick(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        area="geometry",
-        stage="turn_arrow",
-        scoring="option_match",
-        option_renderer="drawing_tile",
-        generator_ref="flashtap.turn_pick",
-        generator_params={},
-        inputs={"items": InputBinding(source="procedural")},
-    )
-
-
-def build_pattern_next(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        area="patterns",
-        stage="none",
-        scoring="option_match",
-        option_renderer="picture_tile",
-        generator_ref="flashtap.pattern_next",
-        generator_params={},
-        inputs={
-            "items": InputBinding(source="procedural"),
-            "pictures": InputBinding(source="etch", look="early"),
-        },
-    )
-
-
-def build_row_position(mode: Mode) -> RoundTemplate:
-    kind_map: dict[Mode, Literal["next_to", "left_right", "hop"]] = {
-        Mode.NEXT_TO: "next_to",
-        Mode.LEFT_RIGHT: "left_right",
-        Mode.HOP: "hop",
-    }
-    return _template_base(
-        mode,
-        area="position",
-        stage="none",
-        scoring="option_match",
-        option_renderer="picture_tile",
-        generator_ref="flashtap.row_position",
-        generator_params={"kind": kind_map[mode]},
-        inputs={
-            "items": InputBinding(source="procedural"),
-            "pictures": InputBinding(source="etch", look="early"),
-        },
-    )
-
-
-def build_size_arrange(mode: Mode) -> RoundTemplate:
-    kind: Literal["order_sizes", "sort_in_two"] = "order_sizes" if mode is Mode.ORDER_SIZES else "sort_in_two"
-    inputs: dict[str, InputBinding] = {"items": InputBinding(source="procedural")}
-    if mode is Mode.SORT_IN_TWO:
-        inputs["pictures"] = InputBinding(source="etch", look="early")
-    return _template_base(
-        mode,
-        area="measures" if mode is Mode.ORDER_SIZES else "statistics",
-        stage="none",
-        scoring="arrangement_match",
-        option_renderer=None,
-        generator_ref="flashtap.size_arrange",
-        generator_params={"kind": kind},
-        inputs=inputs,
-        use_count_param=True,
-    )
-
-
 GENERATORS: tuple[Generator, ...] = (
     FractionShapeGenerator(),
     FractionGiveGenerator(),
@@ -2408,25 +2136,3 @@ GENERATORS: tuple[Generator, ...] = (
     RowPositionGenerator(),
     SizeArrangeGenerator(),
 )
-
-BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    Mode.HALVES: build_fraction_shape,
-    Mode.QUARTERS: build_fraction_shape,
-    Mode.HALF_OF: build_fraction_give,
-    Mode.QUARTER_OF: build_fraction_give,
-    Mode.FAIR_SHARE: build_fair_share,
-    Mode.LONGER: build_measure_pick,
-    Mode.HEAVIER: build_measure_pick,
-    Mode.FULLER: build_measure_pick,
-    Mode.FIND_COIN: build_money_pick,
-    Mode.WORTH_MORE: build_money_pick,
-    Mode.PAY_EXACTLY: build_money_pick,
-    Mode.SHAPES_3D: build_solid_pick,
-    Mode.TURNS: build_turn_pick,
-    Mode.WHAT_NEXT: build_pattern_next,
-    Mode.NEXT_TO: build_row_position,
-    Mode.LEFT_RIGHT: build_row_position,
-    Mode.HOP: build_row_position,
-    Mode.ORDER_SIZES: build_size_arrange,
-    Mode.SORT_IN_TWO: build_size_arrange,
-}

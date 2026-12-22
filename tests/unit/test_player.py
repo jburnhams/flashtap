@@ -218,3 +218,12 @@ def test_the_cli_imports_a_file_and_exits_1_on_anything_to_look_at(
         f"refused {stray.event_id}: No learner {stray.learner_id}",
         f"judged otherwise by the player: {bad.event_id} (Flashtap's judgement stands)",
     ]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.COUNTING])):
+        yield

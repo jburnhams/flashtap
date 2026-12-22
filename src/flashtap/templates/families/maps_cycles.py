@@ -8,7 +8,7 @@ Migrates eight modes across two generators:
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
@@ -18,36 +18,18 @@ from strata_python.templates import (
     BuiltPiece,
     BuiltPlace,
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    ManualChoices,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     VerificationContext,
     Wording,
 )
 
 from flashtap import content, rounds, snapshots
 from flashtap.content.model import PackCycle, card_id
-from flashtap.mechanics import MapPicture, MapRegion, Mode, Piece, Place, QRole, RingPicture, unsolved
-from flashtap.templates.registry import picture_or_none, strip_icon_prefix
-from flashtap.templates.seed import canonical_skill, scaffolding
-
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
+from flashtap.mechanics import MapPicture, MapRegion, Piece, Place, RingPicture, unsolved
+from flashtap.templates.registry import picture_or_none
 
 _ELSEWHERE: tuple[str, ...] = (
     "France",
@@ -82,24 +64,6 @@ def _response_option(response: Mapping[str, Any]) -> str | None:
     if raw is None:
         raw = response.get("option")
     return None if raw is None else str(raw)
-
-
-def _icon_for(mode: Mode) -> IconRef:
-    return IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early")
-
-
-def _curriculum_for(mode: Mode) -> CurriculumSpec:
-    tpl = rounds.TEMPLATES[mode]
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
-    transfer_for = (canonical_skill(primary),) if tpl.held_out else ()
-    return CurriculumSpec(
-        skills=skills,
-        dynamic_skills=False,
-        scales=(),
-        misconceptions=(),
-        transfer_for=transfer_for,
-    )
 
 
 def _join_with_and(labels: list[str]) -> str:
@@ -550,127 +514,4 @@ class CycleWheelGenerator:
         )
 
 
-_MAP_CONFIGS: Mapping[Mode, dict[str, Any]] = {
-    Mode.FIND_COUNTRY: {"map_id": "uk", "variant": "find"},
-    Mode.FIND_CONTINENT: {"map_id": "world", "variant": "find"},
-    Mode.WHICH_COUNTRY: {"map_id": "uk", "variant": "which", "noun": "a country in the United Kingdom"},
-    Mode.WHICH_CONTINENT: {"map_id": "world", "variant": "which", "noun": "a continent"},
-}
-
-_CYCLE_CONFIGS: Mapping[Mode, dict[str, Any]] = {
-    Mode.SEASONS_RING: {"variant": "ring", "cycle_id": "cycle.seasons"},
-    Mode.LIFE_RING: {"variant": "ring", "skill": "science.biology.life_cycles"},
-    Mode.SEASON_AFTER: {"variant": "after", "cycle_id": "cycle.seasons", "noun": "season", "named": False},
-    Mode.STAGE_AFTER: {"variant": "after", "skill": "science.biology.life_cycles", "noun": "stage", "named": True},
-}
-
-
-def build_map_template(mode: Mode) -> RoundTemplate:
-    """Build a native `flashtap.hotspot_map@1` template for one of the four map modes."""
-    tpl = rounds.TEMPLATES[mode]
-    params = dict(_MAP_CONFIGS[mode])
-    is_find = params["variant"] == "find"
-    total = len(tpl.levels)
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, total, heard=lv.heard),
-            choices=lv.choices,
-            aids=StepAids(read_aloud=tpl.read_aloud, say_on_hover=tpl.read_aloud),
-            params={},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    inputs = (
-        {"map": InputBinding(source="etch", picture=f"map:{params['map_id']}")}
-        if is_find
-        else {"items": InputBinding(source="procedural")}
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area="geography",
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(
-                stage="hotspot_map" if is_find else "none",
-                prompt_modality="spoken_and_text",
-            ),
-            interaction="hotspot_tap" if is_find else "select_one",
-            scoring="option_match",
-            option_renderer="hotspot_map" if is_find else "word_tile",
-        ),
-        inputs=inputs,
-        generator=GeneratorSpec(ref="flashtap.hotspot_map", version=1, params=params, data={}),
-        wording=Wording(),
-        steps=steps,
-        scheduling=SchedulingSpec(
-            manual_choices=None if is_find else ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most),
-        ),
-        extensions={},
-    )
-
-
-def build_cycle_template(mode: Mode) -> RoundTemplate:
-    """Build a native `flashtap.cycle_wheel@1` template for one of the four cycle modes."""
-    tpl = rounds.TEMPLATES[mode]
-    params = dict(_CYCLE_CONFIGS[mode])
-    is_ring = params["variant"] == "ring"
-    total = len(tpl.levels)
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, total, heard=lv.heard),
-            choices=None if is_ring else lv.choices,
-            aids=StepAids(read_aloud=tpl.read_aloud, say_on_hover=tpl.read_aloud),
-            params={},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area="science",
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(
-                stage="cycle_wheel" if is_ring else "none",
-                prompt_modality="spoken_and_text",
-            ),
-            interaction="sequence" if is_ring else "select_one",
-            scoring="arrangement_match" if is_ring else "option_match",
-            option_renderer=None if is_ring else "word_tile",
-        ),
-        inputs={"items": InputBinding(source="procedural")},
-        generator=GeneratorSpec(ref="flashtap.cycle_wheel", version=1, params=params, data={}),
-        wording=Wording(),
-        steps=steps,
-        scheduling=SchedulingSpec(
-            manual_choices=None if is_ring else ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most),
-        ),
-        extensions={},
-    )
-
-
 GENERATORS: tuple[Generator, ...] = (HotspotMapGenerator(), CycleWheelGenerator())
-
-BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    Mode.FIND_COUNTRY: build_map_template,
-    Mode.FIND_CONTINENT: build_map_template,
-    Mode.WHICH_COUNTRY: build_map_template,
-    Mode.WHICH_CONTINENT: build_map_template,
-    Mode.SEASONS_RING: build_cycle_template,
-    Mode.LIFE_RING: build_cycle_template,
-    Mode.SEASON_AFTER: build_cycle_template,
-    Mode.STAGE_AFTER: build_cycle_template,
-}

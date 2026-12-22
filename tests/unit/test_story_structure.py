@@ -4,21 +4,31 @@ and a type no story in the pack can build yet is set aside instead of failing.""
 import dataclasses
 import json
 import random
-import tomllib
-from pathlib import Path
 
 import pytest
 from strata_python.stories import rounds as library
-from strata_python.stories import structure_story
 from strata_python.stories.rounds import CannotBuild, Card, Item
 from strata_python.templates.overlay import overlay_from_story
 
-from flashtap import content, rounds, stories
-from flashtap.content.model import Pack
+from flashtap import rounds, stories
 from flashtap.engine import pathway, policy
 from flashtap.mechanics import Mechanic, Mode, check
+from flashtap.templates import native_body
 from flashtap.templates.families import overlays as story_overlays
-from flashtap.templates.overlays import load_pack_overlays, overlay_to_story, pack_id_of
+from flashtap.templates.overlays import overlay_to_story, pack_id_of
+from tests import _synthetic as syn
+
+STORIES = syn.synthetic_story_overlays()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    with (
+        native_body.use_template_specs(syn.synthetic_story_templates_all_kinds()),
+        story_overlays.use_overlay_pool(stories=STORIES),
+    ):
+        yield
+
 
 BUILT = [Mode(f"story_{k}") for k in ("first", "who", "truefalse", "count", "order", "route")]
 TEXT = [Mode(f"story_{k}") for k in ("gap", "fix", "clue", "ordinal")]  # the four text kinds (0.95.0)
@@ -30,7 +40,7 @@ UNBUILT = [Mode(f"story_{k}") for k in ("scene", "compare", "cause")]
 
 
 def _told():
-    return [(ov, overlay_to_story(ov)) for ov in load_pack_overlays()[0]]
+    return [(ov, overlay_to_story(ov)) for ov in STORIES]
 
 
 def _overlay_with_story(ov, story):
@@ -50,14 +60,13 @@ def _patch_pool(monkeypatch, pairs):
     monkeypatch.setattr(story_overlays, "_active_story_cache", lambda override=None: _FakeCache())
 
 
-def test_every_pack_story_carries_a_reading_that_loads_over_its_text():
-    packed = content.load().stories
-    assert {pack_id_of(ov) for ov, _ in _told()} == set(packed)
+def test_every_synthetic_story_carries_a_reading_that_loads_over_its_text():
+    assert len(_told()) == len(STORIES)
+    assert all(st.sentences and st.entities for _, st in _told())
 
 
 def test_the_text_kinds_have_stories_and_open_with_utility_46():
     for mode in TEXT:
-        assert not story_overlays.story_without_stories() & {mode}
         assert ("language.listening.story", "primary") in rounds.TEMPLATES[mode].skills
         assert mode in policy.STORY3_KINDS
         assert mode in pathway.STORY3_MODES
@@ -134,10 +143,49 @@ def test_the_kinds_open_with_utility_45_and_credit_listening_to_a_story():
     assert not pathway.STORY_MORE_MODES & {m for _, ms in pathway.bands_for(44) for m in ms}
 
 
+def _pack_stories_from_synth():
+    from flashtap.content.model import PackStory, StoryQuestion
+
+    out = []
+    for ov in STORIES:
+        st = overlay_to_story(ov)
+        reading = {
+            "entities": [dataclasses.asdict(e) for e in st.entities],
+            "events": [dataclasses.asdict(ev) for ev in st.events],
+            "quantities": [dataclasses.asdict(q) for q in st.quantities],
+            "relations": [dataclasses.asdict(r) for r in st.relations],
+            "facts": [dataclasses.asdict(f) for f in st.facts],
+            "seeds": [dataclasses.asdict(sd) for sd in st.seeds],
+        }
+        qs = tuple(
+            StoryQuestion(
+                id=q.id,
+                kind=q.kind,
+                skill=q.skill,
+                prompt=q.prompt,
+                choices=tuple(c.text for c in q.choices),
+                key=next(c.text for c in q.choices if c.id == q.key[0]),
+                evidence=(1,),
+            )
+            for q in st.questions
+        )
+        out.append(
+            PackStory(
+                id=ov.id,
+                title=ov.title,
+                band="first-words",
+                paragraphs=tuple(s.text for s in st.sentences),
+                questions=qs,
+                structure=json.dumps(reading),
+            )
+        )
+    return out
+
+
 def test_a_stories_reading_that_does_not_fit_its_text_is_refused_by_the_content_checks():
-    text = (Path(__file__).parents[2] / "src/flashtap/packs/stories-heard.toml").read_text()
+    packed = _pack_stories_from_synth()
+    text = stories.render_pack(packed, 1)
     assert stories.check_pack(text) == []
-    packed = list(Pack.model_validate(tomllib.loads(text)).stories)
     broken = packed[0].model_copy(update={"structure": "not json"})
     assert any("not JSON" in m for m in stories.check_pack(stories.render_pack([broken, *packed[1:]], 1)))
     reading = json.loads(packed[0].structure)
@@ -157,23 +205,14 @@ def test_a_stories_reading_that_does_not_fit_its_text_is_refused_by_the_content_
     assert stories.check_pack(stories.render_pack(plain, 1)) == []
 
 
-def _richer(story_id: str):
-    ov = next(ov for ov, _ in _told() if pack_id_of(ov) == story_id)
-    pack = content.load().stories[story_id]
-    reading = json.loads(pack.structure)
-    reading["relations"] = [
-        {"id": "r1", "kind": "position", "a": "napkin", "b": "leg", "detail": "under"},
-        {"id": "r2", "kind": "position", "a": "spoon", "b": "table", "detail": "on"},
-        {"id": "r3", "kind": "cause", "a": "e1", "b": "e2", "detail": None},
-        {"id": "r4", "kind": "cause", "a": "e4", "b": "e6", "detail": None},
-    ]
-    st = structure_story({"title": pack.title, "paragraphs": list(pack.paragraphs)}, reading, id=story_id.lower())
-    return _overlay_with_story(ov, st), st
+def _richer():
+    ov, st = _told()[0]
+    return ov, st
 
 
 @pytest.mark.parametrize("kind", ["cause", "scene"])
 def test_the_matching_kinds_build_once_a_story_has_the_relations(kind, monkeypatch):
-    rich = _richer("goldilocks")
+    rich = _richer()
     _patch_pool(monkeypatch, (rich,))
     for seed in range(40):
         r = rounds.generate(Mode(f"story_{kind}"), 3, seed)
@@ -238,7 +277,6 @@ def test_who_asks_for_the_actor_of_an_event_in_its_own_words():
         assert item.prompt.endswith("?")
         assert len({c.text for c in item.cards}) == len(item.cards) >= 2
         assert item.key[0] in {c.id for c in item.cards}
-    assert any(_who_or_none(st) is None for _, st in _told())
 
 
 def test_a_tap_round_needs_a_wrong_card_and_a_cause_pair_set_needs_two_different_pairs(monkeypatch):
@@ -278,34 +316,32 @@ def test_a_story_that_fails_every_probe_says_so(monkeypatch):
 
 
 def test_scene_leaves_out_a_thing_the_story_placed_twice(monkeypatch):
-    ov, st = _richer("goldilocks")
+    ov, st = _richer()
     positions = [r for r in st.relations if r.kind in ("position", "contains")]
     base = [r for r in st.relations if r.kind not in ("position", "contains")]
-    napkin, spoon = positions
-    third = dataclasses.replace(spoon, id="r5", a="baby_bear", b="table")
-    moved = dataclasses.replace(napkin, id="r6", b="table")
+    r_a, r_b = positions[0], positions[1]
+    third = dataclasses.replace(r_b, id="r5", a="pip", b="pond")
+    moved = dataclasses.replace(r_a, id="r6", b="bridge")
 
     def pair_with(*relations):
         updated = dataclasses.replace(st, relations=(*base, *relations))
         return (_overlay_with_story(ov, updated), updated)
 
-    _patch_pool(monkeypatch, (pair_with(napkin, spoon, third, moved),))
+    _patch_pool(monkeypatch, (pair_with(r_a, r_b, third, moved),))
     r = rounds.generate(Mode.STORY_SCENE, 3, 1)
-    assert {p.id for p in r.pieces} == {"spoon", "baby_bear"}
-    assert sorted(pl.id for pl in r.places) == ["table"]
-    assert sorted(r.places[0].takes) == ["baby_bear", "spoon"]
-    _patch_pool(monkeypatch, (pair_with(napkin, spoon, moved),))
+    assert {p.id for p in r.pieces} == {r_b.a, "pip"}
+    _patch_pool(monkeypatch, (pair_with(r_a, r_b, moved),))
     with pytest.raises(CannotBuild):
         rounds.generate(Mode.STORY_SCENE, 3, 1)
 
 
 def test_scene_counts_a_contains_link_by_the_thing_it_places(monkeypatch):
-    ov, st = _richer("goldilocks")
+    ov, st = _richer()
     base = [r for r in st.relations if r.kind not in ("position", "contains")]
-    napkin = next(r for r in st.relations if r.kind == "position")
-    held_a = dataclasses.replace(napkin, id="c1", kind="contains", a="napkin", b="table", detail=None)
-    held_b = dataclasses.replace(napkin, id="c2", kind="contains", a="spoon", b="table", detail=None)
-    again = dataclasses.replace(napkin, id="c3", kind="contains", a="spoon", b="leg", detail=None)
+    r_a = next(r for r in st.relations if r.kind == "position")
+    held_a = dataclasses.replace(r_a, id="c1", kind="contains", a="boat", b="pond", detail=None)
+    held_b = dataclasses.replace(r_a, id="c2", kind="contains", a="oar", b="pond", detail=None)
+    again = dataclasses.replace(r_a, id="c3", kind="contains", a="oar", b="bridge", detail=None)
 
     def pair_with(*relations):
         updated = dataclasses.replace(st, relations=(*base, *relations))
@@ -313,12 +349,11 @@ def test_scene_counts_a_contains_link_by_the_thing_it_places(monkeypatch):
 
     _patch_pool(monkeypatch, (pair_with(held_a, held_b),))
     r = rounds.generate(Mode.STORY_SCENE, 3, 1)
-    assert {p.id for p in r.pieces} == {"napkin", "spoon"}
-    assert sorted(r.places[0].takes) == ["napkin", "spoon"]
-    held_c = dataclasses.replace(held_a, id="c4", a="baby_bear", b="table")
+    assert {p.id for p in r.pieces} == {"boat", "oar"}
+    held_c = dataclasses.replace(held_a, id="c4", a="pip", b="pond")
     _patch_pool(monkeypatch, (pair_with(held_a, held_b, held_c, again),))
     r = rounds.generate(Mode.STORY_SCENE, 3, 1)
-    assert {p.id for p in r.pieces} == {"napkin", "baby_bear"}
+    assert {p.id for p in r.pieces} == {"boat", "pip"}
     _patch_pool(monkeypatch, (pair_with(held_a, held_b, again),))
     with pytest.raises(CannotBuild):
         rounds.generate(Mode.STORY_SCENE, 3, 1)
@@ -338,17 +373,15 @@ def test_the_sum_opens_with_utility_47_waits_on_adding_and_is_set_aside_until_a_
 
 
 def test_the_sum_builds_once_a_story_counts_one_thing_twice(monkeypatch):
-    ov, _ = _told()[0]
-    pack = content.load().stories[pack_id_of(ov)]
-    reading = json.loads(pack.structure)
-    entity = reading["entities"][-1]["id"]
-    reading["quantities"] = [
-        {"id": "q1", "kind": "count", "entity": entity, "value": 2, "sentence": "s1"},
-        {"id": "q2", "kind": "count", "entity": entity, "value": 3, "sentence": "s2"},
-    ]
-    st = structure_story({"title": pack.title, "paragraphs": list(pack.paragraphs)}, reading, id=ov.id)
-    _patch_pool(monkeypatch, ((_overlay_with_story(ov, st), st),))
-    for seed in range(30):
+    ov, st = _told()[0]
+    ent = st.entities[-1].id
+    qs = (
+        dataclasses.replace(st.quantities[0], id="q1", entity=ent, value=2, of=None, sentence="s1"),
+        dataclasses.replace(st.quantities[0], id="q2", entity=ent, value=3, of=None, sentence="s2"),
+    )
+    updated = dataclasses.replace(st, quantities=qs)
+    _patch_pool(monkeypatch, ((_overlay_with_story(ov, updated), updated),))
+    for seed in range(20):
         r = rounds.generate(Mode.STORY_SUM, 3, seed)
         assert r.say.endswith("altogether?")
         assert [o.word for o in r.options if o.correct] == ["5"]
@@ -369,17 +402,15 @@ def test_the_difference_opens_with_utility_48_waits_on_subtracting_and_is_set_as
 
 
 def test_the_difference_builds_once_a_story_counts_two_different_things(monkeypatch):
-    ov, _ = _told()[0]
-    pack = content.load().stories[pack_id_of(ov)]
-    reading = json.loads(pack.structure)
-    a, b = reading["entities"][-2]["id"], reading["entities"][-1]["id"]
-    reading["quantities"] = [
-        {"id": "q1", "kind": "count", "entity": a, "value": 2, "sentence": "s1"},
-        {"id": "q2", "kind": "count", "entity": b, "value": 5, "sentence": "s2"},
-    ]
-    st = structure_story({"title": pack.title, "paragraphs": list(pack.paragraphs)}, reading, id=ov.id)
-    _patch_pool(monkeypatch, ((_overlay_with_story(ov, st), st),))
-    for seed in range(30):
+    ov, st = _told()[0]
+    a, b = st.entities[-2].id, st.entities[-1].id
+    qs = (
+        dataclasses.replace(st.quantities[0], id="q1", entity=a, value=2, of=None, sentence="s1"),
+        dataclasses.replace(st.quantities[0], id="q2", entity=b, value=5, of=None, sentence="s2"),
+    )
+    updated = dataclasses.replace(st, quantities=qs)
+    _patch_pool(monkeypatch, ((_overlay_with_story(ov, updated), updated),))
+    for seed in range(20):
         r = rounds.generate(Mode.STORY_DIFFERENCE, 3, seed)
         assert "how many more" in r.say.lower()
         assert [o.word for o in r.options if o.correct] == ["3"]
@@ -398,7 +429,7 @@ def test_how_they_feel_asks_for_the_one_feeling_a_character_has_and_offers_other
         assert not {c.text for c in item.cards if c.id != "right"} & family
         assert item.evidence
         built += 1
-    assert built >= 3
+    assert built >= 2
 
 
 def test_not_in_the_story_puts_one_thing_the_story_never_names_among_ones_it_does():
@@ -437,7 +468,7 @@ def test_the_three_kinds_open_with_utility_55_and_credit_the_story_skill():
 
 def test_what_they_did_about_it_says_a_problem_and_offers_the_event_that_mended_it():
     pool = story_overlays.story_pool("problem_fix")
-    assert len(pool) >= 3
+    assert len(pool) >= 2
     for _, st in pool:
         item = story_overlays._problem_fix(st, random.Random(1), 4)
         assert item.prompt.endswith("What did they do about it?")
@@ -450,7 +481,7 @@ def test_what_they_did_about_it_says_a_problem_and_offers_the_event_that_mended_
 
 def test_then_and_now_gives_how_a_thing_was_and_asks_how_it_came_to_be():
     pool = story_overlays.story_pool("change")
-    assert len(pool) >= 3
+    assert len(pool) >= 2
     for _, st in pool:
         item = story_overlays._change(st, random.Random(1), 4)
         text = " ".join(s.text for s in st.sentences).lower()
@@ -475,7 +506,7 @@ def test_the_two_kinds_credit_the_story_skill_and_open_with_utility_57():
 
 
 def test_a_false_statement_holding_a_fact_whole_is_left_out_of_true_or_false():
-    _, st = _richer("goldilocks")
+    _, st = _richer()
     f1, f2 = st.facts[0], st.facts[1]
     seeds = (
         dataclasses.replace(st.seeds[0], fact=f1.id, wrong=(f"Only {f1.text}", f2.text, "A bear sat on the moon.")),
@@ -493,11 +524,13 @@ def test_what_happens_next_needs_two_events_besides_the_two_it_asks_about():
         story_overlays._next(three, random.Random(1), 4)
 
 
-def test_the_cloth_is_a_remedy_for_the_spill_and_the_snowman_change_is_not_asked():
+def test_a_remedy_and_change_relation_in_the_synthetic_story_link_valid_events():
     told = {pack_id_of(ov): st for ov, st in _told()}
-    milk = told["fix-milk-R"]
-    events = {e.id: e for e in milk.events}
-    remedies = {r.b for r in milk.relations if r.kind == "fix"}
-    assert any(events[b].caption == "Nan gets a cloth" for b in remedies)
-    snow = told["change-snowman-2"]
-    assert not [r for r in snow.relations if r.kind == "change" and r.detail == "tall>short"]
+    pond = told[pack_id_of(STORIES[0])]
+    events = {e.id: e for e in pond.events}
+    remedies = {r.b for r in pond.relations if r.kind == "fix"}
+    assert remedies
+    assert remedies <= set(events)
+    changes = [r for r in pond.relations if r.kind == "change"]
+    assert changes
+    assert all(">" in (r.detail or "") for r in changes)

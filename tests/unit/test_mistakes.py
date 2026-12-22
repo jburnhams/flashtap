@@ -499,6 +499,14 @@ def play(db: Session, learner: str, start: datetime, g: Graph | None = None) -> 
 def test_sessions_that_probe_replay_exactly_and_utility_4_ignores_the_tally(
     db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from tests import _synthetic as syn
+
+    specs = syn.synthetic_templates_for_modes(
+        [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
+    )
+    syn.seed_synthetic_db(
+        db_session.get_bind(), templates=list(specs.values()), live_ids=list(specs), include_overlays=False
+    )
     # The learner's and sessions' ids seed the engine's draws, so they are fixed here: with random ids, whether 48
     # rounds happen to probe is a draw, and since utility@17 shares the rounds out between areas, about 1 in 30 drew
     # none (0.34.0).
@@ -540,3 +548,17 @@ def test_sessions_that_probe_replay_exactly_and_utility_4_ignores_the_tally(
     monkeypatch.undo()
     out = sessions.evaluate(db_session, sessions.ReplayIn(learner_id=fox), G)
     assert (out.reproduced, out.differences) == (out.decisions, [])
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    scoped = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
+    with (
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(scoped)),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        yield

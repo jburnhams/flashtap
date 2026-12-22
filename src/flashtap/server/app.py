@@ -60,7 +60,7 @@ from flashtap.learners.report import EvidenceRow, SkillInfo, evidence_rows
 from flashtap.player import activity, journey, sync
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
 from flashtap.templates import api as templates_api
-from flashtap.templates import overlays_api
+from flashtap.templates import native_body, overlays_api
 from flashtap.templates import trials as template_trials
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -106,12 +106,13 @@ def create_app() -> FastAPI:
         level: Annotated[int | None, Query(ge=0)] = None,
     ) -> Round:
         played = mode or settings.mode()
-        if level is not None:  # a step of difficulty lays out its own number of choices (rounds.Level)
-            if choices is not None:
-                raise ValueError("a step of difficulty sets the number of choices: send level or choices, not both")
-            r = rounds.at_level(played, level, seed, version)
-        else:
-            r = rounds.generate(played, choices or settings.choices(), seed, version)
+        with native_body.use_engine_if_unscoped(lambda: database(app).engine()):
+            if level is not None:  # a step of difficulty lays out its own number of choices (rounds.Level)
+                if choices is not None:
+                    raise ValueError("a step of difficulty sets the number of choices: send level or choices, not both")
+                r = rounds.at_level(played, level, seed, version)
+            else:
+                r = rounds.generate(played, choices or settings.choices(), seed, version)
         r.tries = rounds.tries_allowed(settings.tries(), r)
         return r
 
@@ -126,7 +127,8 @@ def create_app() -> FastAPI:
         # one request every few rounds rather than one per round.
         played = mode or settings.mode()
         n = choices or settings.choices()
-        out = [rounds.generate(played, n) for _ in range(count)]
+        with native_body.use_engine_if_unscoped(lambda: database(app).engine()):
+            out = [rounds.generate(played, n) for _ in range(count)]
         for r in out:
             r.tries = rounds.tries_allowed(settings.tries(), r)
         return out
@@ -211,7 +213,8 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: vo
     @app.get("/api/learners/{learner_id}/skills/{skill}/evidence", response_model=list[EvidenceRow])
     def get_evidence(learner_id: str, skill: str, s: Db) -> list[EvidenceRow]:  # pyright: ignore[reportUnusedFunction]
         store.get_learner(s, learner_id)
-        return evidence_rows(store.events(s, learner_id), skill, titles)
+        with native_body.use_engine_if_unscoped(lambda: database(app).engine()):
+            return evidence_rows(store.events(s, learner_id), skill, titles)
 
     @app.get("/api/learners/{learner_id}/export", response_model=store.Export)
     def get_export(learner_id: str, s: Db, response: Response) -> store.Export:  # pyright: ignore[reportUnusedFunction]

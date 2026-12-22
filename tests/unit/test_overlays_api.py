@@ -18,20 +18,17 @@ from flashtap.server.app import create_app
 from flashtap.templates import (
     OVERLAY_SOURCE_LESSON,
     OVERLAY_SOURCE_STORY,
-    load_pack_overlays,
     overlays_api,
-    seed_overlays,
 )
+from tests import _synthetic as syn
 
 
 def _sample_story_overlay() -> dict[str, Any]:
-    stories, _ = load_pack_overlays()
-    return stories[0].model_dump(mode="json")
+    return syn.synthetic_story_overlays()[0].model_dump(mode="json")
 
 
 def _sample_lesson_overlay() -> dict[str, Any]:
-    _, lessons = load_pack_overlays()
-    return lessons[0].model_dump(mode="json")
+    return syn.synthetic_lesson_overlays()[0].model_dump(mode="json")
 
 
 def _raw_story_payload() -> dict[str, Any]:
@@ -300,9 +297,10 @@ def test_overlays_list_detail_verify_save_idempotency_and_publish(
         assert live_detail["live"]["version"] == 2
         assert live_detail["status"] == "live"
 
-        # Seeded packs also list cleanly via GET /api/v1/overlays without dropping any pack overlay.
-        seed_overlays(eng)
-        pack_stories, pack_lessons = load_pack_overlays()
+        # Seeded synthetic overlays also list cleanly via GET /api/v1/overlays without dropping any overlay.
+        syn.seed_synthetic_db(eng, templates=[], include_overlays=True)
+        pack_stories = syn.synthetic_story_overlays()
+        pack_lessons = syn.synthetic_lesson_overlays()
         expected_pack_ids = {ov.id for ov in (*pack_stories, *pack_lessons)}
         listed_ids = {row["id"] for row in client.get("/api/v1/overlays").json()}
         assert expected_pack_ids <= listed_ids

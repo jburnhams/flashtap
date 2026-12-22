@@ -24,21 +24,10 @@ from strata_python.exercises import Verdict
 from strata_python.templates import (
     BuiltOption,
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    ManualChoices,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     TrapResponse,
     VerificationContext,
     Wording,
@@ -46,11 +35,10 @@ from strata_python.templates import (
 
 from flashtap import rounds
 from flashtap.kinds import Body
-from flashtap.mechanics import Mechanic, Mode, QRole
+from flashtap.mechanics import Mechanic, Mode
 from flashtap.templates import helpers
 from flashtap.templates.domains import phase4, phonics, start_sounds, th_sounds
-from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
-from flashtap.templates.seed import canonical_skill, scaffolding
+from flashtap.templates.registry import normalize_show, picture_or_none
 
 BlendVariant = Literal[
     "blend_continuous",
@@ -102,12 +90,6 @@ DigraphPair = Literal["oo", "th"]
 
 _StepBuilder = Callable[[random.Random, int, int | None], Body]
 _PlainBuilder = Callable[[random.Random, int], Body]
-
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 
 _BLEND_STEP_BUILDERS: Mapping[str, _StepBuilder] = {
     "blend_continuous": phonics.blend_continuous,
@@ -673,125 +655,6 @@ class DigraphPairGenerator(_OptionMatchGeneratorBase):
         return _build_option_round(mode, body)
 
 
-def _curriculum_for(mode: Mode) -> CurriculumSpec:
-    tpl = rounds.TEMPLATES[mode]
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
-    return CurriculumSpec(
-        skills=skills,
-        dynamic_skills=False,
-        scales=(),
-        misconceptions=(),
-        transfer_for=(canonical_skill(primary),) if tpl.held_out else (),
-    )
-
-
-def _icon_for(mode: Mode) -> IconRef:
-    return IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early")
-
-
-def _inputs_for(mode: Mode) -> dict[str, InputBinding]:
-    if mode.value in _ETCH_INPUT_MODES:
-        return {
-            "items": InputBinding(source="phonics"),
-            "pictures": InputBinding(source="etch", look="early"),
-        }
-    return {"items": InputBinding(source="phonics")}
-
-
-def _renderer_for(mode: Mode) -> str:
-    if mode.value in _PICTURE_TILE_MODES:
-        return "picture_tile"
-    if mode.value in _NUMERAL_TILE_MODES:
-        return "numeral_tile"
-    return "word_tile"
-
-
-def _build_template(
-    mode: Mode,
-    *,
-    generator_ref: str,
-    generator_params: dict[str, Any],
-    area: str,
-) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    total = len(tpl.levels)
-    body_read_aloud = mode.value in _BODY_READ_ALOUD_MODES
-    steps = tuple(
-        Step(
-            label=lv.says,
-            # `rounds.TEMPLATES[Mode.BEATS]` repeats `(choices=3, top=3)` at levels 1 and 2; keep both steps for
-            # legacy level-index replay parity and keep step 1 supported so adjacent steps remain distinct.
-            scaffolding="supported" if mode is Mode.BEATS and idx == 1 else scaffolding(idx, total, heard=lv.heard),
-            choices=lv.choices,
-            aids=StepAids(
-                read_aloud=(tpl.read_aloud and not lv.unaided) or body_read_aloud,
-                say_on_hover=((tpl.read_aloud or tpl.hover) and not lv.unaided) or body_read_aloud,
-                hide_cue=lv.heard,
-                worked_example=False,
-            ),
-            params={"top": lv.top} if lv.top is not None else {},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area=area,
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring="option_match",
-            option_renderer=_renderer_for(mode),
-        ),
-        inputs=_inputs_for(mode),
-        generator=GeneratorSpec(ref=generator_ref, version=1, params=generator_params, data={}),
-        wording=Wording(),
-        steps=steps,
-        scheduling=SchedulingSpec(
-            manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most),
-        ),
-        extensions={},
-    )
-
-
-def _variant_builder(generator_ref: str, area: str) -> Callable[[Mode], RoundTemplate]:
-    def build(mode: Mode) -> RoundTemplate:
-        return _build_template(mode, generator_ref=generator_ref, generator_params={"variant": mode.value}, area=area)
-
-    return build
-
-
-def _group_builder(group: GraphemeGroup, *, robot: bool) -> Callable[[Mode], RoundTemplate]:
-    def build(mode: Mode) -> RoundTemplate:
-        return _build_template(
-            mode,
-            generator_ref="flashtap.phonics_group",
-            generator_params={"group": group, "robot": robot},
-            area="phonics_groups",
-        )
-
-    return build
-
-
-def _digraph_pair_builder(digraph: DigraphPair, *, same: bool) -> Callable[[Mode], RoundTemplate]:
-    def build(mode: Mode) -> RoundTemplate:
-        return _build_template(
-            mode,
-            generator_ref="flashtap.digraph_pair",
-            generator_params={"digraph": digraph, "same": same},
-            area="digraph_pairs",
-        )
-
-    return build
-
-
 GENERATORS: tuple[Generator, ...] = (
     PhonicsBlendGenerator(),
     PhonicsLettersGenerator(),
@@ -801,19 +664,3 @@ GENERATORS: tuple[Generator, ...] = (
     Phase4Generator(),
     DigraphPairGenerator(),
 )
-
-_build_blend = _variant_builder("flashtap.phonics_blend", "phonics_blend")
-_build_letters = _variant_builder("flashtap.phonics_letters", "phonics_letters")
-_build_words = _variant_builder("flashtap.phonics_words", "phonics_words")
-_build_robot = _variant_builder("flashtap.phonics_robot", "phonics_robot")
-_build_phase4 = _variant_builder("flashtap.phase4", "phase4")
-
-BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    **dict.fromkeys((Mode(v) for v in (*_BLEND_STEP_BUILDERS, *_BLEND_PLAIN_BUILDERS)), _build_blend),
-    **dict.fromkeys((Mode(v) for v in (*_LETTERS_STEP_BUILDERS, *_LETTERS_PLAIN_BUILDERS)), _build_letters),
-    **dict.fromkeys((Mode(v) for v in (*_WORDS_STEP_BUILDERS, *_WORDS_PLAIN_BUILDERS)), _build_words),
-    **{mode: _group_builder(group, robot=is_robot) for (group, is_robot), mode in _GROUP_MODES.items()},
-    **dict.fromkeys((Mode(v) for v in _ROBOT_BUILDERS), _build_robot),
-    **dict.fromkeys((Mode(v) for v in (*_PHASE4_STEP_BUILDERS, *_PHASE4_PLAIN_BUILDERS)), _build_phase4),
-    **{mode: _digraph_pair_builder(digraph, same=is_same) for (digraph, is_same), mode in _DIGRAPH_PAIR_MODES.items()},
-}

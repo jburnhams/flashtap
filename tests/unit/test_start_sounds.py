@@ -107,3 +107,14 @@ def test_a_picture_with_two_names_is_never_a_wrong_answer_for_a_sound_either_nam
         sounds = {_onset(o.id) for o in r.options if o.id != "nut"}
         if "p" in sounds and len(sounds) == 1:  # a round of p words: the odd one is never the nut
             assert "nut" not in {o.id for o in r.options if o.correct}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes([Mode.LETTERS, Mode.ODD_START, Mode.OO_SOUND, Mode.SAME_OO, Mode.SAME_START])
+    ):
+        yield

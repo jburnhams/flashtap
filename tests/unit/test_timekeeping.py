@@ -211,3 +211,38 @@ def test_every_new_time_kind_is_a_seeded_round_that_rebuilds():
     for mode in (*SETS, *STATIONS, Mode.CLOCK_DIGITS, Mode.LATER, Mode.HOW_LONG, Mode.TWENTY_FOUR, Mode.ROMAN_CLOCK):
         r = rounds.generate(mode, 3, 11)
         assert rounds.generate(mode, 3, 11) == r
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.CLOCK_DIGITS,
+                Mode.CLOCK_MINUTES,
+                Mode.DAY_DOING,
+                Mode.DAY_FIRST,
+                Mode.DAY_ORDER,
+                Mode.DAY_PARTS,
+                Mode.DIGITS_FOR_CLOCK,
+                Mode.EARLIER,
+                Mode.HOW_LONG,
+                Mode.HOW_LONG_DIGITS,
+                Mode.LATER,
+                Mode.ROMAN_CLOCK,
+                Mode.ROMAN_NUMBER,
+                Mode.SET_FIVES,
+                Mode.SET_HOURS,
+                Mode.SET_QUARTERS,
+                Mode.STATION_FIVES,
+                Mode.STATION_HOURS,
+                Mode.STATION_QUARTERS,
+                Mode.TIME_FACTS,
+                Mode.TWENTY_FOUR,
+            ]
+        )
+    ):
+        yield

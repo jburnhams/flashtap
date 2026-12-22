@@ -4,6 +4,7 @@ sessions, how much a run is stretched against it, and the engine's breaks and en
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy.orm import Session
 
 from flashtap.engine import model, pace, policy, replay, sessions
@@ -273,3 +274,30 @@ def test_a_session_going_better_than_usual_runs_longer_and_replays_exactly(db_se
     same, diffs = replay.replay(log, store.decisions(db_session, fox), sittings, G)
     assert diffs == []
     assert same == 4 * 7 + 6
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    with (
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(syn.scoped_legacy_modes())),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _seed_db(request: pytest.FixtureRequest) -> None:
+    if "db_session" in request.fixturenames:
+        from tests import _synthetic as syn
+
+        specs = syn.synthetic_templates_for_modes(syn.scoped_legacy_modes())
+        syn.seed_synthetic_db(
+            request.getfixturevalue("db_session").get_bind(),
+            templates=list(specs.values()),
+            live_ids=list(specs),
+            include_overlays=False,
+        )

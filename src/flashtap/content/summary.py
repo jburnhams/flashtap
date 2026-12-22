@@ -113,9 +113,30 @@ def summarise(r: Registry, modes: dict[str, tuple[str, ...]]) -> ContentSummary:
         )
         for o in r.objectives.values()
     ]
+    from flashtap import snapshots
+
+    def _decodable_from_snapshots(ph_id: str, segments: tuple[str, ...]) -> str | None:
+        if not segments:
+            return None
+        resolved = [g for s in segments if (g := r.resolve(s)) is not None]
+        needed = {g.key for g in resolved}
+        if not needed:
+            return None
+        taught: set[str] = set()
+        for gs in r.phonics[ph_id].sets:
+            taught |= {g.key for g in gs.gpcs}
+            if needed <= taught:
+                return gs.id
+        return None
+
     phonics: list[PhonicsRow] = []
     for ph in r.phonics.values():
-        decodable = {w.id: r.decodable_after(w, ph.id) for w in r.words.values()}
+        if r.words:
+            decodable_pairs = [(w.word, r.decodable_after(w, ph.id)) for w in r.words.values()]
+        else:
+            decodable_pairs = [
+                (w.word, _decodable_from_snapshots(ph.id, w.segments)) for w in snapshots.load_picture_words()
+            ]
         phonics.append(
             PhonicsRow(
                 id=ph.id,
@@ -126,7 +147,7 @@ def summarise(r: Registry, modes: dict[str, tuple[str, ...]]) -> ContentSummary:
                         id=gs.id,
                         title=gs.title,
                         gpcs=[GPCRow(grapheme=g.grapheme, phoneme=g.phoneme, example=g.example) for g in gs.gpcs],
-                        words=[r.words[w].word for w, at in decodable.items() if at == gs.id],
+                        words=[word for word, at in decodable_pairs if at == gs.id],
                     )
                     for gs in ph.sets
                 ],

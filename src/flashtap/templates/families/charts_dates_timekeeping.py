@@ -22,26 +22,14 @@ from strata_python.templates import (
     BuiltPiece,
     BuiltPlace,
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    ManualChoices,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     TrapResponse,
     VerificationContext,
     Wording,
 )
-from strata_python.templates.model import ScaffoldingStage
 
 from flashtap import distractors as dx
 from flashtap import rounds
@@ -56,7 +44,6 @@ from flashtap.mechanics import (
     PictogramRow,
     Piece,
     Place,
-    QRole,
     TallyDrawing,
     unsolved,
 )
@@ -66,7 +53,6 @@ from flashtap.templates.domains import timekeeping as tk
 from flashtap.templates.domains.counting import word as number_word
 from flashtap.templates.domains.structured import numeral_tiles
 from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
-from flashtap.templates.seed import canonical_skill
 
 ChartMode = Literal["tally_count", "pictogram_most", "pictogram_read", "pictogram_count"]
 DateMode = Literal[
@@ -122,12 +108,6 @@ _TIMEKEEPING_EXTRA_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] 
     "twenty_four_words": tk.twenty_four_words,
     "roman_number": tk.roman_number,
 }
-
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 _CLOCK_NUMBERS: Mapping[int, ClockNumbers] = {
     clocks.CUE_NO_NUMBERS: "none",
     clocks.CUE_QUARTERS: "quarters",
@@ -168,55 +148,6 @@ def _option_verdict(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verd
         return Verdict(True, 1.0)
     distractors = cast("Mapping[str, str]", key.get("distractors", {}))
     return Verdict(False, 0.0, reason=distractors.get(chosen or "") or None)
-
-
-def _scaffolding(idx: int, total: int, *, heard: bool) -> ScaffoldingStage:
-    if heard or (idx == total - 1 and total >= 3):
-        return "stretch" if idx == total - 1 and total >= 4 else "independent"
-    return "supported" if idx == 0 else "independent"
-
-
-def _curriculum(mode: Mode) -> CurriculumSpec:
-    tpl = rounds.TEMPLATES[mode]
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
-    return CurriculumSpec(
-        skills=skills,
-        dynamic_skills=False,
-        scales=(),
-        misconceptions=(),
-        transfer_for=(canonical_skill(primary),) if tpl.held_out else (),
-    )
-
-
-def _step_params(top: int | None, cue: int | None) -> dict[str, Any]:
-    params: dict[str, Any] = {}
-    if top is not None:
-        params["top"] = top
-    if cue is not None:
-        params["cue"] = cue
-    return params
-
-
-def _steps_for(mode: Mode) -> tuple[Step, ...]:
-    tpl = rounds.TEMPLATES[mode]
-    total = len(tpl.levels)
-    return tuple(
-        Step(
-            label=lv.says,
-            scaffolding=_scaffolding(idx, total, heard=lv.heard),
-            choices=lv.choices,
-            aids=StepAids(
-                read_aloud=tpl.read_aloud and not lv.unaided,
-                say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                hide_cue=lv.heard,
-                worked_example=False,
-            ),
-            params=_step_params(lv.top, lv.cue),
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
 
 
 def _numeral_built_options(options: Sequence[Option]) -> tuple[tuple[BuiltOption, ...], dict[str, str]]:
@@ -1251,60 +1182,8 @@ _TIMEKEEPING_MODES: tuple[Mode, ...] = (
 )
 
 
-def _build_template(mode: Mode, *, area: str, generator_ref: str) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    is_sequence = mode in (Mode.DAYS, Mode.MONTHS)
-    scoring: Literal["option_match", "arrangement_match"] = "arrangement_match" if is_sequence else "option_match"
-    option_renderer = None if is_sequence else ("word_tile" if mode in _DATE_MODES else "picture_tile")
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early"),
-        area=area,
-        curriculum=_curriculum(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring=scoring,
-            option_renderer=option_renderer,
-        ),
-        inputs={"items": InputBinding(source="procedural")},
-        generator=GeneratorSpec(ref=generator_ref, version=1, params={"mode": mode.value}, data={}),
-        wording=Wording(),
-        steps=_steps_for(mode),
-        scheduling=SchedulingSpec(
-            manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most),
-        ),
-        extensions={},
-    )
-
-
-def build_chart_template(mode: Mode) -> RoundTemplate:
-    """Build a native `flashtap.charts@1` template."""
-    return _build_template(mode, area="charts", generator_ref="flashtap.charts")
-
-
-def build_date_template(mode: Mode) -> RoundTemplate:
-    """Build a native `flashtap.dates@1` template."""
-    return _build_template(mode, area="dates", generator_ref="flashtap.dates")
-
-
-def build_timekeeping_template(mode: Mode) -> RoundTemplate:
-    """Build a native `flashtap.timekeeping@1` template."""
-    return _build_template(mode, area="timekeeping", generator_ref="flashtap.timekeeping")
-
-
 GENERATORS: tuple[Generator, ...] = (
     ChartsGenerator(),
     DatesGenerator(),
     TimekeepingGenerator(),
 )
-
-BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    **dict.fromkeys(_CHART_MODES, build_chart_template),
-    **dict.fromkeys(_DATE_MODES, build_date_template),
-    **dict.fromkeys(_TIMEKEEPING_MODES, build_timekeeping_template),
-}

@@ -1,6 +1,8 @@
 """Measures, money, 3-D shapes and turns (kinds/measures.py, 0.44.0): what each kind asks, what its steps change, the
 pictures it draws, and the wrong answers each slip would give."""
 
+import pytest
+
 from flashtap import distractors as dx
 from flashtap import mistakes, rounds
 from flashtap.mechanics import (
@@ -215,3 +217,31 @@ def test_every_measures_kind_has_a_transfer_kind_and_lays_out_its_steps_choices(
         assert rounds.HELD_OUT.get(rounds.TRANSFER[primary]) == primary
         for level, step in enumerate(rounds.TEMPLATES[m].levels):
             assert all(len(rounds.at_level(m, level, s).options) == step.choices for s in range(50))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.FIND_COIN,
+                Mode.FULLER,
+                Mode.HEAVIER,
+                Mode.HOW_FULL,
+                Mode.HOW_MANY_CUBES,
+                Mode.LONGER,
+                Mode.MORE_PENCE,
+                Mode.NAME_COIN,
+                Mode.NAME_SHAPE_3D,
+                Mode.NAME_TURN,
+                Mode.SHAPES_3D,
+                Mode.TURNS,
+                Mode.WHICH_BALANCE,
+                Mode.WORTH_MORE,
+            ]
+        )
+    ):
+        yield

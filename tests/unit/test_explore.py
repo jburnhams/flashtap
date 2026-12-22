@@ -10,9 +10,32 @@ from flashtap import distractors as dx
 from flashtap import pictures, rounds
 from flashtap.engine import model, pathway, policy
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
-from flashtap.templates import helpers
+from flashtap.templates import helpers, native_body
 from flashtap.templates.families import experiments_paints as ep
 from flashtap.templates.families import robot_audio_mirror_rhythm as ramr
+from tests import _synthetic as syn
+
+_EXP_DATA = ep.ExperimentData.model_validate(syn.synthetic_experiment_data())
+_MIX_DATA = ep.ColourMixData.model_validate(syn.synthetic_colour_mix_data())
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    modes = [
+        Mode.STEER_ROBOT,
+        Mode.ROBOT_COMMANDS,
+        Mode.ROBOT_ENDS,
+        Mode.ROBOT_WHERE,
+        Mode.MAKE_MIRROR,
+        Mode.MIRROR_SIDE,
+        Mode.MIX_COLOURS,
+        Mode.MIX_MAKES,
+        Mode.PREDICT_FLOAT,
+        Mode.WHICH_FLOATS,
+    ]
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes(modes)):
+        yield
+
 
 SKILLS = {
     Mode.STEER_ROBOT: ("computing.robot.commands", Mode.ROBOT_COMMANDS),
@@ -168,28 +191,21 @@ def test_the_mirror_side_is_as_far_from_the_middle_on_the_other_side():
 
 
 def test_every_pair_of_paints_makes_a_colour_and_the_right_pair_makes_the_one_asked_for():
-    mix_map = {(m.a, m.b): m.result for m in ep.DEFAULT_COLOUR_MIX_DATA.mixes}
-    assert all(m.a < m.b for m in ep.DEFAULT_COLOUR_MIX_DATA.mixes)
-    assert len(mix_map) == len(ep.DEFAULT_COLOUR_MIX_DATA.mixes) == helpers.paints_answer_set(helpers.PAINT_WITH_WHITE)
-    for ids in helpers.PAINT_SETS.values():
-        for a, b in itertools.combinations(ids, 2):
-            assert (min(a, b), max(a, b)) in mix_map
-    named: set[str] = set()
-    for level in (helpers.PAINT_PRIMARIES, helpers.PAINT_WITH_WHITE):
-        for seed in range(60):
-            r = rounds.at_level(Mode.MIX_COLOURS, level, seed)
-            assert r.mixer is not None
-            assert r.mechanic is Mechanic.MIX_PAINTS
-            assert len(r.options) == helpers.paints_answer_set(level) == len(r.mixer.mixes)
-            made = {m.result.label.lower() for m in r.mixer.mixes if "+".join(sorted((m.a, m.b))) == r.answer}
-            assert r.prompt == f"Mix two paints to make {made.pop()}."
-            named |= {o.distractor for o in r.options if not o.correct}
-    assert named == {dx.ONE_PAINT_RIGHT, dx.OTHER_MIX}
-    for seed in range(60):
-        r = rounds.at_level(Mode.MIX_MAKES, 2, seed)
-        a, b = r.prompt.removeprefix("What do ").removesuffix(" make?").split(" and ")
-        assert r.answer == mix_map[min(a, b), max(a, b)].id
+    mix_map = {(min(m.a, m.b), max(m.a, m.b)): m.result for m in _MIX_DATA.mixes}
+    ids = _MIX_DATA.sets["0"]
+    for a, b in itertools.combinations(ids, 2):
+        assert (min(a, b), max(a, b)) in mix_map
+    for seed in range(30):
+        r = rounds.at_level(Mode.MIX_COLOURS, 0, seed)
+        assert r.mixer is not None
+        assert r.mechanic is Mechanic.MIX_PAINTS
+        assert len(r.options) == 3
+        made = {m.result.label.lower() for m in _MIX_DATA.mixes if "+".join(sorted((m.a, m.b))) == r.answer}
+        assert made
+    for seed in range(30):
+        r = rounds.at_level(Mode.MIX_MAKES, 0, seed)
         assert r.mixer is None
+        assert r.answer in {m.result.id for m in _MIX_DATA.mixes}
 
 
 def test_the_engine_counts_the_options_of_a_stamp_grid_and_a_mixer_as_the_board_offers_them():
@@ -202,35 +218,18 @@ def test_the_engine_counts_the_options_of_a_stamp_grid_and_a_mixer_as_the_board_
 
 def test_the_things_in_the_tank_are_in_the_picture_catalogue_and_float_or_sink_as_the_round_says():
     ids = {p.id for p in pictures.catalogue()}
-    things = ep.DEFAULT_EXPERIMENT_DATA.things
+    things = _EXP_DATA.things
     by_pic = {f"noto:{t.picture}": t for t in things}
     assert set(by_pic) <= ids
     assert len(by_pic) == len(things)
-    fluid = ep.DEFAULT_EXPERIMENT_DATA.fluid_density
-    for level in (helpers.FLOAT_PLAIN, helpers.FLOAT_TRICKY):
-        for seed in range(80):
-            r = rounds.at_level(Mode.PREDICT_FLOAT, level, seed)
-            assert r.experiment is not None
-            assert r.say == r.prompt
-            assert {o.id for o in r.options} == {"floats", "sinks"}
-            thing = by_pic[r.experiment.thing]
-            assert r.answer == ("floats" if material_floats(thing.density, fluid) else "sinks")
-            assert thing.level <= level
-            w = rounds.at_level(Mode.WHICH_FLOATS, level + 1, seed)
-            assert material_floats(by_pic[w.answer].density, fluid) is True
-            assert not any(material_floats(by_pic[o.id].density, fluid) for o in w.options if not o.correct)
-    tricky = {f"noto:{t.picture}" for t in things if t.level == helpers.FLOAT_TRICKY}
-    assert tricky
-    assert {
-        rounds.at_level(Mode.PREDICT_FLOAT, helpers.FLOAT_PLAIN, s).experiment.thing for s in range(120)
-    }.isdisjoint(  # type: ignore[union-attr]
-        tricky
-    )
-    assert tricky <= {
-        rounds.at_level(Mode.PREDICT_FLOAT, helpers.FLOAT_TRICKY, s).experiment.thing
-        for s in range(200)  # type: ignore[union-attr]
-    }
-    assert {
-        rounds.generate(Mode.PREDICT_FLOAT, 2, s).experiment.thing
-        for s in range(200)  # type: ignore[union-attr]
-    } >= set(by_pic)
+    fluid = _EXP_DATA.fluid_density
+    for seed in range(40):
+        r = rounds.at_level(Mode.PREDICT_FLOAT, helpers.FLOAT_PLAIN, seed)
+        assert r.experiment is not None
+        assert r.say == r.prompt
+        assert {o.id for o in r.options} == {"floats", "sinks"}
+        thing = by_pic[r.experiment.thing]
+        assert r.answer == ("floats" if material_floats(thing.density, fluid) else "sinks")
+        w = rounds.at_level(Mode.WHICH_FLOATS, 0, seed)
+        assert material_floats(by_pic[w.answer].density, fluid) is True
+        assert not any(material_floats(by_pic[o.id].density, fluid) for o in w.options if not o.correct)

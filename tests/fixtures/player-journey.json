@@ -42,8 +42,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 2,
          "seed": 573,
@@ -116,15 +115,14 @@
          "done_feedback": "",
          "tries": 1,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_number",
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 2,
          "seed": 4820,
@@ -197,7 +195,7 @@
          "done_feedback": "",
          "tries": 1,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       },
@@ -210,8 +208,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 4918,
@@ -299,15 +296,14 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_number",
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 3325,
@@ -395,7 +391,7 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       },
@@ -408,8 +404,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 266,
@@ -497,15 +492,14 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_number",
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 2538,
@@ -593,7 +587,7 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       },
@@ -606,8 +600,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 4,
          "seed": 2474,
@@ -710,15 +703,14 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_number",
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 4,
          "seed": 3036,
@@ -821,7 +813,7 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       }
@@ -845,8 +837,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 2,
          "seed": 5887,
@@ -858,8 +849,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same shape.",
-         "say": "Find the same shape.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:blue-square",
@@ -887,7 +878,7 @@
            "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": false,
-           "feedback": "No, that's an orange diamond.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -902,7 +893,7 @@
            "picture": "noto:blue-square",
            "word": "blue square",
            "correct": true,
-           "feedback": "Yes! That's the same shape.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -919,15 +910,14 @@
          "done_feedback": "",
          "tries": 1,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_shape",
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 2,
          "seed": 1499,
@@ -939,8 +929,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same shape.",
-         "say": "Find the same shape.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:large-orange-diamond",
@@ -968,7 +958,7 @@
            "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": true,
-           "feedback": "Yes! That's the same shape.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -983,7 +973,7 @@
            "picture": "noto:blue-circle",
            "word": "blue circle",
            "correct": false,
-           "feedback": "No, that's a blue circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1000,7 +990,7 @@
          "done_feedback": "",
          "tries": 1,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       },
@@ -1013,8 +1003,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 3275,
@@ -1026,8 +1015,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same shape.",
-         "say": "Find the same shape.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:black-large-square",
@@ -1055,7 +1044,7 @@
            "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": false,
-           "feedback": "No, that's an orange diamond.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1070,7 +1059,7 @@
            "picture": "noto:blue-circle",
            "word": "blue circle",
            "correct": false,
-           "feedback": "No, that's a blue circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1085,7 +1074,7 @@
            "picture": "noto:white-large-square",
            "word": "white square",
            "correct": true,
-           "feedback": "Yes! That's the same shape.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -1102,15 +1091,14 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_shape",
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 5343,
@@ -1122,8 +1110,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same shape.",
-         "say": "Find the same shape.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:white-large-square",
@@ -1151,7 +1139,7 @@
            "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": false,
-           "feedback": "No, that's an orange diamond.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1166,7 +1154,7 @@
            "picture": "noto:yellow-circle",
            "word": "yellow circle",
            "correct": false,
-           "feedback": "No, that's a yellow circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1181,7 +1169,7 @@
            "picture": "noto:orange-square",
            "word": "orange square",
            "correct": true,
-           "feedback": "Yes! That's the same shape.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -1198,7 +1186,7 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       },
@@ -1211,8 +1199,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 4,
          "seed": 2006,
@@ -1224,8 +1211,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same shape.",
-         "say": "Find the same shape.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:red-square",
@@ -1253,7 +1240,7 @@
            "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": false,
-           "feedback": "No, that's an orange diamond.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1268,7 +1255,7 @@
            "picture": "noto:green-circle",
            "word": "green circle",
            "correct": false,
-           "feedback": "No, that's a green circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1283,7 +1270,7 @@
            "picture": "noto:orange-square",
            "word": "orange square",
            "correct": true,
-           "feedback": "Yes! That's the same shape.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -1298,7 +1285,7 @@
            "picture": "noto:red-circle",
            "word": "red circle",
            "correct": false,
-           "feedback": "No, that's a red circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1315,15 +1302,14 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_shape",
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 4,
          "seed": 5583,
@@ -1335,8 +1321,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same shape.",
-         "say": "Find the same shape.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:blue-square",
@@ -1364,7 +1350,7 @@
            "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": false,
-           "feedback": "No, that's an orange diamond.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1379,7 +1365,7 @@
            "picture": "noto:black-large-square",
            "word": "black square",
            "correct": true,
-           "feedback": "Yes! That's the same shape.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -1394,7 +1380,7 @@
            "picture": "noto:red-circle",
            "word": "red circle",
            "correct": false,
-           "feedback": "No, that's a red circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1409,7 +1395,7 @@
            "picture": "noto:blue-circle",
            "word": "blue circle",
            "correct": false,
-           "feedback": "No, that's a blue circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1426,7 +1412,7 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       }
@@ -1450,8 +1436,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 2,
          "seed": 3917,
@@ -1463,8 +1448,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same colour.",
-         "say": "Find the same colour.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:red-circle",
@@ -1492,7 +1477,7 @@
            "picture": "noto:red-circle",
            "word": "red circle",
            "correct": true,
-           "feedback": "Yes! That's the same colour.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -1507,7 +1492,7 @@
            "picture": "noto:yellow-circle",
            "word": "yellow circle",
            "correct": false,
-           "feedback": "No, that's a yellow circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1524,15 +1509,14 @@
          "done_feedback": "",
          "tries": 1,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_colour",
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 2,
          "seed": 2046,
@@ -1544,8 +1528,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same colour.",
-         "say": "Find the same colour.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:red-square",
@@ -1573,7 +1557,7 @@
            "picture": "noto:red-square",
            "word": "red square",
            "correct": true,
-           "feedback": "Yes! That's the same colour.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -1588,7 +1572,7 @@
            "picture": "noto:orange-square",
            "word": "orange square",
            "correct": false,
-           "feedback": "No, that's an orange square.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1605,7 +1589,7 @@
          "done_feedback": "",
          "tries": 1,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       },
@@ -1618,8 +1602,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 1847,
@@ -1631,8 +1614,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same colour.",
-         "say": "Find the same colour.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:black-large-square",
@@ -1660,7 +1643,7 @@
            "picture": "noto:black-large-square",
            "word": "black square",
            "correct": true,
-           "feedback": "Yes! That's the same colour.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -1675,7 +1658,7 @@
            "picture": "noto:green-circle",
            "word": "green circle",
            "correct": false,
-           "feedback": "No, that's a green circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1690,7 +1673,7 @@
            "picture": "noto:red-circle",
            "word": "red circle",
            "correct": false,
-           "feedback": "No, that's a red circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1707,15 +1690,14 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_colour",
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 2622,
@@ -1727,8 +1709,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same colour.",
-         "say": "Find the same colour.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:green-square",
@@ -1756,7 +1738,7 @@
            "picture": "noto:green-circle",
            "word": "green circle",
            "correct": true,
-           "feedback": "Yes! That's the same colour.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -1771,7 +1753,7 @@
            "picture": "noto:red-circle",
            "word": "red circle",
            "correct": false,
-           "feedback": "No, that's a red circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1786,7 +1768,7 @@
            "picture": "noto:black-large-square",
            "word": "black square",
            "correct": false,
-           "feedback": "No, that's a black square.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1803,7 +1785,7 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       },
@@ -1816,8 +1798,7 @@
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 4,
          "seed": 2159,
@@ -1829,8 +1810,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same colour.",
-         "say": "Find the same colour.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:large-orange-diamond",
@@ -1858,7 +1839,7 @@
            "picture": "noto:blue-circle",
            "word": "blue circle",
            "correct": false,
-           "feedback": "No, that's a blue circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1873,7 +1854,7 @@
            "picture": "noto:white-large-square",
            "word": "white square",
            "correct": false,
-           "feedback": "No, that's a white square.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1888,7 +1869,7 @@
            "picture": "noto:green-square",
            "word": "green square",
            "correct": false,
-           "feedback": "No, that's a green square.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1903,7 +1884,7 @@
            "picture": "noto:orange-square",
            "word": "orange square",
            "correct": true,
-           "feedback": "Yes! That's the same colour.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -1920,15 +1901,14 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_colour",
          "version": 1,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 4,
          "seed": 1180,
@@ -1940,8 +1920,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same colour.",
-         "say": "Find the same colour.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:orange-square",
@@ -1969,7 +1949,7 @@
            "picture": "noto:large-orange-diamond",
            "word": "orange diamond",
            "correct": true,
-           "feedback": "Yes! That's the same colour.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -1984,7 +1964,7 @@
            "picture": "noto:white-large-square",
            "word": "white square",
            "correct": false,
-           "feedback": "No, that's a white square.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -1999,7 +1979,7 @@
            "picture": "noto:red-square",
            "word": "red square",
            "correct": false,
-           "feedback": "No, that's a red square.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -2014,7 +1994,7 @@
            "picture": "noto:green-circle",
            "word": "green circle",
            "correct": false,
-           "feedback": "No, that's a green circle.",
+           "feedback": "Try again.",
            "distractor": "random",
            "reveal": "",
            "caption": "",
@@ -2031,7 +2011,7 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       }
@@ -2055,8 +2035,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 2,
          "seed": 2172,
@@ -2068,8 +2047,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:tiger",
@@ -2097,7 +2076,7 @@
            "picture": "noto:tiger",
            "word": "tiger",
            "correct": true,
-           "feedback": "Yes! That's the same.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -2112,8 +2091,8 @@
            "picture": "noto:dog",
            "word": "dog",
            "correct": false,
-           "feedback": "No, that's a dog.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2129,15 +2108,14 @@
          "done_feedback": "",
          "tries": 1,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_picture",
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 2,
          "seed": 4528,
@@ -2149,8 +2127,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:honeybee",
@@ -2178,7 +2156,7 @@
            "picture": "noto:honeybee",
            "word": "bee",
            "correct": true,
-           "feedback": "Yes! That's the same.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -2193,8 +2171,8 @@
            "picture": "noto:horse",
            "word": "horse",
            "correct": false,
-           "feedback": "No, that's a horse.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2210,7 +2188,7 @@
          "done_feedback": "",
          "tries": 1,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       },
@@ -2223,8 +2201,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 5014,
@@ -2236,8 +2213,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:dog",
@@ -2265,7 +2242,7 @@
            "picture": "noto:dog",
            "word": "dog",
            "correct": true,
-           "feedback": "Yes! That's the same.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -2280,8 +2257,8 @@
            "picture": "noto:fish",
            "word": "fish",
            "correct": false,
-           "feedback": "No, that's a fish.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2295,8 +2272,8 @@
            "picture": "noto:elephant",
            "word": "elephant",
            "correct": false,
-           "feedback": "No, that's an elephant.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2312,15 +2289,14 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_picture",
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 2937,
@@ -2332,8 +2308,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:pig",
@@ -2361,8 +2337,8 @@
            "picture": "noto:lion",
            "word": "lion",
            "correct": false,
-           "feedback": "No, that's a lion.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2376,8 +2352,8 @@
            "picture": "noto:cow",
            "word": "cow",
            "correct": false,
-           "feedback": "No, that's a cow.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2391,7 +2367,7 @@
            "picture": "noto:pig",
            "word": "pig",
            "correct": true,
-           "feedback": "Yes! That's the same.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -2408,7 +2384,7 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       },
@@ -2421,8 +2397,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 4,
          "seed": 3205,
@@ -2434,8 +2409,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:monkey",
@@ -2463,7 +2438,7 @@
            "picture": "noto:monkey",
            "word": "monkey",
            "correct": true,
-           "feedback": "Yes! That's the same.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -2478,8 +2453,8 @@
            "picture": "noto:rat",
            "word": "rat",
            "correct": false,
-           "feedback": "No, that's a rat.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2493,8 +2468,8 @@
            "picture": "noto:fish",
            "word": "fish",
            "correct": false,
-           "feedback": "No, that's a fish.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2508,8 +2483,8 @@
            "picture": "noto:cow",
            "word": "cow",
            "correct": false,
-           "feedback": "No, that's a cow.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2525,15 +2500,14 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "same_picture",
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 4,
          "seed": 1098,
@@ -2545,8 +2519,8 @@
            "role": "primary"
           }
          ],
-         "prompt": "Find the same one.",
-         "say": "Find the same one.",
+         "prompt": "Try this round.",
+         "say": "Try this round.",
          "lead": [],
          "hear": "",
          "show": "noto:dog",
@@ -2574,7 +2548,7 @@
            "picture": "noto:dog",
            "word": "dog",
            "correct": true,
-           "feedback": "Yes! That's the same.",
+           "feedback": "Yes!",
            "distractor": "",
            "reveal": "",
            "caption": "",
@@ -2589,8 +2563,8 @@
            "picture": "noto:fox",
            "word": "fox",
            "correct": false,
-           "feedback": "No, that's a fox.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2604,8 +2578,8 @@
            "picture": "noto:pig",
            "word": "pig",
            "correct": false,
-           "feedback": "No, that's a pig.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2619,8 +2593,8 @@
            "picture": "noto:tiger",
            "word": "tiger",
            "correct": false,
-           "feedback": "No, that's a tiger.",
-           "distractor": "random",
+           "feedback": "Try again.",
+           "distractor": "same_category",
            "reveal": "",
            "caption": "",
            "clock": null,
@@ -2636,7 +2610,7 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       }
@@ -2673,53 +2647,56 @@
      "Yes!": "none",
      "That's the same number.": "none",
      "The right one was 3.": "none",
+     "2": "none",
+     "3": "none",
      "No, that's 3.": "none",
      "The right one was 1.": "none",
+     "1": "none",
      "No, that's 1.": "none",
      "No, that's 5.": "none",
+     "5": "none",
      "No, that's 4.": "none",
      "The right one was 5.": "none",
+     "4": "none",
      "The right one was 4.": "none",
-     "Find the same shape.": "none",
-     "No, that's an orange diamond.": "none",
-     "That's the same shape.": "none",
-     "The right one was the blue square.": "none",
-     "No, that's a blue circle.": "none",
-     "The right one was the orange diamond.": "none",
-     "The right one was the white square.": "none",
-     "No, that's a yellow circle.": "none",
-     "The right one was the orange square.": "none",
-     "No, that's a green circle.": "none",
-     "No, that's a red circle.": "none",
-     "The right one was the black square.": "none",
-     "Find the same colour.": "none",
-     "That's the same colour.": "none",
-     "The right one was the red circle.": "none",
-     "No, that's an orange square.": "none",
-     "The right one was the red square.": "none",
-     "No, that's a black square.": "none",
-     "The right one was the green circle.": "none",
-     "No, that's a white square.": "none",
-     "No, that's a green square.": "none",
-     "No, that's a red square.": "none",
-     "Find the same one.": "none",
-     "That's the same.": "none",
-     "No, that's a dog.": "none",
-     "The right one was the tiger.": "none",
-     "No, that's a horse.": "none",
-     "The right one was the bee.": "none",
-     "No, that's a fish.": "none",
-     "No, that's an elephant.": "none",
-     "The right one was the dog.": "none",
-     "No, that's a lion.": "none",
-     "No, that's a cow.": "none",
-     "The right one was the pig.": "none",
-     "No, that's a rat.": "none",
-     "The right one was the monkey.": "none",
-     "No, that's a fox.": "none",
-     "No, that's a pig.": "none",
-     "No, that's a tiger.": "none",
+     "Try this round.": "none",
      "Try again.": "none",
+     "The right one was the blue square.": "none",
+     "orange diamond": "none",
+     "blue square": "none",
+     "The right one was the orange diamond.": "none",
+     "blue circle": "none",
+     "The right one was the white square.": "none",
+     "white square": "none",
+     "The right one was the orange square.": "none",
+     "yellow circle": "none",
+     "orange square": "none",
+     "green circle": "none",
+     "red circle": "none",
+     "The right one was the black square.": "none",
+     "black square": "none",
+     "The right one was the red circle.": "none",
+     "The right one was the red square.": "none",
+     "red square": "none",
+     "The right one was the green circle.": "none",
+     "green square": "none",
+     "The right one was the tiger.": "none",
+     "tiger": "none",
+     "dog": "none",
+     "The right one was the bee.": "none",
+     "bee": "none",
+     "horse": "none",
+     "The right one was the dog.": "none",
+     "fish": "none",
+     "elephant": "none",
+     "The right one was the pig.": "none",
+     "lion": "none",
+     "cow": "none",
+     "pig": "none",
+     "The right one was the monkey.": "none",
+     "monkey": "none",
+     "rat": "none",
+     "fox": "none",
      "Good try.": "none",
      "Let's play.": "none",
      "Time for a break?": "none",
@@ -2773,8 +2750,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 2,
          "seed": 409,
@@ -2850,15 +2826,14 @@
          "done_feedback": "Yes! Every number is on its twin.",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "number_twins",
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 2,
          "seed": 1356,
@@ -2934,7 +2909,7 @@
          "done_feedback": "Yes! Every number is on its twin.",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       },
@@ -2947,8 +2922,7 @@
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 3437,
@@ -3040,15 +3014,14 @@
          "done_feedback": "Yes! Every number is on its twin.",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "number_twins",
          "version": 2,
          "content": {
           "phonics.letters_and_sounds": 6,
-          "starter": 4,
-          "words": 15
+          "starter": 4
          },
          "choices": 3,
          "seed": 3652,
@@ -3140,7 +3113,7 @@
          "done_feedback": "Yes! Every number is on its twin.",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       }
@@ -3167,8 +3140,7 @@
          "content": {
           "language": 3,
           "literacy.early": 14,
-          "phonics.letters_and_sounds": 6,
-          "words": 15
+          "phonics.letters_and_sounds": 6
          },
          "choices": 4,
          "seed": 1935,
@@ -3276,8 +3248,7 @@
          "content": {
           "language": 3,
           "literacy.early": 14,
-          "phonics.letters_and_sounds": 6,
-          "words": 15
+          "phonics.letters_and_sounds": 6
          },
          "choices": 4,
          "seed": 4460,
@@ -3402,8 +3373,7 @@
          "content": {
           "maths.fractions": 3,
           "maths.number": 10,
-          "phonics.letters_and_sounds": 6,
-          "words": 15
+          "phonics.letters_and_sounds": 6
          },
          "choices": 4,
          "seed": 4118,
@@ -3527,7 +3497,7 @@
          "done_feedback": "Yes! A quarter of 8 is 2.",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "quarter_of",
@@ -3535,8 +3505,7 @@
          "content": {
           "maths.fractions": 3,
           "maths.number": 10,
-          "phonics.letters_and_sounds": 6,
-          "words": 15
+          "phonics.letters_and_sounds": 6
          },
          "choices": 4,
          "seed": 618,
@@ -3660,7 +3629,7 @@
          "done_feedback": "Yes! A quarter of 8 is 2.",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       }
@@ -3684,8 +3653,7 @@
          "version": 1,
          "content": {
           "maths.time": 6,
-          "phonics.letters_and_sounds": 6,
-          "words": 15
+          "phonics.letters_and_sounds": 6
          },
          "choices": 2,
          "seed": 1244,
@@ -5902,15 +5870,14 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         },
         {
          "mode": "set_fives",
          "version": 1,
          "content": {
           "maths.time": 6,
-          "phonics.letters_and_sounds": 6,
-          "words": 15
+          "phonics.letters_and_sounds": 6
          },
          "choices": 2,
          "seed": 1143,
@@ -8127,7 +8094,7 @@
          "done_feedback": "",
          "tries": 2,
          "read_aloud": false,
-         "say_on_hover": false
+         "say_on_hover": true
         }
        ]
       }
@@ -8161,6 +8128,11 @@
      "Put each number on the same number.": "none",
      "Yes!": "none",
      "Every number is on its twin.": "none",
+     "2": "none",
+     "3": "none",
+     "1": "none",
+     "5": "none",
+     "4": "none",
      "Put each picture with the letter it starts with.": "none",
      "Say the word, and listen for its first sound.": "none",
      "Every picture is with its first sound.": "none",
@@ -8176,6 +8148,8 @@
      "l": "none",
      "Put a quarter of the 8 monkeys on the plate.": "none",
      "A quarter of 8 is 2.": "none",
+     "monkey": "none",
+     "the plate": "none",
      "You put 0 in the plate.": "none",
      "You put 1 in the plate.": "none",
      "You put 2 in the plate.": "none",
@@ -8186,6 +8160,7 @@
      "You put 7 in the plate.": "none",
      "You put 8 in the plate.": "none",
      "Put a quarter of the 8 carrots on the plate.": "none",
+     "carrot": "none",
      "Set the clock to quarter to six.": "none",
      "No, that’s one o’clock.": "none",
      "No, that’s five past one.": "none",
@@ -8332,6 +8307,150 @@
      "No, that’s ten to one.": "none",
      "No, that’s five to one.": "none",
      "This is quarter to six.": "none",
+     "one o’clock": "none",
+     "five past one": "none",
+     "ten past one": "none",
+     "quarter past one": "none",
+     "twenty past one": "none",
+     "twenty-five past one": "none",
+     "half past one": "none",
+     "twenty-five to two": "none",
+     "twenty to two": "none",
+     "quarter to two": "none",
+     "ten to two": "none",
+     "five to two": "none",
+     "two o’clock": "none",
+     "five past two": "none",
+     "ten past two": "none",
+     "quarter past two": "none",
+     "twenty past two": "none",
+     "twenty-five past two": "none",
+     "half past two": "none",
+     "twenty-five to three": "none",
+     "twenty to three": "none",
+     "quarter to three": "none",
+     "ten to three": "none",
+     "five to three": "none",
+     "three o’clock": "none",
+     "five past three": "none",
+     "ten past three": "none",
+     "quarter past three": "none",
+     "twenty past three": "none",
+     "twenty-five past three": "none",
+     "half past three": "none",
+     "twenty-five to four": "none",
+     "twenty to four": "none",
+     "quarter to four": "none",
+     "ten to four": "none",
+     "five to four": "none",
+     "four o’clock": "none",
+     "five past four": "none",
+     "ten past four": "none",
+     "quarter past four": "none",
+     "twenty past four": "none",
+     "twenty-five past four": "none",
+     "half past four": "none",
+     "twenty-five to five": "none",
+     "twenty to five": "none",
+     "quarter to five": "none",
+     "ten to five": "none",
+     "five to five": "none",
+     "five o’clock": "none",
+     "five past five": "none",
+     "ten past five": "none",
+     "quarter past five": "none",
+     "twenty past five": "none",
+     "twenty-five past five": "none",
+     "half past five": "none",
+     "twenty-five to six": "none",
+     "twenty to six": "none",
+     "quarter to six": "none",
+     "ten to six": "none",
+     "five to six": "none",
+     "six o’clock": "none",
+     "five past six": "none",
+     "ten past six": "none",
+     "quarter past six": "none",
+     "twenty past six": "none",
+     "twenty-five past six": "none",
+     "half past six": "none",
+     "twenty-five to seven": "none",
+     "twenty to seven": "none",
+     "quarter to seven": "none",
+     "ten to seven": "none",
+     "five to seven": "none",
+     "seven o’clock": "none",
+     "five past seven": "none",
+     "ten past seven": "none",
+     "quarter past seven": "none",
+     "twenty past seven": "none",
+     "twenty-five past seven": "none",
+     "half past seven": "none",
+     "twenty-five to eight": "none",
+     "twenty to eight": "none",
+     "quarter to eight": "none",
+     "ten to eight": "none",
+     "five to eight": "none",
+     "eight o’clock": "none",
+     "five past eight": "none",
+     "ten past eight": "none",
+     "quarter past eight": "none",
+     "twenty past eight": "none",
+     "twenty-five past eight": "none",
+     "half past eight": "none",
+     "twenty-five to nine": "none",
+     "twenty to nine": "none",
+     "quarter to nine": "none",
+     "ten to nine": "none",
+     "five to nine": "none",
+     "nine o’clock": "none",
+     "five past nine": "none",
+     "ten past nine": "none",
+     "quarter past nine": "none",
+     "twenty past nine": "none",
+     "twenty-five past nine": "none",
+     "half past nine": "none",
+     "twenty-five to ten": "none",
+     "twenty to ten": "none",
+     "quarter to ten": "none",
+     "ten to ten": "none",
+     "five to ten": "none",
+     "ten o’clock": "none",
+     "five past ten": "none",
+     "ten past ten": "none",
+     "quarter past ten": "none",
+     "twenty past ten": "none",
+     "twenty-five past ten": "none",
+     "half past ten": "none",
+     "twenty-five to eleven": "none",
+     "twenty to eleven": "none",
+     "quarter to eleven": "none",
+     "ten to eleven": "none",
+     "five to eleven": "none",
+     "eleven o’clock": "none",
+     "five past eleven": "none",
+     "ten past eleven": "none",
+     "quarter past eleven": "none",
+     "twenty past eleven": "none",
+     "twenty-five past eleven": "none",
+     "half past eleven": "none",
+     "twenty-five to twelve": "none",
+     "twenty to twelve": "none",
+     "quarter to twelve": "none",
+     "ten to twelve": "none",
+     "five to twelve": "none",
+     "twelve o’clock": "none",
+     "five past twelve": "none",
+     "ten past twelve": "none",
+     "quarter past twelve": "none",
+     "twenty past twelve": "none",
+     "twenty-five past twelve": "none",
+     "half past twelve": "none",
+     "twenty-five to one": "none",
+     "twenty to one": "none",
+     "quarter to one": "none",
+     "ten to one": "none",
+     "five to one": "none",
      "Set the clock to ten to twelve.": "none",
      "No, that’s quarter to six.": "none",
      "That’s ten to twelve.": "none",
@@ -8357,8 +8476,7 @@
     "version": 2,
     "content": {
      "literacy.early": 14,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 2,
     "seed": 1,
@@ -8435,7 +8553,7 @@
     "done_feedback": "",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -8464,8 +8582,7 @@
     "version": 2,
     "content": {
      "maths.number": 10,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 3,
     "seed": 1,
@@ -8557,7 +8674,7 @@
     "done_feedback": "",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -8586,8 +8703,7 @@
     "version": 1,
     "content": {
      "maths.structure": 2,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 2,
     "seed": 1,
@@ -8600,7 +8716,7 @@
      }
     ],
     "prompt": "Make a tally of 3.",
-    "say": "Make a tally of three. Add one stroke at a time.",
+    "say": "Make a tally of three.",
     "lead": [],
     "hear": "",
     "show": "",
@@ -8806,7 +8922,7 @@
     "done_feedback": "",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -8835,8 +8951,7 @@
     "version": 1,
     "content": {
      "maths.number": 10,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 3,
     "seed": 1,
@@ -8938,7 +9053,7 @@
     "done_feedback": "",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -8967,8 +9082,7 @@
     "version": 1,
     "content": {
      "maths.number": 10,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 3,
     "seed": 1,
@@ -9064,7 +9178,7 @@
     "done_feedback": "Yes! There are 3 chickens in the basket.",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -9099,8 +9213,7 @@
     "version": 2,
     "content": {
      "literacy.early": 14,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 2,
     "seed": 1,
@@ -9180,7 +9293,7 @@
     "done_feedback": "Yes! Every letter is with its capital.",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -9214,8 +9327,7 @@
     "version": 1,
     "content": {
      "explore": 1,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 2,
     "seed": 1,
@@ -9227,8 +9339,8 @@
       "role": "primary"
      }
     ],
-    "prompt": "Mix two paints to make purple.",
-    "say": "Mix two paints to make purple.",
+    "prompt": "Make purple.",
+    "say": "Make purple.",
     "lead": [],
     "hear": "",
     "show": "",
@@ -9242,22 +9354,22 @@
     "grid": null,
     "stamps": null,
     "mixer": {
-     "title": "Mix two paints",
+     "title": "Synthetic paint tray",
      "paints": [
       {
        "id": "red",
        "label": "Red",
-       "css": "#d63b3b"
+       "css": "#e03131"
       },
       {
        "id": "yellow",
        "label": "Yellow",
-       "css": "#f2c230"
+       "css": "#fcc419"
       },
       {
        "id": "blue",
        "label": "Blue",
-       "css": "#3a6fd8"
+       "css": "#1971c2"
       }
      ],
      "mixes": [
@@ -9267,7 +9379,7 @@
        "result": {
         "id": "purple",
         "label": "Purple",
-        "css": "#7b4bb0"
+        "css": "#7048e8"
        }
       },
       {
@@ -9276,7 +9388,7 @@
        "result": {
         "id": "green",
         "label": "Green",
-        "css": "#3fa34d"
+        "css": "#2f9e44"
        }
       },
       {
@@ -9285,7 +9397,7 @@
        "result": {
         "id": "orange",
         "label": "Orange",
-        "css": "#f08a24"
+        "css": "#f76707"
        }
       }
      ]
@@ -9351,7 +9463,7 @@
     "done_feedback": "",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -9380,8 +9492,7 @@
     "version": 4,
     "content": {
      "language": 3,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 2,
     "seed": 1,
@@ -9393,8 +9504,8 @@
       "role": "primary"
      }
     ],
-    "prompt": "Where is the pig?",
-    "say": "Where is the pig?",
+    "prompt": "Find the pig.",
+    "say": "Find the pig.",
     "lead": [],
     "hear": "",
     "show": "",
@@ -9422,7 +9533,7 @@
       "picture": "noto:tiger",
       "word": "tiger",
       "correct": false,
-      "feedback": "Not quite. Listen again and have another look.",
+      "feedback": "No.",
       "distractor": "same_category",
       "reveal": "",
       "caption": "",
@@ -9437,7 +9548,7 @@
       "picture": "noto:pig",
       "word": "pig",
       "correct": true,
-      "feedback": "Yes! You found the pig.",
+      "feedback": "Yes!",
       "distractor": "",
       "reveal": "",
       "caption": "",
@@ -9454,7 +9565,7 @@
     "done_feedback": "",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -9483,8 +9594,7 @@
     "version": 3,
     "content": {
      "maths.number": 10,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 3,
     "seed": 1,
@@ -9580,7 +9690,7 @@
     "done_feedback": "Yes! 1, 3 and 5.",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -9615,8 +9725,7 @@
     "version": 1,
     "content": {
      "maths.time": 6,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 2,
     "seed": 1,
@@ -10033,7 +10142,7 @@
     "done_feedback": "",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -10063,8 +10172,7 @@
     "content": {
      "language": 3,
      "literacy.early": 14,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 4,
     "seed": 1,
@@ -10200,8 +10308,7 @@
     "version": 1,
     "content": {
      "explore": 1,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 2,
     "seed": 1,
@@ -10213,8 +10320,8 @@
       "role": "primary"
      }
     ],
-    "prompt": "Copy the picture. The mirror down the middle stamps both sides.",
-    "say": "Copy the picture. The mirror down the middle stamps both sides.",
+    "prompt": "Mirror down the middle.",
+    "say": "Mirror down the middle.",
     "lead": [],
     "hear": "",
     "show": "",
@@ -10499,7 +10606,7 @@
     "done_feedback": "",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {
@@ -10528,8 +10635,7 @@
     "version": 1,
     "content": {
      "music": 1,
-     "phonics.letters_and_sounds": 6,
-     "words": 15
+     "phonics.letters_and_sounds": 6
     },
     "choices": 2,
     "seed": 1,
@@ -10541,8 +10647,8 @@
       "role": "primary"
      }
     ],
-    "prompt": "Switch on the beats to make this rhythm: tap, tap, rest, tap.",
-    "say": "Switch on the beats to make the rhythm.",
+    "prompt": "Copy tap, tap, rest, tap.",
+    "say": "Copy tap, tap, rest, tap.",
     "lead": [],
     "hear": "",
     "show": "",
@@ -10824,7 +10930,7 @@
     "done_feedback": "",
     "tries": null,
     "read_aloud": false,
-    "say_on_hover": false
+    "say_on_hover": true
    },
    "answers": [
     {

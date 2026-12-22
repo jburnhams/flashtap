@@ -9,7 +9,7 @@ Migrates four interactive `verifier_check` modes off `flashtap.legacy`:
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
@@ -17,20 +17,10 @@ from strata_python.exercises import Verdict, check_counts, check_symmetry
 from strata_python.exercises import mirror as reflect_grid
 from strata_python.templates import (
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     TrapResponse,
     VerificationContext,
     Wording,
@@ -38,19 +28,11 @@ from strata_python.templates import (
 from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
-from flashtap import rounds
-from flashtap.mechanics import ChartCategory, ChartPicture, Mechanic, Mode, QRole, SequencerPicture, StampPicture
+from flashtap.mechanics import ChartCategory, ChartPicture, Mechanic, Mode, SequencerPicture, StampPicture
 from flashtap.templates import helpers
 from flashtap.templates.domains import charts
 from flashtap.templates.domains.counting import word
-from flashtap.templates.registry import strip_icon_prefix
-from flashtap.templates.seed import canonical_skill, scaffolding
 
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 _MIRROR_HELP_KEY = "mirror_helps"
 _MIRROR_FINISH_KEY = "finish"
 _CHART_PLACEHOLDERS = frozenset({"n", "word_n", "counts_said"})
@@ -70,68 +52,6 @@ def _response_option(response: Mapping[str, Any]) -> str | None:
     if raw is None:
         raw = response.get("option")
     return None if raw is None else str(raw)
-
-
-def _template_base(
-    mode: Mode,
-    *,
-    generator_ref: str,
-    generator_params: dict[str, Any],
-    inputs: dict[str, InputBinding],
-    wording: Wording,
-) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    total = len(tpl.levels)
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, total, heard=lv.heard),
-            choices=None,
-            aids=StepAids(
-                read_aloud=tpl.read_aloud and not lv.unaided,
-                say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                hide_cue=lv.heard,
-                worked_example=False,
-            ),
-            params={"top": lv.top},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early"),
-        area=tpl.mechanic.value,
-        curriculum=CurriculumSpec(
-            skills=skills,
-            dynamic_skills=False,
-            scales=(),
-            misconceptions=(),
-            transfer_for=(),
-        ),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage=tpl.mechanic.value, exposure=None, prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring="verifier_check",
-            option_renderer=None,
-        ),
-        inputs=inputs,
-        generator=GeneratorSpec(ref=generator_ref, version=1, params=generator_params, data={}),
-        wording=wording,
-        steps=steps,
-        scheduling=SchedulingSpec(
-            band_override=None,
-            wait_on_skills=(),
-            requires_audio_clips=False,
-            manual_choices=None,
-        ),
-        extensions={},
-    )
 
 
 def _said_counts(counts: tuple[int, ...], things: list[tuple[str, str]]) -> str:
@@ -603,79 +523,8 @@ def _said_row(row: str) -> str:
     return ", ".join("tap" if ch == "#" else "rest" for ch in row)
 
 
-def build_make_tally(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.chart_build",
-        generator_params={"kind": "tally"},
-        inputs={"items": InputBinding(source="procedural")},
-        wording=Wording(
-            prompt="Make a tally of {n}.",
-            say="Make a tally of {word_n}. Add one stroke at a time.",
-        ),
-    )
-
-
-def build_make_pictogram(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.chart_build",
-        generator_params={"kind": "pictogram"},
-        inputs={
-            "items": InputBinding(source="procedural"),
-            "pictures": InputBinding(source="etch", look="early"),
-        },
-        wording=Wording(
-            prompt="Make a pictogram: {counts_said}.",
-            say="Make the pictogram. Add one picture for each one.",
-        ),
-    )
-
-
-def build_make_mirror(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.stamp_mirror",
-        generator_params={},
-        inputs={
-            "items": InputBinding(source="procedural"),
-            "pictures": InputBinding(source="etch", look="early"),
-        },
-        wording=Wording(
-            prompt={
-                _MIRROR_HELP_KEY: "Copy the picture. The mirror {where} stamps both sides.",
-                _MIRROR_FINISH_KEY: "Finish the picture so it is the same each side of the line {where}.",
-            },
-            say={
-                _MIRROR_HELP_KEY: "Copy the picture. The mirror {where} stamps both sides.",
-                _MIRROR_FINISH_KEY: "Finish the picture so it is the same each side of the line {where}.",
-            },
-        ),
-    )
-
-
-def build_copy_rhythm(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.step_rhythm",
-        generator_params={},
-        inputs={"items": InputBinding(source="procedural")},
-        wording=Wording(
-            prompt="Switch on the beats to make this rhythm: {told}.",
-            say="Switch on the beats to make the rhythm.",
-        ),
-    )
-
-
 GENERATORS: tuple[Generator, ...] = (
     ChartBuildGenerator(),
     StampMirrorGenerator(),
     StepRhythmGenerator(),
 )
-
-BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    Mode.MAKE_TALLY: build_make_tally,
-    Mode.MAKE_PICTOGRAM: build_make_pictogram,
-    Mode.MAKE_MIRROR: build_make_mirror,
-    Mode.COPY_RHYTHM: build_copy_rhythm,
-}

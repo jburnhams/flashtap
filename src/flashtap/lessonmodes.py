@@ -1,33 +1,40 @@
-"""The names of the lesson kinds (0.106.0, docs/lessons.md): one kind of round per (round type, skill) over the lessons of
-`packs/lessons-heard.toml`, so a lesson credits the skill it teaches (Flashtap's rounds credit a fixed skill each, and the
-engine, the pathway and the API are keyed on the kind).
+"""The frozen names of the legacy lesson kinds (0.106.0, docs/lessons.md): one kind of round per (round type, skill)
+matching `policy.LESSON_SKILLS_AT[58]`, kept frozen so `Mode.LESSON_*` and historical `utility@58..61` replay stay
+intact now that real lesson overlays live exclusively in the database / release bundles.
 
-Standard library only, because `mechanics.Mode` (an enum, whose members must exist when the class is made) reads the names from
-here before anything else of Flashtap can be imported. The pack file is read directly for the same reason. A lesson added to
-the pack adds its four kinds, and the policy version that first offers them freezes the skills it offers (`policy.LESSON_SKILLS_AT`).
+Standard library only, because `mechanics.Mode` (an enum, whose members must exist when the class is made) reads the
+names from here before anything else of Flashtap can be imported.
 """
 
-import tomllib
 from functools import cache
-from pathlib import Path
-
-PACK = Path(__file__).parent / "packs" / "lessons-heard.toml"
 
 #: The round types a lesson feeds, in the order they are offered: which did the lesson say, true or not, the missing word, and
 #: a claim shown by a new example (the held-out one: the same skill asked of something the lesson never said).
 KINDS: tuple[str, ...] = ("detail", "truefalse", "gap", "new")
 
+#: Frozen legacy lesson skills matching `policy.LESSON_SKILLS_AT[58]` (no pack TOML read).
+FROZEN_SKILLS: tuple[str, ...] = (
+    "science.biology.animal_food_water",
+    "science.biology.common_plants_and_structure",
+    "science.biology.explore_senses",
+    "science.biology.human_body_and_senses",
+    "science.biology.living_dead_never_alive",
+    "science.biology.plant_parts",
+    "science.biology.plants_need_water_light",
+    "science.earth.seasons",
+    "science.earth.weather_observation",
+    "science.eyfs.contrasting_environments_changes",
+    "science.forces.early_push_pull",
+    "science.forces.light_and_sound_early",
+    "science.materials.name_everyday_materials",
+    "science.materials.properties",
+)
+
 
 @cache
 def skills() -> tuple[str, ...]:
-    """The skills the pack's lessons credit, sorted, empty when the pack is missing (a broken pack is `content check`'s to name)."""
-    if not PACK.exists():
-        return ()
-    try:
-        data = tomllib.loads(PACK.read_text(encoding="utf-8"))
-        return tuple(sorted({str(x["skill"]) for x in data.get("lessons", [])}))
-    except (tomllib.TOMLDecodeError, KeyError):  # `content check` reports the broken pack; the kinds just do not exist
-        return ()
+    """The frozen legacy lesson skills, sorted."""
+    return FROZEN_SKILLS
 
 
 def value(kind: str, skill: str) -> str:

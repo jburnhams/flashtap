@@ -195,3 +195,31 @@ def test_picture_only_kinds_draw_from_the_catalogue_and_more_fewer_keeps_the_che
         assert pics, "more or fewer shows no picture to check"
         assert set(pics) <= word_pictures
     assert not any(p.startswith("lucide:") for p in seen)  # rounds draw Noto only; Lucide waits for dark-mode theming
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.ADD,
+                Mode.ADD_MISSING,
+                Mode.BONDS_10,
+                Mode.BONDS_5,
+                Mode.DOUBLES,
+                Mode.DOUBLE_WHAT,
+                Mode.FIND_EVEN,
+                Mode.MORE_FEWER,
+                Mode.MORE_OR_SAME,
+                Mode.ODD_EVEN,
+                Mode.PAIRS_10,
+                Mode.PAIRS_5,
+                Mode.TAKE_AWAY,
+                Mode.TAKE_MISSING,
+            ]
+        )
+    ):
+        yield

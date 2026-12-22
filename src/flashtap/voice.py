@@ -275,18 +275,52 @@ def sweep(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> set[
     return set[str]().union(*sweep_kinds(seeds, step_seeds).values())
 
 
+def _is_sweepable(mode: rounds.Mode) -> bool:
+    """True when `mode` has its template or overlay loaded in scoped context or the database."""
+    from flashtap import lessonmodes
+    from flashtap.templates import native_body
+    from flashtap.templates.families import overlays as ov_fam
+
+    if mode.value.startswith("story_"):
+        kind = mode.value.removeprefix("story_")
+        cache_obj = ov_fam._active_story_cache()  # pyright: ignore[reportPrivateUsage]
+        if not cache_obj.overlays:
+            return False
+        if kind == "answer":
+            return bool(cache_obj.questions())
+        if kind == "heard":
+            return len(cache_obj.ordered) >= 1
+        return bool(cache_obj.pool(kind))
+    if mode.value.startswith("lesson_"):
+        cache_obj = ov_fam._active_lesson_cache()  # pyright: ignore[reportPrivateUsage]
+        if not cache_obj.overlays:
+            return False
+        pair = next(
+            ((k, s) for s in lessonmodes.skills() for k in lessonmodes.KINDS if lessonmodes.value(k, s) == mode.value),
+            None,
+        )
+        if pair is None:
+            return False
+        return bool(cache_obj.pool(pair[0], skill=pair[1]))  # type: ignore[arg-type]
+    return mode.value in native_body.available_template_ids()
+
+
 def sweep_kinds(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> dict[rounds.Mode, set[str]]:
-    """Every line the rounds of these seeds say, over every template and number of choices, and every step of
+    """Every line the rounds of these seeds say, over every loaded template and number of choices, and every step of
     difficulty (the engine's steps reach numbers the rounds by hand never ask about: "Put 8 ducks in the basket.").
 
     One kind per process (0.34.0): the sweep builds about two million rounds, which took 270 s of the tests' 300 s
     limit under coverage once telling the time in full came in. A kind's lines depend only on the kind and the
     seeds, so the kinds are shared out and their lines joined; spawned, not forked, so every OS runs it the same way."""
+    from flashtap.templates import native_body
+
     every = list(seeds)
     stepped = every if step_seeds is None else list(step_seeds)
-    kinds = [m for m in rounds.PLAYABLE if m not in rounds.DISABLED]  # a kind no story can build has no lines yet
+    kinds = [m for m in rounds.PLAYABLE if m not in rounds.DISABLED and _is_sweepable(m)]
+    if not kinds:
+        return {}
     workers = min(len(kinds), os.cpu_count() or 1)
-    if workers < 2:
+    if workers < 2 or len(kinds) < 2 or native_body.has_scoped_override():
         return {mode: _sweep_kind(mode, every, stepped) for mode in kinds}
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
         # Slowest first (the kinds with the most steps), so no process is left with a long kind at the end.
@@ -352,13 +386,38 @@ class Swept(BaseModel):
 
 
 @cache
-def fingerprint() -> str:
-    """A hash of every file the lines can depend on: the package's Python and its packs (not the voice's clips)."""
+def _source_fingerprint() -> bytes:
+    """Digest of package Python, TOML, and snapshot files (computed once per process)."""
     root = Path(__file__).parent
     h = hashlib.sha256()
-    for f in sorted([*root.rglob("*.py"), *root.rglob("*.toml")]):
-        h.update(f.relative_to(root).as_posix().encode())
-        h.update(f.read_bytes())
+    for f in sorted([*root.rglob("*.py"), *root.rglob("*.toml"), *(root / "snapshots").glob("*")]):
+        if f.is_file():
+            h.update(f.relative_to(root).as_posix().encode())
+            h.update(f.read_bytes())
+    return h.digest()
+
+
+def fingerprint() -> str:
+    """A hash of every file and active DB template/overlay revision the lines can depend on (not the voice's clips)."""
+    from flashtap.templates import native_body
+    from flashtap.templates.families import overlays as ov_fam
+
+    h = hashlib.sha256(_source_fingerprint())
+    try:
+        catalog = native_body.load_active_runtime_templates()
+    except Exception:
+        catalog = {}
+    for tid, rt in sorted(catalog.items()):
+        h.update(f"tpl:{tid}@{rt.version}:{rt.content_hash}".encode())
+    try:
+        active_overlays = (
+            *ov_fam._active_story_cache().overlays,  # pyright: ignore[reportPrivateUsage]
+            *ov_fam._active_lesson_cache().overlays,  # pyright: ignore[reportPrivateUsage]
+        )
+    except Exception:
+        active_overlays = ()
+    for ov in sorted(active_overlays, key=lambda o: (o.overlay_kind, o.id)):
+        h.update(f"ov:{ov.overlay_kind}:{ov.id}:{ov.status}".encode())
     return h.hexdigest()
 
 
@@ -734,11 +793,39 @@ BLEND_SEEDS = (
 
 
 def sweep_blend_lines() -> tuple[str, ...]:
-    """Every blend line (`flashtap.blend`) the kinds that say one can say, from a sweep of those kinds alone (a few
-    thousand rounds, seconds). `blend_lines` reads the result from `blend_lines.txt`, so a request never pays for the
-    sweep; a unit test compares the two and `UPDATE_FIXTURES=1` rewrites the file."""
-    seeds = list(range(BLEND_SEEDS))
-    said = set[str]().union(*(_sweep_kind(m, seeds[:BLEND_SEEDS], seeds) for m in BLEND_KINDS))
+    """Every blend line (`flashtap.blend`) the kinds that say one can say, directly from the pure phonics domain
+    functions (zero DB template dependency). `blend_lines` reads the result from `blend_lines.txt`, so a request
+    never pays for the sweep; a unit test compares the two and `UPDATE_FIXTURES=1` rewrites the file."""
+    import random
+
+    from flashtap.templates.domains import phonics
+
+    said: set[str] = set()
+    for seed in range(BLEND_SEEDS):
+
+        def _rng(s: int = seed) -> random.Random:
+            return random.Random(s)  # noqa: S311 - deterministic content sweep
+
+        for c in range(rounds.MIN_CHOICES, rounds.MAX_CHOICES + 1):
+            for body in (
+                phonics.blend_continuous(_rng(), c),
+                phonics.robot_blend(_rng(), c),
+                phonics.onset_rime(_rng(), c),
+                phonics.robot_bits(_rng(), c),
+            ):
+                said.update(_cut(body.say or body.prompt))
+        for top in (
+            phonics.BLEND_RUN,
+            phonics.BLEND_EASY,
+            phonics.BLEND_LOOSE,
+            phonics.BLEND_JOINED,
+            phonics.BLEND_APART,
+        ):
+            body = phonics.blend_continuous(_rng(), 4, top)
+            said.update(_cut(body.say or body.prompt))
+        for top in (phonics.BITS_APART, phonics.BITS_RHYME, phonics.BITS_BOTH):
+            body = phonics.onset_rime(_rng(), 4, top)
+            said.update(_cut(body.say or body.prompt))
     return tuple(sorted(x for x in said if blend.parse(x)))
 
 

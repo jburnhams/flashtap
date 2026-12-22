@@ -16,9 +16,8 @@ from strata_python.templates import (
 from flashtap import distractors as dx
 from flashtap import rounds
 from flashtap.mechanics import Mode
-from flashtap.templates import helpers
+from flashtap.templates import helpers, native_body
 from flashtap.templates.families.builds_mirrors_rhythm import (
-    BUILDERS,
     GENERATORS,
     ChartBuildGenerator,
     ChartBuildParams,
@@ -28,6 +27,7 @@ from flashtap.templates.families.builds_mirrors_rhythm import (
     StepRhythmParams,
 )
 from flashtap.templates.seed import build_verification_context
+from tests import _synthetic as syn
 
 FAMILY_MODES = (
     Mode.MAKE_TALLY,
@@ -35,6 +35,33 @@ FAMILY_MODES = (
     Mode.MAKE_MIRROR,
     Mode.COPY_RHYTHM,
 )
+
+BUILDERS = {
+    Mode.MAKE_TALLY: lambda m: syn.synthetic_mode_template(
+        m,
+        "flashtap.chart_build",
+        params={"kind": "tally"},
+        wording=Wording(prompt="Make a tally of {n}.", say="Make a tally of {word_n}.", success="Yes!", wrong="No."),
+    ),
+    Mode.MAKE_PICTOGRAM: lambda m: syn.synthetic_mode_template(
+        m,
+        "flashtap.chart_build",
+        params={"kind": "pictogram"},
+        wording=Wording(
+            prompt="Make a pictogram: {counts_said}.", say="Make the pictogram.", success="Yes!", wrong="No."
+        ),
+    ),
+    Mode.MAKE_MIRROR: lambda m: syn.synthetic_mode_template(
+        m,
+        "flashtap.stamp_mirror",
+        wording=Wording(prompt="Mirror {where}.", say="Mirror {where}.", success="Yes!", wrong="No."),
+    ),
+    Mode.COPY_RHYTHM: lambda m: syn.synthetic_mode_template(
+        m,
+        "flashtap.step_rhythm",
+        wording=Wording(prompt="Copy {told}.", say="Copy {told}.", success="Yes!", wrong="No."),
+    ),
+}
 
 
 def _registry() -> GeneratorRegistry:
@@ -224,44 +251,45 @@ def test_stamp_mirror_generator_contracts():
     )
 
     # Exhaustive reason parity against legacy options on tally, pictogram, and mirror.
-    for mode, step_idx, to_resp in (
-        (Mode.MAKE_TALLY, 0, lambda oid: {"option_id": oid}),
-        (Mode.MAKE_PICTOGRAM, 0, lambda oid: {"option_id": oid}),
-        (Mode.MAKE_MIRROR, 0, lambda oid: {"option_id": oid}),
-        (Mode.MAKE_MIRROR, 1, lambda oid: {"option_id": oid}),
-    ):
-        legacy = rounds.at_level(mode, step_idx, 3)
-        mtpl = BUILDERS[mode](mode)
-        mstep = mtpl.steps[step_idx]
-        mgen = next(g for g in GENERATORS if g.ref == mtpl.generator.ref)
-        mbuilt = mgen.generate(
-            ctx,
-            mgen.ParamsModel.model_validate({**mtpl.generator.params, **mstep.params}),
-            EmptyModel(),
-            mtpl.wording,
-            mstep,
-            random.Random(3),
-        )
-        for lo in legacy.options:
-            if not lo.correct:
-                assert mgen.check(mbuilt.key, to_resp(lo.id)).reason == lo.distractor
+    specs = {m.value: b(m) for m, b in BUILDERS.items()}
+    with native_body.use_template_specs(specs):
+        for mode, step_idx, to_resp in (
+            (Mode.MAKE_TALLY, 0, lambda oid: {"option_id": oid}),
+            (Mode.MAKE_PICTOGRAM, 0, lambda oid: {"option_id": oid}),
+            (Mode.MAKE_MIRROR, 0, lambda oid: {"option_id": oid}),
+            (Mode.MAKE_MIRROR, 1, lambda oid: {"option_id": oid}),
+        ):
+            legacy = rounds.at_level(mode, step_idx, 3)
+            mtpl = BUILDERS[mode](mode)
+            mstep = mtpl.steps[step_idx]
+            mgen = next(g for g in GENERATORS if g.ref == mtpl.generator.ref)
+            mbuilt = mgen.generate(
+                ctx,
+                mgen.ParamsModel.model_validate({**mtpl.generator.params, **mstep.params}),
+                EmptyModel(),
+                mtpl.wording,
+                mstep,
+                random.Random(3),
+            )
+            for lo in legacy.options:
+                if not lo.correct:
+                    assert mgen.check(mbuilt.key, to_resp(lo.id)).reason == lo.distractor
 
-    # Exercise all-empty initial random draw fallback (`if not any(...)`).
-    found_all_empty_fallback = False
-    for seed in range(500):
-        b = gen.generate(
-            ctx,
-            StampMirrorParams(top=helpers.MIRROR_HELPS),
-            EmptyModel(),
-            tpl.wording,
-            tpl.steps[0],
-            random.Random(seed),
-        )
-        legacy = rounds.at_level(Mode.MAKE_MIRROR, 0, seed)
-        assert b.answer == legacy.answer
-        if b.answer == "####/....":
-            found_all_empty_fallback = True
-    assert found_all_empty_fallback
+        found_all_empty_fallback = False
+        for seed in range(500):
+            b = gen.generate(
+                ctx,
+                StampMirrorParams(top=helpers.MIRROR_HELPS),
+                EmptyModel(),
+                tpl.wording,
+                tpl.steps[0],
+                random.Random(seed),
+            )
+            legacy = rounds.at_level(Mode.MAKE_MIRROR, 0, seed)
+            assert b.answer == legacy.answer
+            if b.answer == "####/....":
+                found_all_empty_fallback = True
+        assert found_all_empty_fallback
 
 
 def test_step_rhythm_generator_contracts():
@@ -281,22 +309,23 @@ def test_step_rhythm_generator_contracts():
     assert seen_shapes == set(helpers.RHYTHM_SHAPES.values())
 
     # Exhaustive distractor reason parity against legacy options across all 3 levels.
-    for level in range(len(tpl.steps)):
-        step = tpl.steps[level]
-        params = StepRhythmParams.model_validate(step.params)
-        for seed in range(15):
-            legacy = rounds.at_level(Mode.COPY_RHYTHM, level, seed)
-            built = gen.generate(ctx, params, EmptyModel(), tpl.wording, step, random.Random(seed))
-            assert built.answer == legacy.answer
-            for opt in legacy.options:
-                verdict = gen.check(built.key, {"pattern": opt.id})
-                assert verdict.correct == opt.correct
-                if not opt.correct:
-                    assert verdict.reason == opt.distractor
-            assert gen.check(built.key, {"option_id": legacy.answer}).correct
-            assert gen.check(built.key, {"option": legacy.answer}).correct
-            samples = gen.sample_responses(built, built.key)
-            assert [t.misconception for t in samples.traps] == [dx.BEAT_MOVED]
+    with native_body.use_template_specs({Mode.COPY_RHYTHM.value: tpl}):
+        for level in range(len(tpl.steps)):
+            step = tpl.steps[level]
+            params = StepRhythmParams.model_validate(step.params)
+            for seed in range(15):
+                legacy = rounds.at_level(Mode.COPY_RHYTHM, level, seed)
+                built = gen.generate(ctx, params, EmptyModel(), tpl.wording, step, random.Random(seed))
+                assert built.answer == legacy.answer
+                for opt in legacy.options:
+                    verdict = gen.check(built.key, {"pattern": opt.id})
+                    assert verdict.correct == opt.correct
+                    if not opt.correct:
+                        assert verdict.reason == opt.distractor
+                assert gen.check(built.key, {"option_id": legacy.answer}).correct
+                assert gen.check(built.key, {"option": legacy.answer}).correct
+                samples = gen.sample_responses(built, built.key)
+                assert [t.misconception for t in samples.traps] == [dx.BEAT_MOVED]
 
     # Invalid patterns and missing payloads.
     key = {"target_pattern": "#.#.", "rows": 1, "steps": 4}

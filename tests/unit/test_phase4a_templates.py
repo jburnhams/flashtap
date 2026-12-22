@@ -41,14 +41,67 @@ from flashtap.templates import (
     expand_candidates,
     has_db_templates,
     load_runtime_templates,
+    native_body,
     split_candidate_key,
 )
 from flashtap.templates.runtime import RuntimeTemplate, blind_built_round, built_round_to_api, templates_from_specs
-from flashtap.templates.seed import seed_database
-from flashtap.templates.track_b import build_track_b_templates, seed_track_b
-from flashtap.templates.track_b_mep import build_mep_maths_templates, seed_mep_maths
+from tests import _synthetic as syn
 
 T0 = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
+
+
+def _plant_tpl() -> RoundTemplate:
+    return syn.synthetic_template(
+        "science_plant_parts",
+        "flashtap.science_classify",
+        data=syn.synthetic_science_data(),
+        steps=(
+            Step(label="pick plant part", scaffolding="supported", choices=3),
+            Step(label="pick plant part hard", scaffolding="independent", choices=4),
+        ),
+        skills=(SkillLink(skill="science.biology.plant_parts", role="primary"),),
+        area="science",
+    )
+
+
+def _animal_tpl() -> RoundTemplate:
+    return syn.synthetic_template(
+        "science_animal_needs",
+        "flashtap.science_classify",
+        data=syn.synthetic_science_data(),
+        steps=(Step(label="pick animal need", scaffolding="supported", choices=3),),
+        skills=(SkillLink(skill="science.biology.animal_food_water", role="primary"),),
+        area="science",
+    )
+
+
+def _pyramid_tpl() -> RoundTemplate:
+    return syn.synthetic_template(
+        "number_pyramid",
+        "strata.maths.number_pyramid",
+        params={"height": 3, "min_base": 1, "max_base": 5},
+        mechanic="encode_compose",
+        scoring="verifier_check",
+        steps=(Step(label="fill pyramid", scaffolding="supported", choices=None),),
+        skills=(SkillLink(skill="maths.number.cardinality.count_objects", role="primary"),),
+        area="number",
+    )
+
+
+def _bar_model_tpl() -> RoundTemplate:
+    return syn.synthetic_template(
+        "bar_model_missing",
+        "strata.maths.bar_model",
+        params={"min_whole": 4, "max_whole": 10, "parts_count": 2},
+        mechanic="encode_compose",
+        scoring="verifier_check",
+        steps=(Step(label="bar model", scaffolding="supported", choices=None),),
+        skills=(SkillLink(skill="maths.number.cardinality.count_objects", role="primary"),),
+    )
+
+
+def _legacy_specs() -> dict[str, RoundTemplate]:
+    return syn.synthetic_legacy_mode_templates()
 
 
 def _engine(tmp_path: Path) -> Engine:
@@ -73,10 +126,9 @@ def test_load_runtime_templates_respects_db_authority_and_lifecycle(tmp_path: Pa
     eng = _engine(tmp_path)
     try:
         assert not has_db_templates(eng)
-        fallback = load_runtime_templates(eng)
-        assert "matching" in fallback
+        assert load_runtime_templates(eng) == {}
 
-        seed_track_b(eng)
+        syn.seed_synthetic_db(eng, templates=[_plant_tpl()], include_overlays=False)
         assert has_db_templates(eng)
         loaded_all = load_runtime_templates(eng, include_drafts=True)
         assert "science_plant_parts" in loaded_all
@@ -98,8 +150,8 @@ def test_load_runtime_templates_respects_db_authority_and_lifecycle(tmp_path: Pa
 
 
 def test_utility62_uses_db_metadata_dynamic_stairs_and_transfer_for() -> None:
-    plant = next(t for t in build_track_b_templates() if t.id == "science_plant_parts")
-    pyramid = next(t for t in build_mep_maths_templates() if t.id == "number_pyramid")
+    plant = _plant_tpl()
+    pyramid = _pyramid_tpl()
     # Build a dynamic multi-skill template and an N:M transfer template probing plant_parts' skill.
     dynamic = plant.model_copy(
         update={
@@ -228,8 +280,7 @@ def test_utility62_uses_db_metadata_dynamic_stairs_and_transfer_for() -> None:
 def test_runtime_round_and_verifier_check_for_track_b_and_mep(tmp_path: Path) -> None:
     eng = _engine(tmp_path)
     try:
-        seed_track_b(eng)
-        seed_mep_maths(eng)
+        syn.seed_synthetic_db(eng, templates=[_plant_tpl(), _pyramid_tpl()], include_overlays=False)
 
         b_sci = build_template_round(eng, "science_plant_parts", level=0, seed=11)
         assert b_sci.built.options
@@ -265,8 +316,8 @@ def test_reviewkit_and_kitsources_for_db_and_file_templates(tmp_path: Path) -> N
 
     eng = _engine(tmp_path)
     try:
-        seed_track_b(eng)
-        spec = next(t for t in build_track_b_templates() if t.id == "science_plant_parts")
+        spec = _plant_tpl()
+        syn.seed_synthetic_db(eng, templates=[spec], include_overlays=False)
         folder = reviewkit.make_template(
             spec,
             tmp_path / "kits",
@@ -296,7 +347,7 @@ def test_reviewkit_and_kitsources_for_db_and_file_templates(tmp_path: Path) -> N
 def test_cli_templates_save_kit_and_sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     home = tmp_path / "home"
     monkeypatch.setenv("FLASHTAP_HOME", str(home))
-    spec = next(t for t in build_track_b_templates() if t.id == "science_plant_parts")
+    spec = _plant_tpl()
     spec_file = tmp_path / "plant_parts.json"
     spec_file.write_text(spec.model_dump_json(indent=2), encoding="utf-8")
 
@@ -367,9 +418,7 @@ def test_http_template_versions_round_and_check_routes(tmp_path: Path, monkeypat
         assert client.get("/api/v1/templates/capabilities").status_code == 200
         eng = learner_db.open_engine()
         try:
-            seed_track_b(eng)
-            seed_mep_maths(eng)
-            seed_database(eng)
+            syn.seed_synthetic_db(eng, templates=[_plant_tpl(), _animal_tpl(), _pyramid_tpl(), _bar_model_tpl()])
         finally:
             eng.dispose()
 
@@ -392,7 +441,7 @@ def test_http_template_versions_round_and_check_routes(tmp_path: Path, monkeypat
             "number_pyramid",
             level=0,
             seed=9,
-            spec_override=next(t for t in build_mep_maths_templates() if t.id == "number_pyramid"),
+            spec_override=_pyramid_tpl(),
         )
         sol = built.built.key["solution"]
         ok_resp = client.post(
@@ -484,8 +533,8 @@ def test_runtime_edge_cases_and_reviewkit_word_table(tmp_path: Path) -> None:
 
     from flashtap.templates.runtime import built_round_to_key, resolve_template_spec
 
-    plant = next(t for t in build_track_b_templates() if t.id == "science_plant_parts")
-    pyramid = next(t for t in build_mep_maths_templates() if t.id == "number_pyramid")
+    plant = _plant_tpl()
+    pyramid = _pyramid_tpl()
     rt_plant = RuntimeTemplate(id=plant.id, version=1, status="live", spec=plant, content_hash="h1", snapshots={})
     rt_pyr = RuntimeTemplate(id=pyramid.id, version=1, status="live", spec=pyramid, content_hash="h2", snapshots={})
     assert rt_plant.description == plant.description
@@ -497,11 +546,9 @@ def test_runtime_edge_cases_and_reviewkit_word_table(tmp_path: Path) -> None:
 
     eng = _engine(tmp_path)
     try:
-        seed_track_b(eng)
-        seed_mep_maths(eng)
-        # Fallback catalog resolution when engine is None.
-        spec_fb, ver_fb, _, status_fb, _ = resolve_template_spec(None, "matching")
-        assert (spec_fb.id, ver_fb, status_fb) == ("matching", 1, "live")
+        syn.seed_synthetic_db(eng, templates=[plant, pyramid], include_overlays=False)
+        with pytest.raises(KeyError, match="Unknown template"):
+            resolve_template_spec(None, "matching")
         with pytest.raises(KeyError, match="Unknown template"):
             resolve_template_spec(eng, "no_such_tpl")
         with pytest.raises(KeyError, match="no live version"):
@@ -588,7 +635,7 @@ def test_runtime_edge_cases_and_reviewkit_word_table(tmp_path: Path) -> None:
 def test_template_policy_end_when_only_drafts_and_cli_error_branches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    plant = next(t for t in build_track_b_templates() if t.id == "science_plant_parts")
+    plant = _plant_tpl()
     draft_only = {
         "science_plant_parts": RuntimeTemplate(
             id=plant.id, version=1, status="draft", spec=plant, content_hash="h", snapshots={}
@@ -622,7 +669,6 @@ def test_coverage_for_legacy_policy_taste_coverage_and_template_policy_branches(
     from flashtap.engine.template_policy import _offer_for, _probe  # pyright: ignore[reportPrivateUsage]
     from flashtap.learners.evidence import Told
     from flashtap.mechanics import Mode
-    from flashtap.templates.runtime import fallback_runtime_templates
 
     def _told(skills: set[str] | frozenset[str]) -> list[Told]:
         return [
@@ -711,11 +757,12 @@ def test_coverage_for_legacy_policy_taste_coverage_and_template_policy_branches(
     kp.stairs["counting"] = model.Stair(level=3, last=3)
     assert _probe(kp, "not_a_mode", 3) == (None, 0.0)
     assert _probe(kp, "counting", 3) == (mistakes.REVERSAL_6_9, 1.0)
-    tpls = fallback_runtime_templates()
+    tpls = templates_from_specs(list(_legacy_specs().values()), status="live")
     c_probe = decide(kp, Past(started=T0), cfg_open, "pr:0", T0, policy=policy.POLICY, templates=tpls)
     cand_cnt = next(x for x in c_probe.candidates if x.mode == "counting")
     assert cand_cnt.probe == mistakes.REVERSAL_6_9
-    offer = _offer_for(cand_cnt, tpls["counting"], cfg_open, 1, 0, cand_cnt.utility, "pr:0", True, None)
+    with native_body.use_template_specs(_legacy_specs()):
+        offer = _offer_for(cand_cnt, tpls["counting"], cfg_open, 1, 0, cand_cnt.utility, "pr:0", True, None)
     assert offer.mode == "counting"
 
     # Exercise `template_policy` coverage/taste/choice/rate + `reviewkit.make_template(levels=[0])` + `summary` skill.
@@ -745,7 +792,7 @@ def test_coverage_for_legacy_policy_taste_coverage_and_template_policy_branches(
         if any(x.set_aside is SetAside.STRETCH_OTHER for x in ct.candidates):
             break
     # Exercise `reviewkit.make_template` with `levels=[0]` and a pack skill present in `summary.skills`.
-    plant = next(t for t in build_track_b_templates() if t.id == "science_plant_parts")
+    plant = _plant_tpl()
     cnt_spec = plant.model_copy(
         update={
             "id": "cnt_dossier_check",
@@ -756,11 +803,11 @@ def test_coverage_for_legacy_policy_taste_coverage_and_template_policy_branches(
     doc = json.loads((folder / "kit.json").read_text(encoding="utf-8"))
     assert len(doc["rounds"]) == 1
     assert doc["kind"]["skills"][0]["title"]
-    # Cover `load_runtime_templates(None)` and `build_template_round(..., level=None, choices=None/explicit)`.
-    assert "matching" in load_runtime_templates(None)
-    b_def = build_template_round(None, "matching", seed=3)
+    assert load_runtime_templates(None) == {}
+    matching_spec = _legacy_specs()["matching"]
+    b_def = build_template_round(None, "matching", seed=3, spec_override=matching_spec)
     assert b_def.choices >= 2
-    b_ch = build_template_round(None, "matching", choices=3, seed=3)
+    b_ch = build_template_round(None, "matching", choices=3, seed=3, spec_override=matching_spec)
     assert b_ch.choices == 3
 
 
@@ -772,10 +819,10 @@ def test_review_fixes_attempts_snapshots_learned_and_upgrades(tmp_path: Path, mo
     from flashtap.learners import store as learner_store
     from flashtap.mechanics import Mode
     from flashtap.templates.runtime import resolve_template_spec
-    from flashtap.templates.seed import NATIVE_BUILDERS, build_verification_context
+    from flashtap.templates.seed import build_verification_context
 
     # 1. `policy.step_says` resolves dynamic keys, and `seen` keeps DB-only + dynamic candidate keys.
-    plant = next(t for t in build_track_b_templates() if t.id == "science_plant_parts")
+    plant = _plant_tpl()
     dyn = plant.model_copy(
         update={
             "id": "dyn_probe",
@@ -876,7 +923,7 @@ def test_review_fixes_attempts_snapshots_learned_and_upgrades(tmp_path: Path, mo
     assert dossier["levels"][1]["top"] == 0
 
     # 5. Native `counting` template honors manual choices request (capped by step 0's `top=5`).
-    native_cnt = NATIVE_BUILDERS[Mode.COUNTING](Mode.COUNTING)
+    native_cnt = _legacy_specs()[Mode.COUNTING.value]
     b_cnt = build_template_round(None, "counting", choices=6, seed=3, spec_override=native_cnt)
     assert b_cnt.choices == 6
     assert len(b_cnt.built.options) == 5
@@ -889,8 +936,7 @@ def test_review_fixes_attempts_snapshots_learned_and_upgrades(tmp_path: Path, mo
         assert client.get("/api/v1/templates/capabilities").status_code == 200
         eng = learner_db.open_engine()
         try:
-            seed_track_b(eng)
-            seed_mep_maths(eng)
+            syn.seed_synthetic_db(eng, templates=[_plant_tpl(), _pyramid_tpl()], include_overlays=False)
             with pytest.raises(KeyError, match="Unknown template"):
                 resolve_template_spec(eng, "matching")
 
@@ -1024,15 +1070,11 @@ def test_review_fixes_attempts_snapshots_learned_and_upgrades(tmp_path: Path, mo
                 )
                 assert ack_pyr.first_correct is True
 
-            # 7. `seed_database` upgrades stale migration-authored templates without touching human-authored ones.
-            stale = native_cnt.model_copy(update={"area": "old_area"})
-            store.save_version(stale, author="migration", note="old")
+            store.save_version(native_cnt, author="human", note="v1")
             store.publish("counting", 1, note="live")
-            counts = seed_database(eng)
-            assert counts["upgraded"] >= 1
-            upgraded_row = store.get_template("counting")
-            assert upgraded_row is not None
-            assert upgraded_row.live_version == 2
+            cnt_row = store.get_template("counting")
+            assert cnt_row is not None
+            assert cnt_row.live_version == 1
         finally:
             eng.dispose()
 
@@ -1048,35 +1090,58 @@ def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkey
     )
     from flashtap.rounds import generate
 
-    # Typed display / group / plates payloads match legacy string encodings without dropping legacy fields.
-    mf = generate(Mode.MORE_FEWER, choices=3, seed=7)
-    for o in mf.options:
-        assert o.group is not None
-        sep = "\u2003\u2003" if o.group.spread else " "
-        assert sep.join(o.group.items) == o.picture
-    fs = generate(Mode.FAIR_SHARE, choices=3, seed=7)
-    for o in fs.options:
-        if o.id == "none":
-            assert o.plates is None
-        else:
-            assert o.plates is not None
-            assert " | ".join(" ".join(p) for p in o.plates) == o.picture
-    assert any(o.plates is not None for o in fs.options)
-    ta = generate(Mode.TAKE_AWAY, choices=3, seed=7, level=0)
-    assert isinstance(ta.display, TakeAwayDisplay)
-    assert " ".join(("\u274c" if it.gone else "") + it.picture for it in ta.display.items) == ta.show
-    ms = generate(Mode.MORE_OR_SAME, choices=3, seed=7)
-    assert isinstance(ms.display, RowsDisplay)
-    assert "\u2003\u2003\u2003".join(" ".join(r) for r in ms.display.rows) == ms.show
-    lr = generate(Mode.LEFT_RIGHT, choices=3, seed=7)
-    assert isinstance(lr.display, PictureRowDisplay)
-    assert "  ".join(lr.display.items) == lr.show
-    cg = generate(Mode.COUNT_GROUPS, choices=4, seed=7)
-    assert isinstance(cg.display, GroupsDisplay)
-    assert " | ".join(" ".join(g) for g in cg.display.groups) == cg.show
-    mw = generate(Mode.MISSING_WORD, choices=4, seed=7)
-    assert isinstance(mw.display, SentenceDisplay)
-    assert mw.display.text == mw.show
+    display_specs = {
+        Mode.MORE_FEWER.value: syn.synthetic_mode_template(
+            Mode.MORE_FEWER, "flashtap.calculation", params={"variant": "more_fewer"}
+        ),
+        Mode.FAIR_SHARE.value: syn.synthetic_mode_template(
+            Mode.FAIR_SHARE, "flashtap.fair_share", params={"kind": "fair_share"}
+        ),
+        Mode.TAKE_AWAY.value: syn.synthetic_mode_template(
+            Mode.TAKE_AWAY, "flashtap.calculation", params={"variant": "take_away"}
+        ),
+        Mode.MORE_OR_SAME.value: syn.synthetic_mode_template(
+            Mode.MORE_OR_SAME, "flashtap.calculation", params={"variant": "more_or_same"}
+        ),
+        Mode.LEFT_RIGHT.value: syn.synthetic_mode_template(
+            Mode.LEFT_RIGHT, "flashtap.row_position", params={"kind": "left_right"}
+        ),
+        Mode.COUNT_GROUPS.value: syn.synthetic_mode_template(
+            Mode.COUNT_GROUPS, "flashtap.counting_sequence", params={"variant": "count_groups"}
+        ),
+        Mode.MISSING_WORD.value: syn.synthetic_mode_template(
+            Mode.MISSING_WORD, "flashtap.phonics_words", params={"variant": "missing_word"}
+        ),
+    }
+    with native_body.use_template_specs(display_specs):
+        mf = generate(Mode.MORE_FEWER, choices=3, seed=7)
+        for o in mf.options:
+            assert o.group is not None
+            sep = "\u2003\u2003" if o.group.spread else " "
+            assert sep.join(o.group.items) == o.picture
+        fs = generate(Mode.FAIR_SHARE, choices=3, seed=7)
+        for o in fs.options:
+            if o.id == "none":
+                assert o.plates is None
+            else:
+                assert o.plates is not None
+                assert " | ".join(" ".join(p) for p in o.plates) == o.picture
+        assert any(o.plates is not None for o in fs.options)
+        ta = generate(Mode.TAKE_AWAY, choices=3, seed=7, level=0)
+        assert isinstance(ta.display, TakeAwayDisplay)
+        assert " ".join(("\u274c" if it.gone else "") + it.picture for it in ta.display.items) == ta.show
+        ms = generate(Mode.MORE_OR_SAME, choices=3, seed=7)
+        assert isinstance(ms.display, RowsDisplay)
+        assert "\u2003\u2003\u2003".join(" ".join(r) for r in ms.display.rows) == ms.show
+        lr = generate(Mode.LEFT_RIGHT, choices=3, seed=7)
+        assert isinstance(lr.display, PictureRowDisplay)
+        assert "  ".join(lr.display.items) == lr.show
+        cg = generate(Mode.COUNT_GROUPS, choices=4, seed=7)
+        assert isinstance(cg.display, GroupsDisplay)
+        assert " | ".join(" ".join(g) for g in cg.display.groups) == cg.show
+        mw = generate(Mode.MISSING_WORD, choices=4, seed=7)
+        assert isinstance(mw.display, SentenceDisplay)
+        assert mw.display.text == mw.show
 
     # POST /api/v1/templates/{id}/status toggles live -> draft -> retired and returns 404 for unknown IDs.
     monkeypatch.setenv("FLASHTAP_HOME", str(tmp_path / "home"))
@@ -1084,7 +1149,7 @@ def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkey
         assert client.get("/api/v1/templates/capabilities").status_code == 200
         eng = learner_db.open_engine()
         try:
-            seed_mep_maths(eng)
+            syn.seed_synthetic_db(eng, templates=[_pyramid_tpl(), _bar_model_tpl()], include_overlays=False)
         finally:
             eng.dispose()
         pub = client.post("/api/v1/templates/number_pyramid/publish", json={"version": 1, "note": "live"})
@@ -1122,11 +1187,10 @@ def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkey
         from flashtap import kindstatus
         from flashtap.learners import models as learner_models
         from flashtap.templates import api as tpl_api
-        from flashtap.templates.seed import NATIVE_BUILDERS as native_builders
 
         store = TemplateStore(eng := learner_db.open_engine(), learner_models.TEMPLATES)
         try:
-            cnt_spec = native_builders[Mode.COUNTING](Mode.COUNTING)
+            cnt_spec = _legacy_specs()[Mode.COUNTING.value]
             store.save_version(cnt_spec, author="human", note="v1")
             with Session(eng) as s:
                 kindstatus.set_status(s, [Mode.COUNTING], "draft", "init")
@@ -1210,3 +1274,341 @@ def test_template_status_route_and_typed_display_payloads(tmp_path: Path, monkey
             assert after_post_race.note == "withdrawn before rollback"
         finally:
             eng.dispose()
+
+
+def test_template_policy_unvoiced_freed_and_probe() -> None:
+    from datetime import timedelta
+
+    from flashtap import mistakes
+    from flashtap.engine.model import Knowledge, graph
+    from flashtap.engine.policy import Action, Config, Past, SetAside, decide
+    from flashtap.learners.evidence import Event, SkillUse
+    from flashtap.mechanics import Mode
+    from flashtap.templates import native_body
+    from flashtap.templates.runtime import templates_from_specs
+
+    g = graph()
+    specs = syn.synthetic_templates_for_modes([Mode.COUNTING, Mode.SOUNDS])
+    specs["sounds"] = specs["sounds"].model_copy(
+        update={
+            "scheduling": specs["sounds"].scheduling.model_copy(
+                update={"band_override": "L0.1", "requires_audio_clips": True}
+            )
+        }
+    )
+    catalog = templates_from_specs(list(specs.values()), status="live")
+    # 1. `requires_audio_clips` template set aside as UNVOICED when `config.unvoiced` is non-empty.
+    k = Knowledge(g)
+    cfg = Config(choices=4, tries=0, unvoiced=["/s/"])
+    c_uv = decide(k, Past(started=T0), cfg, "s:0", T0, templates=catalog)
+    sounds_cand = next(x for x in c_uv.candidates if x.mode == "sounds")
+    assert sounds_cand.set_aside is SetAside.UNVOICED
+
+    # 2. All candidates hit frustration (`misses >= HARD_MISSES`) so `freed_list` frees them.
+    miss_past = Past(
+        started=T0,
+        decisions=[*([(Action.ROUND, "counting")] * 4), (Action.BREAK, None)],
+        answers=[("counting", False)] * 4,
+    )
+    c_freed = decide(k, miss_past, Config(choices=4, tries=0), "s:1", T0, templates=catalog)
+    assert c_freed.action.value == "round"
+
+    # 3. Suspected misconception probe on `counting` picks a seeded trap round via `_offer`.
+    k_probe = Knowledge(g)
+    k_probe.observe(
+        Event(
+            event_id="a" * 32,
+            session_id="s1",
+            mode="counting",
+            version=1,
+            choices=4,
+            seed=1,
+            level=2,
+            mechanic="select_one",
+            options=4,
+            skills=[SkillUse(skill="maths.counting.objects", role="primary")],
+            asked="next",
+            presented_at=T0,
+            answered_at=T0 + timedelta(seconds=2),
+            first_answer={"option": "n9"},
+            first_correct=False,
+            tries=2,
+            outcome="right",
+            distractor="reversal",
+            traps={mistakes.REVERSAL_6_9: ["n9"]},
+        )
+    )
+    with native_body.use_template_specs(specs):
+        c_pr = decide(
+            k_probe,
+            Past(started=T0),
+            Config(choices=4, tries=0),
+            "s:2",
+            T0,
+            templates={"counting": catalog["counting"]},
+        )
+    assert c_pr.mode == "counting"
+
+    # 4. `band_of_template` (with and without `band_override`) and non-`Mode` custom template ID in `decide`.
+    from flashtap.engine import template_policy
+
+    counting_rt = catalog["counting"]
+    assert isinstance(template_policy.band_of_template(counting_rt), int)
+    no_override_spec = specs["counting"].model_copy(
+        update={
+            "id": "custom_synth",
+            "scheduling": specs["counting"].scheduling.model_copy(update={"band_override": None}),
+        }
+    )
+    custom_catalog = templates_from_specs([no_override_spec], status="live")
+    assert isinstance(template_policy.band_of_template(custom_catalog["custom_synth"]), int)
+    c_custom = decide(k, Past(started=T0), Config(choices=4, tries=0), "s:3", T0, templates=custom_catalog)
+    assert c_custom.mode == "custom_synth"
+
+
+def test_store_record_template_attempts_and_error_paths(tmp_path: Path) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy.orm import Session
+
+    from flashtap.learners import store as lstore
+    from flashtap.learners.models import Decision, Sitting
+    from flashtap.mechanics import Mode
+
+    t0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
+    eng = _engine(tmp_path)
+    try:
+        opt_tpl = _plant_tpl()
+        ver_tpl = _pyramid_tpl()
+        arr_tpl = syn.synthetic_mode_template(
+            Mode.GIVE,
+            "flashtap.arrangement_maths",
+            params={"variant": "give", "choices": 3},
+        ).model_copy(update={"id": "give_tpl"})
+        syn.seed_synthetic_db(eng, templates=[opt_tpl, ver_tpl, arr_tpl], include_overlays=False)
+
+        with Session(eng) as s:
+            fox = lstore.add_learner(s, "Fox", at=t0).id
+
+            def _attempt(
+                mode: str, *, event_id: str, first: dict[str, Any], tries: int = 1, outcome: str = "right", **kw: Any
+            ) -> lstore.AttemptIn:
+                return lstore.AttemptIn(
+                    event_id=event_id,
+                    learner_id=fox,
+                    session_id=kw.pop("session_id", "5" * 32),
+                    mode=mode,
+                    version=1,
+                    choices=kw.pop("choices", 3),
+                    seed=kw.pop("seed", 7),
+                    level=kw.pop("level", 0),
+                    asked="next",
+                    presented_at=t0,
+                    answered_at=kw.pop("answered_at", t0 + timedelta(seconds=2)),
+                    first_answer=lstore.FirstAnswer.model_validate(first),
+                    tries=tries,
+                    outcome=outcome,
+                    **kw,
+                )
+
+            # Unknown template -> ValueError
+            with pytest.raises(ValueError, match="Unknown template"):
+                lstore.record(s, _attempt("no_such_tpl", event_id="1" * 32, first={"option": "x"}))
+
+            # Option match template: right, wrong option, bad option, bad tries, bad timestamps
+            b_opt = build_template_round(eng, "science_plant_parts", level=0, seed=7)
+            right_id = next(o.id for o in b_opt.built.options if o.correct)
+            wrong_id = next(o.id for o in b_opt.built.options if not o.correct)
+            with pytest.raises(ValueError, match="not one of this round"):
+                lstore.record(
+                    s,
+                    _attempt("science_plant_parts", event_id="2" * 32, first={"option": "nope"}, choices=b_opt.choices),
+                )
+            with pytest.raises(ValueError, match="one try"):
+                lstore.record(
+                    s,
+                    _attempt(
+                        "science_plant_parts",
+                        event_id="3" * 32,
+                        first={"option": right_id},
+                        tries=2,
+                        choices=b_opt.choices,
+                    ),
+                )
+            with pytest.raises(ValueError, match="more than one try"):
+                lstore.record(
+                    s,
+                    _attempt(
+                        "science_plant_parts",
+                        event_id="4" * 32,
+                        first={"option": wrong_id},
+                        tries=1,
+                        outcome="right",
+                        choices=b_opt.choices,
+                    ),
+                )
+            with pytest.raises(ValueError, match="before presented_at"):
+                lstore.record(
+                    s,
+                    _attempt(
+                        "science_plant_parts",
+                        event_id="5" * 32,
+                        first={"option": right_id},
+                        answered_at=t0 - timedelta(seconds=1),
+                        choices=b_opt.choices,
+                    ),
+                )
+            ack = lstore.record(
+                s, _attempt("science_plant_parts", event_id="6" * 32, first={"option": right_id}, choices=b_opt.choices)
+            )
+            assert ack.first_correct is True
+
+            # Arrangement match template: missing placement vs valid placement
+            b_arr = build_template_round(eng, "give_tpl", level=0, seed=7)
+            with pytest.raises(ValueError, match="placement"):
+                lstore.record(s, _attempt("give_tpl", event_id="7" * 32, first={"option": "x"}, choices=b_arr.choices))
+            plc = b_arr.built.places[0]
+            ack_arr = lstore.record(
+                s,
+                _attempt(
+                    "give_tpl",
+                    event_id="8" * 32,
+                    first={"placement": dict.fromkeys(plc.takes[: plc.holds], plc.id)},
+                    choices=b_arr.choices,
+                ),
+            )
+            assert ack_arr.first_correct is True
+
+            # Verifier check template: requires first_answer.response
+            b_ver = build_template_round(eng, "number_pyramid", level=0, seed=7)
+            with pytest.raises(ValueError, match=r"first_answer\.response"):
+                lstore.record(
+                    s, _attempt("number_pyramid", event_id="9" * 32, first={"option": "x"}, choices=b_ver.choices)
+                )
+            ack_ver = lstore.record(
+                s,
+                _attempt(
+                    "number_pyramid",
+                    event_id="a" * 32,
+                    first={"response": {"values": b_ver.built.key["solution"]}},
+                    choices=b_ver.choices,
+                ),
+            )
+            assert ack_ver.first_correct is True
+
+            # Decision linking: missing, unpicked choice, wrong round, valid, duplicate decision
+            s.add(Sitting(id="6" * 32, learner_id=fox, started_at=t0, last_at=t0))
+            s.flush()
+            s.add(
+                Decision(
+                    id="d" * 32,
+                    learner_id=fox,
+                    session_id="6" * 32,
+                    seq=0,
+                    at=t0,
+                    policy="utility@62",
+                    action="choice",
+                    mode=None,
+                    version=None,
+                    choices=None,
+                    seed=None,
+                    content=None,
+                    skill=None,
+                    rationale=[],
+                    probability=1.0,
+                    candidates=[],
+                )
+            )
+            s.commit()
+            with pytest.raises(ValueError, match="No decision"):
+                lstore.record(
+                    s,
+                    _attempt(
+                        "science_plant_parts",
+                        event_id="b" * 32,
+                        first={"option": right_id},
+                        choices=b_opt.choices,
+                        decision_id="f" * 32,
+                    ),
+                )
+            with pytest.raises(ValueError, match="nobody has picked"):
+                lstore.record(
+                    s,
+                    _attempt(
+                        "science_plant_parts",
+                        event_id="c" * 32,
+                        first={"option": right_id},
+                        choices=b_opt.choices,
+                        session_id="6" * 32,
+                        decision_id="d" * 32,
+                    ),
+                )
+            dec = s.get(Decision, "d" * 32)
+            assert dec is not None
+            dec.action = "round"
+            dec.mode = "science_plant_parts"
+            dec.version = 1
+            dec.choices = b_opt.choices
+            dec.seed = 999
+            dec.level = 0
+            dec.snapshots = dict(b_opt.snapshots)
+            s.commit()
+            with pytest.raises(ValueError, match="different round"):
+                lstore.record(
+                    s,
+                    _attempt(
+                        "science_plant_parts",
+                        event_id="e" * 32,
+                        first={"option": right_id},
+                        choices=b_opt.choices,
+                        session_id="6" * 32,
+                        decision_id="d" * 32,
+                    ),
+                )
+            dec.seed = 7
+            s.commit()
+            s.add(Sitting(id="7" * 32, learner_id=fox, started_at=t0, last_at=t0))
+            s.commit()
+            lstore.record(
+                s,
+                lstore.AttemptIn(
+                    event_id="10" * 16,
+                    learner_id=fox,
+                    session_id="6" * 32,
+                    mode="science_plant_parts",
+                    version=1,
+                    choices=b_opt.choices,
+                    seed=7,
+                    level=0,
+                    asked="next",
+                    presented_at=t0,
+                    answered_at=t0 + timedelta(seconds=2),
+                    first_answer=lstore.FirstAnswer(option=right_id),
+                    tries=1,
+                    outcome="right",
+                    decision_id="d" * 32,
+                ),
+            )
+            with pytest.raises(lstore.Conflict, match="already answered"):
+                lstore.record(
+                    s,
+                    lstore.AttemptIn(
+                        event_id="11" * 16,
+                        learner_id=fox,
+                        session_id="6" * 32,
+                        mode="science_plant_parts",
+                        version=1,
+                        choices=b_opt.choices,
+                        seed=7,
+                        level=0,
+                        asked="next",
+                        presented_at=t0,
+                        answered_at=t0 + timedelta(seconds=2),
+                        first_answer=lstore.FirstAnswer(option=right_id),
+                        tries=1,
+                        outcome="right",
+                        decision_id="d" * 32,
+                    ),
+                )
+    finally:
+        eng.dispose()

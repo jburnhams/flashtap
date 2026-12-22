@@ -28,14 +28,17 @@ from flashtap.templates.domains import timekeeping as tk
 
 
 def test_kitsources_dossier_and_sources_cover_word_and_non_word_modes() -> None:
-    d = kitsources.dossier(Mode.COLOURS)
-    assert d["mode"] == Mode.COLOURS.value
+    from tests import _synthetic as syn
 
-    colour_sources = kitsources.sources(Mode.COLOURS)
-    assert [s["name"] for s in colour_sources] == ["kind-dossier"]
+    with native_body.use_template_specs(syn.synthetic_legacy_mode_templates()):
+        d = kitsources.dossier(Mode.COLOURS)
+        assert d["mode"] == Mode.COLOURS.value
 
-    matching_sources = kitsources.sources(Mode.MATCHING)
-    assert [s["name"] for s in matching_sources] == ["kind-dossier", "word-table"]
+        colour_sources = kitsources.sources(Mode.COLOURS)
+        assert [s["name"] for s in colour_sources] == ["kind-dossier"]
+
+        matching_sources = kitsources.sources(Mode.MATCHING)
+        assert [s["name"] for s in matching_sources] == ["kind-dossier", "word-table"]
 
 
 def test_helpers_prefix_and_display_edge_cases() -> None:
@@ -111,9 +114,109 @@ def test_pool_pick_spec_validation_errors() -> None:
 
 
 def test_native_body_edge_branches() -> None:
-    assert native_body.is_native_mode(Mode.COUNTING) is True
-    assert native_body.is_native_mode(Mode.LESSON_DETAIL_SCIENCE_BIOLOGY_ANIMAL_FOOD_WATER) is False
+    from strata_python.db.scratch import scratch_database
+    from strata_python.db.testing import scratch_engine
+
+    from flashtap.learners import db as learner_db
+    from tests import _synthetic as syn
+
+    specs = syn.synthetic_legacy_mode_templates()
+    assert native_body.is_native_mode(Mode.COUNTING) is False
+    with native_body.use_template_specs(specs):
+        assert native_body.is_native_mode(Mode.COUNTING) is True
+        assert native_body.is_native_mode(Mode.LESSON_DETAIL_SCIENCE_BIOLOGY_ANIMAL_FOOD_WATER) is False
+        assert native_body.has_scoped_override() is True
+        called = False
+
+        def _fail_factory():
+            nonlocal called
+            called = True
+            raise AssertionError("should not be called when already scoped")
+
+        with native_body.use_engine_if_unscoped(_fail_factory):
+            assert called is False
+
+    assert native_body.has_scoped_override() is False
+    with scratch_database(False) as db_url:
+        eng = scratch_engine(db_url)
+        try:
+            learner_db.PROJECT.upgrade(eng)
+            syn.seed_synthetic_db(eng, templates=[specs[Mode.COUNTING.value]], live_ids=["counting"])
+            with native_body.use_engine_if_unscoped(lambda: eng):
+                assert native_body.is_native_mode(Mode.COUNTING) is True
+                assert "counting" in native_body.available_template_ids()
+                assert "counting" in native_body.available_template_ids(eng)
+                assert native_body.native_template(Mode.MATCHING) is None
+                assert "counting" in native_body.load_active_runtime_templates()
+            with native_body.use_engine_if_unscoped(lambda: None):
+                assert native_body.native_template(Mode.COUNTING) is None
+            native_body.clear_template_cache()
+        finally:
+            eng.dispose()
+    with scratch_database(False) as db_url_v2:
+        from strata_python.templates.store import TemplateStore
+
+        from flashtap.learners import models
+
+        eng2 = scratch_engine(db_url_v2)
+        try:
+            learner_db.PROJECT.upgrade(eng2)
+            ts = TemplateStore(eng2, models.TEMPLATES)
+            v2_spec = specs[Mode.COUNTING.value]
+            ts.save_version(v2_spec, author="human", note="v1")
+            ts.save_version(v2_spec, author="human", note="v2")
+            # Delete v1 row so `_lookup_in_store` takes the `live_version`/`latest_version` fallback.
+            from sqlalchemy import delete
+
+            with eng2.begin() as conn:
+                conn.execute(
+                    delete(models.TEMPLATES.versions).where(
+                        models.TEMPLATES.versions.c.template_id == "counting",
+                        models.TEMPLATES.versions.c.version == 1,
+                    )
+                )
+            with native_body.use_engine_if_unscoped(lambda: eng2):
+                assert native_body.native_template(Mode.COUNTING) is not None
+            native_body.clear_template_cache()
+        finally:
+            eng2.dispose()
+    with scratch_database(False) as empty_url:
+        empty_eng = scratch_engine(empty_url)
+        try:
+            with native_body.use_engine_if_unscoped(lambda: empty_eng):
+                assert native_body.native_template(Mode.COUNTING) is None
+                assert native_body.available_template_ids(empty_eng) == frozenset()
+                assert native_body.load_active_runtime_templates() == {}
+        finally:
+            empty_eng.dispose()
+
     assert native_body._restore_tokens("") == ""  # pyright: ignore[reportPrivateUsage]
+
+    from strata_python.templates import Step
+
+    from flashtap.templates import registry as tpl_reg
+
+    pp = tpl_reg.PoolPickGenerator()
+    step = Step(label="s", scaffolding="supported", choices=3)
+    assert (
+        pp.expected_cardinality(tpl_reg.PoolPickParams(pool="all_shapes", distractor="random"), pp.DataModel(), step)
+        == 3
+    )
+    assert pp.expected_cardinality(tpl_reg.PoolPickParams(pool="letters"), pp.DataModel(), step) is None
+    with native_body.use_template_specs(specs):
+        from flashtap import rounds
+
+        mr = rounds.at_level(Mode.MIX_COLOURS, 0, 1)
+        stim = tpl_reg.legacy_stimulus(Mode.MIX_COLOURS, mr)
+        assert "mixer" in stim
+        assert "mixes" not in stim["mixer"]
+        qr = rounds.at_level(Mode.QUICK_LOOK, 0, 1)
+        qstim = tpl_reg.legacy_stimulus(Mode.QUICK_LOOK, qr)
+        assert "exposure_ms" in qstim
+        assert "peeks" in qstim
+        assert "show" in qstim
+        or_ = rounds.at_level(Mode.MISSING, 0, 1)
+        assert "run" in tpl_reg.legacy_stimulus(Mode.MISSING, or_)
 
     frac = Fraction(shape="circle", parts=2, shaded=[0], cut="strips")
     assert (
@@ -159,7 +262,7 @@ def test_native_body_edge_branches() -> None:
     parsed = native_body._parse_mixer(mixer.model_dump(mode="json"))  # pyright: ignore[reportPrivateUsage]
     assert parsed == mixer
 
-    with pytest.raises(KeyError, match="has no native template"):
+    with pytest.raises(KeyError, match="is not loaded in the database"):
         native_body.build_native_round(
             Mode.LESSON_DETAIL_SCIENCE_BIOLOGY_ANIMAL_FOOD_WATER,
             version=1,
@@ -210,3 +313,79 @@ def test_cue_helpers_and_native_sentinel() -> None:
 
     with pytest.raises(AssertionError, match=r"native_body\.build_native_round"):
         rounds._native_build(random.Random(0), 2)  # pyright: ignore[reportPrivateUsage]
+
+
+def test_default_db_slot_error_and_cache_paths(monkeypatch: pytest.MonkeyPatch) -> None:
+    from strata_python.db import config as db_config
+
+    from flashtap.learners import db as learner_db
+
+    native_body.clear_template_cache()
+    native_body._dispose_default_db()  # pyright: ignore[reportPrivateUsage]
+
+    monkeypatch.setattr(db_config, "url_for", lambda *_a, **_kw: (_ for _ in ()).throw(RuntimeError("no cfg")))
+    assert native_body._default_db_slot() is None  # pyright: ignore[reportPrivateUsage]
+
+    monkeypatch.setattr(db_config, "url_for", lambda *_a, **_kw: "sqlite:///:memory:")
+    monkeypatch.setattr(learner_db, "open_engine", lambda: (_ for _ in ()).throw(RuntimeError("no db")))
+    assert native_body._default_db_slot() is None  # pyright: ignore[reportPrivateUsage]
+    native_body._dispose_default_db()  # pyright: ignore[reportPrivateUsage]
+
+
+def test_prepared_spec_missing_raises_key_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(native_body, "native_template", lambda _mode: None)
+    with pytest.raises(KeyError, match="is not loaded in the database"):
+        native_body._prepared_spec(Mode.COUNTING, "missing-hash", 0, 4, True, False, True)  # pyright: ignore[reportPrivateUsage]
+
+
+def test_native_body_unavailable_db_and_pool_pick_registry_guards(monkeypatch: pytest.MonkeyPatch) -> None:
+    from strata_python.templates import Step, Wording
+
+    from flashtap.templates import registry as tpl_reg
+    from tests import _synthetic as syn
+
+    # `native_template`, `available_template_ids`, `load_active_runtime_templates` when DB is unavailable.
+    monkeypatch.setattr(native_body, "_default_db_slot", lambda: None)
+    assert native_body.native_template(Mode.COUNTING) is None
+    assert native_body.available_template_ids() == frozenset()
+    assert native_body.load_active_runtime_templates() == {}
+
+    # Default DB slot cache hit on second `native_template` lookup.
+    from strata_python.db.scratch import scratch_database
+    from strata_python.db.testing import scratch_engine
+
+    from flashtap.learners import db as learner_db
+
+    specs = syn.synthetic_legacy_mode_templates()
+    with scratch_database(False) as db_url:
+        eng = scratch_engine(db_url)
+        try:
+            learner_db.PROJECT.upgrade(eng)
+            syn.seed_synthetic_db(eng, templates=[specs[Mode.COUNTING.value]], live_ids=["counting"])
+            monkeypatch.setattr(native_body, "_default_db_slot", lambda: (eng, {}))
+            first = native_body.native_template(Mode.COUNTING)
+            second = native_body.native_template(Mode.COUNTING)
+            assert first is not None
+            assert second is not None
+        finally:
+            eng.dispose()
+
+    # `PoolPickGenerator` placeholder & generate guards.
+    pp = tpl_reg.PoolPickGenerator()
+    step = Step(label="s", scaffolding="supported", choices=3)
+    w = Wording(prompt="p", success="ok")
+    assert "answer_word" in pp.placeholders(tpl_reg.PoolPickParams(pool="no_such_pool"), pp.DataModel())
+    ctx = native_body._cached_context()  # pyright: ignore[reportPrivateUsage]
+    with pytest.raises(ValueError, match="Unknown pool"):
+        pp.generate(ctx, tpl_reg.PoolPickParams(pool="no_such_pool"), pp.DataModel(), w, step, random.Random(0))
+    with pytest.raises(ValueError, match="Unknown distractor"):
+        pp.generate(
+            ctx,
+            tpl_reg.PoolPickParams(pool="one_category", distractor="no_such_dist"),
+            pp.DataModel(),
+            w,
+            step,
+            random.Random(0),
+        )
+    with pytest.raises(ValueError, match="requires a distractor"):
+        pp.generate(ctx, tpl_reg.PoolPickParams(pool="one_category"), pp.DataModel(), w, step, random.Random(0))
