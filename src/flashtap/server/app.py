@@ -13,6 +13,7 @@ GET /api/learners/{id}/profile (every skill's estimates and state); GET /api/lea
 (the running score Play shows: rounds whose first answer was right and wrong, all time, struck ones left out); GET /api/learners/{id}/skills/{skill}/evidence
 (the attempts behind it, newest first); GET /api/learners/{id}/export (everything held, as a JSON download);
 POST /api/attempts (one round answered; idempotent by event_id); POST /api/attempts/{event_id}/strike {reason};
+PUT /api/attempts/{event_id}/ink (the pen recording of a logged attempt, at most 2 MB);
 POST /api/attempts/{event_id}/rating {value} (the three faces: 1, 0 or -1; once per round).
 A grown-up's overrides (spec §15): POST /api/v1/learners/{id}/overrides {skill, says, observer, note}; POST
 /api/v1/learners/{id}/overrides/{override_id}/withdraw. The profile carries them, and engagement (ratings, picks,
@@ -239,7 +240,10 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: vo
 
     @app.put("/api/attempts/{event_id}/ink", status_code=204)
     def put_ink(event_id: str, body: dict[str, Any], s: Db) -> Response:  # pyright: ignore[reportUnusedFunction]
-        ink.keep(s, database(app).engine(), event_id, body)
+        try:
+            ink.keep(s, database(app).engine(), event_id, body)
+        except ink.TooLarge as exc:
+            raise HTTPException(413, str(exc)) from exc
         return Response(status_code=204)
 
     @app.post("/api/attempts/{event_id}/strike", status_code=204)

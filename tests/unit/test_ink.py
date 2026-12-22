@@ -38,6 +38,8 @@ def test_a_recording_is_kept_with_its_attempt_and_goes_with_the_learner(client: 
     assert client.put(f"/api/attempts/{'0' * 32}/ink", json=RECORDING).status_code == 404
     assert client.put(f"/api/attempts/{event}/ink", json={"format": "other"}).status_code == 400
     assert client.put(f"/api/attempts/{event}/ink", json={**RECORDING, "version": 9}).status_code == 400
+    huge = {**RECORDING, "padding": "x" * ink.MAX_BYTES}
+    assert client.put(f"/api/attempts/{event}/ink", json=huge).status_code == 413
     res = client.put(f"/api/attempts/{event}/ink", json=RECORDING)
     assert res.status_code == 204, res.text
     assert client.put(f"/api/attempts/{event}/ink", json=RECORDING).status_code == 204  # a retry
