@@ -1,37 +1,49 @@
 """The judge of `explain` rubric questions: strata-models' `judge-text` role, asked once per answer.
 
-An answer is checked twice (the board's check, then the logged attempt), so a reply is kept and both checks read the
-same one. Only replies are kept: a failed call is asked again next time, and strata-python marks it "answered", never
-wrong.
+An answer is checked twice (the board's check, then the logged attempt, which may wait on the device through a restart),
+so a reply is kept in a file and both checks read the same one. Only replies are kept: a failed or empty one is asked
+again next time, and strata-python marks it "answered", never wrong. A reply quotes the answer, so files are pruned.
 """
 
 from __future__ import annotations
 
-from functools import lru_cache
+import hashlib
+import json
+import time
+from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from strata_python.rubric import Judge, strata_models_judge
 
-__all__ = ["flashtap_judge", "remembering"]
+from flashtap import settings
+
+__all__ = ["KEEP_DAYS", "flashtap_judge", "remembering"]
+
+KEEP_DAYS = 30  # longer than a device is likely to hold an unsent attempt
 
 
-def remembering(judge: Judge, size: int = 512) -> Judge:
-    """`judge`, keeping its last `size` replies by prompt. An exception or an empty reply is not kept."""
-    schemas: dict[str, dict[str, Any]] = {}
+def home() -> Path:
+    return Path(settings.SETTINGS.home()) / "judge"
 
-    @lru_cache(maxsize=size)
-    def reply(prompt: str) -> object:
-        out = judge(prompt, schemas[prompt])
-        if out is None:
-            raise LookupError("no reply")
-        return out
+
+def remembering(judge: Judge, root: Callable[[], Path] = home) -> Judge:
+    """`judge`, keeping its replies by prompt under `root` for `KEEP_DAYS`."""
 
     def ask(prompt: str, schema: dict[str, Any]) -> object:
-        schemas[prompt] = schema
-        try:
-            return reply(prompt)
-        finally:
-            schemas.pop(prompt, None)
+        path = root() / f"{hashlib.sha256(prompt.encode()).hexdigest()}.json"
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8"))
+        out = judge(prompt, schema)
+        if out is None or (isinstance(out, str) and not out.strip()):
+            raise LookupError("no reply")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        old = time.time() - KEEP_DAYS * 86400
+        for stale in path.parent.glob("*.json"):
+            if stale.stat().st_mtime < old:
+                stale.unlink(missing_ok=True)
+        path.write_text(json.dumps(out), encoding="utf-8")
+        return out
 
     return ask
 
