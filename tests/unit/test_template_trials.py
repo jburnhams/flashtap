@@ -949,3 +949,581 @@ def test_review_fixes_sanitization_revocation_idempotency_probability_and_pinnin
             assert seen_rb["expected_live_version"] == 2
         finally:
             eng.dispose()
+
+
+def test_trials_edge_cases_and_full_lifecycle_coverage(tmp_path: Path, monkeypatch) -> None:
+    import pytest
+    from sqlalchemy import update
+    from sqlalchemy.orm import Session
+    from strata_python.templates.trial import TrialConfig
+
+    from flashtap.templates import api as templates_api
+    from flashtap.templates.runtime import RuntimeTemplate
+
+    # 1. Sanitizer & meta helper edge cases.
+    assert trials._sanitize_value(None) is None
+    assert trials._sanitize_value(True) is True
+    assert trials._sanitize_value(42) == 42
+    assert trials._sanitize_value(1.5) == 1.5
+    assert trials._sanitize_value(float("inf")) is None
+    assert trials._sanitize_value("x" * 100) == "x" * 64
+    assert trials._sanitize_value([[[["too_deep"]]]]) == [[[None]]]
+    big_map = {f"k{i}": i for i in range(40)}
+    big_map["bad key!"] = 1
+    big_map["learner_note"] = "drop"
+    big_map[123] = "drop"  # type: ignore[index]
+    san_map = trials._sanitize_value(big_map)
+    assert isinstance(san_map, dict)
+    assert "bad key!" not in san_map
+    assert "learner_note" not in san_map
+    assert len(san_map) <= 32
+    assert trials._sanitize_value(object()) is None
+    assert trials._sanitize_response("not-a-dict") == {}
+    assert trials._public_trial_meta(None) == {}
+    assert trials._sanitize_samples("not-a-list") == []
+    assert trials._sanitize_samples(["not-a-mapping"]) == []
+
+    # 2. _learner_band_for_catalog & _is_ahead_of_band edge cases.
+    g_empty = model.graph_for_skills({"science.biology.plant_parts"})
+    k_empty = Knowledge(g_empty, step_counts={})
+    assert trials._learner_band_for_catalog(k_empty, {}) == 0
+
+    b1_spec = _plant_spec("b1_only", "L0.2")
+    cat_gap = templates_from_specs([b1_spec], status="live")
+    k_mastered = Knowledge(g_empty, step_counts={"b1_only": 2})
+    st_m = k_mastered.state("science.biology.plant_parts")
+    st_m.own = 5
+    st_m.p = 0.95
+    assert trials._learner_band_for_catalog(k_mastered, cat_gap) >= 1
+
+    eng = _engine(tmp_path)
+    try:
+        assert trials._is_ahead_of_band(None, eng, "science.biology.plant_parts", 0) is False
+        seed_database(eng)
+        store = TemplateStore(eng, models.TEMPLATES)
+        with Session(eng) as s:
+            # No learners yet.
+            assert trials._is_ahead_of_band(s, eng, "science.biology.plant_parts", 0) is False
+            lid = learner_store.add_learner(s, "Owl", at=T0).id
+            s.add(models.Sitting(id="a" * 32, learner_id=lid, started_at=T0, last_at=T0))
+            s.flush()
+            # Give learner mastery on science.biology.plant_parts -> qualifies for T1 -> False.
+            for idx in range(6):
+                s.add(
+                    Attempt(
+                        event_id=f"{idx + 10:032x}",
+                        learner_id=lid,
+                        session_id="a" * 32,
+                        mode="b1_only",
+                        version=1,
+                        choices=2,
+                        seed=idx,
+                        level=0,
+                        content={},
+                        mechanic="select_one",
+                        options=2,
+                        skills=[{"skill": "science.biology.plant_parts", "role": "primary"}],
+                        asked="next",
+                        presented_at=T0 + timedelta(seconds=idx * 10),
+                        answered_at=T0 + timedelta(seconds=idx * 10 + 1),
+                        received_at=T0 + timedelta(seconds=idx * 10 + 1),
+                        first_answer={"option": "a"},
+                        first_correct=True,
+                        tries=1,
+                        outcome="right",
+                    )
+                )
+            s.commit()
+            store.save_version(b1_spec, author="human", review_summary=_perfect_summary())
+            store.publish("b1_only", 1, note="live")
+            assert trials._is_ahead_of_band(s, eng, "science.biology.plant_parts", 0) is False
+            # Learner's band exceeds tpl_band=-1 -> False.
+            assert trials._is_ahead_of_band(s, eng, "", -1) is False
+
+        # 3. _title_of, _collect_queue_state malformed brief & ok!=True, _claim_inactive_trial, _mutate_trial_meta,
+        #    _session_run_id, and active_trial_snapshots caps.
+        s_plain = _plant_spec("plain_tpl", "L0.1").model_copy(update={"title": "Plain"})
+        store.save_version(s_plain, author="human", review_summary={"perfect_review": True, "ok": False})
+        row_plain = store.get_template("plain_tpl")
+        assert row_plain is not None
+        assert trials._title_of(row_plain, None) == "plain_tpl"
+
+        s_bad_brief = _plant_spec("bad_brief", "L0.1")
+        store.save_version(s_bad_brief, author="human", review_summary=_perfect_summary())
+        tbl = models.TEMPLATES.templates
+        with eng.begin() as conn:
+            conn.execute(
+                update(tbl)
+                .where(tbl.c.id == "bad_brief")
+                .values(trial_meta=json.dumps({"refinement_brief": {"bad": True}}))
+            )
+        q_state = trials.list_trial_queue(eng)
+        assert all(b.template_id != "bad_brief" for b in q_state.quarantined_briefs)
+        # Check ok=False perfect_review row was skipped.
+        assert all(item.id != "plain_tpl" for item in q_state.queued)
+
+        # _claim_inactive_trial guards: missing, retired, live_version==version, missing version, corrupt JSON, prior_live_version preserved.
+        assert not trials._claim_inactive_trial(eng, "does_not_exist", 1, {}, "n")
+        s_ret = _plant_spec("ret_tpl", "L0.1")
+        store.save_version(s_ret, author="human", review_summary=_perfect_summary())
+        store.set_status("ret_tpl", "retired", note="done")
+        assert not trials._claim_inactive_trial(eng, "ret_tpl", 1, {}, "n")
+
+        s_live = _plant_spec("live_claim", "L0.1")
+        store.save_version(s_live, author="human", review_summary=_perfect_summary())
+        store.publish("live_claim", 1, note="live")
+        assert not trials._claim_inactive_trial(eng, "live_claim", 1, {}, "same ver")
+        assert not trials._claim_inactive_trial(eng, "live_claim", 99, {}, "missing ver")
+        s_live_v2 = s_live.model_copy(update={"title": "Live Claim v2"})
+        store.save_version(s_live_v2, author="human", review_summary=_perfect_summary())
+        with eng.begin() as conn:
+            conn.execute(update(tbl).where(tbl.c.id == "live_claim").values(trial_meta="{corrupt"))
+        assert trials._claim_inactive_trial(eng, "live_claim", 2, {"stage": "calibration"}, "ok")
+        assert trials._mutate_trial_meta(eng, "live_claim", 99, lambda _m: None) is None
+        with eng.begin() as conn:
+            conn.execute(update(tbl).where(tbl.c.id == "live_claim").values(trial_meta="{corrupt"))
+        mut_ok = trials._mutate_trial_meta(eng, "live_claim", 2, lambda m: m.update({"x": 1}))
+        assert mut_ok is not None
+        assert mut_ok.trial_meta["x"] == 1
+        # Preserve valid prior_live_version on live row when claiming inactive trial.
+        store.quarantine_trial("live_claim", reason="r", meta={"prior_live_version": 1})
+        with eng.begin() as conn:
+            conn.execute(
+                update(tbl)
+                .where(tbl.c.id == "live_claim")
+                .values(trial_version=None, trial_meta=json.dumps({"prior_live_version": 1}))
+            )
+        assert trials._claim_inactive_trial(eng, "live_claim", 2, {"stage": "calibration"}, "keep prior")
+        lc = store.get_template("live_claim")
+        assert lc is not None
+        assert lc.trial_meta is not None
+        assert lc.trial_meta["prior_live_version"] == 1
+
+        # active_trial_snapshots caps: max_active=0 and max_per_band=1.
+        assert trials.active_trial_snapshots(eng, max_active=0) == []
+        s_same_band = _plant_spec("same_band_2", "L0.1")
+        store.save_version(s_same_band, author="human", review_summary=_perfect_summary())
+        store.start_trial("same_band_2", 1, meta={"stage": "calibration"})
+        snaps_b1 = trials.active_trial_snapshots(eng, max_active=4, max_per_band=1)
+        assert sum(1 for sn in snaps_b1 if sn.template_id in {"live_claim", "same_band_2"}) <= 1
+
+        # _session_run_id edge cases.
+        with Session(eng) as s:
+            assert trials._session_run_id(s, "no_such_sess", "x", 1) is None
+            s.add(models.Sitting(id="s_bad1", learner_id=lid, started_at=T0, last_at=T0, config="not-a-dict"))  # type: ignore[arg-type]
+            s.add(
+                models.Sitting(
+                    id="s_bad2",
+                    learner_id=lid,
+                    started_at=T0,
+                    last_at=T0,
+                    config={"trial_candidates": "not-a-list"},
+                )
+            )
+            s.add(
+                models.Sitting(
+                    id="s_bad3",
+                    learner_id=lid,
+                    started_at=T0,
+                    last_at=T0,
+                    config={"trial_candidates": ["not-a-dict", {"template_id": "other", "version": 1}]},
+                )
+            )
+            s.commit()
+            assert trials._session_run_id(s, "s_bad1", "x", 1) is None
+            assert trials._session_run_id(s, "s_bad2", "x", 1) is None
+            assert trials._session_run_id(s, "s_bad3", "x", 1) is None
+
+        # 4. Full lifecycle: non-trial/inactive exits, T1 -> advance_to_ramp -> T2 (novice_hard + left) -> promote
+        #    (verify fail -> quarantine; sync_legacy_status error -> rollback; happy promote -> rotate).
+        matching_v1 = _apply_engine_defaults(Mode.MATCHING, NATIVE_BUILDERS[Mode.MATCHING](Mode.MATCHING))
+        matching_v2 = matching_v1.model_copy(update={"title": "Matching v2"})
+        store.publish("matching", 1, note="live")
+        store.save_version(matching_v2, author="human", review_summary=_perfect_summary())
+        store.start_trial("matching", 2, meta={"stage": "calibration"})
+
+        def _make_attempt(
+            eid: str,
+            *,
+            trial: bool = True,
+            version: int = 2,
+            level: int = 0,
+            correct: bool = True,
+            outcome: str = "right",
+            dec_id: str | None = None,
+            idx: int = 0,
+        ) -> Attempt:
+            return Attempt(
+                event_id=eid,
+                learner_id=lid,
+                session_id="s_bad3",
+                mode="matching",
+                version=version,
+                choices=2,
+                seed=idx,
+                level=level,
+                content={},
+                mechanic="select_one",
+                options=2,
+                skills=[{"skill": "language.vocabulary.receptive", "role": "primary"}],
+                asked="next",
+                presented_at=T0 + timedelta(minutes=5 + idx),
+                answered_at=T0 + timedelta(minutes=5 + idx, seconds=1),
+                received_at=T0 + timedelta(minutes=5 + idx, seconds=1),
+                first_answer={"option": "a"},
+                first_correct=correct,
+                tries=1,
+                outcome=outcome,
+                decision_id=dec_id,
+                trial=trial,
+            )
+
+        with Session(eng) as s:
+            novice_id = learner_store.add_learner(s, "Wren", at=T0).id
+            assert trials.observe_trial_attempt(s, eng, _make_attempt("0" * 32, trial=False), None) is None
+            assert trials.observe_trial_attempt(s, eng, _make_attempt("1" * 32, version=99), None) is None
+            assert (
+                trials.observe_trial_rating(
+                    s,
+                    eng,
+                    _make_attempt("2" * 32, trial=False),
+                    Rating(event_id="2" * 32, scale="enjoyment", learner_id=lid, value=-1, at=T0),
+                )
+                is None
+            )
+            assert (
+                trials.observe_trial_rating(
+                    s,
+                    eng,
+                    _make_attempt("3" * 32, version=99),
+                    Rating(event_id="3" * 32, scale="enjoyment", learner_id=lid, value=-1, at=T0),
+                )
+                is None
+            )
+            assert trials.record_trial_runtime_error(eng, "matching", version=99, reason="nope") is None
+
+            # 3 passing T1 attempts advance to ramp.
+            cfg_fast = TrialConfig(
+                t1_min_attempts=3, t1_max_attempts=3, t2_min_attempts=2, t2_max_attempts=4, max_left_count=5
+            )
+            for i in range(3):
+                dec = Decision(
+                    id=f"c{i}" + "0" * 30,
+                    learner_id=lid,
+                    session_id="s_bad3",
+                    seq=i,
+                    at=T0,
+                    policy="utility@63",
+                    action="round",
+                    mode="matching",
+                    version=2,
+                    choices=2,
+                    seed=i,
+                    content={},
+                    skill="language.vocabulary.receptive",
+                    rationale=[Why.TRIAL_CALIBRATION.value],
+                    probability=0.12,
+                    candidates=[],
+                    level=0,
+                )
+                s.add(dec)
+                s.commit()
+                res = trials.observe_trial_attempt(
+                    s, eng, _make_attempt(f"a{i}" + "0" * 30, dec_id=dec.id, idx=i), dec, config=cfg_fast
+                )
+                if i == 2:
+                    assert res is not None
+                    assert res.action == "advance_to_ramp"
+
+            # T2 attempt with novice_hard + left outcome.
+            dec_r1 = Decision(
+                id="r1" + "0" * 30,
+                learner_id=novice_id,
+                session_id="s_bad3",
+                seq=10,
+                at=T0,
+                policy="utility@63",
+                action="round",
+                mode="matching",
+                version=2,
+                choices=2,
+                seed=10,
+                content={},
+                skill="language.vocabulary.receptive",
+                rationale=[Why.TRIAL_RAMP.value],
+                probability=0.22,
+                candidates=[],
+                level=1,
+            )
+            s.add(dec_r1)
+            s.commit()
+            att_r1 = _make_attempt("b1" + "0" * 30, level=1, correct=True, outcome="left", dec_id=dec_r1.id, idx=10)
+            att_r1.learner_id = novice_id
+            trials.observe_trial_attempt(s, eng, att_r1, dec_r1, config=cfg_fast)
+            m_meta = store.get_template("matching").trial_meta  # type: ignore[union-attr]
+            assert m_meta is not None
+            assert m_meta["novice_hard_seen"] == 1
+            assert m_meta["novice_hard_right"] == 1
+            assert m_meta["left_count"] == 1
+
+            # Case B: sync_legacy_status raises -> restores row and returns legacy_status_sync_failed.
+            dec_r2 = Decision(
+                id="r2" + "0" * 30,
+                learner_id=novice_id,
+                session_id="s_bad3",
+                seq=11,
+                at=T0,
+                policy="utility@63",
+                action="round",
+                mode="matching",
+                version=2,
+                choices=2,
+                seed=11,
+                content={},
+                skill="language.vocabulary.receptive",
+                rationale=[Why.TRIAL_RAMP.value],
+                probability=0.22,
+                candidates=[],
+                level=0,
+            )
+            s.add(dec_r2)
+            s.commit()
+            from flashtap import kindstatus
+
+            def _boom_sync(*_a: Any, **_kw: Any) -> None:
+                raise RuntimeError("sync boom")
+
+            monkeypatch.setattr(kindstatus, "set_status", _boom_sync)
+            att_r2 = _make_attempt("b2" + "0" * 30, level=0, correct=True, outcome="right", dec_id=dec_r2.id, idx=11)
+            att_r2.learner_id = novice_id
+            res_sync = trials.observe_trial_attempt(s, eng, att_r2, dec_r2, config=cfg_fast)
+            assert res_sync is not None
+            assert res_sync.reason == "legacy_status_sync_failed"
+            monkeypatch.undo()
+
+            # Case C: happy auto-promote!
+            dec_r3 = Decision(
+                id="r3" + "0" * 30,
+                learner_id=novice_id,
+                session_id="s_bad3",
+                seq=12,
+                at=T0,
+                policy="utility@63",
+                action="round",
+                mode="matching",
+                version=2,
+                choices=2,
+                seed=12,
+                content={},
+                skill="language.vocabulary.receptive",
+                rationale=[Why.TRIAL_RAMP.value],
+                probability=0.22,
+                candidates=[],
+                level=0,
+            )
+            s.add(dec_r3)
+            s.commit()
+            att_r3 = _make_attempt("b3" + "0" * 30, level=0, correct=True, outcome="right", dec_id=dec_r3.id, idx=12)
+            att_r3.learner_id = novice_id
+            res_prom = trials.observe_trial_attempt(s, eng, att_r3, dec_r3, config=cfg_fast)
+            assert res_prom is not None
+            assert res_prom.action == "promote"
+            assert store.get_template("matching").live_version == 2  # type: ignore[union-attr]
+
+            # Case A: publish_verification_failed auto-quarantines cleanly.
+            store.start_trial("matching", 1, meta={"stage": "ramp", "t2_seen": 2, "t2_right": 2})
+            monkeypatch.setattr(templates_api, "verify_version", lambda *_a, **_kw: None)
+            dec_r4 = Decision(
+                id="r4" + "0" * 30,
+                learner_id=novice_id,
+                session_id="s_bad3",
+                seq=13,
+                at=T0,
+                policy="utility@63",
+                action="round",
+                mode="matching",
+                version=1,
+                choices=2,
+                seed=13,
+                content={},
+                skill="language.vocabulary.receptive",
+                rationale=[Why.TRIAL_RAMP.value],
+                probability=0.22,
+                candidates=[],
+                level=0,
+            )
+            s.add(dec_r4)
+            s.commit()
+            att_r4 = _make_attempt(
+                "b4" + "0" * 30, version=1, level=0, correct=True, outcome="right", dec_id=dec_r4.id, idx=13
+            )
+            att_r4.learner_id = novice_id
+            res_vf = trials.observe_trial_attempt(s, eng, att_r4, dec_r4, config=cfg_fast)
+            assert res_vf is not None
+            assert res_vf.reason == "publish_verification_failed"
+            monkeypatch.undo()
+
+        # 5. template_policy.py fallback (trial_candidates=None) & guard branches.
+        live_spec = _plant_spec("tp_live", "L0.1")
+        trial_spec = _plant_spec("tp_trial", "L0.1")
+        ret_spec = _plant_spec("tp_ret", "L0.1")
+        cat = templates_from_specs([live_spec, trial_spec, ret_spec], status="live")
+        cat["tp_trial"] = RuntimeTemplate(
+            id="tp_trial",
+            version=1,
+            status="trial",
+            spec=trial_spec,
+            content_hash="h",
+            snapshots={},
+            trial_version=1,
+            trial_meta={"stage": "ramp", "ahead_of_band": True, "run_id": "fb-1"},
+        )
+        cat["tp_ret"] = RuntimeTemplate(
+            id="tp_ret",
+            version=1,
+            status="retired",
+            spec=ret_spec,
+            content_hash="h",
+            snapshots={},
+            trial_version=1,
+            trial_meta={"stage": "calibration"},
+        )
+        g_tp = model.graph_for_skills({"science.biology.plant_parts"})
+        k_tp = Knowledge(g_tp, step_counts={"tp_live": 2, "tp_trial": 2})
+        past_ok = Past(
+            started=T0, decisions=[(policy.Action.ROUND, "tp_live")], eased=[True], answers=[("tp_live", True)]
+        )
+        cfg_fb = Config(
+            choices=4, tries=0, max_rounds=20, trial_max_active=4, trial_max_per_band=2, trial_candidates=None
+        )
+        hit_fb = next(
+            c
+            for i in range(200)
+            if is_trial_rationale(
+                (c := decide(k_tp, past_ok, cfg_fb, f"fb:{i}", T0, policy=Policy(version=63), templates=cat)).rationale
+            )
+        )
+        assert hit_fb.rationale[0] is Why.TRIAL_RAMP
+
+        # Broken slot skipped; step_choices=None fallback uses tpl_opt / config.choices.
+        cfg_broken = Config(
+            choices=4,
+            tries=0,
+            max_rounds=20,
+            broken=["tp_trial"],
+            trial_candidates=[
+                TrialSlotSnapshot(
+                    template_id="tp_trial",
+                    version=1,
+                    stage="ramp",
+                    band=0,
+                    primary_skill="science.biology.plant_parts",
+                    steps_count=2,
+                )
+            ],
+        )
+        for i in range(40):
+            assert not is_trial_rationale(
+                decide(k_tp, past_ok, cfg_broken, f"br:{i}", T0, policy=Policy(version=63), templates=cat).rationale
+            )
+
+        cfg_no_tpl = Config(
+            choices=4,
+            tries=0,
+            max_rounds=20,
+            trial_candidates=[
+                TrialSlotSnapshot(
+                    template_id="ghost_trial",
+                    version=1,
+                    stage="ramp",
+                    band=0,
+                    primary_skill="science.biology.plant_parts",
+                    steps_count=2,
+                    ahead_of_band=True,
+                )
+            ],
+        )
+        hit_ghost = next(
+            c
+            for i in range(200)
+            if is_trial_rationale(
+                (
+                    c := decide(k_tp, past_ok, cfg_no_tpl, f"gh:{i}", T0, policy=Policy(version=63), templates=cat)
+                ).rationale
+            )
+        )
+        assert hit_ghost.choices == 4
+
+        # 6. templates/api.py error branches for promote_trial & rollback_live.
+        store.start_trial("matching", 1, meta={"stage": "ramp"})
+        with pytest.raises(ValueError, match="Expected trial version"):
+            templates_api.promote_trial(eng, "matching", templates_api.PromoteTrialIn(expected_version=99))
+        s_noprior = _plant_spec("noprior_tpl", "L0.1")
+        store.save_version(s_noprior, author="human", review_summary=_perfect_summary())
+        store.publish("noprior_tpl", 1, note="live")
+        with pytest.raises(ValueError, match="no prior_live_version"):
+            templates_api.rollback_live(eng, "noprior_tpl", templates_api.RollbackLiveIn())
+        assert templates_api.rollback_live(eng, "missing_x", templates_api.RollbackLiveIn()) == (None, None)
+        assert templates_api.rollback_live(eng, "noprior_tpl", templates_api.RollbackLiveIn(version=99)) == (None, None)
+        # Failing verification returns (None, report).
+        from strata_python.templates.verify import VerificationReport
+
+        bad_rep = VerificationReport(
+            template_id="matching",
+            content_hash="abc",
+            mode="publish",
+            ok=False,
+            duration_ms=1,
+            issues=[],
+            steps=[],
+            snapshots={},
+        )
+        monkeypatch.setattr(templates_api, "verify_version", lambda *_a, **_kw: bad_rep)
+        assert templates_api.promote_trial(eng, "matching", templates_api.PromoteTrialIn()) == (None, bad_rep)
+        assert templates_api.rollback_live(eng, "matching", templates_api.RollbackLiveIn(version=1)) == (None, bad_rep)
+        monkeypatch.setattr(templates_api, "verify_version", lambda *_a, **_kw: None)
+        assert templates_api.promote_trial(eng, "matching", templates_api.PromoteTrialIn()) == (None, None)
+        assert trials._normalize_per_band(0) is None
+        assert trials._normalize_per_band(None) is None
+        assert trials._sanitize_value({"ok": 1, "bad key!": 2}) == {"ok": 1}
+
+        # Direct _apply_decision concurrent ValueError guards (promote, verify-fail quarantine, tripwire quarantine).
+        from strata_python.templates.trial import TrialDecision
+
+        fake_row = trials._MutatedTrial(
+            id="matching", status="live", live_version=2, trial_version=1, trial_meta={"stage": "ramp"}
+        )
+
+        def _raise_val(*_a: Any, **_kw: Any) -> Any:
+            raise ValueError("stale")
+
+        monkeypatch.setattr(TemplateStore, "promote_trial", _raise_val)
+        monkeypatch.setattr(TemplateStore, "quarantine_trial", _raise_val)
+        monkeypatch.setattr(templates_api, "verify_version", lambda *_a, **_kw: bad_rep)
+        assert (
+            trials._apply_decision(
+                eng, None, fake_row, 1, {"stage": "ramp"}, TrialDecision(action="promote", stage="ramp")
+            ).action
+            == "promote"
+        )
+        assert (
+            trials._apply_decision(
+                eng, None, fake_row, 1, {"stage": "ramp"}, TrialDecision(action="quarantine", stage="ramp", reason="x")
+            ).action
+            == "quarantine"
+        )
+        good_rep = bad_rep.model_copy(update={"ok": True})
+        monkeypatch.setattr(templates_api, "verify_version", lambda *_a, **_kw: good_rep)
+        assert (
+            trials._apply_decision(
+                eng, None, fake_row, 1, {"stage": "ramp"}, TrialDecision(action="promote", stage="ramp")
+            ).action
+            == "promote"
+        )
+        monkeypatch.undo()
+        # observe_trial_attempt returns None when version record is missing.
+        with Session(eng) as s:
+            monkeypatch.setattr(TemplateStore, "get_version", lambda *_a, **_kw: None)
+            assert trials.observe_trial_attempt(s, eng, _make_attempt("9" * 32, version=1), None) is None
+    finally:
+        eng.dispose()
