@@ -1,4 +1,4 @@
-"""Unit tests for Track B Part 2 MEP maths templates wired to `strata_python.maths` (`v1.0.15`)."""
+"""Unit tests for Track B Part 2 MEP maths templates wired to `strata_python.maths` (`v1.0.18`)."""
 
 from __future__ import annotations
 
@@ -27,8 +27,9 @@ def test_mep_maths_generators_registered_and_unique() -> None:
     for gen in MATHS_GENERATORS:
         assert gen.ref in refs
     templates = build_mep_maths_templates()
-    assert len(templates) == 9
-    assert len({t.id for t in templates}) == 9
+    assert len(templates) == 21
+    assert len({t.id for t in templates}) == 21
+    assert {t.generator.ref for t in templates} == {g.ref for g in MATHS_GENERATORS}
     assets = catalogue_assets()
     for tpl in templates:
         assert tpl.icon.picture in assets
@@ -51,8 +52,8 @@ def test_seed_mep_maths_idempotent() -> None:
         try:
             learner_db.PROJECT.upgrade(eng)
             seed_database(eng)
-            assert seed_mep_maths(eng) == {"seeded": 9, "skipped": 0}
-            assert seed_mep_maths(eng) == {"seeded": 0, "skipped": 9}
+            assert seed_mep_maths(eng) == {"seeded": 21, "skipped": 0}
+            assert seed_mep_maths(eng) == {"seeded": 0, "skipped": 21}
             store = TemplateStore(eng, models.TEMPLATES)
             row = store.get_template("number_pyramid")
             assert row is not None
@@ -67,7 +68,7 @@ def test_seed_mep_maths_idempotent() -> None:
 def test_cli_templates_seed_mep_maths(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["templates", "seed", "--native-only", "--mep-maths", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["mep_seeded"] == 9
+    assert payload["mep_seeded"] == 21
     assert payload["mep_skipped"] == 0
     assert cli.main(["templates", "seed", "--native-only", "--mep-maths"]) == 0
-    assert "mep seeded 0 skipped 9" in capsys.readouterr().out
+    assert "mep seeded 0 skipped 21" in capsys.readouterr().out
