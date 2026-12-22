@@ -968,6 +968,7 @@ def cmd_templates_capabilities(args: argparse.Namespace) -> int:
     from flashtap.learners import db as learner_db
     from flashtap.templates import api as templates_api
 
+    _utf8()  # schema text and prompts carry signs such as U+2212
     eng = learner_db.open_engine()
     try:
         out = templates_api.capabilities(eng)
@@ -991,6 +992,7 @@ def cmd_templates_verify(args: argparse.Namespace) -> int:
     from flashtap.templates import api as templates_api
 
     raw = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    _utf8()  # schema text and prompts carry signs such as U+2212
     eng = learner_db.open_engine()
     try:
         report = templates_api.verify_spec(

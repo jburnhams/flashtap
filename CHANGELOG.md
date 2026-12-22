@@ -10,6 +10,7 @@ Asked: add the 20 new generators to Flashtap as draft round templates, and wire 
 - `runtime.py`: a `strata.maths` round is sent without its `answer` (review: it could be read before trying).
 - `web/play/TemplateBoard.tsx`, the three screens that check a template, `web/openapi.json`, `web/src/api.generated.ts`: every `strata-react` MEP board is drawn (before, only the nine slot kinds; the rest fell back to a text box), and shows the feedback.
 - `tests/_synthetic.py`: a synthetic template for each new generator. `tests/unit/test_templates_mep_feedback.py` (**new**), `test_templates_mep_maths.py`, `test_templates.py`, `web/tests/integration/TemplateBoard.test.tsx`.
+- `src/flashtap/cli.py`: `templates capabilities` and `verify` write UTF-8 (the new schemas' minus sign broke a Windows console).
 - Not wired: stepping a `game_engine` game (no route, so its board is read-only), a judge for `explain` rubric questions, ink recordings.
 
 ## 2026-12-22 (`claude/flashtap-trial-lifecycle`)
