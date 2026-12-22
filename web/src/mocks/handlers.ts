@@ -283,6 +283,10 @@ export const handlers = [
     const latest = vers.find(v => v.version === row.latest_version) ?? null
     return HttpResponse.json({ ...row, live, latest })
   }),
+  http.post(at(`${paths.templates}/:id/play`), async ({ request }) => {
+    const { events } = (await request.json()) as { events: unknown[] }
+    return HttpResponse.json({ view: { events } })
+  }),
   http.get(at(`${paths.templates}/:id/versions`), ({ params }) => {
     const id = String(params.id)
     if (!mock.templates.some(t => t.id === id)) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })

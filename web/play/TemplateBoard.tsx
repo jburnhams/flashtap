@@ -153,6 +153,7 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [verdict, setVerdict] = useState<ExerciseVerdict | null>(null)
+  const [stuck, setStuck] = useState(false)
 
   const ended = useCallback((outcome: Answered['outcome']) => {
     if (log.sent || !log.first) return
@@ -183,6 +184,8 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
         setFeedback(msg)
         setVerdict(boardVerdict(result, msg))
         if (noted) setOver('noted')
+        // The judge could not settle it, and may not next time either: there must be a way on.
+        else setStuck(true)
         return null
       }
       log.tries += 1
@@ -214,7 +217,7 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     }
   }
 
-  return { over, checking, error, feedback, verdict, setVerdict, submit }
+  return { over, stuck, checking, error, feedback, verdict, setVerdict, submit }
 }
 
 type VerifierTurn = ReturnType<typeof useVerifierTurn>
@@ -236,7 +239,9 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
       {children}
       {!done && turn.error && <p role="alert" className="type-body text-center text-danger">{turn.error}</p>}
       {!hideFeedback && !done && turn.feedback && <p role="status" className="type-body text-center text-muted-foreground">{turn.feedback}</p>}
-      {done && onRated && <HowWasIt onRated={onRated} />}
+      {!done && turn.stuck && <Button className="justify-self-center" variant="outline" onClick={onNext}>Skip this one</Button>}
+      {/* An unmarked answer logs no attempt, so a rating would land on the round before. */}
+      {done && turn.over !== 'noted' && onRated && <HowWasIt onRated={onRated} />}
     </section>
   )
 }

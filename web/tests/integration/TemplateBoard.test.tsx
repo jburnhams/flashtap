@@ -454,13 +454,17 @@ describe('TemplateBoard', () => {
       .mockResolvedValueOnce({ correct: false, score: 0, reason: 'review' })
       .mockResolvedValueOnce({ correct: false, score: 0, reason: 'answered' })
     const round: TemplateRoundOut = { ...(game.round as unknown as TemplateRoundOut), stimulus: {}, prompt: 'Tell me why' }
-    const { user } = mount(<TemplateBoard round={round} onNext={() => undefined} onAnswered={onAnswered} onCheck={onCheck} />)
+    const onNext = vi.fn()
+    const { user } = mount(<TemplateBoard round={round} onNext={onNext} onAnswered={onAnswered} onCheck={onCheck} onRated={async () => undefined} />)
     await user.type(await screen.findByLabelText('Answer'), 'because')
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('Have another go.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Skip this one' }))
+    expect(onNext).toHaveBeenCalledTimes(1)
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('Thank you. This one is not marked.')).toBeInTheDocument()
     expect(onAnswered).not.toHaveBeenCalled()
+    expect(screen.queryByText('How was that one?')).not.toBeInTheDocument()
   })
 
 
