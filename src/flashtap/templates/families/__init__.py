@@ -14,6 +14,7 @@ from flashtap.templates.families import (
     maths_early_place,
     overlays,
     robot_audio_mirror_rhythm,
+    spelling_patterns,
     wave3_choose_literacy,
     wave3_phonics,
 )
@@ -29,6 +30,7 @@ ALL_GENERATORS: tuple[Generator, ...] = (
     *maths_early_place.GENERATORS,
     *wave3_choose_literacy.GENERATORS,
     *wave3_phonics.GENERATORS,
+    *spelling_patterns.GENERATORS,
     *overlays.GENERATORS,
 )
 
