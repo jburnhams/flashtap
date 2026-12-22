@@ -491,6 +491,19 @@ def test_seed_preserves_legacy_round_status_live_and_include_drafts_round_trip(d
             assert (dst_matching.status, dst_matching.live_version) == ("live", 1)
             assert dst_colours is not None
             assert (dst_colours.status, dst_colours.live_version) == ("draft", None)
+
+            # Re-seeding promotes an existing never-published migration draft if round_status marks it live,
+            # while leaving already-live or intentionally demoted rows untouched.
+            with dst_eng.begin() as conn:
+                conn.execute(
+                    insert(models.RoundStatus),
+                    [{"mode": "colours", "status": "live", "note": "live in legacy table", "changed_at": now}],
+                )
+            reseed = seed_database(dst_eng)
+            assert reseed["live_migrated"] == 1
+            colours_after = dst_store.get_template("colours")
+            assert colours_after is not None
+            assert (colours_after.status, colours_after.live_version) == ("live", 1)
         finally:
             src_eng.dispose()
             dst_eng.dispose()

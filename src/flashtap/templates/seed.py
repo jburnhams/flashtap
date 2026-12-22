@@ -588,13 +588,24 @@ def seed_database(engine: Engine) -> dict[str, int]:
         existing = store.get_template(fresh.id)
         if existing is not None:
             latest = store.get_version(fresh.id, existing.latest_version)
+            target_version = existing.latest_version
             if latest is not None and latest.author == "migration" and latest.spec != fresh:
                 ver = store.save_version(fresh, author="migration", note="upgraded template metadata")
+                target_version = ver.version
                 if existing.status == "live":
                     store.publish(fresh.id, ver.version, note="upgraded template metadata")
                 upgraded += 1
             else:
                 skipped += 1
+            if (
+                fresh.id in live_from_legacy
+                and existing.status == "draft"
+                and existing.live_version is None
+                and latest is not None
+                and latest.author == "migration"
+            ):
+                store.publish(fresh.id, target_version, note="migrated live status from round_status")
+                live_migrated += 1
             continue
         ver = store.save_version(fresh, author="migration", note="seeded native template")
         if fresh.id in live_from_legacy:
