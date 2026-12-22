@@ -41,3 +41,10 @@ def test_a_line_that_already_explains_is_left_alone() -> None:
     line = "No, that's s. s says /s/. Listen again."
     built = replace(_built(), options=(BuiltOption(id="a", feedback=line),))
     assert nudged("sounds", built).options[0].feedback == line
+
+
+def test_the_restated_question_drops_what_no_longer_applies() -> None:
+    quick = nudged("quick_look", _built("Look quickly! How many chickens?")).options[1].feedback
+    assert quick == f"No, not 4. How many chickens? {NUDGES['quick_look']}"
+    cued = nudged("letters", _built("elephant. Which letter does elephant start with?")).options[1].feedback
+    assert cued == f"No, not 4. Which letter does elephant start with? {NUDGES['letters']}"

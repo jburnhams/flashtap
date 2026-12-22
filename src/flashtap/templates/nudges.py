@@ -9,9 +9,11 @@ generator has to repeat it. The question and each nudge are whole sentences, so 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import replace
+from typing import Any, Protocol, TypeVar, cast
 
-from strata_python.templates.model import BuiltRound
+from pydantic import BaseModel
 
 DEFAULT = "Look at each one again, then have another go."
 
@@ -26,6 +28,10 @@ _GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Think about what you do at that time of day.", ("day_parts",)),
     ("Look at the short hand first, then the long hand.", ("clock_hours", "clock_quarters")),
     ("Each plate needs the same number. Count each plate.", ("fair_share",)),
+    (
+        "Set the short hand for the hour and the long hand for the minutes.",
+        ("set_hours", "set_quarters", "set_fives", "station_hours", "station_quarters", "station_fives"),
+    ),
     ("Look for the piece that splits it into two equal parts.", ("halves",)),
     ("Say the word slowly and listen to the first sound.", ("odd_start", "same_start", "listen", "same_sound")),
     ("Say the words out loud and listen to how they end.", ("rhyme", "odd_rhyme")),
@@ -48,6 +54,32 @@ _GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
 NUDGES: dict[str, str] = {kind: nudge for nudge, kinds in _GROUPS for kind in kinds}
 
 
+class _Option(Protocol):
+    @property
+    def correct(self) -> bool: ...
+    @property
+    def feedback(self) -> str: ...
+
+
+class _Round(Protocol):
+    @property
+    def say(self) -> str: ...
+    @property
+    def prompt(self) -> str: ...
+    @property
+    def options(self) -> Sequence[_Option]: ...
+
+
+_R = TypeVar("_R", bound=_Round)
+
+
+def _restated(question: str) -> str:
+    """The question as it still reads after a tap: no timing order for a picture that has gone, and no cue word said
+    on its own before the sentence that names it again ("elephant. Which letter does elephant start with?")."""
+    question = question.strip().removeprefix("Look quickly! ")
+    return re.sub(r"^(\S+)\. (?=.*\b\1\b)", "", question)
+
+
 def _nudged_feedback(feedback: str, question: str, nudge: str) -> str:
     first = feedback.removesuffix(" Count them.")
     end = "" if question.endswith((".", "?", "!")) else "."
@@ -60,14 +92,20 @@ def _is_bare(feedback: str) -> bool:
     return first.startswith(("No,", "Not ")) and not re.search(r"[.?!] ", first)
 
 
-def nudged(template_id: str, built: BuiltRound) -> BuiltRound:
+def _with(value: Any, **changes: Any) -> Any:
+    """A copy with `changes`: a template's round is a dataclass, a built-in kind's is a pydantic model."""
+    return value.model_copy(update=changes) if isinstance(value, BaseModel) else replace(value, **changes)
+
+
+def nudged(template_id: str, built: _R) -> _R:
     """`built` with every wrong option's "No …" line followed by the question and a nudge."""
-    question = (built.say or built.prompt).strip()
+    question = _restated(built.say or built.prompt)
     nudge = NUDGES.get(template_id, DEFAULT)
     options = tuple(
-        replace(o, feedback=_nudged_feedback(o.feedback, question, nudge))
+        _with(o, feedback=_nudged_feedback(o.feedback, question, nudge))
         if not o.correct and _is_bare(o.feedback)
         else o
         for o in built.options
     )
-    return replace(built, options=options)
+    # The same kind of sequence as it had: `model_copy` does not validate, and a tuple is not equal to a list.
+    return cast(_R, _with(built, options=type(cast(Any, built.options))(options)))

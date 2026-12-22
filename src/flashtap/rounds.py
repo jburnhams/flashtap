@@ -2500,7 +2500,10 @@ def generate(
     exposure_ms, peeks = b.exposure_ms, b.peeks
     if step is not None and step.exposure_ms is not None:  # a quick look's step sets its time and looks again
         exposure_ms, peeks = step.exposure_ms, step.peeks
-    return check(
+    # Imported here: `nudges` is read by the template builders, which import this module.
+    from flashtap.templates.nudges import nudged
+
+    made = check(
         Round(
             mode=played,
             version=t.version,
@@ -2542,6 +2545,7 @@ def generate(
             say_on_hover=((t.read_aloud or t.hover) and not unaided) or b.say_on_hover,
         )
     )
+    return nudged(played.value, made)
 
 
 def at_level(
