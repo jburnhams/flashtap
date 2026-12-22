@@ -490,6 +490,38 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         else opt
         for opt in shared_out.options
     ]
+    pieces = list(shared_out.pieces)
+    places = list(shared_out.places)
+    stimulus = dict(shared_out.stimulus or {})
+    # Imported here: `native_body` builds on this module.
+    from flashtap.templates import native_body
+
+    seen = native_body.as_learners_see(
+        b.template_id,
+        choices=shared_out.choices,
+        seed=shared_out.seed,
+        level=shared_out.level,
+        skills=skills,
+        built=b.built,
+        mechanic=shared_out.interaction,
+    )
+    if seen is not None:
+        stimulus["show"] = seen.show
+        if seen.display is not None:
+            stimulus["display"] = seen.display.model_dump(mode="json")
+        # the interactive mechanics list options of their own for a `Round`: only a like-for-like list is drawn from
+        if len(seen.options) == len(options):
+            options = [
+                opt.model_copy(
+                    update=drawn.model_dump(mode="json", include={"picture", "caption", "fraction", "drawing"})
+                )
+                for opt, drawn in zip(options, seen.options, strict=True)
+            ]
+            plates = {opt.id: drawn.plates for opt, drawn in zip(options, seen.options, strict=True) if drawn.plates}
+            if plates:
+                stimulus["option_plates"] = plates
+        pieces = [p.model_copy(update={"picture": d.picture}) for p, d in zip(pieces, seen.pieces, strict=True)]
+        places = [p.model_copy(update={"picture": d.picture}) for p, d in zip(places, seen.places, strict=True)]
     return TemplateRoundOut(
         template_id=shared_out.template_id,
         template_version=shared_out.template_version,
@@ -512,10 +544,10 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         # A maths board is marked here and never reads the answer, so it is not sent ahead of the learner's try (nor
         # ahead of the `demo` and `act_out` that only a second miss shows).
         answer=None if b.spec.generator.ref.startswith("strata.maths.") else shared_out.answer,
-        pieces=list(shared_out.pieces),
-        places=list(shared_out.places),
+        pieces=pieces,
+        places=places,
         done_feedback=shared_out.done_feedback,
-        stimulus=shared_out.stimulus,
+        stimulus=stimulus,
         read_aloud=shared_out.read_aloud,
         say_on_hover=shared_out.say_on_hover,
         tries=shared_out.tries,

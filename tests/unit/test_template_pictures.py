@@ -1,0 +1,45 @@
+"""A template round of a built-in kind is drawn as the learner's round is: same pictures, not their bare names.
+
+The story kinds are left out: the two paths pick their story from different synthetic overlays.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import cast
+
+import pytest
+from sqlalchemy import Engine
+
+from flashtap import rounds
+from flashtap.learners import db as learner_db
+from flashtap.mechanics import Mode
+from flashtap.templates.runtime import build_template_round, built_round_to_api
+from tests import _synthetic as syn
+
+
+@pytest.fixture
+def engine() -> Iterator[Engine]:
+    eng = learner_db.open_engine()
+    syn.seed_synthetic_db(eng)
+    yield eng
+    eng.dispose()
+
+
+@pytest.mark.parametrize(
+    "mode_id", sorted(m for m in syn.synthetic_legacy_mode_templates() if not m.startswith("story_"))
+)
+def test_template_round_draws_what_the_learners_round_draws(mode_id: str, engine: Engine) -> None:
+    for seed in (11, 207):
+        out = built_round_to_api(build_template_round(engine, mode_id, level=0, seed=seed))
+        stimulus = out.stimulus or {}
+        if out.scoring == "verifier_check":
+            continue  # drawn by a widget from the stimulus, not from tiles
+        native = rounds.generate(Mode(mode_id), out.choices, seed, level=0)
+        assert stimulus["show"] == native.show
+        assert [p.picture for p in out.pieces] == [p.picture for p in native.pieces]
+        assert [p.picture for p in out.places] == [p.picture for p in native.places]
+        if len(out.options) == len(native.options):
+            assert [o.picture for o in out.options] == [o.picture for o in native.options]
+            plates = cast("dict[str, list[list[str]]]", stimulus.get("option_plates") or {})
+            assert [plates.get(o.id) for o in out.options] == [o.plates for o in native.options]
