@@ -2430,8 +2430,24 @@ def generate(
         # Mixed picks the kind and then the round's own seed from `seed`, so the round carries a (kind, seed) that
         # rebuilds it without going through Mixed. (0.2 drew the round from the same generator after picking the kind,
         # so a Mixed round's reported kind and seed rebuilt a different round.)
+        from flashtap.templates import native_body
+        from flashtap.templates.families import overlays as ov_fam
+
+        available = native_body.available_template_ids()
+        has_stories = bool(ov_fam._active_story_cache().overlays)  # pyright: ignore[reportPrivateUsage]
+        has_lessons = bool(ov_fam._active_lesson_cache().overlays)  # pyright: ignore[reportPrivateUsage]
+        pool = tuple(
+            m
+            for m in ENABLED_PRACTICE
+            if (m.value in available and (not m.value.startswith("story_") or has_stories))
+            if not m.value.startswith("lesson_") or has_lessons
+        )
+        if not pool:
+            raise KeyError(
+                "No practice templates are loaded in the database. Run 'flashtap templates import <bundle.json>' first."
+            )
         pick = random.Random(seed)
-        played = pick.choice(ENABLED_PRACTICE)  # never a transfer kind or a disabled kind
+        played = pick.choice(pool)  # never a transfer kind or a disabled kind
         seed = pick.randrange(SEED_LIMIT)
     rng = random.Random(seed)
     t = TEMPLATES[played]

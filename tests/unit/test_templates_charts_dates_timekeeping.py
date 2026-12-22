@@ -10,9 +10,8 @@ from strata_python.templates.verify import strip_answer
 
 from flashtap import rounds
 from flashtap.mechanics import Mode, arranged_right
-from flashtap.templates import build_verification_context
+from flashtap.templates import build_verification_context, native_body
 from flashtap.templates.families.charts_dates_timekeeping import (
-    BUILDERS,
     GENERATORS,
     ChartsGenerator,
     ChartsParams,
@@ -21,6 +20,7 @@ from flashtap.templates.families.charts_dates_timekeeping import (
     TimekeepingGenerator,
     TimekeepingParams,
 )
+from tests import _synthetic as syn
 
 CHART_MODES = (
     Mode.TALLY_COUNT,
@@ -44,6 +44,21 @@ TIMEKEEPING_MODES = (
     Mode.ROMAN_CLOCK,
 )
 ALL_MODES = (*CHART_MODES, *DATE_MODES, *TIMEKEEPING_MODES)
+
+BUILDERS = {
+    **{
+        m: (lambda mode: syn.synthetic_mode_template(mode, "flashtap.charts", params={"mode": mode.value}))
+        for m in CHART_MODES
+    },
+    **{
+        m: (lambda mode: syn.synthetic_mode_template(mode, "flashtap.dates", params={"mode": mode.value}))
+        for m in DATE_MODES
+    },
+    **{
+        m: (lambda mode: syn.synthetic_mode_template(mode, "flashtap.timekeeping", params={"mode": mode.value}))
+        for m in TIMEKEEPING_MODES
+    },
+}
 
 
 def _registry() -> GeneratorRegistry:
@@ -116,46 +131,46 @@ def test_dates_sequence_check_matches_arranged_right_and_edge_branches() -> None
     assert gen.ExtensionsModel().model_dump() == {}
     assert gen.placeholders(DatesParams(mode="days"), gen.DataModel()) == frozenset()
 
-    for mode in (Mode.DAYS, Mode.MONTHS):
-        tpl = BUILDERS[mode](mode)
-        for step_idx, step in enumerate(tpl.steps):
-            params = DatesParams.model_validate({**tpl.generator.params, **step.params})
-            for seed in (0, 1, 13):
-                legacy = rounds.at_level(mode, step_idx, seed)
-                built = gen.generate(ctx, params, gen.DataModel(), tpl.wording, step, random.Random(seed))
-                expected_order = list(built.key["expected_order"])
-                canonical = {plc.takes[0]: plc.id for plc in built.places}
-                assert arranged_right(legacy, canonical) is True
-                assert gen.check(built.key, {"placement": canonical}).correct is True
-                assert gen.check(built.key, {"order": expected_order}).correct is True
+    with native_body.use_template_specs({m.value: BUILDERS[m](m) for m in (Mode.DAYS, Mode.MONTHS)}):
+        for mode in (Mode.DAYS, Mode.MONTHS):
+            tpl = BUILDERS[mode](mode)
+            for step_idx, step in enumerate(tpl.steps):
+                params = DatesParams.model_validate({**tpl.generator.params, **step.params})
+                for seed in (0, 1, 13):
+                    legacy = rounds.at_level(mode, step_idx, seed)
+                    built = gen.generate(ctx, params, gen.DataModel(), tpl.wording, step, random.Random(seed))
+                    expected_order = list(built.key["expected_order"])
+                    canonical = {plc.takes[0]: plc.id for plc in built.places}
+                    assert arranged_right(legacy, canonical) is True
+                    assert gen.check(built.key, {"placement": canonical}).correct is True
+                    assert gen.check(built.key, {"order": expected_order}).correct is True
 
-                # Empty, partial, non-mapping, unknown piece/place, overfilled, and swapped placements.
-                assert gen.check(built.key, {}).reason == "missing_placement"
-                assert gen.check(built.key, {"placement": {}}).reason == "missing"
-                assert gen.check(built.key, {"placement": {"ghost": built.places[0].id}}).reason == (
-                    "unknown_piece_or_place"
-                )
-                assert gen.check(built.key, {"placement": {expected_order[0]: "ghost"}}).reason == (
-                    "unknown_piece_or_place"
-                )
-                overfilled = {**canonical, expected_order[1]: built.places[0].id}
-                assert gen.check(built.key, {"placement": overfilled}).reason == "wrong_place"
-                reversed_order = list(reversed(expected_order))
-                assert gen.check(built.key, {"order": reversed_order}).reason == "reversed"
-                swapped_order = [expected_order[1], expected_order[0], *expected_order[2:]]
-                assert gen.check(built.key, {"order": swapped_order}).reason == "adjacent_swap"
-                reversed_placement = {pid: built.places[i].id for i, pid in enumerate(reversed_order)}
-                assert gen.check(built.key, {"placement": reversed_placement}).reason == "reversed"
+                    assert gen.check(built.key, {}).reason == "missing_placement"
+                    assert gen.check(built.key, {"placement": {}}).reason == "missing"
+                    assert gen.check(built.key, {"placement": {"ghost": built.places[0].id}}).reason == (
+                        "unknown_piece_or_place"
+                    )
+                    assert gen.check(built.key, {"placement": {expected_order[0]: "ghost"}}).reason == (
+                        "unknown_piece_or_place"
+                    )
+                    overfilled = {**canonical, expected_order[1]: built.places[0].id}
+                    assert gen.check(built.key, {"placement": overfilled}).reason == "wrong_place"
+                    reversed_order = list(reversed(expected_order))
+                    assert gen.check(built.key, {"order": reversed_order}).reason == "reversed"
+                    swapped_order = [expected_order[1], expected_order[0], *expected_order[2:]]
+                    assert gen.check(built.key, {"order": swapped_order}).reason == "adjacent_swap"
+                    reversed_placement = {pid: built.places[i].id for i, pid in enumerate(reversed_order)}
+                    assert gen.check(built.key, {"placement": reversed_placement}).reason == "reversed"
 
-                samples = gen.sample_responses(built, built.key)
-                for valid_resp in samples.valid:
-                    assert gen.check(built.key, valid_resp).correct is True
-                for invalid_resp in samples.invalid:
-                    assert gen.check(built.key, invalid_resp).correct is False
-                for trap in samples.traps:
-                    verdict = gen.check(built.key, trap.response)
-                    assert verdict.correct is False
-                    assert verdict.reason == trap.misconception
+                    samples = gen.sample_responses(built, built.key)
+                    for valid_resp in samples.valid:
+                        assert gen.check(built.key, valid_resp).correct is True
+                    for invalid_resp in samples.invalid:
+                        assert gen.check(built.key, invalid_resp).correct is False
+                    for trap in samples.traps:
+                        verdict = gen.check(built.key, trap.response)
+                        assert verdict.correct is False
+                        assert verdict.reason == trap.misconception
 
     # Non-sequence date modes with top=None, cue=None, and option_id / option / sample_responses checks.
     step = Step(label="step", scaffolding="supported", choices=3)

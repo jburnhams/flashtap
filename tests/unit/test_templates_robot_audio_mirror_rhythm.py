@@ -16,6 +16,7 @@ from flashtap import distractors as dx
 from flashtap.mechanics import Mode
 from flashtap.templates.families import robot_audio_mirror_rhythm as family
 from flashtap.templates.seed import build_verification_context
+from tests import _synthetic as syn
 
 ALL_MODES: tuple[Mode, ...] = (
     Mode.STEER_ROBOT,
@@ -31,6 +32,35 @@ ALL_MODES: tuple[Mode, ...] = (
     Mode.MIRROR_SIDE,
     Mode.WHICH_RHYTHM,
 )
+
+
+def _ramr_builder(mode: Mode):
+    if mode is Mode.STEER_ROBOT:
+        return syn.synthetic_mode_template(mode, "flashtap.robot_grid", params={"variant": "commands", "drawn": True})
+    if mode is Mode.ROBOT_COMMANDS:
+        return syn.synthetic_mode_template(mode, "flashtap.robot_grid", params={"variant": "commands", "drawn": False})
+    if mode is Mode.ROBOT_ENDS:
+        return syn.synthetic_mode_template(mode, "flashtap.robot_grid", params={"variant": "ends", "drawn": True})
+    if mode is Mode.ROBOT_WHERE:
+        return syn.synthetic_mode_template(mode, "flashtap.robot_grid", params={"variant": "ends", "drawn": False})
+    if mode is Mode.TAP_BEAT:
+        return syn.synthetic_mode_template(mode, "flashtap.beat_tap", scoring="verifier_check")
+    if mode is Mode.WHICH_STEADY:
+        return syn.synthetic_mode_template(mode, "flashtap.steady_beat")
+    if mode is Mode.HEAR_HIGHER:
+        return syn.synthetic_mode_template(mode, "flashtap.tone_compare", params={"kind": "high"})
+    if mode is Mode.WHICH_HIGHER:
+        return syn.synthetic_mode_template(mode, "flashtap.tone_words", params={"kind": "high"})
+    if mode is Mode.HEAR_LOUDER:
+        return syn.synthetic_mode_template(mode, "flashtap.tone_compare", params={"kind": "loud"})
+    if mode is Mode.WHICH_LOUDER:
+        return syn.synthetic_mode_template(mode, "flashtap.tone_words", params={"kind": "loud"})
+    if mode is Mode.MIRROR_SIDE:
+        return syn.synthetic_mode_template(mode, "flashtap.mirror_side")
+    return syn.synthetic_mode_template(mode, "flashtap.which_rhythm")
+
+
+BUILDERS = dict.fromkeys(ALL_MODES, _ramr_builder)
 OPTION_MATCH_MODES: tuple[Mode, ...] = tuple(m for m in ALL_MODES if m is not Mode.TAP_BEAT)
 
 
@@ -42,7 +72,7 @@ def _registry() -> GeneratorRegistry:
 
 
 def test_exports_cover_all_twelve_modes_with_clean_asset_refs() -> None:
-    assert set(family.BUILDERS) == set(ALL_MODES)
+    assert set(BUILDERS) == set(ALL_MODES)
     refs = {f"{gen.ref}@{gen.version}" for gen in family.GENERATORS}
     assert refs == {
         "flashtap.robot_grid@1",
@@ -54,7 +84,7 @@ def test_exports_cover_all_twelve_modes_with_clean_asset_refs() -> None:
         "flashtap.which_rhythm@1",
     }
     for mode in ALL_MODES:
-        tpl = family.BUILDERS[mode](mode)
+        tpl = BUILDERS[mode](mode)
         dumped = tpl.model_dump_json().lower()
         assert "noto:" not in dumped
         assert "lucide:" not in dumped
@@ -64,7 +94,7 @@ def test_exports_cover_all_twelve_modes_with_clean_asset_refs() -> None:
 def test_verify_template_passes_for_every_mode(mode: Mode) -> None:
     reg = _registry()
     ctx = build_verification_context()
-    tpl = family.BUILDERS[mode](mode)
+    tpl = BUILDERS[mode](mode)
 
     report = verify_template(tpl, reg, ctx, mode="draft", seeds=200)
     assert report.ok, report.model_dump_json(indent=2)
@@ -75,7 +105,7 @@ def test_verify_template_passes_for_every_mode(mode: Mode) -> None:
 def test_blind_stimulus_never_leaks_keys_and_no_raw_icon_prefixes(mode: Mode) -> None:
     reg = _registry()
     ctx = build_verification_context()
-    tpl = family.BUILDERS[mode](mode)
+    tpl = BUILDERS[mode](mode)
     gen = reg.get(tpl.generator.ref, tpl.generator.version)
     data = gen.DataModel.model_validate(tpl.generator.data)
     for step_idx, step in enumerate(tpl.steps):
@@ -96,7 +126,7 @@ def test_option_match_check_accepts_both_payload_keys_and_returns_distractor_rea
     reg = _registry()
     ctx = build_verification_context()
     for mode in OPTION_MATCH_MODES:
-        tpl = family.BUILDERS[mode](mode)
+        tpl = BUILDERS[mode](mode)
         gen = reg.get(tpl.generator.ref, tpl.generator.version)
         data = gen.DataModel.model_validate(tpl.generator.data)
         step = tpl.steps[-1]
@@ -119,7 +149,7 @@ def test_option_match_check_accepts_both_payload_keys_and_returns_distractor_rea
 def test_tap_beat_verifier_check_onsets_verdicts_and_edge_cases() -> None:
     reg = _registry()
     ctx = build_verification_context()
-    tpl = family.BUILDERS[Mode.TAP_BEAT](Mode.TAP_BEAT)
+    tpl = BUILDERS[Mode.TAP_BEAT](Mode.TAP_BEAT)
     gen = family.BeatTapGenerator()
     data = gen.DataModel.model_validate({})
     step = tpl.steps[0]
@@ -175,7 +205,7 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
     assert steady_gen.expected_cardinality(family.SteadyBeatParams(), empty, step2) == 2
 
     # Exercise top=None branches and fallback choices=None across generators.
-    tpl_commands = family.BUILDERS[Mode.ROBOT_COMMANDS](Mode.ROBOT_COMMANDS)
+    tpl_commands = BUILDERS[Mode.ROBOT_COMMANDS](Mode.ROBOT_COMMANDS)
     robot_gen = family.RobotGridGenerator()
     robot_out = robot_gen.generate(
         ctx,
@@ -190,7 +220,7 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
         ctx,
         family.BeatTapParams(top=None),
         empty,
-        family.BUILDERS[Mode.TAP_BEAT](Mode.TAP_BEAT).wording,
+        BUILDERS[Mode.TAP_BEAT](Mode.TAP_BEAT).wording,
         free_step,
         random.Random(3),
     )
@@ -199,7 +229,7 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
         ctx,
         family.ToneCompareParams(kind="loud", top=None),
         empty,
-        family.BUILDERS[Mode.HEAR_LOUDER](Mode.HEAR_LOUDER).wording,
+        BUILDERS[Mode.HEAR_LOUDER](Mode.HEAR_LOUDER).wording,
         free_step,
         random.Random(3),
     )
@@ -208,7 +238,7 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
         ctx,
         family.MirrorSideParams(top=None),
         empty,
-        family.BUILDERS[Mode.MIRROR_SIDE](Mode.MIRROR_SIDE).wording,
+        BUILDERS[Mode.MIRROR_SIDE](Mode.MIRROR_SIDE).wording,
         free_step,
         random.Random(3),
     )
@@ -217,7 +247,7 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
         ctx,
         family.WhichRhythmParams(top=None),
         empty,
-        family.BUILDERS[Mode.WHICH_RHYTHM](Mode.WHICH_RHYTHM).wording,
+        BUILDERS[Mode.WHICH_RHYTHM](Mode.WHICH_RHYTHM).wording,
         free_step,
         random.Random(3),
     )
@@ -233,8 +263,6 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
         random.Random(3),
     )
     assert dict_out.prompt == "Pick the commands."
-    assert family._scaffolding(0, 3, heard=True) == "independent"  # pyright: ignore[reportPrivateUsage]
-    assert family._scaffolding(3, 4, heard=False) == "stretch"  # pyright: ignore[reportPrivateUsage]
     assert (
         family._robot_told(family._RobotShape(3, 3, 2, 1), (0, 0), frozenset({(1, 1)}), (2, 2)).count("is a wall") == 1  # pyright: ignore[reportPrivateUsage]
     )

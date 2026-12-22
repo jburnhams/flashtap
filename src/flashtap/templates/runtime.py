@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
-from functools import cache
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -50,8 +49,6 @@ from flashtap.learners import models
 from flashtap.mechanics import PLACE, SEED_LIMIT, QRole, SkillRole
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import (
-    NATIVE_BUILDERS,
-    _apply_engine_defaults,  # pyright: ignore[reportPrivateUsage]
     build_verification_context,
     pack_skill,
 )
@@ -136,45 +133,26 @@ def templates_from_specs(
     return {k: _to_flashtap_runtime(v) for k, v in raw.items()}
 
 
-@cache
-def fallback_runtime_templates() -> dict[str, RuntimeTemplate]:
-    """Cached in-memory catalog of all native templates (262 + 22 story + 4 reusable lesson), used when DB is empty."""
-    from flashtap.templates.families import LESSON_BUILDERS
-
-    ctx = build_verification_context()
-    specs: list[RoundTemplate] = [
-        _apply_engine_defaults(mode, builder(mode))
-        for mode in rounds.PLAYABLE
-        if (builder := NATIVE_BUILDERS.get(mode)) is not None
-    ]
-    out = templates_from_specs(specs, status="live", snapshots=ctx.snapshots)
-    # Dynamic overlay-backed lesson templates stay `draft` in the unseeded fallback (matching `template-overlays.md`)
-    # so legacy Mode-keyed runners (`simulate`, `compare`, `utility@62` fallback) only offer Mode-addressable rounds.
-    lesson_specs = [builder() for _, builder in sorted(LESSON_BUILDERS.items())]
-    out.update(templates_from_specs(lesson_specs, status="draft", snapshots=ctx.snapshots))
-    return dict(sorted(out.items()))
-
-
 def load_runtime_templates(
     engine: Engine | None,
     *,
     include_drafts: bool = True,
     include_retired: bool = False,
 ) -> dict[str, RuntimeTemplate]:
-    """Load DB templates from `round_templates` (`live_version` for live rows, `latest_version` otherwise).
+    """Load DB templates strictly from `round_templates` (`live_version` for live rows, `latest_version` otherwise).
 
-    Falls back to `fallback_runtime_templates()` only when `engine` is None or `round_templates` has zero rows.
+    Returns `{}` when `engine` is None or `round_templates` has zero rows (no in-code template fallback).
     """
     if engine is None:
-        return fallback_runtime_templates()
+        return {}
     store = TemplateStore(engine, models.TEMPLATES)
     if not store.list_templates():
-        return fallback_runtime_templates()
+        return {}
     ctx_snaps = build_verification_context(engine).snapshots
     raw = shared_runtime.load_runtime_templates(
         store,
         snapshots=ctx_snaps,
-        fallback=fallback_runtime_templates(),
+        fallback=None,
         include_drafts=include_drafts,
         include_retired=include_retired,
     )
@@ -188,8 +166,6 @@ def expand_candidates(
 ) -> list[RuntimeTemplate]:
     """Expand dynamic-skill templates into one `RuntimeTemplate` per `(template_id, target_skill)` candidate."""
     from strata_python.templates.overlay import bind_overlay, check_overlay_eligibility, extract_overlay_binding
-
-    from flashtap.templates.overlays import load_pack_overlays
 
     out: list[RuntimeTemplate] = []
     for tpl in catalog.values():
@@ -207,7 +183,7 @@ def expand_candidates(
                     )
                 )
         elif tpl.dynamic_skills and extract_overlay_binding(tpl.spec) is not None:
-            pool = tuple(overlays) if overlays is not None else (*load_pack_overlays()[0], *load_pack_overlays()[1])
+            pool = tuple(overlays) if overlays is not None else ()
             seen_skills: list[str] = []
             for ov in pool:
                 if check_overlay_eligibility(tpl.spec, ov).eligible:
@@ -284,24 +260,18 @@ def resolve_template_spec(
     *,
     include_draft: bool = True,
 ) -> tuple[RoundTemplate, int, str, TemplateStatus, dict[str, str]]:
-    """Resolve `(spec, version, content_hash, status, snapshots)` from the DB store (or fallback catalog)."""
-    if engine is not None:
-        store = TemplateStore(engine, models.TEMPLATES)
-        if store.list_templates():
-            ctx_snaps = build_verification_context(engine).snapshots
-            return shared_runtime.resolve_template_spec(
-                store,
-                template_id,
-                version,
-                include_draft=include_draft,
-                snapshots=ctx_snaps,
-            )
+    """Resolve `(spec, version, content_hash, status, snapshots)` strictly from the DB store."""
+    if engine is None:
+        raise KeyError(f"Unknown template {template_id!r}.")
+    store = TemplateStore(engine, models.TEMPLATES)
+    ctx_snaps = build_verification_context(engine).snapshots
     return shared_runtime.resolve_template_spec(
-        None,
+        store,
         template_id,
         version,
         include_draft=include_draft,
-        fallback=fallback_runtime_templates(),
+        snapshots=ctx_snaps,
+        fallback=None,
     )
 
 
@@ -518,7 +488,6 @@ __all__ = [
     "candidate_key",
     "check_template_response",
     "expand_candidates",
-    "fallback_runtime_templates",
     "has_db_templates",
     "load_runtime_templates",
     "resolve_template_spec",

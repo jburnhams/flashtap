@@ -1,5 +1,7 @@
 """Breathy or voiced th and Same th (kinds/th_sounds.py)."""
 
+import pytest
+
 from flashtap import rounds
 from flashtap.engine import pathway, policy
 from flashtap.mechanics import Mode
@@ -62,3 +64,12 @@ def test_the_kinds_are_new_at_utility_43_banded_and_held_out_one_each():
     assert Mode.SAME_TH not in banded
     assert rounds.TEMPLATES[Mode.SAME_TH].held_out
     assert {Mode.TH_SOUND, Mode.SAME_TH} == policy.TH_KINDS
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.SAME_TH, Mode.TH_SOUND])):
+        yield

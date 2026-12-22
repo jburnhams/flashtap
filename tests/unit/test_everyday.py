@@ -101,3 +101,14 @@ def test_pay_exactly_and_the_coin_total_draw_their_coins():
         t = rounds.generate(Mode.COINS_TOTAL, 3, seed)
         assert isinstance(t.drawing, CoinsDrawing)
         assert [f"{c}p" for c in t.drawing.pence] == t.show.split(" ")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes([Mode.COINS_TOTAL, Mode.MISSING_IN_PATTERN, Mode.PAY_EXACTLY, Mode.WHAT_NEXT])
+    ):
+        yield

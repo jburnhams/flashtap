@@ -55,6 +55,7 @@ artifacts = ["src/flashtap/server/static/**"]
 strata_env_prefix = "FLASHTAP"                                        # strata-python plugin: FLASHTAP_HOME and FLASHTAP_DATA point into a tmp dir for every test
 strata_tuning_vars = ["FLASHTAP_MODE", "FLASHTAP_CHOICES", "FLASHTAP_TRIES", "FLASHTAP_SESSION_ROUNDS", "FLASHTAP_SESSION_MINUTES", "FLASHTAP_BREAK_EVERY", "FLASHTAP_CHOICE_EVERY", "FLASHTAP_RATE_EVERY"]   # removed from the environment for every test
 testpaths = ["tests/unit"]
+pythonpath = ["."]
 addopts = "-ra --timeout=300 --strict-markers --strict-config"
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]       # TestClient noise from the installed starlette; remove when the dependency moves on
 markers = ["slow: slow tests; run manually or on a schedule"]

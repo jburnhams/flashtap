@@ -606,3 +606,52 @@ def test_a_wrong_letters_tap_names_the_letter_that_picture_starts_with() -> None
             if not o.correct:
                 assert "starts with" in o.feedback
                 assert r.prompt.rsplit(" ", 1)[1].rstrip("?") in o.feedback
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.BEATS_PICTURE,
+                Mode.CENTRING_SOUNDS,
+                Mode.COUNT_SOUNDS,
+                Mode.DIGRAPH_SOUNDS,
+                Mode.DIPHTHONG_SOUNDS,
+                Mode.DOUBLE_COUNT,
+                Mode.LETTERS,
+                Mode.LONG_VOWEL_SOUNDS,
+                Mode.MISSING_WORD,
+                Mode.ODD_RHYME,
+                Mode.ONSET_RIME,
+                Mode.READ_WORD,
+                Mode.RHYME,
+                Mode.ROBOT_ALPHABET,
+                Mode.ROBOT_BITS,
+                Mode.ROBOT_BLEND,
+                Mode.ROBOT_CAPITAL,
+                Mode.ROBOT_CENTRING,
+                Mode.ROBOT_CHANGE,
+                Mode.ROBOT_DIGRAPH,
+                Mode.ROBOT_DIPHTHONG,
+                Mode.ROBOT_END,
+                Mode.ROBOT_LETTER_NAME,
+                Mode.ROBOT_R_LETTERS,
+                Mode.ROBOT_TALK,
+                Mode.ROBOT_TWO_SOUNDS,
+                Mode.ROBOT_VOWEL_LETTERS,
+                Mode.ROBOT_WORD_WITH,
+                Mode.R_VOWEL_SOUNDS,
+                Mode.SAME_DIFFERENT,
+                Mode.SOUNDS,
+                Mode.SOUNDS_PICTURE,
+                Mode.SOUND_TALK,
+                Mode.TRICKY_WORDS,
+                Mode.WORD_FOR_PICTURE,
+            ]
+        )
+    ):
+        yield

@@ -161,3 +161,25 @@ def test_a_hand_made_beat_or_sound_round_is_guessed_among_the_options_it_really_
     assert model.SHAPE[Mode.HEAR_LOUDER].options(2) == 2
     assert model.SHAPE[Mode.HEAR_LOUDER].options(4, 2) == 3
     assert model.SHAPE[Mode.TAP_BEAT].options(4, 0) == 3
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.COPY_RHYTHM,
+                Mode.HEAR_HIGHER,
+                Mode.HEAR_LOUDER,
+                Mode.TAP_BEAT,
+                Mode.WHICH_HIGHER,
+                Mode.WHICH_LOUDER,
+                Mode.WHICH_RHYTHM,
+                Mode.WHICH_STEADY,
+            ]
+        )
+    ):
+        yield

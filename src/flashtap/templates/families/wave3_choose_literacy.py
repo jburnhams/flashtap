@@ -24,21 +24,10 @@ from strata_python.templates import (
     BuiltPiece,
     BuiltPlace,
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    ManualChoices,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     TrapResponse,
     VerificationContext,
     Wording,
@@ -49,8 +38,7 @@ from flashtap.kinds import Body
 from flashtap.mechanics import Mechanic, Mode, QRole, unsolved
 from flashtap.templates import helpers
 from flashtap.templates.domains import choose, er_words, opposites, print_concepts, spelling
-from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
-from flashtap.templates.seed import canonical_skill, scaffolding
+from flashtap.templates.registry import normalize_show, picture_or_none
 
 ChooseVariant = Literal[
     "counting",
@@ -122,23 +110,6 @@ def _option_verdict(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verd
         return Verdict(True, 1.0)
     distractors = cast("Mapping[str, str]", key.get("distractors", {}))
     return Verdict(False, 0.0, reason=distractors.get(chosen or "") or None)
-
-
-def _curriculum_for(mode: Mode) -> CurriculumSpec:
-    tpl = rounds.TEMPLATES[mode]
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
-    return CurriculumSpec(
-        skills=skills,
-        dynamic_skills=False,
-        scales=(),
-        misconceptions=(),
-        transfer_for=(canonical_skill(primary),) if tpl.held_out else (),
-    )
-
-
-def _icon_for(mode: Mode) -> IconRef:
-    return IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early")
 
 
 def _build_option_round(
@@ -659,217 +630,6 @@ class SpellingChoiceGenerator:
         return _option_verdict(key, response)
 
 
-def _etch_inputs() -> dict[str, InputBinding]:
-    return {
-        "items": InputBinding(source="procedural"),
-        "pictures": InputBinding(source="etch", look="early"),
-    }
-
-
-def _procedural_inputs() -> dict[str, InputBinding]:
-    return {"items": InputBinding(source="procedural")}
-
-
-def _build_choose_template(mode: Mode) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    total = len(tpl.levels)
-    steps: list[Step] = []
-    for idx, lv in enumerate(tpl.levels):
-        step_params: dict[str, Any] = {}
-        if lv.top is not None:
-            step_params["top"] = lv.top
-        if lv.exposure_ms is not None:
-            step_params["exposure_ms"] = lv.exposure_ms
-            step_params["peeks"] = lv.peeks
-        steps.append(
-            Step(
-                label=lv.says,
-                scaffolding=scaffolding(idx, total, heard=lv.heard),
-                choices=lv.choices,
-                aids=StepAids(
-                    read_aloud=tpl.read_aloud and not lv.unaided,
-                    say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                    hide_cue=lv.heard,
-                    worked_example=False,
-                ),
-                params=step_params,
-                traps=(),
-            )
-        )
-    if mode.value in _MULTI_PICTURE_OPTION_MODES:
-        renderer = "picture_tile"
-    elif mode.value in _CHOOSE_WORD_TILE_MODES:
-        renderer = "word_tile"
-    else:
-        renderer = "numeral_tile"
-    stage = tpl.mechanic.value if tpl.mechanic is Mechanic.BRIEF_EXPOSURE else "none"
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area="choose",
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage=stage, prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring="option_match",
-            option_renderer=renderer,
-        ),
-        inputs=_etch_inputs() if mode.value in _CHOOSE_PICTURE_MODES else _procedural_inputs(),
-        generator=GeneratorSpec(ref="flashtap.choose", version=1, params={"variant": mode.value}, data={}),
-        wording=Wording(),
-        steps=tuple(steps),
-        scheduling=SchedulingSpec(manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most)),
-        extensions={},
-    )
-
-
-def _build_option_template(
-    mode: Mode,
-    *,
-    generator_ref: str,
-    area: str,
-    renderer: str,
-    with_etch: bool,
-    include_variant: bool = True,
-    include_top: bool = False,
-    body_read_aloud: bool = False,
-    body_say_on_hover: bool = False,
-) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    total = len(tpl.levels)
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, total, heard=lv.heard),
-            choices=lv.choices,
-            aids=StepAids(
-                read_aloud=(tpl.read_aloud and not lv.unaided) or body_read_aloud,
-                say_on_hover=((tpl.read_aloud or tpl.hover) and not lv.unaided) or body_say_on_hover,
-                hide_cue=lv.heard,
-                worked_example=False,
-            ),
-            params={"top": lv.top} if include_top and lv.top is not None else {},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    gen_params: dict[str, Any] = {"variant": mode.value} if include_variant else {}
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area=area,
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring="option_match",
-            option_renderer=renderer,
-        ),
-        inputs=_etch_inputs() if with_etch else _procedural_inputs(),
-        generator=GeneratorSpec(ref=generator_ref, version=1, params=gen_params, data={}),
-        wording=Wording(),
-        steps=steps,
-        scheduling=SchedulingSpec(manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most)),
-        extensions={},
-    )
-
-
-def _build_er_words_template(mode: Mode) -> RoundTemplate:
-    return _build_option_template(
-        mode,
-        generator_ref="flashtap.er_words",
-        area="er_words",
-        renderer="picture_tile" if mode is Mode.READ_ER else "word_tile",
-        with_etch=True,
-    )
-
-
-def _build_opposites_template(mode: Mode) -> RoundTemplate:
-    return _build_option_template(
-        mode,
-        generator_ref="flashtap.opposites",
-        area="opposites",
-        renderer="picture_tile",
-        with_etch=True,
-    )
-
-
-def _build_print_concepts_template(mode: Mode) -> RoundTemplate:
-    is_book_parts = mode is Mode.BOOK_PARTS
-    return _build_option_template(
-        mode,
-        generator_ref="flashtap.print_concepts",
-        area="print_concepts",
-        renderer="word_tile",
-        with_etch=False,
-        include_top=is_book_parts,
-        body_read_aloud=is_book_parts,
-        body_say_on_hover=is_book_parts,
-    )
-
-
-def _build_spell_word_template(mode: Mode) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    total = len(tpl.levels)
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, total, heard=lv.heard),
-            choices=None,
-            aids=StepAids(
-                read_aloud=tpl.read_aloud and not lv.unaided,
-                say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                hide_cue=lv.heard,
-                worked_example=False,
-            ),
-            params={"top": lv.top} if lv.top is not None else {},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=_icon_for(mode),
-        area="spelling",
-        curriculum=_curriculum_for(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring="arrangement_match",
-            option_renderer=None,
-        ),
-        inputs=_etch_inputs(),
-        generator=GeneratorSpec(ref="flashtap.spelling_build", version=1, params={}, data={}),
-        wording=Wording(),
-        steps=steps,
-        scheduling=SchedulingSpec(manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=tpl.most)),
-        extensions={},
-    )
-
-
-def _build_spelled_right_template(mode: Mode) -> RoundTemplate:
-    return _build_option_template(
-        mode,
-        generator_ref="flashtap.spelling_choice",
-        area="spelling",
-        renderer="word_tile",
-        with_etch=True,
-        include_variant=False,
-    )
-
-
 GENERATORS: tuple[Generator, ...] = (
     ChooseGenerator(),
     ErWordsGenerator(),
@@ -878,12 +638,3 @@ GENERATORS: tuple[Generator, ...] = (
     SpellingBuildGenerator(),
     SpellingChoiceGenerator(),
 )
-
-BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    **dict.fromkeys((Mode(v) for v in _CHOOSE_BUILDERS), _build_choose_template),
-    **dict.fromkeys((Mode(v) for v in _ER_WORDS_BUILDERS), _build_er_words_template),
-    **dict.fromkeys((Mode(v) for v in _OPPOSITES_BUILDERS), _build_opposites_template),
-    **dict.fromkeys((Mode(v) for v in _PRINT_CONCEPTS_BUILDERS), _build_print_concepts_template),
-    Mode.SPELL_WORD: _build_spell_word_template,
-    Mode.SPELLED_RIGHT: _build_spelled_right_template,
-}

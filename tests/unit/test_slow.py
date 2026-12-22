@@ -331,3 +331,33 @@ def test_each_version_folds_with_its_own_staircase() -> None:
     answers = (*QUICK, (3, 14.0))
     assert stair(play(*answers, params=Policy(version=13).params)).level == 2
     assert stair(play(*answers, params=Policy(version=11).params)).level == 4
+
+
+_SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    with (
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(_SCOPED_MODES)),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _seed_db(request: pytest.FixtureRequest) -> None:
+    if "db_session" in request.fixturenames:
+        from tests import _synthetic as syn
+
+        specs = syn.synthetic_templates_for_modes(_SCOPED_MODES)
+        syn.seed_synthetic_db(
+            request.getfixturevalue("db_session").get_bind(),
+            templates=list(specs.values()),
+            live_ids=list(specs),
+            include_overlays=False,
+        )

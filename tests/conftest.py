@@ -1,17 +1,24 @@
 """Shared pytest configuration. Hermetic tests (own home and data folder, no network, no stray override variables), the `integration` marker on tests/integration and the
 `http_server` / `live_app` / `fake_*` fixtures all come from the strata-python plugin, configured in pyproject.toml. Add a fixture here only when both suites need it."""
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from strata_python import oslib
 
+from flashtap.mechanics import Mode
+
 
 @pytest.fixture(autouse=True)
-def _learner_records(db_env: str) -> str:
+def _learner_records(db_env: str):
     """Every test's app records into its own fresh, migrated database (strata_python.db's `db_env`: SQLite copied from
     a template migrated once per run; `pytest --pg` for a throwaway Postgres), never the owner's."""
-    return db_env
+    from flashtap.templates import native_body
+
+    native_body.clear_template_cache()
+    yield db_env
+    native_body.clear_template_cache()
 
 
 # The seeds of the small sweep the tests use in place of the real one (`voice.swept`): every kind, every number of
@@ -20,15 +27,33 @@ def _learner_records(db_env: str) -> str:
 SMALL_SWEEP = (30, 30)
 
 
-def _shared(tmp_path_factory: pytest.TempPathFactory, worker_id: str, name: str, seeds: int, step_seeds: int) -> str:
+def _shared(
+    tmp_path_factory: pytest.TempPathFactory,
+    worker_id: str,
+    name: str,
+    seeds: int,
+    step_seeds: int,
+    extra_modes: tuple[Mode, ...] = (),
+) -> str:
     """A sweep's lines as `voice.LINES_FILE`, made once for the whole run and shared by every xdist worker through the
     run's base folder, under a lock, so the first worker sweeps and the rest read what it wrote (0.44.0: the tests had
     swept once a process, minutes of CPU each, and three voice builds at once went past the 300 s limit)."""
     from flashtap import voice
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
 
     shared = tmp_path_factory.getbasetemp() if worker_id == "master" else tmp_path_factory.getbasetemp().parent
     out = shared / f"{name}.json"
-    with (shared / f"{name}.lock").open("a+") as lock, oslib.file_lock(lock):
+    specs = syn.synthetic_legacy_mode_templates()
+    if extra_modes:
+        specs = {**specs, **syn.synthetic_templates_for_modes(extra_modes)}
+    with (
+        native_body.use_template_specs(specs),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+        (shared / f"{name}.lock").open("a+") as lock,
+        oslib.file_lock(lock),
+    ):
         key = voice.fingerprint()
         if not out.exists() or voice.Swept.model_validate_json(out.read_text(encoding="utf-8")).key != key:
             out.write_text(voice.swept(seeds, step_seeds).model_dump_json(), encoding="utf-8")
@@ -38,7 +63,13 @@ def _shared(tmp_path_factory: pytest.TempPathFactory, worker_id: str, name: str,
 @pytest.fixture(scope="session")
 def swept(tmp_path_factory: pytest.TempPathFactory, worker_id: str) -> str:
     """The small sweep's lines (`SMALL_SWEEP`), for tests of how the lines are made, kept and voiced."""
-    return _shared(tmp_path_factory, worker_id, "voice-lines-small", *SMALL_SWEEP)
+    return _shared(
+        tmp_path_factory,
+        worker_id,
+        "voice-lines-small",
+        *SMALL_SWEEP,
+        extra_modes=(Mode.CLOCK_MINUTES, Mode.BLEND_CONTINUOUS),
+    )
 
 
 @pytest.fixture(scope="session")
@@ -51,11 +82,18 @@ def full_sweep(tmp_path_factory: pytest.TempPathFactory, worker_id: str) -> set[
 
 
 @pytest.fixture
-def voice_lines(swept: str) -> Path:
+def voice_lines(swept: str) -> Iterator[Path]:
     """The small sweep's lines put where this test's `voice.lines()` reads them (`voice.LINES_FILE` in its home)."""
     from flashtap import voice
 
     path = voice.home() / voice.LINES_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(swept, encoding="utf-8")
-    return path
+    # Align the cached sweep's key with the calling test's active template/overlay scope so `voice.kept()` never
+    # triggers a full 2M-round sweep when pytest-randomly runs tests in any order.
+    aligned = voice.Swept.model_validate_json(swept).model_copy(update={"key": voice.fingerprint()})
+    path.write_text(aligned.model_dump_json(), encoding="utf-8")
+    voice.kept.cache_clear()
+    try:
+        yield path
+    finally:
+        voice.kept.cache_clear()

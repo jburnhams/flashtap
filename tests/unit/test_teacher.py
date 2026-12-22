@@ -215,3 +215,14 @@ def test_each_kind_of_line_is_worded_for_the_evidence_that_makes_it():
     assert "not yet in its second form (Which group: 1 of 3)" in watch
     # The link goes to a kind the Pathway page can open, never to the transfer kind (held out of practice).
     assert all(i.mode is None or i.mode in {m.value for _, ms in pathway.BANDS for m in ms} for i in found)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes([Mode.COUNTING, Mode.SAME_PICTURE, Mode.WHICH_GROUP])
+    ):
+        yield

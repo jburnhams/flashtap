@@ -468,15 +468,25 @@ class RoundShape:
             Mode.HEAR_HIGHER,
             Mode.HEAR_LOUDER,
         ):  # the sounds follow `choices` by hand, up to three (kinds/tones.py)
-            return min(choices, 3) if level is None else len(rounds.at_level(self.mode, level, 0).options)
+            return min(choices, 3) if level is None else min(rounds.TEMPLATES[self.mode].levels[level].choices, 3)
         return choices
+
+
+_CLOCK_GRID_STEPS: dict[Mode, int] = {
+    Mode.SET_HOURS: 30,
+    Mode.STATION_HOURS: 30,
+    Mode.SET_QUARTERS: 15,
+    Mode.STATION_QUARTERS: 15,
+    Mode.SET_FIVES: 5,
+    Mode.STATION_FIVES: 5,
+}
 
 
 @cache
 def _clock_grid(mode: Mode, level: int | None) -> int:
-    """The times a Set the clock round's hands can show: the same at every seed of a step (kinds/timekeeping.py)."""
-    r = rounds.generate(mode, rounds.MIN_CHOICES, 0) if level is None else rounds.at_level(mode, level, 0)
-    return len(r.options)
+    """The times a Set the clock round's hands can show: pure 12 * 60 // step (no template build needed)."""
+    del level
+    return 12 * 60 // _CLOCK_GRID_STEPS[mode]
 
 
 SHAPES: tuple[RoundShape, ...] = tuple(

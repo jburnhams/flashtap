@@ -1,4 +1,4 @@
-"""DB-backed round templates, generator registry, overlays, seeding, verification helpers, and release bundles.
+"""DB-backed round templates, generator registry, overlays, snapshots, verification helpers, and release bundles.
 
 Re-exports are resolved lazily so submodules (`helpers`, `domains.*`, `pool_pick`) can be imported from `rounds.py`
 and `voice.py` without triggering circular imports.
@@ -14,8 +14,6 @@ if TYPE_CHECKING:
         OVERLAY_SOURCE_LESSON,
         OVERLAY_SOURCE_STORY,
         load_db_overlays,
-        load_pack_overlays,
-        seed_overlays,
     )
     from flashtap.templates.registry import (
         INTERACTIVE_MECHANICS,
@@ -35,20 +33,17 @@ if TYPE_CHECKING:
         candidate_key,
         check_template_response,
         expand_candidates,
-        fallback_runtime_templates,
         has_db_templates,
         load_runtime_templates,
         split_candidate_key,
     )
     from flashtap.templates.seed import (
         LEGACY_SKILL_ALIASES,
-        NATIVE_BUILDERS,
         PACK_SKILL_ALIASES,
         build_verification_context,
         canonical_skill,
         pack_skill,
-        seed_database,
-        spec_to_template,
+        save_default_snapshots,
     )
 
 _EXPORTS: dict[str, str] = {
@@ -57,8 +52,6 @@ _EXPORTS: dict[str, str] = {
     "OVERLAY_SOURCE_LESSON": "flashtap.templates.overlays",
     "OVERLAY_SOURCE_STORY": "flashtap.templates.overlays",
     "load_db_overlays": "flashtap.templates.overlays",
-    "load_pack_overlays": "flashtap.templates.overlays",
-    "seed_overlays": "flashtap.templates.overlays",
     "INTERACTIVE_MECHANICS": "flashtap.templates.registry",
     "PoolPickParams": "flashtap.templates.registry",
     "default_registry": "flashtap.templates.registry",
@@ -74,18 +67,15 @@ _EXPORTS: dict[str, str] = {
     "candidate_key": "flashtap.templates.runtime",
     "check_template_response": "flashtap.templates.runtime",
     "expand_candidates": "flashtap.templates.runtime",
-    "fallback_runtime_templates": "flashtap.templates.runtime",
     "has_db_templates": "flashtap.templates.runtime",
     "load_runtime_templates": "flashtap.templates.runtime",
     "split_candidate_key": "flashtap.templates.runtime",
     "LEGACY_SKILL_ALIASES": "flashtap.templates.seed",
-    "NATIVE_BUILDERS": "flashtap.templates.seed",
     "PACK_SKILL_ALIASES": "flashtap.templates.seed",
     "build_verification_context": "flashtap.templates.seed",
     "canonical_skill": "flashtap.templates.seed",
     "pack_skill": "flashtap.templates.seed",
-    "seed_database": "flashtap.templates.seed",
-    "spec_to_template": "flashtap.templates.seed",
+    "save_default_snapshots": "flashtap.templates.seed",
 }
 
 
@@ -101,7 +91,6 @@ def __getattr__(name: str) -> Any:
 __all__ = [
     "INTERACTIVE_MECHANICS",
     "LEGACY_SKILL_ALIASES",
-    "NATIVE_BUILDERS",
     "OVERLAY_SOURCE_LESSON",
     "OVERLAY_SOURCE_STORY",
     "PACK_SKILL_ALIASES",
@@ -121,16 +110,12 @@ __all__ = [
     "default_registry",
     "expand_candidates",
     "export_release_bundle",
-    "fallback_runtime_templates",
     "has_db_templates",
     "import_release_bundle",
     "load_db_overlays",
-    "load_pack_overlays",
     "load_runtime_templates",
     "pack_skill",
-    "seed_database",
-    "seed_overlays",
-    "spec_to_template",
+    "save_default_snapshots",
     "split_candidate_key",
     "strip_icon_prefix",
 ]

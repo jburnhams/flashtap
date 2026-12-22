@@ -247,10 +247,14 @@ WORDS_HOW = (
 
 def _names(mode: Mode) -> str | None:
     """How the kind meets the pictures' names, for a `pool_pick` kind: told, inferred, unnamed."""
-    from flashtap.templates.pool_pick import POOL_PICK_SPECS
+    from flashtap.templates import native_body
 
-    spec = POOL_PICK_SPECS.get(mode.value)
-    return spec.names if spec else None
+    spec = native_body.native_template(mode)
+    if spec is not None and spec.generator.ref == "flashtap.pool_pick":
+        names = spec.generator.params.get("names_mode")
+        if isinstance(names, str):
+            return names
+    return None
 
 
 def kind_dossier(mode: Mode, summary: content.ContentSummary, g: model.Graph) -> dict[str, Any]:

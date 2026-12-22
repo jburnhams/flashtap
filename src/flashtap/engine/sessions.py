@@ -46,6 +46,7 @@ from flashtap.learners.evidence import told_as_of
 from flashtap.learners.models import Decision, Sitting, utc
 from flashtap.learners.store import Conflict, IdText, now
 from flashtap.mechanics import Mode, Round
+from flashtap.templates import native_body
 from flashtap.templates.runtime import (
     TemplateRoundOut,
     build_template_round,
@@ -177,7 +178,8 @@ def _build_for(
     eff_target = target_skill or split_skill
     if mode in _MODE_VALUES_S and tid == mode:
         m = Mode(mode)
-        r = rounds.generate(m, choices, seed, version, content or None, level)
+        with native_body.use_engine_if_unscoped(lambda: _engine_of(db)):
+            r = rounds.generate(m, choices, seed, version, content or None, level)
         r.tries = rounds.tries_allowed(config.tries, r)
         return r, None
     built = build_template_round(
@@ -378,15 +380,16 @@ def next_decision(
         k = fold(
             as_of(log, when), g, told=told_as_of(store.told(db, sitting.learner_id), when), step_counts=step_counts
         )
-        c = decide(
-            k,
-            past_of(started, made, log, session_id, when, seq),
-            config,
-            f"{session_id}:{seq}",
-            when,
-            likes=likes,
-            templates=templates,
-        )
+        with native_body.use_engine_if_unscoped(lambda: _engine_of(db)):
+            c = decide(
+                k,
+                past_of(started, made, log, session_id, when, seq),
+                config,
+                f"{session_id}:{seq}",
+                when,
+                likes=likes,
+                templates=templates,
+            )
         d = Logged(id=uuid.uuid4().hex, session_id=session_id, seq=seq, at=when, **c.model_dump())
         try:
             out = _out(
@@ -493,15 +496,16 @@ def evaluate(db: Session, body: ReplayIn, g: Graph) -> ReplayOut:
     log = store.events(db, learner)
     made = store.decisions(db, learner)
     sittings = {x.id: (x.started_at, x.config) for x in store.sessions_of(db, learner)}
-    same, diffs = replay(
-        log,
-        made,
-        sittings,
-        g,
-        store.ratings(db, learner),
-        store.told(db, learner),
-        templates=load_runtime_templates(_engine_of(db)),
-    )
+    with native_body.use_engine_if_unscoped(lambda: _engine_of(db)):
+        same, diffs = replay(
+            log,
+            made,
+            sittings,
+            g,
+            store.ratings(db, learner),
+            store.told(db, learner),
+            templates=load_runtime_templates(_engine_of(db)),
+        )
     n = db.scalar(select(func.count()).select_from(Decision).where(Decision.learner_id == learner)) or 0
     return ReplayOut(
         policy=POLICY.id,

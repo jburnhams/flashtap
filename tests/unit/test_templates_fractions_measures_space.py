@@ -11,7 +11,6 @@ from strata_python.templates.verify import strip_answer
 from flashtap import distractors as dx
 from flashtap.mechanics import Mode
 from flashtap.templates.families.fractions_measures_space import (
-    BUILDERS,
     GENERATORS,
     FairShareGenerator,
     FairShareParams,
@@ -35,6 +34,7 @@ from flashtap.templates.families.fractions_measures_space import (
     TurnPickParams,
 )
 from flashtap.templates.seed import build_verification_context
+from tests import _synthetic as syn
 
 ALL_MODES: tuple[Mode, ...] = (
     Mode.HALVES,
@@ -58,6 +58,35 @@ ALL_MODES: tuple[Mode, ...] = (
     Mode.SORT_IN_TWO,
 )
 _SECRET_FIELDS = frozenset({"answer", "key", "done_feedback", "trap"})
+
+
+def _fms_builder(mode: Mode):
+    if mode is Mode.HALVES:
+        return syn.synthetic_mode_template(mode, "flashtap.fraction_shape", params={"parts": 2, "variant": "find"})
+    if mode is Mode.QUARTERS:
+        return syn.synthetic_mode_template(mode, "flashtap.fraction_shape", params={"parts": 4, "variant": "find"})
+    if mode is Mode.HALF_OF:
+        return syn.synthetic_mode_template(mode, "flashtap.fraction_give", params={"parts": 2})
+    if mode is Mode.QUARTER_OF:
+        return syn.synthetic_mode_template(mode, "flashtap.fraction_give", params={"parts": 4})
+    if mode is Mode.FAIR_SHARE:
+        return syn.synthetic_mode_template(mode, "flashtap.fair_share", params={"kind": "fair_share"})
+    if mode in {Mode.LONGER, Mode.HEAVIER, Mode.FULLER}:
+        return syn.synthetic_mode_template(mode, "flashtap.measure_pick", params={"kind": mode.value})
+    if mode in {Mode.FIND_COIN, Mode.WORTH_MORE, Mode.PAY_EXACTLY}:
+        return syn.synthetic_mode_template(mode, "flashtap.money_pick", params={"kind": mode.value})
+    if mode is Mode.SHAPES_3D:
+        return syn.synthetic_mode_template(mode, "flashtap.solid_pick", params={"variant": "shapes_3d"})
+    if mode is Mode.TURNS:
+        return syn.synthetic_mode_template(mode, "flashtap.turn_pick", params={"variant": "turns"})
+    if mode is Mode.WHAT_NEXT:
+        return syn.synthetic_mode_template(mode, "flashtap.pattern_next", params={"variant": "what_next"})
+    if mode in {Mode.NEXT_TO, Mode.LEFT_RIGHT, Mode.HOP}:
+        return syn.synthetic_mode_template(mode, "flashtap.row_position", params={"kind": mode.value})
+    return syn.synthetic_mode_template(mode, "flashtap.size_arrange", params={"kind": mode.value})
+
+
+BUILDERS = dict.fromkeys(ALL_MODES, _fms_builder)
 
 
 def _registry() -> GeneratorRegistry:
@@ -373,3 +402,36 @@ def test_size_arrange_order_and_sort_contracts() -> None:
     wrong_counts = gen.check(sort_built.key, {"placement": all_one})
     assert wrong_counts.correct is False
     assert wrong_counts.reason is None
+
+
+def test_fair_share_and_measure_pick_expected_cardinality() -> None:
+    from flashtap.templates.domains import fractions, measures
+    from flashtap.templates.families.fractions_measures_space import (
+        FairShareGenerator,
+        FairShareParams,
+        MeasurePickGenerator,
+        MeasurePickParams,
+    )
+
+    step2 = Step(label="s2", scaffolding="supported", choices=2)
+    step3 = Step(label="s3", scaffolding="supported", choices=3)
+    fs = FairShareGenerator()
+    assert fs.expected_cardinality(FairShareParams(kind="half_count"), EmptyModel(), step2) == 4
+    assert fs.expected_cardinality(FairShareParams(kind="quarter_count"), EmptyModel(), step2) == 3
+    assert fs.expected_cardinality(FairShareParams(kind="share_count"), EmptyModel(), step2) == 3
+    assert fs.expected_cardinality(
+        FairShareParams(kind="fair_share", top=fractions.SHARE_TWO), EmptyModel(), step2
+    ) == len(range(4, fractions.SHARE_TWO + 1, 2))
+    assert (
+        fs.expected_cardinality(FairShareParams(kind="fair_share", top=fractions.SHARE_TWO), EmptyModel(), step3)
+        is None
+    )
+
+    mp = MeasurePickGenerator()
+    assert mp.expected_cardinality(MeasurePickParams(kind="which_balance"), EmptyModel(), step2) == 1
+    assert mp.expected_cardinality(MeasurePickParams(kind="long_or_short"), EmptyModel(), step2) == 2
+    assert mp.expected_cardinality(MeasurePickParams(kind="how_full"), EmptyModel(), step2) == 5
+    assert mp.expected_cardinality(MeasurePickParams(kind="next_longer"), EmptyModel(), step2) == 5
+    assert mp.expected_cardinality(MeasurePickParams(kind="fuller", top=measures.FULL_EMPTY), EmptyModel(), step2) == 2
+    assert mp.expected_cardinality(MeasurePickParams(kind="fuller", top=measures.HALF_FULL), EmptyModel(), step2) == 1
+    assert mp.expected_cardinality(MeasurePickParams(kind="fuller"), EmptyModel(), step2) is None

@@ -2,6 +2,8 @@
 
 import random
 
+import pytest
+
 from flashtap import rounds
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import print_concepts as pc
@@ -102,3 +104,12 @@ def test_every_book_is_seen_from_an_angle_that_shows_what_is_highlighted():
                 opens.add(d.angle)
     assert {a for h, a in covers if h == "spine"} == {"front-spine", "back-spine"}
     assert opens == set(pc.OPEN_ANGLES)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.ROBOT_BOOK])):
+        yield

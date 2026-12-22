@@ -19,6 +19,7 @@ import random
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
@@ -27,9 +28,14 @@ from flashtap.engine import learned
 from flashtap.engine.evaluate import Fitted, Score, fit, scores
 from flashtap.engine.features import Learned, prior
 from flashtap.engine.model import SHAPE, SHAPES, Graph, Knowledge, graph, guess
-from flashtap.engine.policy import EASY, POLICY, Action, Candidate, Config, Past, Policy, decide
+from flashtap.engine.policy import EASY, POLICY, Action, Candidate, Config, Past, Policy, decide, kept
 from flashtap.learners.evidence import Event, SkillUse
 from flashtap.mechanics import SEED_LIMIT, Mode
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from flashtap.templates.runtime import RuntimeTemplate
 
 START = datetime(2026, 1, 5, 16, 0, tzinfo=UTC)
 STEP_COST = 0.06  # the share of right answers a knowing learner loses per step of difficulty
@@ -111,6 +117,13 @@ class Trace:
         return out
 
 
+def _offline_policy(policy: Policy, templates: "Mapping[str, RuntimeTemplate] | None") -> Policy:
+    """Use `utility@61` over `SHAPE` when simulating offline without a populated DB template catalog."""
+    if policy.version >= 62 and templates is None:
+        return kept("utility@61")
+    return policy
+
+
 def play(
     sim: Sim,
     g: Graph,
@@ -118,6 +131,8 @@ def play(
     policy: Policy | None,
     fit: Learned | None = None,
     trace: Trace | None = None,
+    *,
+    templates: "Mapping[str, RuntimeTemplate] | None" = None,
 ) -> list[Event]:
     """One learner's whole log under `policy` (None: a kind of round uniformly at random, as Mixed plays), with
     `fit`'s learned weights if given; `trace`, if given, collects what a fit needs."""
@@ -125,7 +140,10 @@ def play(
     config = CONFIG.model_copy(update={"fit": fit})
     if trace is not None and fit is not None:
         trace.learning = dict(fit.weights)
-    k = Knowledge(g, (policy or POLICY).params)  # an older version scored with its own staircase (Codex on #75)
+    effective_policy = _offline_policy(policy, templates) if policy is not None else None
+    k = Knowledge(
+        g, (effective_policy or POLICY).params
+    )  # an older version scored with its own staircase (Codex on #75)
     log: list[Event] = []
     day = START
     for n in range(sessions):
@@ -140,9 +158,9 @@ def play(
             seq += 1
             past = Past(started=past.started, decisions=list(decisions), answers=list(answered), eased=list(eased))
             easy = False
-            if policy is not None:
+            if effective_policy is not None:
                 seen: dict[str, dict[str, float]] | None = {} if trace is not None else None
-                c = decide(k, past, config, f"{sid}:{seq}", now, policy, seen=seen)
+                c = decide(k, past, config, f"{sid}:{seq}", now, effective_policy, seen=seen, templates=templates)
                 action, mode_str, seed, level = c.action, c.mode, c.seed, c.level
                 mode: Mode | None = Mode(mode_str) if mode_str is not None else None
                 easy = bool(set(c.rationale) & EASY) or c.level == 0  # as Logged.eased

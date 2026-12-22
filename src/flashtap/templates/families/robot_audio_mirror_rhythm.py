@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from itertools import product
 from typing import Any, Literal, cast
@@ -34,33 +34,20 @@ from strata_python.exercises import Verdict, check_beat
 from strata_python.templates import (
     BuiltOption,
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    ManualChoices,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     TrapResponse,
     VerificationContext,
     Wording,
 )
-from strata_python.templates.model import ScaffoldingStage, Text
+from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
 from flashtap.mechanics import BeatPicture, Cell, GridPicture, LadderPicture, LadderTone, Mode, QRole
 from flashtap.templates import helpers
-from flashtap.templates.registry import strip_icon_prefix
-from flashtap.templates.seed import canonical_skill
 
 _ROBOT_MOVES = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
 _ROBOT_OTHER_WAY = {"up": "down", "down": "up", "left": "right", "right": "left"}
@@ -175,77 +162,6 @@ def _option_verdict(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verd
         return Verdict(True, 1.0)
     distractors = cast("Mapping[str, str]", key.get("distractors", {}))
     return Verdict(False, 0.0, reason=distractors.get(chosen or "") or None)
-
-
-def _scaffolding(idx: int, total: int, *, heard: bool) -> ScaffoldingStage:
-    if heard or (idx == total - 1 and total >= 3):
-        return "stretch" if idx == total - 1 and total >= 4 else "independent"
-    return "supported" if idx == 0 else "independent"
-
-
-def _template_base(
-    mode: Mode,
-    *,
-    generator_ref: str,
-    generator_params: dict[str, Any],
-    wording: Wording,
-    stimulus_stage: str = "none",
-    scoring: Literal["option_match", "verifier_check"] = "option_match",
-) -> RoundTemplate:
-    tpl = rounds.TEMPLATES[mode]
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
-    total = len(tpl.levels)
-    is_verifier = scoring == "verifier_check"
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=_scaffolding(idx, total, heard=lv.heard),
-            choices=None if is_verifier else lv.choices,
-            aids=StepAids(
-                read_aloud=tpl.read_aloud and not lv.unaided,
-                say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                hide_cue=lv.heard,
-                worked_example=False,
-            ),
-            params={"top": lv.top},
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early"),
-        area=tpl.mechanic.value,
-        curriculum=CurriculumSpec(
-            skills=skills,
-            dynamic_skills=False,
-            scales=(),
-            misconceptions=(),
-            transfer_for=(canonical_skill(primary),) if tpl.held_out else (),
-        ),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage=stimulus_stage, exposure=None, prompt_modality="spoken_and_text"),
-            interaction=tpl.mechanic.value,
-            scoring=scoring,
-            option_renderer=None if is_verifier else "picture_tile",
-        ),
-        inputs={"items": InputBinding(source="procedural")},
-        generator=GeneratorSpec(ref=generator_ref, version=1, params=generator_params, data={}),
-        wording=wording,
-        steps=steps,
-        scheduling=SchedulingSpec(
-            band_override=None,
-            wait_on_skills=(),
-            requires_audio_clips=False,
-            manual_choices=None if is_verifier else ManualChoices(min=rounds.MIN_CHOICES, max=rounds.MAX_CHOICES),
-        ),
-        extensions={},
-    )
 
 
 def _robot_plan(rng: random.Random, shape: _RobotShape) -> tuple[Cell, frozenset[Cell], _RobotProgram, Cell]:
@@ -1147,196 +1063,6 @@ class WhichRhythmGenerator:
         return _option_verdict(key, response)
 
 
-def build_steer_robot(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.robot_grid",
-        generator_params={"variant": "commands", "drawn": True},
-        stimulus_stage="grid_world",
-        wording=Wording(
-            prompt="Which commands take the robot to the star?",
-            say="Which commands take the robot to the star?",
-            success="Yes! Those commands take the robot to the star.",
-            wrong="No, those commands do not end at the star.",
-            reveal="The robot ends on the star.",
-        ),
-    )
-
-
-def build_robot_commands(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.robot_grid",
-        generator_params={"variant": "commands", "drawn": False},
-        wording=Wording(
-            prompt="{told} Which commands take the robot to the star?",
-            say="Which commands take the robot to the star?",
-            success="Yes! Those commands take the robot to the star.",
-            wrong="No, those commands do not end at the star.",
-            reveal="The robot ends on the star.",
-        ),
-    )
-
-
-def build_robot_ends(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.robot_grid",
-        generator_params={"variant": "ends", "drawn": True},
-        stimulus_stage="grid_world",
-        wording=Wording(
-            prompt="The robot follows {commands}. Which square does it stop on?",
-            say="Follow the commands. Which square does the robot stop on?",
-            success="Yes! That is where the robot stops.",
-            wrong="No, follow each command from where the robot starts.",
-            reveal="Follow each command in turn.",
-        ),
-    )
-
-
-def build_robot_where(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.robot_grid",
-        generator_params={"variant": "ends", "drawn": False},
-        wording=Wording(
-            prompt="{told} The commands are {commands}. Which square does it stop on?",
-            say="Follow the commands. Which square does the robot stop on?",
-            success="Yes! That is where the robot stops.",
-            wrong="No, follow each command from where the robot starts.",
-            reveal="Follow each command in turn.",
-        ),
-    )
-
-
-def build_tap_beat(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.beat_tap",
-        generator_params={},
-        stimulus_stage="beat_tap",
-        scoring="verifier_check",
-        wording=Wording(
-            prompt="Tap along with the beat. Press Start, then tap each time a beat lights up.",
-            say="Tap along with the beat. Press Start, then tap each time a beat lights up.",
-            reveal="Keep your taps with the lights.",
-        ),
-    )
-
-
-def build_which_steady(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.steady_beat",
-        generator_params={},
-        wording=Wording(
-            prompt="A drum is tapped four times. Which one is a steady beat?",
-            say="A drum is tapped four times. Which one is a steady beat?",
-            success="Yes! A steady beat has the same gap between every tap.",
-            wrong="No, a steady beat has the same gap between every tap.",
-            reveal="The gaps are all the same.",
-        ),
-    )
-
-
-def build_hear_higher(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.tone_compare",
-        generator_params={"kind": "high"},
-        stimulus_stage="pitch_ladder",
-        wording=Wording(
-            prompt="Listen to the sounds. Which one is {word}?",
-            say="Listen to the sounds. Which one is {word}?",
-            success="Yes! That sound is {word}.",
-            wrong="No, listen again for the {word} one.",
-            reveal="Sound {answer} is {word}.",
-        ),
-    )
-
-
-def build_hear_louder(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.tone_compare",
-        generator_params={"kind": "loud"},
-        stimulus_stage="pitch_ladder",
-        wording=Wording(
-            prompt="Listen to the sounds. Which one is {word}?",
-            say="Listen to the sounds. Which one is {word}?",
-            success="Yes! That sound is {word}.",
-            wrong="No, listen again for the {word} one.",
-            reveal="Sound {answer} is {word}.",
-        ),
-    )
-
-
-def build_which_higher(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.tone_words",
-        generator_params={"kind": "high"},
-        wording=Wording(
-            prompt="Which one makes the {word} sound?",
-            say="Which one makes the {word} sound?",
-            success="Yes! {option_cap} is the {word} sound.",
-            wrong="No, that one is not the {word} sound.",
-            reveal="{option_cap} makes the {word} sound.",
-        ),
-    )
-
-
-def build_which_louder(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.tone_words",
-        generator_params={"kind": "loud"},
-        wording=Wording(
-            prompt="Which one makes the {word} sound?",
-            say="Which one makes the {word} sound?",
-            success="Yes! {option_cap} is the {word} sound.",
-            wrong="No, that one is not the {word} sound.",
-            reveal="{option_cap} makes the {word} sound.",
-        ),
-    )
-
-
-def build_mirror_side(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.mirror_side",
-        generator_params={},
-        wording=Wording(
-            prompt=(
-                "A picture is {width} squares across with a line of symmetry down the middle. "
-                "On the left, a star is in column {column}. Which column is its matching star in, on the right?"
-            ),
-            say=(
-                "A picture is {width} squares across with a line of symmetry down the middle. "
-                "On the left, a star is in column {column}. Which column is its matching star in, on the right?"
-            ),
-            success="Yes! The mirror puts it as far from the middle on the other side.",
-            wrong="No, a mirror puts it the same way from the middle, on the other side.",
-            reveal="The matching star is in column {answer}.",
-        ),
-    )
-
-
-def build_which_rhythm(mode: Mode) -> RoundTemplate:
-    return _template_base(
-        mode,
-        generator_ref="flashtap.which_rhythm",
-        generator_params={},
-        wording=Wording(
-            prompt="A rhythm has {steps} steps. The beats are switched on at {listed}. Which rhythm is that?",
-            say="A rhythm has {steps} steps. Which rhythm has its beats where it says?",
-            success="Yes! The beats are on those steps.",
-            wrong="No, check which steps have a beat.",
-            reveal="It is {said_right}.",
-        ),
-    )
-
-
 GENERATORS: tuple[Generator, ...] = (
     RobotGridGenerator(),
     BeatTapGenerator(),
@@ -1346,18 +1072,3 @@ GENERATORS: tuple[Generator, ...] = (
     MirrorSideGenerator(),
     WhichRhythmGenerator(),
 )
-
-BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    Mode.STEER_ROBOT: build_steer_robot,
-    Mode.ROBOT_COMMANDS: build_robot_commands,
-    Mode.ROBOT_ENDS: build_robot_ends,
-    Mode.ROBOT_WHERE: build_robot_where,
-    Mode.TAP_BEAT: build_tap_beat,
-    Mode.WHICH_STEADY: build_which_steady,
-    Mode.HEAR_HIGHER: build_hear_higher,
-    Mode.WHICH_HIGHER: build_which_higher,
-    Mode.HEAR_LOUDER: build_hear_louder,
-    Mode.WHICH_LOUDER: build_which_louder,
-    Mode.MIRROR_SIDE: build_mirror_side,
-    Mode.WHICH_RHYTHM: build_which_rhythm,
-}

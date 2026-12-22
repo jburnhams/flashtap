@@ -11,8 +11,8 @@ from strata_python.templates.verify import strip_answer
 from flashtap import rounds
 from flashtap.learners.store import arranged_right
 from flashtap.mechanics import Mode
+from flashtap.templates import native_body
 from flashtap.templates.families.wave3_choose_literacy import (
-    BUILDERS,
     GENERATORS,
     ChooseGenerator,
     ChooseParams,
@@ -28,6 +28,7 @@ from flashtap.templates.families.wave3_choose_literacy import (
     _canonical_placement,
 )
 from flashtap.templates.seed import build_verification_context
+from tests import _synthetic as syn
 
 ALL_MODES: tuple[Mode, ...] = (
     # choose (12)
@@ -56,6 +57,78 @@ ALL_MODES: tuple[Mode, ...] = (
     Mode.SPELL_WORD,
     Mode.SPELLED_RIGHT,
 )
+
+_QUICK_PARAMS = [
+    {"exposure_ms": 3000, "peeks": 2},
+    {"exposure_ms": 3000, "peeks": 1},
+    {"exposure_ms": 2000, "peeks": 2},
+    {"exposure_ms": 2000, "peeks": 1},
+    {"exposure_ms": 1000, "peeks": 1},
+    {"exposure_ms": 1000, "peeks": 0},
+]
+
+
+def _w3cl_builder(mode: Mode):
+    if mode in {Mode.READ_ER, Mode.ER_WORD_FOR_PICTURE}:
+        return syn.synthetic_mode_template(mode, "flashtap.er_words", params={"variant": mode.value})
+    if mode in {Mode.OPPOSITE_OF, Mode.OPPOSITE_HEARD}:
+        tpl = syn.synthetic_mode_template(mode, "flashtap.opposites", params={"variant": mode.value})
+        steps = tuple(
+            s.model_copy(update={"aids": s.aids.model_copy(update={"read_aloud": False, "say_on_hover": i < 2})})
+            for i, s in enumerate(tpl.steps)
+        )
+        return tpl.model_copy(update={"steps": steps})
+    if mode in {Mode.BOOK_PARTS, Mode.ROBOT_BOOK}:
+        tpl = syn.synthetic_mode_template(mode, "flashtap.print_concepts", params={"variant": mode.value})
+        flag = mode is Mode.BOOK_PARTS
+        steps = tuple(
+            s.model_copy(update={"aids": s.aids.model_copy(update={"read_aloud": flag, "say_on_hover": flag})})
+            for s in tpl.steps
+        )
+        return tpl.model_copy(update={"steps": steps})
+    if mode is Mode.SPELL_WORD:
+        tpl = syn.synthetic_mode_template(mode, "flashtap.spelling_build")
+        steps = tuple(
+            s.model_copy(update={"aids": s.aids.model_copy(update={"hide_cue": i >= 2})})
+            for i, s in enumerate(tpl.steps)
+        )
+        return tpl.model_copy(update={"steps": steps})
+    if mode is Mode.SPELLED_RIGHT:
+        return syn.synthetic_mode_template(mode, "flashtap.spelling_choice")
+    per_lv = (
+        _QUICK_PARAMS
+        if mode is Mode.QUICK_LOOK
+        else (
+            [
+                {"exposure_ms": 2000, "peeks": 2},
+                {"exposure_ms": 2000, "peeks": 1},
+                {"exposure_ms": 1500, "peeks": 1},
+                {"exposure_ms": 1000, "peeks": 1},
+                {"exposure_ms": 1000, "peeks": 0},
+            ]
+            if mode is Mode.QUICK_DOTS
+            else None
+        )
+    )
+    tpl = syn.synthetic_mode_template(mode, "flashtap.choose", params={"variant": mode.value}, per_level_params=per_lv)
+    if mode in {Mode.QUICK_LOOK, Mode.QUICK_DOTS}:
+        tpl = tpl.model_copy(
+            update={
+                "mechanics": tpl.mechanics.model_copy(
+                    update={"stimulus": tpl.mechanics.stimulus.model_copy(update={"stage": "brief_exposure"})}
+                )
+            }
+        )
+    if mode is Mode.FIND_NUMBER:
+        steps = tuple(
+            s.model_copy(update={"aids": s.aids.model_copy(update={"hide_cue": i >= 2})})
+            for i, s in enumerate(tpl.steps)
+        )
+        tpl = tpl.model_copy(update={"steps": steps})
+    return tpl
+
+
+BUILDERS = dict.fromkeys(ALL_MODES, _w3cl_builder)
 
 
 def _registry() -> GeneratorRegistry:
@@ -285,7 +358,8 @@ def test_er_opposites_print_concepts_and_spelling_generators() -> None:
         sb_tpl.steps[2],
         random.Random(3),
     )
-    legacy_heard = rounds.at_level(Mode.SPELL_WORD, 2, 3)
+    with native_body.use_template_specs({Mode.SPELL_WORD.value: sb_tpl}):
+        legacy_heard = rounds.at_level(Mode.SPELL_WORD, 2, 3)
     canon = _canonical_placement(sb_heard.key)
     expected = list(sb_heard.key["expected_order"])
     assert sb_heard.stimulus["show"] == "speaker-high-volume"

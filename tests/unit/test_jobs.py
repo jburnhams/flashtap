@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from strata_python.db.web import database
 from strata_python.testing import sine_wav
@@ -36,20 +37,21 @@ def test_a_short_build_makes_its_lines_and_a_second_finds_nothing_to_make(fake_m
     speaker(fake_models, tmp_path)
     app = create_app()
     q = job_queue(app)
+    expected = len(voice.made(voice.wanted(jobs.nicknames(), jobs.reachable(), jobs.story_lines())[:3]))
     q.enqueue(jobs.VOICE_BUILD, {"limit": 3})
     done = q.step(jobs.HANDLERS)
     assert done is not None
     finished = q.get(done.id)
     assert finished is not None
     assert finished.state == "done"
-    assert finished.result == {"made": 3, "kept": 0}
+    assert finished.result == {"made": expected, "kept": 0}
     q.enqueue(jobs.VOICE_BUILD, {"limit": 3})
     again = q.step(jobs.HANDLERS)
     assert again is not None
     kept = q.get(again.id)
     assert kept is not None
-    assert kept.result == {"made": 0, "kept": 3}
-    assert len(fake_models.jobs) == 3
+    assert kept.result == {"made": 0, "kept": expected}
+    assert len(fake_models.jobs) == expected
     database(app).close()
 
 
@@ -58,6 +60,7 @@ def test_a_build_with_lines_left_unmade_runs_again_later(fake_models, tmp_path, 
     fake_models.fail("CUDA out of memory", role="speak")
     app = create_app()
     q = job_queue(app)
+    expected = len(voice.made(voice.wanted(jobs.nicknames(), jobs.reachable(), jobs.story_lines())[:2]))
     first = q.enqueue(jobs.VOICE_BUILD, {"limit": 2})
     ran = q.step(jobs.HANDLERS)
     assert ran is not None
@@ -67,7 +70,7 @@ def test_a_build_with_lines_left_unmade_runs_again_later(fake_models, tmp_path, 
     assert later.run_after is not None
     assert later.run_after - time.time() > jobs.RETRY_S - 60
     assert later.error is not None
-    assert "1 of 2 clips" in later.error
+    assert f"1 of {expected} clips" in later.error
     assert "CUDA out of memory" in later.error
     database(app).close()
 
@@ -76,6 +79,7 @@ def test_a_build_asked_to_stop_leaves_the_rest_and_runs_again_at_once(fake_model
     speaker(fake_models, tmp_path)
     app = create_app()
     q = job_queue(app)
+    expected = len(voice.made(voice.wanted(jobs.nicknames(), jobs.reachable(), jobs.story_lines())[:4]))
     jid = q.enqueue(jobs.VOICE_BUILD, {"limit": 4})
     job = q.claim(list(jobs.HANDLERS))
     assert job is not None
@@ -86,7 +90,7 @@ def test_a_build_asked_to_stop_leaves_the_rest_and_runs_again_at_once(fake_model
     assert after is not None
     assert after.state == "queued"
     assert after.error is not None
-    assert "stopped with 4 of 4 clips still to do" in after.error
+    assert f"stopped with {expected} of {expected} clips still to do" in after.error
     assert fake_models.jobs == []  # stopped between clips: none was asked for
     database(app).close()
 
@@ -164,3 +168,133 @@ def test_a_build_makes_the_lines_of_the_kinds_learners_can_reach_and_every_line_
     reach = jobs.reachable()
     assert reach == set(policy.within_reach(model.fold([], model.graph())))
     assert voice.lines_for(reach) != voice.lines()
+
+
+def test_job_retry_and_story_edit_error_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    from flashtap import soundclips, stories, talk
+    from flashtap.learners import db as learner_db
+
+    app = create_app()
+    q = job_queue(app)
+    eng = database(app).engine()
+    try:
+        # 1. `sounds_fetch` retries when any sound fails.
+        monkeypatch.setattr(
+            soundclips,
+            "fetch",
+            lambda _store: SimpleNamespace(made=[], failed={"/s/": "offline"}),
+        )
+        jid_s = q.enqueue(jobs.SOUNDS_FETCH)
+        q.step(jobs.HANDLERS)
+        after_s = q.get(jid_s)
+        assert after_s is not None
+        assert after_s.state == "queued"
+        q.cancel(jid_s)
+        monkeypatch.setattr(soundclips, "fetch", lambda _store: SimpleNamespace(made=["/s/"], failed={}))
+        jid_s_ok = q.enqueue(jobs.SOUNDS_FETCH)
+        q.step(jobs.HANDLERS)
+        after_s_ok = q.get(jid_s_ok)
+        assert after_s_ok is not None
+        assert after_s_ok.state == "done"
+        assert after_s_ok.result == {"fetched": 1}
+
+        # 2. `talk_write` retries when stopped early (`w.left`), and returns counts when complete.
+        monkeypatch.setattr(
+            talk,
+            "write",
+            lambda *_a, **_kw: SimpleNamespace(added={}, full=[], refused={}, left=["right"], failed={}, short=[]),
+        )
+        jid_t1 = q.enqueue(jobs.TALK_WRITE)
+        q.step(jobs.HANDLERS)
+        after_t1 = q.get(jid_t1)
+        assert after_t1 is not None
+        assert after_t1.state == "queued"
+        q.cancel(jid_t1)
+        monkeypatch.setattr(
+            talk,
+            "write",
+            lambda *_a, **_kw: SimpleNamespace(added={}, full=["right"], refused={}, left=[], failed={}, short=[]),
+        )
+        jid_t2 = q.enqueue(jobs.TALK_WRITE)
+        q.step(jobs.HANDLERS)
+        after_t2 = q.get(jid_t2)
+        assert after_t2 is not None
+        assert after_t2.state == "done"
+
+        # 3. `story_edit` swallows describe errors and resets `review` -> `draft` on suggest exceptions.
+        st = stories.store(eng)
+        st.create("edit-me", {"title": "Edit", "key_facts": []})
+        st.set_status("edit-me", "review")
+        monkeypatch.setattr(stories, "suggest", lambda *_a, **_kw: (1, []))
+
+        def _boom(*_a: object, **_kw: object) -> None:
+            raise RuntimeError("describe down")
+
+        monkeypatch.setattr(stories, "describe", _boom)
+        jid_e1 = q.enqueue(jobs.STORY_EDIT, {"id": "edit-me", "prompt": "shorter"})
+        q.step(jobs.HANDLERS)
+        done_e1 = q.get(jid_e1)
+        assert done_e1 is not None
+        assert done_e1.state == "done"
+        assert done_e1.result == {"story": "edit-me", "candidate": 1, "problems": []}
+        assert st.get("edit-me").status == "draft"
+
+        st.set_status("edit-me", "review")
+        monkeypatch.setattr(stories, "suggest", _boom)
+        jid_e2 = q.enqueue(jobs.STORY_EDIT, {"id": "edit-me", "prompt": "shorter"})
+        q.step(jobs.HANDLERS)
+        done_e2 = q.get(jid_e2)
+        assert done_e2 is not None
+        assert done_e2.state == "done"
+        assert done_e2.result == {"story": "edit-me", "candidate": None, "problems": ["describe down"]}
+        assert st.get("edit-me").status == "draft"
+
+        # Already `draft` before `finally`: leaves status untouched.
+        monkeypatch.setattr(stories, "suggest", lambda *_a, **_kw: (None, []))
+        jid_e3 = q.enqueue(jobs.STORY_EDIT, {"id": "edit-me", "prompt": "shorter"})
+        q.step(jobs.HANDLERS)
+        done_e3 = q.get(jid_e3)
+        assert done_e3 is not None
+        assert done_e3.state == "done"
+        assert st.get("edit-me").status == "draft"
+
+        # 4. `player_sync` queues a voice build when attempts were pulled and retries on `HttpError`.
+        from flashtap.player import sync as psync
+
+        monkeypatch.setattr(psync, "configured", lambda: SimpleNamespace(url="http://x", token="t"))
+        monkeypatch.setattr(
+            psync,
+            "sync",
+            lambda *_a, **_kw: SimpleNamespace(
+                pulled=SimpleNamespace(attempts=1),
+                pushed=None,
+                model_dump=lambda mode="json": {"pulled": {"attempts": 1}},
+            ),
+        )
+        monkeypatch.setattr(learner_db, "open_engine", lambda: eng)
+        jid_p = q.enqueue(jobs.PLAYER_SYNC, {"full": False})
+        q.step(jobs.HANDLERS)
+        done_p = q.get(jid_p)
+        assert done_p is not None
+        assert done_p.state == "done"
+        assert any(j.kind == jobs.VOICE_BUILD for j in q.page().items)
+        for j in q.page().items:
+            if j.kind == jobs.VOICE_BUILD and j.state == "queued":
+                q.cancel(j.id)
+
+        from strata_python.http import Reply
+
+        def _http_boom(*_a: object, **_kw: object) -> None:
+            raise psync.HttpError(Reply(url="http://x", status=502, body=b"offline", error="offline"))
+
+        monkeypatch.setattr(psync, "sync", _http_boom)
+        jid_p2 = q.enqueue(jobs.PLAYER_SYNC, {"full": False})
+        q.step(jobs.HANDLERS)
+        done_p2 = q.get(jid_p2)
+        assert done_p2 is not None
+        assert done_p2.state == "queued"
+    finally:
+        database(app).close()
+    del tmp_path

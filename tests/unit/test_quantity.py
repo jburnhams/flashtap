@@ -107,3 +107,16 @@ def test_the_two_skills_sit_where_the_research_puts_them():
 def test_replayed_policies_decide_without_the_quantity_kinds(version):
     banded = {m for _, modes in pathway.bands_for(version) for m in modes}
     assert not banded & set(PRACTICE)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [Mode.FRAMES_AND_NUMBERS, Mode.FRAME_FOR_NUMBER, Mode.FRAME_NEEDS, Mode.HOW_MANY_MORE, Mode.MATCH_NUMBER]
+        )
+    ):
+        yield

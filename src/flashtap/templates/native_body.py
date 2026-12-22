@@ -1,22 +1,38 @@
-"""Adapter routing `rounds.generate` / `rounds.at_level` for the 262 migrated modes through native `Generator`s.
+"""Adapter routing `rounds.generate` / `rounds.at_level` through DB-backed `RoundTemplate`s and native `Generator`s.
 
 Preserves byte-for-byte `Round` output (including `noto:`/`lucide:` prefixes, typed displays, and enumerated option
-lists for the five `verifier_check` interactive mechanics) so historical `utility@1..61` replay, `test_engine.py`,
-`test_replay.py`, `test_learners.py`, and `player-journey.json` continue to match identically.
+lists for the five `verifier_check` interactive mechanics) so historical `utility@1..61` replay and release bundles
+match identically with zero template definitions checked into Git.
 """
 
 from __future__ import annotations
 
+import atexit
 import itertools
 import random
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from collections.abc import Generator as PyGenerator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict
 from functools import cache
 from typing import Any, cast
 
 from pydantic import BaseModel, TypeAdapter
-from strata_python.templates import BuiltRound, RoundTemplate, Step, StepAids, VerificationContext
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import OperationalError, ProgrammingError
+from strata_python.templates import (
+    BuiltRound,
+    RoundTemplate,
+    Step,
+    StepAids,
+    VerificationContext,
+)
+from strata_python.templates import (
+    content_hash as template_hash,
+)
+from strata_python.templates.store import TemplateStore
 
 from flashtap import distractors as dx
 from flashtap.mechanics import (
@@ -71,6 +87,184 @@ _READ_ALOUD_DEFAULT_MODES = frozenset(
 )
 
 
+_ENGINE_VAR: ContextVar[Engine | None] = ContextVar("flashtap_template_engine", default=None)
+_SPECS_VAR: ContextVar[Mapping[str, RoundTemplate] | None] = ContextVar("flashtap_template_specs", default=None)
+
+# Lightweight 1-slot cache of the default learner DB engine + loaded v1 specs keyed by URL.
+_default_db: tuple[str, Engine, dict[str, RoundTemplate]] | None = None
+
+
+def _dispose_default_db() -> None:
+    global _default_db
+    if _default_db is not None:
+        _default_db[1].dispose()
+        _default_db = None
+
+
+atexit.register(_dispose_default_db)
+
+
+def clear_template_cache() -> None:
+    """Dispose cached default DB engine/specs and overlay caches (used in tests and on URL changes)."""
+    _dispose_default_db()
+    _prepared_spec.cache_clear()
+    _cached_context.cache_clear()
+    from flashtap.templates.families.overlays import clear_overlay_caches
+
+    clear_overlay_caches()
+
+
+def _default_db_slot() -> tuple[Engine, dict[str, RoundTemplate]] | None:
+    global _default_db
+    from strata_python.db.config import url_for
+
+    from flashtap.learners import db as learner_db
+
+    try:
+        url = url_for(learner_db.PROJECT.app, learner_db.PROJECT.schema, default=learner_db.default_url())
+    except Exception:
+        return None
+    if _default_db is not None and _default_db[0] == url:
+        return _default_db[1], _default_db[2]
+    _dispose_default_db()
+    try:
+        eng = learner_db.open_engine()
+    except Exception:
+        return None
+    cache_map: dict[str, RoundTemplate] = {}
+    _default_db = (url, eng, cache_map)
+    return eng, cache_map
+
+
+def active_db_engine() -> Engine | None:
+    """Return the scoped template DB engine or the 1-slot default learner DB engine (None if unavailable)."""
+    scoped = _ENGINE_VAR.get()
+    if scoped is not None:
+        return scoped
+    slot = _default_db_slot()
+    return None if slot is None else slot[0]
+
+
+def has_scoped_override() -> bool:
+    """True when an in-memory template or overlay `ContextVar` override is active (sweeps stay in-process)."""
+    from flashtap.templates.families import overlays as ov_fam
+
+    return (
+        _SPECS_VAR.get() is not None
+        or _ENGINE_VAR.get() is not None
+        or ov_fam._STORY_POOL_VAR.get() is not None  # pyright: ignore[reportPrivateUsage]
+        or ov_fam._LESSON_POOL_VAR.get() is not None  # pyright: ignore[reportPrivateUsage]
+    )
+
+
+@contextmanager
+def use_template_store(engine: Engine) -> PyGenerator[None]:
+    """Scope a specific SQLAlchemy `Engine` for `rounds.generate` / `rounds.at_level` / `native_template`."""
+    tok = _ENGINE_VAR.set(engine)
+    try:
+        yield
+    finally:
+        _ENGINE_VAR.reset(tok)
+
+
+@contextmanager
+def use_engine_if_unscoped(engine_factory: Callable[[], Engine]) -> PyGenerator[None]:
+    """Scope `engine_factory()` only when no template/overlay override is already active."""
+    if has_scoped_override():
+        yield
+        return
+    with use_template_store(engine_factory()):
+        yield
+
+
+@contextmanager
+def use_template_specs(specs: Mapping[str, RoundTemplate]) -> PyGenerator[None]:
+    """Scope an in-memory `template_id -> RoundTemplate` mapping (for hermetic unit tests)."""
+    tok = _SPECS_VAR.set(dict(specs))
+    try:
+        yield
+    finally:
+        _SPECS_VAR.reset(tok)
+
+
+def _lookup_in_store(eng: Engine, template_id: str) -> RoundTemplate | None:
+    from flashtap.learners import models
+
+    try:
+        store = TemplateStore(eng, models.TEMPLATES)
+        row = store.get_template(template_id)
+        if row is None:
+            return None
+        # Prefer immutable v1 for historical `utility@1..61` replay, else live_version or latest_version.
+        stored = store.get_version(template_id, 1)
+        if stored is None:
+            chosen = row.live_version if row.live_version is not None else row.latest_version
+            stored = store.get_version(template_id, chosen)
+        return None if stored is None else stored.spec
+    except (OperationalError, ProgrammingError):
+        return None
+
+
+def native_template(mode: Mode) -> RoundTemplate | None:
+    """Resolve `mode`'s `RoundTemplate` from scoped specs, scoped engine, or the default DB `TemplateStore`."""
+    scoped_specs = _SPECS_VAR.get()
+    if scoped_specs is not None:
+        return scoped_specs.get(mode.value)
+    scoped_eng = _ENGINE_VAR.get()
+    if scoped_eng is not None:
+        return _lookup_in_store(scoped_eng, mode.value)
+    slot = _default_db_slot()
+    if slot is None:
+        return None
+    eng, cache_map = slot
+    cached = cache_map.get(mode.value)
+    if cached is not None:
+        return cached
+    found = _lookup_in_store(eng, mode.value)
+    if found is not None:
+        cache_map[mode.value] = found
+    return found
+
+
+_native_template = native_template
+
+
+def available_template_ids(engine: Engine | None = None) -> frozenset[str]:
+    """Return the set of template IDs currently available in scoped specs or `TemplateStore`."""
+    if engine is None:
+        scoped_specs = _SPECS_VAR.get()
+        if scoped_specs is not None:
+            return frozenset(scoped_specs)
+        eng = active_db_engine()
+    else:
+        eng = engine
+    if eng is None:
+        return frozenset()
+    from flashtap.learners import models
+
+    try:
+        rows = TemplateStore(eng, models.TEMPLATES).list_templates()
+    except (OperationalError, ProgrammingError):
+        return frozenset()
+    return frozenset(r.id for r in rows if r.status != "retired")
+
+
+def load_active_runtime_templates() -> dict[str, Any]:
+    """Load `RuntimeTemplate` catalog from scoped specs or active DB engine (returns `{}` when empty)."""
+    from flashtap.templates.runtime import load_runtime_templates, templates_from_specs
+
+    scoped_specs = _SPECS_VAR.get()
+    if scoped_specs is not None:
+        return templates_from_specs(list(scoped_specs.values()), status="live", snapshots=_cached_context().snapshots)
+    eng = active_db_engine()
+    if eng is None:
+        return {}
+    try:
+        return load_runtime_templates(eng)
+    except (OperationalError, ProgrammingError):
+        return {}
+
+
 @cache
 def _cached_context() -> VerificationContext:
     from flashtap.templates.seed import build_verification_context
@@ -78,17 +272,9 @@ def _cached_context() -> VerificationContext:
     return build_verification_context()
 
 
-@cache
-def _native_template(mode: Mode) -> RoundTemplate | None:
-    from flashtap.templates.seed import NATIVE_BUILDERS
-
-    builder = NATIVE_BUILDERS.get(mode)
-    return None if builder is None else builder(mode)
-
-
 def is_native_mode(mode: Mode) -> bool:
-    """True when `mode` is one of the 262 modes backed by a native `RoundTemplate` generator."""
-    return _native_template(mode) is not None
+    """True when `mode` has a `RoundTemplate` loaded in scoped specs or the database."""
+    return native_template(mode) is not None
 
 
 def _restore_tokens(raw: str) -> str:
@@ -155,7 +341,12 @@ def _restore_option_picture(
     return opt_word
 
 
-def _enumerate_interactive_options(mode: Mode, mechanic: Mechanic, built: BuiltRound) -> list[Option]:
+def _enumerate_interactive_options(
+    mode: Mode,
+    mechanic: Mechanic,
+    built: BuiltRound,
+    data_model: BaseModel | None = None,
+) -> list[Option]:
     """Reconstruct the legacy enumerated `Option` list for the five `verifier_check` mechanics."""
     stim = built.stimulus
     key = built.key
@@ -315,12 +506,13 @@ def _enumerate_interactive_options(mode: Mode, mechanic: Mechanic, built: BuiltR
             )
         return out
     if mechanic is Mechanic.MIX_PAINTS:
-        from flashtap.templates.families.experiments_paints import DEFAULT_COLOUR_MIX_DATA
+        from flashtap.templates.families.experiments_paints import ColourMixData
 
         paint_ids = sorted(str(pid) for pid in cast("list[Any]", key["paints"]))
         pairs = list(itertools.combinations(paint_ids, 2))
         target_pair = tuple(sorted(str(x) for x in cast("list[Any]", key["target_pair"])))
-        mix_lookup = {(min(m.a, m.b), max(m.a, m.b)): m.result.label.lower() for m in DEFAULT_COLOUR_MIX_DATA.mixes}
+        mixes = data_model.mixes if isinstance(data_model, ColourMixData) else ()
+        mix_lookup = {(min(m.a, m.b), max(m.a, m.b)): m.result.label.lower() for m in mixes}
         colour = mix_lookup[(target_pair[0], target_pair[1])]
         out = []
         for a, b in pairs:
@@ -370,17 +562,18 @@ def _enumerate_interactive_options(mode: Mode, mechanic: Mechanic, built: BuiltR
     return []
 
 
-def _parse_mixer(raw_mixer: Mapping[str, Any] | None) -> MixerPicture | None:
+def _parse_mixer(raw_mixer: Mapping[str, Any] | None, data_model: BaseModel | None = None) -> MixerPicture | None:
     if raw_mixer is None:
         return None
     if "mixes" in raw_mixer:
         return MixerPicture.model_validate(raw_mixer)
-    from flashtap.templates.families.experiments_paints import DEFAULT_COLOUR_MIX_DATA
+    from flashtap.templates.families.experiments_paints import ColourMixData
 
     paint_ids = {str(p["id"]) for p in cast("list[Mapping[str, Any]]", raw_mixer.get("paints") or [])}
+    src_mixes = data_model.mixes if isinstance(data_model, ColourMixData) else ()
     mixes = [
         PaintMixPicture(a=m.a, b=m.b, result=PaintSwatch.model_validate(m.result.model_dump()))
-        for m in sorted(DEFAULT_COLOUR_MIX_DATA.mixes, key=lambda x: (x.a, x.b))
+        for m in sorted(src_mixes, key=lambda x: (x.a, x.b))
         if m.a in paint_ids and m.b in paint_ids
     ]
     return MixerPicture(
@@ -404,6 +597,7 @@ def _built_to_round(
     read_aloud: bool,
     say_on_hover: bool,
     tpl_words_shown: bool = False,
+    data_model: BaseModel | None = None,
 ) -> Round:
     stim = built.stimulus
     opt_clocks = cast("Mapping[str, dict[str, Any]] | None", stim.get("option_clocks"))
@@ -471,7 +665,7 @@ def _built_to_round(
         Mechanic.MIX_PAINTS,
         Mechanic.STEP_PATTERN,
     ):
-        options = _enumerate_interactive_options(mode, mechanic, built)
+        options = _enumerate_interactive_options(mode, mechanic, built, data_model)
     else:
         options = []
 
@@ -552,7 +746,7 @@ def _built_to_round(
             chart=ChartPicture.model_validate(raw_chart) if raw_chart is not None else None,
             grid=GridPicture.model_validate(raw_grid) if raw_grid is not None else None,
             stamps=StampPicture.model_validate(raw_stamps) if raw_stamps is not None else None,
-            mixer=_parse_mixer(cast("Mapping[str, Any] | None", raw_mixer)),
+            mixer=_parse_mixer(cast("Mapping[str, Any] | None", raw_mixer), data_model),
             experiment=ExperimentPicture.model_validate(raw_exp) if raw_exp is not None else None,
             beat=BeatPicture.model_validate(raw_beat) if raw_beat is not None else None,
             ladder=LadderPicture.model_validate(raw_ladder) if raw_ladder is not None else None,
@@ -579,18 +773,23 @@ def _built_to_round(
 @cache
 def _prepared_spec(
     mode: Mode,
+    spec_hash: str,
     level: int | None,
     choices: int,
     tpl_read_aloud: bool,
     tpl_hover: bool,
     tpl_words_shown: bool,
 ) -> tuple[VerificationContext, Any, BaseModel, BaseModel, Any, Step, bool, bool]:
-    """Cache registry lookup, validated generator data/params, and step aids per `(mode, level, choices, flags)`."""
+    """Cache registry lookup, validated generator data/params, and step aids keyed by `spec_hash`."""
+    del spec_hash
     from flashtap.templates.registry import default_registry
 
-    spec = _native_template(mode)
+    spec = native_template(mode)
     if spec is None:
-        raise KeyError(f"Mode {mode.value!r} has no native template")
+        raise KeyError(
+            f"Template {mode.value!r} is not loaded in the database. "
+            "Run 'flashtap templates import <bundle.json>' first."
+        )
     gen = default_registry().get(spec.generator.ref, spec.generator.version)
     data_model: BaseModel = gen.DataModel.model_validate(spec.generator.data)
     if level is not None:
@@ -645,9 +844,15 @@ def build_native_round(
     tpl_words_shown: bool = False,
     rng: random.Random | None = None,
 ) -> Round:
-    """Generate a `Round` for a migrated mode straight through its native `RoundTemplate` + `Generator`."""
+    """Generate a `Round` straight through its DB-backed `RoundTemplate` + `Generator`."""
+    spec = native_template(mode)
+    if spec is None:
+        raise KeyError(
+            f"Template {mode.value!r} is not loaded in the database. "
+            "Run 'flashtap templates import <bundle.json>' first."
+        )
     ctx, gen, params_model, data_model, wording, step, read_aloud, say_on_hover = _prepared_spec(
-        mode, level, choices, tpl_read_aloud, tpl_hover, tpl_words_shown
+        mode, template_hash(spec), level, choices, tpl_read_aloud, tpl_hover, tpl_words_shown
     )
     built = gen.generate(ctx, params_model, data_model, wording, step, random.Random(seed) if rng is None else rng)
     return _built_to_round(
@@ -663,4 +868,5 @@ def build_native_round(
         read_aloud=read_aloud,
         say_on_hover=say_on_hover,
         tpl_words_shown=tpl_words_shown,
+        data_model=data_model,
     )

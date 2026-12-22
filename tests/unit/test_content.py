@@ -81,28 +81,46 @@ def test_phase_2_starts_s_a_t_p_and_every_letter_has_a_sound_by_phase_3():
 
 
 def test_words_resolve_to_their_sounds():
+    from flashtap import snapshots
+
     r = content.load()
-    w = r.words
-    assert [g.key for g in r.word_gpcs(w["chicken"])] == ["ch:tʃ", "i:ɪ", "ck:k", "e:e", "n:n"]
-    assert [g.key for g in r.word_gpcs(w["moon"])] == ["m:m", "oo:uː", "n:n"]
-    onset = r.onset(w["horse"])
-    assert onset is not None
-    assert onset.key == "h:h"
-    assert r.onset(w["aeroplane"]) is None
+    words = {snapshots.legacy_word_id(w): w for w in snapshots.load_picture_words()}
+    lex_by_id = {t.id: t for t in lexicon.words().all}
+    assert [g.key for g in lex_by_id["chicken"].sounds] == ["ch:tʃ", "i:ɪ", "ck:k", "e:e", "n:n"]
+    assert [g.key for g in lex_by_id["moon"].sounds] == ["m:m", "oo:uː", "n:n"]
+    assert lex_by_id["horse"].onset is not None
+    assert lex_by_id["horse"].onset.key == "h:h"
+    assert lex_by_id["aeroplane"].onset is None
+    assert "chicken" in words
     assert r.resolve("oo") is None  # two sounds: a word must say which
     assert r.resolve("q") is None
 
 
 def test_decodability_follows_the_sequence():
     r = content.load()
-    after = {k: r.decodable_after(r.words[k], "phonics.ls") for k in ("cat", "map", "fox", "ship", "moon", "horse")}
+    lex_by_id = {t.id: t for t in lexicon.words().all}
+    ph = r.phonics["phonics.ls"]
+
+    def _after(wid: str) -> str | None:
+        t = lex_by_id[wid]
+        if not t.sounds:
+            return None
+        need = {g.key for g in t.sounds}
+        seen: set[str] = set()
+        for s in ph.sets:
+            seen |= {g.key for g in s.gpcs}
+            if need <= seen:
+                return s.id
+        return None
+
+    after = {k: _after(k) for k in ("cat", "map", "fox", "ship", "moon", "horse")}
     assert after == {
         "cat": "phonics.ls.p2_set3",
         "map": "phonics.ls.p2_set2",
         "fox": "phonics.ls.p3_set6",
         "ship": "phonics.ls.p3_consonant_digraphs",
         "moon": "phonics.ls.p3_vowel_digraphs",
-        "horse": None,  # not segmented: "se" is outside Phases 2 and 3
+        "horse": None,
     }
 
 
@@ -220,7 +238,8 @@ edges = [{ relation = "prerequisite_strong", from = "maths.composition.bonds_to_
             "x_dot: onset 't' is not how 'dot' starts",
         ),
         (
-            'words = [{ id = "x_dog", word = "dog", category = "animals", picture = "noto:dog" }]\n',
+            'words = [{ id = "dog", word = "dog", category = "animals", picture = "noto:dog" },'
+            ' { id = "x_dog", word = "dog", category = "animals", picture = "noto:dog" }]\n',
             "x_dog: picture noto:dog is also dog",
         ),
         (
@@ -335,12 +354,14 @@ def test_the_summary_flattens_the_registry():
     assert (first.title, [g.grapheme for g in first.gpcs]) == ("Phase 2, set 1", ["s", "a", "t", "p"])
     assert first.words == []  # s, a, t, p alone make no word in the pack
     assert "map" in s.phonics[0].sets[1].words
-    assert {p.id for p in s.packs} >= {"core", "maths.number", "literacy.early", "words"}
+    assert {p.id for p in s.packs} >= {"core", "maths.number", "literacy.early"}
 
 
-def test_the_lexicon_comes_from_the_words_pack():
-    words = content.load().words
-    assert {t.id for t in lexicon.words().all} == {w.id for w in words.values() if w.picture}
+def test_the_lexicon_comes_from_the_wordlist_snapshot():
+    from flashtap import snapshots
+
+    entries = snapshots.load_picture_words()
+    assert len(entries) == len(lexicon.words().all) == 192
 
 
 def test_every_sound_is_heard_in_three_words_spelt_with_its_letters():
@@ -353,3 +374,154 @@ def test_every_sound_is_heard_in_three_words_spelt_with_its_letters():
         GPC(grapheme="sh", phoneme="ʃ", example="ship", examples=("bat",))
     with pytest.raises(ValueError, match="examples without an example"):
         GPC(grapheme="sh", phoneme="ʃ", examples=("ship",))
+
+
+def test_registry_handles_maps_stories_lessons_and_word_helpers():
+    from flashtap.content.model import Alias, Pack, PackLesson, PackMap, PackRegion, PackStory, Word
+    from flashtap.content.registry import Registry
+
+    base = content.load()
+    ph_id = next(iter(base.phonics))
+    w1 = Word(
+        id="synth_cat",
+        word="cat",
+        category="animals",
+        segments=("c", "a", "t"),
+        aliases=(Alias(word="kitty", onset="k"),),
+        confusable=("synth_hat",),
+        differs="animal vs hat",
+    )
+    w2 = Word(id="synth_hat", word="hat", category="clothes", onset="h")
+    w_empty = Word(id="synth_empty", word="zz", category="other")
+    m = PackMap(
+        id="synth.map",
+        title="Map",
+        aspect=1.0,
+        skill="geography.location.uk_countries",
+        regions=(
+            PackRegion(id="a", label="A", points=((0.1, 0.1), (0.9, 0.1), (0.5, 0.3))),
+            PackRegion(id="b", label="B", points=((0.1, 0.4), (0.9, 0.4), (0.5, 0.6))),
+            PackRegion(id="c", label="C", points=((0.1, 0.7), (0.9, 0.7), (0.5, 0.9))),
+        ),
+    )
+    st = PackStory(id="synth-st", title="S", paragraphs=("Pip ran.",))
+    ls = PackLesson(id="synth-ls", title="L", skill="science.biology.common_plants_and_structure", lesson="{}")
+    reg = Registry(
+        [
+            *base.packs,
+            Pack(
+                pack="x.helpers",
+                version=1,
+                title="Helpers",
+                status="draft",
+                words=(w1, w2, w_empty),
+                maps=(m,),
+                stories=(st,),
+                lessons=(ls,),
+            ),
+        ]
+    )
+    assert set(reg.maps) == {"synth.map"}
+    assert set(reg.stories) == {"synth-st"}
+    assert set(reg.lessons) == {"synth-ls"}
+    assert reg.resolve("c") is not None
+    assert reg.resolve("th:ð") is not None
+    assert reg.word_gpcs(w1)
+    assert reg.onset(w2) is not None
+    assert reg.onset(w_empty) is None
+    assert reg.alias_onsets(w1)
+    assert reg.confusable_ids(w2) == ("synth_cat",)
+    assert reg.decodable_after(w1, ph_id) is not None
+    assert reg.decodable_after(w2, ph_id) is None
+    assert reg.decodable_after(Word(id="synth_qq", word="qq", category="other", segments=("qq",)), ph_id) is None
+    from flashtap.content import summary
+
+    assert summary.summarise(reg, {}).phonics
+
+
+def test_content_summary_decodable_from_snapshots_edge_cases(monkeypatch: pytest.MonkeyPatch) -> None:
+    from flashtap import snapshots
+    from flashtap.content import summary
+
+    base = content.load()
+
+    def _sw(wid: str, word: str, segments: tuple[str, ...]) -> snapshots.SnapshotWord:
+        return snapshots.SnapshotWord(
+            id=wid,
+            word=word,
+            aliases=(),
+            category="other",
+            related_confusables=(),
+            differs="",
+            plural="",
+            article="",
+            colour="",
+            shape="",
+            ipa="",
+            syllables=1,
+            tier=1,
+            picture_ref=word,
+            status="draft",
+            segments=segments,
+            onset="",
+            decodable=bool(segments),
+            sources=(),
+            skills=(),
+        )
+
+    words = (
+        _sw("w-empty", "blank", ()),
+        _sw("w-bad", "bad", ("not_a_gpc",)),
+        _sw("w-sat", "sat", ("s", "a", "t")),
+        _sw("w-unmatched", "sit", ("i",)),
+    )
+    monkeypatch.setattr(snapshots, "load_picture_words", lambda: words)
+    ph_id, ph = next(iter(base.phonics.items()))
+    monkeypatch.setitem(base.phonics, ph_id, ph.model_copy(update={"sets": ph.sets[:1]}))
+    out = summary.summarise(base, {})
+    assert out.phonics
+    # Ensure `w-sat` resolves to phase 2 set 1, while empty/bad/unmatched do not raise.
+    assert "sat" in out.phonics[0].sets[0].words
+
+
+def test_bundle_parse_filtered_and_sync_error_paths(tmp_path: Path) -> None:
+    import json
+
+    raw = json.loads(bundle.BUNDLE.read_text(encoding="utf-8"))
+    bad_schema = {**raw, "meta": {**raw["meta"], "schema_version": "99.0"}}
+    with pytest.raises(bundle.BundleError, match=r"bundle schema 99\.0"):
+        bundle.parse(json.dumps(bad_schema))
+    bad_impl = {**raw, "meta": {**raw["meta"], "implementation": "other"}}
+    with pytest.raises(bundle.BundleError, match="not flashtap"):
+        bundle.parse(json.dumps(bad_impl))
+
+    ids = bundle.Ids(skills={"a": "a", "c": "c"}, frameworks={})
+    export_bad_rel = {
+        "meta": {"schema_version": f"{bundle.SCHEMA_MAJOR}.0", "content_hash": "h"},
+        "skills": [
+            {"id": "a", "band": "b", "subject": "s", "strand": "t"},
+            {"id": "c", "band": "b", "subject": "s", "strand": "t"},
+        ],
+        "edges": [{"from": "a", "to": "c", "relation": "mystery"}],
+    }
+    with pytest.raises(bundle.BundleError, match="unknown relation"):
+        bundle.filtered(export_bad_rel, ids)
+
+    # Collapsed chain weaker confidence helper (`_collapse`).
+    collapsed = bundle._collapse(  # pyright: ignore[reportPrivateUsage]
+        [
+            {"from": "a", "to": "b", "relation": "prerequisite-strong", "confidence": "high"},
+            {"from": "b", "to": "c", "relation": "prerequisite-strong", "confidence": "low"},
+        ],
+        {"a", "c"},
+    )
+    assert collapsed == [{"from": "a", "to": "c", "relation": "prerequisite-strong", "confidence": "low"}]
+
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text("{bad", encoding="utf-8")
+    with pytest.raises(bundle.BundleError, match="not a curriculum bundle"):
+        bundle.sync(bad_json, dest=tmp_path / "out.json")
+    non_obj = tmp_path / "arr.json"
+    non_obj.write_text("[]", encoding="utf-8")
+    with pytest.raises(bundle.BundleError, match="not an object"):
+        bundle.sync(non_obj, dest=tmp_path / "out.json")

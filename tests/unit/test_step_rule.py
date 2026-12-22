@@ -189,16 +189,28 @@ def test_misuse_is_refused() -> None:
         w.next()
 
 
-def test_simulated_learners_play_their_journeys() -> None:
-    r = rehearse.rehearse(learners=6, sessions_before=1, rounds=30, seed=3)
-    assert [g.band for g in r.groups] == ["lower", "middle", "higher"]
-    assert sum(g.learners for g in r.groups) == 6
-    for g in r.groups:
-        assert 0 <= g.right <= 1
-        assert 0 <= g.height <= 1
-    assert sum(g.step_ups for g in r.groups) > 0
-    # the same seed, the same report; one rule for every learner is said so
-    assert rehearse.rehearse(learners=6, sessions_before=1, rounds=30, seed=3) == r
-    fixed = rehearse.rehearse(learners=3, sessions_before=1, rounds=10, seed=3, rule=Rule(up_after=3))
-    assert "one rule for all" in rehearse.describe(fixed)[0]
-    assert rehearse.describe(r)[2].startswith("lower")
+def test_simulated_learners_play_their_journeys(monkeypatch: pytest.MonkeyPatch) -> None:
+    from flashtap.engine import simulate
+    from flashtap.mechanics import Mode
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    scoped = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
+    monkeypatch.setattr(simulate, "CONFIG", simulate.CONFIG.model_copy(update={"live": [m.value for m in scoped]}))
+    with (
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(scoped)),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        r = rehearse.rehearse(learners=6, sessions_before=1, rounds=30, seed=3)
+        assert [g.band for g in r.groups] == ["lower", "middle", "higher"]
+        assert sum(g.learners for g in r.groups) == 6
+        for g in r.groups:
+            assert 0 <= g.right <= 1
+            assert 0 <= g.height <= 1
+        assert sum(g.step_ups for g in r.groups) > 0
+        # the same seed, the same report; one rule for every learner is said so
+        assert rehearse.rehearse(learners=6, sessions_before=1, rounds=30, seed=3) == r
+        fixed = rehearse.rehearse(learners=3, sessions_before=1, rounds=10, seed=3, rule=Rule(up_after=3))
+        assert "one rule for all" in rehearse.describe(fixed)[0]
+        assert rehearse.describe(r)[2].startswith("lower")

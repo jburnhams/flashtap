@@ -353,7 +353,11 @@ def home() -> Path:
 
 
 def test_a_new_session_takes_the_served_fit():
+    from tests import _synthetic as syn
+
     app = create_app()
+    specs = syn.synthetic_templates_for_modes(_SCOPED_MODES)
+    syn.seed_synthetic_db(database(app).engine(), templates=list(specs.values()), live_ids=list(specs))
     c = TestClient(app)
     fox = c.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
     assert c.post("/api/v1/sessions", json={"learner_id": fox}).json()["config"]["fit"] is None
@@ -385,7 +389,11 @@ def test_engine_fit_prints_and_writes_and_engine_learn_plays_off(capsys):
 
 
 def test_the_engine_fit_job_writes_the_fit():
+    from tests import _synthetic as syn
+
     app = create_app()
+    specs = syn.synthetic_templates_for_modes(_SCOPED_MODES)
+    syn.seed_synthetic_db(database(app).engine(), templates=list(specs.values()), live_ids=list(specs))
     c = TestClient(app)
     fox = c.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
     s = c.post("/api/v1/sessions", json={"learner_id": fox}).json()
@@ -401,3 +409,33 @@ def test_the_engine_fit_job_writes_the_fit():
 def test_policy_14_is_kept_and_replays():
     assert "utility@14" in policy.REPLAYS
     assert policy.kept("utility@14").version == 14 < POLICY.version
+
+
+_SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    with (
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(_SCOPED_MODES)),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _seed_db(request: pytest.FixtureRequest) -> None:
+    if "db_session" in request.fixturenames:
+        from tests import _synthetic as syn
+
+        specs = syn.synthetic_templates_for_modes(_SCOPED_MODES)
+        syn.seed_synthetic_db(
+            request.getfixturevalue("db_session").get_bind(),
+            templates=list(specs.values()),
+            live_ids=list(specs),
+            include_overlays=False,
+        )

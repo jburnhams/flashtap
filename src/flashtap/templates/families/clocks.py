@@ -10,7 +10,7 @@ Migrates two families (12 modes):
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
@@ -19,21 +19,10 @@ from strata_python.templates import (
     BuiltClock,
     BuiltOption,
     BuiltRound,
-    CurriculumSpec,
     EmptyModel,
     Generator,
-    GeneratorSpec,
-    IconRef,
-    InputBinding,
-    ManualChoices,
-    MechanicsSpec,
-    RoundTemplate,
     SampleResponses,
-    SchedulingSpec,
-    SkillLink,
     Step,
-    StepAids,
-    StimulusSpec,
     TrapResponse,
     VerificationContext,
     Wording,
@@ -42,11 +31,9 @@ from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.mechanics import Clock, ClockNumbers, Mode, QRole
+from flashtap.mechanics import Clock, ClockNumbers, Mode
 from flashtap.templates.domains import clocks
 from flashtap.templates.domains import timekeeping as tk
-from flashtap.templates.registry import strip_icon_prefix
-from flashtap.templates.seed import canonical_skill, scaffolding
 
 TimeSet = Literal["hours", "quarters", "fives"]
 ClockFaceKind = Literal["teaching", "railway"]
@@ -62,11 +49,6 @@ _CLOCK_NUMBERS: Mapping[int, ClockNumbers] = {
     clocks.CUE_QUARTERS: "quarters",
     clocks.CUE_ALL_NUMBERS: "all",
 }
-_SKILL_ROLES: Mapping[QRole, Literal["primary", "secondary", "confound"]] = {
-    QRole.PRIMARY: "primary",
-    QRole.SECONDARY: "secondary",
-    QRole.CONFOUND: "confound",
-}
 _NAMED_SET_REASONS = (dx.SWAPPED_HANDS, dx.PAST_TO, dx.NEAR_HOUR)
 
 
@@ -79,19 +61,6 @@ def _response_option(response: Mapping[str, Any]) -> str | None:
     if raw is None:
         raw = response.get("option")
     return None if raw is None else str(raw)
-
-
-def _curriculum(mode: Mode) -> CurriculumSpec:
-    tpl = rounds.TEMPLATES[mode]
-    skills = tuple(SkillLink(skill=canonical_skill(s), role=_SKILL_ROLES[r]) for s, r in tpl.skills)
-    primary = next(s for s, r in tpl.skills if r is QRole.PRIMARY)
-    return CurriculumSpec(
-        skills=skills,
-        dynamic_skills=False,
-        scales=(),
-        misconceptions=(),
-        transfer_for=(canonical_skill(primary),) if tpl.held_out else (),
-    )
 
 
 class ClockSetParams(BaseModel):
@@ -359,141 +328,7 @@ _READ_SPECS: Mapping[Mode, tuple[TimeSet, ClockReadDirection]] = {
 }
 
 
-def _step_params(top: int | None, cue: int | None) -> dict[str, Any]:
-    params: dict[str, Any] = {}
-    if top is not None:
-        params["top"] = top
-    if cue is not None:
-        params["cue"] = cue
-    return params
-
-
-def _build_clock_set(mode: Mode) -> RoundTemplate:
-    time_set, face = _SET_SPECS[mode]
-    tpl = rounds.TEMPLATES[mode]
-    total = len(tpl.levels)
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, total, heard=lv.heard),
-            choices=None,
-            aids=StepAids(
-                read_aloud=tpl.read_aloud and not lv.unaided,
-                say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                hide_cue=lv.heard,
-                worked_example=False,
-            ),
-            params=_step_params(lv.top, lv.cue),
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early"),
-        area="clocks",
-        curriculum=_curriculum(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="set_clock", prompt_modality="spoken_and_text"),
-            interaction="set_clock",
-            scoring="verifier_check",
-            option_renderer=None,
-        ),
-        inputs={"items": InputBinding(source="procedural")},
-        generator=GeneratorSpec(
-            ref="flashtap.clock_set",
-            version=1,
-            params={"mode": mode.value, "time_set": time_set, "face": face},
-            data={},
-        ),
-        wording=Wording(
-            prompt="Set the clock to {time}.",
-            success="Yes! That’s {time}.",
-            wrong="No, that’s {option_time}.",
-            reveal="This is {time}.",
-        ),
-        steps=steps,
-        scheduling=SchedulingSpec(manual_choices=None),
-        extensions={},
-    )
-
-
-def _build_clock_read(mode: Mode) -> RoundTemplate:
-    time_set, direction = _READ_SPECS[mode]
-    tpl = rounds.TEMPLATES[mode]
-    total = len(tpl.levels)
-    steps = tuple(
-        Step(
-            label=lv.says,
-            scaffolding=scaffolding(idx, total, heard=lv.heard),
-            choices=lv.choices,
-            aids=StepAids(
-                read_aloud=tpl.read_aloud and not lv.unaided,
-                say_on_hover=(tpl.read_aloud or tpl.hover) and not lv.unaided,
-                hide_cue=lv.heard,
-                worked_example=False,
-            ),
-            params=_step_params(lv.top, lv.cue),
-            traps=(),
-        )
-        for idx, lv in enumerate(tpl.levels)
-    )
-    wording = (
-        Wording(
-            prompt="Find {time}.",
-            success="Yes! That’s {time}.",
-            wrong="No, that’s {option_time}.",
-            reveal="The right one was {time}.",
-        )
-        if direction == "find"
-        else Wording(
-            prompt="What time does the clock say?",
-            success="Yes! It’s {time}.",
-            wrong="No, that’s {option_time}.",
-            reveal="The right one was {time}.",
-        )
-    )
-    return RoundTemplate(
-        schema_version=1,
-        id=mode.value,
-        role="transfer" if tpl.held_out else "practice",
-        title=tpl.name,
-        description=tpl.description,
-        icon=IconRef(picture=strip_icon_prefix(rounds.PICTURES[mode]), look="early"),
-        area="clocks",
-        curriculum=_curriculum(mode),
-        mechanics=MechanicsSpec(
-            stimulus=StimulusSpec(stage="none", prompt_modality="spoken_and_text"),
-            interaction="select_one",
-            scoring="option_match",
-            option_renderer="picture_tile",
-        ),
-        inputs={"items": InputBinding(source="procedural")},
-        generator=GeneratorSpec(
-            ref="flashtap.clock_read",
-            version=1,
-            params={"mode": mode.value, "time_set": time_set, "direction": direction},
-            data={},
-        ),
-        wording=wording,
-        steps=steps,
-        scheduling=SchedulingSpec(
-            manual_choices=ManualChoices(min=rounds.MIN_CHOICES, max=rounds.MAX_CHOICES),
-        ),
-        extensions={},
-    )
-
-
 GENERATORS: tuple[Generator, ...] = (
     ClockSetGenerator(),
     ClockReadGenerator(),
 )
-
-BUILDERS: dict[Mode, Callable[[Mode], RoundTemplate]] = {
-    **dict.fromkeys(_SET_SPECS, _build_clock_set),
-    **dict.fromkeys(_READ_SPECS, _build_clock_read),
-}

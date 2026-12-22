@@ -58,3 +58,80 @@ id = "cycle.chicken"
 title = "The life of a chicken"
 skill = "science.biology.life_cycles"
 items = ["egg", "chick", "hen"]
+
+[[strands]]
+id = "science.lessons"
+domain = "science"
+title = "Lessons in science"
+
+[[skills]]
+id = "science.biology.animal_food_water"
+title = "Say that animals need food and water to survive"
+strand = "science.lessons"
+description = "Describe what animals, including humans, need to survive: food and water."
+
+[[skills]]
+id = "science.biology.common_plants_and_structure"
+title = "Identify common plants, deciduous/evergreen trees and basic plant parts"
+strand = "science.lessons"
+description = "Identify and name common wild and garden plants including deciduous and evergreen trees, and name roots, stem/trunk, leaves, flowers and fruit."
+
+[[skills]]
+id = "science.biology.explore_senses"
+title = "Explore the five senses through play"
+strand = "science.lessons"
+description = "Explore sight, hearing, smell, taste and touch through play and everyday objects, noticing what each sense tells us."
+
+[[skills]]
+id = "science.biology.human_body_and_senses"
+title = "Identify basic human body parts and link each sense to its body part"
+strand = "science.lessons"
+description = "Identify, name, draw and label basic human body parts and match sight, hearing, smell, taste and touch to their associated body parts."
+
+[[skills]]
+id = "science.biology.living_dead_never_alive"
+title = "Distinguish between things that are living, dead and never alive"
+strand = "science.lessons"
+description = "Explore and compare differences between living organisms, once-living dead items (e.g. fallen leaf, wooden log) and never-alive objects (e.g. rock, plastic, flame)."
+
+[[skills]]
+id = "science.biology.plant_parts"
+title = "Name the basic parts of a plant"
+strand = "science.lessons"
+description = "Help to grow plants and name their basic parts: roots, stem, leaves and flowers."
+
+[[skills]]
+id = "science.biology.plants_need_water_light"
+title = "Say that plants need water and light to grow"
+strand = "science.lessons"
+description = "Describe what plants need to survive, water and light, and notice what happens to plants without them."
+
+[[skills]]
+id = "science.earth.weather_observation"
+title = "Observe and describe local weather conditions and patterns"
+strand = "science.lessons"
+description = "Observe, record and describe local weather conditions (sun, rain, wind, temperature) and notice recurring patterns over time."
+
+[[skills]]
+id = "science.eyfs.contrasting_environments_changes"
+title = "Compare contrasting environments and observe seasons and changing states of matter"
+strand = "science.lessons"
+description = "Know similarities and differences between the natural world around them and contrasting environments; understand important processes and changes in the natural world including the seasons and changing states of matter (such as melting and freezing)."
+
+[[skills]]
+id = "science.forces.early_push_pull"
+title = "Recognise pushes and pulls as actions that start, stop or change movement"
+strand = "science.lessons"
+description = "Identify everyday pushes and pulls and describe how stronger or weaker pushes and pulls change speed or direction (NGSS K-PS2-1; England teaches friction and magnets in Year 3)."
+
+[[skills]]
+id = "science.forces.light_and_sound_early"
+title = "Explore light, visibility and vibrating sound sources"
+strand = "science.lessons"
+description = "Explore how vibrating objects produce sound (and sound can make objects vibrate), and recognise that objects can only be seen when illuminated by a light source."
+
+[[skills]]
+id = "science.materials.name_everyday_materials"
+title = "Name common everyday materials"
+strand = "science.lessons"
+description = "Name wood, plastic, glass, metal, water and rock and say what an object is made of."

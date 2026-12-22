@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import random
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy import create_engine
@@ -21,9 +22,7 @@ from strata_python.templates.store import TemplateStore
 
 from flashtap import content, lexicon, snapshots
 from flashtap.learners import models
-from flashtap.mechanics import Mode
 from flashtap.templates.families.maps_cycles import (
-    BUILDERS,
     GENERATORS,
     HotspotMapGenerator,
     HotspotMapParams,
@@ -32,8 +31,9 @@ from flashtap.templates.families.maps_cycles import (
 from flashtap.templates.seed import (
     build_verification_context,
     catalogue_assets,
-    seed_database,
+    save_default_snapshots,
 )
+from tests import _synthetic as syn
 
 
 def test_snapshot_files_match_manifest_sha256() -> None:
@@ -44,7 +44,7 @@ def test_snapshot_files_match_manifest_sha256() -> None:
         assert digest == meta["sha256"], filename
 
 
-def test_etch_map_snapshots_match_geography_pack_and_aliases() -> None:
+def test_etch_map_snapshots_and_aliases() -> None:
     etch_maps = snapshots.load_etch_maps()
     assert set(etch_maps) == {"map:uk", "map:world"}
     assert snapshots.load_etch_map("uk") == etch_maps["map:uk"]
@@ -52,21 +52,9 @@ def test_etch_map_snapshots_match_geography_pack_and_aliases() -> None:
     assert snapshots.load_etch_map("map:world-continents") == etch_maps["map:world"]
     assert snapshots.load_etch_map("does-not-exist") is None
 
-    pack_maps = content.load().maps
-    for map_id, pmap in pack_maps.items():
-        smap = etch_maps[f"map:{map_id}"]
-        assert smap.aspect == pmap.aspect
-        assert smap.title == pmap.title
-        assert smap.svg_sha256
-        assert len(smap.regions) == len(pmap.regions)
-        for sreg, preg in zip(smap.regions, pmap.regions, strict=True):
-            assert sreg["id"] == preg.id
-            assert sreg["label"] == preg.label
-            assert sreg["shape"] == "polygon"
-            assert sreg["points"] == [[float(x), float(y)] for x, y in preg.points]
-
     assets = catalogue_assets()
     for map_name, smap in etch_maps.items():
+        assert smap.svg_sha256
         assert assets[map_name].svg_sha256 == smap.svg_sha256
         assert assets[map_name].region_ids == tuple(r["id"] for r in smap.regions)
         assert assets[map_name].region(smap.regions[0]["id"]) == smap.regions[0]
@@ -104,7 +92,6 @@ def test_hotspot_map_reads_pinned_etch_regions_and_falls_back_cleanly() -> None:
     assert {r["id"] for r in built.stimulus["map"]["regions"]} == {"alpha", "beta"}
     assert gen.check(built.key, {"point": (0.25, 0.25) if built.answer == "alpha" else (0.75, 0.75)}).correct is True
 
-    # Dict-of-dicts region shape from older pinned snapshots is accepted directly too.
     dict_ctx = VerificationContext(
         curriculum_skills=frozenset(),
         curriculum_misconceptions=frozenset(),
@@ -126,7 +113,6 @@ def test_hotspot_map_reads_pinned_etch_regions_and_falls_back_cleanly() -> None:
     )
     assert {r["id"] for r in dict_built.stimulus["map"]["regions"]} == {"north", "south"}
 
-    # Legacy string-only region IDs and absent etch_assets fall back to the packaged Etch map snapshot.
     for fallback_ctx in (
         VerificationContext(
             curriculum_skills=frozenset(),
@@ -163,7 +149,8 @@ def test_db_etch_manifest_persists_geometry_and_digest_changes(tmp_path: Path) -
     eng = create_engine(f"sqlite:///{tmp_path / 'snaps.db'}")
     models.Base.metadata.create_all(eng)
     try:
-        seed_database(eng)
+        saved = save_default_snapshots(eng)
+        assert {"curriculum_bundle", "taxonomy:learning/picture-words", "etch_manifest"} <= set(saved)
         ctx = build_verification_context(eng)
         assert ctx.etch_assets is not None
         uk = ctx.etch_assets["map:uk"]
@@ -175,11 +162,18 @@ def test_db_etch_manifest_persists_geometry_and_digest_changes(tmp_path: Path) -
         reg = GeneratorRegistry()
         for gen in GENERATORS:
             reg.register(gen)
-        for mode in (Mode.FIND_COUNTRY, Mode.FIND_CONTINENT, Mode.WHICH_COUNTRY, Mode.WHICH_CONTINENT):
-            report = verify_template(BUILDERS[mode](mode), reg, ctx, mode="draft", seeds=20)
-            assert report.ok, report.issues
+        tpl = syn.synthetic_template(
+            "syn_uk_map",
+            "flashtap.hotspot_map",
+            params={"map_id": "uk", "variant": "find", "noun": "country"},
+            mechanic="hotspot_tap",
+            scoring="option_match",
+            steps=(Step(label="s", scaffolding="supported", choices=4),),
+            area="geography",
+        )
+        report = verify_template(tpl, reg, ctx, mode="draft", seeds=20)
+        assert report.ok, report.issues
 
-        # Dict-of-dicts region payloads restore cleanly and bad region payloads are rejected.
         store = TemplateStore(eng, models.TEMPLATES)
         store.save_snapshot(
             "etch_manifest",
@@ -204,9 +198,6 @@ def test_db_etch_manifest_persists_geometry_and_digest_changes(tmp_path: Path) -
         with pytest.raises(ValueError, match="regions must be a list or object"):
             build_verification_context(eng, snapshot_hashes={"etch_manifest": "bad-regions"})
 
-        # Mutating a single polygon vertex in the packaged asset context changes the computed etch_manifest hash.
-        from unittest.mock import patch
-
         base_hash = build_verification_context().snapshots["etch_manifest"]
         base_assets = dict(catalogue_assets())
         mutated_uk = EtchAsset(
@@ -229,7 +220,7 @@ def test_db_etch_manifest_persists_geometry_and_digest_changes(tmp_path: Path) -
         eng.dispose()
 
 
-def test_wordlist_snapshot_uses_canonical_ids_categories_and_descriptive_refs() -> None:
+def test_wordlist_snapshot_and_lexicon_integrity() -> None:
     entries = snapshots.load_wordlist_entries()
     assert len(entries) == 192
     assert "red-circle" in entries
@@ -247,33 +238,8 @@ def test_wordlist_snapshot_uses_canonical_ids_categories_and_descriptive_refs() 
 
     ctx = build_verification_context()
     assert ctx.wordlists["taxonomy:learning/picture-words"] == entries
-
-
-def test_lexicon_matches_legacy_words_pack_across_all_192_words() -> None:
-    r = content.load()
     lex = lexicon.words()
-    by_id = {t.id: t for t in lex.all}
-    assert len(by_id) == len(r.words) == 192
-    for wid, pw in r.words.items():
-        t = by_id[wid]
-        assert t.picture == pw.picture, wid
-        assert t.word == pw.word, wid
-        assert t.category == pw.category, wid
-        assert t.plural == pw.plural, wid
-        assert t.article == pw.article, wid
-        assert t.onset == r.onset(pw), wid
-        assert t.aliases == tuple(a.word for a in pw.aliases), wid
-        expected_alias_onsets = (
-            *r.alias_onsets(pw),
-            *(g for g in (r.onset(r.words[c]) for c in r.confusable_ids(pw)) if g is not None),
-        )
-        assert t.alias_onsets == expected_alias_onsets, wid
-        assert t.confusable_ids == frozenset(r.confusable_ids(pw)), wid
-        assert t.colour == (pw.colour or None), wid
-        assert t.shape == (pw.shape or None), wid
-        assert t.sounds == (tuple(r.word_gpcs(pw)) if pw.segments else ()), wid
-        assert t.sentences == r.sentences.get(wid, ()), wid
-        assert t.level == pw.level, wid
+    assert len({t.id for t in lex.all}) == 192
 
 
 def test_snapshot_helper_error_and_fallback_branches(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

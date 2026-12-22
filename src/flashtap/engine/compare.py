@@ -335,6 +335,8 @@ class Tally(BaseModel):
 
 
 def session(child: Child, picker: Picker, setting: Setting, n: int, day: int, m: Models, t: Tally) -> None:
+    from flashtap.engine.policy import kept
+
     sim = child.sim
     rng = sim.rng
     sid = f"{sim.id}-s{n}"
@@ -349,10 +351,11 @@ def session(child: Child, picker: Picker, setting: Setting, n: int, day: int, m:
     refusals = 0
     t.sessions += 1
     seq = -1
+    pol = kept("utility@61") if POLICY.version >= 62 else POLICY
     while True:
         seq += 1
         past = Past(started=started, decisions=list(decisions), answers=list(answered), eased=list(eased))
-        c = decide(child.knowledge, past, simulate.CONFIG, f"{sid}:{seq}", now, POLICY)
+        c = decide(child.knowledge, past, simulate.CONFIG, f"{sid}:{seq}", now, pol)
         if c.action is Action.END:
             return
         pick: Candidate | None = None  # None: a rest, the engine's own (due or after misses) or one `value` offers

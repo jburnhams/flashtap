@@ -10,8 +10,8 @@ from strata_python.templates.verify import strip_answer
 
 from flashtap import rounds
 from flashtap.mechanics import Mode
+from flashtap.templates import native_body
 from flashtap.templates.families.wave3_phonics import (
-    BUILDERS,
     GENERATORS,
     DigraphPairGenerator,
     DigraphPairParams,
@@ -29,6 +29,7 @@ from flashtap.templates.families.wave3_phonics import (
     PhonicsWordsParams,
 )
 from flashtap.templates.seed import build_verification_context
+from tests import _synthetic as syn
 
 ALL_MODES: tuple[Mode, ...] = (
     # phonics direct (17)
@@ -92,6 +93,91 @@ ALL_MODES: tuple[Mode, ...] = (
     Mode.TH_SOUND,
     Mode.SAME_TH,
 )
+
+_BLEND = {
+    Mode.BLEND_CONTINUOUS,
+    Mode.ONSET_RIME,
+    Mode.SOUND_TALK,
+    Mode.WHICH_WORD,
+    Mode.SOUND_POSITION,
+    Mode.BEATS,
+    Mode.CHANGE_SOUND,
+    Mode.RHYME,
+    Mode.COUNT_SOUNDS,
+    Mode.BEATS_PICTURE,
+    Mode.ODD_RHYME,
+    Mode.SOUNDS_PICTURE,
+}
+_LETTERS = {
+    Mode.CAPITAL_SOUND,
+    Mode.DOUBLE_LETTERS,
+    Mode.DOUBLE_COUNT,
+    Mode.LETTER_NAME,
+    Mode.NEXT_LETTER,
+    Mode.WORD_WITH_LETTERS,
+    Mode.TWO_SOUNDS_LETTERS,
+}
+_WORDS = {Mode.READ_WORD, Mode.WORD_FOR_PICTURE, Mode.TRICKY_WORDS, Mode.MISSING_WORD}
+_GROUP = {
+    Mode.DIGRAPH_SOUNDS: ("consonant", False),
+    Mode.LONG_VOWEL_SOUNDS: ("long_vowel", False),
+    Mode.R_VOWEL_SOUNDS: ("r_vowel", False),
+    Mode.DIPHTHONG_SOUNDS: ("diphthong", False),
+    Mode.CENTRING_SOUNDS: ("centring", False),
+    Mode.ROBOT_DIGRAPH: ("consonant", True),
+    Mode.ROBOT_VOWEL_LETTERS: ("long_vowel", True),
+    Mode.ROBOT_R_LETTERS: ("r_vowel", True),
+    Mode.ROBOT_DIPHTHONG: ("diphthong", True),
+    Mode.ROBOT_CENTRING: ("centring", True),
+}
+_PHASE4 = {
+    Mode.READ_CLUSTER,
+    Mode.COUNT_CLUSTER_SOUNDS,
+    Mode.READ_LONG_WORD,
+    Mode.CLUSTER_WORD_FOR_PICTURE,
+    Mode.CLUSTER_SOUNDS_PICTURE,
+    Mode.LONG_WORD_FOR_PICTURE,
+}
+_DIGRAPH = {
+    Mode.OO_SOUND: ("oo", False),
+    Mode.SAME_OO: ("oo", True),
+    Mode.TH_SOUND: ("th", False),
+    Mode.SAME_TH: ("th", True),
+}
+
+
+def _w3p_builder(mode: Mode):
+    if mode in _BLEND:
+        tpl = syn.synthetic_mode_template(mode, "flashtap.phonics_blend", params={"variant": mode.value})
+        if mode is Mode.RHYME:
+            steps = tuple(
+                s.model_copy(update={"aids": s.aids.model_copy(update={"read_aloud": True, "say_on_hover": True})})
+                for s in tpl.steps
+            )
+            tpl = tpl.model_copy(update={"steps": steps})
+        if mode is Mode.BEATS:
+            scaffs = ("supported", "supported", "independent", "stretch")
+            steps = tuple(
+                s.model_copy(update={"scaffolding": scaffs[min(i, len(scaffs) - 1)]}) for i, s in enumerate(tpl.steps)
+            )
+            tpl = tpl.model_copy(update={"steps": steps})
+        return tpl
+    if mode in _LETTERS:
+        return syn.synthetic_mode_template(mode, "flashtap.phonics_letters", params={"variant": mode.value})
+    if mode in _WORDS:
+        return syn.synthetic_mode_template(mode, "flashtap.phonics_words", params={"variant": mode.value})
+    if mode in _GROUP:
+        grp, rob = _GROUP[mode]
+        return syn.synthetic_mode_template(mode, "flashtap.phonics_group", params={"group": grp, "robot": rob})
+    if mode in _PHASE4:
+        return syn.synthetic_mode_template(mode, "flashtap.phase4", params={"variant": mode.value})
+    if mode in _DIGRAPH:
+        dg, same = _DIGRAPH[mode]
+        return syn.synthetic_mode_template(mode, "flashtap.digraph_pair", params={"digraph": dg, "same": same})
+    return syn.synthetic_mode_template(mode, "flashtap.phonics_robot", params={"variant": mode.value})
+
+
+BUILDERS = dict.fromkeys(ALL_MODES, _w3p_builder)
 
 
 def _registry() -> GeneratorRegistry:
@@ -327,7 +413,8 @@ def test_template_stimulus_matches_legacy_for_speaker_and_robot_modes() -> None:
         step = tpl.steps[0]
         params = gen.ParamsModel.model_validate({**tpl.generator.params, **step.params})
         built = gen.generate(ctx, params, gen.DataModel(), tpl.wording, step, random.Random(11))
-        legacy = rounds.at_level(mode, 0, 11)
+        with native_body.use_template_specs({mode.value: tpl}):
+            legacy = rounds.at_level(mode, 0, 11)
         assert built.prompt == legacy.prompt
         assert built.hear == legacy.hear
         assert built.stimulus["mode"] == mode.value

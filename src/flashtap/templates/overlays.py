@@ -1,8 +1,8 @@
-"""Story and spoken-lesson `TemplateOverlay` codecs, DB seeding, and snapshot-pinned loading.
+"""Story and spoken-lesson `TemplateOverlay` codecs and snapshot-pinned DB loading.
 
-Bridges `packs/stories-heard.toml` (69 stories) and `packs/lessons-heard.toml` (14 spoken lessons) onto
-`strata_python.templates.overlay` and `OverlayStore`, keeping immutable manifest snapshots under
-`overlays:story` and `overlays:spoken_lesson` in `input_snapshots`.
+Bridges `strata_python.templates.overlay` and `OverlayStore`, keeping immutable manifest snapshots under
+`overlays:story` and `overlays:spoken_lesson` in `input_snapshots`. Real overlays live exclusively in the database
+and portable release bundles (zero pack fallback).
 """
 
 from __future__ import annotations
@@ -10,7 +10,6 @@ from __future__ import annotations
 import dataclasses
 import json
 from collections.abc import Iterable, Mapping
-from functools import cache
 from typing import Any, cast
 
 from sqlalchemy.engine import Engine
@@ -23,15 +22,12 @@ from strata_python.templates.overlay import (
     OverlayKind,
     OverlayProvenance,
     TemplateOverlay,
-    overlay_content_hash,
-    overlay_from_lesson,
     overlay_from_story,
     overlay_manifest,
     overlay_manifest_hash,
 )
 from strata_python.templates.store import OverlayStore, TemplateStore
 
-from flashtap import content
 from flashtap.content.model import PackLesson, PackStory
 from flashtap.learners import models
 
@@ -110,6 +106,8 @@ def pack_story_to_overlay(p: PackStory, *, source_version: int | None = None) ->
 
 def pack_lesson_to_overlay(p: PackLesson, *, source_version: int | None = None) -> TemplateOverlay:
     """Build a `TemplateOverlay` (`overlay_kind='spoken_lesson'`, `status='draft'`) from a `PackLesson`."""
+    from strata_python.templates.overlay import overlay_from_lesson
+
     lesson = readaloud.decode(sl.Lesson, json.loads(p.lesson), "lesson")
     sources = tuple(dict.fromkeys(c.source.strip() for c in lesson.claims if c.source.strip()))
     return overlay_from_lesson(
@@ -135,28 +133,6 @@ def overlay_to_lesson(overlay: TemplateOverlay) -> sl.Lesson:
     return readaloud.decode(sl.Lesson, dict(overlay.content), "lesson")
 
 
-def _pack_version(pack_name: str) -> int | None:
-    for pack in content.load().packs:
-        if pack.pack == pack_name:
-            return pack.version
-    return None
-
-
-@cache
-def load_pack_overlays() -> tuple[tuple[TemplateOverlay, ...], tuple[TemplateOverlay, ...]]:
-    """Return `(story_overlays, lesson_overlays)` built from the shipped TOML packs, ordered by legacy pack ID."""
-    reg = content.load()
-    story_ver = _pack_version("stories.heard")
-    lesson_ver = _pack_version("lessons.heard")
-    stories = tuple(
-        pack_story_to_overlay(p, source_version=story_ver) for p in sorted(reg.stories.values(), key=lambda s: s.id)
-    )
-    lessons = tuple(
-        pack_lesson_to_overlay(p, source_version=lesson_ver) for p in sorted(reg.lessons.values(), key=lambda x: x.id)
-    )
-    return stories, lessons
-
-
 def overlay_source_for(kind: OverlayKind) -> str:
     return _OVERLAY_SOURCES[kind]
 
@@ -167,46 +143,6 @@ def manifest_snapshot(overlays: Iterable[TemplateOverlay | tuple[TemplateOverlay
     return manifest, overlay_manifest_hash(manifest)
 
 
-def seed_overlays(engine: Engine) -> dict[str, int]:
-    """Idempotently seed all pack stories and lessons into `OverlayStore` and pin manifests in `input_snapshots`."""
-    ov_store = OverlayStore(engine, models.OVERLAYS)
-    tpl_store = TemplateStore(engine, models.TEMPLATES)
-    pack_stories, pack_lessons = load_pack_overlays()
-
-    seeded = 0
-    skipped = 0
-    for ov in (*pack_stories, *pack_lessons):
-        digest = overlay_content_hash(ov)
-        existing = ov_store.get_overlay(ov.id)
-        if existing is not None:
-            latest = ov_store.get_version(ov.id, existing.latest_version)
-            if latest is not None and latest.content_hash == digest:
-                skipped += 1
-                continue
-        ov_store.save_version(ov, author="migration", note="seeded from pack")
-        seeded += 1
-
-    snaps = 0
-    for kind in ("story", "spoken_lesson"):
-        source = _OVERLAY_SOURCES[kind]
-        manifest, version_hash = ov_store.export_manifest(kind, status="draft")
-        if manifest:
-            tpl_store.save_snapshot(
-                source,
-                version_hash,
-                {"overlay_kind": kind, "count": len(manifest)},
-                manifest,
-            )
-            snaps += 1
-    return {
-        "seeded": seeded,
-        "skipped": skipped,
-        "snapshots": snaps,
-        "stories": len(pack_stories),
-        "lessons": len(pack_lessons),
-    }
-
-
 def load_db_overlays(
     engine: Engine | None,
     *,
@@ -214,18 +150,13 @@ def load_db_overlays(
     snapshot_hash: str | None = None,
     include_drafts: bool = True,
 ) -> tuple[TemplateOverlay, ...]:
-    """Load overlays from `OverlayStore` (or packaged packs when unseeded / `engine is None`).
+    """Load overlays strictly from `OverlayStore` (returns `()` when `engine is None` or DB holds no rows).
 
     When `snapshot_hash` is given for a single `overlay_kind`, resolves strictly the exact `(overlay_id, version)`
     entries pinned in that `input_snapshots` manifest so peer-pool rounds replay identically even after later edits.
     """
     if engine is None:
-        stories, lessons = load_pack_overlays()
-        if overlay_kind == "story":
-            return stories
-        if overlay_kind == "spoken_lesson":
-            return lessons
-        return (*stories, *lessons)
+        return ()
 
     ov_store = OverlayStore(engine, models.OVERLAYS)
     if snapshot_hash is not None and overlay_kind is not None:
@@ -247,12 +178,7 @@ def load_db_overlays(
 
     rows = ov_store.list_overlays(overlay_kind=overlay_kind)
     if not rows:
-        stories, lessons = load_pack_overlays()
-        if overlay_kind == "story":
-            return stories
-        if overlay_kind == "spoken_lesson":
-            return lessons
-        return (*stories, *lessons)
+        return ()
 
     loaded: list[TemplateOverlay] = []
     for row in rows:
@@ -274,7 +200,6 @@ __all__ = [
     "OVERLAY_SOURCE_LESSON",
     "OVERLAY_SOURCE_STORY",
     "load_db_overlays",
-    "load_pack_overlays",
     "manifest_snapshot",
     "normalize_overlay_id",
     "overlay_source_for",
@@ -284,5 +209,4 @@ __all__ = [
     "pack_lesson_to_overlay",
     "pack_story_to_overlay",
     "pack_story_to_story",
-    "seed_overlays",
 ]

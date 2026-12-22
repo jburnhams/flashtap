@@ -1,5 +1,7 @@
 """Opposites (kinds/opposites.py): a spoken word and pictures."""
 
+import pytest
+
 from flashtap import rounds
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import opposites
@@ -41,3 +43,12 @@ def test_the_word_itself_is_a_named_wrong_tile_from_three_tiles():
         o.distractor for seed in range(300) for o in rounds.generate(Mode.OPPOSITE_OF, 3, seed).options if not o.correct
     }
     assert "same_as_shown" in seen
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.OPPOSITE_HEARD, Mode.OPPOSITE_OF])):
+        yield

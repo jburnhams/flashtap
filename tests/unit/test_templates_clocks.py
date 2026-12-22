@@ -9,15 +9,15 @@ from strata_python.templates import GeneratorRegistry, Step, Wording, verify_tem
 
 from flashtap import rounds
 from flashtap.mechanics import Mode
-from flashtap.templates import build_verification_context
+from flashtap.templates import build_verification_context, native_body
 from flashtap.templates.families.clocks import (
-    BUILDERS,
     GENERATORS,
     ClockReadGenerator,
     ClockReadParams,
     ClockSetGenerator,
     ClockSetParams,
 )
+from tests import _synthetic as syn
 
 SET_MODES = (
     Mode.SET_HOURS,
@@ -36,6 +36,33 @@ READ_MODES = (
     Mode.READ_FIVES,
 )
 ALL_CLOCK_MODES = (*SET_MODES, *READ_MODES)
+
+
+def _clock_builder(mode: Mode):
+    ts = "hours" if "hours" in mode.value else "quarters" if "quarters" in mode.value else "fives"
+    if mode in SET_MODES:
+        return syn.synthetic_mode_template(
+            mode,
+            "flashtap.clock_set",
+            params={"mode": mode.value, "time_set": ts, "face": "railway" if "station" in mode.value else "teaching"},
+            wording=Wording(prompt="Set {time}.", say="Set {time}.", success="Yes!", wrong="No."),
+        )
+    direction = "find" if mode.value.startswith("clock_") else "read"
+    return syn.synthetic_mode_template(
+        mode,
+        "flashtap.clock_read",
+        params={"mode": mode.value, "time_set": ts, "direction": direction},
+        wording=Wording(
+            prompt="Find {time}." if direction == "find" else "What time?",
+            say="Find {time}." if direction == "find" else "What time?",
+            success="Yes {time}",
+            wrong="No {option_time}",
+            reveal="Was {time}",
+        ),
+    )
+
+
+BUILDERS = dict.fromkeys(ALL_CLOCK_MODES, _clock_builder)
 
 
 def _registry() -> GeneratorRegistry:
@@ -63,27 +90,28 @@ def test_clock_set_check_matches_every_legacy_option_and_reason(mode: Mode) -> N
     tpl = BUILDERS[mode](mode)
     gen = ClockSetGenerator()
     ctx = build_verification_context()
-    for step_idx, step in enumerate(tpl.steps):
-        params = ClockSetParams.model_validate({**tpl.generator.params, **step.params})
-        for seed in (0, 1, 7, 42):
-            legacy = rounds.at_level(mode, step_idx, seed)
-            built = gen.generate(ctx, params, gen.DataModel(), tpl.wording, step, random.Random(seed))
-            samples = gen.sample_responses(built, built.key)
-            for valid_resp in samples.valid:
-                assert gen.check(built.key, valid_resp).correct is True
-            for invalid_resp in samples.invalid:
-                assert gen.check(built.key, invalid_resp).correct is False
-            for trap in samples.traps:
-                v = gen.check(built.key, trap.response)
-                assert v.correct is False
-                assert v.reason == trap.misconception
-            for lo in legacy.options:
-                h, m = int(lo.id[2:4]), int(lo.id[4:6])
-                for resp in ({"hours": h, "minutes": m}, {"option_id": lo.id}, {"option": lo.id}):
-                    v = gen.check(built.key, resp)
-                    assert v.correct is lo.correct
-                    if not lo.correct:
-                        assert v.reason == lo.distractor
+    with native_body.use_template_specs({mode.value: tpl}):
+        for step_idx, step in enumerate(tpl.steps):
+            params = ClockSetParams.model_validate({**tpl.generator.params, **step.params})
+            for seed in (0, 1, 7, 42):
+                legacy = rounds.at_level(mode, step_idx, seed)
+                built = gen.generate(ctx, params, gen.DataModel(), tpl.wording, step, random.Random(seed))
+                samples = gen.sample_responses(built, built.key)
+                for valid_resp in samples.valid:
+                    assert gen.check(built.key, valid_resp).correct is True
+                for invalid_resp in samples.invalid:
+                    assert gen.check(built.key, invalid_resp).correct is False
+                for trap in samples.traps:
+                    v = gen.check(built.key, trap.response)
+                    assert v.correct is False
+                    assert v.reason == trap.misconception
+                for lo in legacy.options:
+                    h, m = int(lo.id[2:4]), int(lo.id[4:6])
+                    for resp in ({"hours": h, "minutes": m}, {"option_id": lo.id}, {"option": lo.id}):
+                        v = gen.check(built.key, resp)
+                        assert v.correct is lo.correct
+                        if not lo.correct:
+                            assert v.reason == lo.distractor
 
 
 def test_clock_set_and_read_edge_branches() -> None:
@@ -137,7 +165,8 @@ def test_clock_set_and_read_edge_branches() -> None:
     )
     assert built_find.say.startswith("Tap ")
     assert "option_clocks" not in built_find.stimulus
-    legacy_find = rounds.at_level(Mode.CLOCK_HOURS, 0, 5)
+    with native_body.use_template_specs({Mode.CLOCK_HOURS.value: BUILDERS[Mode.CLOCK_HOURS](Mode.CLOCK_HOURS)}):
+        legacy_find = rounds.at_level(Mode.CLOCK_HOURS, 0, 5)
     by_id = {o.id: o for o in built_find.options}
     for lo in legacy_find.options:
         assert lo.clock is not None
@@ -164,9 +193,8 @@ def test_clock_set_and_read_edge_branches() -> None:
 
 def test_clock_read_honors_manual_choices_when_first_step_omits_count() -> None:
     from flashtap.templates.runtime import build_template_round
-    from flashtap.templates.seed import NATIVE_BUILDERS
 
-    spec = NATIVE_BUILDERS[Mode.CLOCK_HOURS](Mode.CLOCK_HOURS)
+    spec = BUILDERS[Mode.CLOCK_HOURS](Mode.CLOCK_HOURS)
     no_count = spec.model_copy(update={"steps": (spec.steps[0].model_copy(update={"choices": None}), *spec.steps[1:])})
     built = build_template_round(None, no_count.id, level=None, choices=4, seed=5, spec_override=no_count)
     assert built.choices == 4

@@ -1554,9 +1554,9 @@ def decide(
     `seen`, when given, is filled with every candidate's features (`features.py`), for a fit; it changes nothing.
     From `utility@62`, reads DB template metadata (`templates`, or fallback catalog when None) via `template_policy`."""
     if policy.version >= TEMPLATES_FROM:
-        from flashtap.templates.runtime import fallback_runtime_templates
+        from flashtap.templates.native_body import load_active_runtime_templates
 
-        catalog = templates if templates is not None else fallback_runtime_templates()
+        catalog = templates if templates is not None else load_active_runtime_templates()
         return template_policy.decide_from_templates(k, past, config, key, now, policy, catalog, likes=likes, seen=seen)
     played = [Mode(m) for m in past.rounds() if m in _MODE_VALUES_P]
     since = past.since_break()

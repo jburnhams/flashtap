@@ -254,7 +254,12 @@ def test_the_cli_makes_a_journey_and_exits_1_while_a_clip_is_missing(
     assert "No learner nobody" in capsys.readouterr().err
 
 
-def test_the_cli_rehearses(capsys: pytest.CaptureFixture[str]) -> None:
+def test_the_cli_rehearses(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    from flashtap.engine import simulate
+
+    monkeypatch.setattr(
+        simulate, "CONFIG", simulate.CONFIG.model_copy(update={"live": [m.value for m in _SCOPED_MODES]})
+    )
     assert cli.main(["player", "rehearse", "--learners", "3", "--sessions", "1", "--rounds", "8"]) == 0
     assert capsys.readouterr().out.startswith("3 simulated learners")
     assert (
@@ -355,8 +360,8 @@ def _player_fixture() -> dict[str, object]:
         per_step=2,
     )
     by_mechanic: dict[str, rounds.Round] = {}
-    for mode in Mode:
-        if mode is not Mode.MIXED and mode not in rounds.DISABLED:
+    for mode in _SCOPED_MODES:
+        if mode not in rounds.DISABLED:
             r = rounds.at_level(mode, 0, 1)
             by_mechanic.setdefault(r.mechanic.value, r)
     return {
@@ -380,3 +385,19 @@ def test_the_players_fixture_is_flashtaps_journeys_and_verdicts() -> None:
     assert json.loads(PLAYER_FIXTURE.read_text(encoding="utf-8")) == want
     for j in json.loads(PLAYER_FIXTURE.read_text(encoding="utf-8"))["journeys"]:
         Journey.model_validate(j)
+
+
+_SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    with (
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(_SCOPED_MODES)),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        yield

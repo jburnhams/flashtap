@@ -443,18 +443,43 @@ def test_text_survives_the_pack_whatever_it_holds(engine):
 
 
 def test_a_pack_the_round_kinds_cannot_use_is_refused():
-    """Heard in the story needs a second story to take wrong sentences from, and Hear a story and answer a detail question
-    (CodeRabbit on #168): an export that left either out would make every such round fail, so it is refused up front."""
-    import tomllib
+    """Heard in the story needs a second story to take wrong sentences from, and Hear a story and answer a detail question."""
+    from flashtap.templates.overlays import overlay_to_story
+    from tests import _synthetic as syn
 
-    from flashtap.content.model import Pack
+    pack_stories = []
+    for ov in syn.synthetic_story_overlays():
+        st = overlay_to_story(ov)
+        from flashtap.content.model import PackStory, StoryQuestion
 
-    text = (Path(__file__).parents[2] / "src/flashtap/packs/stories-heard.toml").read_text()
+        qs = tuple(
+            StoryQuestion(
+                id=q.id,
+                kind=q.kind,
+                skill=q.skill,
+                prompt=q.prompt,
+                choices=tuple(c.text for c in q.choices),
+                key=next(c.text for c in q.choices if c.id == q.key[0]),
+                evidence=(1,),
+            )
+            for q in st.questions
+        )
+        pack_stories.append(
+            PackStory(
+                id=ov.id,
+                title=ov.title,
+                band="first-words",
+                paragraphs=tuple(s.text for s in st.sentences),
+                questions=qs,
+            )
+        )
+    text = stories.render_pack(pack_stories, 1)
     assert stories.check_pack(text) == []
-    everything = list(Pack.model_validate(tomllib.loads(text)).stories)
-    one = stories.check_pack(stories.render_pack(everything[:1], 1))
+    one = stories.check_pack(stories.render_pack(pack_stories[:1], 1))
     assert any("at least two stories" in m for m in one)
-    no_detail = [s.model_copy(update={"questions": [q for q in s.questions if q.kind != "detail"]}) for s in everything]
+    no_detail = [
+        s.model_copy(update={"questions": [q for q in s.questions if q.kind != "detail"]}) for s in pack_stories
+    ]
     assert any("detail question" in m for m in stories.check_pack(stories.render_pack(no_detail, 1)))
 
 
@@ -593,3 +618,50 @@ def test_a_suggestion_with_no_attempt_yet_says_so(roles, engine):
     st = stories.store(engine)
     st.create("red-hen", SPEC)
     assert stories.suggest(st, "red-hen", "shorter") == (None, ["the story has no attempt to edit yet"])
+
+
+def test_stories_api_suggest_reclaims_review_and_restores_on_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sqlalchemy.orm import Session
+
+    from flashtap import stories_api
+
+    app = create_app()
+    q = job_queue(app)
+    eng = database(app).engine()
+    try:
+        st = stories.store(eng)
+        st.create("rev-story", SPEC)
+        st.set_status("rev-story", "review")
+
+        # 1. Reclaim when in `review` with no waiting job.
+        with Session(eng) as s:
+            started = stories_api.suggest(s, q, "rev-story", "shorter")
+        assert started.story == "rev-story"
+        assert st.get("rev-story").status == "review"
+
+        # 2. Enqueue failure resets status back to `draft` and re-raises.
+        st.set_status("rev-story", "draft")
+
+        def _fail_enqueue(*_a: Any, **_kw: Any) -> Any:
+            raise RuntimeError("queue down")
+
+        monkeypatch.setattr(q, "enqueue", _fail_enqueue)
+        with Session(eng) as s, pytest.raises(RuntimeError, match="queue down"):
+            stories_api.suggest(s, q, "rev-story", "shorter")
+        assert st.get("rev-story").status == "draft"
+
+        # 3. Reclaim finds a waiting job after flipping to `draft`: restores `review` and raises.
+        st.set_status("rev-story", "review")
+        calls = 0
+
+        def _flip_waiting(*_a: Any, **_kw: Any) -> bool:
+            nonlocal calls
+            calls += 1
+            return calls >= 2
+
+        monkeypatch.setattr(stories_api, "_edit_waiting", _flip_waiting)
+        with Session(eng) as s, pytest.raises(ValueError, match="already waiting"):
+            stories_api.suggest(s, q, "rev-story", "shorter")
+        assert st.get("rev-story").status == "review"
+    finally:
+        database(app).close()
