@@ -45,6 +45,7 @@ def test_a_recording_is_kept_with_its_attempt_and_goes_with_the_learner(client: 
 
     kept = ink.store(database(cast("Any", client.app)).engine())
     path = kept.path_of(event)
-    assert path is not None and path.is_file()
+    assert path is not None
+    assert path.is_file()
     assert client.delete(f"/api/learners/{learner}").status_code == 204
     assert not path.exists()
