@@ -515,6 +515,23 @@ function showNode(show: string) {
 }
 
 /**
+ * A pattern with its gap: one sequence, so it is always one line, its pictures shrunk to fit the width. Wrapped, it read
+ * as two rows of a grid and an item at the break was easy to miss (the owner, 2026-12-23).
+ */
+function SequenceRow({ items }: { items: string[] }) {
+  return (
+    <div aria-hidden className="type-picture picture-lead w-full min-w-0" style={{ containerType: 'inline-size' }}>
+      {/* each item is 1em and each gap 0.15em, so this size is the largest at which they all fit */}
+      <div className="flex items-center justify-center" style={{ fontSize: `min(1em, calc(100cqi / ${items.length * 1.15}))`, gap: '0.15em' }}>
+        {items.map((token, i) => (PICTURE_NAME.test(token)
+          ? <Picture key={i} name={token} label="" className="size-[1em] shrink-0" />
+          : <span key={i} className="leading-none">{token}</span>))}
+      </div>
+    </div>
+  )
+}
+
+/**
  * More, fewer or the same (0.36.0): each kind of thing in a row of its own, one above the other and lined up from the
  * left, so the learner can match them one to one. On one line, the second kind wrapped under the first and the two
  * ran together.
@@ -1144,6 +1161,8 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
     )
   }
   if (round.display) return <DisplayView display={round.display} />
+  const row = round.show.split(' ').filter(Boolean)
+  if (row.includes('?') && PICTURE_NAME.test(row[0]!)) return <SequenceRow items={row} />
   const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{showNode(round.show)}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>

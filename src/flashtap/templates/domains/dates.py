@@ -149,9 +149,11 @@ def _first(rng: random.Random, names: Sequence[str], choices: int) -> Body:
     shown = [(answer, ""), *((i, dx.NEAR_IN_ORDER if abs(i - answer) == 1 else dx.RANDOM) for i in others)]
     rng.shuffle(shown)
     what, span = _word(names), _span(names)
+    # "Of these": the key is the end among the names shown, so asked of the whole week it would mark Friday as last
+    # with Sunday off the board.
     return Body(
-        prompt=f"Which {what} comes {end} in the {span}?",
-        options=_options(names, shown, answer, f"Yes! {names[answer]} comes {end}."),
+        prompt=f"Which of these {what}s comes {end} in the {span}?",
+        options=_options(names, shown, answer, f"Yes! Of these, {names[answer]} comes {end}."),
         answer=_id(names, answer),
     )
 

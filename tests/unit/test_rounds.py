@@ -1043,7 +1043,11 @@ def test_first_or_last_picks_one_end_of_the_week_or_year(mode):
         r = rounds.generate(mode, 4, seed)
         at = sorted(names.index(o.word) for o in r.options)
         right = names.index(next(o.word for o in r.options if o.correct))
-        assert right == (at[0] if " first " in r.prompt else at[-1])
+        end = "first" if " first " in r.prompt else "last"
+        assert right == (at[0] if end == "first" else at[-1])
+        # asked of the tiles, never of the whole week or year: January or Sunday may not be among them
+        assert r.prompt.startswith("Which of these ")
+        assert next(o.feedback for o in r.options if o.correct) == f"Yes! Of these, {names[right]} comes {end}."
 
 
 def test_a_day_round_lays_out_the_whole_week_at_most():
