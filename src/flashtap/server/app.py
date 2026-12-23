@@ -50,7 +50,7 @@ from strata_python.tasks.queue import Queue
 from strata_python.tasks.ticker import Ticker
 from strata_python.tasks.web import add_jobs
 
-from flashtap import __version__, content, jobs, kindstatus, rounds, settings, stories_api, talk, voice
+from flashtap import __version__, content, jobs, kindstatus, rounds, settings, stories_api, talk, verdicts, voice
 from flashtap.engine import appraisal, learned, model, outline, sessions
 from flashtap.engine.policy import Config
 from flashtap.learners import db as learner_db
@@ -550,13 +550,23 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
             raise HTTPException(404, f"no version {body.version} for template {template_id}")
         if out is None:
             return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
+        judged = templates_api.judged_use(
+            database(app).engine(), template_id, body.version, body.verdict_reason, body.note
+        )
+        verdicts.tell(job_queue(app), judged)
         return out
 
     @app.post("/api/v1/templates/{template_id}/status", response_model=templates_api.TemplateSummary)
     def post_template_status(template_id: str, body: templates_api.StatusIn, s: Db) -> templates_api.TemplateSummary:  # pyright: ignore[reportUnusedFunction]
-        updated = templates_api.set_template_status(database(app).engine(), template_id, body, db=s)
-        if updated is None:
+        eng = database(app).engine()
+        prior = templates_api.stored_template(eng, template_id)
+        updated = templates_api.set_template_status(eng, template_id, body, db=s, seen=prior)
+        if updated is None or prior is None:
             raise HTTPException(404, f"no template {template_id}")
+        if body.status == "retired" or body.verdict_reason:  # back to draft alone does not say the draft was at fault
+            version = templates_api.version_in_question(prior)
+            judged = templates_api.judged_withdrawal(eng, prior, version, body.verdict_reason, body.note)
+            verdicts.tell(job_queue(app), judged)
         return updated
 
     @app.post("/api/v1/templates/{template_id}/trial", response_model=templates_api.TemplateSummary)
@@ -580,21 +590,36 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
             raise HTTPException(404, f"no active trial for template {template_id}")
         if out is None:
             return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
+        promoted = out.template.live_version
+        if promoted is not None:
+            judged = templates_api.judged_use(
+                database(app).engine(), template_id, promoted, body.verdict_reason, body.note
+            )
+            verdicts.tell(job_queue(app), judged)
         return out
 
     @app.post("/api/v1/templates/{template_id}/trial/quarantine", response_model=templates_api.TemplateSummary)
     def post_template_quarantine_trial(  # pyright: ignore[reportUnusedFunction]
         template_id: str, body: templates_api.QuarantineTrialIn, s: Db
     ) -> templates_api.TemplateSummary:
-        updated = templates_api.quarantine_trial(database(app).engine(), template_id, body, db=s)
-        if updated is None:
+        eng = database(app).engine()
+        prior = templates_api.stored_template(eng, template_id)
+        if prior is not None and body.expected_version is None:  # withdraw the version the verdict will be about
+            body.expected_version = prior.trial_version
+        updated = templates_api.quarantine_trial(eng, template_id, body, db=s)
+        if updated is None or prior is None:
             raise HTTPException(404, f"no active trial for template {template_id}")
+        judged = templates_api.judged_withdrawal(eng, prior, body.expected_version, body.verdict_reason, body.note)
+        verdicts.tell(job_queue(app), judged)
         return updated
 
     @app.post("/api/v1/templates/{template_id}/rollback", response_model=templates_api.PublishOut)
     def post_template_rollback(  # pyright: ignore[reportUnusedFunction]
         template_id: str, body: templates_api.RollbackLiveIn, s: Db
     ) -> Any:
+        prior = templates_api.stored_template(database(app).engine(), template_id)
+        if prior is not None and body.expected_live_version is None:  # as for a trial
+            body.expected_live_version = prior.live_version
         out, report = templates_api.rollback_live(
             database(app).engine(), template_id, body, voice_store=voice_store, db=s
         )
@@ -602,6 +627,10 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
             raise HTTPException(404, f"no template or rollback revision for {template_id}")
         if out is None:
             return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
+        eng, left = database(app).engine(), body.expected_live_version
+        if left != out.template.live_version:
+            judged = templates_api.judged_withdrawal(eng, prior, left, body.verdict_reason, body.note)
+            verdicts.tell(job_queue(app), judged)
         return out
 
 
@@ -671,6 +700,7 @@ def add_overlay_routes(app: FastAPI, voice_store: voice.Store) -> None:
             raise HTTPException(404, f"no version {body.version} for overlay {overlay_id}")
         if out is None:
             return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
+        verdicts.tell(job_queue(app), overlays_api.judged_use(database(app).engine(), overlay_id, body))
         return out
 
 

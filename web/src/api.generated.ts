@@ -3301,6 +3301,12 @@ export interface components {
             note?: string | null;
             /** Seeds */
             seeds?: number | null;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
         };
         /** PublishIn */
         PublishIn: {
@@ -3316,6 +3322,12 @@ export interface components {
              * @default false
              */
             sync_legacy: boolean;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
             /** Version */
             version: number;
         };
@@ -3331,6 +3343,12 @@ export interface components {
              * @default
              */
             note: string;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
             /** Version */
             version: number;
         };
@@ -3358,6 +3376,12 @@ export interface components {
             note?: string | null;
             /** Reason */
             reason: string;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
         };
         /**
          * QueuedTrialOut
@@ -3543,6 +3567,12 @@ export interface components {
             note?: string | null;
             /** Seeds */
             seeds?: number | null;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
             /** Version */
             version?: number | null;
         };
@@ -5046,6 +5076,12 @@ export interface components {
              * @default false
              */
             sync_legacy: boolean;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
         };
     };
     responses: never;

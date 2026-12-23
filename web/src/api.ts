@@ -113,6 +113,8 @@ export type StoryScore = Schema<'ScoreOut'>
 
 /** A DB-backed round template and its immutable revisions (src/flashtap/templates/api.py). */
 export type TemplateSummary = Schema<'TemplateSummary'>
+/** Why a person edited or turned down a draft strata-agent wrote (src/flashtap/verdicts.py). */
+export type VerdictReason = NonNullable<Schema<'PromoteTrialIn'>['verdict_reason']>
 export type TemplateDetail = Schema<'TemplateDetail'>
 export type TemplateVersionOut = Schema<'TemplateVersionOut'>
 export type TemplateCheckIn = Schema<'TemplateCheckIn'>
@@ -220,30 +222,31 @@ export const api = {
   templatePlay: (id: string, body: TemplatePlayIn) => http.post('/api/v1/templates/{template_id}/play', { path: { template_id: id }, json: body }),
   verifyTemplateVersion: (id: string, version: number, mode: 'draft' | 'publish') =>
     http.post('/api/v1/templates/{template_id}/versions/{version}/verify', { path: { template_id: id, version }, json: { mode } }),
-  publishTemplate: (id: string, version: number, note = '', syncLegacy = false) =>
-    http.post('/api/v1/templates/{template_id}/publish', { path: { template_id: id }, json: { version, note, sync_legacy: syncLegacy } }),
-  setTemplateStatus: (id: string, status: 'draft' | 'retired', note = '', syncLegacy = false) =>
-    http.post('/api/v1/templates/{template_id}/status', { path: { template_id: id }, json: { status, note, sync_legacy: syncLegacy } }),
+  publishTemplate: (id: string, version: number, note = '', syncLegacy = false, reason: VerdictReason = '') =>
+    http.post('/api/v1/templates/{template_id}/publish', { path: { template_id: id }, json: { version, note, sync_legacy: syncLegacy, verdict_reason: reason } }),
+  setTemplateStatus: (id: string, status: 'draft' | 'retired', note = '', syncLegacy = false, reason: VerdictReason = '') =>
+    http.post('/api/v1/templates/{template_id}/status', { path: { template_id: id }, json: { status, note, sync_legacy: syncLegacy, verdict_reason: reason } }),
   templateTrials: () => http.get('/api/v1/templates/trials'),
   startTemplateTrial: (id: string, version: number, note = '') =>
     http.post('/api/v1/templates/{template_id}/trial', { path: { template_id: id }, json: { version, note } }),
-  promoteTemplateTrial: (id: string, note = '', expectedVersion?: number | null) =>
+  promoteTemplateTrial: (id: string, note = '', expectedVersion?: number | null, verdict: VerdictReason = '') =>
     http.post('/api/v1/templates/{template_id}/trial/promote', {
       path: { template_id: id },
-      json: { note, ...(expectedVersion != null ? { expected_version: expectedVersion } : {}) },
+      json: { note, verdict_reason: verdict, ...(expectedVersion != null ? { expected_version: expectedVersion } : {}) },
     }),
-  quarantineTemplateTrial: (id: string, reason: string, note = '', expectedVersion?: number | null) =>
+  quarantineTemplateTrial: (id: string, reason: string, note = '', expectedVersion?: number | null, verdict: VerdictReason = '') =>
     http.post('/api/v1/templates/{template_id}/trial/quarantine', {
       path: { template_id: id },
-      json: { reason, note, ...(expectedVersion != null ? { expected_version: expectedVersion } : {}) },
+      json: { reason, note, verdict_reason: verdict, ...(expectedVersion != null ? { expected_version: expectedVersion } : {}) },
     }),
-  rollbackTemplateLive: (id: string, version?: number | null, note = '', expectedLiveVersion?: number | null) =>
+  rollbackTemplateLive: (id: string, version?: number | null, note = '', expectedLiveVersion?: number | null, verdict: VerdictReason = '') =>
     http.post('/api/v1/templates/{template_id}/rollback', {
       path: { template_id: id },
       json: {
         ...(version != null ? { version } : {}),
         ...(expectedLiveVersion != null ? { expected_live_version: expectedLiveVersion } : {}),
         note,
+        verdict_reason: verdict,
       },
     }),
   voice: () => http.get('/api/v1/voice'),
