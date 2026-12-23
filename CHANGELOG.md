@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 (`fix/wrong-keys`)
+
+**First day and First month ask about the days or months shown**
+The round review found they marked false answers right: "Which day comes last in the week?" keyed Friday with Sunday off the board.
+- `templates/domains/dates.py`: asks "Which of these days comes last in the week?" and praises "Of these, Friday comes last."
+- `rounds.py` (the kinds' descriptions), `tests/unit/test_rounds.py` and fixtures updated. Run `flashtap voice build` after deploying.
+
 ## 2026-12-22 (`fix/helpful-wrong-taps`)
 
 **A wrong tap asks the question again and says how to work it out**

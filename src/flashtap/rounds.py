@@ -699,7 +699,7 @@ TEMPLATES: dict[Mode, Template] = {
         # Days and months' transfer kinds (0.32.0): one end of a set picked, a neighbour asked straight out, and today
         # found from yesterday or tomorrow.
         Template(
-            Mode.FIRST_DAY, 1, Mechanic.SELECT_ONE, "First day", "Tap the day that comes first or last in the week",
+            Mode.FIRST_DAY, 1, Mechanic.SELECT_ONE, "First day", "Tap which of the days shown comes first or last in the week",
             (("maths.time.days_order", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=7,
         ),
@@ -714,7 +714,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True, most=7,
         ),
         Template(
-            Mode.FIRST_MONTH, 1, Mechanic.SELECT_ONE, "First month", "Tap the month that comes first or last in the year",
+            Mode.FIRST_MONTH, 1, Mechanic.SELECT_ONE, "First month", "Tap which of the months shown comes first or last in the year",
             (("maths.time.months_order", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
