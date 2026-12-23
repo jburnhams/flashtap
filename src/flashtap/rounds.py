@@ -1350,7 +1350,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.TURNS, 2, Mechanic.SELECT_ONE, "Turns", "See an arrow turn and find where it points",
-            (("maths.geometry.turns", P),), _native_build,
+            (("maths.geometry.turns", P), ("maths.geometry.position.quarter_half_turns", S)), _native_build,
             _aided(_steps((2, "half turns", measures.TURN_HALF), (3, "half and whole turns", measures.TURN_WHOLE),
                    (3, "quarter turns clockwise", measures.TURN_QUARTER), (4, "quarter turns either way", measures.TURN_EITHER),
                    (4, "three-quarter turns too", measures.TURN_THREE)), until=3),
@@ -1390,7 +1390,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.NAME_TURN, 1, Mechanic.SELECT_ONE, "Name the turn", "See an arrow turn and find the name of the turn",
-            (("maths.geometry.turns", P),), _native_build, _picks(2, 3, 4), held_out=True,
+            (("maths.geometry.turns", P), ("maths.geometry.position.quarter_half_turns", S)), _native_build, _picks(2, 3, 4), held_out=True,
             most=measures.MOST, read_aloud=True,
         ),
         # Counting pictures with structure (0.53.0, kinds/structured.py): a ten frame and a rekenrek show a number as
@@ -1735,12 +1735,12 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.STORY_SUM, 1, Mechanic.AUDIO_RESPOND, "How many altogether", "Hear a story and add up what it counted",
-            (("maths.calculation.add", P), ("language.listening.story", S)), _plain(lambda rng, ch: _story_body("sum", rng, ch)),
+            (("maths.calculation.add", P), ("language.listening.story", S), ("maths.number.add_sub.one_step_problems", S)), _plain(lambda rng, ch: _story_body("sum", rng, ch)),
             _picks(2, 3, 4), most=4,
         ),
         Template(
             Mode.STORY_DIFFERENCE, 1, Mechanic.AUDIO_RESPOND, "How many more", "Hear a story and tap how many more of one thing there were",
-            (("maths.calculation.subtract", P), ("language.listening.story", S)), _plain(lambda rng, ch: _story_body("difference", rng, ch)),
+            (("maths.calculation.subtract", P), ("language.listening.story", S), ("maths.number.add_sub.one_step_problems", S)), _plain(lambda rng, ch: _story_body("difference", rng, ch)),
             _picks(2, 3, 4), most=4,
         ),
         # Three more kinds from the same readings (0.103.0, utility@55), composed here from the reading (no library item): how a
@@ -1997,7 +1997,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.COINS_TOTAL, 1, Mechanic.SELECT_ONE, "How much are the coins", "See some coins and find how much they make",
-            (("maths.money.pay", P),), _native_build, _picks(2, 3), held_out=True, most=3,
+            (("maths.money.pay", P), ("maths.measurement.money.count_amounts", S)), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         # Opposites (0.58.0, kinds/opposites.py): a spoken word, pictures to pick from.
         Template(

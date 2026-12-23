@@ -8,6 +8,12 @@ Asked: cover Reception comparison counting. strata-python 1.0.29 lets `compariso
 - 15 of the 16 `strata.maths` generators it adds register with the rest (116 generators; not `spoken_answer`, which needs a transcription route; `tests/_synthetic.py`, `tests/unit/test_templates*.py`, `AGENTS.md`). No template of theirs is published.
 - `web/package.json`: `strata-react>=3.2.12` for their boards.
 
+## 2026-12-23 (`feat/relink-built-ins`)
+
+**Built-in rounds credit the newly arrived skills**
+- How much are the coins also credits `count_amounts`, the story sum and difference `one_step_problems`, and Turns and Name the turn `quarter_half_turns`, all as second skills, so no round moves in the order or changes what it waits on. New skills in `packs/measures.toml` (v5) and `packs/maths-number.toml` (v11); the Singapore framework now has a title, as those skills bring one of its objectives.
+
+
 ## 2026-12-23 (`claude/template-pictures`)
 
 **New templates draw pictures, not picture names**
