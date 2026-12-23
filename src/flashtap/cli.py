@@ -1053,6 +1053,26 @@ def cmd_templates_save(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_templates_record_review(args: argparse.Namespace) -> int:
+    """Save `strata-agent round-review --json` results on the versions they reviewed."""
+    from flashtap.learners import db as learner_db
+    from flashtap.templates import reviews
+
+    _utf8()
+    eng = learner_db.open_engine()
+    try:
+        for review in reviews.parse_reviews(Path(args.file).read_text(encoding="utf-8")):
+            print(
+                f"{review['kind']}: {reviews.record_review(eng, review, solver_model=args.solver_model, kits=Path(args.kits))}"
+            )
+    except (OSError, ValueError, KeyError) as e:
+        print(f"flashtap templates: {e}", file=sys.stderr)
+        return 2
+    finally:
+        eng.dispose()
+    return 0
+
+
 def cmd_templates_export(args: argparse.Namespace) -> int:
     import json
 
@@ -1347,6 +1367,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     tsave.add_argument("--seeds", type=_positive, default=None)
     tsave.add_argument("--json", action="store_true")
     tsave.set_defaults(fn=cmd_templates_save)
+    trv = tpsub.add_parser("record-review", help="save round review results on the versions they reviewed")
+    trv.add_argument("file", help="the output of `strata-agent round-review --json`")
+    trv.add_argument("--solver-model", required=True, help="the model that solved the rounds in that run")
+    trv.add_argument("--kits", required=True, help="the folder of review kits that run read, with their render reports")
+    trv.set_defaults(fn=cmd_templates_record_review)
     tex = tpsub.add_parser("export", help="export templates and snapshots as a portable D1/R2 bundle")
     tex.add_argument("--out", required=True, help="output JSON path")
     tex.add_argument("--release-id", default=None)

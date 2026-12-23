@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 (`feat/record-reviews`)
+
+**Clean reviews start trials, and a brand new skill starts at the ramp**
+The owner asked for reviewed drafts to trial by themselves.
+- `templates/reviews.py`, `flashtap templates record-review` (**new**): saves `strata-agent round-review --json` results on the version reviewed, only if it is unchanged since and verifies. Clean means finished, nothing found, the solver agreed, and two model families.
+- `templates/trials.py`: the answer-leak tripwire (beginners getting harder steps right) no longer counts for a version whose review was clean; the owner: that is a good thing, and the review checks for leaks. It still applies to unreviewed ones.
+- `templates/trials.py`, `templates/api.py`: a never-live kind whose skill no live kind teaches starts its trial at the ramp (rotation and by hand), as no learner could calibrate it.
+
 ## 2026-12-23 (macOS CI runs apart)
 
 **macOS CI runs in its own workflow, so nothing waits for it**
