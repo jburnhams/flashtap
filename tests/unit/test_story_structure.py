@@ -365,6 +365,7 @@ def test_the_sum_opens_with_utility_47_waits_on_adding_and_is_set_aside_until_a_
     assert rounds.TEMPLATES[Mode.STORY_SUM].skills == (
         ("maths.calculation.add", "primary"),
         ("language.listening.story", "secondary"),
+        ("maths.number.add_sub.one_step_problems", "secondary"),
     )
     assert not policy.STORY4_KINDS & policy.OFFERS["utility@46"]
     assert policy.OFFERS["utility@47"] >= policy.STORY4_KINDS
@@ -394,6 +395,7 @@ def test_the_difference_opens_with_utility_48_waits_on_subtracting_and_is_set_as
     assert rounds.TEMPLATES[Mode.STORY_DIFFERENCE].skills == (
         ("maths.calculation.subtract", "primary"),
         ("language.listening.story", "secondary"),
+        ("maths.number.add_sub.one_step_problems", "secondary"),
     )
     assert not policy.STORY5_KINDS & policy.OFFERS["utility@47"]
     assert policy.OFFERS["utility@48"] >= policy.STORY5_KINDS

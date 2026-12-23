@@ -125,10 +125,10 @@ def test_the_number_sentence_kinds_come_with_utility_29() -> None:
     assert policy.POLICY.version >= 29
     assert {s.mode for s in policy.kept("utility@29").shapes} >= policy.EQUATION_KINDS
     assert not policy.EQUATION_KINDS & {s.mode for s in policy.kept("utility@28").shapes}
+    # SKILLS_SINCE holds what kinds teach (their first skill), not the second skills they also credit
     assert (
         policy.SKILLS_SINCE[29]
-        == {s for m in policy.EQUATION_KINDS for s in {sk for sk, _ in rounds.TEMPLATES[m].skills}}
-        - policy.UNASSESSED_BEFORE_29
+        == {rounds.TEMPLATES[m].skills[0][0] for m in policy.EQUATION_KINDS} - policy.UNASSESSED_BEFORE_29
     )
     # the bands utility@28 decided by do not hold them, so a replay's candidates are what was logged
     before = {m for _, modes in pathway.bands_for(28) for m in modes}

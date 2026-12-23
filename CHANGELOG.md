@@ -9,6 +9,13 @@ Asked: strata-models can transcribe, so use it for `spoken_answer`, the one gene
 - A private turn is logged without its words (`learners/store.py`; new `tests/unit/test_templates_spoken.py`).
 - Known limit: one spoken word is often heard with low confidence (seen with synthetic voices), so the child is asked again or a grown-up confirms; a phrase is heard well.
 
+## 2026-12-23 (`perf/engine-candidate-history`)
+
+**The engine picks a round faster, and CI's ffmpeg install usually skips the package list update**
+Asked: see whether the tests are slower than they need to be.
+- `engine/policy.py`: each candidate converted the whole sitting's history to find the last four kinds (O(candidates × rounds) on every pick, live too). `_last_played` reads back only that far; same picks. 300 simulated rounds: 12.9s to 5.5s.
+- `.github/workflows`: `apt-get update` (one run took 33 minutes there) runs only if installing ffmpeg fails without it.
+
 ## 2026-12-23 (`claude/strata-python-1029`)
 
 **Easy one-kind counting**
@@ -16,6 +23,12 @@ Asked: cover Reception comparison counting. strata-python 1.0.29 lets `compariso
 - `pyproject.toml`, `uv.lock`: `strata-python>=1.0.29`.
 - 15 of the 16 `strata.maths` generators it adds register with the rest (116 generators; not `spoken_answer`, which needs a transcription route; `tests/_synthetic.py`, `tests/unit/test_templates*.py`, `AGENTS.md`). No template of theirs is published.
 - `web/package.json`: `strata-react>=3.2.12` for their boards.
+
+## 2026-12-23 (`feat/relink-built-ins`)
+
+**Built-in rounds credit the newly arrived skills**
+- How much are the coins also credits `count_amounts`, the story sum and difference `one_step_problems`, and Turns and Name the turn `quarter_half_turns`, all as second skills, so no round moves in the order or changes what it waits on. New skills in `packs/measures.toml` (v5) and `packs/maths-number.toml` (v11); the Singapore framework now has a title, as those skills bring one of its objectives.
+
 
 ## 2026-12-23 (`claude/template-pictures`)
 
