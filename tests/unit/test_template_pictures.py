@@ -6,6 +6,7 @@ The story kinds are left out: the two paths pick their story from different synt
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import cast
 
 import pytest
@@ -50,3 +51,11 @@ def test_a_template_with_no_built_in_mode_still_draws_its_pictures(engine: Engin
     pictures = [o.picture or "" for o in out.options]
     assert pictures
     assert all(p.startswith("noto:") for p in pictures)
+
+
+def test_a_new_template_with_word_tiles_keeps_its_words(engine: Engine) -> None:
+    spec = syn.synthetic_legacy_mode_templates()[Mode.SAME_SHAPE.value].model_copy(update={"id": "draft_new_words"})
+    built = build_template_round(engine, spec.id, spec_override=spec, level=0, seed=11)
+    bare = tuple(replace(o, picture=None) for o in built.built.options)
+    out = built_round_to_api(replace(built, built=replace(built.built, options=bare)))
+    assert not any((o.picture or "").startswith("noto:") for o in out.options)

@@ -4,7 +4,7 @@
 
 **New templates draw pictures, not picture names**
 Asked: draft templates for Reception gaps. A template with no built-in mode printed its pictures' names as tiles.
-- `src/flashtap/templates/runtime.py`: such a template's option tiles get their picture set back, where the generator called them pictures, as learner rounds of built-in kinds already do.
+- `src/flashtap/templates/runtime.py`: such a template's option tiles, pieces and places get their picture set back, where the generator called them pictures, as learner rounds of built-in kinds already do.
 - `tests/unit/test_template_pictures.py`: covers it.
 
 ## 2026-12-22 (`claude/project-thread-kqgl36`)

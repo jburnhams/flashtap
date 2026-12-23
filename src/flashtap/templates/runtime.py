@@ -508,14 +508,18 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         mechanic=shared_out.interaction,
     )
     if seen is None:
-        # A new template has no built-in mode to be drawn as, but its tiles still need their picture set. Only what the
-        # generator called a picture, so a word tile ("cat") stays a word.
-        options = [
-            opt.model_copy(update={"picture": restore_icon_prefix(src.picture)})
-            if (src := built_by_id.get(opt.id)) is not None and src.picture
-            else opt
-            for opt in options
-        ]
+        # A new template has no built-in mode to be drawn as, but its tiles, pieces and places still need their picture
+        # set. Only what the generator called a picture, so a word tile ("cat") stays a word.
+        def drawn_as(out: Any, sources: Mapping[str, str | None]) -> Any:
+            src = sources.get(out.id)
+            return out.model_copy(update={"picture": restore_icon_prefix(src)}) if src else out
+
+        option_pictures = {o.id: o.picture for o in b.built.options}
+        piece_pictures = {p.id: p.picture for p in b.built.pieces}
+        place_pictures = {p.id: p.picture for p in b.built.places}
+        options = [drawn_as(o, option_pictures) for o in options]
+        pieces = [drawn_as(p, piece_pictures) for p in pieces]
+        places = [drawn_as(p, place_pictures) for p in places]
     else:
         stimulus["show"] = seen.show
         if seen.display is not None:
