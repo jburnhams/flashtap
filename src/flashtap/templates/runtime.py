@@ -10,8 +10,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
+from weakref import WeakKeyDictionary
 
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from strata_python.exercises import Verdict
 from strata_python.templates import (
@@ -148,6 +150,26 @@ def templates_from_specs(
     return {k: _to_flashtap_runtime(v) for k, v in raw.items()}
 
 
+# The last catalog built for each engine and pair of flags, with what it was built from. Building it reads and
+# validates one row per template (0.6 s for 350), and every decision asks for it.
+_LOADED: WeakKeyDictionary[Engine, dict[tuple[bool, bool], tuple[object, dict[str, RuntimeTemplate]]]] = (
+    WeakKeyDictionary()
+)
+
+
+def _catalog_state(engine: Engine) -> tuple[object, ...]:
+    """Everything the catalog depends on, short of the specs themselves, in two queries."""
+    t, v = models.TEMPLATES.templates, models.TEMPLATES.versions
+    with engine.connect() as c:
+        templates = c.execute(select(t).order_by(t.c.id)).all()
+        versions = c.execute(
+            select(v.c.template_id, v.c.version, v.c.content_hash, v.c.created_at, v.c.review_summary).order_by(
+                v.c.template_id, v.c.version
+            )
+        ).all()
+    return (tuple(map(tuple, templates)), tuple(map(tuple, versions)))
+
+
 def load_runtime_templates(
     engine: Engine | None,
     *,
@@ -161,11 +183,16 @@ def load_runtime_templates(
     if engine is None:
         return {}
     store = TemplateStore(engine, models.TEMPLATES)
-    rows = store.list_templates()
-    if not rows:
+    if not store.list_templates():
         return {}
-    meta_by_id = {r.id: (r.trial_version, r.trial_meta) for r in rows}
     ctx_snaps = build_verification_context(engine).snapshots
+    # Read before the rows and specs, so a change that lands while they load is seen by the next call.
+    state = (_catalog_state(engine), tuple(sorted(ctx_snaps.items())))
+    rows = store.list_templates()
+    cached = _LOADED.setdefault(engine, {}).get((include_drafts, include_retired))
+    if cached is not None and cached[0] == state:
+        return dict(cached[1])
+    meta_by_id = {r.id: (r.trial_version, r.trial_meta) for r in rows}
     raw = shared_runtime.load_runtime_templates(
         store,
         snapshots=ctx_snaps,
@@ -173,7 +200,7 @@ def load_runtime_templates(
         include_drafts=include_drafts,
         include_retired=include_retired,
     )
-    return {
+    out = {
         k: _to_flashtap_runtime(
             v,
             trial_version=meta_by_id.get(v.id, (None, None))[0],
@@ -181,6 +208,8 @@ def load_runtime_templates(
         )
         for k, v in raw.items()
     }
+    _LOADED[engine][(include_drafts, include_retired)] = (state, out)
+    return dict(out)
 
 
 def expand_candidates(
