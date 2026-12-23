@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 (`fix/reviewed-rounds`) Fixes from the round reviews: counted pictures and book wording
+
+- A new kind's big picture, and a counted group, are drawn as pictures and not as the picture's name (`templates/runtime.py`).
+- How many (`count_last_number`) shows the counted group, asks it plainly, and its wrong answer is not always the larger one (`templates/track_b/early_maths.py`).
+- Parts of a book says "the front cover", "the spine" (`templates/domains/print_concepts.py`).
+
 ## 2026-12-23 (`claude/spoken-answer`) Spoken answers are heard
 
 Asked: strata-models can transcribe, so use it for `spoken_answer`, the one generator 1.0.29's bump left out.
