@@ -733,8 +733,8 @@ def add_voice_routes(app: FastAPI, store: voice.Store) -> None:
         raise ValueError(f"{line!r} is not a sound of the phonics inventory: only sounds are recorded here")
 
     @app.get("/api/v1/voice", response_model=voice.VoiceOut)
-    def get_voice() -> voice.VoiceOut:  # pyright: ignore[reportUnusedFunction]
-        return voice.voice_out(store)
+    def get_voice() -> Response:  # pyright: ignore[reportUnusedFunction]
+        return Response(voice.voice_json(store), media_type="application/json")
 
     @app.get("/api/v1/voice/clips/{name}", response_class=FileResponse)
     def get_clip(name: str) -> FileResponse:  # pyright: ignore[reportUnusedFunction]

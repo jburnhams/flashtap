@@ -10,6 +10,12 @@ Asked: send a person's approve, edit or reject back to strata-agent, with a quic
 - `web/src/screens/KindScreen.tsx`: a Reason picker beside the note, for kinds strata-agent drafted. `api.ts`, the mocks and the generated types follow.
 - `tests/unit/test_verdicts.py` (**new**), `web/tests/integration/KindsScreen.test.tsx`, `AGENTS.md`, `docs/deploying.md`, `tests/unit/README.md`.
 
+## 2026-12-21 (`claude/voice-manifest-cache`)
+
+**Serving a voice clip no longer parses the whole manifest (0.123.1)**
+Jonathan: loading feels slow. The voice manifest is 17 MB (64,000 lines); `Store.path_of` parsed it and built a 64,000-entry map for every clip the player fetched (0.4 s a clip on the live server), and `GET /api/v1/voice` parsed it again.
+- `voice.py`: the parsed manifest and the name map are kept per folder and parsed again only when the file's inode, size or time changes (every write replaces it atomically). `_edit` reads its own copy, so a change that fails halfway never touches what readers share.
+
 ## 2026-12-23 (`fix/wrong-keys`)
 
 **First day and First month ask about the days or months shown**
