@@ -33,6 +33,7 @@ start; adding or renaming a learner queues one more build.
 Every other path serves the web app (`src/flashtap/server/static/index.html` when built with `cd web && npm run build`,
 else the plain stand-in `landing.html`), so a reload or a shared link opens that screen: the app routes in the browser."""
 
+import asyncio
 import os
 import re
 from collections.abc import AsyncGenerator, Sequence
@@ -503,6 +504,29 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         del s
         try:
             return templates_api.play_step(database(app).engine(), template_id, body)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    @app.post("/api/v1/templates/{template_id}/hear", response_model=templates_api.TemplateHeardOut)
+    async def post_template_hear(  # pyright: ignore[reportUnusedFunction]
+        template_id: str,
+        request: Request,
+        seed: int,
+        version: int | None = None,
+        level: int | None = None,
+    ) -> templates_api.TemplateHeardOut:
+        wav = await request.body()
+        try:
+            # Transcription waits on the GPU queue: off the event loop, so other requests carry on.
+            return await asyncio.to_thread(
+                templates_api.hear_take,
+                database(app).engine(),
+                template_id,
+                wav,
+                version=version,
+                level=level,
+                seed=seed,
+            )
         except KeyError as exc:
             raise HTTPException(404, str(exc)) from exc
 

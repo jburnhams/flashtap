@@ -1354,6 +1354,27 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             steps=(_step(None),),
         ),
         synthetic_template(
+            "syn_spoken_answer",
+            "strata.maths.spoken_answer",
+            params={
+                "turns": [
+                    {
+                        "id": "t1",
+                        "say": "How many legs has a cat?",
+                        "rubric": {
+                            "prompt": "How many legs?",
+                            "mode": "accept",
+                            "input": "speech",
+                            "accept": [{"value": "4"}],
+                        },
+                    }
+                ]
+            },
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
             "syn_mirror_fold",
             "strata.maths.mirror_fold",
             params={},

@@ -299,6 +299,18 @@ export function keepRating(eventId: string, value: Face, label: string): Promise
   return answers.add({ method: 'POST', path: `${paths.attempts}/${encodeURIComponent(eventId)}/rating`, json: { value, scale: 'enjoyment' }, after: eventId, label }).delivered
 }
 
+/** The `onHear` of a `TemplateBoard`: the words of one take (POST /api/v1/templates/{id}/hear), null when it could not
+ * be transcribed. */
+export const hearTake = (r: { template_id: string; template_version: number; level: number | null; seed: number }) =>
+  async ({ wav }: { wav: Blob }) => {
+    const query = new URLSearchParams({ seed: String(r.seed), version: String(r.template_version) })
+    if (r.level !== null) query.set('level', String(r.level))
+    const res = await fetch(http.url(`/api/v1/templates/${encodeURIComponent(r.template_id)}/hear?${query}`), { method: 'POST', body: wav, headers: { 'Content-Type': 'audio/wav' } })
+    if (!res.ok) return null
+    const heard = (await res.json()) as { text: string | null; confidence: number }
+    return heard.text === null ? null : { text: heard.text, confidence: heard.confidence }
+  }
+
 /** The `onPlay` of a `TemplateBoard`: one step of this round's game (POST /api/v1/templates/{id}/play). */
 export const playStep = (r: { template_id: string; template_version: number; level: number | null; seed: number }) =>
   (events: readonly object[], action: object) =>

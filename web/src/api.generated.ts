@@ -953,6 +953,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/templates/{template_id}/hear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Template Hear */
+        post: operations["post_template_hear_api_v1_templates__template_id__hear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/templates/{template_id}/play": {
         parameters: {
             query?: never;
@@ -4475,6 +4492,19 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * TemplateHeardOut
+         * @description What a take said; `text` is null when it could not be transcribed, so the board asks a grown-up instead.
+         */
+        TemplateHeardOut: {
+            /**
+             * Confidence
+             * @default 0
+             */
+            confidence: number;
+            /** Text */
+            text?: string | null;
+        };
         /** TemplateOptionOut */
         TemplateOptionOut: {
             /**
@@ -6946,6 +6976,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_template_hear_api_v1_templates__template_id__hear_post: {
+        parameters: {
+            query: {
+                seed: number;
+                version?: number | null;
+                level?: number | null;
+            };
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateHeardOut"];
                 };
             };
             /** @description Validation Error */

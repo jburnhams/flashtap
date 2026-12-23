@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-23 (`claude/spoken-answer`) Spoken answers are heard
+
+Asked: strata-models can transcribe, so use it for `spoken_answer`, the one generator 1.0.29's bump left out.
+
+- `strata.maths.spoken_answer` is registered, with the same judge as the rubric marker (`templates/track_b_mep/`). A small subclass lets its authored turns pass verification until strata-python 1.0.30 is out.
+- `POST /api/v1/templates/{id}/hear` (`templates/api.py`, `server/app.py`) transcribes one take through strata-models and keeps nothing; `web/play/TemplateBoard.tsx` and the three screens pass it to the board as `recognise`.
+- A private turn is logged without its words (`learners/store.py`; new `tests/unit/test_templates_spoken.py`).
+- Known limit: one spoken word is often heard with low confidence (seen with synthetic voices), so the child is asked again or a grown-up confirms; a phrase is heard well.
+
 ## 2026-12-23 (`claude/strata-python-1029`)
 
 **Easy one-kind counting**
