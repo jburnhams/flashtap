@@ -3119,7 +3119,7 @@
       "inclusion_role": "statutory-core",
       "description": "Turn your body or an object by a whole, half, quarter or three-quarter turn, clockwise and anticlockwise.",
       "aliases": {
-        "flashtap": "maths.geometry.position.quarter_half_turns"
+        "flashtap": "maths.geometry.turns"
       }
     },
     {
@@ -4583,7 +4583,7 @@
       "inclusion_role": "statutory-core",
       "description": "Describe position, direction and straight-line movement; turns and right angles are separate skills.",
       "aliases": {
-        "flashtap": "maths.geometry.turns"
+        "flashtap": "maths.geometry.position.turns_and_direction"
       }
     },
     {

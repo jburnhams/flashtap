@@ -129,6 +129,8 @@ def test_the_number_sentence_kinds_come_with_utility_29() -> None:
         policy.SKILLS_SINCE[29]
         == {s for m in policy.EQUATION_KINDS for s in {sk for sk, _ in rounds.TEMPLATES[m].skills}}
         - policy.UNASSESSED_BEFORE_29
+        # How much are the coins also credits counting money, a second skill no kind teaches yet
+        - {"maths.measurement.money.count_amounts"}
     )
     # the bands utility@28 decided by do not hold them, so a replay's candidates are what was logged
     before = {m for _, modes in pathway.bands_for(28) for m in modes}

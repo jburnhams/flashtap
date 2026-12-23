@@ -1735,12 +1735,12 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.STORY_SUM, 1, Mechanic.AUDIO_RESPOND, "How many altogether", "Hear a story and add up what it counted",
-            (("maths.calculation.add", P), ("language.listening.story", S)), _plain(lambda rng, ch: _story_body("sum", rng, ch)),
+            (("maths.calculation.add", P), ("language.listening.story", S), ("maths.number.add_sub.one_step_problems", S)), _plain(lambda rng, ch: _story_body("sum", rng, ch)),
             _picks(2, 3, 4), most=4,
         ),
         Template(
             Mode.STORY_DIFFERENCE, 1, Mechanic.AUDIO_RESPOND, "How many more", "Hear a story and tap how many more of one thing there were",
-            (("maths.calculation.subtract", P), ("language.listening.story", S)), _plain(lambda rng, ch: _story_body("difference", rng, ch)),
+            (("maths.calculation.subtract", P), ("language.listening.story", S), ("maths.number.add_sub.one_step_problems", S)), _plain(lambda rng, ch: _story_body("difference", rng, ch)),
             _picks(2, 3, 4), most=4,
         ),
         # Three more kinds from the same readings (0.103.0, utility@55), composed here from the reading (no library item): how a
@@ -1997,7 +1997,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.COINS_TOTAL, 1, Mechanic.SELECT_ONE, "How much are the coins", "See some coins and find how much they make",
-            (("maths.money.pay", P),), _native_build, _picks(2, 3), held_out=True, most=3,
+            (("maths.money.pay", P), ("maths.measurement.money.count_amounts", S)), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         # Opposites (0.58.0, kinds/opposites.py): a spoken word, pictures to pick from.
         Template(
