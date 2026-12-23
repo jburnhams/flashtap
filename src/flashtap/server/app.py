@@ -515,14 +515,19 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         version: int | None = None,
         level: int | None = None,
     ) -> templates_api.TemplateHeardOut:
-        wav = await request.body()
+        # Stopped as soon as it is too long, so an oversized upload is never held whole.
+        wav = bytearray()
+        async for chunk in request.stream():
+            wav += chunk
+            if len(wav) > templates_api.MAX_TAKE_BYTES:
+                raise ValueError("a take is a short WAV recording")
         try:
             # Transcription waits on the GPU queue: off the event loop, so other requests carry on.
             return await asyncio.to_thread(
                 templates_api.hear_take,
                 database(app).engine(),
                 template_id,
-                wav,
+                bytes(wav),
                 version=version,
                 level=level,
                 seed=seed,

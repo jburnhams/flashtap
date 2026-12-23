@@ -306,7 +306,8 @@ export const hearTake = (r: { template_id: string; template_version: number; lev
     const query = new URLSearchParams({ seed: String(r.seed), version: String(r.template_version) })
     if (r.level !== null) query.set('level', String(r.level))
     const res = await fetch(http.url(`/api/v1/templates/${encodeURIComponent(r.template_id)}/hear?${query}`), { method: 'POST', body: wav, headers: { 'Content-Type': 'audio/wav' } })
-    if (!res.ok) return null
+    // The board asks a grown-up when this throws, as it does for null; the error still says the server refused.
+    if (!res.ok) throw new Error(`hear: HTTP ${res.status}`)
     const heard = (await res.json()) as { text: string | null; confidence: number }
     return heard.text === null ? null : { text: heard.text, confidence: heard.confidence }
   }

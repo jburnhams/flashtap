@@ -290,6 +290,12 @@ export const handlers = [
     const { events } = (await request.json()) as { events: unknown[] }
     return HttpResponse.json({ view: { events } })
   }),
+  // A take of silence is one nobody could transcribe; an unknown template is refused.
+  http.post(at(`${paths.templates}/:id/hear`), async ({ params, request }) => {
+    if (params.id === 'gone') return HttpResponse.json({ detail: 'Unknown template gone' }, { status: 404 })
+    const silent = (await request.arrayBuffer()).byteLength === 0
+    return HttpResponse.json(silent ? { text: null, confidence: 0 } : { text: 'four', confidence: 0.9 })
+  }),
   http.get(at(`${paths.templates}/:id/versions`), ({ params }) => {
     const id = String(params.id)
     if (!mock.templates.some(t => t.id === id)) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
