@@ -63,7 +63,7 @@ def test_a_map_round_is_one_tap_on_the_named_region_and_every_region_is_an_optio
         assert r.prompt == f"Find {target['label']} on the map."
         assert [o.id for o in r.options if o.correct] == [r.answer]
         wrong = next(o for o in r.options if not o.correct)
-        assert wrong.feedback == f"No, that is {wrong.word}."
+        assert wrong.feedback.startswith(f"No, that is {wrong.word}. Find ")
         assert wrong.reveal == target["label"]
         assert target["label"] not in r.map.title
         asked.add(r.answer)

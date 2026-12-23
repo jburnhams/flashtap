@@ -5,11 +5,21 @@
 **What is drawn on a pen sheet is kept**
 Asked: fix pen recordings.
 - `web/play/TemplateBoard.tsx`, `round.ts`, `src/api.ts`, `PlayScreen.tsx`: a `pen_canvas` sheet records its strokes (strata-react's `strata.ink`); after the answer the recording waits in the device's queue and is sent. An empty one, or one over 500,000 characters, is not kept.
-- `src/flashtap/learners/ink.py` (**new**), `server/app.py`: **new** `PUT /api/attempts/{event_id}/ink`. Checked by strata-python's `CaptureStore`, stored in the data folder (`captures/`), never exported or scored, deleted with the learner.
+- `src/flashtap/learners/ink.py` (**new**), `server/app.py`: **new** `PUT /api/attempts/{event_id}/ink`. Checked by strata-python's `CaptureStore`, stored in the data folder (`captures/`), never exported or scored, deleted with the learner; over 2 MB is refused (413).
 - `learners/models.py` and a migration: the capture tables.
 - `pyproject.toml`, `web/package.json`: the releases that keep a recording and record keyboard lines.
 - `tests/unit/test_ink.py` (**new**), `web/tests/integration/TemplateBoard.test.tsx`.
 - Recordings from rounds the grown-up picks by hand are not kept: only an attempt that is logged has one.
+
+## 2026-12-22 (`fix/helpful-wrong-taps`)
+
+**A wrong tap asks the question again and says how to work it out**
+The owner: a general fix in code, so a wrong tap restates the question and prods in the right direction ("No, not 4." helps nobody).
+- `src/flashtap/templates/nudges.py` (**new**): a bare "No …" line is followed by the round's question and a nudge for that kind. A line that already explains is left as written.
+- `native_body.py`, `runtime.py`: applied to learners' rounds and template rounds alike; `rounds.py`: and to the kinds built in code, clocks included.
+- A restated question drops "Look quickly!" and a cue word said on its own (review findings on PR 252).
+- New nudge lines need voice clips: run `flashtap voice build` after deploying.
+- `tests/unit/test_nudges.py` (**new**), exact-line expectations and `tests/fixtures/player-journey.json` updated.
 
 ## 2026-12-22 (board games and explanations)
 
