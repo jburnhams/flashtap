@@ -35,7 +35,7 @@ from strata_python.templates.overlay import (
 )
 from strata_python.templates.store import OverlayStore, StoredOverlay, StoredOverlayVersion, TemplateStore
 
-from flashtap import voice
+from flashtap import verdicts, voice
 from flashtap.learners import models
 from flashtap.templates.overlays import normalize_overlay_id, overlay_source_for
 from flashtap.templates.seed import build_verification_context, canonical_skill
@@ -71,6 +71,7 @@ class SaveOverlayVersionIn(BaseModel):
 class PublishOverlayIn(BaseModel):
     version: int = Field(ge=1)
     note: str = ""
+    verdict_reason: verdicts.Reason = ""  # why a strata-agent draft needed the edit being published
 
 
 class OverlaySummary(BaseModel):
@@ -490,6 +491,28 @@ def publish_overlay_version(
     return PublishOverlayOut(overlay=_summary(updated), report=report), report
 
 
+# What a version carries besides its words and questions: saving a draft again with its clips made is not an edit of it.
+_NOT_WORDS = frozenset({"clips", "provenance", "status"})
+
+
+def _words(value: object) -> object:
+    if isinstance(value, dict):
+        return {k: _words(v) for k, v in cast("dict[str, object]", value).items() if k not in _NOT_WORDS}
+    return [_words(v) for v in cast("list[object]", value)] if isinstance(value, list) else value
+
+
+def _overlay_words(v: StoredOverlayVersion) -> object:
+    return _words(v.spec.model_dump(mode="json"))
+
+
+def judged_use(engine: Engine, overlay_id: str, body: PublishOverlayIn) -> verdicts.Judged | None:
+    """What publishing this version says of the strata-agent draft it is or was edited from. An edit goes without its
+    text: the overlay here and the story or lesson strata-agent wrote are laid out differently, so nothing could be
+    read from comparing them."""
+    versions = OverlayStore(engine, models.OVERLAYS).list_versions(overlay_id)
+    return verdicts.used(versions, body.version, reason=body.verdict_reason, note=body.note, content=_overlay_words)
+
+
 __all__ = [
     "OverlayConflictError",
     "OverlayDetail",
@@ -502,6 +525,7 @@ __all__ = [
     "VerifyOverlayIn",
     "coerce_overlay",
     "get_overlay",
+    "judged_use",
     "list_overlays",
     "publish_overlay_version",
     "save_overlay_version",

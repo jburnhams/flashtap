@@ -267,12 +267,15 @@ describe('Kind', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Publish v2' }))
     await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')).toMatchObject({ status: 'live', live_version: 2, note: 'checked by human' }))
 
-    // Back to draft with a fresh status note, then Retire
+    // Back to draft with a fresh status note and a quick reason for strata-agent, then Retire: the reason is not carried over
+    await user.selectOptions(screen.getByLabelText('Reason'), 'Too hard')
     await user.type(await screen.findByLabelText('Status note'), 'needs tweaking')
     await user.click(screen.getByRole('button', { name: 'Back to draft' }))
     await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')).toMatchObject({ status: 'draft', note: 'needs tweaking' }))
     await user.click(screen.getByRole('button', { name: 'Retire' }))
     await waitFor(() => expect(mock.templates.find(t => t.id === 'number_pyramid')?.status).toBe('retired'))
+    expect(mock.templateReasons).toEqual(['', 'too_hard', ''])
+    expect(screen.queryByLabelText('Reason')).not.toBeInTheDocument()
   })
 
   it('handles template verify/publish/status errors and specs without title or step labels', async () => {
@@ -352,6 +355,17 @@ describe('Kind', () => {
       expect(mock.templates.find(t => t.id === 'give')?.status).toBe('draft')
       expect(mock.kinds.find(k => k.mode === 'give')?.status).toBe('draft')
     })
+  })
+
+  it('asks for a quick reason on a kind strata-agent drafted, and sends it with the change', async () => {
+    mock.kinds = mock.kinds.map(k => (k.mode === 'give' ? { ...k, status: 'live' } : k))
+    mock.templates = [{ id: 'give', status: 'live', live_version: 1, latest_version: 1, trial_version: null, trial_meta: null, note: '', updated_at: '2026-12-20T00:00:00Z' }]
+    mock.templateVersions = { give: [{ ...sampleScienceVersions[0]!, template_id: 'give', author: 'strata-agent', author_run_id: '42' }] }
+    const { user } = openApp('/kinds/give')
+    await user.selectOptions(await screen.findByLabelText('Reason'), 'Unclear or confusing')
+    await user.click(screen.getByRole('button', { name: 'Back to draft' }))
+    await waitFor(() => expect(mock.templateReasons).toEqual(['unclear']))
+    await waitFor(() => expect(screen.getByLabelText('Reason')).toHaveValue(''))
   })
 
   it('blocks legacy status changes and offers Retry when /api/v1/templates fails', async () => {
@@ -491,9 +505,9 @@ describe('Kind', () => {
     await api.quarantineTemplateTrial('number_pyramid', 'manual')
     await api.rollbackTemplateLive('set_quarters')
     expect(sent).toEqual([
-      { note: '' },
-      { reason: 'manual', note: '' },
-      { note: '' },
+      { note: '', verdict_reason: '' },
+      { reason: 'manual', note: '', verdict_reason: '' },
+      { note: '', verdict_reason: '' },
     ])
   })
 

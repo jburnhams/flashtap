@@ -34,7 +34,7 @@ from strata_python.tasks.progress import report_progress
 from strata_python.tasks.queue import Job, Queue, Worker
 from strata_python.tasks.retry import RetryLater
 
-from flashtap import soundclips, talk, voice
+from flashtap import soundclips, talk, verdicts, voice
 from flashtap.learners import db as learner_db
 from flashtap.learners import store
 from flashtap.learners.models import JOBS
@@ -42,6 +42,7 @@ from flashtap.mechanics import Mode
 
 ENGINE_FIT = "engine_fit"
 PLAYER_SYNC = "player_sync"
+AGENT_VERDICT = verdicts.JOB
 VOICE_BUILD = "voice_build"
 SOUNDS_FETCH = "sounds_fetch"
 TALK_WRITE = "talk_write"
@@ -288,6 +289,15 @@ def queue_player_sync(q: Queue, now: datetime | None = None) -> None:
     q.enqueue(PLAYER_SYNC, {"full": full}, dedupe=True, resources=["player"])
 
 
+def agent_verdict(job: Job) -> dict[str, Any]:
+    """Tell strata-agent what a person made of its draft (`verdicts.send`)."""
+    engine = learner_db.open_engine()
+    try:
+        return verdicts.send(job, queue(engine))
+    finally:
+        engine.dispose()
+
+
 HANDLERS: dict[str, Callable[[Job], Any]] = {
     SOUNDS_FETCH: sounds_fetch,
     VOICE_BUILD: voice_build,
@@ -296,6 +306,7 @@ HANDLERS: dict[str, Callable[[Job], Any]] = {
     STORY_RUN: story_run,
     STORY_EDIT: story_edit,
     PLAYER_SYNC: player_sync,
+    AGENT_VERDICT: agent_verdict,
 }
 
 
