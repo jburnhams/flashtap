@@ -11,6 +11,15 @@ The round review found they marked false answers right: "Which day comes last in
 The owner: size the pictures to fit rather than wrap. A wrapped pattern read as two rows of a grid, and the round review's model missed the item at the break.
 - `web/play/Board.tsx`: a row of pictures with a gap (What comes next, What is missing) shrinks its pictures to fit the width.
 
+## 2026-12-22 (`claude/project-thread-kqgl36`)
+
+**Spelling rounds for sounds with more than one spelling**
+Asked: build the unbuilt spelling rounds as new-style templates, with the word list kept in `taxonomies`. Spell the word and Spelled right cover one spelling per sound; nothing asked which spelling a word takes (rain, day, cake).
+- `src/flashtap/templates/families/spelling_patterns.py` (**new**): `flashtap.spelling_pattern@1`. A word is said and the learner taps its spelling among others that sound the same. Real words and homophones are never offered. No template is checked in.
+- `src/flashtap/snapshots/`: **new** `spelling-words.csv` (`taxonomies`) and `spelling-words-provenance.json` (`learning-research`), pinned in `manifest.json`.
+- `src/flashtap/templates/families/__init__.py`: registers the generator.
+- `tests/unit/test_spelling_patterns.py` (**new**), `tests/_synthetic.py`, `tests/unit/test_templates.py`, `AGENTS.md`: 101 generators.
+
 ## 2026-12-22 (`fix/helpful-wrong-taps`)
 
 **A wrong tap asks the question again and says how to work it out**
