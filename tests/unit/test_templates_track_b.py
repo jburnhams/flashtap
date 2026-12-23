@@ -199,7 +199,6 @@ def test_track_b_generators_check_and_trap_reasons() -> None:
 
 
 def test_a_step_about_some_categories_draws_wrong_answers_from_them() -> None:
-    tpl = next(t for t in TRACK_B_TPLS if t.generator.ref.startswith("flashtap.science_classify"))
     gen = ScienceClassifyGenerator()
     data = gen.DataModel.model_validate(syn.synthetic_science_data())
     categories = [p.category for p in data.prompts][:2]
