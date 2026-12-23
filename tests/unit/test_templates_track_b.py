@@ -209,3 +209,16 @@ def test_a_step_about_some_categories_draws_wrong_answers_from_them() -> None:
     for seed in range(40):
         built = gen.generate(build_verification_context(), params, data, Wording(), step, random.Random(seed))
         assert {of[o.id] for o in built.options} <= set(categories)
+
+
+def test_a_step_without_traps_never_shows_one() -> None:
+    gen = ScienceClassifyGenerator()
+    data = gen.DataModel.model_validate(syn.synthetic_science_data())
+    items = list(data.model_dump()["items"])
+    trap = {**items[0], "id": "trapped", "label": "trapped", "trap": "misc.science.fire_is_alive"}
+    data = gen.DataModel.model_validate({**data.model_dump(), "items": [*items, trap]})
+    params = gen.ParamsModel(include_traps=False)
+    step = Step(label="s", scaffolding="supported", choices=2)
+    for seed in range(80):
+        built = gen.generate(build_verification_context(), params, data, Wording(), step, random.Random(seed))
+        assert "trapped" not in {o.id for o in built.options}

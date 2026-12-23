@@ -3,7 +3,7 @@
 ## 2026-12-23 (`fix/authoring-findings`) What the authoring runs could not fix in a template
 
 - A kind with the name of a built-in one and a mechanic only templates have (`hotspot_tap`) no longer fails to build for a learner (`templates/native_body.py`).
-- A science step about some categories takes its wrong answers from them, while there are enough (`templates/track_b/science.py`).
+- A science step about some categories takes its wrong answers from them, while there are enough, and a step without traps does not show one (`templates/track_b/science.py`).
 
 ## 2026-12-23 (`feat/record-reviews`)
 
