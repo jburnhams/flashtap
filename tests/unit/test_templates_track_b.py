@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from strata_python.templates import Step, Wording, verify_template
 
 from flashtap.templates import build_verification_context, default_registry
+from flashtap.templates.runtime import build_template_round, built_round_to_api
 from flashtap.templates.track_b import TRACK_B_GENERATORS
 from flashtap.templates.track_b.early_maths import LastNumberGenerator, OneToOneGenerator, VerbalDirectionGenerator
 from flashtap.templates.track_b.literacy import (
@@ -196,3 +197,11 @@ def test_track_b_generators_check_and_trap_reasons() -> None:
                 assert sci_gen.check(rx.key, {"option": "t1"}).reason == "t1"
                 saw_trap = True
     assert saw_trap
+
+
+def test_how_many_shows_the_counted_group_as_pictures() -> None:
+    tpl = next(t for t in TRACK_B_TPLS if t.generator.ref.startswith("flashtap.last_number_check"))
+    out = built_round_to_api(build_template_round(None, tpl.id, level=0, seed=11, spec_override=tpl))
+    display = out.stimulus["display"]
+    assert display["groups"] == [[out.pictures[0]] * int(out.answer or 0)]
+    assert out.pictures[0].startswith("noto:")

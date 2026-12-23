@@ -66,9 +66,9 @@ def test_the_robot_is_right_about_the_highlighted_part_only_when_it_names_it():
         assert r.drawing.highlight
         part = r.drawing.highlight.split("-")[0]
         names = {
-            "front": "front cover",
-            "back": "back cover",
-            "spine": "spine",
+            "front": "the front cover",
+            "back": "the back cover",
+            "spine": "the spine",
             "word": "a word",
             "letter": "a letter",
             "stop": "a full stop",

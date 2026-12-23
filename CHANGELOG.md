@@ -4,6 +4,12 @@
 
 - A tile with its own drawing is drawn, not printed: solids named "cylinder", "pyramid", "cone" were taken for words of different lengths (`web/play/Board.tsx`).
 
+## 2026-12-23 (`fix/reviewed-rounds`) Fixes from the round reviews: counted pictures and book wording
+
+- A new kind's big picture, and a counted group, are drawn as pictures and not as the picture's name (`templates/runtime.py`).
+- How many (`count_last_number`) shows the counted group, asks it plainly, and its wrong answer is not always the larger one (`templates/track_b/early_maths.py`).
+- Parts of a book says "the front cover", "the spine" (`templates/domains/print_concepts.py`).
+
 ## 2026-12-23 (`feat/record-reviews`)
 
 **Clean reviews start trials, and a brand new skill starts at the ramp**
@@ -48,7 +54,6 @@ Asked: cover Reception comparison counting. strata-python 1.0.29 lets `compariso
 
 **Built-in rounds credit the newly arrived skills**
 - How much are the coins also credits `count_amounts`, the story sum and difference `one_step_problems`, and Turns and Name the turn `quarter_half_turns`, all as second skills, so no round moves in the order or changes what it waits on. New skills in `packs/measures.toml` (v5) and `packs/maths-number.toml` (v11); the Singapore framework now has a title, as those skills bring one of its objectives.
-
 
 ## 2026-12-23 (`claude/template-pictures`)
 
