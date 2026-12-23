@@ -5,9 +5,11 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from flashtap import cli, content, lexicon, rounds, sentences
-from flashtap.kinds import choose
 from flashtap.rounds import Mode
+from flashtap.templates.domains import choose
 
 OTHERS = {"bear", "bears", "log", "logs", "police car", "car", "cars", "sun", "suns"}
 
@@ -146,3 +148,12 @@ def test_the_writer_asks_for_a_long_enough_answer_while_someone_waits() -> None:
 def test_the_writer_is_told_what_a_words_picture_is_one_of() -> None:
     assert "'bat' (in animals)" in sentences.prompt_for({"bat": ("bats", 3)}, {"bat": "animals"})
     assert "(in" not in sentences.prompt_for({"map": ("maps", 3)}, {"bat": "animals"})
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.HEAR_FIND])):
+        yield

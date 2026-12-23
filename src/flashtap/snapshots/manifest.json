@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "files": {
+    "etch-maps.json": {
+      "repo": "jburnhams/strata-etch",
+      "commit": "2ce2ff48640b98e2293d27c6534da0ce517a59f8",
+      "path": "src/etch/seeds/maps.json",
+      "sha256": "9c169976269b009292a984afa0a8110b125ff8671247c77b7dc07545f5ec2dd7"
+    },
+    "picture-words.csv": {
+      "repo": "jburnhams/taxonomies",
+      "commit": "ed2d02625c63acd5267e0035a5d74fa3ed39bb52",
+      "path": "domains/learning/wordlists/picture-words.csv",
+      "sha256": "745959da2ad5aedb6aceb41c496db4e19203f0fa433e63a42efe035f1864d744"
+    },
+    "picture-words-provenance.json": {
+      "repo": "jburnhams/learning-research",
+      "commit": "df3c17d56acfa7655254f20a15bbe9bb1d954c73",
+      "path": "curriculum/wordlists/picture-words-provenance.json",
+      "sha256": "d2cc983f4cdb77ca3b0735ce1c9318b557637ed226bd737a532fb18287bead73"
+    },
+    "spelling-words.csv": {
+      "repo": "jburnhams/taxonomies",
+      "commit": "7fd4eac3a6bc2458d0c66bafe8e9280db528eb9f",
+      "path": "domains/learning/wordlists/spelling-words.csv",
+      "sha256": "63f5c06184c48af225ed9193fbe39fbad774ab6d842a3be71086037019b4fde4"
+    },
+    "spelling-words-provenance.json": {
+      "repo": "jburnhams/learning-research",
+      "commit": "0d93484f78155399af51b0eac21b806ef0e53b53",
+      "path": "curriculum/wordlists/spelling-words-provenance.json",
+      "sha256": "c3b0d4c010b6b2b2b735de5d865d01e0359b7a6a4f6b2bc14548d3de19c7c23f"
+    }
+  },
+  "etch_maps_svg_sha256": {
+    "map:uk": "55cf2eba1214eaa546617f372d8061c907a670480142c09d6624224a76d1fa5d",
+    "map:world": "68c4c9b9a90891afe0845a4544c9e3b7450672f5b9290c7e39814e071136de45"
+  }
+}

@@ -11,15 +11,65 @@
 // - A fresh round whose template or pack versions differ from a kept round of the same kind means the server moved on
 //   (a deploy, a pack raised): those kept rounds would be refused when answered, so they are dropped and refilled.
 // - Storage that throws (a private window) keeps nothing: offline play then has no rounds, and says so.
-import { api, type Mode, type Round } from './api'
+import { api, type Mode, type Option, type Round } from './api'
 
 export const RESERVE = 8
 const key = (mode: Mode) => `flashtap:reserve:${mode}`
 
+const LEGACY_GROUP_MODES = new Set(['more_fewer', 'same_number_group', 'which_group', 'match_number'])
+const LEGACY_ROW_MODES = new Set(['next_to', 'left_right', 'hop', 'name_place', 'true_sentence', 'hop_back'])
+const LEGACY_SPREAD = '\u2003\u2003'
+const LEGACY_KINDS_GAP = '\u2003\u2003\u2003'
+const LEGACY_GAP = ' | '
+const LEGACY_GONE = '\u274c'
+
+function normalizeOption(mode: string, o: Option): Option {
+  if (o.group != null || o.plates != null) return o
+  if (LEGACY_GROUP_MODES.has(mode)) {
+    const spread = o.picture.includes(LEGACY_SPREAD)
+    const items = (spread ? o.picture.split(LEGACY_SPREAD) : o.picture.split(' ')).filter(Boolean)
+    return { ...o, group: { items, spread } }
+  }
+  if (o.picture.includes(LEGACY_GAP)) {
+    return { ...o, plates: o.picture.split(LEGACY_GAP).map(p => p.split(' ').filter(Boolean)) }
+  }
+  return o
+}
+
+function normalizeDisplay(r: Round): Round['display'] {
+  if (r.display) return r.display
+  if (!r.show) return null
+  if (r.mode === 'take_away') {
+    const items = r.show.split(' ').filter(Boolean).map(t =>
+      t.startsWith(LEGACY_GONE) ? { picture: t.slice(LEGACY_GONE.length), gone: true } : { picture: t, gone: false },
+    )
+    return { kind: 'take_away', items }
+  }
+  if (r.mode === 'more_or_same' || r.mode === 'same_or_more') {
+    return { kind: 'rows', rows: r.show.split(LEGACY_KINDS_GAP).map(row => row.split(' ').filter(Boolean)) }
+  }
+  if (LEGACY_ROW_MODES.has(r.mode)) {
+    return { kind: 'picture_row', items: r.show.split('  ').filter(Boolean) }
+  }
+  if (r.mode === 'count_groups') {
+    return { kind: 'groups', groups: r.show.split(LEGACY_GAP).map(g => g.split(' ').filter(Boolean)) }
+  }
+  if (r.mode === 'missing_word') {
+    return { kind: 'sentence', text: r.show }
+  }
+  return null
+}
+
+/** Upgrade rounds stored in localStorage before PR 4A-2 so Board stays strictly typed. */
+export function normalizeRound(r: Round): Round {
+  const options = r.options.map(o => normalizeOption(r.mode, o))
+  return { ...r, display: normalizeDisplay(r), options }
+}
+
 function read(mode: Mode): Round[] {
   try {
     const raw = JSON.parse(window.localStorage.getItem(key(mode)) ?? '[]') as unknown
-    return Array.isArray(raw) ? (raw as Round[]) : []
+    return Array.isArray(raw) ? (raw as Round[]).map(normalizeRound) : []
   } catch {
     return []
   }

@@ -176,7 +176,7 @@ def test_placing_and_wrong_answers_are_checked_too(db_session: Session, fox: str
     wrong = attempt(fox, right=False)
     with pytest.raises(ValueError, match="more than one try"):
         store.record(db_session, wrong.model_copy(update={"tries": 1}))
-    with pytest.raises(ValueError, match="not both"):
+    with pytest.raises(ValueError, match="exactly one"):
         store.FirstAnswer(option="a", placement={})
     with pytest.raises(KeyError):
         store.record(db_session, attempt("0" * 32))
@@ -412,7 +412,8 @@ def test_profile_export_and_evidence_rows(db_session: Session, fox: str) -> None
     # from today's words (its answer could name another picture), and one logged before packs were recorded is.
     first = store.events(db_session, fox)[0]
     assert first.content == rounds.content_of(Mode.COUNTING) == out.events[0].content
-    stale = first.model_copy(update={"content": {**first.content, "words": first.content["words"] + 1}})
+    key = next(iter(first.content))
+    stale = first.model_copy(update={"content": {**first.content, key: first.content[key] + 1}})
     assert evidence_rows([stale], "maths.counting.objects", {})[0].answer == first.first_answer["option"]
     unrecorded = first.model_copy(update={"content": {}})
     assert evidence_rows([unrecorded], "maths.counting.objects", {})[0].answer == rows[0].answer
@@ -554,3 +555,14 @@ def test_a_transfer_round_the_engine_did_not_choose_is_practice_not_a_check() ->
     assert r.transfer is not None
     assert r.transfer.tried == 0
     assert r.counted == 8  # still counted as answers
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes([Mode.COUNTING, Mode.GIVE, Mode.ORDER, Mode.QUICK_LOOK, Mode.WHICH_GROUP])
+    ):
+        yield

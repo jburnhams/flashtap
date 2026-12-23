@@ -1,8 +1,5 @@
-"""The round templates' bodies: one function per kind of round, from a seeded `random.Random` and the number of
-choices to what the round shows and its answer. What a template is (its kind, version, mechanic and skills) is
-declared once in `flashtap.rounds.TEMPLATES`, which builds the `Round` around a body and checks it.
-
-`choose.py` holds the one-tap kinds, `place.py` the ones answered by an arrangement.
+"""Shared `Body` dataclass and cue helpers used by the deferred story/lesson modules (`story_rounds`, `story_structure`,
+`lesson_rounds`) and by `flashtap.templates.domains` until `template-overlay` cutover retires this package.
 """
 
 from dataclasses import dataclass, field, replace
@@ -22,6 +19,7 @@ from flashtap.mechanics import (
     Piece,
     Place,
     RingPicture,
+    RoundDisplay,
     SequencerPicture,
     StampPicture,
 )
@@ -51,6 +49,7 @@ class Body:
     ladder: LadderPicture | None = None  # sounds to compare (kinds/tones.py)
     sequencer: SequencerPicture | None = None  # a row of beats to switch on (kinds/rhythm.py)
     run: list[str] = field(default_factory=list[str])  # `show`'s parts, read one at a time ("?" the gap)
+    display: RoundDisplay | None = None  # typed display payload (Phase 4A-2)
     exposure_ms: int | None = None
     peeks: int = 0  # brief exposure: looks again the learner may ask for once it hides
     options: list[Option] = field(default_factory=list[Option])

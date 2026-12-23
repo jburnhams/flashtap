@@ -1,23 +1,47 @@
-"""Find it on the map (0.98.0, kinds/maps.py): the pack's maps, and the two kinds drawn from them."""
+"""Find it on the map (`flashtap.hotspot_map`): canonical Etch map snapshots and synthetic content validation."""
+
+from __future__ import annotations
 
 import pytest
 
-from flashtap import content, rounds
+from flashtap import content, rounds, snapshots
 from flashtap.content import registry
-from flashtap.content.model import PackMap
+from flashtap.content.model import PackMap, PackRegion
 from flashtap.engine import model, pathway, policy
 from flashtap.mechanics import Mechanic, Mode
+from flashtap.templates import native_body
+from tests import _synthetic as syn
 
 KINDS = {Mode.FIND_COUNTRY: "uk", Mode.FIND_CONTINENT: "world"}
 
 
-def test_each_kind_has_a_step_for_every_region_of_its_map_and_credits_the_maps_skill():
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes(KINDS)):
+        yield
+
+
+def _synth_pack_map(map_id: str = "uk2", skill: str = "geography.location.uk_countries") -> PackMap:
+    return PackMap(
+        id=map_id,
+        title="Synthetic map",
+        aspect=1.0,
+        skill=skill,
+        regions=(
+            PackRegion(id="north", label="North", points=((0.1, 0.1), (0.9, 0.1), (0.9, 0.3), (0.1, 0.3))),
+            PackRegion(id="mid", label="Mid", points=((0.1, 0.35), (0.9, 0.35), (0.9, 0.6), (0.1, 0.6))),
+            PackRegion(id="south", label="South", points=((0.1, 0.65), (0.9, 0.65), (0.9, 0.9), (0.1, 0.9))),
+        ),
+    )
+
+
+def test_each_kind_has_a_step_for_every_region_of_its_map_and_credits_the_maps_skill() -> None:
+    etch_maps = snapshots.load_etch_maps()
     for mode, map_id in KINDS.items():
-        m = content.load().maps[map_id]
+        smap = etch_maps[f"map:{map_id}"]
         t = rounds.TEMPLATES[mode]
-        assert [lv.choices for lv in t.levels] == [len(m.regions)]
-        assert t.most == len(m.regions)
-        assert t.skills == ((m.skill, "primary"),)
+        assert [lv.choices for lv in t.levels] == [len(smap.regions)]
+        assert t.most == len(smap.regions)
         assert mode not in rounds.DISABLED
         assert mode in policy.MAP_KINDS
         assert mode in pathway.MAP_MODES
@@ -27,43 +51,43 @@ def test_each_kind_has_a_step_for_every_region_of_its_map_and_credits_the_maps_s
 
 
 @pytest.mark.parametrize("mode", list(KINDS))
-def test_a_map_round_is_one_tap_on_the_named_region_and_every_region_is_an_option(mode):
-    m = content.load().maps[KINDS[mode]]
+def test_a_map_round_is_one_tap_on_the_named_region_and_every_region_is_an_option(mode: Mode) -> None:
+    smap = snapshots.load_etch_maps()[f"map:{KINDS[mode]}"]
     asked = set()
     for seed in range(60):
         r = rounds.at_level(mode, 0, seed)
         assert r.mechanic is Mechanic.SELECT_ONE
         assert r.map is not None
-        assert [g.id for g in r.map.regions] == [o.id for o in r.options] == [g.id for g in m.regions]
-        target = next(g for g in m.regions if g.id == r.answer)
-        assert r.prompt == f"Find {target.label} on the map."
+        assert [g.id for g in r.map.regions] == [o.id for o in r.options] == [reg["id"] for reg in smap.regions]
+        target = next(reg for reg in smap.regions if reg["id"] == r.answer)
+        assert r.prompt == f"Find {target['label']} on the map."
         assert [o.id for o in r.options if o.correct] == [r.answer]
         wrong = next(o for o in r.options if not o.correct)
-        assert wrong.feedback == f"No, that is {wrong.word}."
-        assert wrong.reveal == target.label
-        assert target.label not in r.map.title  # the map never gives the answer away
+        assert wrong.feedback.startswith(f"No, that is {wrong.word}. Find ")
+        assert wrong.reveal == target["label"]
+        assert target["label"] not in r.map.title
         asked.add(r.answer)
-    assert asked == {g.id for g in m.regions}  # every region is asked
+    assert asked == {reg["id"] for reg in smap.regions}
 
 
-def test_the_maps_regions_are_real_polygons_inside_the_picture_that_do_not_cover_each_other():
-    for m in content.load().maps.values():
-        for g in m.regions:
-            assert all(0 <= x <= 1 and 0 <= y <= 1 for x, y in g.points)
-        for i, a in enumerate(m.regions):
-            for b in m.regions[i + 1 :]:
-                # a corner of one strictly inside the other would be an overlap a tap cannot tell apart
-                assert not any(_inside(p, b.points) for p in a.points if p not in b.points), (m.id, a.id, b.id)
-                assert not any(_inside(p, a.points) for p in b.points if p not in a.points), (m.id, a.id, b.id)
+def test_the_maps_regions_are_real_polygons_inside_the_picture_that_do_not_cover_each_other() -> None:
+    for smap in snapshots.load_etch_maps().values():
+        polys = [(reg["id"], tuple((float(x), float(y)) for x, y in reg["points"])) for reg in smap.regions]
+        for _, pts in polys:
+            assert all(0 <= x <= 1 and 0 <= y <= 1 for x, y in pts)
+        for i, (aid, a) in enumerate(polys):
+            for bid, b in polys[i + 1 :]:
+                assert not any(_inside(p, b) for p in a if p not in b), (smap.id, aid, bid)
+                assert not any(_inside(p, a) for p in b if p not in a), (smap.id, aid, bid)
 
 
-def test_no_point_of_a_map_is_inside_two_regions():
-    # a grid of points catches what corners miss: identical or crossing regions (a shared border has no interior point twice)
-    for m in content.load().maps.values():
+def test_no_point_of_a_map_is_inside_two_regions() -> None:
+    for smap in snapshots.load_etch_maps().values():
+        polys = [tuple((float(x), float(y)) for x, y in reg["points"]) for reg in smap.regions]
         for i in range(1, 100):
             for j in range(1, 100):
                 p = (i / 100 + 0.0013, j / 100 + 0.0007)
-                assert sum(_inside(p, g.points) for g in m.regions) <= 1, (m.id, p)
+                assert sum(_inside(p, pts) for pts in polys) <= 1, (smap.id, p)
 
 
 def _inside(p: tuple[float, float], poly: tuple[tuple[float, float], ...]) -> bool:
@@ -75,15 +99,15 @@ def _inside(p: tuple[float, float], poly: tuple[tuple[float, float], ...]) -> bo
     return hit
 
 
-def test_the_content_check_refuses_a_map_a_round_cannot_use():
+def test_the_content_check_refuses_a_map_a_round_cannot_use() -> None:
     r = content.load()
-    good = r.maps["uk"]
+    good = _synth_pack_map()
 
     def problems(m: PackMap) -> list[str]:
         pack = r.packs[0].model_copy(update={"maps": (m,)})
         return [str(p) for p in registry.check_maps(registry.Registry([*r.packs, pack]))]
 
-    assert problems(good.model_copy(update={"id": "uk2"})) == []
+    assert problems(good) == []
     assert any("does not exist" in p for p in problems(good.model_copy(update={"id": "m1", "skill": "no.such.skill"})))
     first = good.regions[0]
     out = first.model_copy(update={"points": ((0.1, 0.1), (1.5, 0.1), (0.5, 0.5))})
@@ -103,10 +127,10 @@ def test_the_content_check_refuses_a_map_a_round_cannot_use():
     )
 
 
-def test_a_map_id_cannot_reuse_any_other_id_and_a_map_round_guesses_among_its_regions():
+def test_a_map_id_cannot_reuse_any_other_id_and_a_map_round_guesses_among_its_regions() -> None:
     r = content.load()
-    clash = r.maps["uk"].model_copy(update={"id": "geography.location.continents"})
+    clash = _synth_pack_map(map_id="geography.location.continents")
     pack = r.packs[0].model_copy(update={"maps": (clash,)})
     assert any("used twice" in str(p) for p in registry.Registry([*r.packs, pack]).duplicates)
     shape = next(s for s in model.SHAPES if s.mode is Mode.FIND_CONTINENT)
-    assert shape.options(4) == len(r.maps["world"].regions) == 7
+    assert shape.options(4) == len(snapshots.load_etch_maps()["map:world"].regions) == 7

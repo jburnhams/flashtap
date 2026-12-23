@@ -6,8 +6,8 @@ import pytest
 
 from flashtap import rounds
 from flashtap.engine import pathway, policy
-from flashtap.kinds import early
 from flashtap.mechanics import BondDrawing, Mode, TenFrameDrawing
+from flashtap.templates.domains import early
 
 EARLY = [Mode.COUNT_NONE, Mode.TWO_PARTS, Mode.FIVE_AND, Mode.SAME_NUMBER_GROUP]
 HELD_OUT = [Mode.EMPTY_FRAME, Mode.WHICH_BOND, Mode.FIVE_FRAME, Mode.SAME_OR_MORE]
@@ -113,3 +113,25 @@ def test_five_and_shows_the_whole_as_a_tile_for_the_slip_it_names():
         o.distractor for lvl, seed in _levels(Mode.FIVE_AND) for o in rounds.at_level(Mode.FIVE_AND, lvl, seed).options
     }
     assert "whole_for_part" in seen
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.COUNT_NONE,
+                Mode.EMPTY_FRAME,
+                Mode.FIVE_AND,
+                Mode.FIVE_FRAME,
+                Mode.SAME_NUMBER_GROUP,
+                Mode.SAME_OR_MORE,
+                Mode.TWO_PARTS,
+                Mode.WHICH_BOND,
+            ]
+        )
+    ):
+        yield

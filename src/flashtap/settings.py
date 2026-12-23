@@ -41,6 +41,8 @@ SETTINGS = Settings(
         Setting("break_every", default="10", normalise=whole_between(0, 100)),
         Setting("choice_every", default="5", normalise=whole_between(0, 20)),
         Setting("rate_every", default="4", normalise=whole_between(0, 20)),
+        Setting("trial_max_active", default="4", normalise=whole_between(0, 20)),
+        Setting("trial_max_per_band", default="2", normalise=whole_between(0, 20)),
     ],
     numbers=True,
 )
@@ -80,3 +82,11 @@ def choice_every() -> int:
 
 def rate_every() -> int:
     return SETTINGS.get_int("rate_every")
+
+
+def trial_max_active() -> int:
+    return SETTINGS.get_int("trial_max_active")
+
+
+def trial_max_per_band() -> int:
+    return SETTINGS.get_int("trial_max_per_band")

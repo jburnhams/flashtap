@@ -22,4 +22,4 @@ bucket_name = "flashtap-player-clips"
 directory = "./public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/admin/*", "/clips/*"]
+run_worker_first = ["/api/*", "/admin/*", "/clips/*", "/assets/*"]

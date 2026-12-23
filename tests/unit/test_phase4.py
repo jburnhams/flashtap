@@ -4,9 +4,9 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.kinds import phase4
 from flashtap.lexicon import Thing
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import phase4
 
 
 def _words(things: tuple[Thing, ...]) -> set[str]:
@@ -159,3 +159,23 @@ def test_a_later_word_may_give_segments_and_stays_out_of_every_other_kind() -> N
     assert "frog" in _words(words.segmented)
     assert "frog" not in _words(words.decodable)  # level 1: only the kinds that ask for a level may draw it
     assert next(t for t in words.later if t.word == "frog").onset is not None
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.CLUSTER_SOUNDS_PICTURE,
+                Mode.CLUSTER_WORD_FOR_PICTURE,
+                Mode.COUNT_CLUSTER_SOUNDS,
+                Mode.LONG_WORD_FOR_PICTURE,
+                Mode.READ_CLUSTER,
+                Mode.READ_LONG_WORD,
+            ]
+        )
+    ):
+        yield

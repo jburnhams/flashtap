@@ -40,8 +40,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
-import { Board, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, type Answered, type Played, type RoundSource } from '../../play'
-import { activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { Board, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
+import { playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
@@ -342,7 +342,7 @@ export const listedLabels: Record<Listed, string> = {
 
 const lessonLabels: Record<string, string> = { detail: 'Which did the lesson say', truefalse: 'True or false lesson', gap: 'Fill the lesson gap', new: 'A new example' }
 /** A kind's name: the lesson kinds are one for each lesson skill, so they are named for their sort (lesson_<sort>_<skill>). */
-export const modeLabel = (m: Mode): string => (isLesson(m) ? (lessonLabels[m.split('_')[1] as string] as string) : listedLabels[m as Listed])
+export const modeLabel = (m: Mode | string): string => (isLesson(m as Mode) ? (lessonLabels[m.split('_')[1] as string] ?? m) : listedLabels[m as Listed] ?? m)
 
 export function PlayScreen() {
   const settings = useLoad({ queryKey: keys.settings, queryFn: api.settings })
@@ -512,6 +512,12 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
     last.current = kept.id
     sending.current = [kept.delivered]
   }
+  const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
+    const attemptMode = r.candidate_key || r.template_id
+    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: attemptMode, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
+    last.current = kept.id
+    sending.current = [kept.delivered]
+  }
   const rated = (v: Face) => {
     const p = rate(learner, last.current, v)
     sending.current = [...sending.current, p]
@@ -527,6 +533,19 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />
             <Board key={d.id} round={d.round} onNext={() => { onward(); embedded?.onPlayed() }} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
+            <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
+          </div>
+        ) : (d.action === 'round' || d.action === 'choice') && d.template_round ? (
+          <div className="grid gap-4">
+            <TemplateBoard
+              key={d.id}
+              round={d.template_round}
+              onCheck={(response, attempt) => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response, attempt })}
+              onPlay={playStep(d.template_round!)}
+              onNext={() => { onward(); embedded?.onPlayed() }}
+              onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
+              onRated={d.rate ? rated : undefined}
+            />
             <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
           </div>
         ) : d.action === 'choice' && d.offers ? (

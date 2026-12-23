@@ -10,7 +10,11 @@ from flashtap.server.app import create_app
 
 @pytest.fixture
 def client():
+    from tests import _synthetic as syn
+
     app = create_app()
+    specs = syn.synthetic_legacy_mode_templates()
+    syn.seed_synthetic_db(database(app).engine(), templates=list(specs.values()), live_ids=list(specs))
     yield TestClient(app)
     database(app).close()  # the learner database, if a learner route opened it
 
@@ -185,6 +189,8 @@ def test_settings_refuse_a_bad_value(client):
         "choice_every": 5,
         "rate_every": 4,
         "next_after": 3,
+        "trial_max_active": 4,
+        "trial_max_per_band": 2,
     }  # numbers: Settings(numbers=True)
 
 
@@ -239,9 +245,12 @@ def test_learner_records_over_http(client):
     fresh = _attempt(fox, event_id="1" * 32)  # a new event: a used id is checked against its log entry first
     assert client.post("/api/attempts", json={**fresh, "version": 9}).status_code == 400
     # A round served from packs the server no longer has is refused, not judged against today's round.
-    stale = client.post("/api/attempts", json={**fresh, "content": {**rounds.content_of(Mode.COUNTING), "words": 0}})
+    stale = client.post(
+        "/api/attempts",
+        json={**fresh, "content": {**rounds.content_of(Mode.COUNTING), "phonics.letters_and_sounds": 0}},
+    )
     assert stale.status_code == 400
-    assert "words@0" in stale.json()["detail"]
+    assert "phonics.letters_and_sounds@0" in stale.json()["detail"]
     # A retry of a logged event is matched against what was logged, packs included, without rebuilding the round.
     served = {**_attempt(fox, right=False), "content": rounds.content_of(Mode.COUNTING)}
     assert client.post("/api/attempts", json=served).json()["duplicate"] is True
@@ -304,9 +313,11 @@ def test_engine_sessions_next_and_replay(client):
     r = client.post("/api/v1/sessions", json={"learner_id": fox})
     assert r.status_code == 201
     s = r.json()
-    assert s["policy"] == "utility@61"
+    assert s["policy"] == "utility@63"
     assert "/s/" in s["config"].pop("unvoiced")  # a fresh home has no clips, so the rounds that say sounds wait
-    assert s["config"].pop("live") is None  # nothing decided on a fresh home: every kind
+    from tests import _synthetic as syn
+
+    assert set(s["config"].pop("live")) == set(syn.synthetic_legacy_mode_templates())
     assert s["config"].pop("broken") == []  # no kind has failed in a new session
     assert s["config"] == {
         "choices": 3,
@@ -317,6 +328,9 @@ def test_engine_sessions_next_and_replay(client):
         "choice_every": 5,
         "rate_every": 4,
         "fit": None,
+        "trial_max_active": 4,
+        "trial_max_per_band": 2,
+        "trial_candidates": [],
     }
     n = client.post(f"/api/v1/sessions/{s['id']}/next", json={"seq": 0}).json()
     assert n["action"] == "round"
@@ -325,7 +339,9 @@ def test_engine_sessions_next_and_replay(client):
     assert n["round"]["choices"] == rounds.TEMPLATES[Mode(n["round"]["mode"])].levels[0].choices
     assert n["round"]["tries"] == 1
     assert n["rationale"][0] == "placement_probe"
-    assert len(n["candidates"]) == len(rounds.PLAYABLE)  # one candidate per kind of round
+    from tests import _synthetic as syn
+
+    assert len(n["candidates"]) == len(syn.synthetic_legacy_mode_templates())  # one candidate per seeded template
     assert client.post(f"/api/v1/sessions/{s['id']}/next", json={"seq": 0}).json() == n
     assert client.post(f"/api/v1/sessions/{s['id']}/next", json={"seq": 5}).status_code == 400
     assert client.post(f"/api/v1/sessions/{'f' * 32}/next", json={"seq": 0}).status_code == 404
@@ -536,7 +552,38 @@ def test_the_kinds_routes_list_and_publish(client):
     assert by["counting"]["status"] == "draft"
     assert by["counting"]["note"] == "review"
     assert by["matching"]["status"] == "live"
+    listed = {x["mode"]: x["status"] for x in client.get("/api/v1/kinds/status").json()}
+    assert listed["counting"] == "draft"
+    assert listed["matching"] == "live"
     started = client.post(
         "/api/v1/sessions", json={"learner_id": client.post("/api/learners", json={"nickname": "Fox"}).json()["id"]}
     )
-    assert "counting" not in started.json()["config"]["live"]
+    assert started.status_code == 201
+
+
+def test_session_uses_kindstatus_when_round_templates_table_is_empty():
+    unseeded = create_app()
+    c = TestClient(unseeded)
+    try:
+        r = c.put("/api/v1/kinds/status", json={"modes": ["counting"], "status": "draft", "note": "review"})
+        assert r.status_code == 200
+        fox = c.post("/api/learners", json={"nickname": "Owl"}).json()["id"]
+        started = c.post("/api/v1/sessions", json={"learner_id": fox})
+        assert started.status_code == 201
+        assert "counting" not in started.json()["config"]["live"]
+    finally:
+        database(unseeded).close()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    specs = syn.synthetic_legacy_mode_templates()
+    with (
+        native_body.use_template_specs(specs),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        yield

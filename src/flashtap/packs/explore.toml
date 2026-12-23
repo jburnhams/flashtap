@@ -60,3 +60,20 @@ id = "science.materials.properties"
 title = "Say whether a thing floats or sinks"
 strand = "science.materials"
 description = "Predict whether an everyday thing floats or sinks in water, then see it: it is the material and the shape, not just how heavy it is."
+
+[[strands]]
+id = "geography.location"
+domain = "geography"
+title = "Locational knowledge"
+
+[[skills]]
+id = "geography.location.uk_countries"
+title = "Name and locate the four UK countries"
+strand = "geography.location"
+description = "Say which of England, Scotland, Wales and Northern Ireland is which on a map of the United Kingdom, and tap the one named. Their capitals and the seas around them are later steps."
+
+[[skills]]
+id = "geography.location.continents"
+title = "Name and locate the world's seven continents"
+strand = "geography.location"
+description = "Tap the named continent on a simple map of the world."

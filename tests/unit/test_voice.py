@@ -16,8 +16,8 @@ from strata_python.testing import sine_wav
 from strata_python.wav import WavError
 
 from flashtap import blend, rounds, voice
-from flashtap.kinds import choose
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import choose
 
 ROOT = Path(__file__).resolve().parents[2]
 # The real sweep's reach: minutes of CPU over two million rounds, so run on one CI leg, not on every test run; the
@@ -155,9 +155,18 @@ def test_a_build_for_some_kinds_makes_only_their_lines_and_every_sound(voice_lin
 
 
 @FULL_SWEEP
+@pytest.mark.timeout(600)
 def test_rounds_beyond_the_sweep_say_nothing_new(full_sweep: set[str]):
     """The sweep is exhaustive in practice: seeds it never saw add no line, so no line is left to the browser."""
-    assert voice.sweep(range(10**6, 10**6 + 150)) <= full_sweep
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    with (
+        native_body.use_template_specs(syn.synthetic_legacy_mode_templates()),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        assert voice.sweep(range(10**6, 10**6 + 150)) <= full_sweep
 
 
 def test_the_sweep_says_the_same_in_one_process_as_shared_out(monkeypatch):
@@ -171,16 +180,30 @@ def test_the_sweep_says_the_same_in_one_process_as_shared_out(monkeypatch):
 
 
 @FULL_SWEEP
+@pytest.mark.timeout(600)
 def test_every_step_of_difficulty_is_in_the_lines(full_sweep: set[str]):
     """The engine's steps ask about numbers rounds by hand never do (up to 10 for Give, to 20 for Missing and Order),
     so the sweep walks every step too; rounds at a step from seeds outside the sweep add nothing either."""
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
     said = full_sweep
     assert any(re.fullmatch(r"Put 10 \w+ in the basket\.", line) for line in said)
     assert {"19", "20"} <= said  # a number in a list of numbers is a line of its own
-    for mode in (m for m in rounds.PLAYABLE if m not in rounds.DISABLED):
-        for level in range(len(rounds.TEMPLATES[mode].levels)):
-            for seed in range(10**6, 10**6 + 40):
-                assert set(voice.segments(rounds.at_level(mode, level, seed).say)) <= said
+    with (
+        native_body.use_template_specs(syn.synthetic_legacy_mode_templates()),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        expected_modes = sorted(syn.synthetic_legacy_mode_templates())
+        checked_modes: list[str] = []
+        for mode in (m for m in rounds.PLAYABLE if m not in rounds.DISABLED and voice._is_sweepable(m)):
+            checked_modes.append(mode.value)
+            for level in range(len(rounds.TEMPLATES[mode].levels)):
+                for seed in range(10**6, 10**6 + 40):
+                    assert set(voice.segments(rounds.at_level(mode, level, seed).say)) <= said
+        assert expected_modes
+        assert set(expected_modes) <= set(checked_modes)
 
 
 def test_the_app_lines_are_the_web_apps_own_wording():
@@ -430,3 +453,46 @@ def test_voice_json_is_the_voice_out_and_follows_a_change(store: voice.Store):
     assert "Find the cow." in json.loads(first)["clips"]
     store.put("Find the hen.", sine_wav(0.7, rate=24000, hz=330), source="generated", voice="bf_emma")
     assert "Find the hen." in json.loads(voice.voice_json(store))["clips"]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.BLEND_CONTINUOUS,
+                Mode.CLOCK_MINUTES,
+                Mode.COUNTING,
+                Mode.DAYS,
+                Mode.LISTEN,
+                Mode.MISSING,
+                Mode.MONTHS,
+                Mode.SOUNDS,
+            ]
+        )
+    ):
+        yield
+
+
+def test_fingerprint_survives_catalog_and_overlay_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    from flashtap.templates import native_body
+    from flashtap.templates.families import overlays as ov_fam
+
+    monkeypatch.setattr(native_body, "load_active_runtime_templates", lambda: (_ for _ in ()).throw(RuntimeError("db")))
+    monkeypatch.setattr(ov_fam, "_active_story_cache", lambda override=None: (_ for _ in ()).throw(RuntimeError("ov")))
+    assert len(voice.fingerprint()) == 64
+
+
+def test_is_sweepable_empty_lesson_cache_and_empty_sweep(monkeypatch: pytest.MonkeyPatch) -> None:
+    from flashtap import lessonmodes
+    from flashtap.templates import native_body
+    from flashtap.templates.families import overlays as ov_fam
+
+    monkeypatch.setattr(ov_fam, "_active_lesson_cache", lambda override=None: ov_fam._LessonPoolCache(()))
+    lesson_mode = next(Mode(lessonmodes.value("detail", s)) for s in lessonmodes.skills())
+    assert voice._is_sweepable(lesson_mode) is False
+    with native_body.use_template_specs({}):
+        assert voice.sweep_kinds([0]) == {}

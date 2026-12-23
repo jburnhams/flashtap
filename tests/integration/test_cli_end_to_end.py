@@ -2,6 +2,20 @@
 
 import json
 
+import pytest
+
+from flashtap.learners import db as learner_db
+
+
+@pytest.fixture(autouse=True)
+def _seed_templates():
+    from tests import _synthetic as syn
+
+    engine = learner_db.open_engine()
+    specs = syn.synthetic_legacy_mode_templates()
+    syn.seed_synthetic_db(engine, templates=list(specs.values()), live_ids=list(specs))
+    engine.dispose()
+
 
 def test_entry_point_runs_as_a_module(cli_subprocess):
     r = cli_subprocess("round", "--mode", "colours", "--seed", "42", "--json")
@@ -19,7 +33,7 @@ def test_a_setting_changed_from_the_cli_reaches_the_api(cli, client):
 
 
 def test_content_check_as_a_process_reads_the_packaged_packs(cli_subprocess, tmp_path):
-    assert cli_subprocess("content", "check").stdout.startswith("ok: 20 packs")
+    assert cli_subprocess("content", "check").stdout.startswith("ok: 16 packs")
     (tmp_path / "cycle.toml").write_text(
         'pack = "cycle"\nversion = 1\ntitle = "Cycle"\nstatus = "draft"\n'
         '[[sources]]\nid = "s.x"\ntitle = "S"\nurl = "https://example.com"\n'

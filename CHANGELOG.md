@@ -6,6 +6,265 @@
 Jonathan: loading feels slow. The voice manifest is 17 MB (64,000 lines); `Store.path_of` parsed it and built a 64,000-entry map for every clip the player fetched (0.4 s a clip on the live server), and `GET /api/v1/voice` parsed it again.
 - `voice.py`: the parsed manifest and the name map are kept per folder and parsed again only when the file's inode, size or time changes (every write replaces it atomically). `_edit` reads its own copy, so a change that fails halfway never touches what readers share.
 
+## 2026-12-23 (`fix/wrong-keys`)
+
+**First day and First month ask about the days or months shown**
+The round review found they marked false answers right: "Which day comes last in the week?" keyed Friday with Sunday off the board.
+- `templates/domains/dates.py`: asks "Which of these days comes last in the week?" and praises "Of these, Friday comes last."
+- `rounds.py` (the kinds' descriptions), `tests/unit/test_rounds.py` and fixtures updated. Run `flashtap voice build` after deploying.
+
+**A pattern is one line**
+The owner: size the pictures to fit rather than wrap. A wrapped pattern read as two rows of a grid, and the round review's model missed the item at the break.
+- `web/play/Board.tsx`: a row of pictures with a gap (What comes next, What is missing) shrinks its pictures to fit the width.
+
+## 2026-12-22 (`claude/project-thread-kqgl36`)
+
+**Spelling rounds for sounds with more than one spelling**
+Asked: build the unbuilt spelling rounds as new-style templates, with the word list kept in `taxonomies`. Spell the word and Spelled right cover one spelling per sound; nothing asked which spelling a word takes (rain, day, cake).
+- `src/flashtap/templates/families/spelling_patterns.py` (**new**): `flashtap.spelling_pattern@1`. A word is said and the learner taps its spelling among others that sound the same. Real words and homophones are never offered. No template is checked in.
+- `src/flashtap/snapshots/`: **new** `spelling-words.csv` (`taxonomies`) and `spelling-words-provenance.json` (`learning-research`), pinned in `manifest.json`.
+- `src/flashtap/templates/families/__init__.py`: registers the generator.
+- `tests/unit/test_spelling_patterns.py` (**new**), `tests/_synthetic.py`, `tests/unit/test_templates.py`, `AGENTS.md`: 101 generators.
+
+## 2026-12-22 (`fix/helpful-wrong-taps`)
+
+**A wrong tap asks the question again and says how to work it out**
+The owner: a general fix in code, so a wrong tap restates the question and prods in the right direction ("No, not 4." helps nobody).
+- `src/flashtap/templates/nudges.py` (**new**): a bare "No …" line is followed by the round's question and a nudge for that kind. A line that already explains is left as written.
+- `native_body.py`, `runtime.py`: applied to learners' rounds and template rounds alike; `rounds.py`: and to the kinds built in code, clocks included.
+- A restated question drops "Look quickly!" and a cue word said on its own (review findings on PR 252).
+- New nudge lines need voice clips: run `flashtap voice build` after deploying.
+- `tests/unit/test_nudges.py` (**new**), exact-line expectations and `tests/fixtures/player-journey.json` updated.
+
+## 2026-12-22 (board games and explanations)
+
+**Board games can be played, `explain` answers are judged, unmarked answers are not misses**
+Asked: fix the components for board games and explanations.
+- `src/flashtap/templates/api.py`, `server/app.py`: **new** `POST /api/v1/templates/{id}/play`, one step of a `game_engine` round, replayed from the round's seed (nothing is kept on the server).
+- `web/play/TemplateBoard.tsx` (`onPlay`), `src/api.ts`, the three screens: the game board is no longer read-only.
+- `src/flashtap/templates/judge.py` (**new**), `templates/track_b_mep/__init__.py`: the rubric marker has strata-models' `judge-text` role. A round the judge cannot settle offers "Skip this one", and a noted answer asks for no rating. A reply is kept in the data folder (`judge/`, pruned after 30 days; it quotes the answer), so the board's check and a later logged attempt agree, restarts included.
+- `web/play/TemplateBoard.tsx`: an open question ("answered") or an answer the judge could not mark ("review") is no longer a try or a logged miss.
+- `web/openapi.json`, `src/api.generated.ts`; tests `tests/unit/test_templates_play_and_judge.py`, `tests/integration/test_templates_play.py` (**new**), `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/utils/game-round.json` (**new**).
+- Corrects the entry below: games and the judge are now wired; ink recordings are still not.
+
+## 2026-12-22 (`fix/template-round-pictures`)
+
+**Template rounds draw pictures again**
+Asked: fix the live templates until they pass review. The round review found tiles printing picture names ("large-orange-diamond"): a generator names pictures without their set, and only learners' rounds put it back.
+- `src/flashtap/templates/native_body.py` (`as_learners_see`), `runtime.py` (`built_round_to_api`): a built-in kind's template round takes its pictures, shown row, display, captions and plates from the same conversion as the learner's round.
+- `web/play/TemplateBoard.tsx`: draws a tile's group and plates.
+- `tests/unit/test_template_pictures.py` (**new**). Draft templates with no built-in kind (the maths boards, Track B) are unchanged.
+
+## 2026-12-22 (`claude/project-thread-fmni22`)
+
+**Twenty more `strata.maths` generators, with their board feedback**
+Asked: add the 20 new generators to Flashtap as draft round templates, and wire what strata-python says about a marked round. #243 (zero templates in Git) landed first, so no template is checked in: the drafts are saved into a database with `flashtap templates save --file`.
+- `pyproject.toml`, `uv.lock`: `strata-python>=1.0.23`, so all 41 `strata.maths.*@1` generators are registered. `web/package.json`: `strata-react ^3.2.1`.
+- `src/flashtap/templates/feedback.py` (**new**), `runtime.py`, `api.py`: `/templates/{id}/check` takes `attempt` and answers with `message`, `item_statuses`, `item_messages`, `highlight`, `demo` and `act_out` (a story, from the second miss).
+- `src/flashtap/learners/store.py`: an open calendar answer is redacted before it is logged.
+- `runtime.py`: a `strata.maths` round is sent without its `answer` (review: it could be read before trying).
+- `web/play/TemplateBoard.tsx`, the three screens that check a template, `web/openapi.json`, `web/src/api.generated.ts`: every `strata-react` MEP board is drawn (before, only the nine slot kinds; the rest fell back to a text box), and shows the feedback.
+- `tests/_synthetic.py`: a synthetic template for each new generator. `tests/unit/test_templates_mep_feedback.py` (**new**), `test_templates_mep_maths.py`, `test_templates.py`, `web/tests/integration/TemplateBoard.test.tsx`.
+- `src/flashtap/cli.py`: `templates capabilities` and `verify` write UTF-8 (the new schemas' minus sign broke a Windows console).
+- Not wired: stepping a `game_engine` game (no route, so its board is read-only), a judge for `explain` rubric questions, ink recordings.
+
+## 2026-12-22 (`claude/flashtap-trial-lifecycle`)
+
+**WIP-capped, easiest-first `trial` canary lifecycle (`utility@63`, `Attempt.trial`, and `/kinds` queue UI on `strata-react` v3.1.0)**
+Implements the automated review, WIP-capped trial lifecycle, and canary promotion flow from `review-and-trial.md`, keeping `utility@1..62` strictly frozen for historical replay and isolating trial rounds from BKT mastery, stairs, misconceptions, ratings, and pathway bands.
+- `src/flashtap/learners/models.py`, `src/flashtap/migrations/20261222_b069099188b3_add_trial_flag_to_attempts.py` (**new**): added `Attempt.trial: bool` (`server_default=false()`, linear migration off `ae15bd7c10e8`, checked on SQLite and Postgres).
+- `src/flashtap/learners/evidence.py`, `src/flashtap/learners/misconceptions.py`, `src/flashtap/learners/report.py`, `src/flashtap/engine/model.py`, `src/flashtap/learners/store.py`: isolated `trial=True` attempts from `judge`, `Knowledge.observe`, misconception tallies, `skill_reports`, `ratings(..., include_trial=False)` preference updates, and `shared.log_answer`; derived `Attempt.trial` server-side from the logged decision rationale and routed live refinements through template judging instead of legacy `rounds.generate`.
+- `src/flashtap/settings.py`: added configurable `trial_max_active` (default `4`) and `trial_max_per_band` (default `2`).
+- `src/flashtap/templates/runtime.py`, `src/flashtap/templates/trials.py` (**new**): propagated `trial_version`/`trial_meta` on `RuntimeTemplate` and added `load_trial_runtime_template`; implemented `review_provenance_of`, strictly anonymized `build_refinement_brief` (zero learner/session/event IDs or nicknames), `list_trial_queue`, `rotate_trial_slots` (easiest-first `live` refinements then unpublished `B0 -> B7`, ahead-of-band direct-T2 fallback), `active_trial_snapshots`, `observe_trial_attempt`, `observe_trial_rating`, and `record_trial_runtime_error` with auto-promote (publish-mode verify + `prior_live_version` + slot rotation) and auto-quarantine (anonymized brief + slot rotation).
+- `src/flashtap/engine/policy.py`, `src/flashtap/engine/template_policy.py`, `src/flashtap/engine/sessions.py`, `src/flashtap/engine/replay.py`: added `utility@63` (`Why.TRIAL_CALIBRATION`, `Why.TRIAL_RAMP`, `TrialSlotSnapshot`, `Config.trial_*`, `Past.trials`) with sitting safeguards (never first round, max 1 trial per sitting, never when frustrated, ~12% T1 / ~22% T2 exposure) and deterministic replay; kept `utility@1..62` strictly frozen; forced template round building for trial decisions and hooked build failures into `record_trial_runtime_error`.
+- `src/flashtap/templates/api.py`, `src/flashtap/server/app.py`, `web/openapi.json`, `web/src/api.generated.ts`: surfaced `trial_version`/`trial_meta` on `TemplateSummary`, added `GET /api/v1/templates/trials`, `POST /api/v1/templates/trials/rotate`, `POST /api/v1/templates/{id}/trial`, `/trial/promote`, `/trial/quarantine`, and `/rollback`, wired session-start slot rotation/snapshotting and attempt/rating telemetry hooks, and regenerated OpenAPI/TS types.
+- `web/package.json`, `web/package-lock.json`: upgraded `strata-react` to `^3.1.0`.
+- `web/src/api.ts`, `web/src/screens/KindsScreen.tsx`, `web/src/screens/KindScreen.tsx`, `web/src/mocks/{fixtures,templates,handlers}.ts`, `web/stories/kinds.stories.tsx`, `web/tests/integration/KindsScreen.test.tsx`: added `<TemplateTrialQueue>`, `Show=trial` filter, provenance badges, live refinement `Trial vN` pills, full `TemplatePublishPanel` trial/rollback actions (removing the `#240` `'trial' -> 'draft'` cast), legacy `Kind` provenance badge and 1-click rollback, `CanaryTrials` story/baselines, and integration tests.
+- `tests/unit/test_template_trials.py` (**new**), `tests/unit/test_engine.py`, `tests/unit/test_server.py`, `tests/fixtures/player-journey.json`: updated policy-version expectations (`utility@63`) and added unit tests covering trial isolation, frozen `utility@62`, safeguards, exposure rates, replay, WIP caps, easiest-first rotation, ahead-of-band direct-T2, live refinement judging/serving, auto-promote/rollback, auto-quarantine tripwires, PII-free refinement briefs, and HTTP routes.
+
+## 2026-12-22 (`claude/overlays-api`)
+
+**Overlay HTTP API (`/api/v1/overlays/*`) for `TemplateOverlay` authoring, verification, and publishing**
+Exposes Flashtap's DB-backed `OverlayStore` over HTTP so `strata-agent`'s `story` and `lesson` kinds (and human reviewers) can list, inspect, verify, idempotently submit drafts, and publish overlays without touching Git packs (`docs/tech/code/learning-architecture/review-and-trial.md` §7).
+- `src/flashtap/templates/overlays_api.py` (**new**): added typed DTOs (`OverlaySummary`, `OverlayVersionOut`, `OverlayDetail`, `VerifyOverlayIn`, `SaveOverlayVersionIn`, `SaveOverlayVersionOut`, `PublishOverlayIn`, `PublishOverlayOut`), `OverlayConflictError`, raw `story` / `spoken_lesson` coercion into `TemplateOverlay`, `verify_overlay`-gated draft saves with `idempotency_key` / `(author, author_run_id, content_hash)` deduplication and 3-attempt concurrency retry, and publish-mode verification + `input_snapshots` live manifest pinning.
+- `src/flashtap/server/app.py`: mounted `add_overlay_routes` (`GET /api/v1/overlays`, `GET /api/v1/overlays/{overlay_id}`, `POST /api/v1/overlays/verify`, `POST /api/v1/overlays/{overlay_id}/versions`, `POST /api/v1/overlays/{overlay_id}/publish`).
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated OpenAPI schema and TypeScript types.
+- `tests/unit/test_overlays_api.py` (**new**): unit and TestClient coverage for listing/filtering, detail, verify (envelope + raw + invalid), draft saving (envelope + raw story + raw lesson + idempotency + 409 conflict + kind/id mismatch), and publish-mode gating + snapshot pinning.
+- `AGENTS.md`: noted `/api/v1/overlays/*` alongside `/api/v1/templates/*`.
+
+## 2026-12-22 (`claude/export-include-drafts`)
+
+**Full-inventory portable export/import (`--include-drafts`) and `round_status` live-status preservation on seed (`strata-python` v1.0.20)**
+Upgrades `strata-python` to `>=1.0.20,<2`, adds the additive Alembic migration for `trial_version`/`trial_meta` on `round_templates` and `template_overlays`, regenerates `web/openapi.json` and `web/src/api.generated.ts`, and extends `flashtap templates export` / `import` to round-trip the complete DB catalog (both `live` and `draft`/`reviewed` templates and overlays plus `input_snapshots`) without auto-publishing drafts, while keeping default `export` strictly `live`-only and compatible with the Cloudflare Worker release schema.
+- `pyproject.toml`, `uv.lock`: bumped `strata-python` pin to `>=1.0.20,<2`.
+- `src/flashtap/migrations/*_add_trial_columns_to_round_templates_and_template_overlays.py`: additive migration adding nullable `trial_version` and `trial_meta` columns to `round_templates` and `template_overlays` (matching `strata-python` 1.0.20).
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated for `strata-python` 1.0.20's trial endpoints and optional `trial_version`/`trial_meta`/`trial` fields.
+- `web/src/screens/KindScreen.tsx`, `web/src/mocks/templates.ts`, `web/tests/integration/KindsScreen.test.tsx`: narrowed `'trial'` to `'draft'` for `strata-react`'s `TemplatePublishPanel` until trial UI lands, updated mock `TemplateSummary` fixtures with `trial_version`/`trial_meta`, and added a `'trial'` rendering test.
+- `src/flashtap/templates/export.py`: delegated both `export_release_bundle(..., include_drafts=False)` and `import_release_bundle(...)` directly to `strata_python.templates.export` with `OverlayStore` and overlay-aware `verify_fn`.
+- `src/flashtap/cli.py`: added `--include-drafts` to `flashtap templates export` and surfaced overlay import counts and failure exit codes in `flashtap templates import`.
+- `src/flashtap/templates/seed.py`: `seed_database()` preserves pre-existing `round_status.status == "live"` rows by promoting matching newly seeded `round_templates` rows to `live` without mutating `round_status` or existing `round_templates`.
+- `tests/unit/test_templates.py`, `tests/unit/test_template_overlays.py`: covered live-only vs `--include-drafts` export/import status preservation, overlay counts, CLI flags, and `round_status` live migration on seed.
+
+## 2026-12-21 (`claude/mep-maths-wave2-templates`)
+
+**Track B Part 2 Wave 2: 21 DB-backed MEP maths `RoundTemplate`s wired to `strata_python.maths` (`strata-python` v1.0.18)**
+Wires the 12 Wave 2 shared `strata.maths.*@1` generators (`number_grid`, `place_value`, `number_order`, `classification`, `branching_arrows`, `missing_digit`, `measurement_conversion`, `roman_numerals`, `factor_list`, `prime_list`, `shape_properties`, `fold_lines`) into `src/flashtap/templates/track_b_mep/` as draft `RoundTemplate` definitions, bringing the catalog from 9 to 21 templates. Supersedes the earlier 9-template (`strata-python` v1.0.15) entry below.
+- `src/flashtap/templates/track_b_mep/__init__.py`: added all 12 Wave 2 generator registrations and draft `RoundTemplate` definitions (`width=4` on `missing_digit` step 2 as required by `use_all_digits=True`); because `src/flashtap/curriculum/bundle.json` currently stops at `L2.1`, `measurement_conversion`, `factor_list`, and `prime_list` link to the closest existing canonical skills (noted inline).
+- `tests/unit/test_templates_mep_maths.py`: updated assertions from 9 to 21 templates across registration, uniqueness, catalogued icon checks, `verify_template(..., mode="draft", seeds=200)` with 0 errors, idempotent `seed_mep_maths()`, and `flashtap templates seed --native-only --mep-maths`.
+- `AGENTS.md`: updated `strata.maths.*@1` generator count from 9 to 21 (80 total generators currently registered across `default_registry()`).
+
+## 2026-12-21 (`claude/templates-phase4a-web`)
+
+**Phase 4A-2: Typed display payloads, `Board` / `PlayScreen` / `ReviewRoundScreen` template decoupling, and `/kinds` verify-gated Publish workflow**
+Eliminates hardcoded `round.mode` display switches and magic string separators (`' | '`, `\u2003\u2003`, `\u2003\u2003\u2003`, `❌`, `'  '`) from `web/play/Board.tsx` in favor of typed backend payloads (`Round.display`, `Option.group`, `Option.plates`). Adds `TemplateBoard` (reusing `Board` for `option_match`/`arrangement_match` and rendering `strata-react@2.7.4`'s `NumberPyramid` for `verifier_check`), wires `template_round` through `PlayScreen` and `?template=` through `ReviewRoundScreen`, adds `POST /api/v1/templates/{template_id}/status`, and updates `/kinds` and `/kinds/:mode` to list DB-backed templates, show immutable revisions and `review_summary`, gate Publish on `verify` (`mode="publish"`), and sync legacy `live`/`draft` toggles with matching `round_templates` rows.
+- `src/flashtap/mechanics.py`, `src/flashtap/kinds/__init__.py`, `src/flashtap/rounds.py`: added `TileGroup`, `TakeAwayItem`, `TakeAwayDisplay`, `RowsDisplay`, `PictureRowDisplay`, `GroupsDisplay`, `SentenceDisplay`, and discriminated `RoundDisplay`; added `Option.group`, `Option.plates`, `Body.display`, and `Round.display`.
+- `src/flashtap/kinds/{calculation,choose,counting,early,fractions,phonics,position,quantity}.py`: populated typed `group`, `plates`, and `display` payloads while keeping legacy `show`/`picture` strings untouched for parity.
+- `src/flashtap/templates/api.py`, `src/flashtap/server/app.py`: added `StatusIn` (`"draft" | "retired"`), `set_template_status`, and `POST /api/v1/templates/{template_id}/status`; regenerated `web/openapi.json` and `web/src/api.generated.ts`.
+- `web/package.json`, `web/package-lock.json`: upgraded `strata-react` to `2.7.4` (`NumberPyramid`).
+- `web/play/round.ts`, `web/play/Board.tsx`, `web/play/index.ts`, `web/play/TemplateBoard.tsx` (**new**): widened `FirstAnswer` with `{ response }`; removed `GROUP_TILES`, `ROW_KINDS`, `SHARE_GAP`, `SPREAD`, `GONE`, `KINDS_GAP`, and `round.mode` display switches from `Board.tsx` (keeping opaque `talk.opening(round.mode)`); added `TemplateBoard` and `templateRoundToRound` (`NumberPyramid` + `verifier_check` fallback + `useVerifierTurn`).
+- `web/src/api.ts`, `web/src/mocks/fixtures.ts`, `web/src/mocks/handlers.ts`, `web/src/mocks/templates.ts` (**new**): widened `OfferOut` and `Next` with `template_round`, added `/api/v1/templates*` client methods/keys/MSW handlers (default empty `mock.templates`), and added typed `display`/`group`/`plates` payloads to mock round fixtures.
+- `web/src/screens/PlayScreen.tsx`, `web/src/screens/ReviewRoundScreen.tsx`: rendered `d.template_round` via `<TemplateBoard>` in `PlayScreen` (recording `snapshots` and `first_answer.response` on both `round` and `choice` decisions) and added `?template=&version=&seed=&level=` support in `ReviewRoundScreen`.
+- `web/src/screens/KindsScreen.tsx`, `web/src/screens/KindScreen.tsx`: added DB templates table on `/kinds` (hidden when empty), DB-only template review view on `/kinds/:id`, immutable revisions + `review_summary` panel, `Verify vN for publish` (`mode="publish"`), verify-gated Publish, `Back to draft` / `Retire`, and synced status updates on legacy kinds backed by `round_templates`.
+- `tests/unit/test_phase4a_templates.py`, `web/tests/integration/TemplateBoard.test.tsx` (**new**), `web/tests/integration/KindsScreen.test.tsx`, `web/tests/integration/ReviewRoundScreen.test.tsx`: added tests for `POST /api/v1/templates/{id}/status`, typed `display`/`group`/`plates`, `TemplateBoard` (`option_match`, `arrangement_match`, `NumberPyramid`, fallback, error/retry/miss/left), `PlayScreen` `template_round`, `ReviewRoundScreen` `?template=`, `/kinds` DB template listing/filtering/error resilience, and `/kinds/:id` verify-gated Publish and synced legacy toggles.
+- Review fixes (CodeRabbit `6445200822`) and fixture updates: added `TemplateRoundOut.candidate_key` and submitted it from `PlayScreen.recordTemplate` so dynamic multi-skill template attempts match logged decisions; enforced last-live template protection in `set_template_status` and added atomic `sync_legacy` paired updates with rollback restoration in `publish_version` / `set_template_status` (wired through `server/app.py`, `api.ts`, and `KindScreen.tsx`); added `normalizeRound` in `web/src/reserve.ts` for pre-upgrade offline rounds; mapped visual stimulus keys in `templateRoundToRound` and added interactive `verifier_check` renderers (`SetClock`, `ChartBuilder`, `StampGrid`, `StepSequencer`, `ColourMixer`, `BeatTap`) in `TemplateBoard.tsx`; fixed pending-check unmount finalization, early `answered_at` capture, and disabled edits while checking in `useVerifierTurn` / `PyramidView`; keyed `Kind`/`TemplateKind` and `useTemplateVerify` by template id+version and gated legacy status actions on `/api/v1/templates` readiness with Retry on error; regenerated `tests/fixtures/spec-parity.json` and `tests/fixtures/player-journey.json` for the new nullable `display`/`group`/`plates` fields (verified 0 semantic diffs); updated `tests/unit/test_phase4a_templates.py`, `web/tests/integration/reserve.test.ts`, `web/tests/integration/TemplateBoard.test.tsx`, and `web/tests/integration/KindsScreen.test.tsx`.
+- Review fixes (`strata-agent[bot]` `6445693895`): reset `leftRef.current = false` on effect mount in `useVerifierTurn` (fixes `<StrictMode>` premature `'left'` finalization on a non-final wrong try); unmounted `BeatTap` once `turn.over !== null` in `BeatTapVerifier` so a finished round cannot be flipped to `'missed'`; added `r.level` to `TemplateBoard`'s key in `ReviewRoundScreen.tsx`; removed orphan `SHARE_GAP` comment in `Board.tsx`; aligned mock publish refusal status in `handlers.ts` to `400` matching `server/app.py`; passed `display` directly into `_pick_number` in `kinds/calculation.py` (dropping local `dataclasses.replace`); strengthened typed-display parity assertions in `tests/unit/test_phase4a_templates.py`; wrapped `TemplateBoard` retry test in `<StrictMode>`. (Left CodeRabbit #9 fail-safe `publishBlocked` when `/api/v1/templates` fails; `fixtures.ts` already populates `display` on all 11 display-bearing modes.)
+- CI timeout fixes: removed `-n auto` from the `RUN_FULL_SWEEP=1` `test_voice.py` step in `.github/workflows/unit.yml` so the single file-locked two-million-round sweep (`tests/conftest.py::_shared`) runs serially without xdist worker overhead or lock contention; added `@pytest.mark.timeout(600)` to `tests/unit/test_engine.py::test_on_simulated_learners_the_engine_predicts_held_out_answers_better_than_the_rule` (matching `test_learned.py`) to prevent Windows `thread`-timeout worker kills under coverage + xdist contention.
+
+## 2026-12-21 (`claude/templates-phase4a`)
+
+**Phase 4A-1: Engine decoupling (`utility@62`), DB-backed template runtime, and pinned `strata-agent` CLI / review-kit contract**
+Moves `utility@62` onto DB template metadata (`round_templates` / `round_template_versions`) and `(template_id, target_skill)` candidate/stair keys via `strata_python.recommend` while keeping `utility@1..61` strictly frozen for historical replay. Enables runtime serving and server-side `Verdict` checking for DB-backed templates (including Track B and `verifier_check` MEP maths templates), adds the pinned `kinds kit --template/--template-file`, `kinds sources --template-file`/DB fallback, and `templates save` CLI contract for Phase 4B (`strata-agent`), and adds headless render checks to `web/scripts/review-shots.mjs` per `verification.md` §3.
+- `src/flashtap/templates/runtime.py` (**new**): `candidate_key` / `split_candidate_key`, `RuntimeTemplate`, `load_runtime_templates`, cached `fallback_runtime_templates`, `expand_candidates`, `build_template_round`, `check_template_response`, `blind_built_round`, `built_round_to_api`, `TemplateRoundOut`, `TemplateCheckIn`/`TemplateCheckOut`.
+- `src/flashtap/engine/template_policy.py` (**new**): `utility@62+` scheduler reading canonical skills, `transfer_for`, `area`, `scheduling` (`band_override`, `wait_on_skills`, `requires_audio_clips`), and `steps` purely from DB templates via `strata_python.recommend`.
+- `pyproject.toml`: added `template_policy` to the `S311` per-file lint ignores (deterministic seeded RNG).
+- `src/flashtap/migrations/20261221_817540da053d_record_input_snapshots_on_attempts_and_.py` (**new**): Alembic revision adding nullable `snapshots` JSON columns on `attempts` and `decisions`.
+- `src/flashtap/engine/{model,policy,replay,sessions,shared,appraisal,compare,learned,simulate}.py`, `src/flashtap/learners/{models,store}.py`, `src/flashtap/player/journey.py`: added nullable `snapshots` JSON column on `attempts`/`decisions`, widened `Candidate`/`Offer`/`Choice` `mode` to `str` with `template_id`/`target_skill`/`group`/`snapshots`, widened `seen` feature dicts to `str` keys, bumped `POLICY.version` to `62` while keeping `utility@1..61` frozen, added DB-backed template attempt ingestion/judging/decision matching (`first_answer.response` and `snapshots`), passed `target_skill`/pinned `snapshot_hashes` through session serving and replay, reported DB template version changes in `replay`, plumbed runtime catalogs through `learned.rows_from`/`rows_of`, and updated `sessions` to serve DB-only templates via `TemplateRoundOut` (with clamped `tries` for `option_match`) and preserve empty live DB template snapshots.
+- `src/flashtap/templates/seed.py`: added `PACK_SKILL_ALIASES`/`pack_skill`, preserved `step.choices`, populated scheduler metadata (`area`, `wait_on_skills` excluding all template skills, `band_override`, `requires_audio_clips`) without modifying `src/flashtap/templates/families/`, loaded pinned snapshot payloads by hash in `build_verification_context`, and upgraded migration-authored templates in `seed_database`.
+- `src/flashtap/templates/api.py`, `src/flashtap/server/app.py`, `src/flashtap/templates/__init__.py`: added `GET /api/v1/templates/{id}/versions`, `GET /api/v1/templates/{id}/round`, and `POST /api/v1/templates/{id}/check`; preserved empty DB live snapshots in `POST /api/v1/sessions`; regenerated `web/openapi.json` and `web/src/api.generated.ts`.
+- `src/flashtap/reviewkit.py`, `src/flashtap/kitsources.py`, `src/flashtap/cli.py`: added `kinds kit --template <id>@<version>` / `--template-file <path.json>` (merging generator + step params in dossier), `kinds sources --template-file <path.json>` with DB fallback for non-`Mode` IDs, and `templates save --file <path.json>`.
+- `web/scripts/review-shots.mjs`, `web/src/screens/PlayScreen.tsx`, `web/tests/integration/PlayScreen.test.tsx`: added headless render checks (zero-size/failed `<img>`/`<svg>`, viewport/container clipping, overlapping non-clipped hit targets, unclickable `Hotspots` regions, console/page errors, and caught `ROUND_LOAD_FAILED` round loads) emitting `<kit>/render-report.json`; widened `modeLabel` to accept `string` safely for widened `AttemptIn.mode` with 100% branch coverage.
+- `tests/unit/test_phase4a_templates.py` (**new**), `tests/unit/{test_engine,test_learned,test_learners,test_mistakes,test_server,test_slow}.py`, `tests/fixtures/player-journey.json`: updated policy-version assertions to `utility@62`, updated `is Mode.X` identity assertions to `==`, updated `FirstAnswer` validation message assertion in `test_learners.py`, updated `test_learned.py` play-off sample to 10 learners with timeout, and added tests covering `utility@62`, dynamic stairs, N:M `transfer_for`, `verifier_check`, DB-only attempt recording, pinned snapshots, `seed_database` upgrades, `learned.rows_of` with DB/dynamic templates, review-kit, `kitsources`, CLI, and HTTP routes.
+
+## 2026-12-21 (`claude/player-template-releases`)
+
+**Phase 5D: D1 template release bundles and R2-backed Etch assets in the Cloudflare Worker player**
+Extends the thin player under `player/` to accept, store, activate, and serve immutable portable release bundles matching `src/flashtap/templates/export.py` (`release.json`) and R2-backed Etch SVG/PNG assets (`etch_assets[].r2_key`) while keeping all existing learner, journey, clip, and activity routes backward-compatible.
+- `player/migrations/0002_template_releases.sql` (**new**): adds `template_releases`, single-slot `active_template_release` (`CHECK (slot = 1)`), indexed `release_templates`, and indexed `release_snapshots` tables.
+- `player/src/releases.ts` (**new**): strict validation matching `export.py`'s `release.json` shape (`isValidReleaseId` rejecting reserved `latest`, `parseRelease`, canonical JSON sorting safe against `__proto__` keys), strict `etch/*.{svg,png}` key validation and percent-decoding (`isValidAssetKey`, `decodeAssetKey`), upload Content-Type validation (`resolveUploadContentType`), and immutable/security header builder (`assetHeaders`: `Cache-Control: public, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, sandboxed CSP on SVG).
+- `player/src/worker.ts`, `player/wrangler.toml`: adds `ADMIN_TOKEN`-authenticated `PUT /admin/releases/:release_id` (atomic idempotent insert in D1 with 409 on conflicting immutable content and optional `?activate=1|true`), `POST /admin/releases/:release_id/activate`, `POST /admin/assets/missing`, and `PUT /admin/assets/:key`; adds public read routes `GET /api/releases/latest` (`no-store`), `GET /api/releases/:release_id` (immutable), and `GET /assets/:key`; adds `"/assets/*"` to `run_worker_first` in `wrangler.toml`.
+- `player/tests/releases.test.ts` (**new**), `player/tests/fixtures.ts` (**new**), `player/tests/worker.test.ts`: unit and Miniflare/workerd integration tests covering D1 migration constraints, auth, release validation/idempotency/conflict/race safety/activation, `If-None-Match`/`304`, missing-asset diffing, immutable R2 asset create-if-absent/idempotency/conflict/retrieval/security headers/traversal rejection, `env.ASSETS` fallthrough for Vite page bundles under `/assets/*`, and backward compatibility of all existing routes.
+- Review fixes (`strata-agent[bot]` review of `4ee47c5c`): fell through to `env.ASSETS.fetch(req)` for non-R2 paths under `/assets/*` so Vite-built JS/CSS bundles are not shadowed (keeping `etch/`, `clips/`, traversal, and `%`-encoded probes blocked at 404); made `PUT /admin/assets/:key` immutable via atomic `onlyIf: { etagDoesNotMatch: '*' }` + SHA-256 `customMetadata` (`200` on identical bytes, `409` on conflict, including fallback hashing for legacy objects without metadata); dropped contradictory `ETag` from `GET /api/releases/latest` (`no-store`) and honoured `If-None-Match` (`304`) on `GET /api/releases/:release_id`; updated comments in `0002_template_releases.sql` and `releases.ts` to reference `docs/player.md`; moved `sampleRelease` into `player/tests/fixtures.ts` so Vitest runs each suite once.
+
+## 2026-12-21 (`claude/templates-track-a-wave3`)
+
+**Track A Wave 3: migrate all 141 remaining non-story/non-lesson modes onto native templates (262 native total; only 78 deferred story/lesson modes remain on `flashtap.legacy@1`)**
+Completes Track A migration across three disjoint slices, reusing existing Wave 2 generators for all 67 variant/transfer twins and adding 13 cohesive native generators for `choose`, `er_words`, `opposites`, `print_concepts`, `spelling`, `phonics`, `phase4`, `start_sounds`, and `th_sounds`. All 141 modes pass seed-for-seed `check_parity(..., seeds=PARITY_SEEDS, check_reasons=True)` with 0 mismatches; 140/141 pass `verify_template(..., mode="draft", seeds=200)` with 0 errors and 0 warnings (see `same_or_more` below).
+- `src/flashtap/templates/families/wave3_twins.py` (**new**, 67 modes, 0 new generators), plus minimal backward-compatible `Literal`/dispatch extensions in `charts_dates_timekeeping.py`, `fractions_measures_space.py`, and `maths_early_place.py`: reuses existing Wave 2 generators (`flashtap.dates@1`, `timekeeping@1` incl. `day_order`, `fraction_shape@1`, `fair_share@1`, `measure_pick@1`, `money_pick@1`, `solid_pick@1`, `turn_pick@1`, `pattern_next@1`, `row_position@1`, `calculation@1`, `counting_sequence@1`, `early_quantity@1`, `equations@1`, `arrangement_maths@1` incl. box sorts and `sort_sounds`) without duplicating generators or changing existing Wave 2 `BUILDERS`/`GENERATORS`.
+  - Pre-existing verifier finding surfaced (not altered here to preserve legacy parity): `early.same_or_more` (`src/flashtap/kinds/early.py`) chooses `"same"` with probability `0.65` in fixed slot 1 (`("top", "same", "bottom")`), causing `DIST_SLOT_BIAS` at `/steps/1` (`0.630 > 0.483`). Rebalance in a follow-up with a `rounds.py` version bump.
+- `src/flashtap/templates/families/wave3_choose_literacy.py` (**new**, 20 modes, 6 generators): `flashtap.choose@1` (12 modes incl. `small_letters`), `flashtap.er_words@1` (2), `flashtap.opposites@1` (2), `flashtap.print_concepts@1` (2), `flashtap.spelling_build@1` (`spell_word`, `sequence`/`arrangement_match`), and `flashtap.spelling_choice@1` (`spelled_right`).
+- `src/flashtap/templates/families/wave3_phonics.py` (**new**, 54 modes, 7 generators): `flashtap.phonics_blend@1` (12), `flashtap.phonics_letters@1` (7), `flashtap.phonics_words@1` (4), `flashtap.phonics_group@1` (10, replacing the `rounds.py` digraph/vowel/robot lambdas), `flashtap.phonics_robot@1` (11), `flashtap.phase4@1` (6), and `flashtap.digraph_pair@1` (`oo_sound`, `same_oo`, `th_sound`, `same_th`).
+- `src/flashtap/templates/families/wave3.py` (**new**), `__init__.py`, `src/flashtap/templates/registry.py`: aggregates `WAVE3_GENERATORS` (13) and `WAVE3_BUILDERS` (141) into `ALL_GENERATORS` (48) and `ALL_BUILDERS` (251; 262 `NATIVE_BUILDERS` total, 67 registered generators total).
+- `tests/unit/test_templates_wave3_twins.py`, `test_templates_wave3_choose_literacy.py`, `test_templates_wave3_phonics.py`, `test_templates_wave3.py` (**new**), `tests/unit/test_templates.py`: per-slice verification/parity tests plus Wave 3 completeness checks asserting 262 native modes, 67 unique generators, and 0 non-story/non-lesson modes left on `flashtap.legacy@1`.
+- `AGENTS.md`: updated generator and native mode counts.
+- Review fix (CodeRabbit `5002299997`): preserved non-asset Unicode event glyphs for `day_order` in `stimulus["piece_pictures"]` (matching `option_pictures` convention in `maths_early_place.py` and `wave3_choose_literacy.py`) while keeping prefixed asset IDs (`noto:alarm-clock`) in `BuiltPiece.picture`, with parity/assertion coverage in `tests/unit/test_templates_wave3_twins.py`.
+
+## 2026-12-21 (`track-b-mep-maths`)
+
+**Track B Part 2: 9 DB-backed MEP maths `RoundTemplate`s wired to `strata_python.maths` (`strata-python` v1.0.15)**
+Adds `src/flashtap/templates/track_b_mep/` registering all nine shared `strata.maths.*@1` generators (`number_pyramid`, `bar_model_missing`, `fact_family_add_sub`, `column_addition`, `missing_equation`, `comparison_signs`, `number_sequence`, `operation_chain`, `fraction_shading`) with canonical `learning-research` skill IDs from `bundle.json` and zero duplicated maths engines in Flashtap.
+- `pyproject.toml`, `uv.lock`: bumped `strata-python[db]` to `>=1.0.15,<2`.
+- `src/flashtap/templates/track_b_mep/__init__.py` (**new**): `build_mep_maths_templates()`, `register_mep_generators()`, and idempotent `seed_mep_maths(engine)`.
+- `src/flashtap/templates/registry.py`: registered `strata.maths.*@1` generators via `register_mep_generators(reg)`.
+- `tests/unit/test_templates_mep_maths.py` (**new**), `tests/unit/test_templates.py`: verifies all 9 MEP maths templates pass `verify_template(..., mode="draft", seeds=200)` with 0 errors and idempotent DB seeding.
+- `AGENTS.md`: documented `src/flashtap/templates/track_b_mep/`.
+
+## 2026-12-21 (`etch-pilot`)
+
+**Etch pilot verifies exact names, SVG digests and PNG bytes for all 192 picture refs**
+
+The first-stage Flashtap→Etch slice proves the real shared-client inventory and byte/metadata boundary before
+template export or replay. It preserves the lexical word separately from the exact public Etch name and never
+silently selects a missing picture's closest match.
+
+- `src/flashtap/etch_pilot.py` (**new**): typed 71 level-0 + 121 later inventory using 175 catalogue names and 17
+  exact Etch seed names, retaining raw refs only as provenance. Sequential shared `EtchClient` requests check every
+  name/look/kind/spec, SVG SHA-256 and independently hashed requested-size PNG, continuing to report every failure.
+- `tests/unit/test_etch_pilot.py`, `tests/integration/test_etch_pilot_service.py` (**new**): 44 inventory, loopback
+  and byte-error tests; the real Etch importer, native renderer and temporary SQLite backend verify all 192 assets
+  over metadata/SVG/PNG requests, with exact installed-seed mappings and no personal learner data.
+- `tests/fixtures/etch-noto-icons.json`, `tests/fixtures/README.md` (**new**): exact used public Noto SVG subset,
+  reproducible source and Apache-2.0 licensing notes.
+- `pyproject.toml`, `uv.lock`: pinned development/test Etch at 66bd57c1e3c734606c31655ec0bb1afba7503152, with its
+  real native renderer and main's released shared client 1.0.14 from the earlier upstream slice. Latest main
+  advances it to 1.0.15 in the same bounded range, retaining `<2` and the deliberate client override. **Correction:** the
+  original git client pin is removed; no guessed `EtchAssetSnapshots` API is
+  imported and no alternate template writer is introduced.
+- `src/flashtap/migrations/20261221_3ea36fde8296_record_the_story_judge_preset.py` (**new**): retained auxiliary
+  migration, revised as a no-op descendant because upstream `149662db0048` now owns `judge_preset`; no duplicate add
+  or drop and no model change.
+- `docs/etch-pilot.md` (**new**), `README.md`, `tests/unit/README.md`, `tests/integration/README.md`: byte-only scope,
+  exact sources, explicit base URL, real-service procedure and the remaining shared snapshot/template boundary.
+- Coverage investigation: pristine `e421fc5`, with its freshly synced locked environment and without any pilot file,
+  ran CI's `uv run pytest tests/unit -n auto --durations=15 --cov -q --cov-report=term-missing
+  --cov-report=json`: **13,459 passed**, two pre-existing opt-in sweep skips, 132 missed statements and 122 partial
+  branch arcs (3,722 total; branch data 0 means none missed), **98.83%** versus the unchanged 99.0% floor. The
+  original locked `f9517f0` baseline likewise ran **13,165 passed** with the same two opt-in skips, 130 missed
+  statements and 114 partial branch arcs, **98.60%**. The shortfall therefore already existed on main: it was not
+  caused by the pilot, updating main or test concurrency.
+- `tests/unit/test_public_validation_errors.py` (**new**): covers existing user-visible CLI refusal output, content
+  reference and sound decoding checks, map/cardinality checks and lesson-claim derivation/card consistency, using
+  the actual packs and public functions. These tests restore the missing gate coverage without excluding code,
+  weakening the floor or removing tests; no template-generator or template-ownership source is changed.
+## 2026-12-21 (`track-b-curriculum-templates`)
+
+**Track B Part 1: 17 native `RoundTemplate`s and 8 reusable `Generator`s for unserved and diagnostic literacy, early maths, and science skills**
+Covers zero-round literacy (`gpc_initial_clusters`, `gpc_final_clusters`, `read_sentences_fluently`), secondary/diagnostic literacy and early maths (`letters_identify` mirror confusables `b/d/p/q`, `sound_from_grapheme`, `last_number`, `one_to_one`, `forwards_backwards`), and all nine zero-round early science skills (`plant_parts`, `living_dead_never_alive` with `misc.science.fire_is_alive` trap, `animal_food_water`, `plants_need_water_light`, `human_body_and_senses`, `name_everyday_materials`, `early_push_pull`, `light_and_sound_early`, `weather_observation`). Story/comprehension overlays and `letter_formation` stay deferred per the learning architecture doc; `plant_parts` uses verified concept illustrations until `diagram:plant-parts` lands in `strata-etch`.
+- `src/flashtap/templates/track_b/__init__.py`, `literacy.py`, `early_maths.py`, `science.py` (**new**): native `Generator`s (`flashtap.cluster_decode@1`, `flashtap.sentence_read@1`, `flashtap.mirror_letters@1`, `flashtap.grapheme_sound@1`, `flashtap.last_number_check@1`, `flashtap.one_to_one_check@1`, `flashtap.verbal_direction@1`, `flashtap.science_classify@1`), `build_track_b_templates()`, and idempotent `seed_track_b(engine)`.
+- `src/flashtap/templates/registry.py`: registered `TRACK_B_GENERATORS` in `default_registry()` (zero overlap with Track A family files or `seed_database()` counts).
+- `tests/unit/test_templates_track_b.py` (**new**): verifies all 17 templates pass `verify_template(..., mode="draft", seeds=200)` with zero errors, verifies every required scope skill ID and descriptive Etch icon, tests misconception trap reasons, and verifies idempotent DB seeding.
+- `AGENTS.md`: documented `src/flashtap/templates/track_b/`.
+
+## 2026-12-21 (`claude/templates-track-a`)
+
+**Track A native template generators and builders for 28 existing modes (121 native total with Wave 2)**
+Migrates four existing round families from `flashtap.legacy@1` onto native `strata_python.templates` `Generator`s with full `verify_template(..., seeds=200)` and seed-for-seed `check_parity` coverage (including stimulus, pictures, and exhaustive `Verdict` parity):
+- `src/flashtap/templates/families/__init__.py`, `maps_cycles.py` (**new**): `flashtap.hotspot_map@1` (`find_country`, `find_continent`, `which_country`, `which_continent`; `check_hotspot`) and `flashtap.cycle_wheel@1` (`seasons_ring`, `life_ring`, `season_after`, `stage_after`; `check_cycle`).
+- `src/flashtap/templates/families/clocks.py` (**new**): `flashtap.clock_set@1` (`set_hours`, `set_quarters`, `set_fives`, `station_hours`, `station_quarters`, `station_fives`) and `flashtap.clock_read@1` (`clock_hours`, `clock_quarters`, `clock_fives`, `read_hours`, `read_quarters`, `read_fives`).
+- `src/flashtap/templates/families/experiments_paints.py` (**new**): `flashtap.experiment@1` (`predict_float`, `which_floats`; `strata_python.exercises.floats` + inline `generator.data`) and `flashtap.colour_mix@1` (`mix_colours`, `mix_makes`; inline `generator.data`, `mixer.mixes` omitted from stimulus).
+- `src/flashtap/templates/families/builds_mirrors_rhythm.py` (**new**): `flashtap.chart_build@1` (`make_tally`, `make_pictogram`; `check_counts`), `flashtap.stamp_mirror@1` (`make_mirror`; `check_symmetry`/`mirror`), and `flashtap.step_rhythm@1` (`copy_rhythm`).
+- `src/flashtap/templates/registry.py`, `src/flashtap/templates/seed.py`: registered all 9 new generators in `default_registry()` and wired all 28 new builders into `NATIVE_BUILDERS` (combined with Wave 2: 37 generators, 121 native modes).
+- `tests/unit/test_templates_maps_cycles.py`, `test_templates_clocks.py`, `test_templates_experiments_paints.py`, `test_templates_builds_mirrors_rhythm.py` (**new**), `tests/unit/test_templates.py`, `tests/integration/test_templates_api.py`: full per-family verification, parity, and edge-branch tests; updated seed count assertions to `len(NATIVE_BUILDERS)`.
+- `AGENTS.md`: updated template generator/mode counts.
+- Review fixes (`strata-agent` review of `ca8e47a`): shared `scaffolding()` exported from `seed.py` (removed duplicate `_scaffolding` helpers across all 4 family modules); mapped `ChartBuildGenerator` and `StampMirrorGenerator` wrong-answer `Verdict.reason` values onto legacy `flashtap.distractors` constants (`GATES_COUNTED`, `NEAR_NUMBER`, `ROWS_SWAPPED`, `ONE_ROW_OFF`, `MIRROR_COPIED`, `ONE_CELL_OFF`, `RANDOM`) with exhaustive reason-parity assertions; documented `stimulus["option_clocks"]` on `ClockReadGenerator` (because `strata_python.templates.BuiltOption` 1.0.14 has no `clock` field) and asserted per-option `Clock` parity against `legacy.options`.
+- `tests/unit/test_learned.py`: added `@pytest.mark.timeout(600)` on `test_the_simulated_study_fits_checks_and_plays_off` (its double `learned_report` run exceeded the 300s default under Windows coverage + xdist contention).
+
+## 2026-12-21 (`claude/templates-track-a-w2`)
+
+**Track A Wave 2 native template generators and builders for 82 existing modes (93 native total)**
+Migrates four Track A Wave 2 batches from `flashtap.legacy@1` onto 26 native `strata_python.templates` `Generator`s under `src/flashtap/templates/families/` with zero errors/warnings on `verify_template(..., mode="draft", seeds=200)` and zero mismatches on seed-for-seed `check_parity(..., seeds=PARITY_SEEDS)`:
+- `robot_audio_mirror_rhythm.py` (**new**, 12 modes): `flashtap.robot_grid@1` (`steer_robot`, `robot_commands`, `robot_ends`, `robot_where`), `flashtap.beat_tap@1` (`tap_beat`, `verifier_check` via `strata_python.exercises.check_beat`), `flashtap.steady_beat@1` (`which_steady`), `flashtap.tone_compare@1` (`hear_higher`, `hear_louder`), `flashtap.tone_words@1` (`which_higher`, `which_louder`), `flashtap.mirror_side@1` (`mirror_side`), `flashtap.which_rhythm@1` (`which_rhythm`).
+- `charts_dates_timekeeping.py` (**new**, 15 modes): `flashtap.charts@1` (`tally_count`, `pictogram_most`, `pictogram_read`, `pictogram_count`), `flashtap.dates@1` (`days`, `missing_day`, `tomorrow`, `months`, `missing_month`; `check_order`), `flashtap.timekeeping@1` (`clock_digits`, `later`, `how_long`, `time_facts`, `twenty_four`, `roman_clock`).
+- `fractions_measures_space.py` (**new**, 19 modes): `flashtap.fraction_shape@1` (`halves`, `quarters`), `flashtap.fraction_give@1` (`half_of`, `quarter_of`), `flashtap.fair_share@1` (`fair_share`), `flashtap.measure_pick@1` (`longer`, `heavier`, `fuller`), `flashtap.money_pick@1` (`find_coin`, `worth_more`, `pay_exactly`), `flashtap.solid_pick@1` (`shapes_3d`), `flashtap.turn_pick@1` (`turns`), `flashtap.pattern_next@1` (`what_next`), `flashtap.row_position@1` (`next_to`, `left_right`, `hop`), `flashtap.size_arrange@1` (`order_sizes`, `sort_in_two`; `check_order` and `check_labels`).
+- `maths_early_place.py` (**new**, 36 modes): `flashtap.structured_maths@1` (`ten_frame`, `rekenrek`, `number_bond`, `tens_ones`, `number_line`, `groups_of`, `blocks_for_number`, `line_for_number`, `groups_sum`, `tally_for_number`), `flashtap.calculation@1` (`more_fewer`, `bonds_5`, `bonds_10`, `doubles`, `odd_even`, `add`, `take_away`), `flashtap.equations@1` (`sign`, `which_true`, `sum_gap`, `ten_more`), `flashtap.counting_sequence@1` (`count_on`, `count_steps`, `number_words`), `flashtap.early_quantity@1` (`match_number`, `how_many_more`, `count_none`, `two_parts`, `five_and`, `same_number_group`, `same_number`), `flashtap.arrangement_maths@1` (`give`, `number_card`, `order`, `frames_and_numbers`, `number_twins`; `check_order` and `check_pairs`).
+- `wave2.py` (**new**), `registry.py`, `seed.py`: aggregates `WAVE2_GENERATORS` / `WAVE2_BUILDERS` under a distinct filename to stay conflict-free alongside Track A Wave 1, registers all 28 generators in `default_registry()`, wires all 93 native builders into `NATIVE_BUILDERS`, and includes `dates.MONTH_PICTURES` (`heart-with-ribbon`) in `catalogue_assets()`.
+- `parity.py`: uses `picture_or_none(...)` instead of `strip_icon_prefix(...)` for `options[*].picture` and `pieces[*].picture` so multi-token icon strings do not leak raw `noto:` prefixes or demand non-asset names.
+- `tests/unit/test_templates_{robot_audio_mirror_rhythm,charts_dates_timekeeping,fractions_measures_space,maths_early_place}.py`, `tests/unit/test_templates.py`, `tests/integration/test_templates_api.py`, `AGENTS.md`: updated counts and removed temporary shims now that `seed.py` and `parity.py` are fixed.
+
+## 2026-12-21 (`claude/templates-phase3`)
+
+**DB-backed round templates, generator registry, 6-layer verifier, `TRANSFERS` shadowing fix, and 23 restored web modes**
+Phase 3B-1 of the learning ecosystem architecture (`docs/tech/code/learning-architecture/`): moves round templates into immutable versioned DB tables via `strata_python.templates` while keeping existing `rounds.py` behaviour unchanged.
+- `src/flashtap/templates/` (**new**): `__init__.py`, `registry.py` (`flashtap.pool_pick@1` native generator over `specs.POOLS` and `flashtap.legacy@1` transitional wrapper over `rounds.TEMPLATES`, with structured `Verdict` checks for `set_clock`, `build_chart`, `stamp_grid`, `mix_paints`, and `step_pattern` via `strata_python.exercises`), `seed.py` (canonical `learning-research` skill IDs via `LEGACY_SKILL_ALIASES`, Etch asset manifest assembly from `catalogue.json`, words, `rounds.PICTURES`, and maps, `NATIVE_BUILDERS` hook, plus idempotent snapshot/template seeding), `parity.py` (seed-for-seed metadata, round, and exhaustive `Verdict` parity verification against `rounds.at_level`), `export.py` (portable D1/R2 release bundle export/import), and `api.py` (typed Pydantic models and store helpers).
+- `src/flashtap/learners/models.py`, `src/flashtap/migrations/20261221_149662db0048_round_templates_versions_and_input_.py` (**new**): added `round_templates`, `round_template_versions`, and `input_snapshots` tables from `strata_python.templates.store.templates_tables`, plus the nullable `story_scores.judge_preset` column introduced by `strata-python` 1.0.13.
+- `src/flashtap/server/app.py`: added `/api/v1/templates/capabilities`, `/api/v1/templates/verify`, `/api/v1/templates/parity`, `/api/v1/templates`, `/api/v1/templates/{template_id}`, `/api/v1/templates/{template_id}/versions`, `/api/v1/templates/{template_id}/versions/{version}/verify`, and `/api/v1/templates/{template_id}/publish`.
+- `src/flashtap/cli.py`: added `flashtap templates` (`capabilities`, `verify`, `parity`, `seed`, `export`, `import`).
+- `src/flashtap/rounds.py`, `src/flashtap/learners/transfer.py`: added N:M `TRANSFERS` preserving dedicated transfer modes (`season_after`, `which_floats`) at slot 0 of `TRANSFER` instead of letting lesson transfer modes shadow them, and updated `is_transfer` to accept any transfer mode for a skill.
+- `web/src/api.ts`, `web/tests/integration/PlayScreen.test.tsx`: restored all 23 missing practice modes in `MODES` (199 practice modes + `mixed`).
+- `tests/unit/test_templates.py` (**new**), `tests/integration/test_templates_api.py` (**new**): unit and end-to-end coverage for the registry, seeding, export/import, HTTP lifecycle, CLI commands, `TRANSFERS`, and `web/src/api.ts:MODES` parity.
+- `web/openapi.json`, `web/src/api.generated.ts`: regenerated for the new `/api/v1/templates/*` routes and schemas.
+- `AGENTS.md`, `README.md`: documented the DB-backed round template architecture, `flashtap templates` commands, and parity/verification workflows.
+- `pyproject.toml`, `uv.lock`: bumped `strata-python[db]` to `>=1.0.14,<2` for `strata_python.templates` and `strata_python.clients.etch`; added `S311` ignore for `src/flashtap/templates/*.py`.
+
 ## 2026-12-20 (`claude/word-confusable`)
 
 **Overlapping aliases are refused; confusable words are linked instead (0.123.0)**

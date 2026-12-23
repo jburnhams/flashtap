@@ -5,8 +5,8 @@ from itertools import pairwise
 import pytest
 
 from flashtap import lexicon, rounds
-from flashtap.kinds import sizes
 from flashtap.mechanics import LengthDrawing, Mechanic, Mode, arranged_right
+from flashtap.templates.domains import sizes
 
 
 def _length(p) -> int:  # type: ignore[no-untyped-def]
@@ -84,3 +84,14 @@ def test_long_or_short_is_always_two_tiles_and_a_clear_length() -> None:
         assert {o.id for o in r.options} == {"long", "short"}
         assert r.answer == ("long" if r.drawing.length >= 8 else "short")
         assert r.drawing.length >= 8 or r.drawing.length <= 3
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes([Mode.LONG_OR_SHORT, Mode.NEXT_LONGER, Mode.ORDER_SIZES, Mode.SORT_IN_TWO])
+    ):
+        yield

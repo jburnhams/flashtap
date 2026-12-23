@@ -381,18 +381,25 @@ def _words(r: Registry) -> list[Problem]:
 
 
 def _sentences(r: Registry) -> list[Problem]:
+    from flashtap import snapshots
     from flashtap.sentences import check
 
-    many = {w.id: w.plural or f"{w.word}s" for w in r.words.values()}
-    everything = {x for w in r.words.values() for x in (w.word, many[w.id])}
+    if r.words:
+        words_by_id = {w.id: (w.word, w.plural or f"{w.word}s") for w in r.words.values()}
+    else:
+        words_by_id = {
+            snapshots.legacy_word_id(w): (w.word, w.plural or f"{w.word}s") for w in snapshots.load_picture_words()
+        }
+    everything = {x for word, plural in words_by_id.values() for x in (word, plural)}
     problems: list[Problem] = []
     for wid, texts in r.sentences.items():
-        w = r.words.get(wid)
-        if w is None:
+        entry = words_by_id.get(wid)
+        if entry is None:
             problems.append(Problem(wid, "a sentence for a word that is not in the packs"))
             continue
+        word, plural = entry
         for t in texts:
-            why = check(w.word, many[wid], t, everything)
+            why = check(word, plural, t, everything)
             if why is not None:
                 problems.append(Problem(wid, f"sentence {t!r}: {why}"))
     return problems

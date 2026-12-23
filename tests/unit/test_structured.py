@@ -8,8 +8,8 @@ from pydantic import ValidationError
 
 from flashtap import rounds
 from flashtap.engine import policy
-from flashtap.kinds import structured
 from flashtap.mechanics import BondDrawing, Mode, RekenrekDrawing, TenFrameDrawing
+from flashtap.templates.domains import structured
 
 
 def _answer(body: structured.Body) -> int:
@@ -68,3 +68,14 @@ def test_the_structured_kinds_are_utility_26_and_wait_on_the_numerals() -> None:
     assert {Mode.TEN_FRAME, Mode.REKENREK, Mode.NUMBER_BOND} == policy.STRUCTURED_KINDS
     assert not any(s.mode in policy.STRUCTURED_KINDS for s in policy.kept("utility@25").shapes)
     assert any(s.mode in policy.STRUCTURED_KINDS for s in policy.kept("utility@26").shapes)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes([Mode.NUMBER_BOND, Mode.REKENREK, Mode.TEN_FRAME])
+    ):
+        yield

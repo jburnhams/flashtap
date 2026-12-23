@@ -1,17 +1,18 @@
 """The things a round can ask about: a picture (an emoji for now), the word for it, the forms a sentence needs, and the
 sound it starts with.
 
-The words live in the `words` content pack (`src/flashtap/packs/words.toml`), with their graphemes and phonemes; this
-module turns them into the `Thing`s the round generators use (`words()`, read once on first use). Plurals and articles are written per word where a rule
-would be wrong ("sheep", "some grapes"). `onset` is the word's first GPC from the phonics inventory, or None when its
-first sound is outside it; the Letters round uses only words whose first grapheme is one letter, so "What starts with
-C?" never mixes /k/ (cat) with /tʃ/ (chicken).
+The canonical words live in the packaged `taxonomies` (`picture-words.csv`) and `learning-research`
+(`picture-words-provenance.json`) snapshots (`src/flashtap/snapshots/`), superseding `packs/words.toml`; this
+module turns them into the `Thing`s the round generators use (`words()`, read once on first use). Plurals and articles
+are written per word where a rule would be wrong ("sheep", "some grapes"). `onset` is the word's first GPC from the
+phonics inventory, or None when its first sound is outside it; the Letters round uses only words whose first grapheme
+is one letter, so "What starts with C?" never mixes /k/ (cat) with /tʃ/ (chicken).
 """
 
 from dataclasses import dataclass
 from functools import cache
 
-from flashtap import content, pictures
+from flashtap import content, pictures, snapshots
 from flashtap.content.model import GPC
 
 
@@ -182,35 +183,69 @@ def picture_pool() -> tuple[Thing, ...]:
     )
 
 
+# Upstream `picture-words.csv` and `picture-words-provenance.json` do not yet carry per-alias onset GPC segments;
+# keep them explicit here rather than guessing by bare grapheme prefix (which can pick the wrong phoneme for digraphs).
+_ALIAS_ONSETS: dict[str, str] = {
+    "rooster": "r",
+    "chilli": "ch",
+    "peanut": "p",
+}
+
+
+def _alias_onset(alias: str, r: content.Registry) -> GPC:
+    """Resolve an alias's explicit first GPC segment from the phonics inventory."""
+    seg = _ALIAS_ONSETS.get(alias)
+    if seg is None:
+        raise ValueError(f"Alias {alias!r} has no explicit onset GPC segment in _ALIAS_ONSETS.")
+    resolved = r.resolve(seg)
+    if resolved is None:
+        raise ValueError(f"Alias {alias!r} onset segment {seg!r} is not an unambiguous GPC in the inventory.")
+    return resolved
+
+
 @cache
 def words() -> Lexicon:
-    """The words from the packs, read on first use rather than at import: a broken pack must not stop
-    `flashtap content check` from starting and naming what is wrong."""
+    """The picture words from the canonical upstream snapshots, joined with the packs' phonics inventory and sentences.
+
+    Read on first use rather than at import so a broken pack cannot stop `flashtap content check` from reporting errors.
+    """
     r = content.load()
     said = r.sentences
+    raw_words = snapshots.load_picture_words()
+    id_map = {w.id: snapshots.legacy_word_id(w) for w in raw_words}
+    gpcs_by_id: dict[str, tuple[GPC, ...]] = {}
+    onset_by_id: dict[str, GPC | None] = {}
+    confusables_by_id: dict[str, set[str]] = {w.id: set(w.related_confusables) for w in raw_words}
+    for w in raw_words:
+        parts = w.segments or ((w.onset,) if w.onset else ())
+        resolved = tuple(g for g in (r.resolve(s) for s in parts) if g is not None)
+        gpcs_by_id[w.id] = resolved
+        onset_by_id[w.id] = resolved[0] if resolved else None
+        for other_id in w.related_confusables:
+            confusables_by_id.setdefault(other_id, set()).add(w.id)
     things = tuple(
         Thing(
-            id=w.id,
-            picture=w.picture,
+            id=id_map[w.id],
+            picture=snapshots.resolve_picture_id(w.picture_ref),
             word=w.word,
-            category=w.category,
+            category=snapshots.legacy_category(w.category, w.tier),
             plural=w.plural,
             article=w.article,
-            onset=r.onset(w),
-            aliases=tuple(a.word for a in w.aliases),
+            onset=onset_by_id[w.id],
+            aliases=w.aliases,
             alias_onsets=(
-                *r.alias_onsets(w),
-                *(g for g in (r.onset(r.words[c]) for c in r.confusable_ids(w)) if g is not None),
+                *(_alias_onset(a, r) for a in w.aliases),
+                *(g for cid in sorted(confusables_by_id[w.id] - {w.id}) if (g := onset_by_id.get(cid)) is not None),
             ),
-            confusable_ids=frozenset(r.confusable_ids(w)),
+            confusable_ids=frozenset(id_map[cid] for cid in confusables_by_id[w.id] - {w.id} if cid in id_map),
             colour=w.colour or None,
             shape=w.shape or None,
-            sounds=tuple(r.word_gpcs(w)) if w.segments else (),
-            sentences=said.get(w.id, ()),
-            level=w.level,
+            sounds=gpcs_by_id[w.id] if w.segments else (),
+            sentences=said.get(id_map[w.id], ()),
+            level=w.tier,
         )
-        for w in r.words.values()
-        if w.picture
+        for w in raw_words
+        if w.picture_ref
     )
     return Lexicon(
         tuple(t for t in things if t.level == 0),

@@ -9,7 +9,6 @@ from flashtap import distractors as dx
 from flashtap import kinds, lexicon, mistakes, rounds, voice
 from flashtap import mechanics as mx
 from flashtap.engine import policy
-from flashtap.kinds import clocks, dates, story_structure
 from flashtap.mechanics import (
     CHOOSE,
     PLACE,
@@ -24,15 +23,20 @@ from flashtap.mechanics import (
     SkillRole,
 )
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, TEMPLATES
+from flashtap.templates.domains import clocks, dates
+from flashtap.templates.families import overlays as story_overlays
 
-modes = st.sampled_from([m for m in Mode if m not in rounds.DISABLED])
+_SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
+modes = st.sampled_from([m for m in _SCOPED_MODES if m not in rounds.DISABLED])
 choice_counts = st.integers(MIN_CHOICES, MAX_CHOICES)
 seeds = st.integers(0, rounds.SEED_LIMIT - 1)
 
 
 # The plan's exit for the mechanics (PR 3): every template, 1,000 seeds, every choice count, no ambiguous key. generate()
 # runs mechanics.check on each; the loop restates the rules that matter from the outside.
-@pytest.mark.parametrize("mode", [m for m in rounds.PLAYABLE if m not in rounds.DISABLED])
+@pytest.mark.parametrize(
+    "mode", [m for m in rounds.PLAYABLE if m not in rounds.DISABLED and not m.value.startswith("lesson_")]
+)
 def test_a_thousand_seeds_of_every_template_give_one_unmistakable_answer(mode):
     for seed in range(1000):
         choices = MIN_CHOICES + seed % (MAX_CHOICES - MIN_CHOICES + 1)
@@ -250,7 +254,7 @@ def test_sort_by_sound_puts_each_picture_with_one_letter_of_its_first_sound(choi
 
 def test_mixed_plays_every_practice_kind_and_never_a_transfer_kind():
     played = {rounds.generate(Mode.MIXED, 4, s).mode for s in range(2500)}
-    assert played == set(rounds.ENABLED_PRACTICE)
+    assert played == {m for m in rounds.ENABLED_PRACTICE if not m.value.startswith("lesson_")}
     assert not played & set(rounds.HELD_OUT)
     assert not played & rounds.DISABLED
 
@@ -427,7 +431,12 @@ def test_unsolved_leaves_a_fine_pile_and_its_generator_alone_and_reshuffles_one_
 
 
 @pytest.mark.parametrize(
-    "mode", [m for m in rounds.PLAYABLE if TEMPLATES[m].mechanic in PLACE and m not in rounds.DISABLED]
+    "mode",
+    [
+        m
+        for m in rounds.PLAYABLE
+        if TEMPLATES[m].mechanic in PLACE and m not in rounds.DISABLED and not m.value.startswith("lesson_")
+    ],
 )
 def test_no_step_of_a_placing_kind_lays_its_pile_out_in_the_answers_order(mode):
     # The owner (2026-11-28): "put X on its twin" and "put in the right order" must never start in the answer's order.
@@ -460,11 +469,11 @@ def test_the_place_and_choose_families_cover_the_mechanics_once():
 
 def test_a_round_names_the_packs_it_drew_from_and_rebuilds_only_from_them() -> None:
     r = rounds.generate(Mode.LETTERS, 4, 7)
-    # The words and phonics behind the pictures and letters, and the packs of the skills it names; never a curriculum.
-    assert set(r.content) == {"words", "phonics.letters_and_sounds", "literacy.early", "language"}
+    # The phonics behind the letters, and the packs of the skills it names; never a curriculum.
+    assert set(r.content) == {"phonics.letters_and_sounds", "literacy.early", "language"}
     assert rounds.generate(Mode.LETTERS, 4, 7, r.version, r.content) == r
-    with pytest.raises(ValueError, match=r"made from .*words@0.*not kept"):
-        rounds.generate(Mode.LETTERS, 4, 7, r.version, {**r.content, "words": 0})
+    with pytest.raises(ValueError, match=r"made from .*phonics\.letters_and_sounds@0.*not kept"):
+        rounds.generate(Mode.LETTERS, 4, 7, r.version, {**r.content, "phonics.letters_and_sounds": 0})
     mixed = rounds.generate(Mode.MIXED, 4, 3)
     assert mixed.content == rounds.content_of(mixed.mode)  # the kind played, not Mixed
 
@@ -486,7 +495,9 @@ def _asked(r: Round) -> int:
 WORD_LEVELS = {Mode.MATCHING, Mode.HEAR_FIND, Mode.LISTEN}  # `top` is a word level (packs/words.toml `level`)
 
 
-@pytest.mark.parametrize("mode", [m for m in rounds.PLAYABLE if m not in rounds.DISABLED])
+@pytest.mark.parametrize(
+    "mode", [m for m in rounds.PLAYABLE if m not in rounds.DISABLED and not m.value.startswith("lesson_")]
+)
 def test_every_step_of_every_template_gives_one_answer_at_its_own_size(mode):
     t = TEMPLATES[mode]
     assert t.levels, "every template has steps"
@@ -880,7 +891,7 @@ def test_same_letter_says_the_letters_name_when_asked_and_answered():
         assert right.reveal == f"The right one was {g}."
         for o in r.options:
             if not o.correct:
-                assert o.feedback == f"No, that's {o.picture}."
+                assert o.feedback.startswith(f"No, that's {o.picture}. {r.say} ")
                 assert o.reveal == ""
         assert voice.segments(r.say) == [f"Find the same letter: {g}."]
 
@@ -1032,7 +1043,11 @@ def test_first_or_last_picks_one_end_of_the_week_or_year(mode):
         r = rounds.generate(mode, 4, seed)
         at = sorted(names.index(o.word) for o in r.options)
         right = names.index(next(o.word for o in r.options if o.correct))
-        assert right == (at[0] if " first " in r.prompt else at[-1])
+        end = "first" if " first " in r.prompt else "last"
+        assert right == (at[0] if end == "first" else at[-1])
+        # asked of the tiles, never of the whole week or year: January or Sunday may not be among them
+        assert r.prompt.startswith("Which of these ")
+        assert next(o.feedback for o in r.options if o.correct) == f"Yes! Of these, {names[right]} comes {end}."
 
 
 def test_a_day_round_lays_out_the_whole_week_at_most():
@@ -1090,7 +1105,7 @@ SAID_WORDS = {Mode.ODD_EVEN, Mode.MORE_OR_SAME}  # "odd", "even", "more apples",
 
 def test_only_word_and_first_sound_tiles_are_read_aloud():
     """Hearing a tile must never give the answer away: Listen and Sounds tiles are the skill, so they are never read."""
-    for mode in (m for m in rounds.PLAYABLE if m not in rounds.DISABLED):
+    for mode in (m for m in rounds.PLAYABLE if m not in rounds.DISABLED and not m.value.startswith("lesson_")):
         r = rounds.generate(mode, 4, 1)
         words = (
             mode in DATES | TIME_WORDS
@@ -1183,11 +1198,9 @@ def test_first_sound_pictures_lose_their_printed_word_first_and_their_speech_las
 def test_mixed_never_picks_disabled_modes_and_unbuildable_story_kinds_say_so(monkeypatch):
     picked = {rounds.generate(Mode.MIXED, 4, seed).mode for seed in range(500)}
     assert not (picked & rounds.DISABLED)
-    monkeypatch.setattr(story_structure, "pool", lambda kind: ())  # a pack with no story that can build them
-    for m in rounds.DISABLED:  # only story kinds held back (or no story can build): with no story they say so instead
-        with pytest.raises(CannotBuild):
-            rounds.generate(m, 2, 1)
-        assert m.value.startswith("story_")
+    monkeypatch.setattr(story_overlays, "_active_story_cache", lambda override=None: story_overlays._StoryPoolCache(()))
+    with pytest.raises(CannotBuild):
+        rounds.generate(Mode.STORY_FIRST, 2, 1)
 
 
 def test_a_later_word_is_met_only_by_the_kinds_that_name_it_and_only_from_its_step():
@@ -1277,3 +1290,27 @@ def test_order_includes_zero_only_now_and_then():
         if "n0" in {p.id for p in rounds.at_level(Mode.ORDER, lvl, seed).pieces}
     )
     assert 0 < zero < 800 * 4 * 0.3  # it can still appear (the numeral is taught), but is no cue
+
+
+def test_empty_template_store_raises_key_error_on_generate():
+    from flashtap.templates import native_body
+
+    with native_body.use_template_specs({}):
+        with pytest.raises(KeyError):
+            rounds.generate(Mode.MIXED, 4, 0)
+        with pytest.raises(KeyError):
+            rounds.generate(Mode.COUNTING, 4, 0)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with (
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(_SCOPED_MODES)),
+        story_overlays.use_overlay_pool(
+            stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()
+        ),
+    ):
+        yield

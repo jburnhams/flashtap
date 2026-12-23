@@ -5,8 +5,8 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import mistakes, rounds
-from flashtap.kinds import clocks
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import clocks
 
 FIND = (Mode.CLOCK_HOURS, Mode.CLOCK_QUARTERS, Mode.CLOCK_FIVES)
 READ = (Mode.READ_HOURS, Mode.READ_QUARTERS, Mode.READ_FIVES)
@@ -74,3 +74,23 @@ def test_a_step_takes_the_numbers_off_every_clock_together():
         r = rounds.at_level(Mode.CLOCK_QUARTERS, level, 3)
         assert {o.clock.numbers for o in r.options if o.clock} == {numbers}
     assert {o.clock.numbers for o in rounds.generate(Mode.CLOCK_FIVES, 4, 3).options if o.clock} == {"all"}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.CLOCK_FIVES,
+                Mode.CLOCK_HOURS,
+                Mode.CLOCK_QUARTERS,
+                Mode.READ_FIVES,
+                Mode.READ_HOURS,
+                Mode.READ_QUARTERS,
+            ]
+        )
+    ):
+        yield

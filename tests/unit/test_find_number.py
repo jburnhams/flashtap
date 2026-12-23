@@ -76,3 +76,12 @@ def test_hear_a_number_says_it_in_a_few_other_words_and_shows_nothing() -> None:
     said = {r.say.replace(next(o for o in r.options if o.correct).word, "N") for r in _rounds(Mode.HEAR_NUMBER, 1)}
     assert said == {"Which one is N?", "Point to N.", "Can you show me N?"}
     assert all(r.show == SPEAKER for r in _rounds(Mode.HEAR_NUMBER, 1))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.FIND_NUMBER, Mode.HEAR_NUMBER])):
+        yield

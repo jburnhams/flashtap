@@ -11,16 +11,24 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "strata-python[db]>=1.0.8,<2",   # brings FastAPI, uvicorn, pydantic and pytest; [db] SQLAlchemy, Alembic and psycopg for the learner records. Capped below the next major
+    "strata-python[db]>=1.0.23,<2",   # brings FastAPI, uvicorn, pydantic and pytest; [db] SQLAlchemy, Alembic and psycopg for the learner records. Capped below the next major
 ]
 
 [project.scripts]
 flashtap = "flashtap.cli:main"
 
+[tool.uv.sources]
+etch = { git = "https://github.com/jburnhams/strata-etch.git", rev = "66bd57c1e3c734606c31655ec0bb1afba7503152" }
+
+[tool.uv]
+# The pinned Etch test service requests an older client; use main's compatible released client for both.
+override-dependencies = ["strata-python[db,dev,svg]>=1.0.23,<2"]
+
 [dependency-groups]
 dev = [
-    "strata-python[dev]",   # ruff, pyright, ty, httpx and the pytest plugins at the versions strata-check expects
-    "hypothesis>=6",        # property tests: every seeded round is valid (tests/unit/test_rounds.py)
+    "hypothesis>=6",     # property tests: every seeded round is valid (tests/unit/test_rounds.py)
+    "strata-python[dev,svg]",   # tests, Etch's real loopback service and native SVG-to-PNG rendering
+    "etch @ git+https://github.com/jburnhams/strata-etch.git@66bd57c1e3c734606c31655ec0bb1afba7503152",
 ]
 
 [tool.strata-db]
@@ -45,8 +53,9 @@ artifacts = ["src/flashtap/server/static/**"]
 
 [tool.pytest.ini_options]
 strata_env_prefix = "FLASHTAP"                                        # strata-python plugin: FLASHTAP_HOME and FLASHTAP_DATA point into a tmp dir for every test
-strata_tuning_vars = ["FLASHTAP_MODE", "FLASHTAP_CHOICES", "FLASHTAP_TRIES", "FLASHTAP_SESSION_ROUNDS", "FLASHTAP_SESSION_MINUTES", "FLASHTAP_BREAK_EVERY", "FLASHTAP_CHOICE_EVERY", "FLASHTAP_RATE_EVERY", "FLASHTAP_SPEC_FILES"]   # removed from the environment for every test
+strata_tuning_vars = ["FLASHTAP_MODE", "FLASHTAP_CHOICES", "FLASHTAP_TRIES", "FLASHTAP_SESSION_ROUNDS", "FLASHTAP_SESSION_MINUTES", "FLASHTAP_BREAK_EVERY", "FLASHTAP_CHOICE_EVERY", "FLASHTAP_RATE_EVERY"]   # removed from the environment for every test
 testpaths = ["tests/unit"]
+pythonpath = ["."]
 addopts = "-ra --timeout=300 --strict-markers --strict-config"
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]       # TestClient noise from the installed starlette; remove when the dependency moves on
 markers = ["slow: slow tests; run manually or on a schedule"]
@@ -77,8 +86,9 @@ allowed-confusables = ["ɪ", "ɑ", "ː", "’"]    # IPA in the phonics sounds (
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S104", "S105", "S106", "S108", "S310", "S311", "S603", "S607"]    # asserts, fake secrets, tmp paths, plain random, subprocess of our own CLI
 "src/flashtap/rounds.py" = ["S311"]    # random.Random(seed) on purpose: rounds must be reproducible from their seed, not secret
-"src/flashtap/engine/{policy,simulate,learned,compare}.py" = ["S311"]    # the same: a decision's draw and a simulated learner replay from their seed, and a fit's bootstrap repeats
+"src/flashtap/engine/{policy,template_policy,simulate,learned,compare}.py" = ["S311"]    # the same: a decision's draw and a simulated learner replay from their seed, and a fit's bootstrap repeats
 "src/flashtap/player/{journey,rehearse}.py" = ["S311"]    # a journey's seeds come again from its id, and a rehearsal from its seed
+"src/flashtap/templates/*.py" = ["S311"]                 # deterministic random.Random(seed) passed by the verifier
 
 [tool.pyright]
 include = ["src"]

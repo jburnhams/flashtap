@@ -32,7 +32,7 @@ HAND_W = prior(asdict(POLICY.weights))
 
 
 def first(k: Knowledge | None = None, config: Config = CONFIG, p: Policy = POLICY, key: str = "s:0"):
-    seen: dict[Mode, dict[str, float]] = {}
+    seen: dict[str, dict[str, float]] = {}
     c = decide(k or Knowledge(G), Past(started=T0), config, key, T0, p, seen=seen)
     return c, seen
 
@@ -191,6 +191,8 @@ def test_describe_says_what_moved_and_why_it_is_served_or_not():
 # --- simulated learners -------------------------------------------------------------------------------------------
 
 
+# Ten learners x six sessions exceeds 300s under coverage + xdist contention.
+@pytest.mark.timeout(600)
 def test_the_play_off_refuses_a_fit_that_teaches_simulated_learners_less():
     good = learned.make(rows(2000, size=2.0), T0)
     assert good.passed
@@ -200,8 +202,8 @@ def test_the_play_off_refuses_a_fit_that_teaches_simulated_learners_less():
     # what a learner is still learning (`learning`, -100) is the one that still does, over six sessions.
     worse = good.model_copy(update={"weights": {**HAND_W, "learning": -100.0}})
     out = simulate.guard(
-        worse, learners=6, sessions=6
-    )  # 3 or more from utility@17, whose balance slows the first two; six since Hear a story and answer (0.88.0), when four no longer showed it
+        worse, learners=10, sessions=6
+    )  # 3 or more from utility@17; six from Hear a story (0.88.0); ten from utility@62 (recommend draw and hotspot_tap on maps shift the 6-learner sample)
     assert out.playoff is not None
     assert out.playoff.learned < out.playoff.hand
     assert not out.passed
@@ -215,6 +217,8 @@ def test_the_play_off_refuses_a_fit_that_teaches_simulated_learners_less():
     assert simulate.guard(refused) is refused  # nothing to play off
 
 
+# Double `learned_report` run takes ~184s on Ubuntu 3.13 and exceeds 300s under Windows coverage + xdist contention.
+@pytest.mark.timeout(600)
 def test_the_simulated_study_fits_checks_and_plays_off():
     r = simulate.learned_report(6, 2, seed=3, horizon=3)
     assert r.proxy
@@ -349,7 +353,11 @@ def home() -> Path:
 
 
 def test_a_new_session_takes_the_served_fit():
+    from tests import _synthetic as syn
+
     app = create_app()
+    specs = syn.synthetic_templates_for_modes(_SCOPED_MODES)
+    syn.seed_synthetic_db(database(app).engine(), templates=list(specs.values()), live_ids=list(specs))
     c = TestClient(app)
     fox = c.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
     assert c.post("/api/v1/sessions", json={"learner_id": fox}).json()["config"]["fit"] is None
@@ -381,7 +389,11 @@ def test_engine_fit_prints_and_writes_and_engine_learn_plays_off(capsys):
 
 
 def test_the_engine_fit_job_writes_the_fit():
+    from tests import _synthetic as syn
+
     app = create_app()
+    specs = syn.synthetic_templates_for_modes(_SCOPED_MODES)
+    syn.seed_synthetic_db(database(app).engine(), templates=list(specs.values()), live_ids=list(specs))
     c = TestClient(app)
     fox = c.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
     s = c.post("/api/v1/sessions", json={"learner_id": fox}).json()
@@ -397,3 +409,33 @@ def test_the_engine_fit_job_writes_the_fit():
 def test_policy_14_is_kept_and_replays():
     assert "utility@14" in policy.REPLAYS
     assert policy.kept("utility@14").version == 14 < POLICY.version
+
+
+_SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    with (
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(_SCOPED_MODES)),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _seed_db(request: pytest.FixtureRequest) -> None:
+    if "db_session" in request.fixturenames:
+        from tests import _synthetic as syn
+
+        specs = syn.synthetic_templates_for_modes(_SCOPED_MODES)
+        syn.seed_synthetic_db(
+            request.getfixturevalue("db_session").get_bind(),
+            templates=list(specs.values()),
+            live_ids=list(specs),
+            include_overlays=False,
+        )

@@ -71,7 +71,7 @@ def test_serve_starts_the_server_on_the_default_port(monkeypatch):
 def test_content_check_passes_on_the_shipped_packs(capsys):
     assert cli.main(["content", "check"]) == 0
     out = capsys.readouterr().out
-    assert out.startswith("ok: 20 packs, ")
+    assert out.startswith("ok: 16 packs, ")
     assert "120 objectives from the bundle" in out
 
 
@@ -190,24 +190,35 @@ def test_rebuild_remakes_the_engine_decisions_in_an_export(capsys, tmp_path):
     from fastapi.testclient import TestClient
 
     from flashtap.server.app import create_app
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
 
     app = create_app()
+    specs = syn.synthetic_legacy_mode_templates()
+    syn.seed_synthetic_db(
+        database(app).engine(), templates=list(specs.values()), live_ids=list(specs), include_overlays=False
+    )
     c = TestClient(app)
-    fox = c.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
-    sid = c.post("/api/v1/sessions", json={"learner_id": fox}).json()["id"]
-    for seq in range(3):
-        c.post(f"/api/v1/sessions/{sid}/next", json={"seq": seq})
-    export = c.get(f"/api/learners/{fox}/export").json()
-    saved = tmp_path / "fox.json"
-    saved.write_text(json.dumps(export), encoding="utf-8")
-    assert cli.main(["learners", "rebuild", str(saved)]) == 0
-    assert "ok: 3 engine decision(s) remade exactly" in capsys.readouterr().out
-    export["decisions"][1]["seed"] = 1
-    saved.write_text(json.dumps(export), encoding="utf-8")
-    assert cli.main(["learners", "rebuild", str(saved)]) == 1
-    out = capsys.readouterr().out
-    assert f"decision 1 of session {sid}: seed was 1, remade" in out
-    assert "1 difference(s) rebuilding 0 event(s) and 3 decision(s)" in out
+    with (
+        native_body.use_template_specs(specs),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        fox = c.post("/api/learners", json={"nickname": "Fox"}).json()["id"]
+        sid = c.post("/api/v1/sessions", json={"learner_id": fox}).json()["id"]
+        for seq in range(3):
+            c.post(f"/api/v1/sessions/{sid}/next", json={"seq": seq})
+        export = c.get(f"/api/learners/{fox}/export").json()
+        saved = tmp_path / "fox.json"
+        saved.write_text(json.dumps(export), encoding="utf-8")
+        assert cli.main(["learners", "rebuild", str(saved)]) == 0
+        assert "ok: 3 engine decision(s) remade exactly" in capsys.readouterr().out
+        export["decisions"][1]["seed"] = 1
+        saved.write_text(json.dumps(export), encoding="utf-8")
+        assert cli.main(["learners", "rebuild", str(saved)]) == 1
+        out = capsys.readouterr().out
+        assert f"decision 1 of session {sid}: seed was 1, remade" in out
+        assert "1 difference(s) rebuilding 0 event(s) and 3 decision(s)" in out
     database(app).close()
 
 
@@ -308,3 +319,192 @@ def test_kinds_kit_refuses_mixed_and_a_seeds_count_outside_one_to_eight(tmp_path
     for n in ("0", "-1", "9"):
         with pytest.raises(SystemExit):
             cli.main(["kinds", "kit", "counting", "--out", str(tmp_path), "--seeds", n])
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.mechanics import Mode
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [Mode.MATCHING, Mode.LISTEN, Mode.GIVE, Mode.ORDER, Mode.COUNTING, Mode.SOUNDS]
+        )
+    ):
+        yield
+
+
+def test_kinds_template_and_words_sentences_and_talk_paths(tmp_path: Path, capsys, monkeypatch) -> None:
+    from flashtap import sentences, talk
+    from flashtap.learners import db as learner_db
+    from tests import _synthetic as syn
+
+    specs = syn.synthetic_legacy_mode_templates()
+    eng = learner_db.open_engine()
+    syn.seed_synthetic_db(eng, templates=[specs["counting"]], live_ids=["counting"], include_overlays=False)
+    eng.dispose()
+
+    assert cli.main(["kinds", "kit", "--template", "bad@0", "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "kit", "--template", "missing_tpl", "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "kit", "--template", "counting", "--out", str(tmp_path), "--seeds", "1"]) == 0
+    assert cli.main(["kinds", "kit", "--template", "counting@9", "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "sources", "missing_tpl", "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "sources", "counting", "--out", str(tmp_path)]) == 0
+    assert cli.main(["kinds", "kit", "not_a_kind", "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "draft", "not_a_kind"]) == 2
+
+    def fake_write(table, todo, others, per_word=1, kinds=None, say=None):
+        from types import SimpleNamespace
+
+        del others, per_word, kinds, say
+        return table, SimpleNamespace(added={}, refused=["bad line"], failed={})
+
+    monkeypatch.setattr(sentences, "write", fake_write)
+    assert cli.main(["words", "sentences", "cat"]) == 0
+    assert "nothing added" in capsys.readouterr().out
+
+    def fake_talk(store_obj, keys, say=None):
+        from types import SimpleNamespace
+
+        del store_obj, keys, say
+        return SimpleNamespace(added={}, full=[], refused={"right": ["bad"]}, failed={})
+
+    monkeypatch.setattr(talk, "write", fake_talk)
+    assert cli.main(["talk", "write"]) == 0
+    assert "refused  right: bad" in capsys.readouterr().out
+
+    # `templates save`: invalid JSON types, missing id, verification fail (plain + --json), valid --json.
+    not_obj = tmp_path / "list.json"
+    not_obj.write_text("[]", encoding="utf-8")
+    assert cli.main(["templates", "save", "--file", str(not_obj)]) == 2
+    no_id = tmp_path / "noid.json"
+    no_id.write_text("{}", encoding="utf-8")
+    assert cli.main(["templates", "save", "--file", str(no_id)]) == 2
+    bad_tpl = specs["counting"].model_dump(mode="json")
+    bad_tpl["generator"]["ref"] = "flashtap.no_such_gen"
+    bad_tpl_path = tmp_path / "bad_tpl.json"
+    bad_tpl_path.write_text(json.dumps(bad_tpl), encoding="utf-8")
+    assert cli.main(["templates", "save", "--file", str(bad_tpl_path)]) in (1, 2)
+    assert cli.main(["templates", "save", "--file", str(bad_tpl_path), "--json"]) in (1, 2)
+    good_tpl_path = tmp_path / "good_tpl.json"
+    good_tpl_path.write_text(json.dumps(specs["counting"].model_dump(mode="json")), encoding="utf-8")
+    assert cli.main(["templates", "save", "--file", str(good_tpl_path), "--json"]) == 0
+    capsys.readouterr()
+
+    # `kinds kit --template-file` with bad JSON.
+    assert cli.main(["kinds", "kit", "--template-file", str(no_id), "--out", str(tmp_path)]) == 2
+
+    # `kinds kit --template` & `--template-file` + `kinds sources` error and DB paths.
+    from flashtap import reviewkit
+    from flashtap.learners import db as learner_db
+    from tests import _synthetic as syn
+
+    assert cli.main(["kinds", "kit", "--template", "bad@ver", "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "kit", "--template", "no_such_tpl", "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "kit", "--template", "counting@99", "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "kit", "--template", "counting", "--out", str(tmp_path)]) == 0
+    assert cli.main(["kinds", "sources", "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "sources", "--template-file", str(no_id), "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "sources", "--template-file", str(good_tpl_path), "--out", str(tmp_path)]) == 0
+    assert cli.main(["kinds", "sources", "no_such_tpl", "--out", str(tmp_path)]) == 2
+    custom_spec = specs["counting"].model_copy(update={"id": "custom_synth_tpl"})
+    eng = learner_db.open_engine()
+    try:
+        syn.seed_synthetic_db(eng, templates=[custom_spec], live_ids=["custom_synth_tpl"])
+    finally:
+        eng.dispose()
+    assert cli.main(["kinds", "sources", "custom_synth_tpl", "--out", str(tmp_path)]) == 0
+
+    orig_make_template = reviewkit.make_template
+    monkeypatch.setattr(reviewkit, "make_template", lambda *_a, **_kw: (_ for _ in ()).throw(ValueError("kit boom")))
+    assert cli.main(["kinds", "kit", "--template-file", str(good_tpl_path), "--out", str(tmp_path)]) == 2
+    assert cli.main(["kinds", "kit", "--template", "counting", "--out", str(tmp_path)]) == 2
+    monkeypatch.setattr(reviewkit, "make_template", orig_make_template)
+
+    # `stories describe` on missing story.
+    assert cli.main(["stories", "describe", "missing-story"]) == 1
+
+    # `content check --bundle` with drifted bundle returns 1.
+    from flashtap.content import bundle as content_bundle
+
+    drifted_data = json.loads(content_bundle.BUNDLE.read_text(encoding="utf-8"))
+    drifted_data["meta"]["implementation"] = "flashtap"
+    for sk in drifted_data["skills"]:
+        sk.pop("aliases", None)
+    drifted_path = tmp_path / "drifted.json"
+    drifted_path.write_text(json.dumps(drifted_data), encoding="utf-8")
+    monkeypatch.setattr(
+        content_bundle, "load", lambda path=drifted_path: content_bundle.parse(path.read_text(encoding="utf-8"))
+    )
+    assert cli.main(["content", "check"]) == 1
+
+    # `voice status` reports blends line when blend lines are present.
+    from flashtap import voice
+
+    vp = voice.home() / voice.LINES_FILE
+    vp.parent.mkdir(parents=True, exist_ok=True)
+    vp.write_text(
+        voice.Swept(key=voice.fingerprint(), lines=["Hello.", "/k.æ.t@70/", "/s/"]).model_dump_json(), encoding="utf-8"
+    )
+    voice.kept.cache_clear()
+    try:
+        assert cli.main(["voice", "status"]) == 0
+        assert "blends:" in capsys.readouterr().out
+    finally:
+        voice.kept.cache_clear()
+
+
+def test_cli_error_exits_and_templates_import_json(tmp_path: Path, capsys, monkeypatch) -> None:
+    from flashtap import kindstatus, stories, templates
+    from flashtap.templates import api as templates_api
+
+    with pytest.raises(SystemExit, match="not both"):
+        cli.main(["stories", "choose", "s1", "1", "--clear"])
+    with pytest.raises(SystemExit, match="give a candidate or --clear"):
+        cli.main(["stories", "choose", "s1"])
+
+    monkeypatch.setattr(stories, "export_stories", lambda *_a, **_kw: (_ for _ in ()).throw(ValueError("no story")))
+    with pytest.raises(SystemExit, match="no story"):
+        cli.main(["stories", "export", "--out", str(tmp_path / "out.toml")])
+
+    monkeypatch.setattr(kindstatus, "set_status", lambda *_a, **_kw: (_ for _ in ()).throw(ValueError("bad status")))
+    assert cli.main(["kinds", "draft", "counting"]) == 1
+    monkeypatch.setattr(kindstatus, "seed", lambda *_a, **_kw: (_ for _ in ()).throw(ValueError("bad seed")))
+    assert cli.main(["kinds", "seed"]) == 1
+
+    from tests import _synthetic as syn
+
+    good_spec = syn.synthetic_legacy_mode_templates()["counting"].model_dump(mode="json")
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text(json.dumps(good_spec), encoding="utf-8")
+    monkeypatch.setattr(
+        templates_api, "save_version", lambda *_a, **_kw: (_ for _ in ()).throw(ValueError("bad version"))
+    )
+    assert cli.main(["templates", "save", "--file", str(spec_path)]) == 2
+
+    bundle_path = tmp_path / "bundle.json"
+    bundle_path.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(
+        templates,
+        "import_release_bundle",
+        lambda *_a, **_kw: {
+            "templates": 1,
+            "published": 0,
+            "staged": 0,
+            "skipped": 0,
+            "snapshots": 0,
+            "failed": ["counting"],
+            "overlays": 1,
+            "overlays_published": 0,
+            "overlays_staged": 0,
+            "overlays_skipped": 0,
+            "overlays_failed": ["story-1"],
+        },
+    )
+    assert cli.main(["templates", "import", str(bundle_path), "--skip-voice-check", "--json"]) == 1
+    assert '"overlays_failed"' in capsys.readouterr().out
+    assert cli.main(["templates", "import", str(bundle_path), "--skip-voice-check"]) == 1
+    out = capsys.readouterr().out
+    assert "failed publish verification: counting" in out
+    assert "failed overlays: story-1" in out

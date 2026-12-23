@@ -160,7 +160,7 @@ def test_a_round_eased_after_a_slow_answer_says_so() -> None:
     )
     for i in range(4000):
         c = decide(k, mid, CONFIG, f"s:{i}", T0 + timedelta(minutes=10))
-        if c.mode is M:
+        if c.mode == M:
             break
     else:
         pytest.fail("matching never drawn")
@@ -191,7 +191,7 @@ def test_a_breather_comes_first_and_after_every_two_stretches() -> None:
 def matching(k: Knowledge, p: Past, policy_: Policy = policy.POLICY) -> policy.Choice:
     for i in range(4000):  # more kinds on the path share the draw, so it takes more tries to hit this one
         c = decide(k, p, CONFIG, f"s:{i}", T0 + timedelta(minutes=10), policy=policy_)
-        if c.mode is M:
+        if c.mode == M:
             return c
     pytest.fail("matching never drawn")
 
@@ -232,7 +232,7 @@ def test_a_breather_leaves_out_the_bonus_for_what_is_not_known_yet() -> None:
 
 def test_a_step_at_the_bottom_is_no_breather() -> None:
     k = fold([], G, told=opened())
-    c = next(x for x in decide(k, past(), CONFIG, "s:0", T0).candidates if x.mode is M)
+    c = next(x for x in decide(k, past(), CONFIG, "s:0", T0).candidates if x.mode == M)
     assert (c.level, c.breather) == (0, False)
 
 
@@ -244,7 +244,7 @@ def test_after_misses_the_eased_step_is_the_reason_not_a_breather() -> None:
         answers=[(Mode.SAME_COLOUR, False)] * 2,
         eased=[False, False],
     )
-    c = next(x for x in decide(k, missed, CONFIG, "s:0", T0).candidates if x.mode is M)
+    c = next(x for x in decide(k, missed, CONFIG, "s:0", T0).candidates if x.mode == M)
     assert (c.level, c.breather) == (2, False)
 
 
@@ -331,3 +331,30 @@ def test_each_version_folds_with_its_own_staircase() -> None:
     answers = (*QUICK, (3, 14.0))
     assert stair(play(*answers, params=Policy(version=13).params)).level == 2
     assert stair(play(*answers, params=Policy(version=11).params)).level == 4
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from flashtap.templates.families.overlays import use_overlay_pool
+    from tests import _synthetic as syn
+
+    with (
+        native_body.use_template_specs(syn.synthetic_templates_for_modes(syn.scoped_legacy_modes())),
+        use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _seed_db(request: pytest.FixtureRequest) -> None:
+    if "db_session" in request.fixturenames:
+        from tests import _synthetic as syn
+
+        specs = syn.synthetic_templates_for_modes(syn.scoped_legacy_modes())
+        syn.seed_synthetic_db(
+            request.getfixturevalue("db_session").get_bind(),
+            templates=list(specs.values()),
+            live_ids=list(specs),
+            include_overlays=False,
+        )

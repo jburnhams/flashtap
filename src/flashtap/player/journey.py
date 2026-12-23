@@ -31,9 +31,10 @@ import zlib
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from flashtap import __version__, rounds, settings, soundclips, talk, voice
@@ -45,6 +46,9 @@ from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
 from flashtap.mechanics import Mode, Round
 from flashtap.player.rule import Rule, Shape
+
+if TYPE_CHECKING:
+    from flashtap.templates.runtime import RuntimeTemplate
 
 FORMAT = "flashtap-journey@1"
 TOPICS = 8  # topics in a journey: a few sessions' worth before the journey starts again a step higher
@@ -135,7 +139,7 @@ def rule_for(k: Knowledge) -> Rule:
 def _ordered(cands: Sequence[Candidate], n: int, new_most: int) -> list[Candidate]:
     """Up to `n` candidates, best first, with no more than `new_most` new skills, and the next one from another area
     than the last wherever one is left."""
-    pool = sorted(cands, key=lambda c: (-c.utility, c.mode.value))
+    pool = sorted(cands, key=lambda c: (-c.utility, c.mode))
     out: list[Candidate] = []
     new = 0
     while pool and len(out) < n:
@@ -151,12 +155,28 @@ def _ordered(cands: Sequence[Candidate], n: int, new_most: int) -> list[Candidat
 
 
 def plan(
-    k: Knowledge, config: Config, now: datetime, key: str, likes: Mapping[str, float] | None = None
+    k: Knowledge,
+    config: Config,
+    now: datetime,
+    key: str,
+    likes: Mapping[str, float] | None = None,
+    *,
+    templates: "Mapping[str, RuntimeTemplate] | None" = None,
 ) -> tuple[list[Candidate], list[Candidate]]:
     """The topics and the reviews of a journey: the engine's candidates for a session starting `now`, as it would
     score them for its first round, split by what each is for (module docstring)."""
-    c = decide(k, Past(started=now), config.model_copy(update={"choice_every": 0}), key, now, likes=likes)
-    open_ = [x for x in c.candidates if x.set_aside is None]
+    c = decide(
+        k,
+        Past(started=now),
+        config.model_copy(update={"choice_every": 0}),
+        key,
+        now,
+        POLICY,
+        likes=likes,
+        templates=templates,
+    )
+    mode_values = {m.value for m in Mode}
+    open_ = [x for x in c.candidates if x.set_aside is None and x.mode in mode_values]
     topics = _ordered([x for x in open_ if x.action in TAUGHT], TOPICS, NEW_MOST)
     reviews = _ordered([x for x in open_ if x.action in KEPT], REVIEWS, REVIEWS)
     if not topics:  # everything open is known: keep it going, a step at a time
@@ -178,18 +198,19 @@ def _rounds(mode: Mode, level: int, n: int, key: str, tries: int) -> list[Round]
 
 
 def _topic(c: Candidate, titles: Mapping[str, str], key: str, tries: int, per_step: int, review: bool) -> Topic:
-    t = rounds.TEMPLATES[c.mode]
+    mode = Mode(c.mode)
+    t = rounds.TEMPLATES[mode]
     start = c.level or 0
     levels = [start] if review else range(len(t.levels))
     return Topic(
-        mode=c.mode,
+        mode=mode,
         title=t.name,
         skill=c.skill,
         skill_title=titles.get(c.skill, c.skill),
         why=c.action,
         utility=c.utility,
         start=start,
-        steps=[Step(level=i, says=t.levels[i].says, rounds=_rounds(c.mode, i, per_step, key, tries)) for i in levels],
+        steps=[Step(level=i, says=t.levels[i].says, rounds=_rounds(mode, i, per_step, key, tries)) for i in levels],
     )
 
 
@@ -244,13 +265,14 @@ def make(
     likes: Mapping[str, float] | None = None,
     journey_id: str | None = None,
     per_step: int = PER_STEP,
+    templates: "Mapping[str, RuntimeTemplate] | None" = None,
 ) -> Journey:
     """A journey from what the engine knows (`k`), with no database: what `build` and the simulations share."""
     jid = journey_id or uuid.uuid4().hex
     names = titles or {}
-    picked, kept = plan(k, config, now, jid, likes)
+    picked, kept_ = plan(k, config, now, jid, likes, templates=templates)
     topics = [_topic(c, names, jid, config.tries, per_step, review=False) for c in picked]
-    reviews = [_topic(c, names, jid, config.tries, per_step, review=True) for c in kept]
+    reviews = [_topic(c, names, jid, config.tries, per_step, review=True) for c in kept_]
     pools = talk.pools(book, nickname).lines
     kinds = {t.mode for t in [*topics, *reviews]}
     lines = {m: pools[m] for m in PLAYER_MOMENTS} | {
@@ -287,22 +309,33 @@ def build(
     titles: Mapping[str, str] | None = None,
     journey_id: str | None = None,
     per_step: int = PER_STEP,
+    templates: "Mapping[str, RuntimeTemplate] | None" = None,
 ) -> Journey:
     """The learner's next journey from their whole log, both players' answers and the grown-ups' overrides included,
     with their preferences from ratings and picks, as the engine reads them for a session starting `now`."""
+    from flashtap.templates import native_body
+    from flashtap.templates.runtime import load_runtime_templates
+
+    bind = db.get_bind()
+    eng = bind if isinstance(bind, Engine) else bind.engine
+    if templates is None:
+        loaded = load_runtime_templates(eng)
+        templates = loaded or None
     row = store.learner_row(db, learner_id)
     k = fold(as_of(store.events(db, learner_id), now), g, told=told_as_of(store.told(db, learner_id), now))
-    likes = likes_from(store.ratings(db, learner_id), store.picks_of(db, learner_id), now)
-    return make(
-        k,
-        learner_id=learner_id,
-        nickname=row.nickname,
-        config=config,
-        now=now,
-        book=book,
-        manifest=manifest,
-        titles=titles,
-        likes=likes,
-        journey_id=journey_id,
-        per_step=per_step,
-    )
+    likes = likes_from(store.ratings(db, learner_id, include_trial=False), store.picks_of(db, learner_id), now)
+    with native_body.use_engine_if_unscoped(lambda: eng):
+        return make(
+            k,
+            learner_id=learner_id,
+            nickname=row.nickname,
+            config=config,
+            now=now,
+            book=book,
+            manifest=manifest,
+            titles=titles,
+            likes=likes,
+            journey_id=journey_id,
+            per_step=per_step,
+            templates=templates,
+        )

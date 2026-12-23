@@ -13,11 +13,15 @@ Precise on purpose: what a spec author needs to judge the wording and the words,
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from flashtap import content, reviewkit, rounds, specs
+from flashtap import content, reviewkit, rounds, snapshots
 from flashtap.engine import model
 from flashtap.mechanics import Mode
+from flashtap.templates import native_body
+
+if TYPE_CHECKING:
+    from strata_python.templates import RoundTemplate
 
 WORD_POOLS = ("one_category", "one_category_heard")
 
@@ -35,14 +39,21 @@ def dossier(mode: Mode) -> dict[str, Any]:
 
 def word_table(top: int, *, things: bool = False) -> str:
     """Every word up to level `top`, by category (`things` keeps the words of no category, which the sound kinds draw), as a markdown table (the aliases are other names a picture goes by)."""
-    reg = content.load()
+    raw_words = snapshots.load_picture_words()
+    by_id = {w.id: w for w in raw_words}
+    confusables: dict[str, set[str]] = {w.id: set(w.related_confusables) for w in raw_words}
+    for w in raw_words:
+        for cid in w.related_confusables:
+            confusables.setdefault(cid, set()).add(w.id)
     rows = sorted(
         (
-            w
-            for w in reg.words.values()
-            if w.picture and w.category not in ("shapes", *(() if things else ("things",))) and w.level <= top
+            (w, snapshots.legacy_category(w.category, w.tier))
+            for w in raw_words
+            if w.picture_ref
+            and snapshots.legacy_category(w.category, w.tier) not in ("shapes", *(() if things else ("things",)))
+            and w.tier <= top
         ),
-        key=lambda w: (w.category, w.level, w.word),
+        key=lambda pair: (pair[1], pair[0].tier, pair[0].word),
     )
     out = [
         LEVELS_NOTE,
@@ -50,11 +61,12 @@ def word_table(top: int, *, things: bool = False) -> str:
         "| word | picture | category | level | where it turns up | other names | confusable with | how it differs |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    for w in rows:
-        names = ", ".join(a.word for a in w.aliases)
-        mixed = ", ".join(reg.words[c].word for c in reg.confusable_ids(w))
+    for w, cat in rows:
+        names = ", ".join(w.aliases)
+        mixed = ", ".join(by_id[c].word for c in sorted(confusables[w.id] - {w.id}) if c in by_id)
+        source = ", ".join(str(s.get("id") or s.get("label") or "") for s in w.sources if s)
         out.append(
-            f"| {w.word} | {w.picture} | {w.category} | {w.level} | {w.source or 'a starting word'} | {names} | {mixed} | {w.differs} |"
+            f"| {w.word} | {snapshots.resolve_picture_id(w.picture_ref)} | {cat} | {w.tier} | {source or 'a starting word'} | {names} | {mixed} | {w.differs} |"
         )
     return "\n".join(out)
 
@@ -70,7 +82,12 @@ def sources(mode: Mode) -> list[dict[str, Any]]:
             "text": json.dumps(d, ensure_ascii=False, indent=1),
         }
     ]
-    if specs.SpecBuild(mode.value).spec.pool in WORD_POOLS:
+    spec = native_body.native_template(mode)
+    if (
+        spec is not None
+        and spec.generator.ref == "flashtap.pool_pick"
+        and spec.generator.params.get("pool") in WORD_POOLS
+    ):
         top = max([int(lv["top"] or 0) for lv in d["levels"]] or [0])
         out.append(
             {
@@ -78,6 +95,38 @@ def sources(mode: Mode) -> list[dict[str, Any]]:
                 "why": f"Every word this kind can draw, up to level {top}, with its category, level and source: check a round's words and pictures against it.",
                 "media_type": "text/markdown",
                 "text": word_table(top),
+            }
+        )
+    return out
+
+
+def sources_for_template(
+    spec: RoundTemplate,
+    *,
+    version: int = 1,
+    status: str = "draft",
+) -> list[dict[str, Any]]:
+    """Build authoring sources directly from a `RoundTemplate`'s curriculum skills and inputs."""
+    summary = content.summarise(content.load(), {m.value: ids for m, ids in rounds.MODE_SKILLS.items()})
+    d = reviewkit.template_dossier(spec, version, summary, status=status)
+    out: list[dict[str, Any]] = [
+        {
+            "name": "kind-dossier",
+            "why": "What the kind is, the skills it is credited with and what the programmes say of each, and its step ladder: judge the lines against these, not against taste.",
+            "media_type": "application/json",
+            "text": json.dumps(d, ensure_ascii=False, indent=1),
+        }
+    ]
+    uses_words = any(inp.source == "taxonomy:learning/picture-words" for inp in spec.inputs.values())
+    pool = spec.generator.params.get("pool")
+    if uses_words or (isinstance(pool, str) and pool in WORD_POOLS):
+        top = max([int(lv["top"] or 0) for lv in d["levels"]] or [0])
+        out.append(
+            {
+                "name": "word-table",
+                "why": f"Every word this kind can draw, up to level {top}, with its category, level and source: check a round's words and pictures against it.",
+                "media_type": "text/markdown",
+                "text": word_table(top, things=True),
             }
         )
     return out

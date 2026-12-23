@@ -7,8 +7,9 @@ import pytest
 
 from flashtap import rounds
 from flashtap.engine import model, pathway, policy
-from flashtap.kinds import beats, rhythm, tones
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
+from flashtap.templates import helpers
+from flashtap.templates.families import robot_audio_mirror_rhythm as ramr
 
 SKILLS = {
     Mode.TAP_BEAT: ("music.pulse.keep", Mode.WHICH_STEADY),
@@ -38,7 +39,7 @@ def test_a_beat_has_three_verdicts_and_only_steady_is_right() -> None:
         for seed in range(30):
             r = rounds.at_level(Mode.TAP_BEAT, level, seed)
             assert r.beat is not None
-            assert (r.beat.pulse, r.beat.beats) == beats.STEPS[level][:2]
+            assert (r.beat.pulse, r.beat.beats) == ramr._BEAT_STEPS[level][:2]
             assert {o.id: o.correct for o in r.options} == {"steady": True, "early": False, "late": False}
             assert {o.id: o.distractor for o in r.options if not o.correct} == {
                 "early": "tapped_early",
@@ -66,7 +67,7 @@ def test_the_right_sound_is_the_higher_or_the_louder_and_the_rest_differ_in_only
             r = rounds.at_level(mode, level, seed)
             assert r.ladder is not None
             ts = {t.key: t for t in r.ladder.tones}
-            assert len(ts) == tones.HOW_MANY[level] == len(r.options)
+            assert len(ts) == ramr._TONE_HOW_MANY[level] == len(r.options)
             if volume:
                 assert len({t.frequency for t in ts.values()}) == 1  # only the loudness differs
                 values = {k: t.volume for k, t in ts.items()}
@@ -89,7 +90,7 @@ def test_a_ladder_or_beat_round_that_does_not_match_its_options_is_refused() -> 
 
 
 def test_the_words_name_a_higher_or_louder_thing_and_the_wrong_ones_are_the_other_way() -> None:
-    for mode, pairs in ((Mode.WHICH_HIGHER, tones.HIGHER), (Mode.WHICH_LOUDER, tones.LOUDER)):
+    for mode, pairs in ((Mode.WHICH_HIGHER, ramr._TONE_HIGHER), (Mode.WHICH_LOUDER, ramr._TONE_LOUDER)):
         high = {a for a, _ in pairs}
         low = {b for _, b in pairs}
         for seed in range(100):
@@ -99,11 +100,11 @@ def test_the_words_name_a_higher_or_louder_thing_and_the_wrong_ones_are_the_othe
 
 
 def test_a_rhythm_is_every_pattern_the_board_can_make_and_the_target_is_the_answer() -> None:
-    for level, (rows, steps) in rhythm.SHAPES.items():
+    for level, (rows, steps) in helpers.RHYTHM_SHAPES.items():
         r = rounds.at_level(Mode.COPY_RHYTHM, level, 5)
         assert r.mechanic is Mechanic.STEP_PATTERN
         assert r.sequencer is not None
-        assert len(r.options) == 2 ** (rows * steps) == rhythm.answer_set(level)
+        assert len(r.options) == 2 ** (rows * steps) == helpers.rhythm_answer_set(level)
         assert r.answer == "/".join(r.sequencer.target)
         assert 1 <= r.answer.count("#") < rows * steps  # a rhythm of nothing or of everything is no rhythm
         moved = [o for o in r.options if o.distractor == "beat_moved"]
@@ -111,7 +112,7 @@ def test_a_rhythm_is_every_pattern_the_board_can_make_and_the_target_is_the_answ
         assert all(
             o.id.count("#") == r.answer.count("#") and not o.correct for o in moved
         )  # one beat in the wrong place
-    assert rhythm.answer_set(None) == 16
+    assert helpers.rhythm_answer_set(None) == 16
 
 
 def test_the_rhythm_held_out_form_names_the_steps_with_a_beat() -> None:
@@ -160,3 +161,25 @@ def test_a_hand_made_beat_or_sound_round_is_guessed_among_the_options_it_really_
     assert model.SHAPE[Mode.HEAR_LOUDER].options(2) == 2
     assert model.SHAPE[Mode.HEAR_LOUDER].options(4, 2) == 3
     assert model.SHAPE[Mode.TAP_BEAT].options(4, 0) == 3
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.COPY_RHYTHM,
+                Mode.HEAR_HIGHER,
+                Mode.HEAR_LOUDER,
+                Mode.TAP_BEAT,
+                Mode.WHICH_HIGHER,
+                Mode.WHICH_LOUDER,
+                Mode.WHICH_RHYTHM,
+                Mode.WHICH_STEADY,
+            ]
+        )
+    ):
+        yield

@@ -3,6 +3,7 @@
 // player gives it rounds (`RoundSource`), clips (`ProvideVoice`) and talk (`ProvideTalk`).
 export { Board, HowWasIt, LookCount, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Say } from './Board'
 export { Rounds, type Played, type RoundSource } from './Rounds'
-export { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type Mechanic, type Mode, type OnAnswered, type Option, type Piece, type Place, type Round } from './round'
+export { TemplateBoard, templateRoundToRound, type TemplateBoardProps, type TemplateCheckResult } from './TemplateBoard'
+export { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type Mechanic, type Mode, type OnAnswered, type Option, type Piece, type Place, type Round, type RoundDisplay, type TakeAwayItem, type TemplateRoundOut, type TileGroup } from './round'
 export { FIXED, ProvideTalk, resetTalk, talkOf, useTalk, type Pools, type Talk } from './talk'
 export { LANG, partsOf, ProvideVoice, segments, useVoice, type Clips, type Voice } from './voice'

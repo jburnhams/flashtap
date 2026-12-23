@@ -9,8 +9,8 @@ import pytest
 from flashtap import distractors as dx
 from flashtap import rounds
 from flashtap.engine import model, pathway, policy
-from flashtap.kinds import builds
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
+from flashtap.templates import helpers
 
 BUILDS = {Mode.MAKE_TALLY: "maths.data.pictogram_scaled", Mode.MAKE_PICTOGRAM: "maths.data.pictogram_one"}
 
@@ -56,7 +56,7 @@ def test_a_pictogram_has_an_option_for_every_set_of_counts_and_says_the_counts_p
             assert r.chart is not None
             rows, most = len(r.chart.categories), r.chart.max
             shapes.add((rows, most))
-            every = [builds.counts_id(c) for c in itertools.product(range(most + 1), repeat=rows)]
+            every = [helpers.counts_id(c) for c in itertools.product(range(most + 1), repeat=rows)]
             assert [o.id for o in r.options] == every
             counts = tuple(int(n) for n in r.answer.split(","))
             assert all(1 <= n <= most for n in counts)
@@ -65,7 +65,7 @@ def test_a_pictogram_has_an_option_for_every_set_of_counts_and_says_the_counts_p
             assert tuple(int(n) for n in re.findall(r"(\d+) ", r.prompt)) == counts  # the counts are in the question
             swapped += any(o.distractor == dx.ROWS_SWAPPED for o in r.options)
             off += any(o.distractor == dx.ONE_ROW_OFF for o in r.options)
-    assert shapes == set(builds.SHAPES.values())
+    assert shapes == set(helpers.BUILD_SHAPES.values())
     assert swapped  # the right counts in the wrong rows are offered
     assert off  # and one row one out
 
@@ -100,3 +100,12 @@ def test_the_engine_offers_a_chart_its_whole_answer_set_so_a_guess_is_not_a_coin
             assert shape.options(2, level) > 2
         # a round by hand has no step: the tally's most, the smallest pictogram (the highest chance of a guess)
         assert shape.options(2) == (31 if mode is Mode.MAKE_TALLY else 36)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.MAKE_PICTOGRAM, Mode.MAKE_TALLY])):
+        yield

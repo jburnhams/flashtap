@@ -1,0 +1,137 @@
+"""Portable D1/R2 release bundle export and import delegating to `strata_python.templates.export`."""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Mapping
+from typing import Any
+
+from sqlalchemy.engine import Engine
+from strata_python.templates import (
+    GeneratorRegistry,
+    RoundTemplate,
+    TemplateOverlay,
+    VerificationContext,
+    VerificationReport,
+    verify_template,
+)
+from strata_python.templates import export as shared_export
+from strata_python.templates.store import OverlayStore, TemplateStore
+
+from flashtap import __version__, voice
+from flashtap.learners import models
+from flashtap.templates.overlays import load_db_overlays
+from flashtap.templates.registry import default_registry
+from flashtap.templates.seed import build_verification_context, catalogue_assets
+
+
+def _allowed_public_voice_lines(
+    voice_store: voice.Store,
+    allowed_voice_lines: Collection[str] | None,
+) -> set[str]:
+    """Return non-personalized voice lines eligible for portable export (never dumps private `talk.py` lines)."""
+    if allowed_voice_lines is not None:
+        return set(allowed_voice_lines)
+    lines_path = voice_store.root / voice.LINES_FILE
+    if not lines_path.exists():
+        return set()
+    kept = voice.Swept.model_validate_json(lines_path.read_text(encoding="utf-8"))
+    return set(kept.lines)
+
+
+def export_release_bundle(
+    engine: Engine,
+    *,
+    release_id: str | None = None,
+    voice_store: voice.Store | None = None,
+    allowed_voice_lines: Collection[str] | None = None,
+    include_drafts: bool = False,
+) -> dict[str, Any]:
+    """Export templates, overlays, latest snapshots, explicit Etch refs, and non-personalized voice manifest.
+
+    When `include_drafts=False` (default), exports only `live` templates and `live` overlays (staying strictly
+    compatible with Cloudflare Worker `release.json` uploads). When `include_drafts=True`, exports all non-retired
+    templates and overlays (`live`, `reviewed`, `draft`) with `status`, `live_version`, and unpublished
+    `draft_versions` for portable backups and fresh-DB bootstrapping.
+
+    `etch_assets` lists only pictures named directly in template icons and concrete `inputs` entries;
+    `input_snapshots["etch_manifest"]` holds the complete pinned asset inventory used by generator pools.
+    `voice_manifest` includes only lines present in `allowed_voice_lines` (or the non-personalized `lines.json`
+    inventory beside the voice store) so personalized talk containing learner nicknames is never exported.
+    """
+    store = TemplateStore(engine, models.TEMPLATES)
+    ov_store = OverlayStore(engine, models.OVERLAYS)
+    voice_clips: dict[str, str] | None = None
+    allowed: set[str] | None = None
+    if voice_store is not None:
+        voice_clips = {line: clip.file for line, clip in voice_store.read().clips.items()}
+        allowed = _allowed_public_voice_lines(voice_store, allowed_voice_lines)
+    return shared_export.export_release_bundle(
+        store,
+        release_id=release_id,
+        release_prefix="flashtap",
+        app_version=__version__,
+        asset_lookup=catalogue_assets(),
+        voice_clips=voice_clips,
+        allowed_voice_lines=allowed,
+        include_drafts=include_drafts,
+        overlay_store=ov_store,
+    )
+
+
+def import_release_bundle(
+    engine: Engine,
+    bundle_data: Mapping[str, Any],
+    *,
+    voice_store: voice.Store | None = None,
+    seeds: int | None = None,
+    publish: bool = True,
+) -> dict[str, Any]:
+    """Idempotently import snapshots, overlays, and template revisions from a portable release bundle.
+
+    Delegates directly to `strata_python.templates.export.import_release_bundle`. Entries marked `draft` or `reviewed`
+    (and legacy overlay entries without an explicit `status`) are never auto-published even when `publish=True`.
+    Entries marked `live` (or legacy template entries without `status`) run destination `publish`-mode verification
+    against newly imported snapshots and overlays before promoting the live pointer; failures stay staged and are
+    listed in `failed`.
+    """
+    from flashtap.templates.families.overlays import use_overlay_pool
+
+    store = TemplateStore(engine, models.TEMPLATES)
+    ov_store = OverlayStore(engine, models.OVERLAYS)
+    cached_overlays: tuple[tuple[TemplateOverlay, ...], tuple[TemplateOverlay, ...]] | None = None
+
+    def _verify_with_overlays(
+        spec: RoundTemplate,
+        registry: GeneratorRegistry,
+        ctx: VerificationContext,
+        verify_seeds: int | None,
+    ) -> VerificationReport:
+        nonlocal cached_overlays
+        if cached_overlays is None:
+            cached_overlays = (
+                load_db_overlays(engine, overlay_kind="story"),
+                load_db_overlays(engine, overlay_kind="spoken_lesson"),
+            )
+        ov_stories, ov_lessons = cached_overlays
+        with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
+            return verify_template(
+                spec,
+                registry,
+                ctx,
+                mode="publish",
+                seeds=verify_seeds,
+                overlays=(*ov_stories, *ov_lessons),
+            )
+
+    return shared_export.import_release_bundle(
+        store,
+        bundle_data,
+        registry=default_registry(),
+        context_factory=lambda: build_verification_context(engine, voice_store=voice_store),
+        seeds=seeds,
+        publish=publish,
+        author="migration",
+        note="imported release",
+        overlay_store=ov_store,
+        verify_fn=_verify_with_overlays,
+    )

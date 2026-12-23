@@ -73,7 +73,6 @@ from typing import Literal, TypedDict
 from flashtap import content, rounds
 from flashtap.content import Registry
 from flashtap.content.model import Relation
-from flashtap.kinds import builds, mirror, paints, rhythm
 from flashtap.learners.estimators import PLACE_GUESS
 from flashtap.learners.evidence import TOLD_P, Event, Told, judge, ordered
 from flashtap.learners.fluency import AWAY
@@ -81,6 +80,8 @@ from flashtap.learners.misconceptions import Tally
 from flashtap.learners.misconceptions import observe as tally
 from flashtap.learners.transfer import is_practice, is_transfer, passed
 from flashtap.mechanics import PLACE, Mechanic, Mode
+from flashtap.templates import helpers
+from flashtap.templates.domains import timekeeping as _timekeeping
 
 DAY = 86400.0
 TIMED = 3  # right first answers at a kind (at a step, or at the easier ones) before a time is judged slow or not
@@ -164,6 +165,11 @@ def graph(registry: Registry | None = None, skills: Iterable[str] | None = None)
     return _closed(wanted, {s: frozenset(p) for s, p in direct.items()})
 
 
+def graph_for_skills(skills: Iterable[str], registry: Registry | None = None) -> Graph:
+    """Build a prerequisite closure over an explicit set of skills (used by `utility@62+` with DB templates)."""
+    return graph(registry, skills=skills)
+
+
 @dataclass
 class SkillState:
     p: float
@@ -243,11 +249,13 @@ class Knowledge:
     skills: dict[str, SkillState] = field(default_factory=dict[str, SkillState])
     shown: set[str] = field(default_factory=set[str])
     counted: int = 0  # counted answers over every skill
-    stairs: dict[Mode, Stair] = field(default_factory=dict[Mode, Stair])  # per kind, once played at a step
+    stairs: dict[str, Stair] = field(default_factory=dict[str, Stair])  # per template/kind key, once played at a step
     recent: list[bool] = field(default_factory=list[bool])  # the last `params.calm` first answers at a step, any kind
-    # Per kind: the latest `KEPT` right first answers at a step that were not pauses, (step, seconds), oldest first.
-    times: dict[Mode, list[tuple[int, float]]] = field(default_factory=dict[Mode, list[tuple[int, float]]])
+    # Per template/kind key: latest `KEPT` right first answers at a step that were not pauses, (step, seconds).
+    times: dict[str, list[tuple[int, float]]] = field(default_factory=dict[str, list[tuple[int, float]]])
     mistakes: dict[str, Tally] = field(default_factory=dict[str, Tally])  # per misconception a round has offered
+    # Optional step counts per candidate key (`utility@62+` DB templates), overriding `rounds.TEMPLATES`.
+    step_counts: Mapping[str, int] = field(default_factory=dict[str, int])
     # Per skill: counted primary answers right in its practice kinds, and its transfer answers, oldest first
     # (learners/transfer.py): what the scheduler needs to know whether a transfer check is due.
     practised: dict[str, int] = field(default_factory=dict[str, int])
@@ -268,17 +276,27 @@ class Knowledge:
         return known * (1 - self.params.slip) + (1 - known) * guess(options)
 
     def observe(self, e: Event) -> None:
+        if e.trial:
+            return
         tally(self.mistakes, e)
         if e.level is not None and e.struck is None:
-            mode = Mode(e.mode)
-            steps = len(rounds.TEMPLATES[mode].levels)
-            stair = self.stairs.setdefault(mode, Stair(level=e.level, last=e.level))
+            if e.mode in self.step_counts:
+                stair_key: str = e.mode
+                steps = self.step_counts[e.mode]
+            elif e.mode in _MODE_VALUES:
+                mode = Mode(e.mode)
+                stair_key = mode
+                steps = len(rounds.TEMPLATES[mode].levels)
+            else:
+                stair_key = e.mode
+                steps = max(e.level + 1, 1)
+            stair = self.stairs.setdefault(stair_key, Stair(level=e.level, last=e.level))
             pace = self.pace(e, stair.dawdled)
             stair.climb(e.level, e.first_correct, steps, self.up(), self.params.down, pace)
             if self.params.calm:
                 self.recent = [*self.recent, e.first_correct and pace != "eased"][-self.params.calm :]
             if self.params.very_slow and e.first_correct and 0 <= e.seconds <= AWAY:
-                self.times[mode] = [*self.times.get(mode, []), (e.level, e.seconds)][-KEPT:]
+                self.times[stair_key] = [*self.times.get(stair_key, []), (e.level, e.seconds)][-KEPT:]
         for u in judge(e, self.shown):
             if not u.counted:
                 continue
@@ -310,7 +328,7 @@ class Knowledge:
             return "quick"
         if not 0 <= e.seconds <= AWAY:
             return "slow"  # a pause: nothing to read in it, so no climb and no ease
-        times = self.times.get(Mode(e.mode), [])
+        times = self.times.get(e.mode, [])
         same = [s for lv, s in times if lv == e.level]
         ref = same if len(same) >= TIMED else [s for lv, s in times if lv <= e.level]
         if len(ref) < TIMED:
@@ -370,10 +388,17 @@ class Knowledge:
                     self.state(d).p = min(self.p(d), p)
 
 
-def fold(events: Iterable[Event], g: Graph, params: Params | None = None, told: Iterable[Told] = ()) -> Knowledge:
+def fold(
+    events: Iterable[Event],
+    g: Graph,
+    params: Params | None = None,
+    told: Iterable[Told] = (),
+    *,
+    step_counts: Mapping[str, int] | None = None,
+) -> Knowledge:
     """The log folded oldest first; each override in `told` (those standing, `evidence.told_as_of`) is taken at its
     time, before an answer shown at the same moment."""
-    k = Knowledge(g, params or Params())
+    k = Knowledge(g, params or Params(), step_counts=step_counts or {})
     pending = sorted(told, key=lambda t: (t.at, t.id))
     for e in ordered(events):
         while pending and pending[0].at <= e.presented_at:
@@ -424,33 +449,47 @@ class RoundShape:
             return _clock_grid(self.mode, level)
         if self.mode in (Mode.FIND_COUNTRY, Mode.FIND_CONTINENT):
             return rounds.TEMPLATES[self.mode].most  # a map offers every region, whatever `choices` is
-        if self.mechanic is Mechanic.BUILD_CHART:  # a chart offers every set of counts it can hold (kinds/builds.py)
+        if self.mechanic is Mechanic.BUILD_CHART:  # a chart offers every set of counts it can hold
             levels = rounds.TEMPLATES[self.mode].levels
-            return builds.answer_set(self.mode, None if level is None else levels[level].top)
+            return helpers.builds_answer_set(self.mode, None if level is None else levels[level].top)
         if self.mechanic in (
             Mechanic.STAMP_GRID,
             Mechanic.MIX_PAINTS,
             Mechanic.STEP_PATTERN,
-        ):  # every grid, pair or pattern the board can reach (kinds/mirror.py, paints.py, rhythm.py)
+        ):  # every grid, pair or pattern the board can reach
             top = None if level is None else rounds.TEMPLATES[self.mode].levels[level].top
             if self.mechanic is Mechanic.STAMP_GRID:
-                return mirror.answer_set(top)
-            return rhythm.answer_set(top) if self.mechanic is Mechanic.STEP_PATTERN else paints.answer_set(top)
+                return helpers.mirror_answer_set(top)
+            return (
+                helpers.rhythm_answer_set(top)
+                if self.mechanic is Mechanic.STEP_PATTERN
+                else helpers.paints_answer_set(top)
+            )
         if self.mode is Mode.TAP_BEAT:
             return 3  # steady, early or late, whatever `choices` or the step is
         if self.mode in (
             Mode.HEAR_HIGHER,
             Mode.HEAR_LOUDER,
         ):  # the sounds follow `choices` by hand, up to three (kinds/tones.py)
-            return min(choices, 3) if level is None else len(rounds.at_level(self.mode, level, 0).options)
+            return min(choices, 3) if level is None else min(rounds.TEMPLATES[self.mode].levels[level].choices, 3)
         return choices
+
+
+_CLOCK_GRID_STEPS: dict[Mode, int] = {
+    Mode.SET_HOURS: _timekeeping.STEPS["hours"],
+    Mode.STATION_HOURS: _timekeeping.STEPS["hours"],
+    Mode.SET_QUARTERS: _timekeeping.STEPS["quarters"],
+    Mode.STATION_QUARTERS: _timekeeping.STEPS["quarters"],
+    Mode.SET_FIVES: _timekeeping.STEPS["fives"],
+    Mode.STATION_FIVES: _timekeeping.STEPS["fives"],
+}
 
 
 @cache
 def _clock_grid(mode: Mode, level: int | None) -> int:
-    """The times a Set the clock round's hands can show: the same at every seed of a step (kinds/timekeeping.py)."""
-    r = rounds.generate(mode, rounds.MIN_CHOICES, 0) if level is None else rounds.at_level(mode, level, 0)
-    return len(r.options)
+    """The times a Set the clock round's hands can show: pure 12 * 60 // step (no template build needed)."""
+    del level
+    return 12 * 60 // _CLOCK_GRID_STEPS[mode]
 
 
 SHAPES: tuple[RoundShape, ...] = tuple(
@@ -465,3 +504,4 @@ SHAPES: tuple[RoundShape, ...] = tuple(
     for t in rounds.TEMPLATES.values()
 )
 SHAPE = {s.mode: s for s in SHAPES}
+_MODE_VALUES = frozenset(m.value for m in Mode)

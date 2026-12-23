@@ -4,8 +4,8 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import lexicon, rounds
-from flashtap.kinds import spelling
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import spelling
 
 
 def _graphemes(word: str) -> list[str]:
@@ -107,3 +107,12 @@ def test_the_prompt_never_prints_the_word() -> None:
         r = rounds.at_level(Mode.SPELL_WORD, 0, seed)
         word = r.say.removeprefix("Spell ").split(".")[0]
         assert word not in r.prompt
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.SPELLED_RIGHT, Mode.SPELL_WORD])):
+        yield

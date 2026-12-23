@@ -24,8 +24,9 @@ replaced with `utility@10`) is reported, not remade, as one from changed packs i
 #64). One that only weighed such a kind among its candidates is remade, and its candidates show as a difference.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from flashtap import rounds
 from flashtap.engine.model import Graph, fold
@@ -38,12 +39,16 @@ from flashtap.engine.policy import (
     Logged,
     Past,
     decide,
+    is_trial_rationale,
     kept,
     later_skills,
 )
 from flashtap.learners.engagement import Pick, Rated, as_of_ratings, preferences
 from flashtap.learners.evidence import Event, Told, ordered, told_as_of
 from flashtap.mechanics import Mode
+
+if TYPE_CHECKING:
+    from flashtap.templates.runtime import RuntimeTemplate
 
 
 def received(e: Event) -> datetime:
@@ -73,9 +78,10 @@ def past_of(
         started=started,
         decisions=[(d.action, d.played()) for d in mine],
         eased=[d.eased() for d in mine if d.action in (Action.ROUND, Action.CHOICE) and d.played() is not None],
-        answers=[(Mode(e.mode), e.first_correct) for e in here],
+        answers=[(e.mode, e.first_correct) for e in here],
         seconds=[e.seconds for e in here],
         usual=usual(seen, session),
+        trials=sum(1 for d in mine if is_trial_rationale(d.rationale)),
     )
 
 
@@ -86,7 +92,7 @@ def picks(decisions: Sequence[Logged]) -> list[Pick]:
         o = d.offered(d.picked)
         if d.action is Action.CHOICE and o is not None and d.offers is not None and d.picked_at is not None:
             other = d.offers[1 - (d.picked or 0)] if len(d.offers) == 2 else o
-            out.append(Pick(picked=o.mode.value, passed=other.mode.value, at=d.picked_at))
+            out.append(Pick(picked=o.mode, passed=other.mode, at=d.picked_at))
     return out
 
 
@@ -109,7 +115,9 @@ def remake(
     g: Graph,
     ratings: Sequence[Rated] = (),
     told: Sequence[Told] = (),
-    seen: dict[Mode, dict[str, float]] | None = None,
+    seen: dict[str, dict[str, float]] | None = None,
+    *,
+    templates: Mapping[str, "RuntimeTemplate"] | None = None,
 ) -> Choice:
     """Decision `d` made again from what its time could see; `seen`, when given, gets every candidate's features
     (`features.py`), which is how a fit (`learned.py`) reads decisions made before features were worked out."""
@@ -117,10 +125,18 @@ def remake(
     # made before some first steps' skills joined the graph: remade without them
     if later := later_skills(policy.version):
         g = g.without(later)
-    k = fold(as_of(events, d.at), g, policy.params, told_as_of(told, d.at))
+    step_counts: dict[str, int] | None = None
+    if policy.version >= 62 and templates is not None:
+        from flashtap.engine.template_policy import step_counts_of
+        from flashtap.templates.runtime import expand_candidates
+
+        step_counts = step_counts_of(expand_candidates(templates))
+    k = fold(as_of(events, d.at), g, policy.params, told_as_of(told, d.at), step_counts=step_counts)
     past = past_of(started, decisions, events, d.session_id, d.at, d.seq)
     likes = likes_as_of(ratings, decisions, d.at)
-    return decide(k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes, seen=seen)
+    return decide(
+        k, past, config, f"{d.session_id}:{d.seq}", d.at, policy=policy, likes=likes, seen=seen, templates=templates
+    )
 
 
 def _fields(c: Choice) -> dict[str, object]:
@@ -143,8 +159,11 @@ def replay(
     g: Graph,
     ratings: Sequence[Rated] = (),
     told: Sequence[Told] = (),
+    *,
+    templates: Mapping[str, "RuntimeTemplate"] | None = None,
 ) -> tuple[int, list[str]]:
     """Remake every decision; return how many came out identical and a sentence for each that did not."""
+    mode_values = {m.value for m in Mode}
     same, out = 0, list[str]()
     for d in sorted(decisions, key=lambda d: (d.at, d.session_id, d.seq)):
         where = f"decision {d.seq} of session {d.session_id}"
@@ -154,14 +173,39 @@ def replay(
             )
             continue
         served = [(d.mode, d.version), *((o.mode, o.version) for o in d.offers or [])]
-        old = [(m, v) for m, v in served if m is not None and v is not None and v != rounds.TEMPLATES[m].version]
-        if old:
-            m, v = old[0]
-            t = rounds.TEMPLATES[m]
-            out.append(f"{where}: made a round of {t.name} version {v}, which is not kept (now {t.version})")
-            continue
+        if not is_trial_rationale(d.rationale):
+            old = [
+                (Mode(m), v)
+                for m, v in served
+                if m is not None and m in mode_values and v is not None and v != rounds.TEMPLATES[Mode(m)].version
+            ]
+            if old:
+                m, v = old[0]
+                t = rounds.TEMPLATES[m]
+                out.append(f"{where}: made a round of {t.name} version {v}, which is not kept (now {t.version})")
+                continue
+            if templates is not None:
+                from flashtap.templates.runtime import split_candidate_key
+
+                old_tpl = [
+                    (tid, v, templates[tid].version)
+                    for m, v in served
+                    if m is not None
+                    and m not in mode_values
+                    and v is not None
+                    and (tid := split_candidate_key(m)[0]) in templates
+                    and v != templates[tid].version
+                ]
+                if old_tpl:
+                    tid, v, cur_v = old_tpl[0]
+                    out.append(f"{where}: made a round of template {tid} version {v}, which is not kept (now {cur_v})")
+                    continue
         drawn = [(d.mode, d.content), *((o.mode, o.content) for o in d.offers or [])]
-        moved = [(c, now) for m, c in drawn if m is not None and c and c != (now := rounds.content_of(m))]
+        moved = [
+            (c, now)
+            for m, c in drawn
+            if m is not None and m in mode_values and c and c != (now := rounds.content_of(Mode(m)))
+        ]
         if moved:
             made, now = (", ".join(f"{k}@{v}" for k, v in sorted(c.items())) for c in moved[0])
             out.append(f"{where}: made from {made}, which are not kept (now {now})")
@@ -170,7 +214,7 @@ def replay(
         if started is None or config is None:
             out.append(f"{where}: its session's start and settings are not in the log")
             continue
-        a, b = _fields(d), _fields(remake(d, events, decisions, started, config, g, ratings, told))
+        a, b = _fields(d), _fields(remake(d, events, decisions, started, config, g, ratings, told, templates=templates))
         if d.content is None:
             b["content"] = None  # an export from before 0.7.0 recorded no packs (all were at 1): nothing to compare
         diff = [k for k in a if a[k] != b[k]]  # `remade_exactly` is the same comparison

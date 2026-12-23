@@ -1,9 +1,10 @@
 """Measures, money, 3-D shapes and turns (kinds/measures.py, 0.44.0): what each kind asks, what its steps change, the
 pictures it draws, and the wrong answers each slip would give."""
 
+import pytest
+
 from flashtap import distractors as dx
 from flashtap import mistakes, rounds
-from flashtap.kinds import measures as ms
 from flashtap.mechanics import (
     BalanceDrawing,
     FillDrawing,
@@ -14,6 +15,7 @@ from flashtap.mechanics import (
     SolidDrawing,
     TurnDrawing,
 )
+from flashtap.templates.domains import measures as ms
 
 SEEDS = range(300)
 
@@ -114,7 +116,12 @@ def test_find_the_coin_draws_coins_to_scale_and_sets_look_alikes_then_pence_besi
         assert any(o.distractor == dx.PENCE_POUNDS for o in pounds.options)
         want = right(pounds).drawing
         assert isinstance(want, MoneyDrawing)
-        assert pounds.prompt == f"Find {ms._named(want.pence)}."  # pyright: ignore[reportPrivateUsage]
+        expected = (
+            f"the {ms.money_words(want.pence)}"
+            if want.pence < 100
+            else f"the {ms.money_words(want.pence)} {'coin' if want.pence <= 200 else 'note'}"
+        )
+        assert pounds.prompt == f"Find {expected}."
     assert [ms.money_words(p) for p in (1, 50, 100, 2000)] == ["1p", "50p", "£1", "£20"]
 
 
@@ -210,3 +217,31 @@ def test_every_measures_kind_has_a_transfer_kind_and_lays_out_its_steps_choices(
         assert rounds.HELD_OUT.get(rounds.TRANSFER[primary]) == primary
         for level, step in enumerate(rounds.TEMPLATES[m].levels):
             assert all(len(rounds.at_level(m, level, s).options) == step.choices for s in range(50))
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.FIND_COIN,
+                Mode.FULLER,
+                Mode.HEAVIER,
+                Mode.HOW_FULL,
+                Mode.HOW_MANY_CUBES,
+                Mode.LONGER,
+                Mode.MORE_PENCE,
+                Mode.NAME_COIN,
+                Mode.NAME_SHAPE_3D,
+                Mode.NAME_TURN,
+                Mode.SHAPES_3D,
+                Mode.TURNS,
+                Mode.WHICH_BALANCE,
+                Mode.WORTH_MORE,
+            ]
+        )
+    ):
+        yield

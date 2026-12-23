@@ -40,7 +40,7 @@
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Picture, withBase, Balance, BeatTap, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, scoreTaps, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
-import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round } from './round'
+import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
 import { useTalk } from './talk'
 import { arrangedRight, beatVerdict, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -280,10 +280,13 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
     else if (round.exposure_ms !== null) setAgain(n => n + 1)
   }
 
+  const groupSize = round.options.every(x => x.group != null) ? groupBox(round.options.map(x => x.group!)) : null
+  const sharedWord = longestSharedWord(round.options.map(x => x.picture))
+
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} title={staged ? round.lead.join(' ') : round.prompt} />
-      {(round.show || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
+      {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined}>
       {round.grid && <GridView grid={round.grid} />}
       {round.ladder ? (
@@ -307,7 +310,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         items={round.options}
         itemKey={o => o.id}
         itemLabel={o => o.word}
-        renderPicture={o => (GROUP_TILES.has(round.mode) ? <GroupView picture={o.picture} box={groupBox(round.options.map(x => x.picture))} /> : longestSharedWord(round.options.map(x => x.picture)) ? <span style={{ fontSize: sharedWordSize(longestSharedWord(round.options.map(x => x.picture))) }}>{o.picture}</span> : tilePicture(o, done))}
+        renderPicture={o => (groupSize !== null ? <GroupView group={o.group!} box={groupSize} /> : sharedWord ? <span style={{ fontSize: sharedWordSize(sharedWord) }}>{o.picture}</span> : tilePicture(o, done))}
         state={tileState}
         marks={marks}
         onChoose={o => tap(o.id)}
@@ -363,7 +366,7 @@ function MapView({ map, label, state, marks, onChoose }: { map: NonNullable<Roun
 function tilePicture(o: Option, over = false) {
   if (o.fraction) return <span aria-hidden className="block w-full"><FractionView fraction={o.fraction} /></span>
   if (o.drawing) return <span aria-hidden className="block w-full"><DrawingView drawing={o.drawing} /></span>
-  if (o.picture.includes(SHARE_GAP)) return <ShareView picture={o.picture} />
+  if (o.plates) return <ShareView plates={o.plates} />
   if (!o.clock) return pictureNode(o.picture)
   return <span aria-hidden className="block w-full"><ClockView clock={o.clock} digits={over || o.clock.digits} /></span>
 }
@@ -385,9 +388,6 @@ export function pictureNode(picture: string, className = 'mx-auto h-full w-full 
   if (kind === 'plain' || kind === 'wrapped') return picture
   return <Picture name={picture} label="" className={className} />
 }
-
-/** Between two plates' shares in a Share fairly tile's picture (`GAP` in the server's `kinds/fractions.py`). */
-const SHARE_GAP = ' | '
 
 /**
  * A Share fairly tile (0.35.0): each plate's share on a round plate of its own, the plates filling the tile, so a
@@ -412,8 +412,7 @@ const GROW: Record<number, string> = {
 }
 const PLATE_PICTURE = 'block h-auto w-full object-contain'
 
-function ShareView({ picture }: { picture: string }) {
-  const plates = picture.split(SHARE_GAP).map(share => share.split(' ').filter(Boolean))
+function ShareView({ plates }: { plates: string[][] }) {
   return (
     // Sized by the tile (a container) in steps, as the tile's picture slot is only as wide as what is in it.
     <span aria-hidden className="grid w-36 grid-cols-2 justify-items-center gap-1 @3xs:w-56 @3xs:gap-2 @xs:w-72">
@@ -426,16 +425,6 @@ function ShareView({ picture }: { picture: string }) {
       ))}
     </span>
   )
-}
-
-/** What spreads a More or fewer group out (`WIDE * 2` in the server's `kinds/calculation.py`: two em spaces). */
-const SPREAD = '\u2003\u2003'
-
-/** A More or fewer group's things, and whether they are spread out (one cell apart) or packed tight. */
-function groupThings(picture: string): { things: string[]; spread: boolean } {
-  // Things are picture names (0.56.0): a spread group is cut at its gaps, a packed one at its spaces (`_group` in the server).
-  const spread = picture.includes(SPREAD)
-  return { spread, things: (spread ? picture.split(SPREAD) : picture.split(' ')).filter(Boolean) }
 }
 
 /** Where each thing sits in a group laid out `cols` cells wide: packed side by side, or spread with a cell between. */
@@ -452,13 +441,12 @@ function groupCells(n: number, spread: boolean, cols: number): { x: number; y: n
  * size in each and the groups are compared by how many, never by how big. A spread group takes its extra room within
  * the same square, so the trap (fewer things taking more room) still shows.
  */
-function groupBox(pictures: string[]): number {
-  const groups = pictures.map(groupThings)
-  const most = Math.max(1, ...groups.map(g => (g.spread ? 2 * g.things.length - 1 : g.things.length)))
+function groupBox(groups: TileGroup[]): number {
+  const most = Math.max(1, ...groups.map(g => (g.spread ? 2 * g.items.length - 1 : g.items.length)))
   let best = most
   for (let cols = 1; cols <= most; cols++) {
-    const extent = (g: { things: string[]; spread: boolean }) => {
-      const cells = groupCells(g.things.length, g.spread, cols)
+    const extent = (g: TileGroup) => {
+      const cells = groupCells(g.items.length, Boolean(g.spread), cols)
       return Math.max(0, ...cells.map(c => Math.max(c.x, c.y))) + 1
     }
     best = Math.min(best, Math.max(cols, ...groups.map(extent)))
@@ -470,11 +458,10 @@ function groupBox(pictures: string[]): number {
  * A More or fewer tile (0.36.0; sized to its round, 0.44.0): its group drawn in the round's square (`groupBox`), each
  * thing one cell, packed tight or spread a cell apart and centred, filling the tile. At one fixed type size the things
  * were small in every tile, as a tile had to hold the biggest group at that size; now the biggest group fills its tile
- * and the others keep the same size. Pictures are cut by grapheme, as one emoji can be more than one code point.
+ * and the others keep the same size.
  */
-function GroupView({ picture, box }: { picture: string; box: number }) {
-  const { things, spread } = groupThings(picture)
-  const cells = groupCells(things.length, spread, box)
+function GroupView({ group, box }: { group: TileGroup; box: number }) {
+  const cells = groupCells(group.items.length, Boolean(group.spread), box)
   const width = Math.max(...cells.map(c => c.x)) + 1
   const height = Math.max(...cells.map(c => c.y)) + 1
   // centred in the square: the group's own extent, offset by half the room left over
@@ -482,7 +469,7 @@ function GroupView({ picture, box }: { picture: string; box: number }) {
   const dy = (box - height) / 2
   return (
     <svg aria-hidden viewBox={`0 0 ${box} ${box}`} className="aspect-square w-36 @3xs:w-56 @xs:w-72">
-      {things.map((thing, i) => {
+      {group.items.map((thing, i) => {
         // each thing is a picture name (0.56.0): its icon file, the same one `Picture` draws
         const [set, icon] = thing.split(':')
         return <image key={i} href={withBase(`/pictures/${set}/${icon}.svg`)} x={cells[i]!.x + dx + 0.05} y={cells[i]!.y + dy + 0.05} width={0.9} height={0.9} />
@@ -491,25 +478,22 @@ function GroupView({ picture, box }: { picture: string; box: number }) {
   )
 }
 
-/** Before a picture in a Take away round: that one is taken away (`GONE` in the server's `kinds/calculation.py`). */
-const GONE = '\u274C'
-
 /**
  * A Take away round's pictures (0.36.0): every one there was, those taken away faded under a cross, so the learner sees
  * how many there were, how many went and how many are left. Crosses in place of the pictures taken away hid how many
  * there had been, and the sum asks for it first.
  */
-function TakeAwayView({ show }: { show: string }) {
+function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
   return (
     <div aria-hidden className="type-picture picture-lead flex flex-wrap justify-center justify-self-center gap-x-3">
-      {show.split(' ').map((thing, i) =>
-        thing.startsWith(GONE) ? (
+      {items.map((item, i) =>
+        item.gone ? (
           <span key={i} className="relative">
-            <span className="opacity-40">{pictureNode(thing.slice(GONE.length))}</span>
+            <span className="opacity-40">{pictureNode(item.picture)}</span>
             <span className="absolute inset-0"><Picture name="noto:cross-mark" label="" className="h-full w-full object-contain" /></span>
           </span>
         ) : (
-          <span key={i}>{pictureNode(thing)}</span>
+          <span key={i}>{pictureNode(item.picture)}</span>
         ),
       )}
     </div>
@@ -530,39 +514,48 @@ function showNode(show: string) {
   )
 }
 
-/** Between the two kinds of thing in a More, fewer or the same picture (`WIDE * 3` in `kinds/calculation.py`). */
-/** The kinds whose tiles are groups of pictures, bunched up or spread out (More or fewer, Same number; Which group and Match the number, whose tiles are plain groups). */
-const GROUP_TILES = new Set(['more_fewer', 'same_number_group', 'which_group', 'match_number'])
-const KINDS_GAP = '\u2003\u2003\u2003'
+/**
+ * A pattern with its gap: one sequence, so it is always one line, its pictures shrunk to fit the width. Wrapped, it read
+ * as two rows of a grid and an item at the break was easy to miss (the owner, 2026-12-23).
+ */
+function SequenceRow({ items }: { items: string[] }) {
+  return (
+    <div aria-hidden className="type-picture picture-lead w-full min-w-0" style={{ containerType: 'inline-size' }}>
+      {/* each item is 1em and each gap 0.15em, so this size is the largest at which they all fit */}
+      <div className="flex items-center justify-center" style={{ fontSize: `min(1em, calc(100cqi / ${items.length * 1.15}))`, gap: '0.15em' }}>
+        {items.map((token, i) => (PICTURE_NAME.test(token)
+          ? <Picture key={i} name={token} label="" className="size-[1em] shrink-0" />
+          : <span key={i} className="leading-none">{token}</span>))}
+      </div>
+    </div>
+  )
+}
 
 /**
  * More, fewer or the same (0.36.0): each kind of thing in a row of its own, one above the other and lined up from the
  * left, so the learner can match them one to one. On one line, the second kind wrapped under the first and the two
  * ran together.
  */
-function RowsView({ show }: { show: string }) {
+function RowsView({ rows }: { rows: string[][] }) {
   return (
     <div aria-hidden className="grid justify-self-center gap-2 type-title sm:type-picture">
-      {show.split(KINDS_GAP).map((row, i) => (
+      {rows.map((row, i) => (
         <div key={i} className="flex flex-wrap">
-          {row.split(' ').filter(Boolean).map((g, j) => <span key={j}>{pictureNode(g)}</span>)}
+          {row.map((g, j) => <span key={j}>{pictureNode(g)}</span>)}
         </div>
       ))}
     </div>
   )
 }
 
-/** The kinds that set their pictures in one row (0.55.0, the server's `kinds/position.py`): left and right is the row's own. */
-const ROW_KINDS = new Set(['next_to', 'left_right', 'hop', 'name_place', 'true_sentence', 'hop_back'])
-
 /**
  * Position and direction (0.55.0): the pictures in one row, never wrapped, since a row that wraps has no left and
- * right to tell. Each picture is two spaces from the next; the row is seen from the front.
+ * right to tell; the row is seen from the front.
  */
-function PictureRow({ show }: { show: string }) {
+function PictureRow({ items }: { items: string[] }) {
   return (
     <div className="flex flex-nowrap justify-center gap-3 justify-self-center type-title">
-      {show.split('  ').map((picture, i) => <span key={i}>{pictureNode(picture)}</span>)}
+      {items.map((picture, i) => <span key={i}>{pictureNode(picture)}</span>)}
     </div>
   )
 }
@@ -572,22 +565,29 @@ const GROUP_COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 5: 'grid-cols-
 
 /**
  * Count the groups (0.37.0): each group of 2, 5 or 10 in a box of its own, ten as two rows of five, so the learner sees
- * the groups to count in steps and not one long row of things to count in ones. Groups are `SHARE_GAP` apart, as a
- * Share fairly tile's plates are (`GROUP_GAP` in the server's `kinds/counting.py`).
+ * the groups to count in steps and not one long row of things to count in ones.
  */
-function GroupsView({ show }: { show: string }) {
+function GroupsView({ groups }: { groups: string[][] }) {
   return (
     <div aria-hidden className="flex flex-wrap justify-center justify-self-center gap-3 type-title">
-      {show.split(SHARE_GAP).map((group, i) => {
-        const things = group.split(' ')
-        return (
-          <div key={i} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length])}>
-            {things.map((thing, j) => <span key={j}>{pictureNode(thing)}</span>)}
-          </div>
-        )
-      })}
+      {groups.map((things, i) => (
+        <div key={i} className={cn('grid gap-1 rounded-surface border border-border p-2', GROUP_COLUMNS[things.length])}>
+          {things.map((thing, j) => <span key={j}>{pictureNode(thing)}</span>)}
+        </div>
+      ))}
     </div>
   )
+}
+
+/** Typed round display payload, replacing hardcoded `round.mode` branches and magic string separators. */
+function DisplayView({ display }: { display: RoundDisplay }) {
+  switch (display.kind) {
+    case 'take_away': return <TakeAwayView items={display.items} />
+    case 'rows': return <RowsView rows={display.rows} />
+    case 'picture_row': return <PictureRow items={display.items} />
+    case 'groups': return <GroupsView groups={display.groups} />
+    case 'sentence': return <div className="type-title justify-self-center text-center py-6" aria-hidden>{display.text}</div>
+  }
 }
 
 type RoundFraction = NonNullable<Round['fraction']>
@@ -1160,12 +1160,9 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
       />
     )
   }
-  if (round.mode === 'take_away' && round.show) return <TakeAwayView show={round.show} />
-  if (round.mode === 'more_or_same' || round.mode === 'same_or_more') return <RowsView show={round.show} />
-  if (ROW_KINDS.has(round.mode)) return <PictureRow show={round.show} />
-  if (round.mode === 'count_groups') return <GroupsView show={round.show} />
-  // A sentence to read (Missing word, 0.42.0) at the size of a title: at a picture's size six words fill a phone
-  if (round.mode === 'missing_word') return <div className="type-title justify-self-center text-center py-6" aria-hidden>{round.show}</div>
+  if (round.display) return <DisplayView display={round.display} />
+  const row = round.show.split(' ').filter(Boolean)
+  if (row.includes('?') && PICTURE_NAME.test(row[0]!)) return <SequenceRow items={row} />
   const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{showNode(round.show)}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>

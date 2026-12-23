@@ -7,8 +7,8 @@ import pytest
 
 from flashtap import distractors as dx
 from flashtap import mistakes, rounds
-from flashtap.kinds import fractions
 from flashtap.mechanics import Mechanic, Mode
+from flashtap.templates.domains import fractions
 
 SEEDS = range(300)
 
@@ -172,7 +172,7 @@ def test_a_fair_share_miss_counts_what_is_left_over_or_says_the_plates_differ() 
                 assert o.feedback.startswith("No, that’s not the same on each plate.")
                 assert ("leaves" in o.feedback) == (shared < whole)
             elif shared < whole:
-                assert o.feedback == f"No, that leaves {whole - shared} over."
+                assert o.feedback.startswith(f"No, that leaves {whole - shared} over. ")
             else:
                 assert "not the same on each plate" in o.feedback
 
@@ -198,3 +198,27 @@ def test_from_the_second_step_a_tile_says_it_cannot_be_shared_equally_and_is_rig
                 assert "can be shared" in none.feedback
     assert cannot > 0
     assert can > cannot
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.FAIR_SHARE,
+                Mode.HALF_COUNT,
+                Mode.HALF_OF,
+                Mode.HALVES,
+                Mode.NAME_HALF,
+                Mode.NAME_QUARTER,
+                Mode.QUARTERS,
+                Mode.QUARTER_COUNT,
+                Mode.QUARTER_OF,
+                Mode.SHARE_COUNT,
+            ]
+        )
+    ):
+        yield

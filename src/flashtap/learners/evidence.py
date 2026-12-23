@@ -69,6 +69,7 @@ class Event(BaseModel):
     # misconception the round's wrong options could show, with their ids. None for a placing round or an older attempt.
     distractor: str | None = None
     traps: dict[str, list[str]] | None = None
+    trial: bool = False  # canary trial round (review-and-trial.md): isolated from BKT, stairs, and pathway bands
 
     @property
     def seconds(self) -> float:
@@ -145,6 +146,8 @@ def judge(e: Event, shown: set[str], names: Mapping[str, str] | None = None) -> 
     titles = names or {}
     if e.struck is not None:
         return [Use(e, s.skill, s.role, False, f"struck out: {e.struck}") for s in e.skills]
+    if e.trial:
+        return [Use(e, s.skill, s.role, False, "canary trial round") for s in e.skills]
     unshown = [s.skill for s in e.skills if s.role == "confound" and s.skill not in shown]
     out: list[Use] = []
     for s in e.skills:

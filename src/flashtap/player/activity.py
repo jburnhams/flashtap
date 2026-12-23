@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
+from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from flashtap.learners import store
@@ -157,7 +158,14 @@ def _as_flashtap_saw_it(db: Session, a: PlayerAttempt) -> tuple[store.AttemptIn,
     on since, so the round may no longer rebuild."""
     sent = store.AttemptIn.model_validate(a.model_dump(exclude={"player_correct"}))
     old = db.get(Attempt, a.event_id)
-    right = old.first_correct if old is not None else store.first_right(sent)[1]
+    if old is not None:
+        right = old.first_correct
+    else:
+        from flashtap.templates import native_body
+
+        bind = db.get_bind()
+        with native_body.use_engine_if_unscoped(lambda: bind if isinstance(bind, Engine) else bind.engine):
+            right = store.first_right(sent)[1]
     if right == a.player_correct:
         return sent, False
     return sent.model_copy(update={"tries": 1, "outcome": "right" if right else "missed"}), True

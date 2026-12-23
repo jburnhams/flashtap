@@ -38,6 +38,7 @@ from strata_python.db import NAMING_CONVENTION
 from strata_python.recommend.store import recommend_tables
 from strata_python.stories.store import story_tables
 from strata_python.tasks.queue import jobs_table
+from strata_python.templates.store import overlay_tables, templates_tables
 
 ID_LENGTH = 36  # a UUID as text, the longest id the browser sends; ours are 32 hex digits
 MODE_LENGTH = 120  # a kind of round: the lesson kinds are `lesson_<sort>_<skill id>`, 57 characters and more
@@ -135,6 +136,10 @@ class Attempt(Base):
     # None for a placing round and for an attempt from before 0.12.0, which then gives no evidence of a misconception.
     distractor: Mapped[str | None] = mapped_column(String(32), default=None)
     traps: Mapped[dict[str, list[str]] | None] = mapped_column(default=None)
+    # Pinned input snapshot hashes ({source: version_hash}) for DB-backed template rounds (round-templates.md §1).
+    snapshots: Mapped[dict[str, str] | None] = mapped_column(JSON, default=None)
+    # Canary trial flag (review-and-trial.md): excluded from BKT mastery, stairs, misconceptions, and pathway bands.
+    trial: Mapped[bool] = mapped_column(default=False, server_default=false())
 
 
 class Decision(Base):
@@ -170,6 +175,7 @@ class Decision(Base):
     rate: Mapped[bool] = mapped_column(default=False, server_default=false())  # ask how the round was, after it
     level: Mapped[int | None] = mapped_column(default=None)  # a round's step of difficulty (policy utility@4 on)
     probe: Mapped[str | None] = mapped_column(String(80), default=None)  # a misconception its round checks (utility@5)
+    snapshots: Mapped[dict[str, str] | None] = mapped_column(JSON, default=None)
 
 
 class Rating(Base):
@@ -245,6 +251,10 @@ STORY_TABLES = story_tables(Base.metadata)
 RECOMMEND = recommend_tables(
     Base.metadata
 )  # the shared recommender's log, a copy of the engine's decisions (engine/shared.py)
+TEMPLATES = templates_tables(
+    Base.metadata
+)  # DB-backed round templates, immutable versions, and pinned input snapshots (templates/)
+OVERLAYS = overlay_tables(Base.metadata)  # versioned story and spoken-lesson template overlays (templates/overlays.py)
 
 
 class StoryStructure(Base):

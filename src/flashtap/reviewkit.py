@@ -20,11 +20,16 @@ import json
 import shutil
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from flashtap import content, rounds, voice
+from flashtap.content import bundle
 from flashtap.engine import model, outline, pathway
 from flashtap.mechanics import CHOOSE, Mechanic, Mode, Round
+
+if TYPE_CHECKING:
+    from sqlalchemy.engine import Engine
+    from strata_python.templates import RoundTemplate
 
 KIT_VERSION = 1
 SAMPLE_SEEDS = (11, 207, 3113, 40009, 512311, 6061, 77777, 8081)  # fixed, so a kit is the same every time it is made
@@ -241,11 +246,15 @@ WORDS_HOW = (
 
 
 def _names(mode: Mode) -> str | None:
-    """How the kind meets the pictures' names, for a kind built from a spec (`specs.PickSpec.names`): told, inferred, unnamed."""
-    spec = getattr(
-        rounds.TEMPLATES[mode].build, "spec", None
-    )  # the resolved spec: a candidate file replaces the repository's
-    return spec.names if spec else None
+    """How the kind meets the pictures' names, for a `pool_pick` kind: told, inferred, unnamed."""
+    from flashtap.templates import native_body
+
+    spec = native_body.native_template(mode)
+    if spec is not None and spec.generator.ref == "flashtap.pool_pick":
+        names = spec.generator.params.get("names_mode")
+        if isinstance(names, str):
+            return names
+    return None
 
 
 def kind_dossier(mode: Mode, summary: content.ContentSummary, g: model.Graph) -> dict[str, Any]:
@@ -341,4 +350,232 @@ def describe(kit: Mapping[str, Any]) -> str:
     return f"{len(rs)} rounds, {len(kit['kind']['levels'])} steps, {voiced}/{len(lines)} said lines with a clip"
 
 
-__all__ = ["Mechanic", "describe", "kind_dossier", "make", "parse_modes", "round_id", "sample"]
+def parse_template_ref(ref: str) -> tuple[str, int | None]:
+    """Parse `<template_id>@<version>` (or bare `<template_id>`)."""
+    raw = ref.strip()
+    if not raw:
+        raise ValueError("template reference cannot be empty")
+    if "@" not in raw:
+        return raw, None
+    tid, ver_str = raw.rsplit("@", 1)
+    if not tid:
+        raise ValueError(f"invalid template reference {ref!r}: missing template id")
+    try:
+        version = int(ver_str)
+    except ValueError as exc:
+        raise ValueError(f"invalid template version in {ref!r}: expected positive integer") from exc
+    if version < 1:
+        raise ValueError(f"invalid template version in {ref!r}: must be at least 1")
+    return tid, version
+
+
+def _template_skills(spec: "RoundTemplate", summary: content.ContentSummary) -> list[dict[str, Any]]:
+    from flashtap.templates.seed import pack_skill
+
+    by_id = {s.id: s for s in summary.skills}
+    objectives = list(summary.objectives)
+    b = bundle.load()
+    bundle_skills = {s.id: s for s in b.skills}
+    out: list[dict[str, Any]] = []
+    for link in spec.curriculum.skills:
+        packed = pack_skill(link.skill)
+        s = by_id.get(packed) or by_id.get(link.skill)
+        if s is not None:
+            out.append(
+                {
+                    "id": link.skill,
+                    "role": link.role,
+                    "title": s.title,
+                    "description": s.description,
+                    "domain": s.domain,
+                    "strand": s.strand,
+                    "stages": s.stages,
+                    "needs": [e.model_dump() for e in s.needs],
+                    "leads_to": [e.model_dump() for e in s.leads_to],
+                    "misconceptions": s.misconceptions,
+                    "curriculum": [
+                        {"curriculum": o.curriculum, "stage": o.stage, "area": o.area, "text": o.text}
+                        for o in objectives
+                        if s.title in o.skills
+                    ][:12],
+                }
+            )
+            continue
+        bs = bundle_skills.get(link.skill)
+        if bs is not None:
+            parts = bs.id.split(".")
+            out.append(
+                {
+                    "id": bs.id,
+                    "role": link.role,
+                    "title": bs.title,
+                    "description": "",
+                    "domain": parts[0],
+                    "strand": ".".join(parts[:2]) if len(parts) >= 2 else parts[0],
+                    "stages": [bs.band],
+                    "needs": [],
+                    "leads_to": [],
+                    "misconceptions": list(spec.curriculum.misconceptions),
+                    "curriculum": [],
+                }
+            )
+        else:
+            out.append({"id": link.skill, "role": link.role})
+    return out
+
+
+def template_dossier(
+    spec: "RoundTemplate",
+    version: int,
+    summary: content.ContentSummary,
+    *,
+    status: str = "draft",
+) -> dict[str, Any]:
+    """Build a review-kit dossier directly from a `RoundTemplate` without requiring a `Mode` enum entry."""
+    from flashtap.engine.template_policy import band_of_template
+    from flashtap.templates.runtime import RuntimeTemplate
+
+    b = bundle.load()
+    ordered_bands = sorted(b.bands, key=lambda x: x.order)
+    rt = RuntimeTemplate(id=spec.id, version=version, status="draft", spec=spec, content_hash="", snapshots={})
+    band_idx = band_of_template(rt)
+    band_id = ordered_bands[band_idx].id if 0 <= band_idx < len(ordered_bands) else ""
+    band_title = pathway.TITLES.get(band_id, band_id or "unbanded")
+    names_mode = spec.generator.params.get("names_mode")
+    return {
+        "mode": spec.id,
+        "template_id": spec.id,
+        "template_version": version,
+        "status": status,
+        "name": spec.title,
+        "description": spec.description,
+        "version": version,
+        "area": spec.area,
+        "mechanic": spec.mechanics.interaction,
+        "scoring": spec.mechanics.scoring,
+        "option_renderer": spec.mechanics.option_renderer,
+        "stimulus": spec.mechanics.stimulus.model_dump(mode="json"),
+        "held_out": spec.role == "transfer",
+        "transfer_for": list(spec.curriculum.transfer_for),
+        "names": str(names_mode) if isinstance(names_mode, str) else None,
+        "disabled": status == "retired",
+        "read_aloud": any(s.aids.read_aloud for s in spec.steps),
+        "hover": any(s.aids.say_on_hover for s in spec.steps),
+        "band": {"index": band_idx, "title": band_title, "of": len(ordered_bands)},
+        "skills": _template_skills(spec, summary),
+        "levels": [
+            {
+                "level": n,
+                "choices": lv.choices,
+                "says": lv.label,
+                "scaffolding": lv.scaffolding,
+                "top": eff["top"] if eff.get("top") is not None else eff.get("max_tier"),
+                "exposure_ms": spec.mechanics.stimulus.exposure,
+                "peeks": 0,
+                "heard": lv.aids.hide_cue,
+                "unaided": not lv.aids.read_aloud and not lv.aids.say_on_hover,
+                "params": eff,
+                "traps": list(lv.traps),
+            }
+            for n, lv in enumerate(spec.steps)
+            for eff in ({**spec.generator.params, **lv.params},)
+        ],
+        "needs": [{"skill": s} for s in spec.scheduling.wait_on_skills],
+        "transfer_check": None,
+    }
+
+
+def make_template(
+    spec: "RoundTemplate",
+    out: Path,
+    *,
+    version: int = 1,
+    status: str = "draft",
+    seeds: Sequence[int] | int = 3,
+    levels: Sequence[int] | None = None,
+    store: voice.Store | None = None,
+    engine: "Engine | None" = None,
+) -> Path:
+    """Write a review kit for a DB-backed or file-backed `RoundTemplate` into `out/<template_id>/kit.json`."""
+    from flashtap.templates.runtime import blind_built_round, build_template_round, built_round_to_key
+
+    summary = content.summarise(content.load(), {m.value: ids for m, ids in rounds.MODE_SKILLS.items()})
+    store = store or voice.Store(voice.home())
+    folder = out / spec.id
+    folder.mkdir(parents=True, exist_ok=True)
+    steps: list[int] = list(levels if levels is not None else range(len(spec.steps)))
+    rs: list[dict[str, Any]] = []
+    uses_words = any(inp.source == "taxonomy:learning/picture-words" for inp in spec.inputs.values())
+    for n, lv in enumerate(steps):
+        step_seeds = (
+            seeds
+            if not isinstance(seeds, int)
+            else [SAMPLE_SEEDS[(n * 3 + i) % len(SAMPLE_SEEDS)] for i in range(seeds)]
+        )
+        step = spec.steps[lv]
+        for seed in step_seeds:
+            b = build_template_round(
+                engine,
+                spec.id,
+                version=version,
+                level=lv,
+                seed=seed,
+                spec_override=spec,
+                voice_store=store,
+            )
+            built = b.built
+            rid = f"{spec.id}-L{lv}-s{seed}"
+            asked_lines = set(voice.segments(built.say))
+            if built.hear:
+                asked_lines.add(built.hear)
+            if step.aids.read_aloud or step.aids.say_on_hover:
+                asked_lines.update(t.word for t in (*built.options, *built.pieces, *built.places) if t.word)
+            lines = [
+                *voice.segments(built.say),
+                *(line for line in built.lead if line),
+                *([built.hear] if built.hear else []),
+                *(t.word for t in (*built.options, *built.pieces, *built.places) if t.word),
+                *(o.feedback for o in built.options if o.feedback),
+                *([built.done_feedback] if built.done_feedback else []),
+            ]
+            rs.append(
+                {
+                    "id": rid,
+                    "level": lv,
+                    "seed": seed,
+                    "mechanic": spec.mechanics.interaction,
+                    "scoring": spec.mechanics.scoring,
+                    "blind": blind_built_round(built),
+                    "key": built_round_to_key(b),
+                    "said": _clips(lines, store, folder, frozenset(asked_lines)),
+                    "shot": f"shots/{rid}.png",
+                    "url": f"review/round?template={spec.id}&version={version}&seed={seed}&level={lv}",
+                }
+            )
+    doc: dict[str, Any] = {
+        "kit_version": KIT_VERSION,
+        "guide": GUIDE,
+        "kind": template_dossier(spec, version, summary, status=status),
+        "rounds": rs,
+    }
+    if uses_words:
+        from flashtap import kitsources
+
+        tops = [int(lv["top"] or 0) for lv in doc["kind"]["levels"]]
+        doc["words"] = {"how": WORDS_HOW, "table": kitsources.word_table(max(tops or [0]), things=True)}
+    (folder / "kit.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False), encoding="utf-8")
+    return folder
+
+
+__all__ = [
+    "Mechanic",
+    "describe",
+    "kind_dossier",
+    "make",
+    "make_template",
+    "parse_modes",
+    "parse_template_ref",
+    "round_id",
+    "sample",
+    "template_dossier",
+]

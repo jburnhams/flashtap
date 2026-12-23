@@ -68,7 +68,8 @@ def test_content_migration_fills_the_packs_each_old_round_drew_from(db_backend: 
     # were made at version 1); a kind that comes to draw from other packs changes this line, never the migration.
     # A kind added after the migration (Sounds) has no old rows to fill, so it is not in the table.
     older = {m.value: set(rounds.content_of(m)) for m in rounds.PLAYABLE if m.value in CONTENT}
-    assert older == {k: set(v) for k, v in CONTENT.items()}
+    # `words` was removed when wordlists moved out of `packs/` into pinned upstream snapshots.
+    assert older == {k: set(v) - {"words"} for k, v in CONTENT.items()}
     assert len(older) == len(CONTENT)
     assert {v for c in CONTENT.values() for v in c.values()} == {1}
 

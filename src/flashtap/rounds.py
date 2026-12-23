@@ -32,49 +32,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
 
-from flashtap import content, kinds, specs
-from flashtap.kinds import (
-    Body,
-    beats,
-    builds,
-    calculation,
-    charts,
-    choose,
-    clocks,
-    counting,
-    cycles,
-    dates,
-    early,
-    equations,
-    er_words,
-    everyday,
-    floating,
-    fractions,
-    lesson_rounds,
-    maps,
-    measures,
-    mirror,
-    opposites,
-    paints,
-    phase4,
-    phonics,
-    place,
-    position,
-    print_concepts,
-    quantity,
-    rhythm,
-    robot,
-    sizes,
-    spelling,
-    start_sounds,
-    starter,
-    story_rounds,
-    story_structure,
-    structured,
-    th_sounds,
-    timekeeping,
-    tones,
-)
+from flashtap import content, kinds, lessonmodes
+from flashtap.kinds import Body
 from flashtap.mechanics import (
     PLACE,
     SEED_LIMIT,
@@ -90,6 +49,46 @@ from flashtap.mechanics import (
     check,
     unsolved,
 )
+from flashtap.templates import helpers
+from flashtap.templates.domains import (
+    calculation,
+    charts,
+    clocks,
+    counting,
+    dates,
+    early,
+    equations,
+    everyday,
+    fractions,
+    measures,
+    opposites,
+    phase4,
+    phonics,
+    position,
+    print_concepts,
+    quantity,
+    sizes,
+    spelling,
+    start_sounds,
+    structured,
+    th_sounds,
+    timekeeping,
+)
+
+
+def _story_body(kind: str, rng: random.Random, choices: int) -> Body:
+    from typing import Any, cast
+
+    from flashtap.templates.families import overlays as story_lesson_overlays
+
+    return story_lesson_overlays.build_story_body(cast("Any", kind), rng, choices)
+
+
+def _lesson_body(mode: Mode, rng: random.Random, choices: int) -> Body:
+    from flashtap.templates.families import overlays as story_lesson_overlays
+
+    return story_lesson_overlays.build_lesson_body(mode, rng, choices)
+
 
 __all__ = [
     "DISABLED",
@@ -104,6 +103,7 @@ __all__ = [
     "SEED_LIMIT",
     "TEMPLATES",
     "TRANSFER",
+    "TRANSFERS",
     "InvalidRound",
     "Level",
     "Mechanic",
@@ -154,6 +154,11 @@ class Level:
 
 
 Build = Callable[[random.Random, int, int | None], Body]
+
+
+def _native_build(_rng: random.Random, _choices: int, _top: int | None = None) -> Body:
+    """Sentinel builder marking the 262 migrated modes routed through `flashtap.templates.native_body`."""
+    raise AssertionError("Migrated mode must be generated through flashtap.templates.native_body.build_native_round")
 
 
 def _plain(f: Callable[[random.Random, int], Body]) -> Build:
@@ -301,28 +306,29 @@ LESSON_LABELS = {
 
 
 def _lesson_templates() -> list[Template]:
-    """One template per lesson kind (0.106.0, kinds/lesson_rounds.py): the four round types for each skill the pack's lessons teach, each
-    crediting that skill; the `new` form of each is its skill's held-out kind. The names carry the skill so a grown-up's list can tell them apart."""
+    """One legacy template per `(kind, skill)` lesson mode for `utility@1..61` replay, backed by native lesson overlays."""
     out: list[Template] = []
-    for mode, (kind, skill) in lesson_rounds.MODES.items():
-        label, does = LESSON_LABELS[kind]
-        what = skill.rsplit(".", 1)[-1].replace("_", " ")
-        out.append(
-            Template(
-                mode,
-                1,
-                Mechanic.AUDIO_RESPOND,
-                f"{label}: {what}",
-                does,
-                ((skill, P),),
-                lambda rng, choices, _top, m=mode: lesson_rounds.build(m, rng, choices),
-                _picks(2, 3) if kind in ("detail", "new") else _picks(2),
-                held_out=kind == "new",
-                most=lesson_rounds.MOST
-                if kind in ("detail", "new")
-                else 2,  # true or not has two answers; a gap offers the lesson's other phrases
+    for s in lessonmodes.skills():
+        for kind in lessonmodes.KINDS:
+            mode = Mode(lessonmodes.value(kind, s))
+            label, does = LESSON_LABELS[kind]
+            what = s.rsplit(".", 1)[-1].replace("_", " ")
+            out.append(
+                Template(
+                    mode,
+                    1,
+                    Mechanic.AUDIO_RESPOND,
+                    f"{label}: {what}",
+                    does,
+                    ((s, P),),
+                    lambda rng, choices, _top, m=mode: _lesson_body(m, rng, choices),
+                    _picks(2, 3) if kind in ("detail", "new") else _picks(2),
+                    held_out=kind == "new",
+                    most=3
+                    if kind in ("detail", "new")
+                    else 2,  # true or not has two answers; a gap offers the lesson's other phrases
+                )
             )
-        )
     return out
 
 
@@ -338,54 +344,54 @@ TEMPLATES: dict[Mode, Template] = {
         # first words (engine/policy.py, `FIRST_WORDS`).
         Template(
             Mode.SAME_PICTURE, 2, Mechanic.SELECT_ONE, "Same animal", "See an animal and tap the same one",
-            (("language.matching.picture", P),), specs.builder("same_picture"), _picks(2, 3, 4),
+            (("language.matching.picture", P),), _native_build, _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_COLOUR, 1, Mechanic.SELECT_ONE, "Same colour", "See a colour and tap the one of the same colour",
-            (("language.matching.colour", P),), specs.builder("same_colour"), _picks(2, 3, 4),
+            (("language.matching.colour", P),), _native_build, _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_SHAPE, 1, Mechanic.SELECT_ONE, "Same shape", "See a shape and tap the same shape",
-            (("maths.geometry.same_shape", P),), specs.builder("same_shape"), _picks(2, 3, 4),
+            (("maths.geometry.same_shape", P),), _native_build, _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_LETTER, 3, Mechanic.SELECT_ONE, "Same letter", "See a letter and tap the same letter",
-            (("literacy.letters.same", P),), _plain(starter.same_letter), _picks(2, 3, 4),
+            (("literacy.letters.same", P),), _native_build, _picks(2, 3, 4),
         ),
         Template(
             Mode.SAME_NUMBER, 1, Mechanic.SELECT_ONE, "Same number", "See a number and tap the same number",
-            (("maths.numerals.same", P),), starter.same_number, _numbers((2, 3), (3, 3), (3, 5), (4, 5)),
+            (("maths.numerals.same", P),), _native_build, _numbers((2, 3), (3, 3), (3, 5), (4, 5)),
         ),
         Template(
             Mode.MATCHING, 4, Mechanic.SELECT_ONE, "Matching", "Find the animal, food or vehicle that was named",
-            (("language.vocabulary.receptive", P),), specs.builder("matching"),
+            (("language.vocabulary.receptive", P),), _native_build,
             _aided(_words_at((2, 0), (3, 0), (4, 1), (6, 2), (8, 3)), until=99, heard_from=2),
         ),
         Template(
             Mode.COLOURS, 1, Mechanic.SELECT_ONE, "Colours", "Find the shape of the named colour",
-            (("language.vocabulary.colours", P),), specs.builder("colours"), _picks(2, 3, 4, 6, 8),
+            (("language.vocabulary.colours", P),), _native_build, _picks(2, 3, 4, 6, 8),
         ),
         Template(
             Mode.SHAPES, 2, Mechanic.SELECT_ONE, "Shapes", "Find the named coloured shape",
-            (("maths.geometry.name_2d", P), ("language.vocabulary.colours", C)), specs.builder("shapes"),
+            (("maths.geometry.name_2d", P), ("language.vocabulary.colours", C)), _native_build,
             _aided(_picks(2, 3, 4, 6, 8), until=99, heard_from=2),
         ),
         Template(
             Mode.LETTERS, 3, Mechanic.SELECT_ONE, "Letters", "Find the picture whose word starts with the letter",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
-            specs.builder("letters"), _aided(_picks(2, 3, 4, 6), until=3), hover=True,
+            _native_build, _aided(_picks(2, 3, 4, 6), until=3), hover=True,
         ),
         Template(
             Mode.COUNTING, 1, Mechanic.SELECT_ONE, "Counting", "Count the pictures and tap the number",
             (("maths.counting.objects", P), ("maths.cardinality.last_number", S), ("maths.numerals.recognise", C)),
-            choose.counting, _numbers((3, 3), (4, 5), (4, 8), (6, 10), (6, 20)),
+            _native_build, _numbers((3, 3), (4, 5), (4, 8), (6, 10), (6, 20)),
         ),
         # Find the number (0.67.0, the owner's audit of aids, 2026-12-09): the one kind that asks for a numeral from its spoken
         # number, so the one that practises `maths.numerals.recognise`. Same number is matching; this is not. The first
         # steps show the pictures the number makes to count against and the rest only say it; it stops at ten, the range the skill is defined over (`packs/maths-number.toml`).
         Template(
             Mode.FIND_NUMBER, 1, Mechanic.SELECT_ONE, "Find the number", "Hear a number and find its numeral, with pictures to count at first",
-            (("maths.numerals.recognise", P),), choose.find_number,
+            (("maths.numerals.recognise", P),), _native_build,
             (Level(2, "numbers to 3, 2 to pick from, the pictures shown", 3), Level(3, "numbers to 5, 3 to pick from, the pictures shown", 5),
              Level(3, "numbers to 5, 3 to pick from, the number only heard", 5, heard=True),
              Level(4, "numbers to 10, 4 to pick from, the number only heard", 10, heard=True),
@@ -394,43 +400,43 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.MISSING, 1, Mechanic.FILL_MISSING, "Missing number", "Find the number missing from a run",
             (("maths.verbal_count.one_more", P), ("maths.verbal_count.forwards", S), ("maths.numerals.recognise", C)),
-            choose.missing, _numbers((3, 5), (4, 10), (4, 20), (6, 20)),
+            _native_build, _numbers((3, 5), (4, 10), (4, 20), (6, 20)),
         ),
         Template(
             Mode.QUICK_LOOK, 2, Mechanic.BRIEF_EXPOSURE, "Quick look", "See a few pictures for a moment and say how many",
-            (("maths.subitising.perceptual", P), ("maths.numerals.recognise", C)), choose.quick_look,
+            (("maths.subitising.perceptual", P), ("maths.numerals.recognise", C)), _native_build,
             QUICK_LOOK_STEPS,
         ),
         Template(
             Mode.LISTEN, 2, Mechanic.AUDIO_RESPOND, "Listen", "Hear a word and tap the letter it starts with",
-            (("literacy.gpc.grapheme_from_sound", P), ("literacy.phonemic.initial_sound", S)), choose.listen,
+            (("literacy.gpc.grapheme_from_sound", P), ("literacy.phonemic.initial_sound", S)), _native_build,
             _words_at((2, 0), (3, 0), (4, 1), (6, 3)),
         ),
         Template(
             Mode.GIVE, 1, Mechanic.GIVE_N, "Give a number", "Put the asked-for number of pictures in the basket",
-            (("maths.cardinality.give_n", P), ("maths.counting.one_to_one", C)), place.give,
+            (("maths.cardinality.give_n", P), ("maths.counting.one_to_one", C)), _native_build,
             (Level(3, "up to 3", 3), Level(5, "up to 5", 5), Level(6, "up to 8", 8), Level(8, "up to 10", 10), Level(8, "up to 20", 20)),
         ),
         Template(
             Mode.ORDER, 3, Mechanic.SEQUENCE, "Order", "Put numbers in order, smallest first",
-            (("maths.comparison.order", P), ("maths.numerals.recognise", C)), place.order,
+            (("maths.comparison.order", P), ("maths.numerals.recognise", C)), _native_build,
             (Level(3, "3 numbers to 5", 5), Level(4, "4 numbers to 10", 10), Level(5, "5 numbers to 10", 10), Level(5, "5 numbers to 20", 20)),
         ),
         Template(
             Mode.CAPITALS, 2, Mechanic.MATCH_PAIRS, "Capitals", "Put each small letter on its capital",
-            (("literacy.letters.case_match", P), ("literacy.letters.identify", S)), _plain(place.capitals),
+            (("literacy.letters.case_match", P), ("literacy.letters.identify", S)), _native_build,
             tuple(Level(n, f"{n} pairs") for n in (2, 3, 4, 5)),
         ),
         Template(
             Mode.SORT_SOUNDS, 4, Mechanic.SORT, "Sort by sound", "Put pictures with the letter of their first sound",
             (("literacy.phonemic.initial_sound", P), ("literacy.gpc.sound_from_grapheme", S), ("language.vocabulary.receptive", C)),
-            _plain(place.sort_sounds), _worded((4, "4 pictures", WS), (4, "4 pictures", W), (5, "5 pictures", W),
+            _native_build, _worded((4, "4 pictures", WS), (4, "4 pictures", W), (5, "5 pictures", W),
                                                (6, "6 pictures", W0)),
             cue=kinds.words,
         ),
         Template(
             Mode.SOUNDS, 4, Mechanic.AUDIO_RESPOND, "Sounds", "Hear a sound on its own and tap the letters that make it",
-            (("literacy.gpc.grapheme_from_sound", P),), choose.sounds,
+            (("literacy.gpc.grapheme_from_sound", P),), _native_build,
             # The sounds a step draws from are the first `top` of the sequence (packs/phonics-letters-and-sounds.toml:
             # 8 are Phase 2 sets 1 and 2, 23 all of Phase 2, 34 the Phase 3 letters too, then all of them with the digraphs and trigraphs).
             (
@@ -447,7 +453,7 @@ TEMPLATES: dict[Mode, Template] = {
         # then the name alone; one lever at a time, the cues going before the run may start anywhere.
         Template(
             Mode.DAYS, 2, Mechanic.SEQUENCE, "Days in order", "Put the days of the week in order",
-            (("maths.time.days_order", P),), dates.days_order,
+            (("maths.time.days_order", P),), _native_build,
             _aided(_dates((3, "3 days from Monday", 0, N), (5, "Monday to Friday", 0, N), (5, "Monday to Friday", 0, X),
                    (7, "the whole week from Monday", 0, X), (4, "4 days from any day", 6, X),
                    (7, "the whole week from any day", 6, X)), until=5),
@@ -455,7 +461,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.MISSING_DAY, 2, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
-            (("maths.time.day_before_after", P), ("maths.time.days_order", S)), dates.missing_day,
+            (("maths.time.day_before_after", P), ("maths.time.days_order", S)), _native_build,
             _aided(_dates((2, "from Monday, 2 to pick from", 0, N), (3, "from Monday, 3 to pick from", 0, N),
                    (3, "from Monday, 3 to pick from", 0, X), (3, "from any day, 3 to pick from", 6, X),
                    (4, "from any day, 4 to pick from", 6, X)), until=4),
@@ -463,7 +469,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.TOMORROW, 3, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
-            (("maths.time.yesterday_tomorrow", P), ("maths.time.day_before_after", S)), dates.tomorrow,
+            (("maths.time.yesterday_tomorrow", P), ("maths.time.day_before_after", S)), _native_build,
             _aided(_dates((2, "tomorrow, 2 to pick from", 0, N), (3, "tomorrow, 3 to pick from", 0, N),
                    (3, "tomorrow, 3 to pick from", 0, X), (3, "yesterday or tomorrow, 3 to pick from", 1, X),
                    (4, "yesterday or tomorrow, 4 to pick from", 1, X)), until=4),
@@ -471,7 +477,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.MONTHS, 2, Mechanic.SEQUENCE, "Months in order", "Put the months of the year in order",
-            (("maths.time.months_order", P),), dates.months_order,
+            (("maths.time.months_order", P),), _native_build,
             _aided(_dates((3, "3 months from January", 0, PIC), (4, "4 months from January", 0, PIC),
                    (4, "4 months from January", 0, N), (6, "6 months from January", 0, N),
                    (6, "6 months from January", 0, X), (4, "4 months from any month", 11, X),
@@ -480,7 +486,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.MISSING_MONTH, 2, Mechanic.FILL_MISSING, "Missing month", "Find the month missing from a run",
-            (("maths.time.month_before_after", P), ("maths.time.months_order", S)), dates.missing_month,
+            (("maths.time.month_before_after", P), ("maths.time.months_order", S)), _native_build,
             _aided(_dates((2, "from January, 2 to pick from", 0, PIC), (3, "from January, 3 to pick from", 0, PIC),
                    (3, "from January, 3 to pick from", 0, N), (3, "from January, 3 to pick from", 0, X),
                    (3, "from any month, 3 to pick from", 11, X), (4, "from any month, 4 to pick from", 11, X)), until=5),
@@ -491,7 +497,7 @@ TEMPLATES: dict[Mode, Template] = {
         # five minutes), then its `cue` takes the numbers off the face: the quarters stay, then none.
         Template(
             Mode.CLOCK_HOURS, 1, Mechanic.SELECT_ONE, "O’clock and half past", "Hear a time and tap the clock that shows it",
-            (("maths.time.hour_half", P),), clocks.find_hours,
+            (("maths.time.hour_half", P),), _native_build,
             _clocks((2, "o’clock", 0, ALL), (3, "o’clock", 0, ALL), (2, "o’clock and half past", 1, ALL),
                     (3, "o’clock and half past", 1, ALL), (4, "o’clock and half past", 1, ALL),
                     (4, "o’clock and half past", 1, QTR)),
@@ -499,7 +505,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.CLOCK_QUARTERS, 1, Mechanic.SELECT_ONE, "Quarter past and to", "Hear a time and tap the clock that shows it",
-            (("maths.time.quarter", P), ("maths.time.hour_half", S)), clocks.find_quarters,
+            (("maths.time.quarter", P), ("maths.time.hour_half", S)), _native_build,
             _clocks((2, "quarter past and to", 0, ALL), (3, "quarter past and to", 0, ALL),
                     (3, "every quarter", 1, ALL), (4, "every quarter", 1, ALL), (4, "every quarter", 1, QTR),
                     (4, "every quarter", 1, BARE)),
@@ -507,7 +513,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.CLOCK_FIVES, 1, Mechanic.SELECT_ONE, "Five minutes", "Hear a time to five minutes and tap its clock",
-            (("maths.time.five_minutes", P), ("maths.time.quarter", S)), clocks.find_fives,
+            (("maths.time.five_minutes", P), ("maths.time.quarter", S)), _native_build,
             _clocks((2, "five minutes past", 0, ALL), (3, "five minutes past", 0, ALL),
                     (3, "every five minutes", 1, ALL), (4, "every five minutes", 1, ALL),
                     (4, "every five minutes", 1, QTR), (4, "every five minutes", 1, BARE)),
@@ -518,79 +524,79 @@ TEMPLATES: dict[Mode, Template] = {
         # times and Roman numerals. Each in the order key stage 1 and lower key stage 2 teach them.
         Template(
             Mode.SET_HOURS, 1, Mechanic.SET_CLOCK, "Set the clock: hours", "Hear a time and move the clock’s hands to it, o’clock or half past",
-            (("maths.time.set_hour_half", P), ("maths.time.hour_half", S)), timekeeping.set_hours,
+            (("maths.time.set_hour_half", P), ("maths.time.hour_half", S)), _native_build,
             _setting(("o’clock", 0, DIG), ("o’clock and half past", 1, DIG), ("o’clock and half past", 1, ALL),
                      ("o’clock and half past", 1, QTR)),
             cue=timekeeping.set_cue,
         ),
         Template(
             Mode.SET_QUARTERS, 1, Mechanic.SET_CLOCK, "Set the clock: quarters", "Hear a time and move the clock’s hands to it, to the quarter",
-            (("maths.time.set_quarter", P), ("maths.time.quarter", S)), timekeeping.set_quarters,
+            (("maths.time.set_quarter", P), ("maths.time.quarter", S)), _native_build,
             _setting(("quarter past and to", 0, DIG), ("every quarter", 1, DIG), ("every quarter", 1, ALL),
                      ("every quarter", 1, QTR), ("every quarter", 1, BARE)),
             cue=timekeeping.set_cue,
         ),
         Template(
             Mode.SET_FIVES, 1, Mechanic.SET_CLOCK, "Set the clock: five minutes", "Hear a time and move the clock’s hands to it, to five minutes",
-            (("maths.time.set_five_minutes", P), ("maths.time.five_minutes", S)), timekeeping.set_fives,
+            (("maths.time.set_five_minutes", P), ("maths.time.five_minutes", S)), _native_build,
             _setting(("five minutes past", 0, DIG), ("every five minutes", 1, DIG), ("every five minutes", 1, ALL),
                      ("every five minutes", 1, QTR), ("every five minutes", 1, BARE)),
             cue=timekeeping.set_cue,
         ),
         Template(
             Mode.CLOCK_DIGITS, 1, Mechanic.SELECT_ONE, "Digital clock", "See a digital clock and tap the clock with the same time",
-            (("maths.time.digital", P), ("maths.time.hour_half", S)), timekeeping.clock_digits,
+            (("maths.time.digital", P), ("maths.time.hour_half", S)), _native_build,
             _timed((2, "o’clock and half past", 0, ALL), (3, "o’clock and half past", 0, ALL), (3, "every quarter", 1, ALL),
                    (4, "every quarter", 1, ALL), (4, "every five minutes", 2, ALL), (4, "every five minutes", 2, QTR)),
             cue=clocks.cue,
         ),
         Template(
             Mode.CLOCK_MINUTES, 1, Mechanic.SELECT_ONE, "To the minute", "Hear a time to the minute and tap its clock",
-            (("maths.time.minutes", P), ("maths.time.five_minutes", S)), _plain(timekeeping.clock_minutes),
+            (("maths.time.minutes", P), ("maths.time.five_minutes", S)), _native_build,
             _timed((2, "any minute", None, ALL), (3, "any minute", None, ALL), (4, "any minute", None, ALL),
                    (4, "any minute", None, QTR)),
             cue=clocks.cue,
         ),
         Template(
             Mode.LATER, 1, Mechanic.SELECT_ONE, "Later", "See a clock and find the time it will be a while later",
-            (("maths.time.later_earlier", P), ("maths.time.quarter", S)), timekeeping.later,
+            (("maths.time.later_earlier", P), ("maths.time.quarter", S)), _native_build,
             _steps((2, "an hour or two later", 0), (3, "an hour or two later", 0), (3, "half an hour or an hour later", 1),
                    (3, "quarters of an hour later", 2), (4, "quarters of an hour later", 2), (4, "five minutes to an hour and a half later", 3)),
         ),
         Template(
             Mode.HOW_LONG, 1, Mechanic.SELECT_ONE, "How long", "See two clocks and find how long it is from one to the other",
-            (("maths.time.durations", P), ("maths.time.later_earlier", S)), timekeeping.how_long,
+            (("maths.time.durations", P), ("maths.time.later_earlier", S)), _native_build,
             _steps((2, "whole hours", 0), (3, "whole hours", 0), (3, "half hours", 1), (3, "quarters of an hour", 2),
                    (4, "quarters of an hour", 2), (4, "five minutes to an hour", 3)),
             read_aloud=True,
         ),
         Template(
             Mode.TIME_FACTS, 1, Mechanic.SELECT_ONE, "Time facts", "How many minutes in an hour, days in a week, and more",
-            (("maths.time.facts", P),), timekeeping.time_facts,
+            (("maths.time.facts", P),), _native_build,
             _steps((2, "the week, the year and the hour", 0), (3, "the week, the year and the hour", 0),
                    (3, "and the day and the minute", 1), (4, "and the day and the minute", 1),
                    (4, "and half and quarter hours", 2), (4, "and weeks and days in a year", 3)),
         ),
         Template(
             Mode.DAY_PARTS, 2, Mechanic.SELECT_ONE, "Parts of the day", "See something we do and find the part of the day it happens in",
-            (("maths.time.day_parts", P),), _plain(timekeeping.day_parts),
+            (("maths.time.day_parts", P),), _native_build,
             _steps((2, "morning or night", None), (3, "morning, evening or night", None), (4, "any part of the day", None)),
             most=4, read_aloud=True,
         ),
         Template(
             Mode.DAY_ORDER, 2, Mechanic.SEQUENCE, "The day in order", "Put a day’s events in the order they happen",
-            (("maths.time.sequence_events", P), ("maths.time.day_parts", S)), _plain(timekeeping.day_order),
+            (("maths.time.sequence_events", P), ("maths.time.day_parts", S)), _native_build,
             _picks(3, 4, 5), read_aloud=True,
         ),
         Template(
             Mode.TWENTY_FOUR, 1, Mechanic.SELECT_ONE, "24-hour clock", "See a time with am or pm and find the 24-hour clock that shows it",
-            (("maths.time.twenty_four", P), ("maths.time.digital", S)), timekeeping.twenty_four,
+            (("maths.time.twenty_four", P), ("maths.time.digital", S)), _native_build,
             _steps((2, "afternoon hours", 0), (3, "afternoon hours", 0), (3, "afternoon times", 1), (4, "afternoon times", 1),
                    (4, "any time of day", 2)),
         ),
         Template(
             Mode.ROMAN_CLOCK, 1, Mechanic.SELECT_ONE, "Roman numerals", "Hear a time and tap the clock with Roman numerals that shows it",
-            (("maths.time.roman", P), ("maths.time.five_minutes", S)), timekeeping.roman_clock,
+            (("maths.time.roman", P), ("maths.time.five_minutes", S)), _native_build,
             _timed((2, "o’clock and half past", 0, ALL), (3, "o’clock and half past", 0, ALL), (3, "every quarter", 1, ALL),
                    (4, "every quarter", 1, ALL), (4, "every five minutes", 2, ALL)),
             cue=clocks.cue,
@@ -599,62 +605,62 @@ TEMPLATES: dict[Mode, Template] = {
         # another representation, held out of practice (spec §9, §13; docs/content.md "Transfer kinds").
         Template(
             Mode.HEAR_NUMBER, 1, Mechanic.SELECT_ONE, "Hear a number", "Hear a number in a short sentence, with no picture, and tap its numeral",
-            (("maths.numerals.recognise", P),), choose.hear_number, _numbers((2, 3), (3, 5), (4, 10), (5, 10)), held_out=True,
+            (("maths.numerals.recognise", P),), _native_build, _numbers((2, 3), (3, 5), (4, 10), (5, 10)), held_out=True,
         ),
         Template(
             Mode.HEAR_FIND, 4, Mechanic.AUDIO_RESPOND, "Hear and find", "Hear a word, with no picture to match, and tap its picture",
-            (("language.vocabulary.receptive", P),), specs.builder("hear_find"), _aided(_HEAR_FIND_STEPS, until=len(_HEAR_FIND_STEPS), heard_from=0), held_out=True,
+            (("language.vocabulary.receptive", P),), _native_build, _aided(_HEAR_FIND_STEPS, until=len(_HEAR_FIND_STEPS), heard_from=0), held_out=True,
         ),
         Template(
             Mode.COLOUR_BOX, 1, Mechanic.SORT, "Colour box", "Put every shape of the named colour in the box",
-            (("language.vocabulary.colours", P),), _plain(place.colour_box),
+            (("language.vocabulary.colours", P),), _native_build,
             tuple(Level(n, f"{n} shapes") for n in (3, 4, 6)), held_out=True,
         ),
         Template(
             Mode.SHAPE_BOX, 1, Mechanic.SORT, "Shape box", "Put every shape of the named kind in the box, whatever its colour",
-            (("maths.geometry.name_2d", P),), _plain(place.shape_box),
+            (("maths.geometry.name_2d", P),), _native_build,
             tuple(Level(n, f"{n} shapes") for n in (3, 4, 6)), held_out=True,
         ),
         Template(
             Mode.WHICH_GROUP, 1, Mechanic.SELECT_ONE, "Which group", "Hear a number and tap the group with that many",
-            (("maths.counting.objects", P), ("maths.cardinality.last_number", S)), choose.which_group,
+            (("maths.counting.objects", P), ("maths.cardinality.last_number", S)), _native_build,
             _numbers((2, 3), (3, 4), (4, 5)), held_out=True,
         ),
         Template(
             Mode.QUICK_DOTS, 2, Mechanic.BRIEF_EXPOSURE, "Quick dots", "See some dots for a moment and say how many",
-            (("maths.subitising.perceptual", P), ("maths.numerals.recognise", C)), choose.quick_dots,
+            (("maths.subitising.perceptual", P), ("maths.numerals.recognise", C)), _native_build,
             QUICK_LOOK_STEPS, held_out=True,
         ),
         Template(
             Mode.ONE_MORE, 1, Mechanic.SELECT_ONE, "One more, one less", "Find the number one more or one less than another",
-            (("maths.verbal_count.one_more", P), ("maths.numerals.recognise", C)), choose.one_more,
+            (("maths.verbal_count.one_more", P), ("maths.numerals.recognise", C)), _native_build,
             _numbers((3, 5), (4, 10), (4, 20), (6, 20)), held_out=True,
         ),
         Template(
             Mode.BIGGEST, 1, Mechanic.SELECT_ONE, "Biggest number", "Tap the biggest or the smallest number",
-            (("maths.comparison.order", P), ("maths.numerals.recognise", C)), choose.biggest,
+            (("maths.comparison.order", P), ("maths.numerals.recognise", C)), _native_build,
             _numbers((3, 5), (4, 10), (4, 20), (6, 20)), held_out=True,
         ),
         Template(
             Mode.NUMBER_CARD, 1, Mechanic.GIVE_N, "Number card", "Put as many pictures in the basket as the card shows",
             (("maths.cardinality.give_n", P), ("maths.numerals.recognise", C), ("maths.counting.one_to_one", C)),
-            place.number_card,
+            _native_build,
             (Level(3, "up to 3", 3), Level(5, "up to 5", 5), Level(6, "up to 8", 8), Level(8, "up to 10", 10)),
             held_out=True,
         ),
         Template(
             Mode.SMALL_LETTERS, 1, Mechanic.SELECT_ONE, "Small letters", "See a capital and tap its small letter",
-            (("literacy.letters.case_match", P), ("literacy.letters.identify", S)), _plain(choose.small_letters),
+            (("literacy.letters.case_match", P), ("literacy.letters.identify", S)), _native_build,
             _picks(2, 3, 4, 6), held_out=True,
         ),
         Template(
             Mode.LETTER_BOX, 2, Mechanic.SORT, "Letter box", "Put every picture that starts with the letter in its box",
             (("literacy.gpc.initial_letter", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
-            _plain(place.letter_box), tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)), held_out=True,
+            _native_build, tuple(Level(n, f"{n} pictures") for n in (4, 5, 6)), held_out=True,
         ),
         Template(
             Mode.SAME_SOUND, 5, Mechanic.SELECT_ONE, "Same first sound", "Tap the picture that starts with the same sound",
-            (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), specs.builder("same_sound"),
+            (("literacy.phonemic.initial_sound", P), ("language.vocabulary.receptive", C)), _native_build,
             _worded((2, "2 to pick from", WS), (3, "3 to pick from", WS), (3, "3 to pick from", W),
                     (4, "4 to pick from", W0)),
             held_out=True, cue=kinds.words,
@@ -662,133 +668,133 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.FIRST_SOUNDS, 2, Mechanic.MATCH_PAIRS, "First sounds", "Put each picture on the letters of its first sound",
             (("literacy.gpc.grapheme_from_sound", P), ("literacy.phonemic.initial_sound", S), ("language.vocabulary.receptive", C)),
-            _plain(place.first_sounds), tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)), held_out=True,
+            _native_build, tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)), held_out=True,
         ),
         # The first steps' transfer kinds (0.14.0): the same matching by look, as pairs to put together.
         Template(
             Mode.PICTURE_TWINS, 3, Mechanic.MATCH_PAIRS, "Animal twins", "Put each animal on the same animal",
-            (("language.matching.picture", P),), _plain(starter.picture_twins),
+            (("language.matching.picture", P),), _native_build,
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
         Template(
             Mode.COLOUR_TWINS, 2, Mechanic.MATCH_PAIRS, "Colour twins", "Put each shape on the square of its colour",
-            (("language.matching.colour", P),), _plain(starter.colour_twins),
+            (("language.matching.colour", P),), _native_build,
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
         Template(
             Mode.SHAPE_TWINS, 2, Mechanic.MATCH_PAIRS, "Shape twins", "Put each shape on the same shape in another colour",
-            (("maths.geometry.same_shape", P),), _plain(starter.shape_twins),
+            (("maths.geometry.same_shape", P),), _native_build,
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
         Template(
             Mode.LETTER_TWINS, 2, Mechanic.MATCH_PAIRS, "Letter twins", "Put each letter on the same letter",
-            (("literacy.letters.same", P),), _plain(starter.letter_twins),
+            (("literacy.letters.same", P),), _native_build,
             tuple(Level(n, f"{n} pairs") for n in (2, 3)), held_out=True,
         ),
         Template(
             Mode.NUMBER_TWINS, 2, Mechanic.MATCH_PAIRS, "Number twins", "Put each number on the same number",
-            (("maths.numerals.same", P),), starter.number_twins,
+            (("maths.numerals.same", P),), _native_build,
             (Level(2, "2 pairs, numbers to 3", 3), Level(3, "3 pairs, numbers to 5", 5)), held_out=True,
         ),
         # Days and months' transfer kinds (0.32.0): one end of a set picked, a neighbour asked straight out, and today
         # found from yesterday or tomorrow.
         Template(
-            Mode.FIRST_DAY, 1, Mechanic.SELECT_ONE, "First day", "Tap the day that comes first or last in the week",
-            (("maths.time.days_order", P),), _plain(dates.first_day), _picks(2, 3, 4), held_out=True,
+            Mode.FIRST_DAY, 1, Mechanic.SELECT_ONE, "First day", "Tap which of the days shown comes first or last in the week",
+            (("maths.time.days_order", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=7,
         ),
         Template(
             Mode.DAY_AFTER, 1, Mechanic.SELECT_ONE, "Day after", "Find the day after or before another",
-            (("maths.time.day_before_after", P),), _plain(dates.day_after), _picks(2, 3, 4), held_out=True,
+            (("maths.time.day_before_after", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=7,
         ),
         Template(
             Mode.TODAY, 2, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
-            (("maths.time.yesterday_tomorrow", P),), _plain(dates.today), _picks(2, 3, 4), held_out=True,
+            (("maths.time.yesterday_tomorrow", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True, most=7,
         ),
         Template(
-            Mode.FIRST_MONTH, 1, Mechanic.SELECT_ONE, "First month", "Tap the month that comes first or last in the year",
-            (("maths.time.months_order", P),), _plain(dates.first_month), _picks(2, 3, 4), held_out=True,
+            Mode.FIRST_MONTH, 1, Mechanic.SELECT_ONE, "First month", "Tap which of the months shown comes first or last in the year",
+            (("maths.time.months_order", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
         Template(
             Mode.MONTH_AFTER, 1, Mechanic.SELECT_ONE, "Month after", "Find the month after or before another",
-            (("maths.time.month_before_after", P),), _plain(dates.month_after), _picks(2, 3, 4), held_out=True,
+            (("maths.time.month_before_after", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
         # Clocks the other way (0.33.0): a clock shown, its time found among times in words, read aloud.
         Template(
             Mode.READ_HOURS, 1, Mechanic.SELECT_ONE, "What time: hours", "See a clock and find its time, o’clock or half past",
-            (("maths.time.hour_half", P),), _plain(clocks.read_hours), _picks(2, 3, 4), held_out=True,
+            (("maths.time.hour_half", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
         Template(
             Mode.READ_QUARTERS, 1, Mechanic.SELECT_ONE, "What time: quarters", "See a clock and find its time to the quarter",
-            (("maths.time.quarter", P),), _plain(clocks.read_quarters), _picks(2, 3, 4), held_out=True,
+            (("maths.time.quarter", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
         Template(
             Mode.READ_FIVES, 1, Mechanic.SELECT_ONE, "What time: five minutes", "See a clock and find its time to five minutes",
-            (("maths.time.five_minutes", P),), _plain(clocks.read_fives), _picks(2, 3, 4), held_out=True,
+            (("maths.time.five_minutes", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
         # Telling the time in full the other way (0.34.0).
         Template(
             Mode.STATION_HOURS, 1, Mechanic.SET_CLOCK, "Station clock: hours", "Set a station clock, with no numbers, to o’clock or half past",
-            (("maths.time.set_hour_half", P),), _plain(timekeeping.station_hours), (Level(MIN_CHOICES, "a station clock"),),
+            (("maths.time.set_hour_half", P),), _native_build, (Level(MIN_CHOICES, "a station clock"),),
             held_out=True,
         ),
         Template(
             Mode.STATION_QUARTERS, 1, Mechanic.SET_CLOCK, "Station clock: quarters", "Set a station clock, with no numbers, to the quarter",
-            (("maths.time.set_quarter", P),), _plain(timekeeping.station_quarters), (Level(MIN_CHOICES, "a station clock"),),
+            (("maths.time.set_quarter", P),), _native_build, (Level(MIN_CHOICES, "a station clock"),),
             held_out=True,
         ),
         Template(
             Mode.STATION_FIVES, 1, Mechanic.SET_CLOCK, "Station clock: five minutes", "Set a station clock, with no numbers, to five minutes",
-            (("maths.time.set_five_minutes", P),), _plain(timekeeping.station_fives), (Level(MIN_CHOICES, "a station clock"),),
+            (("maths.time.set_five_minutes", P),), _native_build, (Level(MIN_CHOICES, "a station clock"),),
             held_out=True,
         ),
         Template(
             Mode.DIGITS_FOR_CLOCK, 1, Mechanic.SELECT_ONE, "Clock to digits", "See a clock and tap the digital clock with the same time",
-            (("maths.time.digital", P),), _plain(timekeeping.digits_for_clock), _picks(2, 3, 4), held_out=True,
+            (("maths.time.digital", P),), _native_build, _picks(2, 3, 4), held_out=True,
         ),
         Template(
             Mode.READ_MINUTES, 1, Mechanic.SELECT_ONE, "What time: to the minute", "See a clock and find its time to the minute",
-            (("maths.time.minutes", P),), _plain(timekeeping.read_minutes), _picks(2, 3, 4), held_out=True, read_aloud=True,
+            (("maths.time.minutes", P),), _native_build, _picks(2, 3, 4), held_out=True, read_aloud=True,
         ),
         Template(
             Mode.EARLIER, 1, Mechanic.SELECT_ONE, "Earlier", "See a clock and find the time it was a while before",
-            (("maths.time.later_earlier", P),), _plain(timekeeping.earlier), _picks(2, 3, 4), held_out=True,
+            (("maths.time.later_earlier", P),), _native_build, _picks(2, 3, 4), held_out=True,
         ),
         Template(
             Mode.HOW_LONG_DIGITS, 1, Mechanic.SELECT_ONE, "How long: digital", "See two digital clocks and find how long it is between them",
-            (("maths.time.durations", P),), _plain(timekeeping.how_long_digits), _picks(2, 3, 4), held_out=True,
+            (("maths.time.durations", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
         Template(
             Mode.FACTS_BACK, 1, Mechanic.SELECT_ONE, "Time facts the other way", "There are 60 of these in an hour: what are they?",
-            (("maths.time.facts", P),), _plain(timekeeping.facts_back), _picks(2, 3, 4), held_out=True, most=6,
+            (("maths.time.facts", P),), _native_build, _picks(2, 3, 4), held_out=True, most=6,
             read_aloud=True,
         ),
         Template(
             Mode.DAY_DOING, 2, Mechanic.SELECT_ONE, "What might you be doing", "Told the part of the day, find something we do then",
-            (("maths.time.day_parts", P),), _plain(timekeeping.day_doing), _picks(2, 3, 4), held_out=True, most=5,
+            (("maths.time.day_parts", P),), _native_build, _picks(2, 3, 4), held_out=True, most=5,
             read_aloud=True,
         ),
         Template(
             Mode.DAY_FIRST, 2, Mechanic.SELECT_ONE, "First in the day", "Find which of a day’s events happens first",
-            (("maths.time.sequence_events", P),), _plain(timekeeping.day_first), _picks(2, 3, 4), held_out=True, most=4,
+            (("maths.time.sequence_events", P),), _native_build, _picks(2, 3, 4), held_out=True, most=4,
             read_aloud=True,
         ),
         Template(
             Mode.TWENTY_FOUR_WORDS, 1, Mechanic.SELECT_ONE, "24-hour clock in words", "See a 24-hour clock and find its time in words",
-            (("maths.time.twenty_four", P),), _plain(timekeeping.twenty_four_words), _picks(2, 3, 4), held_out=True,
+            (("maths.time.twenty_four", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
         Template(
             Mode.ROMAN_NUMBER, 1, Mechanic.SELECT_ONE, "Roman numbers", "See a Roman numeral from a clock and find its number",
-            (("maths.time.roman", P),), _plain(timekeeping.roman_number), _picks(2, 3, 4), held_out=True,
+            (("maths.time.roman", P),), _native_build, _picks(2, 3, 4), held_out=True,
         ),
         # Halves and quarters (0.35.0, packs/fractions.toml, kinds/fractions.py): of a shape, of an amount, and sharing
         # fairly, before the clock's quarter past and to (the owner, 2026-11-29). A shape kind's `top` widens what is
@@ -796,7 +802,7 @@ TEMPLATES: dict[Mode, Template] = {
         # tiles); an amount kind's is the largest whole.
         Template(
             Mode.HALVES, 1, Mechanic.SELECT_ONE, "Find the half", "Find the shape with half of it shaded",
-            (("maths.fractions.half_shape", P),), fractions.halves,
+            (("maths.fractions.half_shape", P),), _native_build,
             (Level(2, "circles and rectangles, 2 to pick from", 0), Level(3, "circles and rectangles, 3 to pick from", 0),
              Level(3, "every shape cut every way, 3 to pick from", 1), Level(4, "every shape cut every way, 4 to pick from", 1),
              Level(4, "different shapes, 4 to pick from", 2)),
@@ -804,7 +810,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.QUARTERS, 1, Mechanic.SELECT_ONE, "Find the quarter", "Find the shape with a quarter of it shaded",
-            (("maths.fractions.quarter_shape", P), ("maths.fractions.half_shape", S)), fractions.quarters,
+            (("maths.fractions.quarter_shape", P), ("maths.fractions.half_shape", S)), _native_build,
             (Level(2, "circles and rectangles, 2 to pick from", 0), Level(3, "circles and rectangles, 3 to pick from", 0),
              Level(3, "every shape cut every way, 3 to pick from", 1), Level(4, "every shape cut every way, 4 to pick from", 1),
              Level(4, "different shapes, 4 to pick from", 2)),
@@ -812,18 +818,18 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.HALF_OF, 1, Mechanic.GIVE_N, "Half of", "Put half of the pictures on the plate",
-            (("maths.fractions.half_amount", P), ("maths.counting.one_to_one", C)), fractions.half_of,
+            (("maths.fractions.half_amount", P), ("maths.counting.one_to_one", C)), _native_build,
             (Level(4, "halves of 2 to 6", 6), Level(6, "halves of numbers to 10", 10), Level(8, "halves of numbers to 12", 12)),
         ),
         Template(
             Mode.QUARTER_OF, 1, Mechanic.GIVE_N, "A quarter of", "Put a quarter of the pictures on the plate",
             (("maths.fractions.quarter_amount", P), ("maths.fractions.half_amount", S), ("maths.counting.one_to_one", C)),
-            fractions.quarter_of,
+            _native_build,
             (Level(4, "quarters of 4 and 8", 8), Level(6, "quarters of numbers to 12", 12), Level(8, "quarters of numbers to 16", 16)),
         ),
         Template(
             Mode.FAIR_SHARE, 3, Mechanic.SELECT_ONE, "Share fairly", "Find the plates that share the pictures fairly",
-            (("maths.patterns.equal_sharing", P),), fractions.fair_share,
+            (("maths.patterns.equal_sharing", P),), _native_build,
             (Level(2, "2 plates, up to 6, 2 to pick from", 6), Level(3, "2 plates, up to 10, 3 to pick from", 10),
              Level(3, "3 plates, up to 12, 3 to pick from", 12), Level(4, "3 plates, up to 15, 4 to pick from", 15)),
             most=fractions.MOST,
@@ -832,27 +838,27 @@ TEMPLATES: dict[Mode, Template] = {
         # an amount shown and half, a quarter or a fair share found among numerals.
         Template(
             Mode.NAME_HALF, 2, Mechanic.SELECT_ONE, "What part: halves", "See a shape and say whether half of it is shaded",
-            (("maths.fractions.half_shape", P),), _plain(fractions.name_half), _picks(2, 3, 4), held_out=True, most=fractions.MOST,
+            (("maths.fractions.half_shape", P),), _native_build, _picks(2, 3, 4), held_out=True, most=fractions.MOST,
             read_aloud=True,
         ),
         Template(
             Mode.NAME_QUARTER, 2, Mechanic.SELECT_ONE, "What part: quarters", "See a shape and say whether a quarter of it is shaded",
-            (("maths.fractions.quarter_shape", P),), _plain(fractions.name_quarter), _picks(2, 3, 4), held_out=True,
+            (("maths.fractions.quarter_shape", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=fractions.MOST, read_aloud=True,
         ),
         Template(
             Mode.HALF_COUNT, 1, Mechanic.SELECT_ONE, "Half of: how many", "See some pictures and find how many half of them is",
-            (("maths.fractions.half_amount", P),), _plain(fractions.half_count), _picks(2, 3, 4), held_out=True,
+            (("maths.fractions.half_amount", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=fractions.MOST,
         ),
         Template(
             Mode.QUARTER_COUNT, 1, Mechanic.SELECT_ONE, "A quarter of: how many", "See some pictures and find how many a quarter of them is",
-            (("maths.fractions.quarter_amount", P),), _plain(fractions.quarter_count), _picks(2, 3, 4), held_out=True,
+            (("maths.fractions.quarter_amount", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=fractions.MOST,
         ),
         Template(
             Mode.SHARE_COUNT, 1, Mechanic.SELECT_ONE, "Fair share: how many", "Share some pictures between plates and find how many on each",
-            (("maths.patterns.equal_sharing", P),), _plain(fractions.share_count), _picks(2, 3, 4), held_out=True,
+            (("maths.patterns.equal_sharing", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=fractions.MOST,
         ),
         # The kinds drawing from the picture pool are at version 3: two pictures left it and pictures took titles.
@@ -860,49 +866,49 @@ TEMPLATES: dict[Mode, Template] = {
         # kinds/calculation.py): each starts with pictures and moves to numerals by step (`top`, the module's constants).
         Template(
             Mode.MORE_FEWER, 1, Mechanic.SELECT_ONE, "More or fewer", "Find the group with more, or with fewer",
-            (("maths.comparison.more_fewer", P),), calculation.more_fewer,
+            (("maths.comparison.more_fewer", P),), _native_build,
             _steps((2, "more, to 5", calculation.MORE_TO_5), (3, "more, to 5", calculation.MORE_TO_5),
                    (3, "more or fewer, to 10", calculation.BOTH_TO_10), (3, "one group spread out", calculation.SPREAD)),
             most=calculation.GROUPS,
         ),
         Template(
             Mode.BONDS_5, 4, Mechanic.SELECT_ONE, "Bonds to 5", "See part of a number to 5 and find the other part",
-            (("maths.composition.bonds_to_5", P),), calculation.bonds_5,
+            (("maths.composition.bonds_to_5", P),), _native_build,
             _aided(_steps((3, "a spot for each one missing", calculation.WITH_SLOTS), (4, "a spot for each one missing", calculation.WITH_SLOTS),
                    (4, "the part alone", calculation.NO_SLOTS)), until=2),
             most=calculation.MOST, hover=True,
         ),
         Template(
             Mode.BONDS_10, 4, Mechanic.SELECT_ONE, "Bonds to 10", "See part of a number to 10 and find the other part",
-            (("maths.composition.bonds_to_10", P),), calculation.bonds_10,
+            (("maths.composition.bonds_to_10", P),), _native_build,
             _aided(_steps((3, "a spot for each one missing", calculation.WITH_SLOTS), (4, "a spot for each one missing", calculation.WITH_SLOTS),
                    (4, "the part alone", calculation.NO_SLOTS)), until=2),
             most=calculation.MOST, hover=True,
         ),
         Template(
             Mode.DOUBLES, 4, Mechanic.SELECT_ONE, "Doubles", "Find double a number",
-            (("maths.composition.doubles", P),), calculation.doubles,
+            (("maths.composition.doubles", P),), _native_build,
             _aided(_steps((3, "two groups, to 5 + 5", calculation.DOUBLE_PICTURES), (4, "two groups, to 5 + 5", calculation.DOUBLE_PICTURES),
                    (4, "numerals, to 5 + 5", calculation.DOUBLE_NUMERALS), (4, "numerals, to 10 + 10", calculation.DOUBLE_TO_20)), until=2),
             most=calculation.MOST, hover=True,
         ),
         Template(
             Mode.ODD_EVEN, 3, Mechanic.SELECT_ONE, "Odd or even", "See a number and say whether it is odd or even",
-            (("maths.patterns.odd_even", P),), calculation.odd_even,
+            (("maths.patterns.odd_even", P),), _native_build,
             _steps((2, "in pairs, to 6", calculation.PAIRS_TO_6), (2, "in pairs, to 10", calculation.PAIRS_TO_10),
                    (2, "the numeral alone, to 20", calculation.NUMERAL_TO_20)),
             most=2, read_aloud=True,
         ),
         Template(
             Mode.ADD, 4, Mechanic.SELECT_ONE, "Add", "Add two numbers, with pictures and then without",
-            (("maths.calculation.add", P),), calculation.add,
+            (("maths.calculation.add", P),), _native_build,
             _aided(_steps((3, "pictures, to 5", calculation.PICTURES_TO_5), (4, "pictures, to 10", calculation.PICTURES_TO_10),
                    (4, "numerals, to 10", calculation.NUMERALS_TO_10), (4, "numerals, to 20", calculation.NUMERALS_TO_20)), until=2),
             most=calculation.MOST, hover=True,
         ),
         Template(
             Mode.TAKE_AWAY, 4, Mechanic.SELECT_ONE, "Take away", "Take one number from another, with pictures and then without",
-            (("maths.calculation.subtract", P),), calculation.take_away,
+            (("maths.calculation.subtract", P),), _native_build,
             _aided(_steps((3, "pictures, to 5", calculation.PICTURES_TO_5), (4, "pictures, to 10", calculation.PICTURES_TO_10),
                    (4, "numerals, to 10", calculation.NUMERALS_TO_10), (4, "numerals, to 20", calculation.NUMERALS_TO_20)), until=2),
             most=calculation.MOST, hover=True,
@@ -911,37 +917,37 @@ TEMPLATES: dict[Mode, Template] = {
         # a double was made from; the even (or odd) number among the others; the missing number in a sum.
         Template(
             Mode.MORE_OR_SAME, 1, Mechanic.SELECT_ONE, "More, fewer or the same", "See two kinds of thing and say which has more, or the same",
-            (("maths.comparison.more_fewer", P),), _plain(calculation.more_or_same), (Level(3, "3 to pick from"),),
+            (("maths.comparison.more_fewer", P),), _native_build, (Level(3, "3 to pick from"),),
             held_out=True, most=3, read_aloud=True,
         ),
         Template(
             Mode.PAIRS_5, 1, Mechanic.SELECT_ONE, "Pairs to 5", "Find the two numbers that make 5",
-            (("maths.composition.bonds_to_5", P),), _plain(calculation.pairs_5), _picks(2, 3, 4), held_out=True,
+            (("maths.composition.bonds_to_5", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=calculation.MOST,
         ),
         Template(
             Mode.PAIRS_10, 1, Mechanic.SELECT_ONE, "Pairs to 10", "Find the two numbers that make 10",
-            (("maths.composition.bonds_to_10", P),), _plain(calculation.pairs_10), _picks(2, 3, 4), held_out=True,
+            (("maths.composition.bonds_to_10", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=calculation.MOST,
         ),
         Template(
             Mode.DOUBLE_WHAT, 3, Mechanic.SELECT_ONE, "Double what?", "See a double and find the number it was made from",
-            (("maths.composition.doubles", P),), _plain(calculation.double_what), _picks(2, 3, 4), held_out=True,
+            (("maths.composition.doubles", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=calculation.MOST,
         ),
         Template(
             Mode.FIND_EVEN, 1, Mechanic.SELECT_ONE, "Find the even number", "Find the even number, or the odd one, among others",
-            (("maths.patterns.odd_even", P),), _plain(calculation.find_even), _picks(2, 3, 4), held_out=True,
+            (("maths.patterns.odd_even", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=calculation.MOST,
         ),
         Template(
             Mode.ADD_MISSING, 1, Mechanic.SELECT_ONE, "Missing number: add", "Find the number missing from a sum",
-            (("maths.calculation.add", P),), _plain(calculation.add_missing), _picks(2, 3, 4), held_out=True,
+            (("maths.calculation.add", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=calculation.MOST,
         ),
         Template(
             Mode.TAKE_MISSING, 1, Mechanic.SELECT_ONE, "Missing number: take away", "Find the number missing from a take away",
-            (("maths.calculation.subtract", P),), _plain(calculation.take_missing), _picks(2, 3, 4), held_out=True,
+            (("maths.calculation.subtract", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=calculation.MOST,
         ),
         # Counting on to 100, in 2s, 5s and 10s, and number words (0.37.0, the third Year 1 strand of
@@ -950,21 +956,21 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.COUNT_ON, 1, Mechanic.FILL_MISSING, "Count on", "Find the number missing from a run, to 100 and back",
             (("maths.verbal_count.decades", P), ("maths.verbal_count.forwards", S), ("maths.numerals.recognise", C)),
-            counting.count_on,
+            _native_build,
             _steps((3, "across a ten, to 30", counting.ON_TO_30), (4, "across a ten, to 100", counting.ON_TO_100),
                    (4, "counting back, to 100", counting.BACK_TO_100), (4, "the ten missing, either way", counting.THE_TEN)),
             most=counting.MOST,
         ),
         Template(
             Mode.COUNT_STEPS, 1, Mechanic.FILL_MISSING, "Count in steps", "Find the number missing from a count in 2s, 5s or 10s",
-            (("maths.verbal_count.steps", P), ("maths.numerals.recognise", C)), counting.count_steps,
+            (("maths.verbal_count.steps", P), ("maths.numerals.recognise", C)), _native_build,
             _steps((3, "in 10s", counting.TENS), (4, "in 2s, to 20", counting.TWOS), (4, "in 5s, to 50", counting.FIVES),
                    (4, "in 2s, 5s or 10s, forwards or back", counting.ANY_STEP)),
             most=counting.MOST,
         ),
         Template(
             Mode.NUMBER_WORDS, 1, Mechanic.SELECT_ONE, "Number words", "See a number and find its word",
-            (("maths.numerals.words", P), ("maths.numerals.recognise", C)), counting.number_words,
+            (("maths.numerals.words", P), ("maths.numerals.recognise", C)), _native_build,
             _steps((3, "to 10", counting.WORDS_TO_10), (4, "to 10", counting.WORDS_TO_10), (4, "to 20", counting.WORDS_TO_20),
                    (4, "to 20, beside the -ty words", counting.TEEN_OR_TY)),
             most=counting.MOST,
@@ -973,24 +979,24 @@ TEMPLATES: dict[Mode, Template] = {
         # and its numeral found.
         Template(
             Mode.NEXT_NUMBER, 1, Mechanic.SELECT_ONE, "What comes next", "Find the number just after or just before another, to 100",
-            (("maths.verbal_count.decades", P),), _plain(counting.next_number), _picks(2, 3, 4), held_out=True,
+            (("maths.verbal_count.decades", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=counting.MOST,
         ),
         Template(
             Mode.COUNT_GROUPS, 1, Mechanic.SELECT_ONE, "Count the groups", "See groups of 2, 5 or 10 and find how many in all",
-            (("maths.verbal_count.steps", P),), _plain(counting.count_groups), _picks(2, 3, 4), held_out=True,
+            (("maths.verbal_count.steps", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=counting.MOST,
         ),
         Template(
             Mode.WORD_TO_NUMBER, 1, Mechanic.SELECT_ONE, "Word to number", "Read a number word and find its numeral",
-            (("maths.numerals.words", P),), _plain(counting.word_to_number), _picks(2, 3, 4), held_out=True,
+            (("maths.numerals.words", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=counting.MOST,
         ),
         # Hearing and reading words (0.42.0, the fourth Year 1 strand of docs/curriculum-year1.md, kinds/phonics.py):
         # sounds blended by ear, rhymes, the sounds in a word counted, a written word read, tricky words found.
         Template(
             Mode.BLEND_CONTINUOUS, 1, Mechanic.AUDIO_RESPOND, "Blend the sounds", "Hear a word's sounds run together and tap its picture",
-            (("literacy.phonemic.blend_continuous", P), ("language.vocabulary.receptive", C)), phonics.blend_continuous,
+            (("literacy.phonemic.blend_continuous", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "sounds run together, 60% overlap", phonics.BLEND_RUN), (3, "70% overlap", phonics.BLEND_EASY),
                    (3, "85% overlap, one starting the same", phonics.BLEND_LOOSE), (4, "sounds touching, two letters for a sound", phonics.BLEND_JOINED),
                    (4, "a gap between sounds, any word", phonics.BLEND_APART)),
@@ -998,7 +1004,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.ONSET_RIME, 1, Mechanic.AUDIO_RESPOND, "Two bits", "Hear a word in two bits, its first sound and the rest, and tap its picture",
-            (("literacy.phonemic.blend_onset_rime", P), ("language.vocabulary.receptive", C)), phonics.onset_rime,
+            (("literacy.phonemic.blend_onset_rime", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "none starting or ending the same", phonics.BITS_APART),
                    (3, "one that rhymes", phonics.BITS_RHYME),
                    (3, "one that rhymes, one starting the same", phonics.BITS_BOTH), (4, "one that rhymes, one starting the same", phonics.BITS_BOTH)),
@@ -1006,7 +1012,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.SOUND_TALK, 1, Mechanic.AUDIO_RESPOND, "Sound talk", "Hear a word's sounds one by one and tap its picture",
-            (("literacy.phonemic.blend_oral", P), ("language.vocabulary.receptive", C)), phonics.sound_talk,
+            (("literacy.phonemic.blend_oral", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "three sounds, each starting differently", phonics.APART),
                    (3, "three sounds, one starting the same", phonics.SAME_START),
                    (3, "words with a two-letter sound, such as ring or rain", phonics.DIGRAPHS),
@@ -1015,57 +1021,57 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.WHICH_WORD, 1, Mechanic.AUDIO_RESPOND, "Which word", "Hear a word and tap its picture beside one a sound apart",
-            (("literacy.phonemic.minimal_pairs", P), ("language.vocabulary.receptive", C)), phonics.which_word,
+            (("literacy.phonemic.minimal_pairs", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "pairs that differ in the first sound", phonics.FIRST_SOUND),
                    (3, "pairs that differ in any sound", phonics.ANY_SOUND), (4, "pairs that differ in any sound", phonics.ANY_SOUND)),
             most=phonics.MOST,
         ),
         Template(
             Mode.SOUND_POSITION, 2, Mechanic.AUDIO_RESPOND, "Last and middle sound", "Hear a sound and tap the word that ends or has it in the middle",
-            (("literacy.phonemic.sound_positions", P), ("language.vocabulary.receptive", C)), phonics.sound_position,
+            (("literacy.phonemic.sound_positions", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "the last sound", phonics.LAST), (3, "the last sound, one starting with it", phonics.LAST_TRAP),
                    (3, "the middle sound", phonics.MIDDLE), (4, "the last or the middle sound", phonics.EITHER)),
             most=phonics.MOST,
         ),
         Template(
             Mode.BEATS, 1, Mechanic.SELECT_ONE, "Beats", "Hear a word and tap how many beats it has",
-            (("literacy.phonological.syllables", P), ("language.vocabulary.receptive", C)), phonics.beats,
+            (("literacy.phonological.syllables", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "one or two beats", phonics.ONE_OR_TWO), (3, "up to three beats", phonics.UP_TO_THREE),
                    (3, "up to three beats", phonics.UP_TO_THREE), (4, "up to four beats", phonics.UP_TO_FOUR)),
             most=phonics.MOST,
         ),
         Template(
             Mode.CHANGE_SOUND, 1, Mechanic.AUDIO_RESPOND, "Change a sound", "Hear a word with one sound changed and tap its picture",
-            (("literacy.phonemic.phoneme_manipulation", P), ("language.vocabulary.receptive", C)), phonics.change_sound,
+            (("literacy.phonemic.phoneme_manipulation", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "the first sound changes", phonics.CHANGE_FIRST), (3, "the first sound changes", phonics.CHANGE_FIRST),
                    (3, "any one sound changes", phonics.CHANGE_ANY), (4, "any one sound changes", phonics.CHANGE_ANY)),
             most=phonics.MOST,
         ),
         Template(
             Mode.CAPITAL_SOUND, 1, Mechanic.AUDIO_RESPOND, "Capital sound", "Hear a sound and tap the capital letter that makes it",
-            (("literacy.gpc.sound_from_capital", P),), phonics.capital_sound,
+            (("literacy.gpc.sound_from_capital", P),), _native_build,
             _steps((2, "any capital beside it", phonics.CAPITAL_ANY), (3, "any capitals beside it", phonics.CAPITAL_ANY),
                    (3, "capitals that look like it", phonics.CAPITAL_LOOKS), (4, "capitals that look like it", phonics.CAPITAL_LOOKS)),
             most=phonics.MOST,
         ),
         Template(
             Mode.DOUBLE_LETTERS, 1, Mechanic.AUDIO_RESPOND, "Double letters", "Hear a sound and tap the two letters that make it",
-            (("literacy.gpc.double_letters", P),), phonics.double_letters,
+            (("literacy.gpc.double_letters", P),), _native_build,
             _steps((2, "other double letters beside it", phonics.DOUBLES_ONLY), (3, "other double letters beside it", phonics.DOUBLES_ONLY),
                    (4, "other double letters beside it", phonics.DOUBLES_ONLY), (3, "sh, ch and th beside it too", phonics.DOUBLES_AND_DIGRAPHS), (4, "sh, ch and th beside it too", phonics.DOUBLES_AND_DIGRAPHS)),
             most=phonics.MOST,
         ),
         Template(
             Mode.ROBOT_CAPITAL, 1, Mechanic.AUDIO_RESPOND, "Robot capital", "See a capital letter, hear a robot say its sound and say if it is right",
-            (("literacy.gpc.sound_from_capital", P),), _plain(phonics.robot_capital), _picks(2), held_out=True, most=2,
+            (("literacy.gpc.sound_from_capital", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.DOUBLE_COUNT, 1, Mechanic.SELECT_ONE, "Double letters to sounds", "See two letters and say how many sounds they make",
-            (("literacy.gpc.double_letters", P),), _plain(phonics.double_count), _picks(2), held_out=True, most=2,
+            (("literacy.gpc.double_letters", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.LETTER_NAME, 1, Mechanic.AUDIO_RESPOND, "Letter name", "Hear a letter's name and tap the letter",
-            (("literacy.letters.names", P),), phonics.letter_name,
+            (("literacy.letters.names", P),), _native_build,
             _steps((2, "small letters", phonics.NAME_SMALL), (3, "small letters", phonics.NAME_SMALL),
                    (3, "capital letters", phonics.NAME_CAPITAL), (4, "capital letters", phonics.NAME_CAPITAL),
                    (4, "letters that look alike", phonics.NAME_LOOKS)),
@@ -1073,7 +1079,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.NEXT_LETTER, 1, Mechanic.SELECT_ONE, "Next letter", "Find the letter missing from a run of the alphabet",
-            (("literacy.letters.alphabet_order", P),), phonics.next_letter,
+            (("literacy.letters.alphabet_order", P),), _native_build,
             _steps((2, "the letter after", phonics.ALPHA_AFTER), (3, "the letter after", phonics.ALPHA_AFTER),
                    (3, "the letter before too", phonics.ALPHA_BEFORE), (4, "the letter before too", phonics.ALPHA_BEFORE),
                    (4, "the letter in the middle too", phonics.ALPHA_BETWEEN)),
@@ -1081,159 +1087,159 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.ROBOT_LETTER_NAME, 1, Mechanic.AUDIO_RESPOND, "Robot letter name", "See a letter, hear a robot say its name and say if it is right",
-            (("literacy.letters.names", P),), _plain(phonics.robot_letter_name), _picks(2), held_out=True, most=2,
+            (("literacy.letters.names", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ROBOT_ALPHABET, 1, Mechanic.SELECT_ONE, "Robot alphabet", "Hear a robot say which letter comes next and say if it is right",
-            (("literacy.letters.alphabet_order", P),), _plain(phonics.robot_alphabet), _picks(2), held_out=True, most=2,
+            (("literacy.letters.alphabet_order", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.READ_CLUSTER, 1, Mechanic.SELECT_ONE, "Read a cluster word", "Read a word with two consonants together and tap its picture",
-            (("literacy.decoding.clusters", P), ("literacy.gpc.sound_from_grapheme", S)), phase4.read_cluster,
+            (("literacy.decoding.clusters", P), ("literacy.gpc.sound_from_grapheme", S)), _native_build,
             _steps((2, "a cluster at the start", phase4.AT_START), (3, "a cluster at the start", phase4.AT_START),
                    (3, "a cluster at the end too", phase4.AT_START_OR_END), (4, "a cluster at the end too", phase4.AT_START_OR_END)),
             most=phonics.MOST,
         ),
         Template(
             Mode.CLUSTER_WORD_FOR_PICTURE, 1, Mechanic.SELECT_ONE, "Cluster word for the picture", "See a picture and tap its written word, one with two consonants together",
-            (("literacy.decoding.clusters", P),), _plain(phase4.cluster_word_for_picture), _picks(2, 3, 4), held_out=True,
+            (("literacy.decoding.clusters", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
         Template(
             Mode.COUNT_CLUSTER_SOUNDS, 1, Mechanic.SELECT_ONE, "Count the cluster sounds", "Hear a word with two consonants together and tap how many sounds it has",
-            (("literacy.phonemic.segment_clusters_oral", P), ("literacy.phonemic.segment_oral", S)), phase4.count_cluster_sounds,
+            (("literacy.phonemic.segment_clusters_oral", P), ("literacy.phonemic.segment_oral", S)), _native_build,
             _steps((2, "a cluster at the start", phase4.AT_START), (3, "a cluster at the start", phase4.AT_START),
                    (3, "a cluster at the end too", phase4.AT_START_OR_END), (4, "a cluster at the end too", phase4.AT_START_OR_END)),
             most=phonics.MOST,
         ),
         Template(
             Mode.CLUSTER_SOUNDS_PICTURE, 1, Mechanic.SELECT_ONE, "Cluster sounds to picture", "Find the picture whose word has so many sounds",
-            (("literacy.phonemic.segment_clusters_oral", P),), _plain(phase4.cluster_sounds_picture), _picks(2, 3, 4), held_out=True,
+            (("literacy.phonemic.segment_clusters_oral", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
         Template(
             Mode.READ_LONG_WORD, 1, Mechanic.SELECT_ONE, "Read a long word", "Read a word of two syllables and tap its picture",
-            (("literacy.decoding.polysyllabic", P), ("literacy.decoding.blend_words", S)), phase4.read_long_word,
+            (("literacy.decoding.polysyllabic", P), ("literacy.decoding.blend_words", S)), _native_build,
             _steps((2, "the syllables shown apart", phase4.APART), (3, "the syllables shown apart", phase4.APART),
                    (3, "the whole word", phase4.PLAIN), (4, "the whole word", phase4.PLAIN)),
             most=phonics.MOST,
         ),
         Template(
             Mode.LONG_WORD_FOR_PICTURE, 1, Mechanic.SELECT_ONE, "Long word for the picture", "See a picture and tap its written word, one of two syllables",
-            (("literacy.decoding.polysyllabic", P),), _plain(phase4.long_word_for_picture), _picks(2, 3, 4), held_out=True,
+            (("literacy.decoding.polysyllabic", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
         Template(
             Mode.SPELL_WORD, 1, Mechanic.SEQUENCE, "Spell the word", "Hear a word and put its letters in order, one for each sound",
-            (("literacy.spelling.build_words", P),), spelling.spell_word,
+            (("literacy.spelling.build_words", P),), _native_build,
             (Level(3, "a word of three sounds", spelling.SOUNDS_3), Level(4, "a word of four sounds", spelling.SOUNDS_4),
              Level(4, "four sounds, the word only said", spelling.SOUNDS_4, heard=True),
              Level(5, "five or more sounds, the word only said", spelling.SOUNDS_5, heard=True)),
         ),
         Template(
             Mode.SPELLED_RIGHT, 1, Mechanic.SELECT_ONE, "Spelled right", "See a picture and tap the right spelling of its word",
-            (("literacy.spelling.build_words", P),), _plain(spelling.spelled_right), _picks(2, 3, 4), held_out=True, most=phonics.MOST,
+            (("literacy.spelling.build_words", P),), _native_build, _picks(2, 3, 4), held_out=True, most=phonics.MOST,
         ),
         Template(
             Mode.BOOK_PARTS, 2, Mechanic.SELECT_ONE, "Parts of a book", "Name the part of a book that is highlighted, and which way the words go",
-            (("literacy.letters.print_concepts", P),), print_concepts.book_parts,
+            (("literacy.letters.print_concepts", P),), _native_build,
             _steps((2, "the front, back and spine", print_concepts.BOOK_COVER), (3, "the front, back and spine", print_concepts.BOOK_COVER),
                    (3, "a word, a letter or a full stop", print_concepts.BOOK_TEXT), (2, "which way the words go", print_concepts.BOOK_WAY)),
             most=3,
         ),
         Template(
             Mode.ROBOT_BOOK, 2, Mechanic.SELECT_ONE, "Robot book", "See a highlighted part of a book, hear a robot name it and say if it is right",
-            (("literacy.letters.print_concepts", P),), _plain(print_concepts.robot_book), _picks(2), held_out=True, most=2,
+            (("literacy.letters.print_concepts", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.DIGRAPH_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "Digraph sounds", "Hear a sound and tap the letters ch, sh, th or ng that make it",
-            (("literacy.gpc.consonant_digraphs", P),), lambda rng, choices, top: phonics.group_sound("consonant", rng, choices, top),
+            (("literacy.gpc.consonant_digraphs", P),), _native_build,
             _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
                    (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
             most=phonics.MOST,
         ),
         Template(
             Mode.LONG_VOWEL_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "Long vowel sounds", "Hear a sound and tap the letters ai, ee, igh, oa or oo that make it",
-            (("literacy.gpc.long_vowel_digraphs", P),), lambda rng, choices, top: phonics.group_sound("long_vowel", rng, choices, top),
+            (("literacy.gpc.long_vowel_digraphs", P),), _native_build,
             _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
                    (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
             most=phonics.MOST,
         ),
         Template(
             Mode.R_VOWEL_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "ar or ur sounds", "Hear a sound and tap the letters ar, or or ur that make it",
-            (("literacy.gpc.r_controlled", P),), lambda rng, choices, top: phonics.group_sound("r_vowel", rng, choices, top),
+            (("literacy.gpc.r_controlled", P),), _native_build,
             _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
                    (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
             most=phonics.MOST,
         ),
         Template(
             Mode.DIPHTHONG_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "ow and oi sounds", "Hear a sound and tap the letters ow or oi that make it",
-            (("literacy.gpc.diphthongs", P),), lambda rng, choices, top: phonics.group_sound("diphthong", rng, choices, top),
+            (("literacy.gpc.diphthongs", P),), _native_build,
             _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
                    (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
             most=phonics.MOST,
         ),
         Template(
             Mode.CENTRING_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "ear air ure sounds", "Hear a sound and tap the letters ear, air or ure that make it",
-            (("literacy.gpc.centring_vowels", P),), lambda rng, choices, top: phonics.group_sound("centring", rng, choices, top),
+            (("literacy.gpc.centring_vowels", P),), _native_build,
             _steps((2, "other groups' letters beside it", phonics.GROUP_APART), (3, "other groups' letters beside it", phonics.GROUP_APART),
                    (3, "its own group's letters beside it", phonics.GROUP_OWN), (4, "its own group's letters beside it", phonics.GROUP_OWN)),
             most=phonics.MOST,
         ),
         Template(
             Mode.WORD_WITH_LETTERS, 1, Mechanic.SELECT_ONE, "Letters in a word", "See letters and tap the picture whose word has them in it",
-            (("literacy.gpc.word_with_grapheme", P), ("language.vocabulary.receptive", C)), phonics.word_with_letters,
+            (("literacy.gpc.word_with_grapheme", P), ("language.vocabulary.receptive", C)), _native_build,
             _picks(2, 3, 4), most=phonics.MOST,
         ),
         Template(
             Mode.TWO_SOUNDS_LETTERS, 1, Mechanic.AUDIO_RESPOND, "Two sounds, one letter", "Hear two sounds and tap the letters that make both",
-            (("literacy.gpc.x_qu_two_sounds", P),), phonics.two_sounds_letters, _picks(2, 3, 4), most=phonics.MOST,
+            (("literacy.gpc.x_qu_two_sounds", P),), _native_build, _picks(2, 3, 4), most=phonics.MOST,
         ),
         Template(
             Mode.ROBOT_DIGRAPH, 1, Mechanic.AUDIO_RESPOND, "Robot digraph", "See ch, sh, th or ng, hear a robot say its sound and say if it is right",
-            (("literacy.gpc.consonant_digraphs", P),), lambda rng, choices, _top: phonics.robot_group(("consonant",), rng, choices), _picks(2), held_out=True, most=2,
+            (("literacy.gpc.consonant_digraphs", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ROBOT_VOWEL_LETTERS, 1, Mechanic.AUDIO_RESPOND, "Robot vowel letters", "See ai, ee, igh, oa or oo, hear a robot say its sound and say if it is right",
-            (("literacy.gpc.long_vowel_digraphs", P),), lambda rng, choices, _top: phonics.robot_group(("long_vowel",), rng, choices), _picks(2), held_out=True, most=2,
+            (("literacy.gpc.long_vowel_digraphs", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ROBOT_R_LETTERS, 1, Mechanic.AUDIO_RESPOND, "Robot ar or ur", "See ar, or or ur, hear a robot say its sound and say if it is right",
-            (("literacy.gpc.r_controlled", P),), lambda rng, choices, _top: phonics.robot_group(("r_vowel",), rng, choices), _picks(2), held_out=True, most=2,
+            (("literacy.gpc.r_controlled", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ROBOT_DIPHTHONG, 1, Mechanic.AUDIO_RESPOND, "Robot ow and oi", "See ow or oi, hear a robot say its sound and say if it is right",
-            (("literacy.gpc.diphthongs", P),), lambda rng, choices, _top: phonics.robot_group(("diphthong",), rng, choices), _picks(2), held_out=True, most=2,
+            (("literacy.gpc.diphthongs", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ROBOT_CENTRING, 1, Mechanic.AUDIO_RESPOND, "Robot ear air ure", "See ear, air or ure, hear a robot say its sound and say if it is right",
-            (("literacy.gpc.centring_vowels", P),), lambda rng, choices, _top: phonics.robot_group(("centring",), rng, choices), _picks(2), held_out=True, most=2,
+            (("literacy.gpc.centring_vowels", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ROBOT_WORD_WITH, 1, Mechanic.AUDIO_RESPOND, "Robot letters in a word", "See letters and a picture, hear a robot say the word has them in it and say if it is right",
-            (("literacy.gpc.word_with_grapheme", P),), _plain(phonics.robot_word_with), _picks(2), held_out=True, most=2,
+            (("literacy.gpc.word_with_grapheme", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ROBOT_TWO_SOUNDS, 1, Mechanic.AUDIO_RESPOND, "Robot two sounds", "See x or qu, hear a robot say its two sounds and say if it is right",
-            (("literacy.gpc.x_qu_two_sounds", P),), _plain(phonics.robot_two_sounds), _picks(2), held_out=True, most=2,
+            (("literacy.gpc.x_qu_two_sounds", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.RHYME, 1, Mechanic.SELECT_ONE, "Rhyme", "Hear a word and tap the picture that rhymes with it",
-            (("literacy.phonological.rhyme", P), ("language.vocabulary.receptive", C)), phonics.rhyme,
+            (("literacy.phonological.rhyme", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "none starting the same", phonics.RHYME_APART), (3, "none starting the same", phonics.RHYME_APART),
                    (3, "one starting the same", phonics.RHYME_START), (4, "one with the same vowel too", phonics.RHYME_VOWEL)),
             most=phonics.MOST,
         ),
         Template(
             Mode.COUNT_SOUNDS, 1, Mechanic.SELECT_ONE, "Count the sounds", "Hear a word and tap how many sounds it has",
-            (("literacy.phonemic.segment_oral", P), ("language.vocabulary.receptive", C)), phonics.count_sounds,
+            (("literacy.phonemic.segment_oral", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "two or three sounds", phonics.ONE_LETTER_EACH), (3, "two or three sounds", phonics.ONE_LETTER_EACH),
                    (3, "two letters for a sound", phonics.TWO_LETTER_SOUNDS), (4, "up to five sounds", phonics.LONGER)),
             most=phonics.MOST,
         ),
         Template(
             Mode.READ_WORD, 1, Mechanic.SELECT_ONE, "Read the word", "Read a written word and tap its picture",
-            (("literacy.decoding.blend_words", P), ("literacy.gpc.sound_from_grapheme", S)), phonics.read_word,
+            (("literacy.decoding.blend_words", P), ("literacy.gpc.sound_from_grapheme", S)), _native_build,
             _steps((2, "three letters, each starting differently", phonics.APART),
                    (3, "three letters, one starting the same", phonics.SAME_START),
                    (3, "two letters for a sound", phonics.DIGRAPHS), (4, "any word, longer ones too", phonics.ANY_WORD)),
@@ -1241,7 +1247,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.TRICKY_WORDS, 1, Mechanic.AUDIO_RESPOND, "Tricky words", "Hear a word you cannot sound out and tap it",
-            (("literacy.word_recognition.exception_words", P),), phonics.tricky_words,
+            (("literacy.word_recognition.exception_words", P),), _native_build,
             _steps((2, "the first six", phonics.PHASE_2), (3, "and twelve more", phonics.PHASE_3),
                    (3, "and fourteen more", phonics.PHASE_4), (4, "the Year 1 list, beside words spelt alike", phonics.YEAR_1)),
             most=phonics.MOST,
@@ -1250,65 +1256,65 @@ TEMPLATES: dict[Mode, Template] = {
         # with so many sounds; a picture's word read among others; a tricky word missing from a sentence.
         Template(
             Mode.ROBOT_TALK, 1, Mechanic.AUDIO_RESPOND, "Robot talk", "See a picture, hear a robot say its sounds and say if it is right",
-            (("literacy.phonemic.blend_oral", P),), _plain(phonics.robot_talk), _picks(2), held_out=True, most=2,
+            (("literacy.phonemic.blend_oral", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ROBOT_BITS, 1, Mechanic.AUDIO_RESPOND, "Robot bits", "See a picture, hear a robot say its first sound and the rest and say if it is right",
-            (("literacy.phonemic.blend_onset_rime", P),), _plain(phonics.robot_bits), _picks(2), held_out=True, most=2,
+            (("literacy.phonemic.blend_onset_rime", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.SAME_DIFFERENT, 1, Mechanic.AUDIO_RESPOND, "Same or different", "Hear two words and say if they are the same or a sound apart",
-            (("literacy.phonemic.minimal_pairs", P),), _plain(phonics.same_different), _picks(2), held_out=True, most=2,
+            (("literacy.phonemic.minimal_pairs", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ROBOT_BLEND, 1, Mechanic.AUDIO_RESPOND, "Robot blend", "See a picture, hear a robot run its sounds together and say if it is right",
-            (("literacy.phonemic.blend_continuous", P),), _plain(phonics.robot_blend), _picks(2), held_out=True, most=2,
+            (("literacy.phonemic.blend_continuous", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ROBOT_END, 1, Mechanic.AUDIO_RESPOND, "Robot ending", "See a picture, hear a robot say what its word ends with and say if it is right",
-            (("literacy.phonemic.sound_positions", P),), _plain(phonics.robot_end), _picks(2), held_out=True, most=2,
+            (("literacy.phonemic.sound_positions", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.BEATS_PICTURE, 1, Mechanic.SELECT_ONE, "Beats to picture", "Find the picture whose word has so many beats",
-            (("literacy.phonological.syllables", P),), _plain(phonics.beats_picture), _picks(2, 3, 4), held_out=True,
+            (("literacy.phonological.syllables", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
         Template(
             Mode.ROBOT_CHANGE, 1, Mechanic.AUDIO_RESPOND, "Robot change", "Hear a robot change a sound in a word and say if it made the right word",
-            (("literacy.phonemic.phoneme_manipulation", P),), _plain(phonics.robot_change), _picks(2), held_out=True, most=2,
+            (("literacy.phonemic.phoneme_manipulation", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         Template(
             Mode.ODD_RHYME, 1, Mechanic.SELECT_ONE, "Odd one out", "Tap the picture that does not rhyme with the others",
-            (("literacy.phonological.rhyme", P),), _plain(phonics.odd_rhyme), _picks(2, 3), held_out=True,
+            (("literacy.phonological.rhyme", P),), _native_build, _picks(2, 3), held_out=True,
             most=phonics.ODD_MOST,
         ),
         Template(
             Mode.SOUNDS_PICTURE, 1, Mechanic.SELECT_ONE, "Sounds to picture", "Find the picture whose word has so many sounds",
-            (("literacy.phonemic.segment_oral", P),), _plain(phonics.sounds_picture), _picks(2, 3, 4), held_out=True,
+            (("literacy.phonemic.segment_oral", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
         Template(
             Mode.WORD_FOR_PICTURE, 1, Mechanic.SELECT_ONE, "Word for the picture", "See a picture and tap its written word",
-            (("literacy.decoding.blend_words", P),), _plain(phonics.word_for_picture), _picks(2, 3, 4), held_out=True,
+            (("literacy.decoding.blend_words", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
         Template(
             Mode.MISSING_WORD, 1, Mechanic.SELECT_ONE, "Missing word", "Hear a sentence and tap the tricky word missing from it",
-            (("literacy.word_recognition.exception_words", P),), _plain(phonics.missing_word), _picks(2, 3, 4),
+            (("literacy.word_recognition.exception_words", P),), _native_build, _picks(2, 3, 4),
             held_out=True, most=phonics.MOST,
         ),
         # Measures, money, 3-D shapes and turns (0.44.0, the fifth Year 1 strand of docs/curriculum-year1.md,
         # kinds/measures.py, packs/measures.toml): every picture drawn by strata-react, never a photo.
         Template(
             Mode.LONGER, 1, Mechanic.SELECT_ONE, "Longer and taller", "Find the longest, shortest or tallest",
-            (("maths.measures.compare_length", P),), measures.longer,
+            (("maths.measures.compare_length", P),), _native_build,
             _steps((2, "far apart, the longer", measures.LONG_FAR), (3, "the longest or shortest", measures.LONG_SHORT),
                    (3, "stood up, the tallest or shortest", measures.TALL), (4, "cubes one apart", measures.CUBES_CLOSE)),
             most=measures.MOST,
         ),
         Template(
             Mode.HEAVIER, 1, Mechanic.SELECT_ONE, "Heavier", "See a balance and find which is heavier or lighter",
-            (("maths.measures.compare_mass", P), ("language.vocabulary.receptive", C)), measures.heavier,
+            (("maths.measures.compare_mass", P), ("language.vocabulary.receptive", C)), _native_build,
             _steps((2, "the heavy thing the big one", measures.HEAVY_PLAIN), (2, "heavier or lighter", measures.HEAVY_LIGHTER),
                    (2, "a big light thing against a small heavy one", measures.HEAVY_SURPRISE),
                    (3, "or the same", measures.HEAVY_LEVEL)),
@@ -1316,35 +1322,35 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.FULLER, 1, Mechanic.SELECT_ONE, "Full and empty", "Find the full, empty or half-full glass",
-            (("maths.measures.compare_capacity", P),), measures.fuller,
+            (("maths.measures.compare_capacity", P),), _native_build,
             _steps((2, "full or empty", measures.FULL_EMPTY), (3, "full or empty", measures.FULL_AMONG),
                    (3, "half full", measures.HALF_FULL), (4, "the most or least water", measures.MOST_WATER)),
             most=measures.MOST,
         ),
         Template(
             Mode.FIND_COIN, 1, Mechanic.SELECT_ONE, "Find the coin", "Find the named coin or note",
-            (("maths.money.coins", P), ("maths.numerals.recognise", C)), measures.find_coin,
+            (("maths.money.coins", P), ("maths.numerals.recognise", C)), _native_build,
             _steps((2, "coins of different metals", measures.COIN_METALS), (3, "any coins", measures.COIN_ANY),
                    (4, "coins that look alike", measures.COIN_ALIKE), (4, "pence beside pounds, and notes", measures.COIN_POUNDS)),
             most=measures.MOST,
         ),
         Template(
             Mode.WORTH_MORE, 1, Mechanic.SELECT_ONE, "Worth more", "Find the coin or note worth more",
-            (("maths.money.coin_value", P), ("maths.money.coins", S)), measures.worth_more,
+            (("maths.money.coin_value", P), ("maths.money.coins", S)), _native_build,
             _steps((2, "the bigger coin worth more", measures.WORTH_BIG), (2, "any two coins", measures.WORTH_ANY),
                    (2, "the bigger coin worth less", measures.WORTH_SMALLER), (4, "the most, notes too", measures.WORTH_MOST)),
             most=measures.MOST,
         ),
         Template(
             Mode.SHAPES_3D, 1, Mechanic.SELECT_ONE, "3-D shapes", "Find the named 3-D shape",
-            (("maths.geometry.name_3d", P),), measures.shapes_3d,
+            (("maths.geometry.name_3d", P),), _native_build,
             _steps((2, "cube, sphere, cylinder and cone", measures.SOLID_FIRST), (3, "cube, sphere, cylinder and cone", measures.SOLID_FIRST),
                    (3, "every shape beside its look-alike", measures.SOLID_ALL), (4, "beside the flat shape of a face", measures.SOLID_FLAT)),
             most=measures.MOST,
         ),
         Template(
             Mode.TURNS, 2, Mechanic.SELECT_ONE, "Turns", "See an arrow turn and find where it points",
-            (("maths.geometry.turns", P),), measures.turns,
+            (("maths.geometry.turns", P),), _native_build,
             _aided(_steps((2, "half turns", measures.TURN_HALF), (3, "half and whole turns", measures.TURN_WHOLE),
                    (3, "quarter turns clockwise", measures.TURN_QUARTER), (4, "quarter turns either way", measures.TURN_EITHER),
                    (4, "three-quarter turns too", measures.TURN_THREE)), until=3),
@@ -1354,51 +1360,51 @@ TEMPLATES: dict[Mode, Template] = {
         # shape or a turn named in words read aloud, and values compared with no coins drawn.
         Template(
             Mode.HOW_MANY_CUBES, 1, Mechanic.SELECT_ONE, "How many cubes", "See a row or tower of cubes and find how long it is",
-            (("maths.measures.compare_length", P),), _plain(measures.how_many_cubes), _picks(2, 3, 4), held_out=True,
+            (("maths.measures.compare_length", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=measures.MOST,
         ),
         Template(
             Mode.WHICH_BALANCE, 1, Mechanic.SELECT_ONE, "Which balance", "Hear which is heavier and find the balance that shows it",
-            (("maths.measures.compare_mass", P),), _plain(measures.which_balance), _picks(2, 3), held_out=True,
+            (("maths.measures.compare_mass", P),), _native_build, _picks(2, 3), held_out=True,
             most=measures.BALANCE_MOST,
         ),
         Template(
             Mode.HOW_FULL, 1, Mechanic.SELECT_ONE, "How full", "See a glass and say how full it is",
-            (("maths.measures.compare_capacity", P),), _plain(measures.how_full), _picks(2, 3, 4), held_out=True,
+            (("maths.measures.compare_capacity", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=measures.MOST, read_aloud=True,
         ),
         Template(
             Mode.NAME_COIN, 1, Mechanic.SELECT_ONE, "Name the coin", "See a coin or note and find its value",
-            (("maths.money.coins", P),), _plain(measures.name_coin), _picks(2, 3, 4), held_out=True,
+            (("maths.money.coins", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=measures.MOST, read_aloud=True,
         ),
         Template(
             Mode.MORE_PENCE, 1, Mechanic.SELECT_ONE, "More pence", "Hear some amounts and find the one worth the most",
-            (("maths.money.coin_value", P),), _plain(measures.more_pence), _picks(2, 3, 4), held_out=True,
+            (("maths.money.coin_value", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=measures.MOST, read_aloud=True,
         ),
         Template(
             Mode.NAME_SHAPE_3D, 1, Mechanic.SELECT_ONE, "Name the shape", "See a 3-D shape and find its name",
-            (("maths.geometry.name_3d", P),), _plain(measures.name_shape_3d), _picks(2, 3, 4), held_out=True,
+            (("maths.geometry.name_3d", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=measures.MOST, read_aloud=True,
         ),
         Template(
             Mode.NAME_TURN, 1, Mechanic.SELECT_ONE, "Name the turn", "See an arrow turn and find the name of the turn",
-            (("maths.geometry.turns", P),), _plain(measures.name_turn), _picks(2, 3, 4), held_out=True,
+            (("maths.geometry.turns", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=measures.MOST, read_aloud=True,
         ),
         # Counting pictures with structure (0.53.0, kinds/structured.py): a ten frame and a rekenrek show a number as
         # fives and ones, a number bond shows the part left to find. Numerals to pick from, as the other number kinds.
         Template(
             Mode.TEN_FRAME, 1, Mechanic.SELECT_ONE, "Ten frame: how many", "See counters on a ten frame and find how many",
-            (("maths.counting.objects", P),), structured.ten_frame_count,
+            (("maths.counting.objects", P),), _native_build,
             _steps((2, "to 10", structured.TEN_FRAME_TO_10), (3, "to 10", structured.TEN_FRAME_TO_10),
                    (3, "to 20", structured.TEN_FRAME_TO_20), (4, "to 20", structured.TEN_FRAME_TO_20)),
             most=structured.MOST,
         ),
         Template(
             Mode.REKENREK, 1, Mechanic.SELECT_ONE, "Rekenrek: how many", "See beads slid along a rekenrek and find how many",
-            (("maths.composition.bonds_to_10", P),), structured.rekenrek_count,  # ten as five and five: the rekenrek's point
+            (("maths.composition.bonds_to_10", P),), _native_build,  # ten as five and five: the rekenrek's point
             _steps((2, "to 10", structured.REKENREK_TO_10), (3, "to 10", structured.REKENREK_TO_10),
                    (3, "to 20", structured.REKENREK_TO_20), (4, "to 20", structured.REKENREK_TO_20)),
             most=structured.MOST,
@@ -1406,7 +1412,7 @@ TEMPLATES: dict[Mode, Template] = {
         Template(
             Mode.NUMBER_BOND, 1, Mechanic.SELECT_ONE, "Number bond: the missing part",
             "See a whole and one part in a bond and find the empty part",
-            (("maths.composition.bonds_to_10", P),), structured.number_bond,
+            (("maths.composition.bonds_to_10", P),), _native_build,
             _steps((2, "to 5", structured.BOND_TO_5), (3, "to 10", structured.BOND_TO_10),
                    (4, "to 20", structured.BOND_TO_20)),
             most=structured.MOST,
@@ -1415,21 +1421,21 @@ TEMPLATES: dict[Mode, Template] = {
         # a frog's hops. The row is the big picture; the tiles are its pictures.
         Template(
             Mode.NEXT_TO, 2, Mechanic.SELECT_ONE, "Next to", "See a row of pictures and find the one between or next to another",
-            (("maths.geometry.position_words", P),), position.next_to,
+            (("maths.geometry.position_words", P),), _native_build,
             _steps((2, "between two", position.BETWEEN), (3, "between two", position.BETWEEN),
                    (3, "next to one of four", position.NEXT_TO), (4, "just left or right of one", position.NEXT_ON_SIDE)),
             most=position.MOST,
         ),
         Template(
             Mode.LEFT_RIGHT, 2, Mechanic.SELECT_ONE, "Left and right", "See a row of pictures and find the one on the left or the right",
-            (("maths.geometry.left_right", P), ("maths.geometry.position_words", S)), position.left_right,
+            (("maths.geometry.left_right", P), ("maths.geometry.position_words", S)), _native_build,
             _steps((2, "the ends of three", position.ENDS_OF_THREE), (3, "the ends of three", position.ENDS_OF_THREE),
                    (4, "the ends of four", position.ENDS_OF_FOUR), (4, "left or right of a named one", position.BESIDE_NAMED)),
             most=position.MOST,
         ),
         Template(
             Mode.HOP, 1, Mechanic.SELECT_ONE, "Hops along a row", "See a frog hop along a row and find where it lands",
-            (("maths.geometry.directed_moves", P), ("maths.geometry.left_right", S)), position.hop,
+            (("maths.geometry.directed_moves", P), ("maths.geometry.left_right", S)), _native_build,
             _steps((2, "one hop right", position.HOP_ONE), (3, "one or two hops right", position.HOP_TWO),
                    (3, "up to three hops right", position.HOP_THREE), (4, "left or right", position.HOP_EITHER)),
             most=position.MOST,
@@ -1438,38 +1444,38 @@ TEMPLATES: dict[Mode, Template] = {
         # true, and where a frog started before it hopped.
         Template(
             Mode.NAME_PLACE, 1, Mechanic.SELECT_ONE, "Say where it is", "See a row and find in words where a picture is",
-            (("maths.geometry.left_right", P),), _plain(position.name_place), _picks(2, 3), held_out=True,
+            (("maths.geometry.left_right", P),), _native_build, _picks(2, 3), held_out=True,
             most=3, read_aloud=True,
         ),
         Template(
             Mode.TRUE_SENTENCE, 1, Mechanic.SELECT_ONE, "Which is true", "See a row and find the true sentence about who is between",
-            (("maths.geometry.position_words", P),), _plain(position.true_sentence), _picks(2, 3, 4), held_out=True,
+            (("maths.geometry.position_words", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=position.MOST, read_aloud=True,
         ),
         Template(
             Mode.HOP_BACK, 1, Mechanic.SELECT_ONE, "Where did it start", "See where a frog landed and find where it started",
-            (("maths.geometry.directed_moves", P),), _plain(position.hop_back), _picks(2, 3, 4), held_out=True,
+            (("maths.geometry.directed_moves", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=position.MOST,
         ),
         # Pictures of how a number or a count is made (0.57.0, kinds/charts.py and kinds/structured.py): a tally and a
         # pictogram to read, tens and ones as blocks, a dot on a number line, and equal groups.
         Template(
             Mode.TALLY_COUNT, 1, Mechanic.SELECT_ONE, "Count the tally", "See tally marks in bundles of five and find how many",
-            (("maths.data.pictogram_scaled", P),), charts.tally_count,
+            (("maths.data.pictogram_scaled", P),), _native_build,
             _steps((2, "to 10", charts.TALLY_TO_10), (3, "to 10", charts.TALLY_TO_10),
                    (3, "to 20", charts.TALLY_TO_20), (4, "to 30", charts.TALLY_TO_30)),
             most=charts.MOST,
         ),
         Template(
             Mode.PICTOGRAM_MOST, 1, Mechanic.SELECT_ONE, "Which has the most", "See a pictogram and find the row with the most or the fewest",
-            (("maths.data.pictogram_one", P),), charts.pictogram_most,
+            (("maths.data.pictogram_one", P),), _native_build,
             _steps((2, "two rows, the most", charts.ASK_MOST), (3, "three rows, the most", charts.ASK_MOST),
                    (3, "three rows, the most or the fewest", charts.ASK_EITHER), (4, "four rows, the most or the fewest", charts.ASK_EITHER)),
             most=charts.MOST, read_aloud=True,
         ),
         Template(
             Mode.PICTOGRAM_READ, 1, Mechanic.SELECT_ONE, "Read the pictogram", "See a pictogram and find how many are in a row",
-            (("maths.data.pictogram_scaled", P),), charts.pictogram_read,
+            (("maths.data.pictogram_scaled", P),), _native_build,
             _steps((2, "each picture one", charts.READ_TO_10), (3, "each picture one", charts.READ_TO_10),
                    (3, "each picture two", charts.READ_TO_20), (4, "each picture five", charts.READ_TO_50),
                    (4, "each picture ten", charts.READ_TO_100)),
@@ -1477,21 +1483,21 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.TENS_ONES, 1, Mechanic.SELECT_ONE, "Tens and ones", "See blocks of tens and ones and find how many",
-            (("maths.place_value.tens_ones", P),), structured.tens_ones,
+            (("maths.place_value.tens_ones", P),), _native_build,
             _steps((2, "to 20", structured.BLOCKS_TO_20), (3, "to 20", structured.BLOCKS_TO_20),
                    (3, "to 50", structured.BLOCKS_TO_50), (4, "to 99", structured.BLOCKS_TO_99)),
             most=structured.MOST,
         ),
         Template(
             Mode.NUMBER_LINE, 1, Mechanic.SELECT_ONE, "Number line", "See a dot on a number line and find its number",
-            (("maths.place_value.number_line", P),), structured.number_line,
+            (("maths.place_value.number_line", P),), _native_build,
             _steps((2, "to 10, every tick numbered", structured.LINE_TO_10), (3, "to 10, every tick numbered", structured.LINE_TO_10),
                    (3, "to 20, every fifth numbered", structured.LINE_TO_20), (4, "to 100, every tenth numbered", structured.LINE_TO_100)),
             most=structured.MOST,
         ),
         Template(
             Mode.GROUPS_OF, 1, Mechanic.SELECT_ONE, "Groups of", "See equal groups of dots and find how many in all",
-            (("maths.groups.times_2_5_10", P),), structured.groups_of,
+            (("maths.groups.times_2_5_10", P),), _native_build,
             _steps((2, "groups of two to 10", structured.GROUPS_TO_10), (3, "groups of two to 10", structured.GROUPS_TO_10),
                    (3, "groups of two or five to 25", structured.GROUPS_TO_25), (4, "groups of two, five or ten to 50", structured.GROUPS_TO_50)),
             most=structured.MOST,
@@ -1500,47 +1506,47 @@ TEMPLATES: dict[Mode, Template] = {
         # the answer, or the picture is gone and the sum is left.
         Template(
             Mode.BLOCKS_FOR_NUMBER, 1, Mechanic.SELECT_ONE, "Blocks for a number", "See a number and find the blocks that show it",
-            (("maths.place_value.tens_ones", P),), structured.blocks_for_number,
+            (("maths.place_value.tens_ones", P),), _native_build,
             _steps((2, "to 50", 50), (3, "to 50", 50), (4, "to 99", 99)), held_out=True, most=structured.MOST, read_aloud=True,
         ),
         Template(
             Mode.LINE_FOR_NUMBER, 1, Mechanic.SELECT_ONE, "Line for a number", "See a number and find the number line with the dot on it",
-            (("maths.place_value.number_line", P),), structured.line_for_number,
+            (("maths.place_value.number_line", P),), _native_build,
             _steps((2, "to 10", 10), (3, "to 10", 10), (4, "to 20", 20)), held_out=True, most=structured.MOST, read_aloud=True,
         ),
         Template(
             Mode.GROUPS_SUM, 1, Mechanic.SELECT_ONE, "Add the groups", "See a sum of equal numbers and find the total",
-            (("maths.groups.times_2_5_10", P),), structured.groups_sum,
+            (("maths.groups.times_2_5_10", P),), _native_build,
             _steps((2, "to 10", structured.GROUPS_TO_10), (3, "to 25", structured.GROUPS_TO_25), (4, "to 50", structured.GROUPS_TO_50)),
             held_out=True, most=structured.MOST,
         ),
         Template(
             Mode.PICTOGRAM_COUNT, 1, Mechanic.SELECT_ONE, "How many pictures", "See a pictogram and find how many pictures are in a row",
-            (("maths.data.pictogram_one", P),), charts.pictogram_count, _picks(2, 3, 4), held_out=True, most=charts.MOST,
+            (("maths.data.pictogram_one", P),), _native_build, _picks(2, 3, 4), held_out=True, most=charts.MOST,
         ),
         Template(
             Mode.TALLY_FOR_NUMBER, 1, Mechanic.SELECT_ONE, "Tally for a number", "See a number and find the tally that shows it",
-            (("maths.data.pictogram_scaled", P),), structured.tally_for_number,
+            (("maths.data.pictogram_scaled", P),), _native_build,
             _steps((2, "to 20", 20), (3, "to 20", 20), (4, "to 30", 30)), held_out=True, most=structured.MOST, read_aloud=True,
         ),
         # Number sentences and ten more or less (0.58.0, kinds/equations.py): text and numerals only.
         Template(
             Mode.SIGN, 1, Mechanic.SELECT_ONE, "Which sign", "See two numbers and find the sign that goes between: less, more or the same",
-            (("maths.comparison.signs", P),), equations.sign,
+            (("maths.comparison.signs", P),), _native_build,
             _steps((2, "to 10, more or less", equations.SIGN_TO_10), (3, "to 10, with the same", equations.SIGN_WITH_SAME),
                    (3, "to 20, with the same", equations.SIGN_TO_20)),
             most=3,
         ),
         Template(
             Mode.WHICH_TRUE, 1, Mechanic.SELECT_ONE, "Which is true", "Find the number sentence with the same on both sides",
-            (("maths.equality.balance", P),), equations.true_sentence,
+            (("maths.equality.balance", P),), _native_build,
             _steps((2, "a sum and its total", equations.TRUE_TOTAL), (2, "a sum on each side to 10", equations.TRUE_BOTH_TO_10),
                    (3, "a sum on each side to 10", equations.TRUE_BOTH_TO_10), (3, "a sum on each side to 20", equations.TRUE_BOTH_TO_20)),
             most=3,
         ),
         Template(
             Mode.SUM_GAP, 1, Mechanic.SELECT_ONE, "Missing in a sum", "Find the number missing from an adding or taking away sentence",
-            (("maths.equality.unknown", P),), equations.sum_gap,
+            (("maths.equality.unknown", P),), _native_build,
             _steps((2, "the gap last, to 10", equations.GAP_LAST), (3, "the gap last, to 10", equations.GAP_LAST),
                    (3, "the gap anywhere, to 20", equations.GAP_ANYWHERE), (4, "taking away to 20", equations.TAKE_AWAY_GAP),
                    (4, "adding or taking away to 20", equations.EITHER_GAP)),
@@ -1548,7 +1554,7 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.TEN_MORE, 1, Mechanic.SELECT_ONE, "Ten more, ten less", "Find the number that is ten more or ten less than another",
-            (("maths.place_value.ten_more_less", P),), equations.ten_more,
+            (("maths.place_value.ten_more_less", P),), _native_build,
             _steps((2, "ten more to 50", equations.TEN_MORE_TO_50), (3, "ten more to 50", equations.TEN_MORE_TO_50),
                    (3, "ten more to 100", equations.TEN_MORE_TO_100), (4, "ten more or ten less to 100", equations.TEN_MORE_OR_LESS)),
             most=equations.MOST,
@@ -1556,69 +1562,69 @@ TEMPLATES: dict[Mode, Template] = {
         # The same four skills in another form (0.58.0), held out of practice.
         Template(
             Mode.SIGN_WORDS, 1, Mechanic.SELECT_ONE, "Sign from words", "Hear that one number is more or less than another and find the number sentence",
-            (("maths.comparison.signs", P),), _plain(equations.sign_words), _picks(2, 3), held_out=True, most=3,
+            (("maths.comparison.signs", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         Template(
             Mode.MAKE_BALANCE, 1, Mechanic.SELECT_ONE, "Make it balance", "Find the number that makes both sides of a sum the same",
-            (("maths.equality.balance", P),), _plain(equations.make_balance), _picks(2, 3, 4), held_out=True, most=equations.MOST,
+            (("maths.equality.balance", P),), _native_build, _picks(2, 3, 4), held_out=True, most=equations.MOST,
         ),
         Template(
             Mode.GAP_FILLED, 1, Mechanic.SELECT_ONE, "Fill the gap", "Put a number in the gap and find the sentence that is true",
-            (("maths.equality.unknown", P),), _plain(equations.gap_filled), _picks(2, 3), held_out=True, most=3,
+            (("maths.equality.unknown", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         Template(
             Mode.TEN_APART, 1, Mechanic.SELECT_ONE, "Ten apart", "Find the two numbers that are ten apart",
-            (("maths.place_value.ten_more_less", P),), _plain(equations.ten_apart), _picks(2, 3), held_out=True, most=3,
+            (("maths.place_value.ten_more_less", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         # The early number kinds (0.58.0, kinds/early.py): zero, two parts, five and some more, the same number however
         # it is laid out, each with a held-out second form.
         Template(
             Mode.COUNT_NONE, 1, Mechanic.SELECT_ONE, "How many, even none", "See counters on a ten frame, or none, and find how many",
-            (("maths.numerals.zero", P),), early.count_none,
+            (("maths.numerals.zero", P),), _native_build,
             _steps((2, "none or one", early.NONE_TO_1), (3, "none to three", early.NONE_TO_3),
                    (3, "none to five", early.NONE_TO_5), (4, "none to ten", early.NONE_TO_10)),
             most=early.MOST,
         ),
         Template(
             Mode.TWO_PARTS, 1, Mechanic.SELECT_ONE, "Two parts", "See a ten frame and find the two numbers that make it",
-            (("maths.composition.part_whole", P),), early.two_parts,
+            (("maths.composition.part_whole", P),), _native_build,
             _steps((2, "to 5", early.PARTS_TO_5), (3, "to 5", early.PARTS_TO_5), (3, "to 10", early.PARTS_TO_10)),
             most=3,
         ),
         Template(
             Mode.FIVE_AND, 1, Mechanic.SELECT_ONE, "Five and some more", "See a ten frame with the top row full and find how many more than five",
-            (("maths.subitising.conceptual", P),), early.five_and,
+            (("maths.subitising.conceptual", P),), _native_build,
             _steps((2, "to 8", early.FIVE_TO_8), (3, "to 8", early.FIVE_TO_8), (3, "to 10", early.FIVE_TO_10)),
             most=early.MOST,
         ),
         Template(
             Mode.SAME_NUMBER_GROUP, 1, Mechanic.SELECT_ONE, "Same number", "See a group and find the group with the same number, spread out or bunched up",
-            (("maths.cardinality.conservation", P),), early.same_number,
+            (("maths.cardinality.conservation", P),), _native_build,
             _steps((2, "to 5", early.SAME_TO_5), (3, "to 5", early.SAME_TO_5), (3, "to 8", early.SAME_TO_8), (4, "to 8", early.SAME_TO_8)),
             most=early.MOST,
         ),
         Template(
             Mode.EMPTY_FRAME, 1, Mechanic.SELECT_ONE, "Find the empty one", "Find the ten frame that has no counters",
-            (("maths.numerals.zero", P),), _plain(early.empty_frame), _picks(2, 3), held_out=True, most=3,
+            (("maths.numerals.zero", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         Template(
             Mode.WHICH_BOND, 1, Mechanic.SELECT_ONE, "Which bond", "Find the number bond whose parts make the whole",
-            (("maths.composition.part_whole", P),), _plain(early.which_bond), _picks(2, 3), held_out=True, most=3,
+            (("maths.composition.part_whole", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         Template(
             Mode.FIVE_FRAME, 1, Mechanic.SELECT_ONE, "Which frame", "Find the ten frame that is five and some more",
-            (("maths.subitising.conceptual", P),), _plain(early.five_frame), _picks(2, 3, 4), held_out=True, most=early.MOST,
+            (("maths.subitising.conceptual", P),), _native_build, _picks(2, 3, 4), held_out=True, most=early.MOST,
         ),
         Template(
             Mode.SAME_OR_MORE, 1, Mechanic.SELECT_ONE, "Same, or more", "See two rows and find whether one has more, or they are the same",
-            (("maths.cardinality.conservation", P),), _plain(early.same_or_more), _picks(2, 3), held_out=True, most=3,
+            (("maths.cardinality.conservation", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         # Numerals and quantities, and the frame that makes five or ten (0.74.0, kinds/quantity.py): `maths.numerals.quantity`
         # (a numeral shown, its group to find; frames to put with their numerals) and `maths.composition.ten_frames`, each
         # with a held-out form the other way round.
         Template(
             Mode.MATCH_NUMBER, 1, Mechanic.SELECT_ONE, "Match the number", "See a numeral and find the group with that many",
-            (("maths.numerals.quantity", P),), quantity.match_number,
+            (("maths.numerals.quantity", P),), _native_build,
             (Level(2, "numbers to 3, 2 to pick from", quantity.MATCH_TO_3), Level(3, "numbers to 5, 3 to pick from", quantity.MATCH_TO_5),
              Level(4, "numbers to 5, 4 to pick from", quantity.MATCH_TO_5), Level(3, "numbers to 8, 3 to pick from", quantity.MATCH_TO_8),
              Level(4, "numbers to 10, 4 to pick from, no voice-over", quantity.MATCH_TO_10, unaided=True)),
@@ -1626,37 +1632,37 @@ TEMPLATES: dict[Mode, Template] = {
         ),
         Template(
             Mode.FRAMES_AND_NUMBERS, 1, Mechanic.MATCH_PAIRS, "Frames and numbers", "Put each ten frame with its number",
-            (("maths.numerals.quantity", P),), quantity.frames_and_numbers,
+            (("maths.numerals.quantity", P),), _native_build,
             (Level(2, "2 pairs, frames to 5", quantity.MATCH_TO_5), Level(3, "3 pairs, frames to 5", quantity.MATCH_TO_5),
              Level(3, "3 pairs, frames to 10", quantity.MATCH_TO_10), Level(4, "4 pairs, frames to 10", quantity.MATCH_TO_10)),
             most=quantity.MOST,
         ),
         Template(
             Mode.HOW_MANY_MORE, 1, Mechanic.SELECT_ONE, "How many more", "See a ten frame and find how many more make five or ten",
-            (("maths.composition.ten_frames", P),), quantity.how_many_more,
+            (("maths.composition.ten_frames", P),), _native_build,
             _steps((2, "make five", quantity.MAKE_FIVE), (3, "make five", quantity.MAKE_FIVE),
                    (3, "make ten", quantity.MAKE_TEN), (4, "make ten", quantity.MAKE_TEN)),
             most=quantity.MOST,
         ),
         Template(
             Mode.FRAME_FOR_NUMBER, 1, Mechanic.SELECT_ONE, "Frame for this number", "See a numeral and find the ten frame with that many counters",
-            (("maths.numerals.quantity", P),), _plain(quantity.frame_for_number), _picks(2, 3, 4), held_out=True, most=quantity.MOST,
+            (("maths.numerals.quantity", P),), _native_build, _picks(2, 3, 4), held_out=True, most=quantity.MOST,
         ),
         Template(
             Mode.FRAME_NEEDS, 1, Mechanic.SELECT_ONE, "Frame that needs more", "Find the ten frame that needs so many more to make ten",
-            (("maths.composition.ten_frames", P),), _plain(quantity.frame_needs), _picks(2, 3, 4), held_out=True, most=quantity.MOST,
+            (("maths.composition.ten_frames", P),), _native_build, _picks(2, 3, 4), held_out=True, most=quantity.MOST,
         ),
         # Words that start the same and the two sounds of oo (0.75.0, kinds/start_sounds.py): `alliteration` (L0.3) and
         # `oo_two_sounds` (L0.4), heard and tapped over pictures, each with a held-out form.
         Template(
             Mode.ODD_START, 2, Mechanic.SELECT_ONE, "Odd one out by start", "Hear which picture starts with a different sound",
-            (("literacy.phonological.alliteration", P),), specs.builder("odd_start"),
+            (("literacy.phonological.alliteration", P),), _native_build,
             _steps((2, "one to compare with", None), (3, "three pictures", None), (4, "four pictures, the odd one starts with a close sound", start_sounds.SIMILAR)),
             most=start_sounds.START_MOST,
         ),
         Template(
             Mode.OO_SOUND, 1, Mechanic.AUDIO_RESPOND, "Long or short oo", "Hear the sound of oo in moon or book and tap a picture with it",
-            (("literacy.gpc.oo_two_sounds", P),), start_sounds.oo_sound,
+            (("literacy.gpc.oo_two_sounds", P),), _native_build,
             _steps((2, "no other oo", start_sounds.OO_NONE), (3, "one with the other oo", start_sounds.OO_ONE),
                    (3, "all with oo", start_sounds.OO_ALL)),
             most=start_sounds.OO_MOST,
@@ -1664,366 +1670,365 @@ TEMPLATES: dict[Mode, Template] = {
         # Words that end in er (0.76.0, kinds/er_words.py): `schwa_er` (L0.4), with a held-out form.
         Template(
             Mode.READ_ER, 1, Mechanic.SELECT_ONE, "Read the er word", "Read a word that ends in er and tap its picture",
-            (("literacy.gpc.schwa_er", P), ("literacy.gpc.sound_from_grapheme", S)), _plain(er_words.read_er_word),
+            (("literacy.gpc.schwa_er", P), ("literacy.gpc.sound_from_grapheme", S)), _native_build,
             _picks(2, 3, 4), most=phonics.MOST,
         ),
         Template(
             Mode.ER_WORD_FOR_PICTURE, 1, Mechanic.SELECT_ONE, "Er word for the picture", "See a picture and tap its written word, one that ends in er",
-            (("literacy.gpc.schwa_er", P),), _plain(er_words.er_word_for_picture), _picks(2, 3, 4), held_out=True,
+            (("literacy.gpc.schwa_er", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=phonics.MOST,
         ),
         # The two sounds of th (0.77.0, kinds/th_sounds.py): `th_voiced_unvoiced` (L0.4), with a held-out form.
         Template(
             Mode.TH_SOUND, 1, Mechanic.AUDIO_RESPOND, "Breathy or voiced th", "Hear the sound of th in thumb or feather and tap a picture with it",
-            (("literacy.gpc.th_voiced_unvoiced", P),), th_sounds.th_sound,
+            (("literacy.gpc.th_voiced_unvoiced", P),), _native_build,
             _steps((2, "no other th", th_sounds.NONE), (3, "one with the other th", th_sounds.ONE),
                    (3, "all with th", th_sounds.ALL)),
             most=th_sounds.MOST,
         ),
         Template(
             Mode.SAME_TH, 1, Mechanic.SELECT_ONE, "Same th", "See a picture and find the one whose th sounds the same",
-            (("literacy.gpc.th_voiced_unvoiced", P),), _plain(th_sounds.same_th), _picks(2, 3), held_out=True,
+            (("literacy.gpc.th_voiced_unvoiced", P),), _native_build, _picks(2, 3), held_out=True,
             most=th_sounds.MOST,
         ),
-        # Stories (0.88.0, kinds/story_rounds.py): `language.listening.story` (L0.2), over the pack `stories-heard.toml`.
+        # Stories (0.88.0): `language.listening.story` (L0.2), over `TemplateOverlay` story records from `stories-heard.toml`.
         Template(
             Mode.STORY_ANSWER, 1, Mechanic.AUDIO_RESPOND, "Hear a story and answer", "Hear a short story and a question about it, and tap the answer",
-            (("language.listening.story", P),), _plain(story_rounds.hear_story), _picks(2, 3), most=story_rounds.MOST,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("answer", rng, ch)), _picks(2, 3), most=3,
         # No read_aloud: a story and its question take longer to say than the board's prompt wait (`PROMPT_AT_MOST`, 20 s), and
         # reading the answers once the wait ran out would cut the story short (CodeRabbit on #168).
         ),
         Template(
             Mode.STORY_HEARD, 1, Mechanic.AUDIO_RESPOND, "Heard in the story", "Hear a short story and tap which sentence was in it",
-            (("language.listening.story", P),), _plain(story_rounds.heard_in_story), _picks(2, 3), held_out=True,
-            most=story_rounds.MOST,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("heard", rng, ch)), _picks(2, 3), held_out=True,
+            most=3,
         ),
-        # Rounds from a story's structure (0.90.0, kinds/story_structure.py): the nine round types strata-python derives from a
-        # read story, over the stories of `stories-heard.toml` that carry a reading, crediting the one story-listening skill.
+        # Rounds from a story's structure (0.90.0): backed by `flashtap.story_overlay@1` and `TemplateOverlay` records.
         Template(
             Mode.STORY_FIRST, 1, Mechanic.AUDIO_RESPOND, "Which came first", "Hear a story and tap what happened first",
-            (("language.listening.story", P),), _plain(story_structure.first), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("first", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_WHO, 1, Mechanic.AUDIO_RESPOND, "Who did it", "Hear a story and tap who did something in it",
-            (("language.listening.story", P),), _plain(story_structure.who), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("who", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_TRUEFALSE, 1, Mechanic.AUDIO_RESPOND, "True or false story", "Hear a story and a sentence, and tap true or false",
-            (("language.listening.story", P),), _plain(story_structure.truefalse), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("truefalse", rng, ch)), _picks(2), most=2,
         ),
         # Four text kinds from the same readings (0.95.0, utility@46), items from strata-python's `stories.rounds`.
         Template(
             Mode.STORY_GAP, 1, Mechanic.AUDIO_RESPOND, "Fill the story gap", "Hear a story and a sentence with a word missing, and tap the word",
-            (("language.listening.story", P),), _plain(story_structure.gap), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("gap", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_FIX, 1, Mechanic.AUDIO_RESPOND, "Fix the story", "Hear a story with one sentence changed, and tap the sentence that is wrong",
-            (("language.listening.story", P),), _plain(story_structure.fix), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("fix", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_CLUE, 1, Mechanic.AUDIO_RESPOND, "Which sentence said it", "Hear a story, then tap the sentence that says a thing",
-            (("language.listening.story", P),), _plain(story_structure.clue), _picks(2, 3), most=3,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("clue", rng, ch)), _picks(2, 3), most=3,
         ),
         Template(
             Mode.STORY_ORDINAL, 1, Mechanic.AUDIO_RESPOND, "Second or third", "Hear a story and tap what happened second or third",
-            (("language.listening.story", P),), _plain(story_structure.ordinal), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("ordinal", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_SUM, 1, Mechanic.AUDIO_RESPOND, "How many altogether", "Hear a story and add up what it counted",
-            (("maths.calculation.add", P), ("language.listening.story", S)), _plain(story_structure.altogether),
-            _picks(2, 3, 4), most=story_structure.PICK_MOST,
+            (("maths.calculation.add", P), ("language.listening.story", S)), _plain(lambda rng, ch: _story_body("sum", rng, ch)),
+            _picks(2, 3, 4), most=4,
         ),
         Template(
             Mode.STORY_DIFFERENCE, 1, Mechanic.AUDIO_RESPOND, "How many more", "Hear a story and tap how many more of one thing there were",
-            (("maths.calculation.subtract", P), ("language.listening.story", S)), _plain(story_structure.how_many_more),
-            _picks(2, 3, 4), most=story_structure.PICK_MOST,
+            (("maths.calculation.subtract", P), ("language.listening.story", S)), _plain(lambda rng, ch: _story_body("difference", rng, ch)),
+            _picks(2, 3, 4), most=4,
         ),
         # Three more kinds from the same readings (0.103.0, utility@55), composed here from the reading (no library item): how a
         # character felt, which thing the story never named, and what happened right after an event.
         Template(
             Mode.STORY_FEELINGS, 1, Mechanic.AUDIO_RESPOND, "How do they feel", "Hear a story and tap how a character felt",
-            (("language.listening.story", P),), _plain(story_structure.feelings), _picks(2, 3), most=3,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("feelings", rng, ch)), _picks(2, 3), most=3,
         ),
         Template(
             Mode.STORY_NOTIN, 1, Mechanic.AUDIO_RESPOND, "Not in the story", "Hear a story and tap the one thing it never named",
-            (("language.listening.story", P),), _plain(story_structure.notin), _picks(2, 3), most=3,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("notin", rng, ch)), _picks(2, 3), most=3,
         ),
         Template(
             Mode.STORY_NEXT, 1, Mechanic.AUDIO_RESPOND, "What happens next", "Hear a story and tap what happened right after something",
-            (("language.listening.story", P),), _plain(story_structure.next_event), _picks(2, 3), most=3,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("next", rng, ch)), _picks(2, 3), most=3,
         ),
         # Two kinds from the library's items over the new fix and change links of a reading (0.105.0): what was done about a
         # problem, and how a thing was then and is now.
         Template(
             Mode.STORY_PROBLEM_FIX, 1, Mechanic.AUDIO_RESPOND, "What did they do about it", "Hear a story and tap what was done about a problem",
-            (("language.listening.story", P),), _plain(story_structure.problem_fix), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("problem_fix", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_CHANGE, 1, Mechanic.AUDIO_RESPOND, "Then and now", "Hear a story and tap how a thing is now that it was another way",
-            (("language.listening.story", P),), _plain(story_structure.change), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("change", rng, ch)), _picks(2), most=2,
         ),
         # Find it on the map (0.98.0, kinds/maps.py): one step each, since every region of the map is in play; the steps'
         # `choices` are the maps' region counts (the tests hold them to the pack).
         Template(
             Mode.FIND_COUNTRY, 1, Mechanic.SELECT_ONE, "Find the country", "Find England, Scotland, Wales or Northern Ireland on a map",
-            (("geography.location.uk_countries", P),), _plain(maps.country), (Level(4, "all four countries on the map"),), most=4,
+            (("geography.location.uk_countries", P),), _native_build, (Level(4, "all four countries on the map"),), most=4,
         ),
         Template(
             Mode.FIND_CONTINENT, 1, Mechanic.SELECT_ONE, "Find the continent", "Find a continent on a map of the world",
-            (("geography.location.continents", P),), _plain(maps.continent), (Level(7, "all seven continents on the map"),), most=7,
+            (("geography.location.continents", P),), _native_build, (Level(7, "all seven continents on the map"),), most=7,
         ),
         Template(
             Mode.WHICH_COUNTRY, 1, Mechanic.SELECT_ONE, "Which is a country", "Pick the country of the United Kingdom from other places",
-            (("geography.location.uk_countries", P),), _plain(maps.which_country), _picks(2, 3, 4), held_out=True, most=4,
+            (("geography.location.uk_countries", P),), _native_build, _picks(2, 3, 4), held_out=True, most=4,
             read_aloud=True,
         ),
         Template(
             Mode.WHICH_CONTINENT, 1, Mechanic.SELECT_ONE, "Which is a continent", "Pick the continent from countries",
-            (("geography.location.continents", P),), _plain(maps.which_continent), _picks(2, 3, 4), held_out=True, most=4,
+            (("geography.location.continents", P),), _native_build, _picks(2, 3, 4), held_out=True, most=4,
             read_aloud=True,
         ),
         # Things that go round (0.99.0, kinds/cycles.py): the seasons and a life cycle as a ring, over a pack's cycles, and
         # their held-out forms, which ask what follows what as a word pick with no ring.
         Template(
             Mode.SEASONS_RING, 1, Mechanic.SEQUENCE, "Seasons in a ring", "Put the four seasons in order round a ring",
-            (("science.earth.seasons", P),), _plain(cycles.seasons_ring), (Level(4, "the four seasons round a ring"),),
+            (("science.earth.seasons", P),), _native_build, (Level(4, "the four seasons round a ring"),),
         ),
         Template(
             Mode.LIFE_RING, 1, Mechanic.SEQUENCE, "Life cycles", "Put the stages of a life in order round a ring",
-            (("science.biology.life_cycles", P),), _plain(cycles.life_ring), (Level(4, "the stages of a life round a ring"),),
+            (("science.biology.life_cycles", P),), _native_build, (Level(4, "the stages of a life round a ring"),),
         ),
         Template(
             Mode.SEASON_AFTER, 1, Mechanic.SELECT_ONE, "Which season comes next", "Pick the season that comes after another",
-            (("science.earth.seasons", P),), _plain(cycles.season_after), _picks(2, 3), held_out=True, most=3, read_aloud=True,
+            (("science.earth.seasons", P),), _native_build, _picks(2, 3), held_out=True, most=3, read_aloud=True,
         ),
         Template(
             Mode.STAGE_AFTER, 1, Mechanic.SELECT_ONE, "Which stage comes next", "Pick the stage of a life that comes after another",
-            (("science.biology.life_cycles", P),), _plain(cycles.stage_after), _picks(2, 3, 4), held_out=True, most=4, read_aloud=True,
+            (("science.biology.life_cycles", P),), _native_build, _picks(2, 3, 4), held_out=True, most=4, read_aloud=True,
         ),
         # Charts the learner builds (0.100.0, kinds/builds.py): a tally and a pictogram made a count at a time. Their
         # held-out forms are the reading kinds of the same skills (Count the pictures, Tally for a number).
         Template(
             Mode.MAKE_TALLY, 1, Mechanic.BUILD_CHART, "Make a tally", "Add strokes one at a time to make a tally of a number",
-            (("maths.data.pictogram_scaled", P),), builds.make_tally,
-            _built(("a tally to 10", builds.TALLY_TO_10), ("a tally to 20", builds.TALLY_TO_20),
-                   ("a tally to 30", builds.TALLY_TO_30)),
+            (("maths.data.pictogram_scaled", P),), _native_build,
+            _built(("a tally to 10", helpers.TALLY_TO_10), ("a tally to 20", helpers.TALLY_TO_20),
+                   ("a tally to 30", helpers.TALLY_TO_30)),
         ),
         Template(
             Mode.MAKE_PICTOGRAM, 1, Mechanic.BUILD_CHART, "Make a pictogram", "Add a picture for each one to make a pictogram of two or three things",
-            (("maths.data.pictogram_one", P),), builds.make_pictogram,
-            _built(("two rows to 5", builds.TWO_TO_5), ("two rows to 8", builds.TWO_TO_8),
-                   ("three rows to 4", builds.THREE_TO_4)),
+            (("maths.data.pictogram_one", P),), _native_build,
+            _built(("two rows to 5", helpers.TWO_TO_5), ("two rows to 8", helpers.TWO_TO_8),
+                   ("three rows to 4", helpers.THREE_TO_4)),
         ),
         # Try it and see (0.101.0, kinds/robot.py, mirror.py, paints.py, floating.py): a robot on a grid, a picture to
         # mirror, paints to mix and a thing to predict in a tank, each with a held-out form in words or a pick.
         Template(
             Mode.STEER_ROBOT, 1, Mechanic.SELECT_ONE, "Steer the robot", "Pick the commands that take the robot to the star",
-            (("computing.robot.commands", P),), robot.steer_robot,
-            (Level(2, "a 3 by 3 grid, 2 commands, 2 to pick from", robot.SMALL),
-             Level(3, "a 4 by 4 grid, 3 commands, 3 to pick from", robot.MIDDLE),
-             Level(4, "a 5 by 5 grid with walls, 4 commands, 4 to pick from", robot.LARGE)),
+            (("computing.robot.commands", P),), _native_build,
+            (Level(2, "a 3 by 3 grid, 2 commands, 2 to pick from", helpers.ROBOT_SMALL),
+             Level(3, "a 4 by 4 grid, 3 commands, 3 to pick from", helpers.ROBOT_MIDDLE),
+             Level(4, "a 5 by 5 grid with walls, 4 commands, 4 to pick from", helpers.ROBOT_LARGE)),
         ),
         Template(
             Mode.ROBOT_COMMANDS, 1, Mechanic.SELECT_ONE, "Commands to the star", "Pick the commands that take a robot told about in words to the star",
-            (("computing.robot.commands", P),), robot.robot_commands,
-            (Level(2, "a 3 by 3 grid, 2 to pick from", robot.SMALL), Level(3, "a 4 by 4 grid, 3 to pick from", robot.MIDDLE),
-             Level(4, "a 5 by 5 grid with walls, 4 to pick from", robot.LARGE)),
+            (("computing.robot.commands", P),), _native_build,
+            (Level(2, "a 3 by 3 grid, 2 to pick from", helpers.ROBOT_SMALL), Level(3, "a 4 by 4 grid, 3 to pick from", helpers.ROBOT_MIDDLE),
+             Level(4, "a 5 by 5 grid with walls, 4 to pick from", helpers.ROBOT_LARGE)),
             held_out=True,
         ),
         Template(
             Mode.ROBOT_ENDS, 1, Mechanic.SELECT_ONE, "Where does the robot end up", "Follow a run of commands and pick the square the robot stops on",
-            (("computing.robot.predict", P),), robot.robot_ends,
-            (Level(2, "a 3 by 3 grid, 2 commands, 2 to pick from", robot.SMALL),
-             Level(3, "a 4 by 4 grid, 3 commands, 3 to pick from", robot.MIDDLE),
-             Level(4, "a 5 by 5 grid with walls, 4 commands, 4 to pick from", robot.LARGE)),
+            (("computing.robot.predict", P),), _native_build,
+            (Level(2, "a 3 by 3 grid, 2 commands, 2 to pick from", helpers.ROBOT_SMALL),
+             Level(3, "a 4 by 4 grid, 3 commands, 3 to pick from", helpers.ROBOT_MIDDLE),
+             Level(4, "a 5 by 5 grid with walls, 4 commands, 4 to pick from", helpers.ROBOT_LARGE)),
             read_aloud=True,
         ),
         Template(
             Mode.ROBOT_WHERE, 1, Mechanic.SELECT_ONE, "Where does the robot stop", "Follow commands told in words and pick the square the robot stops on",
-            (("computing.robot.predict", P),), robot.robot_where,
-            (Level(2, "a 3 by 3 grid, 2 to pick from", robot.SMALL), Level(3, "a 4 by 4 grid, 3 to pick from", robot.MIDDLE),
-             Level(4, "a 5 by 5 grid with walls, 4 to pick from", robot.LARGE)),
+            (("computing.robot.predict", P),), _native_build,
+            (Level(2, "a 3 by 3 grid, 2 to pick from", helpers.ROBOT_SMALL), Level(3, "a 4 by 4 grid, 3 to pick from", helpers.ROBOT_MIDDLE),
+             Level(4, "a 5 by 5 grid with walls, 4 to pick from", helpers.ROBOT_LARGE)),
             held_out=True, read_aloud=True,
         ),
         Template(
             Mode.MAKE_MIRROR, 1, Mechanic.STAMP_GRID, "Make it match", "Stamp a picture so it is the same each side of the line",
-            (("maths.geometry.symmetry", P),), mirror.make_match,
-            _built(("copy a 2 by 4 picture with the mirror", mirror.MIRROR_HELPS),
-                   ("finish a 2 by 4 picture", mirror.FINISH_SMALL),
-                   ("finish a 3 by 4 picture", mirror.FINISH_LARGE)),
+            (("maths.geometry.symmetry", P),), _native_build,
+            _built(("copy a 2 by 4 picture with the mirror", helpers.MIRROR_HELPS),
+                   ("finish a 2 by 4 picture", helpers.FINISH_SMALL),
+                   ("finish a 3 by 4 picture", helpers.FINISH_LARGE)),
         ),
         Template(
             Mode.MIRROR_SIDE, 1, Mechanic.SELECT_ONE, "The mirror's side", "Say which column a mirror puts a square in",
-            (("maths.geometry.symmetry", P),), mirror.mirror_side,
-            (Level(2, "4 columns, 2 to pick from", mirror.WIDE_4), Level(3, "6 columns, 3 to pick from", mirror.WIDE_6),
-             Level(4, "8 columns, 4 to pick from", mirror.WIDE_8)),
+            (("maths.geometry.symmetry", P),), _native_build,
+            (Level(2, "4 columns, 2 to pick from", helpers.WIDE_4), Level(3, "6 columns, 3 to pick from", helpers.WIDE_6),
+             Level(4, "8 columns, 4 to pick from", helpers.WIDE_8)),
             held_out=True, most=4, read_aloud=True,
         ),
         Template(
             Mode.MIX_COLOURS, 1, Mechanic.MIX_PAINTS, "Mix two paints", "Pick two paints that make a colour",
-            (("art.colour.mixing", P),), paints.mix_paints,
-            _built(("three paints", paints.PRIMARIES), ("four paints", paints.WITH_WHITE)),
+            (("art.colour.mixing", P),), _native_build,
+            _built(("three paints", helpers.PAINT_PRIMARIES), ("four paints", helpers.PAINT_WITH_WHITE)),
         ),
         Template(
             Mode.MIX_MAKES, 1, Mechanic.SELECT_ONE, "What do they make", "Say what colour two paints make",
-            (("art.colour.mixing", P),), paints.mix_makes,
-            (Level(2, "three paints, 2 to pick from", paints.PRIMARIES), Level(3, "four paints, 3 to pick from", paints.WITH_WHITE),
-             Level(4, "four paints, 4 to pick from", paints.WITH_WHITE)),
+            (("art.colour.mixing", P),), _native_build,
+            (Level(2, "three paints, 2 to pick from", helpers.PAINT_PRIMARIES), Level(3, "four paints, 3 to pick from", helpers.PAINT_WITH_WHITE),
+             Level(4, "four paints, 4 to pick from", helpers.PAINT_WITH_WHITE)),
             held_out=True, most=4, read_aloud=True,
         ),
         Template(
             Mode.PREDICT_FLOAT, 1, Mechanic.SELECT_ONE, "Will it float", "Say whether a thing will float or sink, then run it and see",
-            (("science.materials.properties", P),), floating.will_it_float,
-            (Level(2, "things that are plainly light or heavy", floating.PLAIN), Level(2, "things that go the other way from how they look", floating.TRICKY)),
+            (("science.materials.properties", P),), _native_build,
+            (Level(2, "things that are plainly light or heavy", helpers.FLOAT_PLAIN), Level(2, "things that go the other way from how they look", helpers.FLOAT_TRICKY)),
             most=2, read_aloud=True,
         ),
         Template(
             Mode.WHICH_FLOATS, 1, Mechanic.SELECT_ONE, "Which one floats", "Pick the one that floats",
-            (("science.materials.properties", P),), floating.which_floats,
-            (Level(2, "plain things, 2 to pick from", floating.PLAIN), Level(3, "plain things, 3 to pick from", floating.PLAIN),
-             Level(3, "tricky things, 3 to pick from", floating.TRICKY), Level(4, "tricky things, 4 to pick from", floating.TRICKY)),
+            (("science.materials.properties", P),), _native_build,
+            (Level(2, "plain things, 2 to pick from", helpers.FLOAT_PLAIN), Level(3, "plain things, 3 to pick from", helpers.FLOAT_PLAIN),
+             Level(3, "tricky things, 3 to pick from", helpers.FLOAT_TRICKY), Level(4, "tricky things, 4 to pick from", helpers.FLOAT_TRICKY)),
             held_out=True, most=4, read_aloud=True,
         ),
         # Music (0.102.0, kinds/beats.py, tones.py, rhythm.py): a beat to tap, sounds to compare and a rhythm to switch on,
         # each with a held-out form in words.
         Template(
             Mode.TAP_BEAT, 1, Mechanic.SELECT_ONE, "Tap the beat", "Tap along with a pulse and see if the taps keep time",
-            (("music.pulse.keep", P),), beats.tap_beat,
-            (Level(3, "a slow pulse of 4 beats", beats.SLOW_4), Level(3, "a slow pulse of 6 beats", beats.SLOW_6),
-             Level(3, "a quicker pulse of 8 beats", beats.QUICK_8)),
+            (("music.pulse.keep", P),), _native_build,
+            (Level(3, "a slow pulse of 4 beats", helpers.BEAT_SLOW_4), Level(3, "a slow pulse of 6 beats", helpers.BEAT_SLOW_6),
+             Level(3, "a quicker pulse of 8 beats", helpers.BEAT_QUICK_8)),
             most=3,
         ),
         Template(
             Mode.WHICH_STEADY, 1, Mechanic.SELECT_ONE, "Which is steady", "Pick the steady beat from taps written out",
-            (("music.pulse.keep", P),), beats.which_steady,
+            (("music.pulse.keep", P),), _native_build,
             (Level(2, "2 to pick from"), Level(3, "3 to pick from"), Level(4, "4 to pick from")),
             held_out=True, most=4,
         ),
         Template(
             Mode.HEAR_HIGHER, 1, Mechanic.SELECT_ONE, "Which sound is higher", "Hear sounds and pick the higher one",
-            (("music.pitch.high_low", P),), tones.hear_higher,
-            (Level(2, "two sounds an octave apart", tones.TWO_FAR), Level(2, "two sounds close together", tones.TWO_NEAR),
-             Level(3, "three sounds close together", tones.THREE_NEAR)),
+            (("music.pitch.high_low", P),), _native_build,
+            (Level(2, "two sounds an octave apart", helpers.TONE_TWO_FAR), Level(2, "two sounds close together", helpers.TONE_TWO_NEAR),
+             Level(3, "three sounds close together", helpers.TONE_THREE_NEAR)),
             most=3,
         ),
         Template(
             Mode.WHICH_HIGHER, 1, Mechanic.SELECT_ONE, "Which is higher, in words", "Say which thing makes the higher sound",
-            (("music.pitch.high_low", P),), tones.which_higher,
+            (("music.pitch.high_low", P),), _native_build,
             (Level(2, "2 to pick from"), Level(3, "3 to pick from"), Level(4, "4 to pick from")),
             held_out=True, most=4, read_aloud=True,
         ),
         Template(
             Mode.HEAR_LOUDER, 1, Mechanic.SELECT_ONE, "Which sound is louder", "Hear sounds and pick the louder one",
-            (("music.dynamics.loud_quiet", P),), tones.hear_louder,
-            (Level(2, "two sounds a lot different", tones.TWO_FAR), Level(2, "two sounds a little different", tones.TWO_NEAR),
-             Level(3, "three sounds close together", tones.THREE_NEAR)),
+            (("music.dynamics.loud_quiet", P),), _native_build,
+            (Level(2, "two sounds a lot different", helpers.TONE_TWO_FAR), Level(2, "two sounds a little different", helpers.TONE_TWO_NEAR),
+             Level(3, "three sounds close together", helpers.TONE_THREE_NEAR)),
             most=3,
         ),
         Template(
             Mode.WHICH_LOUDER, 1, Mechanic.SELECT_ONE, "Which is louder, in words", "Say which thing makes the louder sound",
-            (("music.dynamics.loud_quiet", P),), tones.which_louder,
+            (("music.dynamics.loud_quiet", P),), _native_build,
             (Level(2, "2 to pick from"), Level(3, "3 to pick from"), Level(4, "4 to pick from")),
             held_out=True, most=4, read_aloud=True,
         ),
         Template(
             Mode.COPY_RHYTHM, 1, Mechanic.STEP_PATTERN, "Copy the rhythm", "Switch on the beats to make a rhythm",
-            (("music.rhythm.make", P),), rhythm.copy_rhythm,
-            _built(("a row of 4 steps", rhythm.FOUR), ("a row of 6 steps", rhythm.SIX), ("two rows of 3 steps", rhythm.TWO_ROWS)),
+            (("music.rhythm.make", P),), _native_build,
+            _built(("a row of 4 steps", helpers.RHYTHM_FOUR), ("a row of 6 steps", helpers.RHYTHM_SIX), ("two rows of 3 steps", helpers.RHYTHM_TWO_ROWS)),
         ),
         Template(
             Mode.WHICH_RHYTHM, 1, Mechanic.SELECT_ONE, "Which rhythm", "Pick the rhythm whose beats are on the steps named",
-            (("music.rhythm.make", P),), rhythm.which_rhythm,
-            (Level(2, "4 steps, 2 to pick from", rhythm.FOUR), Level(3, "6 steps, 3 to pick from", rhythm.SIX),
-             Level(4, "8 steps, 4 to pick from", rhythm.TWO_ROWS)),
+            (("music.rhythm.make", P),), _native_build,
+            (Level(2, "4 steps, 2 to pick from", helpers.RHYTHM_FOUR), Level(3, "6 steps, 3 to pick from", helpers.RHYTHM_SIX),
+             Level(4, "8 steps, 4 to pick from", helpers.RHYTHM_TWO_ROWS)),
             held_out=True, most=4,
         ),
         Template(
             Mode.STORY_COUNT, 1, Mechanic.AUDIO_RESPOND, "How many in the story", "Hear a story and tap how many there were",
-            (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(story_structure.count),
-            _picks(2, 3, 4), most=story_structure.PICK_MOST,
+            (("language.listening.story", P), ("maths.numerals.recognise", S)), _plain(lambda rng, ch: _story_body("count", rng, ch)),
+            _picks(2, 3, 4), most=4,
         ),
         Template(
             Mode.STORY_COMPARE, 1, Mechanic.AUDIO_RESPOND, "More in the story", "Hear a story and tap which there were more of",
-            (("language.listening.story", P),), _plain(story_structure.compare), _picks(2), most=2,
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("compare", rng, ch)), _picks(2), most=2,
         ),
         Template(
             Mode.STORY_ORDER, 1, Mechanic.SEQUENCE, "Story in order", "Hear a story and put what happened in order",
-            (("language.listening.story", P),), _plain(story_structure.order), tuple(Level(n, f"{n} events") for n in (3, 4, 5)),
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("order", rng, ch)), tuple(Level(n, f"{n} events") for n in (3, 4, 5)),
         ),
         Template(
             Mode.STORY_ROUTE, 1, Mechanic.SEQUENCE, "Where the story went", "Hear a story and put the places in the order they went",
-            (("language.listening.story", P),), _plain(story_structure.route), tuple(Level(n, f"{n} places") for n in (3,)),  # the library gives every place the story visits: the shipped stories visit three
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("route", rng, ch)), tuple(Level(n, f"{n} places") for n in (3,)),  # the library gives every place the story visits: the shipped stories visit three
         ),
         Template(
             Mode.STORY_CAUSE, 1, Mechanic.MATCH_PAIRS, "Cause and effect", "Hear a story and match each cause to what it made happen",
-            (("language.listening.story", P),), _plain(story_structure.cause), tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)),
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("cause", rng, ch)), tuple(Level(n, f"{n} pairs") for n in (2, 3, 4)),
         ),
         Template(
             Mode.STORY_SCENE, 1, Mechanic.SORT, "Where things were", "Hear a story and put each thing where the story put it",
-            (("language.listening.story", P),), _plain(story_structure.scene), tuple(Level(n, f"{n} things") for n in (2, 3, 4)),
+            (("language.listening.story", P),), _plain(lambda rng, ch: _story_body("scene", rng, ch)), tuple(Level(n, f"{n} things") for n in (2, 3, 4)),
         ),
         Template(
             Mode.SAME_START, 3, Mechanic.SELECT_ONE, "Same start", "See a picture and find the one that starts the same way",
-            (("literacy.phonological.alliteration", P),), specs.builder("same_start"), _picks(2, 3, 4), held_out=True,
+            (("literacy.phonological.alliteration", P),), _native_build, _picks(2, 3, 4), held_out=True,
             most=start_sounds.START_MOST,
         ),
         Template(
             Mode.SAME_OO, 1, Mechanic.SELECT_ONE, "Same oo", "See a picture and find the one whose oo sounds the same",
-            (("literacy.gpc.oo_two_sounds", P),), _plain(start_sounds.same_oo), _picks(2, 3), held_out=True, most=start_sounds.OO_MOST,
+            (("literacy.gpc.oo_two_sounds", P),), _native_build, _picks(2, 3), held_out=True, most=start_sounds.OO_MOST,
         ),
         # Repeating patterns and paying with coins (0.58.0, kinds/everyday.py).
         Template(
             Mode.WHAT_NEXT, 1, Mechanic.SELECT_ONE, "What comes next", "See a row of pictures that repeats and find the picture that comes next",
-            (("maths.patterns.repeating", P),), everyday.what_next,
+            (("maths.patterns.repeating", P),), _native_build,
             _steps((2, "AB", everyday.PATTERN_AB), (3, "AB, AAB, ABB", everyday.PATTERN_THREE),
                    (3, "and ABC", everyday.PATTERN_ABC), (4, "and ABC", everyday.PATTERN_ABC)),
             most=everyday.MOST,
         ),
         Template(
             Mode.PAY_EXACTLY, 1, Mechanic.SELECT_ONE, "Pay exactly", "Find the coins that pay an amount up to 10p",
-            (("maths.money.pay", P),), everyday.pay_exactly,
+            (("maths.money.pay", P),), _native_build,
             _steps((2, "to 5p", everyday.PAY_TO_5), (3, "to 5p", everyday.PAY_TO_5),
                    (3, "to 10p", everyday.PAY_TO_10), (3, "to 10p, up to four coins", everyday.PAY_FOUR_COINS)),
             most=3,
         ),
         Template(
             Mode.MISSING_IN_PATTERN, 1, Mechanic.SELECT_ONE, "Missing in a pattern", "Find the picture missing from the middle of a repeating row",
-            (("maths.patterns.repeating", P),), _plain(everyday.missing_in_pattern), _picks(2, 3, 4), held_out=True, most=everyday.MOST,
+            (("maths.patterns.repeating", P),), _native_build, _picks(2, 3, 4), held_out=True, most=everyday.MOST,
         ),
         Template(
             Mode.COINS_TOTAL, 1, Mechanic.SELECT_ONE, "How much are the coins", "See some coins and find how much they make",
-            (("maths.money.pay", P),), _plain(everyday.coins_total), _picks(2, 3), held_out=True, most=3,
+            (("maths.money.pay", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         # Opposites (0.58.0, kinds/opposites.py): a spoken word, pictures to pick from.
         Template(
             Mode.OPPOSITE_OF, 2, Mechanic.SELECT_ONE, "Opposite of", "Hear a word, see its picture and find the picture of its opposite",
-            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_of), _aided(_picks(2, 3, 4), until=2), most=opposites.MOST, hover=True,
+            (("language.vocabulary.opposites", P),), _native_build, _aided(_picks(2, 3, 4), until=2), most=opposites.MOST, hover=True,
         ),
         Template(
             Mode.OPPOSITE_HEARD, 2, Mechanic.SELECT_ONE, "Opposite from the word", "Hear a word and find the picture of its opposite, with no picture of the word shown",
-            (("language.vocabulary.opposites", P),), _plain(opposites.opposite_heard), _aided(_picks(2, 3, 4), until=2), held_out=True, most=opposites.MOST, hover=True,
+            (("language.vocabulary.opposites", P),), _native_build, _aided(_picks(2, 3, 4), until=2), held_out=True, most=opposites.MOST, hover=True,
         ),
         # Put in order by length and sort in two (0.64.0, kinds/sizes.py): the first rounds whose pieces are drawings
         # (strata-react 2.4.0 PlaceBoard `drawings`), each with a held-out second form.
         Template(
             Mode.ORDER_SIZES, 1, Mechanic.SEQUENCE, "Put in order by length", "Put ribbons or pencils in order, shortest first",
-            (("maths.measures.order_by_size", P),), sizes.order_sizes,
+            (("maths.measures.order_by_size", P),), _native_build,
             (Level(3, "three far apart, shortest first", sizes.ORDER_FAR), Level(3, "three, closer together", sizes.ORDER_NEAR),
              Level(4, "four, shortest or longest first", sizes.ORDER_EITHER), Level(5, "five, one cube apart", sizes.ORDER_CLOSE)),
         ),
         Template(
             Mode.SORT_IN_TWO, 1, Mechanic.SORT, "Sort in two", "Put things into two groups by their colour, shape or length",
-            (("maths.data.sort_by_attribute", P),), sizes.sort_in_two,
+            (("maths.data.sort_by_attribute", P),), _native_build,
             (Level(4, "four shapes, by colour", sizes.BY_COLOUR), Level(4, "four shapes, by shape", sizes.BY_SHAPE),
              Level(5, "five ribbons, long and short", sizes.BY_LENGTH), Level(6, "six ribbons, nearer the middle", sizes.BY_LENGTH_NEAR)),
         ),
         Template(
             Mode.NEXT_LONGER, 1, Mechanic.SELECT_ONE, "Next longer", "See a length and find the one that comes next in a row from short to long",
-            (("maths.measures.order_by_size", P),), _plain(sizes.next_longer), _picks(2, 3, 4), held_out=True, most=sizes.MOST,
+            (("maths.measures.order_by_size", P),), _native_build, _picks(2, 3, 4), held_out=True, most=sizes.MOST,
         ),
         Template(
             Mode.LONG_OR_SHORT, 1, Mechanic.SELECT_ONE, "Long or short", "See one length and say whether it is long or short",
-            (("maths.data.sort_by_attribute", P),), _plain(sizes.long_or_short), _picks(2), held_out=True, most=2,
+            (("maths.data.sort_by_attribute", P),), _native_build, _picks(2), held_out=True, most=2,
         ),
         *_lesson_templates(),
     ]
@@ -2043,12 +2048,16 @@ DISABLED: frozenset[Mode] = frozenset()
 PLAYABLE = tuple(TEMPLATES)
 PRACTICE = tuple(m for m, t in TEMPLATES.items() if not t.held_out)  # every non-transfer kind
 ENABLED_PRACTICE = tuple(m for m in PRACTICE if m not in DISABLED)  # what Mixed picks from
-# Each transfer kind's skill, and each skill's transfer kind: one each (tests/unit/test_rounds.py checks every skill a
-# practice kind assesses has one).
+# Each transfer kind's skill, and each skill's transfer kinds: grouped in template order so dedicated transfer kinds
+# keep slot 0 (`TRANSFER[skill]`) when a lesson kind also holds out the same skill (`TRANSFERS[skill]` keeps all of them).
 HELD_OUT: dict[Mode, str] = {
     m: next(s for s, r in t.skills if r is QRole.PRIMARY) for m, t in TEMPLATES.items() if t.held_out
 }
-TRANSFER: dict[str, Mode] = {s: m for m, s in HELD_OUT.items()}
+_transfers_by_skill: dict[str, list[Mode]] = {}
+for _mode, _skill in HELD_OUT.items():
+    _transfers_by_skill.setdefault(_skill, []).append(_mode)
+TRANSFERS: dict[str, tuple[Mode, ...]] = {s: tuple(ms) for s, ms in _transfers_by_skill.items()}
+TRANSFER: dict[str, Mode] = {s: ms[0] for s, ms in TRANSFERS.items()}
 # One picture per kind, for the tiles a learner picks between when offered a choice of two (engine/policy.py): what
 # the round looks like, since a learner who cannot read yet picks by the picture and the spoken name.
 PICTURES: dict[Mode, str] = {
@@ -2339,13 +2348,14 @@ PICTURES: dict[Mode, str] = {
 }
 PICTURES.update(  # the lesson kinds: one picture a round type, whichever skill
     {
-        m: {
+        Mode(lessonmodes.value(k, s)): {
             "detail": "noto:open-book",
             "truefalse": "noto:check-mark-button",
             "gap": "noto:memo",
             "new": "noto:light-bulb",
         }[k]
-        for m, (k, _) in lesson_rounds.MODES.items()
+        for s in lessonmodes.skills()
+        for k in lessonmodes.KINDS
     }
 )
 # What each kind asks, for the list a person picks from (GET /api/modes), Mixed last.
@@ -2378,9 +2388,9 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
             or p.phonics
             or (says and p.sentences)
             or (stories and p.stories)
-            or (mode in maps.MODES and p.maps)  # a pack that only supplies the maps still changes a seeded round
-            or (mode in cycles.MODES and p.cycles)  # likewise the cycles
-            or (mode in lesson_rounds.MODES and p.lessons)  # and the lessons, whose skill another pack may define
+            or (mode in helpers.MAP_MODES and p.maps)  # a pack that only supplies the maps still changes a seeded round
+            or (mode in helpers.CYCLE_MODES and p.cycles)  # likewise the cycles
+            or (mode.value.startswith("lesson_") and p.lessons)  # and the lessons, whose skill another pack may define
             or any(s.id in named for s in p.skills)
         )
     )
@@ -2420,8 +2430,24 @@ def generate(
         # Mixed picks the kind and then the round's own seed from `seed`, so the round carries a (kind, seed) that
         # rebuilds it without going through Mixed. (0.2 drew the round from the same generator after picking the kind,
         # so a Mixed round's reported kind and seed rebuilt a different round.)
+        from flashtap.templates import native_body
+        from flashtap.templates.families import overlays as ov_fam
+
+        available = native_body.available_template_ids()
+        has_stories = bool(ov_fam._active_story_cache().overlays)  # pyright: ignore[reportPrivateUsage]
+        has_lessons = bool(ov_fam._active_lesson_cache().overlays)  # pyright: ignore[reportPrivateUsage]
+        pool = tuple(
+            m
+            for m in ENABLED_PRACTICE
+            if (m.value in available and (not m.value.startswith("story_") or has_stories))
+            if not m.value.startswith("lesson_") or has_lessons
+        )
+        if not pool:
+            raise KeyError(
+                "No practice templates are loaded in the database. Run 'flashtap templates import <bundle.json>' first."
+            )
         pick = random.Random(seed)
-        played = pick.choice(ENABLED_PRACTICE)  # never a transfer kind or a disabled kind
+        played = pick.choice(pool)  # never a transfer kind or a disabled kind
         seed = pick.randrange(SEED_LIMIT)
     rng = random.Random(seed)
     t = TEMPLATES[played]
@@ -2442,6 +2468,25 @@ def generate(
             raise ValueError(f"{played} step {level} lays out {t.levels[level].choices}, not {choices}")
         step = t.levels[level]
         top = step.top
+    if t.build is _native_build:
+        from flashtap.templates.native_body import build_native_round
+
+        return build_native_round(
+            played,
+            version=t.version,
+            content_versions=now,
+            choices=choices,
+            seed=seed,
+            level=level,
+            mechanic=t.mechanic,
+            skills=[SkillRole(skill=s, role=r) for s, r in t.skills],
+            tpl_read_aloud=t.read_aloud,
+            tpl_hover=t.hover,
+            tpl_words_shown=(
+                t.cue is kinds.words and (step is None or step.cue is None or step.cue >= kinds.WORDS_SHOWN)
+            ),
+            rng=rng,
+        )
     b = t.build(rng, choices, top)
     if t.cue is not None:
         b = t.cue(b, None if step is None else step.cue)
@@ -2455,7 +2500,10 @@ def generate(
     exposure_ms, peeks = b.exposure_ms, b.peeks
     if step is not None and step.exposure_ms is not None:  # a quick look's step sets its time and looks again
         exposure_ms, peeks = step.exposure_ms, step.peeks
-    return check(
+    # Imported here: `nudges` is read by the template builders, which import this module.
+    from flashtap.templates.nudges import nudged
+
+    made = check(
         Round(
             mode=played,
             version=t.version,
@@ -2485,6 +2533,7 @@ def generate(
             ladder=b.ladder,
             sequencer=b.sequencer,
             run=b.run,
+            display=b.display,
             exposure_ms=exposure_ms,
             peeks=peeks,
             options=b.options,
@@ -2496,6 +2545,7 @@ def generate(
             say_on_hover=((t.read_aloud or t.hover) and not unaided) or b.say_on_hover,
         )
     )
+    return nudged(played.value, made)
 
 
 def at_level(

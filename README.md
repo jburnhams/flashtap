@@ -13,6 +13,7 @@ uv sync                                   # creates .venv from uv.lock (install 
 cd web && npm ci && npm run build && cd ..   # builds the web app into src/flashtap/server/static/ (Node 26, .nvmrc)
 uv run flashtap serve                     # http://127.0.0.1:8361/
 uv run flashtap round --mode counting     # one round in the terminal; --seed N gives the same round again
+uv run flashtap templates capabilities    # registered generators, schemas, and pinned snapshots (also verify, parity, seed, export, import)
 uv run flashtap content check            # the content packs: no dangling edges, no prerequisite cycles, every skill in the research
 uv run flashtap learners list             # the learners; `learners rebuild export.json` checks an export's estimates and engine decisions against its events
 uv run flashtap player import activity.json  # log the Flashtap player's answers and moves (docs/player.md); a file twice lands once
@@ -41,6 +42,8 @@ Without the web build, `flashtap serve` answers with a plain stand-in page that 
 | `GET /api/round?mode=&choices=&seed=&version=&level=` | One checked round; each parameter defaults to the settings, and a fresh seed is picked (and returned) when none is sent; a template version other than the current one is refused (400); `level` is a step of difficulty (as the engine makes rounds), sent instead of `choices` |
 | `GET /api/rounds?mode=&count=&choices=` | `count` (1 to 20, default 8) fresh checked rounds at once, which the browser keeps for when it cannot reach the server; answered, each is judged like any other |
 | `GET /api/modes` | The kinds of round, with a name, a sentence and the mechanic each |
+| `GET /api/v1/templates/capabilities`; `POST /api/v1/templates/verify`; `POST /api/v1/templates/parity` | Registered template generators/schemas/snapshots, stateless 6-layer verification (`draft`/`publish`), and seed-for-seed parity verification against `rounds.at_level` |
+| `GET /api/v1/templates`; `GET /api/v1/templates/{id}`; `POST .../{id}/versions`; `POST .../{id}/versions/{v}/verify`; `POST .../{id}/publish` | DB-backed round templates, immutable revisions (draft-verified on save), version verification, and publish-gated promotion |
 | `GET /api/content` | The content packs as rows: skills (with stage labels, rounds and edges), curriculum goals, phonics sets |
 | `GET`, `POST /api/learners`; `PATCH`, `DELETE /api/learners/{id}` | List and add learners (`{nickname}`), rename, delete with everything recorded |
 | `GET /api/learners/{id}/score` | The running score Play shows: rounds whose first answer was right, and wrong, all time, struck ones left out (`{right, wrong}`) |
@@ -75,6 +78,7 @@ Without the web build, `flashtap serve` answers with a plain stand-in page that 
 | [docs/player.md](docs/player.md) | The Flashtap player: a Cloudflare Worker (`player/`) and its page (`web/player/`) playing journeys Flashtap makes, into the same log |
 | [docs/progress.md](docs/progress.md) | The log of what was tried, measured and decided |
 | [docs/deploying.md](docs/deploying.md) | Running it as a service |
+| [docs/etch-pilot.md](docs/etch-pilot.md) | The initial exact Etch metadata/SVG/PNG checks; snapshots/export still to come |
 | [AGENTS.md](AGENTS.md) | Repository conventions and commands (for people and coding agents) |
 
 ## Tests
@@ -93,4 +97,4 @@ Visual baselines must come from the Chromium of the pinned Playwright (`web/pack
 
 ## Licences
 
-MIT ([LICENSE](LICENSE)). The pictures are [Twemoji](https://github.com/jdecked/twemoji) (graphics CC-BY 4.0) through `twemoji-colr-font` (OFL-1.1), and the face is [Andika](https://software.sil.org/andika/) (OFL-1.1); see [NOTICE](NOTICE).
+MIT ([LICENSE](LICENSE)). The pictures are [Twemoji](https://github.com/jdecked/twemoji) (graphics CC-BY 4.0) through `twemoji-colr-font` (OFL-1.1), and the face is [Andika](https://software.sil.org/andika/) (OFL-1.1); see [NOTICE](NOTICE). The [Etch pilot's test SVG fixture](tests/fixtures/README.md) is unmodified Noto icon data (Apache-2.0), with its source and attribution recorded there.

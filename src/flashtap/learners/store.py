@@ -16,12 +16,12 @@ from enum import StrEnum
 from typing import Any, Literal, Self, cast
 
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.orm import Session
 from strata_python.tasks.flight import Conflict as FlightConflict
 
 from flashtap import __version__, mistakes, rounds
-from flashtap.engine.policy import Action, Candidate, Config, Logged, Offer, Why
+from flashtap.engine.policy import Action, Candidate, Config, Logged, Offer, Why, is_trial_rationale
 from flashtap.learners import engagement, misconceptions
 from flashtap.learners.engagement import Engagement, Offered, Pick, Rated
 from flashtap.learners.evidence import Event, Observer, Says, SkillUse, Told
@@ -164,15 +164,17 @@ def delete_learner(db: Session, learner_id: str) -> None:
 
 
 class FirstAnswer(BaseModel):
-    """The first answer given: one option's id (a one-tap round), or where each piece was at the first check."""
+    """The first answer given: one option's id (a one-tap round), a placement, or a verifier/template response."""
 
     option: str | None = None
     placement: dict[str, str] | None = None
+    response: dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def _one(self) -> Self:
-        if (self.option is None) == (self.placement is None):
-            raise ValueError("first_answer needs an option or a placement, not both")
+        given = sum(x is not None for x in (self.option, self.placement, self.response))
+        if given != 1:
+            raise ValueError("first_answer needs exactly one of option, placement, or response")
         return self
 
 
@@ -182,7 +184,7 @@ class AttemptIn(BaseModel):
     event_id: str = IdText
     learner_id: str = IdText
     session_id: str = IdText
-    mode: Mode  # the kind played (never mixed)
+    mode: str  # the kind or DB template key played (never mixed)
     version: int = Field(ge=1)
     choices: int = Field(ge=rounds.MIN_CHOICES, le=rounds.MAX_CHOICES)
     seed: int = Field(ge=0, lt=SEED_LIMIT)
@@ -191,11 +193,13 @@ class AttemptIn(BaseModel):
     # round that was shown; None (a browser from before 0.7.0, or a queue it left) is judged against the packs as
     # they are now, which is what that browser was served unless a pack changed in between.
     content: dict[str, int] | None = None
+    # Pinned input snapshot hashes as served for DB-backed template rounds.
+    snapshots: dict[str, str] | None = None
     # Who chose the kind: the grown-up (mixed, or the kind itself), the engine (next), or the device (offline: the
     # engine could not be reached, so the round came from those the device kept of the kinds it had chosen that visit),
     # or the Flashtap player (player: a round from the journey Flashtap made it, chosen by the player's step rule and
     # imported by `flashtap player import`, docs/player.md).
-    asked: Mode | Literal["next", "offline", "player"]
+    asked: str
     presented_at: AwareDatetime
     answered_at: AwareDatetime
     first_answer: FirstAnswer
@@ -210,12 +214,19 @@ class Ack(BaseModel):
     duplicate: bool  # this event was already logged; nothing changed
 
 
+_MODE_VALUES_STORE = frozenset(m.value for m in Mode)
+
+
+def _is_legacy_attempt(a: AttemptIn) -> bool:
+    return a.mode in _MODE_VALUES_STORE and a.first_answer.response is None
+
+
 def first_right(a: AttemptIn) -> tuple[rounds.Round, bool]:
     """The round rebuilt and whether the first answer was right, without checking the rest of the attempt's story
     (tries, outcome, times) against it: the player's import needs the verdict first, to tell a player that judged
     otherwise from one that sent a bad record (`flashtap.player.activity`). ValueError (400) for a template or pack
     version no longer kept, or an answer the round does not have."""
-    r = rounds.generate(a.mode, a.choices, a.seed, a.version, a.content, a.level)
+    r = rounds.generate(Mode(a.mode), a.choices, a.seed, a.version, a.content, a.level)
     ans = a.first_answer
     if r.mechanic in PLACE:
         if ans.placement is None:
@@ -231,6 +242,140 @@ def first_right(a: AttemptIn) -> tuple[rounds.Round, bool]:
     return r, right
 
 
+def _judge_template(db: Session, a: AttemptIn) -> tuple[Any, bool]:
+    from sqlalchemy import Engine
+
+    from flashtap.templates.registry import default_registry
+    from flashtap.templates.runtime import build_template_round, split_candidate_key
+
+    bind = db.get_bind()
+    eng = bind if isinstance(bind, Engine) else bind.engine
+    tid, target_skill = split_candidate_key(a.mode)
+    snap_hashes = a.snapshots
+    if snap_hashes is None and a.decision_id is not None:
+        dec = db.get(Decision, a.decision_id)
+        if dec is not None and dec.snapshots:
+            snap_hashes = dec.snapshots
+    try:
+        built = build_template_round(
+            eng,
+            tid,
+            version=a.version,
+            level=a.level,
+            choices=a.choices if a.level is None else None,
+            seed=a.seed,
+            target_skill=target_skill,
+            snapshot_hashes=snap_hashes,
+        )
+    except KeyError as exc:
+        raise ValueError(str(exc)) from exc
+    ans = a.first_answer
+    scoring = built.spec.mechanics.scoring
+    if ans.response is not None:
+        response: dict[str, Any] = dict(ans.response)
+    elif scoring == "arrangement_match":
+        if ans.placement is None:
+            raise ValueError("a placing round is answered with a placement")
+        response = {"placement": ans.placement}
+    elif scoring == "option_match":
+        if ans.option is None or ans.option not in {o.id for o in built.built.options}:
+            raise ValueError("the first answer is not one of this round's options")
+        response = {"option_id": ans.option}
+    else:
+        raise ValueError(f"template scoring {scoring!r} requires first_answer.response")
+    gen = default_registry().get(built.spec.generator.ref, built.spec.generator.version)
+    right = bool(gen.check(built.built.key, response).correct)
+    if right and (a.tries != 1 or a.outcome != "right"):
+        raise ValueError("the first answer was right, so the round ended there: one try, outcome right")
+    if not right and a.outcome == "right" and a.tries < 2:
+        raise ValueError("the first answer was wrong, so a right outcome took more than one try")
+    if a.answered_at < a.presented_at:
+        raise ValueError("answered_at is before presented_at")
+    return built, right
+
+
+def _storable(a: AttemptIn, built: Any) -> dict[str, Any]:
+    """The first answer as it may be logged. An open calendar question asks something personal (a birth month, a
+    favourite), so strata-python's `redact` drops what was said before it is ever written."""
+    out = a.first_answer.model_dump(exclude_none=True)
+    if built.spec.generator.ref == "strata.maths.calendar_days" and a.first_answer.response is not None:
+        from strata_python.maths import calendar_days
+
+        params = calendar_days.CalendarDaysParams.model_validate(built.built.key["params"])
+        out["response"] = calendar_days.redact(params, a.first_answer.response)
+        if params.is_open:
+            # Marked beside the response, where no client can send it (`FirstAnswer` drops it), for `_sent_answer`.
+            out["redacted"] = True
+    return out
+
+
+def _sent_answer(old: Attempt, a: AttemptIn) -> dict[str, Any]:
+    """`a`'s first answer in the form `old` was logged in, so a retry of a redacted attempt is still the same one."""
+    out = a.first_answer.model_dump(exclude_none=True)
+    if old.first_answer.get("redacted") and a.first_answer.response is not None:
+        answered = a.first_answer.response.get("answer") is not None
+        out["response"] = {"answer": None, "answered": answered, "events": []}
+        out["redacted"] = True
+    return out
+
+
+def _row_template(a: AttemptIn, built: Any, right: bool, received: datetime, *, trial: bool = False) -> Attempt:
+    tapped = next((o for o in built.built.options if o.id == a.first_answer.option), None)
+    if built.target_skill is not None and built.spec.curriculum.dynamic_skills:
+        rest = [
+            {"skill": s.skill, "role": "secondary" if s.role == "primary" else s.role}
+            for s in built.spec.curriculum.skills
+            if s.skill != built.target_skill
+        ]
+        skills = [{"skill": built.target_skill, "role": "primary"}, *rest]
+    else:
+        skills = [{"skill": s.skill, "role": s.role} for s in built.spec.curriculum.skills]
+    return Attempt(
+        event_id=a.event_id,
+        learner_id=a.learner_id,
+        session_id=a.session_id,
+        mode=a.mode,
+        version=built.template_version,
+        choices=built.choices,
+        seed=built.seed,
+        level=built.level,
+        content=a.content or {},
+        snapshots=dict(built.snapshots),
+        mechanic=built.spec.mechanics.interaction,
+        options=len(built.built.options) if built.spec.mechanics.scoring == "option_match" else 0,
+        skills=skills,
+        asked=str(a.asked),
+        presented_at=a.presented_at.astimezone(UTC),
+        answered_at=a.answered_at.astimezone(UTC),
+        first_answer=_storable(a, built),
+        first_correct=right,
+        tries=a.tries,
+        outcome=a.outcome,
+        received_at=received,
+        decision_id=a.decision_id,
+        distractor=tapped.distractor if tapped is not None else None,
+        traps=None,
+        trial=trial,
+    )
+
+
+def _check_decision_template(db: Session, a: AttemptIn, built: Any) -> None:
+    d = db.get(Decision, a.decision_id)
+    if d is None or d.learner_id != a.learner_id or d.session_id != a.session_id:
+        raise ValueError(f"No decision {a.decision_id} in session {a.session_id} for this learner.")
+    chosen = (d.action, d.mode, d.version, d.choices, d.seed, d.level)
+    if d.action == "choice":
+        o = logged(d).offered(d.picked)
+        if o is None:
+            raise ValueError(f"Decision {a.decision_id} is a choice nobody has picked from yet.")
+        chosen = ("round", o.mode, o.version, o.choices, o.seed, o.level)
+    if chosen != ("round", a.mode, built.template_version, built.choices, built.seed, built.level):
+        raise ValueError(f"Decision {a.decision_id} chose a different round.")
+    other = db.scalar(select(Attempt.event_id).where(Attempt.decision_id == a.decision_id))
+    if other is not None:
+        raise Conflict(f"Decision {a.decision_id} was already answered by event {other}.")
+
+
 def _judge(a: AttemptIn) -> tuple[rounds.Round, bool]:
     r, right = first_right(a)
     if right and (a.tries != 1 or a.outcome != "right"):
@@ -242,7 +387,7 @@ def _judge(a: AttemptIn) -> tuple[rounds.Round, bool]:
     return r, right
 
 
-def _row(a: AttemptIn, r: rounds.Round, right: bool, received: datetime) -> Attempt:
+def _row(a: AttemptIn, r: rounds.Round, right: bool, received: datetime, *, trial: bool = False) -> Attempt:
     tapped = next((o for o in r.options if o.id == a.first_answer.option), None)  # None for a placing round
     return Attempt(
         event_id=a.event_id,
@@ -268,6 +413,7 @@ def _row(a: AttemptIn, r: rounds.Round, right: bool, received: datetime) -> Atte
         decision_id=a.decision_id,
         distractor=tapped.distractor if tapped is not None else None,
         traps=mistakes.traps(r) if tapped is not None else None,
+        trial=trial,
     )
 
 
@@ -277,13 +423,13 @@ def _same(old: Attempt, a: AttemptIn) -> bool:
     sent = (
         a.learner_id,
         a.session_id,
-        a.mode.value,
+        a.mode,
         a.version,
         a.choices,
         a.seed,
         a.level,
         str(a.asked),
-        a.first_answer.model_dump(exclude_none=True),
+        _sent_answer(old, a),
         a.tries,
         a.outcome,
         a.decision_id,
@@ -321,7 +467,7 @@ def hold(db: Session, learner_id: str) -> None:
 
 def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
     get_learner(db, a.learner_id)
-    if a.mode is Mode.MIXED:
+    if a.mode == Mode.MIXED.value:
         raise ValueError("mode is the kind played; a mixed round reports its own kind")
     if a.asked in ("offline", "player") and a.decision_id is not None:
         raise ValueError(f"a round chosen {a.asked}, not by the engine, answers no engine decision")
@@ -334,14 +480,29 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
                 f"Event {a.event_id} is already logged with different contents; an event is never rewritten."
             )
         db.rollback()  # nothing to write: let the lock go
-        _copy_answer(
-            db, old.decision_id, old.event_id, old.mode, old.first_correct, old.answered_at
-        )  # a failed copy is made again
+        if not old.trial:
+            _copy_answer(
+                db, old.decision_id, old.event_id, old.mode, old.first_correct, old.answered_at
+            )  # a failed copy is made again
         return Ack(event_id=a.event_id, first_correct=old.first_correct, duplicate=True)
-    r, right = _judge(a)
-    row = _row(a, r, right, at or now())
-    if a.decision_id is not None:
-        _check_decision(db, a, r)
+    dec = db.get(Decision, a.decision_id) if a.decision_id is not None else None
+    is_trial = dec is not None and is_trial_rationale(dec.rationale)
+    if _is_legacy_attempt(a) and not is_trial and a.snapshots is None:
+        from flashtap.templates import native_body
+
+        bind = db.get_bind()
+        with native_body.use_engine_if_unscoped(lambda: bind if isinstance(bind, Engine) else bind.engine):
+            r, right = _judge(a)
+        row = _row(a, r, right, at or now(), trial=False)
+        if a.decision_id is not None:
+            _check_decision(db, a, r)
+        logged_mode = r.mode.value
+    else:
+        built, right = _judge_template(db, a)
+        row = _row_template(a, built, right, at or now(), trial=is_trial)
+        if a.decision_id is not None:
+            _check_decision_template(db, a, built)
+        logged_mode = a.mode
     sitting = db.get(Sitting, a.session_id)
     if sitting is None:
         db.add(Sitting(id=a.session_id, learner_id=a.learner_id, started_at=row.presented_at, last_at=row.answered_at))
@@ -354,7 +515,8 @@ def record(db: Session, a: AttemptIn, at: datetime | None = None) -> Ack:
         sitting.last_at = max(utc(sitting.last_at), row.answered_at)
     db.add(row)
     db.commit()
-    _copy_answer(db, a.decision_id, a.event_id, r.mode.value, right, row.answered_at)
+    if not is_trial:
+        _copy_answer(db, a.decision_id, a.event_id, logged_mode, right, row.answered_at)
     return Ack(event_id=a.event_id, first_correct=right, duplicate=False)
 
 
@@ -377,7 +539,7 @@ def _check_decision(db: Session, a: AttemptIn, r: rounds.Round) -> None:
         o = logged(d).offered(d.picked)
         if o is None:
             raise ValueError(f"Decision {a.decision_id} is a choice nobody has picked from yet.")
-        chosen = ("round", o.mode.value, o.version, o.choices, o.seed, o.content, o.level)
+        chosen = ("round", o.mode, o.version, o.choices, o.seed, o.content, o.level)
     if chosen != ("round", r.mode.value, r.version, r.choices, r.seed, r.content, r.level):
         raise ValueError(f"Decision {a.decision_id} chose a different round.")
     other = db.scalar(select(Attempt.event_id).where(Attempt.decision_id == a.decision_id))
@@ -439,13 +601,15 @@ def rate(db: Session, event_id: str, body: RatingIn, at: datetime | None = None)
     return RatingAck(event_id=event_id, scale=body.scale, value=body.value, duplicate=False)
 
 
-def ratings(db: Session, learner_id: str) -> list[Rated]:
+def ratings(db: Session, learner_id: str, *, include_trial: bool = True) -> list[Rated]:
     q = (
         select(Rating, Attempt.session_id, Attempt.mode)
         .join(Attempt, Attempt.event_id == Rating.event_id)
         .where(Rating.learner_id == learner_id)
-        .order_by(Rating.at, Rating.event_id)
     )
+    if not include_trial:
+        q = q.where(Attempt.trial.is_(False))
+    q = q.order_by(Rating.at, Rating.event_id)
     return [
         Rated(
             event_id=r.event_id,
@@ -557,6 +721,7 @@ def events(db: Session, learner_id: str) -> list[Event]:
             decision_id=x.decision_id,
             distractor=x.distractor,
             traps=x.traps,
+            trial=bool(x.trial),
         )
         for x, reason, struck_at in db.execute(q).all()
     ]
@@ -610,9 +775,9 @@ def offered(made: list[Logged]) -> list[Offered]:
             o = d.offered(d.picked)
             out.append(
                 Offered(
-                    first=d.offers[0].mode.value,
-                    second=d.offers[1].mode.value,
-                    picked=o.mode.value if o is not None else None,
+                    first=d.offers[0].mode,
+                    second=d.offers[1].mode,
+                    picked=o.mode if o is not None else None,
                     at=d.picked_at,
                 )
             )
@@ -630,7 +795,7 @@ def profile(
 ) -> Profile:
     log = events(db, learner_id) if log is None else log
     said = told(db, learner_id) if said is None else said
-    rated = ratings(db, learner_id) if rated is None else rated
+    rated = ratings(db, learner_id, include_trial=False) if rated is None else rated
     made = decisions(db, learner_id) if made is None else made
     names = {m.value: n for m, (n, _) in rounds.MODE_NAMES.items()}
     return Profile(
@@ -755,6 +920,13 @@ def sessions_of(db: Session, learner_id: str) -> list[SessionOut]:
 
 
 def logged(x: Decision) -> Logged:
+    from flashtap.templates.runtime import split_candidate_key
+
+    version_num = int(x.policy.rsplit("@", 1)[1]) if "@" in x.policy else 0
+    template_id: str | None = None
+    target_skill: str | None = None
+    if version_num >= 62 and x.mode is not None:
+        template_id, target_skill = split_candidate_key(x.mode)
     return Logged(
         id=x.id,
         session_id=x.session_id,
@@ -762,7 +934,7 @@ def logged(x: Decision) -> Logged:
         at=utc(x.at),
         policy=x.policy,
         action=Action(x.action),
-        mode=Mode(x.mode) if x.mode is not None else None,
+        mode=x.mode,
         version=x.version,
         choices=x.choices,
         seed=x.seed,
@@ -777,6 +949,9 @@ def logged(x: Decision) -> Logged:
         rate=x.rate,
         picked=x.picked,
         picked_at=utc(x.picked_at) if x.picked_at is not None else None,
+        template_id=template_id,
+        target_skill=target_skill,
+        snapshots=x.snapshots,
     )
 
 
@@ -806,7 +981,7 @@ def picks_of(db: Session, learner_id: str) -> list[Pick]:
             continue
         chosen = Offer.model_validate(offers[picked])
         other = Offer.model_validate(offers[1 - picked]) if len(offers) == 2 else chosen
-        out.append(Pick(picked=chosen.mode.value, passed=other.mode.value, at=utc(picked_at)))
+        out.append(Pick(picked=chosen.mode, passed=other.mode, at=utc(picked_at)))
     return out
 
 

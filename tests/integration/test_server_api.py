@@ -3,11 +3,23 @@
 import json
 import urllib.request
 
+import pytest
 from strata_python.db.web import database
 
 from flashtap import rounds
+from flashtap.learners import db as learner_db
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
+
+
+@pytest.fixture(autouse=True)
+def _seed_templates():
+    from tests import _synthetic as syn
+
+    engine = learner_db.open_engine()
+    specs = syn.synthetic_legacy_mode_templates()
+    syn.seed_synthetic_db(engine, templates=list(specs.values()), live_ids=list(specs))
+    engine.dispose()
 
 
 def _get(url: str):

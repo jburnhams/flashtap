@@ -6,8 +6,8 @@ import pytest
 
 from flashtap import rounds
 from flashtap.engine import model, pathway, policy
-from flashtap.kinds import equations
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import equations
 
 MINUS = equations.MINUS
 SEEDS = range(200)
@@ -157,3 +157,25 @@ def test_a_replay_of_utility_28_keeps_the_early_skills_the_graph_already_had() -
         assert not policy.needs(shape, model.graph(), 28) & policy.UNASSESSED_BEFORE_29
     # the newest policy does wait on them where a kind builds on one
     assert policy.UNASSESSED_BEFORE_29 & policy.TAUGHT == policy.UNASSESSED_BEFORE_29
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _synthetic_specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            [
+                Mode.GAP_FILLED,
+                Mode.MAKE_BALANCE,
+                Mode.SIGN,
+                Mode.SIGN_WORDS,
+                Mode.SUM_GAP,
+                Mode.TEN_APART,
+                Mode.TEN_MORE,
+                Mode.WHICH_TRUE,
+            ]
+        )
+    ):
+        yield
