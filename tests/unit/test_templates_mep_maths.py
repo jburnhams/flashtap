@@ -16,7 +16,7 @@ def test_mep_maths_generators_registered_and_unique() -> None:
     refs = {g.ref for g in default_registry().list()}
     for gen in MATHS_GENERATORS:
         assert gen.ref in refs
-    assert len(MEP_TEMPLATES) == 41
+    assert len(MEP_TEMPLATES) == 45
     assert len({t.id for t in MEP_TEMPLATES}) == len(MEP_TEMPLATES)
     assert {t.generator.ref for t in MEP_TEMPLATES} == {g.ref for g in MATHS_GENERATORS}
 

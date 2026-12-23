@@ -5,7 +5,7 @@ Provides:
 - Two tiny fictional story overlays covering all 22 story round affordances (`synthetic_story_overlays`).
 - Two tiny fictional spoken-lesson overlays covering all 4 lesson round kinds, including one unchecked source
   (`synthetic_lesson_overlays`).
-- One minimal valid `RoundTemplate` for every one of the 100 registered generators in `default_registry()`
+- One minimal valid `RoundTemplate` for every one of the 104 registered generators in `default_registry()`
   (`synthetic_templates_for_all_generators`).
 - Minimal synthetic mode-keyed `RoundTemplate`s covering all 13 mechanics and modes exercised by system tests
   (`synthetic_legacy_mode_templates`).
@@ -635,7 +635,7 @@ def _step(choices: int | None = 3, *, params: Mapping[str, Any] | None = None, r
 
 
 def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
-    """Return 1 minimal valid `RoundTemplate` for every one of the 100 registered generators."""
+    """Return 1 minimal valid `RoundTemplate` for every one of the 104 registered generators."""
     exp_data = synthetic_experiment_data()
     mix_data = synthetic_colour_mix_data()
     sci_data = synthetic_science_data()
@@ -1318,6 +1318,38 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             "syn_word_problem_story",
             "strata.maths.word_problem_story",
             params={"kind": "join"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_combinations",
+            "strata.maths.combinations",
+            params={"kind": "pick"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_grid_work",
+            "strata.maths.grid_work",
+            params={"task": "find"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_growing_pattern",
+            "strata.maths.growing_pattern",
+            params={"mode": "runs"},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_mirror_fold",
+            "strata.maths.mirror_fold",
+            params={"task": "half"},
             mechanic="encode_compose",
             scoring="verifier_check",
             steps=(_step(None),),
