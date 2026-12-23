@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 (`feat/record-reviews`)
+
+**Clean reviews start trials, and a brand new skill starts at the ramp**
+The owner asked for reviewed drafts to trial by themselves.
+- `templates/reviews.py`, `flashtap templates record-review` (**new**): saves `strata-agent round-review --json` results on the version reviewed, only if it is unchanged since and verifies. Clean means finished, nothing found, the solver agreed, and two model families.
+- `templates/trials.py`, `templates/api.py`: a never-live kind whose skill no live kind teaches starts its trial at the ramp (rotation and by hand), as no learner could calibrate it.
+
 ## 2026-12-23 (`claude/spoken-answer`) Spoken answers are heard
 
 Asked: strata-models can transcribe, so use it for `spoken_answer`, the one generator 1.0.29's bump left out.

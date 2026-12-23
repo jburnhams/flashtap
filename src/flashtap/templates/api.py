@@ -518,6 +518,10 @@ def start_trial(
     store = TemplateStore(engine, models.TEMPLATES)
     if store.get_template(template_id) is None:
         return None
+    from flashtap.templates import trials
+
+    if trials.teaches_a_new_skill(engine, template_id, body.version):
+        body = body.model_copy(update={"meta": {"stage": "ramp", **(body.meta or {})}})
     return _service(engine).start_trial(template_id, body)
 
 

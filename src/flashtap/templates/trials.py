@@ -402,6 +402,16 @@ def _served_skills(store: TemplateStore, rows: Sequence[StoredTemplate]) -> set[
     return served
 
 
+def teaches_a_new_skill(engine: Engine, template_id: str, version: int) -> bool:
+    """True for a kind never yet live whose skill no live kind teaches, so no learner can calibrate it."""
+    store = TemplateStore(engine, models.TEMPLATES)
+    row, ver = store.get_template(template_id), store.get_version(template_id, version)
+    if row is None or ver is None or row.live_version is not None:
+        return False
+    rows = [r for r in store.list_templates() if r.status != "retired"]
+    return _runtime_for_spec(row, ver).pack_primary_skill not in _served_skills(store, rows)
+
+
 def _learner_band_for_catalog(
     k: engine_model.Knowledge,
     catalog: Mapping[str, RuntimeTemplate],
@@ -731,8 +741,10 @@ def rotate_trial_slots(
         rt = _runtime_for_spec(row, ver)
         tpl_band = band_of_template(rt)
         ahead = _is_ahead_of_band(db, engine, rt.pack_primary_skill, tpl_band)
+        # Calibration asks learners who already have the skill, and nobody has one that no live kind teaches.
+        new_skill = row.live_version is None and not cand.skill_served
         meta = initial_trial_meta(
-            stage="ramp" if ahead else "calibration",
+            stage="ramp" if ahead or new_skill else "calibration",
             perfect_review=ver.review_summary,
             prior_live_version=None,
             queue_reason=f"ahead_of_band:B{tpl_band}" if ahead else cand.queue_reason,

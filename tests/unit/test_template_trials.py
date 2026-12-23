@@ -25,7 +25,8 @@ from flashtap.learners.models import Attempt, Decision, Rating
 from flashtap.learners.store import AttemptIn, FirstAnswer, RatingIn
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
-from flashtap.templates import trials
+from flashtap.templates import api as templates_api
+from flashtap.templates import reviews, trials
 from flashtap.templates.runtime import load_runtime_templates, templates_from_specs
 from tests import _synthetic as syn
 
@@ -1529,5 +1530,62 @@ def test_trials_edge_cases_and_full_lifecycle_coverage(tmp_path: Path, monkeypat
         with Session(eng) as s:
             monkeypatch.setattr(TemplateStore, "get_version", lambda *_a, **_kw: None)
             assert trials.observe_trial_attempt(s, eng, _make_attempt("9" * 32, version=1), None) is None
+    finally:
+        eng.dispose()
+
+
+def test_a_skill_no_live_kind_teaches_starts_its_trial_at_the_ramp(tmp_path: Path) -> None:
+    eng = _engine(tmp_path)
+    try:
+        store = TemplateStore(eng, models.TEMPLATES)
+        store.save_version(_plant_spec("first_of_its_skill"), author="strata-agent", review_summary=_perfect_summary())
+        assert trials.rotate_trial_slots(eng) == ["first_of_its_skill"]
+        row = store.get_template("first_of_its_skill")
+        assert row is not None
+        assert row.trial_meta is not None
+        assert (row.trial_meta["stage"], row.trial_meta["ahead_of_band"]) == ("ramp", False)
+
+        store.save_version(_plant_spec("by_hand"), author="human", review_summary=None)
+        templates_api.start_trial(eng, "by_hand", templates_api.StartTrialIn(version=1))
+        hand = store.get_template("by_hand")
+        assert hand is not None
+        assert hand.trial_meta is not None
+        assert hand.trial_meta["stage"] == "ramp"
+        assert not trials.teaches_a_new_skill(eng, "no_such_kind", 1)
+    finally:
+        eng.dispose()
+
+
+def test_a_clean_round_review_is_saved_on_the_version_it_saw(tmp_path: Path) -> None:
+    eng = _engine(tmp_path)
+    try:
+        store = TemplateStore(eng, models.TEMPLATES)
+        store.save_version(_plant_spec("kind"), author="human", review_summary=None)
+        run = {
+            "id": 7,
+            "status": "done",
+            "outcome": {"status": "done"},
+            "created": "2999-01-01T00:00:00Z",
+            "resolved_model": "reviewer",
+        }
+        clean = {"kind": "kind", "run": run, "findings": [], "solver_disagreed": [], "notes": []}
+        text = json.dumps(clean, indent=1) + "\n" + json.dumps({**clean, "kind": "absent"})
+        assert [r["kind"] for r in reviews.parse_reviews(text)] == ["kind", "absent"]
+
+        def record(review: dict[str, Any], solver: str = "solver") -> str:
+            return reviews.record_review(eng, review, solver_model=solver)
+
+        assert record({**clean, "kind": "absent"}) == "skipped: no saved template"
+        assert record({**clean, "run": {**run, "status": "failed"}}) == "skipped: the review did not finish"
+        early = {**run, "created": "2000-01-01T00:00:00"}
+        assert record({**clean, "run": early}) == "skipped: changed since the review"
+        assert record({**clean, "findings": [{"severity": "minor"}]}) == "findings"
+        assert record(clean, solver="reviewer") == "findings"  # one model family is not two
+        assert record(clean) == "clean"
+        version = store.get_version("kind", 1)
+        assert version is not None
+        assert version.review_summary is not None
+        assert trials.review_provenance_of(version.review_summary) == "verified_clean"
+        assert trials.rotate_trial_slots(eng) == ["kind"]
     finally:
         eng.dispose()
