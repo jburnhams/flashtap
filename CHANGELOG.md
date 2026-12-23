@@ -7,6 +7,10 @@ The round review found they marked false answers right: "Which day comes last in
 - `templates/domains/dates.py`: asks "Which of these days comes last in the week?" and praises "Of these, Friday comes last."
 - `rounds.py` (the kinds' descriptions), `tests/unit/test_rounds.py` and fixtures updated. Run `flashtap voice build` after deploying.
 
+**A pattern is one line**
+The owner: size the pictures to fit rather than wrap. A wrapped pattern read as two rows of a grid, and the round review's model missed the item at the break.
+- `web/play/Board.tsx`: a row of pictures with a gap (What comes next, What is missing) shrinks its pictures to fit the width.
+
 ## 2026-12-22 (`fix/helpful-wrong-taps`)
 
 **A wrong tap asks the question again and says how to work it out**
