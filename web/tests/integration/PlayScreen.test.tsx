@@ -8,12 +8,17 @@ import { act, openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 import { PROMPT_AT_MOST } from '../../play/Board'
 import { expectOneFilledButton, installFakeSpeech } from 'strata-react/testing'
+import { stopSpeaking } from 'strata-react'
 
 /** The list of answers the server refused (the nav is a list too). */
 const refusedList = () => screen.getByText(/^The server refused/).closest('div')?.querySelector('ul') as HTMLElement
 const tiles = () => within(screen.getByRole('grid', { name: 'Choices' })).getAllByRole('row')
 // A tile is named by what it shows, then its mark once it has one ("duck, not this one").
 const tile = (word: string) => new RegExp(`^${word}(,|$)`)
+
+// What a test leaves half said is still being said in the next one, and a round's countdown waits for it: nothing
+// ends speech in jsdom, and since strata-react 3.2.11 leaving a screen stops only what its own parts were saying.
+afterEach(() => stopSpeaking())
 
 describe('Play', () => {
   it('shows the round in the saved mode, with no names printed on the tiles', async () => {
