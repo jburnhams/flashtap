@@ -7,6 +7,17 @@ Asked: draft templates for Reception gaps. A template with no built-in mode prin
 - `src/flashtap/templates/runtime.py`: such a template's option tiles, pieces and places get their picture set back, where the generator called them pictures, as learner rounds of built-in kinds already do.
 - `tests/unit/test_template_pictures.py`: covers it.
 
+## 2026-12-23 (`fix/wrong-keys`)
+
+**First day and First month ask about the days or months shown**
+The round review found they marked false answers right: "Which day comes last in the week?" keyed Friday with Sunday off the board.
+- `templates/domains/dates.py`: asks "Which of these days comes last in the week?" and praises "Of these, Friday comes last."
+- `rounds.py` (the kinds' descriptions), `tests/unit/test_rounds.py` and fixtures updated. Run `flashtap voice build` after deploying.
+
+**A pattern is one line**
+The owner: size the pictures to fit rather than wrap. A wrapped pattern read as two rows of a grid, and the round review's model missed the item at the break.
+- `web/play/Board.tsx`: a row of pictures with a gap (What comes next, What is missing) shrinks its pictures to fit the width.
+
 ## 2026-12-22 (`claude/project-thread-kqgl36`)
 
 **Spelling rounds for sounds with more than one spelling**
