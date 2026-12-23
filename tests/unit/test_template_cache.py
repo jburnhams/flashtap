@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from sqlalchemy import update
 from strata_python.templates import runtime as shared_runtime
 from strata_python.templates.store import TemplateStore
 
@@ -37,4 +38,15 @@ def test_catalog_is_reused_until_a_template_changes(tmp_path: Path, monkeypatch:
     store.publish(spec.id, 1)
     assert runtime.load_runtime_templates(engine)[spec.id].status == "live"
     assert len(built) == 2
+
+    t = models.TEMPLATES.templates
+    with engine.begin() as c:  # a trial's counts, written as each attempt is observed
+        c.execute(update(t).where(t.c.id == spec.id).values(trial_version=1, trial_meta='{"seen": 1}'))
+    assert runtime.load_runtime_templates(engine)[spec.id].trial_meta == {"seen": 1}
+    assert len(built) == 3
+
+    assert runtime.load_runtime_templates(engine, include_drafts=False)  # kept apart from the default's
+    assert len(built) == 4
+    runtime.load_runtime_templates(engine)
+    assert len(built) == 4
     engine.dispose()

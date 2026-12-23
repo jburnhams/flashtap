@@ -182,12 +182,12 @@ def load_runtime_templates(
     if engine is None:
         return {}
     store = TemplateStore(engine, models.TEMPLATES)
+    ctx_snaps = build_verification_context(engine).snapshots
+    # Read before the rows and specs, so a change that lands while they load is seen by the next call.
+    state = (_catalog_state(engine), tuple(sorted(ctx_snaps.items())))
     rows = store.list_templates()
     if not rows:
         return {}
-    ctx_snaps = build_verification_context(engine).snapshots
-    # Read before the specs, so a change that lands while they load is seen by the next call.
-    state = (_catalog_state(engine), tuple(sorted(ctx_snaps.items())))
     cached = _LOADED.setdefault(engine, {}).get((include_drafts, include_retired))
     if cached is not None and cached[0] == state:
         return dict(cached[1])
