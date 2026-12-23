@@ -6287,6 +6287,22 @@
        }
       ],
       "title": "Seeds"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
+      "type": "string"
      }
     },
     "title": "PromoteTrialIn",
@@ -6316,6 +6332,22 @@
       "default": false,
       "title": "Sync Legacy",
       "type": "boolean"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
+      "type": "string"
      },
      "version": {
       "minimum": 1.0,
@@ -6350,6 +6382,22 @@
      "note": {
       "default": "",
       "title": "Note",
+      "type": "string"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
       "type": "string"
      },
      "version": {
@@ -6440,6 +6488,22 @@
      "reason": {
       "minLength": 1,
       "title": "Reason",
+      "type": "string"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
       "type": "string"
      }
     },
@@ -6847,6 +6911,22 @@
        }
       ],
       "title": "Seeds"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
+      "type": "string"
      },
      "version": {
       "anyOf": [
@@ -11001,6 +11081,22 @@
       "default": false,
       "title": "Sync Legacy",
       "type": "boolean"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
+      "type": "string"
      }
     },
     "required": [

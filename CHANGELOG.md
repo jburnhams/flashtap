@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 (`claude/project-thread-aftx63`)
+
+**strata-agent is told what became of its drafts**
+Asked: send a person's approve, edit or reject back to strata-agent, with a quick reason and the option of their own words. Off until `FLASHTAP_AGENT_URL` is set (`docs/deploying.md`).
+- `src/flashtap/verdicts.py` (**new**): publishing a strata-agent draft, or promoting its trial, says `approved`; publishing a person's version saved over it, `edited` (with the template's text); retiring, pulling a trial back and rolling back, `rejected`. Back to draft is a rejection only with a reason. Trials the canary rules end, and imports, send nothing.
+- `jobs.py`: **new** job `agent_verdict`, retried for over two days while strata-agent is away. One that waited while a newer decision was made on the same run is dropped.
+- `templates/api.py`, `templates/overlays_api.py`, `server/app.py`: the decision routes take `verdict_reason`. A story or lesson saved again only to add its clips is not an edit.
+- `web/src/screens/KindScreen.tsx`: a Reason picker beside the note, for kinds strata-agent drafted. `api.ts`, the mocks and the generated types follow.
+- `tests/unit/test_verdicts.py` (**new**), `web/tests/integration/KindsScreen.test.tsx`, `AGENTS.md`, `docs/deploying.md`, `tests/unit/README.md`.
+
 ## 2026-12-23 (`fix/wrong-keys`)
 
 **First day and First month ask about the days or months shown**

@@ -17,6 +17,7 @@ import {
   Input,
   Metric,
   MetricStrip,
+  NativeSelect,
   PageHeader,
   Skeleton,
   TableSkeleton,
@@ -35,7 +36,7 @@ import {
   type VerificationReport as StrataVerificationReport,
 } from 'strata-react'
 import { Board, RoundSkeleton, TemplateBoard } from '../../play'
-import { playStep, api, isMode, keys, type KindDetail, type KindStatus, type KindStep, type Mode, type Round, type TemplateDetail, type TemplateSummary, type TemplateVersionOut, type VerificationReport } from '../api'
+import { playStep, api, isMode, keys, type KindDetail, type KindStatus, type KindStep, type Mode, type Round, type TemplateDetail, type TemplateSummary, type TemplateVersionOut, type VerdictReason, type VerificationReport } from '../api'
 
 const TEMPLATE_ID = /^[a-z0-9_]+$/
 
@@ -156,6 +157,33 @@ function VerificationPanel({
   )
 }
 
+// The words strata-agent's own page uses, so a reason reads the same wherever it was picked.
+const reasonWords: Record<VerdictReason, string> = {
+  '': 'No reason given',
+  incorrect: 'Something is wrong',
+  unclear: 'Unclear or confusing',
+  too_hard: 'Too hard',
+  too_easy: 'Too easy',
+  looks_wrong: 'Looks wrong',
+  off_brief: 'Not what was asked for',
+  not_needed: 'Not needed',
+  other: 'Something else',
+}
+
+/** The quick reason beside the note, asked only of work strata-agent drafted: it is told what became of its draft. */
+function ReasonField({ versions, value, onChange }: { versions: TemplateVersionOut[]; value: VerdictReason; onChange: (reason: VerdictReason) => void }) {
+  if (!versions.some(v => v.author === 'strata-agent')) return null
+  return (
+    <Field label="Reason">
+      <NativeSelect value={value} onChange={e => onChange(e.target.value as VerdictReason)}>
+        {Object.entries(reasonWords).map(([reason, words]) => (
+          <option key={reason} value={reason}>{words}</option>
+        ))}
+      </NativeSelect>
+    </Field>
+  )
+}
+
 function useTemplateVerify(id: string) {
   const [report, setReport] = useState<{ templateId: string; version: number; data: VerificationReport } | null>(null)
   const [verifying, setVerifying] = useState(false)
@@ -197,6 +225,7 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
   const level = Math.min(Math.max(Math.trunc(Number(chosen)) || 1, 1), steps.length) - 1
   const [seed, setSeed] = useState(1)
   const [statusNote, setStatusNote] = useState('')
+  const [reason, setReason] = useState<VerdictReason>('') // of the next decision only: each one that is kept clears it
   const [pending, setPending] = useState(false)
   const [refusal, setRefusal] = useState<string | undefined>()
   const check = useTemplateVerify(detail.id)
@@ -217,6 +246,7 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
     setRefusal(undefined)
     try {
       await fn()
+      setReason('')
     } catch (e) {
       const reason = (e as HttpError).reason
       setRefusal(reason)
@@ -226,19 +256,20 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
       setPending(false)
     }
   }
-  const publish = async (version: number, note: string) => runTrialOp(() => api.publishTemplate(detail.id, version, note))
+  const publish = async (version: number, note: string) => runTrialOp(() => api.publishTemplate(detail.id, version, note, false, reason))
   const startTrial = async (version: number, note: string) => runTrialOp(() => api.startTemplateTrial(detail.id, version, note))
-  const promoteTrial = async (note: string) => runTrialOp(() => api.promoteTemplateTrial(detail.id, note, detail.trial_version))
-  const quarantineTrial = async (reason: string, note: string) =>
-    runTrialOp(() => api.quarantineTemplateTrial(detail.id, reason, note, detail.trial_version))
+  const promoteTrial = async (note: string) => runTrialOp(() => api.promoteTemplateTrial(detail.id, note, detail.trial_version, reason))
+  const quarantineTrial = async (why: string, note: string) =>
+    runTrialOp(() => api.quarantineTemplateTrial(detail.id, why, note, detail.trial_version, reason))
   const rollbackLive = async (version: number, note: string) =>
-    runTrialOp(() => api.rollbackTemplateLive(detail.id, version, note, detail.live_version))
+    runTrialOp(() => api.rollbackTemplateLive(detail.id, version, note, detail.live_version, reason))
   const setStatus = async (status: 'draft' | 'retired') => {
     setPending(true)
     setRefusal(undefined)
     try {
-      await api.setTemplateStatus(detail.id, status, statusNote)
+      await api.setTemplateStatus(detail.id, status, statusNote, false, reason)
       setStatusNote('')
+      setReason('')
       await refresh()
     } catch (e) {
       setRefusal((e as HttpError).reason)
@@ -261,6 +292,7 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
         finding={{ text: `${detail.status}: latest v${detail.latest_version}${detail.live_version === null ? ', never published' : `, live v${detail.live_version}`}${detail.trial_version !== null ? `, trial v${detail.trial_version}` : ''}.` }}
         actions={
           <div className="flex flex-wrap items-end gap-2">
+            {detail.status !== 'retired' && versions.status === 'ready' && <ReasonField versions={versions.data} value={reason} onChange={setReason} />}
             {detail.status !== 'retired' && (
               <Field label="Status note">
                 <Input value={statusNote} maxLength={200} onChange={e => setStatusNote(e.target.value)} placeholder="Reason for status change" />
@@ -334,6 +366,7 @@ function Kind({ kind }: { kind: KindDetail }) {
   const level = Math.min(Math.max(Math.trunc(Number(chosen)) || 1, 1), kind.steps.length) - 1 // a step in a link that is not one is the nearest
   const [seed, setSeed] = useState(1)
   const [note, setNote] = useState(kind.note)
+  const [reason, setReason] = useState<VerdictReason>('')
   const round = useLoad({ queryKey: keys.example(kind.mode, level, seed), queryFn: ({ signal }: { signal?: AbortSignal }) => api.example(kind.mode, level, seed, signal) })
   const kinds = useLoad({ queryKey: keys.kinds, queryFn: api.kinds })
   const templates = useLoad({ queryKey: keys.templates, queryFn: api.templates })
@@ -358,7 +391,8 @@ function Kind({ kind }: { kind: KindDetail }) {
     setPending(true)
     setRefusal(undefined)
     try {
-      await api.rollbackTemplateLive(kind.mode, targetVersion, note, dbRow!.live_version)
+      await api.rollbackTemplateLive(kind.mode, targetVersion, note, dbRow!.live_version, reason)
+      setReason('')
     } catch (e) {
       setRefusal((e as HttpError).reason)
     } finally {
@@ -379,11 +413,12 @@ function Kind({ kind }: { kind: KindDetail }) {
     try {
       const target = live ? 'draft' : 'live'
       if (dbRow) {
-        if (target === 'live') await api.publishTemplate(kind.mode, latestVersion, note, true)
-        else await api.setTemplateStatus(kind.mode, 'draft', note, true)
+        if (target === 'live') await api.publishTemplate(kind.mode, latestVersion, note, true, reason)
+        else await api.setTemplateStatus(kind.mode, 'draft', note, true, reason)
       } else {
         await api.setKinds([kind.mode], target, note)
       }
+      setReason('')
     } catch (e) {
       setRefusal((e as HttpError).reason)
     } finally {
@@ -411,6 +446,7 @@ function Kind({ kind }: { kind: KindDetail }) {
         finding={{ text: `${live ? 'Live' : 'Draft'}: ${kind.played ? `played ${format.count(kind.played, 'time')} by ${format.count(kind.learners, 'learner')}` : 'never played by a learner'}.` }}
         actions={
           <div className="flex flex-wrap items-end gap-3">
+            {dbVersions.status === 'ready' && <ReasonField versions={dbVersions.data} value={reason} onChange={setReason} />}
             <Field label="Note" error={change.error}>
               <Input value={note} maxLength={200} onChange={e => setNote(e.target.value)} />
             </Field>
