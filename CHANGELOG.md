@@ -8,6 +8,14 @@ The owner asked for reviewed drafts to trial by themselves.
 - `templates/trials.py`: the answer-leak tripwire (beginners getting harder steps right) no longer counts for a version whose review was clean; the owner: that is a good thing, and the review checks for leaks. It still applies to unreviewed ones.
 - `templates/trials.py`, `templates/api.py`: a never-live kind whose skill no live kind teaches starts its trial at the ramp (rotation and by hand), as no learner could calibrate it.
 
+## 2026-12-23 (macOS CI runs apart)
+
+**macOS CI runs in its own workflow, so nothing waits for it**
+Asked: still see real macOS failures, without waiting for runners that are slow to start.
+
+- **new** `.github/workflows/macos.yml`: the macOS jobs, moved as they were.
+- The other workflows no longer have macOS in their matrices; docs that describe CI say so.
+
 ## 2026-12-23 (`claude/spoken-answer`) Spoken answers are heard
 
 Asked: strata-models can transcribe, so use it for `spoken_answer`, the one generator 1.0.29's bump left out.
