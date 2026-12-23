@@ -34,7 +34,7 @@ jobs:
         shell: bash
         run: |
           case "$RUNNER_OS" in
-            Linux) sudo apt-get update && sudo apt-get install -y ffmpeg ;;
+            Linux) sudo apt-get install -y ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; } ;;
             macOS) brew install ffmpeg ;;
             Windows) choco install ffmpeg -y ;;
           esac

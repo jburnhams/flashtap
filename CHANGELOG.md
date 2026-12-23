@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 (`perf/engine-candidate-history`)
+
+**The engine picks a round faster, and CI's ffmpeg install usually skips the package list update**
+Asked: see whether the tests are slower than they need to be.
+- `engine/policy.py`: each candidate converted the whole sitting's history to find the last four kinds (O(candidates × rounds) on every pick, live too). `_last_played` reads back only that far; same picks. 300 simulated rounds: 12.9s to 5.5s.
+- `.github/workflows`: `apt-get update` (one run took 33 minutes there) runs only if installing ffmpeg fails without it.
+
 ## 2026-12-23 (`claude/strata-python-1029`)
 
 **Easy one-kind counting**
