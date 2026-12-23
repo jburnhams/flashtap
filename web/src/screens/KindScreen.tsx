@@ -36,7 +36,7 @@ import {
   type VerificationReport as StrataVerificationReport,
 } from 'strata-react'
 import { Board, RoundSkeleton, TemplateBoard } from '../../play'
-import { playStep, api, isMode, keys, type KindDetail, type KindStatus, type KindStep, type Mode, type Round, type TemplateDetail, type TemplateSummary, type TemplateVersionOut, type VerdictReason, type VerificationReport } from '../api'
+import { hearTake, playStep, api, isMode, keys, type KindDetail, type KindStatus, type KindStep, type Mode, type Round, type TemplateDetail, type TemplateSummary, type TemplateVersionOut, type VerdictReason, type VerificationReport } from '../api'
 
 const TEMPLATE_ID = /^[a-z0-9_]+$/
 
@@ -317,6 +317,7 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
             round={r}
             onCheck={(response, attempt) => api.templateCheck(r.template_id, { version: r.template_version, level: r.level, seed: r.seed, response, attempt })}
             onPlay={playStep(r)}
+            onHear={hearTake(r)}
             onNext={() => setSeed(n => n + 1)}
           />
         )}

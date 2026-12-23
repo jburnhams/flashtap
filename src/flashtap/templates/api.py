@@ -14,6 +14,7 @@ from sqlalchemy import update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from strata_python.games import engine as games
+from strata_python.maths.spoken_answer import SpokenAnswerParams, strata_models_hear
 from strata_python.templates import RoundTemplate, VerificationReport, verify_template
 from strata_python.templates.api import (
     SAVE_RETRY_ATTEMPTS,
@@ -205,6 +206,41 @@ def play_step(engine: Engine, template_id: str, body: TemplatePlayIn) -> Templat
         raise ValueError(f"template {template_id} is not a game")
     params = games.GameParams.model_validate(built.built.key["params"])
     return TemplatePlayOut(view=games.play(params, body.events, body.action).view())
+
+
+# A take is at most the board's ten seconds: under 1 MB of 16-bit mono at 48 kHz, with room to spare.
+MAX_TAKE_BYTES = 3_000_000
+
+
+class TemplateHeardOut(BaseModel):
+    """What a take said; `text` is null when it could not be transcribed, so the board asks a grown-up instead."""
+
+    text: str | None = None
+    confidence: float = 0.0
+
+
+def hear_take(
+    engine: Engine,
+    template_id: str,
+    wav: bytes,
+    *,
+    version: int | None,
+    level: int | None,
+    seed: int,
+) -> TemplateHeardOut:
+    """Transcribe one take for a spoken round through strata-models. Nothing is kept here.
+
+    Refused for a round with no turn to be heard, so the route cannot be used as a general transcriber."""
+    if not wav or len(wav) > MAX_TAKE_BYTES:
+        raise ValueError("a take is a short WAV recording")
+    built = build_template_round(engine, template_id, version=version, level=level, seed=seed, include_draft=True)
+    if built.spec.generator.ref != "strata.maths.spoken_answer":
+        raise ValueError(f"template {template_id} does not take a spoken answer")
+    params = SpokenAnswerParams.model_validate(built.built.key["params"])
+    if params.capture == "adult" or all(t.private or t.rubric.input != "speech" for t in params.turns):
+        raise ValueError("no turn of this round is transcribed")
+    heard = strata_models_hear("flashtap")(wav)
+    return TemplateHeardOut() if heard is None else TemplateHeardOut(text=heard.text, confidence=heard.confidence)
 
 
 def get_template(engine: Engine, template_id: str) -> TemplateDetail | None:

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { renderRoutes } from 'strata-react/testing'
 import { TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
-import { paths, playStep, type Next } from '../../src/api'
+import { hearTake, paths, playStep, type Next } from '../../src/api'
 import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/templates'
 import game from '../utils/game-round.json'
 import { openApp, screen, waitFor } from '../utils/render'
@@ -489,4 +489,14 @@ describe('TemplateBoard', () => {
     expect(onPlay).toHaveBeenCalledTimes(1)
   })
 
+})
+
+describe('hearTake', () => {
+  const round = { template_id: 'spoken', template_version: 1, level: 0, seed: 3 }
+
+  it('gives the words of a take, null when it could not be heard, and throws when refused', async () => {
+    await expect(hearTake(round)({ wav: new Blob(['take']) })).resolves.toEqual({ text: 'four', confidence: 0.9 })
+    await expect(hearTake({ ...round, level: null })({ wav: new Blob([]) })).resolves.toBeNull()
+    await expect(hearTake({ ...round, template_id: 'gone' })({ wav: new Blob(['take']) })).rejects.toThrow('HTTP 404')
+  })
 })

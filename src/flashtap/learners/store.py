@@ -294,6 +294,19 @@ def _judge_template(db: Session, a: AttemptIn) -> tuple[Any, bool]:
     return built, right
 
 
+def _without_private(response: dict[str, Any], private: set[str]) -> dict[str, Any]:
+    """A spoken response with each private turn reduced to that it was one: whatever a client sent for it, its words
+    are never written."""
+    turns = response.get("turns")
+    if not isinstance(turns, list):
+        return response
+    kept: list[object] = []
+    for turn in cast("list[object]", turns):
+        entry = cast("dict[str, Any]", turn) if isinstance(turn, dict) else {}
+        kept.append({"id": entry["id"], "private": True} if str(entry.get("id")) in private else cast("Any", turn))
+    return {**response, "turns": kept}
+
+
 def _storable(a: AttemptIn, built: Any) -> dict[str, Any]:
     """The first answer as it may be logged. An open calendar question asks something personal (a birth month, a
     favourite), so strata-python's `redact` drops what was said before it is ever written."""
@@ -306,6 +319,14 @@ def _storable(a: AttemptIn, built: Any) -> dict[str, Any]:
         if params.is_open:
             # Marked beside the response, where no client can send it (`FirstAnswer` drops it), for `_sent_answer`.
             out["redacted"] = True
+    if built.spec.generator.ref == "strata.maths.spoken_answer" and a.first_answer.response is not None:
+        from strata_python.maths.spoken_answer import SpokenAnswerParams
+
+        turns = SpokenAnswerParams.model_validate(built.built.key["params"]).turns
+        private = {t.id for t in turns if t.private}
+        if private:
+            out["response"] = _without_private(a.first_answer.response, private)
+            out["redacted"] = True
     return out
 
 
@@ -313,6 +334,12 @@ def _sent_answer(old: Attempt, a: AttemptIn) -> dict[str, Any]:
     """`a`'s first answer in the form `old` was logged in, so a retry of a redacted attempt is still the same one."""
     out = a.first_answer.model_dump(exclude_none=True)
     if old.first_answer.get("redacted") and a.first_answer.response is not None:
+        was = old.first_answer.get("response", {})
+        if "turns" in was:
+            private = {str(t.get("id")) for t in was["turns"] if t.get("private")}
+            out["response"] = _without_private(a.first_answer.response, private)
+            out["redacted"] = True
+            return out
         answered = a.first_answer.response.get("answer") is not None
         out["response"] = {"answer": None, "answered": answered, "events": []}
         out["redacted"] = True
