@@ -401,11 +401,19 @@ def set_template_status(
     body: StatusIn,
     *,
     db: Session | None = None,
+    seen: StoredTemplate | None = None,
 ) -> TemplateSummary | None:
+    """`seen` is the row the caller will say something about: if another decision moved it since, nothing is changed."""
     store = TemplateStore(engine, models.TEMPLATES)
     prior = store.get_template(template_id)
     if prior is None:
         return None
+    if seen is not None and (seen.status, seen.live_version, seen.trial_version) != (
+        prior.status,
+        prior.live_version,
+        prior.trial_version,
+    ):
+        raise ValueError(f"Template {template_id!r} changed while this was being decided; look again.")
     if body.status in ("draft", "retired") and prior.status == "live" and prior.live_version is not None:
         live_others = [
             r for r in store.list_templates(status="live") if r.live_version is not None and r.id != template_id

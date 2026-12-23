@@ -17,6 +17,7 @@ from strata_python.tasks.queue import Queue
 
 from flashtap import jobs, verdicts, voice
 from flashtap.server.app import create_app, job_queue
+from flashtap.templates import api as templates_api
 from tests import _synthetic as syn
 
 TPL = "/api/v1/templates/matching"
@@ -136,6 +137,21 @@ def test_a_trial_pulled_back_or_promoted_and_a_rollback_are_decisions_too(app, c
     ]
 
 
+def test_a_withdrawal_that_another_decision_overtook_changes_nothing(app, client):
+    keep_another_live(client)
+    save(client, "42")
+    save(client, "43", "Matching again")
+    publish(client, 1)
+    eng = database(app).engine()
+    seen = templates_api.stored_template(eng, "matching")
+    publish(client, 2)
+    with pytest.raises(ValueError, match="changed while"):
+        templates_api.set_template_status(eng, "matching", templates_api.StatusIn(status="retired"), seen=seen)
+    now = templates_api.stored_template(eng, "matching")
+    assert now is not None
+    assert (now.status, now.live_version) == ("live", 2)
+
+
 def test_a_story_published_with_its_clips_is_approved_and_with_new_words_edited(app, client, tmp_path):
     """The version published is a person's either way: the clips are added to the draft and saved over it."""
     overlay = syn.synthetic_story_overlays()[0].model_dump(mode="json")
@@ -164,6 +180,7 @@ def test_a_story_published_with_its_clips_is_approved_and_with_new_words_edited(
 
 
 def test_nothing_is_said_of_work_that_is_not_a_known_run_or_with_nobody_to_tell(app, client, monkeypatch):
+    keep_another_live(client)
     save(client, None)
     publish(client, 1)
     save(client, "mine", "Named by its brief")
@@ -171,7 +188,7 @@ def test_nothing_is_said_of_work_that_is_not_a_known_run_or_with_nobody_to_tell(
     save(client, "42", "Matching again")
     monkeypatch.delenv(verdicts.URL_VAR)
     publish(client, 3)
-    client.post(f"{TPL}/status", json={"status": "retired"})
+    client.post(f"{TPL}/status", json={"status": "retired"}).raise_for_status()
     assert said(app) == []
 
 
@@ -191,6 +208,7 @@ def test_which_draft_a_persons_version_judges():
     assert verdicts.used(drafts, 2, text="x" * (verdicts.TEXT_CHARS + 1)) == verdicts.Judged(42, "edited", "other")
     assert verdicts.turned_down(drafts, 2) is None  # a person's own version
     assert verdicts.turned_down(drafts, None) is None
+    assert verdicts.turned_down([V(1, "strata-agent", "4" * 5000)], 1) is None  # more digits than int() reads
 
 
 def queue_one(app: FastAPI, verdict: verdicts.Verdict = "approved") -> Queue:

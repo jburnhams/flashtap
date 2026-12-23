@@ -560,7 +560,7 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
     def post_template_status(template_id: str, body: templates_api.StatusIn, s: Db) -> templates_api.TemplateSummary:  # pyright: ignore[reportUnusedFunction]
         eng = database(app).engine()
         prior = templates_api.stored_template(eng, template_id)
-        updated = templates_api.set_template_status(eng, template_id, body, db=s)
+        updated = templates_api.set_template_status(eng, template_id, body, db=s, seen=prior)
         if updated is None or prior is None:
             raise HTTPException(404, f"no template {template_id}")
         if body.status == "retired" or body.verdict_reason:  # back to draft alone does not say the draft was at fault
@@ -604,6 +604,8 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
     ) -> templates_api.TemplateSummary:
         eng = database(app).engine()
         prior = templates_api.stored_template(eng, template_id)
+        if prior is not None and body.expected_version is None:  # withdraw the version the verdict will be about
+            body.expected_version = prior.trial_version
         updated = templates_api.quarantine_trial(eng, template_id, body, db=s)
         if updated is None or prior is None:
             raise HTTPException(404, f"no active trial for template {template_id}")
@@ -616,6 +618,8 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         template_id: str, body: templates_api.RollbackLiveIn, s: Db
     ) -> Any:
         prior = templates_api.stored_template(database(app).engine(), template_id)
+        if prior is not None and body.expected_live_version is None:  # as for a trial
+            body.expected_live_version = prior.live_version
         out, report = templates_api.rollback_live(
             database(app).engine(), template_id, body, voice_store=voice_store, db=s
         )

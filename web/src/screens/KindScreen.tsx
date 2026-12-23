@@ -171,11 +171,11 @@ const reasonWords: Record<VerdictReason, string> = {
 }
 
 /** The quick reason beside the note, asked only of work strata-agent drafted: it is told what became of its draft. */
-function ReasonField({ versions, value, onChange }: { versions: TemplateVersionOut[]; value: VerdictReason; onChange: (reason: VerdictReason) => void }) {
+function ReasonField({ versions, value, disabled, onChange }: { versions: TemplateVersionOut[]; value: VerdictReason; disabled: boolean; onChange: (reason: VerdictReason) => void }) {
   if (!versions.some(v => v.author === 'strata-agent')) return null
   return (
     <Field label="Reason">
-      <NativeSelect value={value} onChange={e => onChange(e.target.value as VerdictReason)}>
+      <NativeSelect value={value} disabled={disabled} onChange={e => onChange(e.target.value as VerdictReason)}>
         {Object.entries(reasonWords).map(([reason, words]) => (
           <option key={reason} value={reason}>{words}</option>
         ))}
@@ -292,7 +292,7 @@ function TemplateKind({ detail }: { detail: TemplateDetail }) {
         finding={{ text: `${detail.status}: latest v${detail.latest_version}${detail.live_version === null ? ', never published' : `, live v${detail.live_version}`}${detail.trial_version !== null ? `, trial v${detail.trial_version}` : ''}.` }}
         actions={
           <div className="flex flex-wrap items-end gap-2">
-            {detail.status !== 'retired' && versions.status === 'ready' && <ReasonField versions={versions.data} value={reason} onChange={setReason} />}
+            {detail.status !== 'retired' && versions.status === 'ready' && <ReasonField versions={versions.data} value={reason} disabled={pending} onChange={setReason} />}
             {detail.status !== 'retired' && (
               <Field label="Status note">
                 <Input value={statusNote} maxLength={200} onChange={e => setStatusNote(e.target.value)} placeholder="Reason for status change" />
@@ -446,7 +446,7 @@ function Kind({ kind }: { kind: KindDetail }) {
         finding={{ text: `${live ? 'Live' : 'Draft'}: ${kind.played ? `played ${format.count(kind.played, 'time')} by ${format.count(kind.learners, 'learner')}` : 'never played by a learner'}.` }}
         actions={
           <div className="flex flex-wrap items-end gap-3">
-            {dbVersions.status === 'ready' && <ReasonField versions={dbVersions.data} value={reason} onChange={setReason} />}
+            {dbVersions.status === 'ready' && <ReasonField versions={dbVersions.data} value={reason} disabled={pending} onChange={setReason} />}
             <Field label="Note" error={change.error}>
               <Input value={note} maxLength={200} onChange={e => setNote(e.target.value)} />
             </Field>

@@ -12,7 +12,9 @@ and `flashtap templates import` restores decisions made before, so neither says 
 
 Sent only when `FLASHTAP_AGENT_URL` (strata-agent's address) is in the server's environment. The decision never waits on
 it: it is a job on the queue (`jobs.AGENT_VERDICT`), tried again for over two days while strata-agent is away. Nothing
-about a learner is sent: a run id, the verdict, the reason, the person's note and, for an edit, the template's text."""
+about a learner is sent: a run id, the verdict, the reason, the person's note and, for an edited template,
+its text. An edited story or lesson goes without: it is laid out differently here from what strata-agent wrote, so its
+run page could show nothing useful of what changed."""
 
 import json
 import logging
@@ -65,9 +67,9 @@ class Judged:
 
 def run_of(v: Version) -> int | None:
     """The authoring run that wrote a version, or None when it is not strata-agent's. A brief may name a run id of its
-    own, which is no run strata-agent could find, so only a plain number counts."""
+    own, which is no run strata-agent could find, so only a plain number counts, and only one short enough to be a row's id."""
     raw = (v.author_run_id or "").strip()
-    return int(raw) if v.author == "strata-agent" and raw.isascii() and raw.isdigit() else None
+    return int(raw) if v.author == "strata-agent" and raw.isascii() and raw.isdigit() and len(raw) <= 18 else None
 
 
 def content_hash(v: Version) -> str:
