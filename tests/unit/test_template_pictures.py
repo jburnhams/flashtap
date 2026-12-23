@@ -42,3 +42,11 @@ def test_template_round_draws_what_the_learners_round_draws(mode_id: str, engine
         assert [o.picture for o in out.options] == [o.picture for o in native.options]
         plates = cast("dict[str, list[list[str]]]", stimulus.get("option_plates") or {})
         assert [plates.get(o.id) for o in out.options] == [o.plates for o in native.options]
+
+
+def test_a_template_with_no_built_in_mode_still_draws_its_pictures(engine: Engine) -> None:
+    spec = syn.synthetic_legacy_mode_templates()[Mode.SAME_SHAPE.value].model_copy(update={"id": "draft_new_template"})
+    out = built_round_to_api(build_template_round(engine, spec.id, spec_override=spec, level=0, seed=11))
+    pictures = [o.picture or "" for o in out.options]
+    assert pictures
+    assert all(p.startswith("noto:") for p in pictures)

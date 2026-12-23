@@ -51,6 +51,7 @@ from flashtap.learners import models
 from flashtap.mechanics import PLACE, SEED_LIMIT, QRole, SkillRole
 from flashtap.templates import nudges
 from flashtap.templates.feedback import board_feedback
+from flashtap.templates.helpers import restore_icon_prefix
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import (
     build_verification_context,
@@ -506,7 +507,16 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         built=b.built,
         mechanic=shared_out.interaction,
     )
-    if seen is not None:
+    if seen is None:
+        # A new template has no built-in mode to be drawn as, but its tiles still need their picture set. Only what the
+        # generator called a picture, so a word tile ("cat") stays a word.
+        options = [
+            opt.model_copy(update={"picture": restore_icon_prefix(src.picture)})
+            if (src := built_by_id.get(opt.id)) is not None and src.picture
+            else opt
+            for opt in options
+        ]
+    else:
         stimulus["show"] = seen.show
         if seen.display is not None:
             stimulus["display"] = seen.display.model_dump(mode="json")

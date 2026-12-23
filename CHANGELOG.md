@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 (`claude/template-pictures`)
+
+**New templates draw pictures, not picture names**
+Asked: draft templates for Reception gaps. A template with no built-in mode printed its pictures' names as tiles.
+- `src/flashtap/templates/runtime.py`: such a template's option tiles get their picture set back, where the generator called them pictures, as learner rounds of built-in kinds already do.
+- `tests/unit/test_template_pictures.py`: covers it.
+
 ## 2026-12-22 (`claude/project-thread-kqgl36`)
 
 **Spelling rounds for sounds with more than one spelling**
