@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 (`fix/drawn-tiles`) Find the solid draws its shapes again
+
+- A tile with its own drawing is drawn, not printed: solids named "cylinder", "pyramid", "cone" were taken for words of different lengths (`web/play/Board.tsx`).
+
 ## 2026-12-23 (`fix/reviewed-rounds`) Fixes from the round reviews: counted pictures and book wording
 
 - A new kind's big picture, and a counted group, are drawn as pictures and not as the picture's name (`templates/runtime.py`).
@@ -50,7 +54,6 @@ Asked: cover Reception comparison counting. strata-python 1.0.29 lets `compariso
 
 **Built-in rounds credit the newly arrived skills**
 - How much are the coins also credits `count_amounts`, the story sum and difference `one_step_problems`, and Turns and Name the turn `quarter_half_turns`, all as second skills, so no round moves in the order or changes what it waits on. New skills in `packs/measures.toml` (v5) and `packs/maths-number.toml` (v11); the Singapore framework now has a title, as those skills bring one of its objectives.
-
 
 ## 2026-12-23 (`claude/template-pictures`)
 
