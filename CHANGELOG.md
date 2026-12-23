@@ -9,6 +9,15 @@ Asked: send a person's approve, edit or reject back to strata-agent, with a quic
 - `templates/api.py`, `templates/overlays_api.py`, `server/app.py`: the decision routes take `verdict_reason`. A story or lesson saved again only to add its clips is not an edit, and an edited one is sent without its text. A withdrawal another decision overtook is refused, so the verdict is always about the version that was withdrawn.
 - `web/src/screens/KindScreen.tsx`: a Reason picker beside the note, for kinds strata-agent drafted. `api.ts`, the mocks and the generated types follow.
 - `tests/unit/test_verdicts.py` (**new**), `web/tests/integration/KindsScreen.test.tsx`, `AGENTS.md`, `docs/deploying.md`, `tests/unit/README.md`.
+## 2026-12-23 (`feat/whole-skill-graph`)
+
+**Flashtap holds the whole skill graph**
+The owner: the filtered copy meant new rounds' skills never arrived (the spelling rounds could not credit `spell_tion`). Skip the filter; rename only legacy ids.
+- `content/bundle.py`: `sync` keeps every skill, edge, misconception, objective and scale; the packs still join prerequisite chains through skills they do not play, and take only objectives that touch their skills.
+- `curriculum/bundle.json`: re-synced (486 skills). `curriculum/ids.toml`: the 12 same-name entries removed.
+- `lessons.py`, `cli.py`: a lesson import no longer edits `ids.toml`.
+- `engine/pathway.py`, `engine/template_policy.py`: the graph's later bands count as the last one Flashtap has.
+- Tests and `docs/` updated.
 
 ## 2026-12-23 (`claude/fast-rounds`)
 

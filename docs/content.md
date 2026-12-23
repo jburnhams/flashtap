@@ -90,15 +90,18 @@ What a kind waits on is one or two steps deep, so on its own it let a quick lear
 
 `learning-research` exports the whole skill graph, the same for every app and with no app's ids in it
 (`curriculum/tools/export_bundle.py --out <file>`, schema 2.x): bands, skills, prerequisite edges with a confidence,
-misconceptions, parameter scales and the objectives of the curricula mapped to them. Flashtap keeps the part it plays:
-`flashtap content sync <file>` reads an export, keeps the skills listed in `src/flashtap/curriculum/ids.toml` (research
-skill id -> the skill's id in the packs, plus a title for each curriculum framework), joins prerequisite
-chains across the skills it drops (a chain takes its weakest link's confidence), drops the misconceptions, objectives
-and scales that touch none of them, and writes `src/flashtap/curriculum/bundle.json` with the `flashtap` alias on each
-skill. The result is committed, so Flashtap builds and deploys without reaching the research repo, and syncing it again
-changes nothing (a test checks that). Flashtap is a subset of the research: a pack skill with no entry in `ids.toml`
-fails `flashtap content check`, and an entry the export lacks fails the sync, so no pack skill can
-be missing from the shared graph. `src/flashtap/curriculum/templates.json` is the research's old record of which round
+misconceptions, parameter scales and the objectives of the curricula mapped to them. Flashtap keeps the whole graph,
+so a new round can credit any research skill without a step here:
+`flashtap content sync <file>` reads an export, adds the `flashtap` alias to each skill (its research id, unless
+`src/flashtap/curriculum/ids.toml` renames it; that file holds legacy renames only, plus a title for each curriculum
+framework) and writes `src/flashtap/curriculum/bundle.json`. The result is committed, so Flashtap builds and deploys
+without reaching the research repo, and syncing it again changes nothing (a test checks that). The packs and the engine
+use only the skills they play: prerequisite chains are joined across the others (a chain takes its weakest link's
+confidence) and objectives that touch no pack skill are left out. A pack skill the graph lacks fails
+`flashtap content check`, and a rename whose skill the export lacks fails the sync. A deployment that has stored a
+`curriculum_bundle` input snapshot must store the new one (`templates.save_default_snapshots`) for template
+verification to see new skills.
+`src/flashtap/curriculum/templates.json` is the research's old record of which round
 teaches which skill, with its exercise variants and scale links, moved here when the research stopped holding anything
 about Flashtap; no code reads it yet.
 
