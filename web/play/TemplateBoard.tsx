@@ -43,6 +43,8 @@ export type TemplateBoardProps = {
   onCheck?: (response: Record<string, unknown>, attempt: number) => Promise<TemplateCheckResult>
   /** Steps a `game_engine` round (POST /api/v1/templates/{id}/play). Without it the game's board cannot be played. */
   onPlay?: (events: GameView['events'], action: GameAction | GuessAction) => Promise<{ view: Record<string, unknown> }>
+  /** Turns a spoken take into words (POST /api/v1/templates/{id}/hear). Without it a grown-up confirms instead. */
+  onHear?: (recording: { wav: Blob }) => Promise<{ text: string; confidence: number } | null>
   still?: boolean
 }
 
@@ -246,7 +248,7 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
   )
 }
 
-function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck, onPlay }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
+function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck, onPlay, onHear }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
   const turn = useVerifierTurn(round, onAnswered)
   const done = turn.over !== null
   // A game's state is its log, held here: the server replays it from the round's seed for every step.
@@ -287,6 +289,7 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
         verdict={shownVerdict}
         disabled={done || turn.checking}
         onChange={() => { if (turn.verdict && !done) turn.setVerdict(null) }}
+        recognise={onHear}
         game={stimulus.kind === 'game_engine' && onPlay ? { view: latestView, onAction: action => void play(action) } : undefined}
         onSubmit={onCheck ? response => void turn.submit(response as Record<string, unknown>, onCheck) : undefined}
         className="mx-auto w-full max-w-2xl"
