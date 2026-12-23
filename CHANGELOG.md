@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23 (`feat/hear-by-ear`) Listening rounds are answered by ear
+
+- Which sound is higher or louder draws no rungs: a rung's height gave the pitch away (`web/play/Board.tsx`, `PitchLadder byEar`).
+- `strata-react` 3.3.0, which also shows a book cover through the pen.
+
 ## 2026-12-23 (`fix/authoring-findings`) What the authoring runs could not fix in a template
 
 - A kind with the name of a built-in one and a mechanic only templates have (`hotspot_tap`) no longer fails to build for a learner (`templates/native_body.py`).
