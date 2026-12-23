@@ -53,7 +53,7 @@ from flashtap.learners import models
 from flashtap.mechanics import PLACE, SEED_LIMIT, QRole, SkillRole
 from flashtap.templates import nudges
 from flashtap.templates.feedback import board_feedback
-from flashtap.templates.helpers import restore_icon_prefix
+from flashtap.templates.helpers import restore_display_prefixes, restore_icon_prefix
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import (
     build_verification_context,
@@ -524,6 +524,7 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
     pieces = list(shared_out.pieces)
     places = list(shared_out.places)
     stimulus = dict(shared_out.stimulus or {})
+    shown = list(shared_out.pictures)
     # Imported here: `native_body` builds on this module.
     from flashtap.templates import native_body
 
@@ -549,6 +550,9 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         options = [drawn_as(o, option_pictures) for o in options]
         pieces = [drawn_as(p, piece_pictures) for p in pieces]
         places = [drawn_as(p, place_pictures) for p in places]
+        shown = [restore_icon_prefix(p) for p in shared_out.pictures]
+        if display := restore_display_prefixes(stimulus.get("display")):
+            stimulus["display"] = display
     else:
         stimulus["show"] = seen.show
         if seen.display is not None:
@@ -583,7 +587,7 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         say=shared_out.say,
         lead=list(shared_out.lead),
         hear=shared_out.hear,
-        pictures=list(shared_out.pictures),
+        pictures=shown,
         options=options,
         # A maths board is marked here and never reads the answer, so it is not sent ahead of the learner's try (nor
         # ahead of the `demo` and `act_out` that only a second miss shows).

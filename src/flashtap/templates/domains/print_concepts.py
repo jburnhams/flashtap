@@ -28,6 +28,7 @@ BOOK_COVER, BOOK_TEXT, BOOK_WAY = 0, 1, 2  # `top` for Parts of a book
 MOST = 4
 
 _COVER = {"front": "front cover", "back": "back cover", "spine": "spine"}
+_THE_COVER = {k: f"the {v}" for k, v in _COVER.items()}  # as said in a sentence
 _TEXT = {"word": "a word", "letter": "a letter", "stop": "a full stop"}
 _WAYS = {"left-to-right": ("➡️", "left to right"), "right-to-left": ("⬅️", "right to left")}
 
@@ -94,7 +95,7 @@ def book_parts(rng: random.Random, choices: int, top: int | None = None) -> Body
             _WAYS[k][0] if step == BOOK_WAY else names[k],
             names[k],
             k == key,
-            names[key],
+            _THE_COVER[key] if step == BOOK_COVER else names[key],
             dx.OTHER_WAY_ROUND if step == BOOK_WAY else dx.SAME_CATEGORY,
         )
         for k in [key, *wrong[: choices - 1]]
@@ -111,23 +112,24 @@ def robot_book(rng: random.Random, choices: int) -> Body:
     covers = kind in _COVER
     drawing = BookDrawing(view="closed", highlight=kind) if covers else _highlighted(rng, kind)
     names = _COVER if covers else _TEXT
+    spoken = _THE_COVER if covers else _TEXT
     right = rng.random() < 0.5
     said = kind if right else rng.choice([k for k in names if k != kind])
     drawing = _seen_from(rng, drawing)
     return Body(
         prompt="Is the robot right about the highlighted part?",
-        say=f"The robot says the highlighted part is {names[said]}. Is the robot right?",
+        say=f"The robot says the highlighted part is {spoken[said]}. Is the robot right?",
         drawing=drawing,
         options=[
             Option(
                 id="yes", picture="\U0001f44d", word="yes", correct=right,
-                feedback="Yes! The robot got it right." if right else f"No, it is {names[kind]}.",
+                feedback="Yes! The robot got it right." if right else f"No, it is {spoken[kind]}.",
                 distractor="" if right else dx.SAME_CATEGORY,
             ),
             Option(
                 id="no", picture="\U0001f44e", word="no", correct=not right,
-                feedback=f"Yes! The robot got it wrong. It is {names[kind]}." if not right
-                else f"No, the robot got it right, it is {names[kind]}.",
+                feedback=f"Yes! The robot got it wrong. It is {spoken[kind]}." if not right
+                else f"No, the robot got it right, it is {spoken[kind]}.",
                 distractor=dx.RANDOM if right else "",
             ),
         ],

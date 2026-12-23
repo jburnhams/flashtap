@@ -64,6 +64,14 @@ describe('TemplateBoard', () => {
     expect(answered).toHaveBeenCalledWith(expect.objectContaining({ first_answer: { option: 'roots' }, outcome: 'right' }), true)
   })
 
+  it('draws tiles that have a drawing, though their picture names differ in length', async () => {
+    const tile = (id: string) => ({ ...sampleScienceRound.options![0], id, label: `a ${id}`, word: `a ${id}`, picture: id, correct: id === 'cone', feedback: '', drawing: { kind: 'solid' as const, shape: id as 'cone' } })
+    mount(<TemplateBoard round={{ ...sampleScienceRound, prompt: 'Find the cone.', say: 'Find the cone.', stimulus: {}, options: ['cylinder', 'pyramid', 'cone'].map(tile) }} onNext={() => undefined} />)
+    const cone = await screen.findByRole('row', { name: /cone/ })
+    expect(cone.querySelector('svg')).not.toBeNull()
+    expect(cone).not.toHaveTextContent('cone')
+  })
+
   it('plays a NumberPyramid verifier_check round through retry, right answer, rating, and Next', async () => {
     const onNext = vi.fn()
     const onAnswered = vi.fn()
