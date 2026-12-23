@@ -62,7 +62,7 @@ from flashtap.mechanics import (
     TileGroup,
     check,
 )
-from flashtap.templates import helpers
+from flashtap.templates import helpers, nudges
 from flashtap.templates.domains import clocks
 from flashtap.templates.domains import timekeeping as tk
 from flashtap.templates.domains.counting import word as number_word
@@ -855,7 +855,8 @@ def build_native_round(
         mode, template_hash(spec), level, choices, tpl_read_aloud, tpl_hover, tpl_words_shown
     )
     built = gen.generate(ctx, params_model, data_model, wording, step, random.Random(seed) if rng is None else rng)
-    return _built_to_round(
+    # After the round is made: a clock to set only gets its options here.
+    made = _built_to_round(
         mode,
         version,
         content_versions,
@@ -870,6 +871,7 @@ def build_native_round(
         tpl_words_shown=tpl_words_shown,
         data_model=data_model,
     )
+    return nudges.nudged(mode.value, made)
 
 
 def as_learners_see(
