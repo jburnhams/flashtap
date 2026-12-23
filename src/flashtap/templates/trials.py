@@ -402,6 +402,16 @@ def _served_skills(store: TemplateStore, rows: Sequence[StoredTemplate]) -> set[
     return served
 
 
+def teaches_a_new_skill(engine: Engine, template_id: str, version: int) -> bool:
+    """True for a kind never yet live whose skill no live kind teaches, so no learner can calibrate it."""
+    store = TemplateStore(engine, models.TEMPLATES)
+    row, ver = store.get_template(template_id), store.get_version(template_id, version)
+    if row is None or ver is None or row.live_version is not None:
+        return False
+    rows = [r for r in store.list_templates() if r.status != "retired"]
+    return _runtime_for_spec(row, ver).pack_primary_skill not in _served_skills(store, rows)
+
+
 def _learner_band_for_catalog(
     k: engine_model.Knowledge,
     catalog: Mapping[str, RuntimeTemplate],
@@ -731,8 +741,10 @@ def rotate_trial_slots(
         rt = _runtime_for_spec(row, ver)
         tpl_band = band_of_template(rt)
         ahead = _is_ahead_of_band(db, engine, rt.pack_primary_skill, tpl_band)
+        # Calibration asks learners who already have the skill, and nobody has one that no live kind teaches.
+        new_skill = row.live_version is None and not cand.skill_served
         meta = initial_trial_meta(
-            stage="ramp" if ahead else "calibration",
+            stage="ramp" if ahead or new_skill else "calibration",
             perfect_review=ver.review_summary,
             prior_live_version=None,
             queue_reason=f"ahead_of_band:B{tpl_band}" if ahead else cand.queue_reason,
@@ -959,6 +971,9 @@ def observe_trial_attempt(
     )
     expected_run_id = _session_run_id(db, attempt.session_id, tid, attempt.version)
 
+    # A clean review already checked that no round gives its answer away, so there a beginner's right answer is just that.
+    leak_checked = review_provenance_of(ver.review_summary) == "verified_clean"
+
     def _apply_attempt(cur: dict[str, Any]) -> None:
         raw_cur_stage = cur.get("stage", "calibration")
         cur_stage: TrialStage = "ramp" if raw_cur_stage == "ramp" else "calibration"
@@ -973,7 +988,7 @@ def observe_trial_attempt(
             if attempt.first_correct:
                 cur["t2_right"] = int(cur.get("t2_right", 0)) + 1
             cur["t2_expected_right"] = round(float(cur.get("t2_expected_right", 0.0)) + expected_p, 6)
-            if (attempt.level or 0) > 0 and p_primary < DEFAULT_NOVICE_MASTERY_THRESHOLD:
+            if not leak_checked and (attempt.level or 0) > 0 and p_primary < DEFAULT_NOVICE_MASTERY_THRESHOLD:
                 cur["novice_hard_seen"] = int(cur.get("novice_hard_seen", 0)) + 1
                 if attempt.first_correct:
                     cur["novice_hard_right"] = int(cur.get("novice_hard_right", 0)) + 1
