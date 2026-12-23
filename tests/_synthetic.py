@@ -5,7 +5,7 @@ Provides:
 - Two tiny fictional story overlays covering all 22 story round affordances (`synthetic_story_overlays`).
 - Two tiny fictional spoken-lesson overlays covering all 4 lesson round kinds, including one unchecked source
   (`synthetic_lesson_overlays`).
-- One minimal valid `RoundTemplate` for every one of the 100 registered generators in `default_registry()`
+- One minimal valid `RoundTemplate` for every one of the 101 registered generators in `default_registry()`
   (`synthetic_templates_for_all_generators`).
 - Minimal synthetic mode-keyed `RoundTemplate`s covering all 13 mechanics and modes exercised by system tests
   (`synthetic_legacy_mode_templates`).
@@ -635,7 +635,7 @@ def _step(choices: int | None = 3, *, params: Mapping[str, Any] | None = None, r
 
 
 def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
-    """Return 1 minimal valid `RoundTemplate` for every one of the 100 registered generators."""
+    """Return 1 minimal valid `RoundTemplate` for every one of the 101 registered generators."""
     exp_data = synthetic_experiment_data()
     mix_data = synthetic_colour_mix_data()
     sci_data = synthetic_science_data()
@@ -932,6 +932,13 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             area="literacy",
         ),
         synthetic_template("syn_spelling_choice", "flashtap.spelling_choice", steps=(_step(3),), area="literacy"),
+        synthetic_template(
+            "syn_spelling_pattern",
+            "flashtap.spelling_pattern",
+            params={"group": "gpc_alt_ai"},
+            steps=(_step(2), _step(3)),
+            area="literacy",
+        ),
         synthetic_template(
             "syn_stamp_mirror",
             "flashtap.stamp_mirror",

@@ -1,0 +1,4671 @@
+{
+  "schema_version": "1.0.0",
+  "wordlist": "spelling-words",
+  "status": "draft",
+  "words": [
+    {
+      "id": "rain",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 6
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "train",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 6
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "wait",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "paint",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 6
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "snail",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "tail",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "day",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "play",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "pre-primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "tray",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "say",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "stay",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "cake",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "made",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "gate",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "name",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "came",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "eight",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "3-4"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "3"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "weigh",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "3-4"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "they",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "obey",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "3-4"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ai"
+      ]
+    },
+    {
+      "id": "feet",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "tree",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "see",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "pre-primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "green",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "sheep",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "sea",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "read",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "meat",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "leaf",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "dream",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "these",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "theme",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "complete",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "key",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "donkey",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "monkey",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "valley",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "funny",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "pre-primer"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "happy",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 6
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "sunny",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "party",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ee"
+      ]
+    },
+    {
+      "id": "night",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "light",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "3"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "high",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "bright",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "pie",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "tie",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "lie",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "die",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "kite",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "bike",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "five",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 4
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "time",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "side",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "fly",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "1"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "cry",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "dry",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "try",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "3"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "reply",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_igh"
+      ]
+    },
+    {
+      "id": "boat",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "coat",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "road",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "goat",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "toast",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "home",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "bone",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "rope",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "those",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "toe",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "goes",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "snow",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "grow",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "3"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "show",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "3"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "blow",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "own",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "3"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oa"
+      ]
+    },
+    {
+      "id": "moon",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 6
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "food",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "spoon",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "zoo",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "blue",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "pre-primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 6
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "glue",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "true",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 4
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "clue",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "new",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "few",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "grew",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "flew",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "chew",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "rule",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "rude",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "tube",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "tune",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "cube",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "june",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oo"
+      ]
+    },
+    {
+      "id": "fork",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "corn",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "short",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 4
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "born",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "saw",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "draw",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "3"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 4
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "yawn",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "paw",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "claw",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "author",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "august",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "all",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "ball",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "call",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "walk",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "1"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "talk",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_or"
+      ]
+    },
+    {
+      "id": "her",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "1"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "term",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "verb",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "person",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "girl",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "bird",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "shirt",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "first",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "third",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 6
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "turn",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "hurt",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "3"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "church",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "burst",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "thursday",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "word",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "work",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "worm",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "world",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "worth",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_er"
+      ]
+    },
+    {
+      "id": "cow",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "5-6"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "now",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "how",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "1"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "brown",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "primer"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "down",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "pre-primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "town",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 4
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "out",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "about",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "3"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "mouth",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "around",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "sound",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "cloud",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "house",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "shout",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "oil",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "coin",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "join",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "point",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "soil",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "boil",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "boy",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "toy",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "enjoy",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "annoy",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "air",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "chair",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "hair",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "pair",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "fair",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "bare",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "dare",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "care",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "share",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "scared",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "square",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 6
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "bear",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "pear",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "wear",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "ear",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "hear",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "dear",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "near",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "year",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "beard",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "deer",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "cheer",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_air_ear"
+      ]
+    },
+    {
+      "id": "catch",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "fetch",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "notch",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "hutch",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "match",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "badge",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "edge",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 6
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "bridge",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "dodge",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "fudge",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "age",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "change",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "charge",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "bulge",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "village",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "huge",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tch_dge_ge"
+      ]
+    },
+    {
+      "id": "knock",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "know",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "1"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "knee",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "knight",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "knit",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "gnat",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "gnaw",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "gnome",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "write",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 1
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "written",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 6
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "wrote",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "wrong",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "wrap",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "thumb",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "lamb",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "5-6"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "comb",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "climb",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "crumb",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "table",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 4
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "apple",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "bottle",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "little",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "pre-primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "middle",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "camel",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "tunnel",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "squirrel",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "travel",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 4
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "towel",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "tinsel",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "metal",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "pedal",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "capital",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "hospital",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "animal",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "pencil",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "fossil",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "nostril",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_endings_le_al_el_il"
+      ]
+    },
+    {
+      "id": "station",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "fiction",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "motion",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "national",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "section",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text; phase is where the programme teaches this spelling",
+          "phase": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "picture",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "3-4"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "nature",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "3-4"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "adventure",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "3-4"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "creature",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "3-4"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "future",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "5-6"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "mixture",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "want",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "primer"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 2
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "watch",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 3
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "wander",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "quantity",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "squash",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "war",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 4
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "warm",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        },
+        {
+          "framework": "dolch-sight-words",
+          "grade": "3"
+        },
+        {
+          "framework": "fry-instant-words",
+          "hundred": 5
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "towards",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1",
+          "year": "2"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    }
+  ]
+}
