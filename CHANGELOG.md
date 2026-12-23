@@ -8,6 +8,12 @@ Jonathan: rounds are slow to load and should be instant. On the live server a ch
 - `web/src/screens/PlayScreen.tsx`: once an answer is saved, the next decision is asked for at once, so Next already has it. A face given after that counts from the decision after.
 - `tests/unit/test_template_cache.py` (**new**), `web/tests/integration/PlayScreen.test.tsx`.
 
+## 2026-12-21 (`claude/voice-manifest-cache`)
+
+**Serving a voice clip no longer parses the whole manifest (0.123.1)**
+Jonathan: loading feels slow. The voice manifest is 17 MB (64,000 lines); `Store.path_of` parsed it and built a 64,000-entry map for every clip the player fetched (0.4 s a clip on the live server), and `GET /api/v1/voice` parsed it again.
+- `voice.py`: the parsed manifest and the name map are kept per folder and parsed again only when the file's inode, size or time changes (every write replaces it atomically). `_edit` reads its own copy, so a change that fails halfway never touches what readers share.
+
 ## 2026-12-23 (`fix/wrong-keys`)
 
 **First day and First month ask about the days or months shown**
