@@ -281,7 +281,9 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   }
 
   const groupSize = round.options.every(x => x.group != null) ? groupBox(round.options.map(x => x.group!)) : null
-  const sharedWord = longestSharedWord(round.options.map(x => x.picture))
+  // a tile with a drawing of its own shows that: its picture string ("cone") only names it
+  const drawn = round.options.some(x => x.drawing != null || x.fraction != null || x.clock != null || x.plates != null)
+  const sharedWord = drawn ? 0 : longestSharedWord(round.options.map(x => x.picture))
 
   return (
     <section aria-labelledby="prompt" className="grid gap-6">

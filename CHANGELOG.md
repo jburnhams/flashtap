@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23 (`fix/drawn-tiles`) Find the solid draws its shapes again
+
+- A tile with its own drawing is drawn, not printed: solids named "cylinder", "pyramid", "cone" were taken for words of different lengths (`web/play/Board.tsx`).
+
 ## 2026-12-23 (`feat/record-reviews`)
 
 **Clean reviews start trials, and a brand new skill starts at the ramp**
