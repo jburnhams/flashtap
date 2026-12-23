@@ -6,7 +6,7 @@
 # (kinds/counting.py), and the -teen and -ty mix-up.
 
 pack = "maths.number"
-version = 10
+version = 11
 title = "Number: counting, cardinality, subitising, numerals, comparison, composition"
 status = "draft"
 
@@ -249,6 +249,12 @@ title = "Take away to 20"
 strand = "maths.calculation"
 description = "Find how many are left when some are taken away, from pictures and then from a number sentence (5 − 2 = ?), to 10 and then to 20."
 dimensions = { number_range = [0, 20], representation = ["objects", "numerals"] }
+
+[[skills]]
+id = "maths.number.add_sub.one_step_problems"
+title = "One-step add and take away problems"
+strand = "maths.calculation"
+description = "Hear a short story that needs one adding or taking away, and find the answer."
 
 # Patterns
 

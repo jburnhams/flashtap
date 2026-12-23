@@ -9,7 +9,7 @@
 # to check with the rest (docs/content.md).
 
 pack = "maths.measures"
-version = 4
+version = 5
 title = "Measures, money, 3-D shapes and turns"
 status = "draft"
 
@@ -59,6 +59,12 @@ strand = "maths.money"
 description = "Find a named coin or note among UK coins and notes drawn with their outline, metal and value."
 
 [[skills]]
+id = "maths.measurement.money.count_amounts"
+title = "Count amounts of money"
+strand = "maths.money"
+description = "Add up coins to find how much money there is."
+
+[[skills]]
 id = "maths.money.coin_value"
 title = "Which coin is worth more"
 strand = "maths.money"
@@ -75,6 +81,12 @@ id = "maths.geometry.turns"
 title = "Whole, half, quarter and three-quarter turns"
 strand = "maths.shape_space"
 description = "Say where an arrow points after a turn, a half and a whole turn first, then quarter turns clockwise and anticlockwise, then three quarters."
+
+[[skills]]
+id = "maths.geometry.position.quarter_half_turns"
+title = "Make quarter and half turns"
+strand = "maths.shape_space"
+description = "Say where something points after a quarter, half, three-quarter or whole turn."
 
 [[skills]]
 id = "maths.geometry.position_words"
