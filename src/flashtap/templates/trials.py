@@ -971,6 +971,9 @@ def observe_trial_attempt(
     )
     expected_run_id = _session_run_id(db, attempt.session_id, tid, attempt.version)
 
+    # A clean review already checked that no round gives its answer away, so there a beginner's right answer is just that.
+    leak_checked = review_provenance_of(ver.review_summary) == "verified_clean"
+
     def _apply_attempt(cur: dict[str, Any]) -> None:
         raw_cur_stage = cur.get("stage", "calibration")
         cur_stage: TrialStage = "ramp" if raw_cur_stage == "ramp" else "calibration"
@@ -985,7 +988,7 @@ def observe_trial_attempt(
             if attempt.first_correct:
                 cur["t2_right"] = int(cur.get("t2_right", 0)) + 1
             cur["t2_expected_right"] = round(float(cur.get("t2_expected_right", 0.0)) + expected_p, 6)
-            if (attempt.level or 0) > 0 and p_primary < DEFAULT_NOVICE_MASTERY_THRESHOLD:
+            if not leak_checked and (attempt.level or 0) > 0 and p_primary < DEFAULT_NOVICE_MASTERY_THRESHOLD:
                 cur["novice_hard_seen"] = int(cur.get("novice_hard_seen", 0)) + 1
                 if attempt.first_correct:
                     cur["novice_hard_right"] = int(cur.get("novice_hard_right", 0)) + 1

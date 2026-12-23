@@ -1144,7 +1144,7 @@ def test_trials_edge_cases_and_full_lifecycle_coverage(tmp_path: Path, monkeypat
         matching_v1 = syn.synthetic_legacy_mode_templates()[Mode.MATCHING.value]
         matching_v2 = matching_v1.model_copy(update={"title": "Matching v2"})
         store.publish("matching", 1, note="live")
-        store.save_version(matching_v2, author="human", review_summary=_perfect_summary())
+        store.save_version(matching_v2, author="human", review_summary=None)
         store.start_trial("matching", 2, meta={"stage": "calibration"})
 
         def _make_attempt(
@@ -1587,5 +1587,51 @@ def test_a_clean_round_review_is_saved_on_the_version_it_saw(tmp_path: Path) -> 
         assert version.review_summary is not None
         assert trials.review_provenance_of(version.review_summary) == "verified_clean"
         assert trials.rotate_trial_slots(eng) == ["kind"]
+    finally:
+        eng.dispose()
+
+
+@pytest.mark.parametrize(("summary", "counted"), [(_perfect_summary(), False), (None, True)])
+def test_a_beginners_right_answer_is_suspected_only_on_an_unreviewed_round(
+    tmp_path: Path, summary: dict[str, Any] | None, counted: bool
+) -> None:
+    from sqlalchemy.orm import Session
+
+    eng = _engine(tmp_path)
+    try:
+        store = TemplateStore(eng, models.TEMPLATES)
+        store.save_version(_plant_spec("kind"), author="human", review_summary=summary)
+        store.start_trial("kind", 1, meta={"stage": "ramp"})
+        with Session(eng) as s:
+            lid = learner_store.add_learner(s, "Wren", at=T0).id
+            attempt = Attempt(
+                event_id="a" * 32,
+                learner_id=lid,
+                session_id="s",
+                mode="kind",
+                version=1,
+                choices=4,
+                seed=1,
+                level=1,
+                content={},
+                mechanic="select_one",
+                options=4,
+                skills=[{"skill": "science.biology.plant_parts", "role": "primary"}],
+                asked="next",
+                presented_at=T0,
+                answered_at=T0,
+                received_at=T0,
+                first_answer={"option": "a"},
+                first_correct=True,
+                tries=1,
+                outcome="right",
+                decision_id=None,
+                trial=True,
+            )
+            trials.observe_trial_attempt(s, eng, attempt, None)
+        row = store.get_template("kind")
+        assert row is not None
+        assert row.trial_meta is not None
+        assert ("novice_hard_right" in row.trial_meta) is counted
     finally:
         eng.dispose()
