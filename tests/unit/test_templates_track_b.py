@@ -199,6 +199,31 @@ def test_track_b_generators_check_and_trap_reasons() -> None:
     assert saw_trap
 
 
+def test_a_step_about_some_categories_draws_wrong_answers_from_them() -> None:
+    gen = ScienceClassifyGenerator()
+    data = gen.DataModel.model_validate(syn.synthetic_science_data())
+    categories = [p.category for p in data.prompts][:2]
+    params = gen.ParamsModel(categories=tuple(categories))
+    step = Step(label="s", scaffolding="supported", choices=2)
+    of = {item.id: item.category for item in data.items}
+    for seed in range(40):
+        built = gen.generate(build_verification_context(), params, data, Wording(), step, random.Random(seed))
+        assert {of[o.id] for o in built.options} <= set(categories)
+
+
+def test_a_step_without_traps_never_shows_one() -> None:
+    gen = ScienceClassifyGenerator()
+    data = gen.DataModel.model_validate(syn.synthetic_science_data())
+    items = list(data.model_dump()["items"])
+    trap = {**items[0], "id": "trapped", "label": "trapped", "trap": "misc.science.fire_is_alive"}
+    data = gen.DataModel.model_validate({**data.model_dump(), "items": [*items, trap]})
+    params = gen.ParamsModel(include_traps=False)
+    step = Step(label="s", scaffolding="supported", choices=2)
+    for seed in range(80):
+        built = gen.generate(build_verification_context(), params, data, Wording(), step, random.Random(seed))
+        assert "trapped" not in {o.id for o in built.options}
+
+
 def test_how_many_shows_the_counted_group_as_pictures() -> None:
     tpl = next(t for t in TRACK_B_TPLS if t.generator.ref.startswith("flashtap.last_number_check"))
     out = built_round_to_api(build_template_round(None, tpl.id, level=0, seed=11, spec_override=tpl))
