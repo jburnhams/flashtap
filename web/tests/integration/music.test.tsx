@@ -65,6 +65,7 @@ describe('Which sound is higher and louder', () => {
     const { user } = openApp('/?mode=hear_higher')
     await screen.findByRole('heading', { level: 1, name: 'Listen to the sounds. Which one is higher?' })
     await user.click(screen.getByRole('button', { name: 'Hear sound 1' })) // a sound is heard, not picked
+    expect(screen.getByRole('button', { name: /^Pick sound 2/ })).toHaveAccessibleName('Pick sound 2') // no rung to read its height from
     expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull()
     await user.click(screen.getByRole('button', { name: /^Pick sound 2/ })) // the lower one
     expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull()
