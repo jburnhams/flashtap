@@ -152,7 +152,7 @@ def test_a_withdrawal_that_another_decision_overtook_changes_nothing(app, client
     assert (now.status, now.live_version) == ("live", 2)
 
 
-def test_a_story_published_with_its_clips_is_approved_and_with_new_words_edited(app, client, tmp_path):
+def test_a_story_published_with_its_clips_is_approved_and_with_new_words_edited_without_its_text(app, client, tmp_path):
     """The version published is a person's either way: the clips are added to the draft and saved over it."""
     overlay = syn.synthetic_story_overlays()[0].model_dump(mode="json")
     path = f"/api/v1/overlays/{overlay['id']}"

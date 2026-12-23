@@ -609,7 +609,7 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         updated = templates_api.quarantine_trial(eng, template_id, body, db=s)
         if updated is None or prior is None:
             raise HTTPException(404, f"no active trial for template {template_id}")
-        judged = templates_api.judged_withdrawal(eng, prior, prior.trial_version, body.verdict_reason, body.note)
+        judged = templates_api.judged_withdrawal(eng, prior, body.expected_version, body.verdict_reason, body.note)
         verdicts.tell(job_queue(app), judged)
         return updated
 
@@ -627,7 +627,7 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
             raise HTTPException(404, f"no template or rollback revision for {template_id}")
         if out is None:
             return JSONResponse(status_code=400, content=report.model_dump(mode="json"))
-        eng, left = database(app).engine(), None if prior is None else prior.live_version
+        eng, left = database(app).engine(), body.expected_live_version
         if left != out.template.live_version:
             judged = templates_api.judged_withdrawal(eng, prior, left, body.verdict_reason, body.note)
             verdicts.tell(job_queue(app), judged)

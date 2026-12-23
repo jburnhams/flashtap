@@ -408,11 +408,7 @@ def set_template_status(
     prior = store.get_template(template_id)
     if prior is None:
         return None
-    if seen is not None and (seen.status, seen.live_version, seen.trial_version) != (
-        prior.status,
-        prior.live_version,
-        prior.trial_version,
-    ):
+    if seen is not None and version_in_question(seen) != version_in_question(prior):
         raise ValueError(f"Template {template_id!r} changed while this was being decided; look again.")
     if body.status in ("draft", "retired") and prior.status == "live" and prior.live_version is not None:
         live_others = [
