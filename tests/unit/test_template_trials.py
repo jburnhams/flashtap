@@ -15,6 +15,7 @@ from strata_python.templates import SchedulingSpec
 from strata_python.templates.store import TemplateStore
 from strata_python.templates.trial import DEFAULT_T1_EXPOSURE, DEFAULT_T2_EXPOSURE
 
+from flashtap import cli
 from flashtap.engine import model, policy, replay, sessions
 from flashtap.engine.model import Knowledge
 from flashtap.engine.policy import Config, Past, Policy, TrialSlotSnapshot, Why, decide, is_trial_rationale
@@ -1557,8 +1558,16 @@ def test_a_skill_no_live_kind_teaches_starts_its_trial_at_the_ramp(tmp_path: Pat
         eng.dispose()
 
 
-def test_a_clean_round_review_is_saved_on_the_version_it_saw(tmp_path: Path) -> None:
+def test_a_clean_round_review_is_saved_on_the_version_it_saw(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     eng = _engine(tmp_path)
+
+    def checked(ok: bool) -> None:
+        (tmp_path / "kind").mkdir(exist_ok=True)
+        report = {"ok": ok, "rounds": [{"id": "kind-L0-s1", "ok": ok, "issues": []}]}
+        (tmp_path / "kind" / "render-report.json").write_text(json.dumps(report), encoding="utf-8")
+
     try:
         store = TemplateStore(eng, models.TEMPLATES)
         store.save_version(_plant_spec("kind"), author="human", review_summary=None)
@@ -1574,12 +1583,16 @@ def test_a_clean_round_review_is_saved_on_the_version_it_saw(tmp_path: Path) -> 
         assert [r["kind"] for r in reviews.parse_reviews(text)] == ["kind", "absent"]
 
         def record(review: dict[str, Any], solver: str = "solver") -> str:
-            return reviews.record_review(eng, review, solver_model=solver)
+            return reviews.record_review(eng, review, solver_model=solver, kits=tmp_path)
 
         assert record({**clean, "kind": "absent"}) == "skipped: no saved template"
         assert record({**clean, "run": {**run, "status": "failed"}}) == "skipped: the review did not finish"
         early = {**run, "created": "2000-01-01T00:00:00"}
         assert record({**clean, "run": early}) == "skipped: changed since the review"
+        assert record(clean) == "skipped: the screenshot checks did not run"
+        checked(False)
+        assert record(clean) == "findings"
+        checked(True)
         assert record({**clean, "findings": [{"severity": "minor"}]}) == "findings"
         assert record(clean, solver="reviewer") == "findings"  # one model family is not two
         assert record(clean) == "clean"
@@ -1588,6 +1601,17 @@ def test_a_clean_round_review_is_saved_on_the_version_it_saw(tmp_path: Path) -> 
         assert version.review_summary is not None
         assert trials.review_provenance_of(version.review_summary) == "verified_clean"
         assert trials.rotate_trial_slots(eng) == ["kind"]
+
+        opened = learner_db.open_engine
+        monkeypatch.setattr(learner_db, "open_engine", lambda *a, **k: opened(f"sqlite:///{tmp_path / 'trials.db'}"))
+        out = tmp_path / "review.json"
+        out.write_text(json.dumps({**clean, "kind": "absent"}), encoding="utf-8")
+        args = ["templates", "record-review", str(out), "--solver-model", "solver", "--kits", str(tmp_path)]
+        capsys.readouterr()
+        assert cli.main(args) == 0
+        assert capsys.readouterr().out == "absent: skipped: no saved template\n"
+        out.write_text("not json", encoding="utf-8")
+        assert cli.main(args) == 2
     finally:
         eng.dispose()
 

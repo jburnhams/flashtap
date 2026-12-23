@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime
 import json
 from collections.abc import Iterator, Mapping
+from pathlib import Path
 from typing import Any, cast
 
 from sqlalchemy import update
@@ -38,7 +39,17 @@ def _when(value: str) -> datetime.datetime:
     return at if at.tzinfo else at.replace(tzinfo=datetime.UTC)
 
 
-def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: str) -> str:
+def _render_defects(kits: Path, kind: str) -> list[str] | None:
+    """What the screenshot checks found in the kit that was reviewed; None when they did not run."""
+    path = kits / kind / "render-report.json"
+    if not path.is_file():
+        return None
+    report = json.loads(path.read_text(encoding="utf-8"))
+    bad = [str(r["id"]) for r in report["rounds"] if not r["ok"]]
+    return bad if bad or report["ok"] else ["render report not ok"]
+
+
+def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: str, kits: Path) -> str:
     """Save `review` on its kind's latest version and say what happened: `clean`, `findings` or why it was skipped."""
     kind = str(review["kind"])
     run = cast("Mapping[str, Any]", review["run"])
@@ -57,14 +68,16 @@ def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: st
         return "skipped: does not verify"
     checked = verification_summary(report)
     findings = [*review.get("findings", []), *review.get("notes", [])]
-    clean_render: list[str] = [] if not findings else ["see review_findings"]
+    defects = _render_defects(kits, kind)
+    if defects is None:
+        return "skipped: the screenshot checks did not run"
     summary = {
         **(version.review_summary or {}),
         **checked,
         "verify_errors": checked["errors"],
         "verify_warnings": checked["warnings"],
         "review_findings": findings,
-        "render_defects": clean_render,  # the reviewer looks at every round's screenshot
+        "render_defects": defects,
         "sanity_ok": not review.get("solver_disagreed"),
         "model_families": sorted({str(run["resolved_model"]), solver_model}),
         "review_run_id": run["id"],

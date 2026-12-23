@@ -521,7 +521,7 @@ def start_trial(
     from flashtap.templates import trials
 
     if trials.teaches_a_new_skill(engine, template_id, body.version):
-        body = body.model_copy(update={"meta": {"stage": "ramp", **(body.meta or {})}})
+        body = body.model_copy(update={"meta": {**(body.meta or {}), "stage": "ramp"}})
     return _service(engine).start_trial(template_id, body)
 
 
