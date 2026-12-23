@@ -1,9 +1,7 @@
-# Flashtap's own ids for the research graph's skills and a title for each curriculum framework (the research repo knows none of them).
-# [skills]: the research skill id -> the skill's id in the packs. Every skill in the packs needs an entry, whether or not
-# a round plays it; `flashtap content sync` keeps the listed skills and drops the rest of the graph, and `content check`
-# fails on a pack skill with no entry.
-# [frameworks]: the curriculum framework id the research uses -> the title Flashtap shows. The objectives themselves
-# (wording, stage, the skills they map to) are the research's and are read from the bundle, not written here.
+# Where Flashtap's name for a research skill differs, and a title for each curriculum framework.
+# [skills]: research skill id -> the skill's id in the packs. Legacy renames only: do not add to it. A skill not listed
+# keeps its research id, and `flashtap content sync` keeps every skill of the research graph either way.
+# [frameworks]: the curriculum framework id the research uses -> the title Flashtap shows.
 
 [skills]
 "science.biology.life_cycles_and_survival" = "science.biology.life_cycles"
@@ -147,18 +145,6 @@
 "maths.statistics.sort_by_attribute" = "maths.data.sort_by_attribute"
 "maths.statistics.one_to_one_pictogram" = "maths.data.pictogram_one"
 "maths.statistics.pictograms_tables" = "maths.data.pictogram_scaled"
-"science.biology.animal_food_water" = "science.biology.animal_food_water"
-"science.biology.common_plants_and_structure" = "science.biology.common_plants_and_structure"
-"science.biology.explore_senses" = "science.biology.explore_senses"
-"science.biology.human_body_and_senses" = "science.biology.human_body_and_senses"
-"science.biology.living_dead_never_alive" = "science.biology.living_dead_never_alive"
-"science.biology.plant_parts" = "science.biology.plant_parts"
-"science.biology.plants_need_water_light" = "science.biology.plants_need_water_light"
-"science.earth.weather_observation" = "science.earth.weather_observation"
-"science.eyfs.contrasting_environments_changes" = "science.eyfs.contrasting_environments_changes"
-"science.forces.early_push_pull" = "science.forces.early_push_pull"
-"science.forces.light_and_sound_early" = "science.forces.light_and_sound_early"
-"science.materials.name_everyday_materials" = "science.materials.name_everyday_materials"
 
 [frameworks]
 "england-eyfs-2026" = "EYFS statutory framework (England)"

@@ -7,9 +7,8 @@ learning-research, and brought into Flashtap as a pack. `strata_python.lessons` 
 ## From a lesson to rounds
 
 - `packs/lessons-heard.toml` holds the lessons (`[[lessons]]`: id, title, skill, band, the lesson as JSON). Make or extend it
-  with `flashtap lessons import LESSONS... [--specs DIR]`: it merges what is there, adds identity skill ids to
-  `curriculum/ids.toml`, raises the pack version when anything changed and refuses a pack that does not check.
-- The curriculum bundle must hold the lesson skills: `flashtap content sync <export>`.
+  with `flashtap lessons import LESSONS... [--specs DIR]`: it merges what is there, raises the pack version when anything changed and refuses a pack that does not check.
+- A lesson skill newer than the curriculum bundle needs a fresh `flashtap content sync <export>`.
 - `kinds/lesson_rounds.py` builds a round: the lesson is said aloud, then a question of one of four kinds. A
   distractor is a wrong version of the same claim (`lesson_wrong_answer`).
 

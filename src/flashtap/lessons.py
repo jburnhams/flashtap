@@ -33,7 +33,7 @@ def render_pack(
 ) -> str:
     """`packs/lessons-heard.toml`: a strand per subject, a skill per lesson skill (its title and description from the spec) and a
     `[[lessons]]` table per lesson, ordered by id so a later export differs only where a lesson did. `ids` maps a research skill id
-    to Flashtap's (`curriculum/ids.toml`; a skill it lacks keeps its own id); a skill that `elsewhere` (the other packs) already
+    to Flashtap's (`curriculum/ids.toml`; a skill it does not rename keeps its own id); a skill that `elsewhere` (the other packs) already
     defines is credited but not defined again."""
     out = [
         "# Lessons kept from `strata-agent lesson` (docs/lessons.md): true read-aloud texts whose rounds test the skill was learned.",
@@ -81,12 +81,3 @@ def check_pack(text: str) -> list[str]:
     registry.skills = {**dict(build(PACKS)[0].skills), **{s.id: s for s in pack.skills}}
     problems = [f"{p.where}: {p.message}" for p in check_lessons(registry)]
     return problems
-
-
-def add_ids(text: str, new: Sequence[str]) -> str:
-    """`curriculum/ids.toml` with each research skill id in `new` mapped to itself, at the end of the `[skills]` table (which comes
-    before `[frameworks]`)."""
-    head, sep, tail = text.partition("\n[frameworks]")
-    if not sep:
-        raise ValueError("ids.toml has no [frameworks] table")
-    return head.rstrip("\n") + "\n" + "".join(f'"{k}" = "{k}"\n' for k in new) + "\n[frameworks]" + tail

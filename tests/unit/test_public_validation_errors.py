@@ -149,7 +149,7 @@ def test_drift_names_pack_skills_missing_from_a_neutral_research_graph(tmp_path:
     source = tmp_path / "research.json"
     source.write_text(json.dumps(data), encoding="utf-8")
     result = bundle.drift(content.load(), bundle.Bundle.model_validate_json(source.read_text(encoding="utf-8")))
-    assert any("maps no research skill" in p.message for p in result.problems)
+    assert any("the research graph has no skill" in p.message for p in result.problems)
 
 
 def test_no_claim_can_build_a_lesson_item() -> None:

@@ -14,6 +14,7 @@ import pytest
 from flashtap import cli, content
 from flashtap.content import bundle
 from flashtap.content.model import Relation
+from flashtap.engine import pathway
 
 
 def exported() -> dict[str, object]:
@@ -24,10 +25,11 @@ def test_the_committed_bundle_is_readable_and_names_flashtaps_skills():
     b = bundle.load()
     assert b.meta.implementation == "flashtap"
     assert b.meta.schema_version.startswith(f"{bundle.SCHEMA_MAJOR}.")
-    assert len(b.bands) == 8
+    assert set(pathway.TITLES) <= {x.id for x in b.bands}
     ids = b.flashtap_ids()
     assert ids["maths.number.cardinality.give_n"] == "maths.cardinality.give_n"
-    assert set(ids.values()) <= set(content.load().skills)
+    assert set(bundle.load_ids().skills.values()) <= set(content.load().skills)
+    assert all(k != v for k, v in bundle.load_ids().skills.items())  # renames only
 
 
 def test_the_packs_and_the_bundle_agree():
@@ -60,7 +62,7 @@ def test_sync_refuses_what_is_not_a_bundle(tmp_path: Path):
 
 
 def test_syncing_what_is_committed_changes_nothing(tmp_path: Path):
-    """The filter is idempotent: a committed bundle is itself a valid export of what Flashtap plays, byte for byte."""
+    """The sync is idempotent: a committed bundle is itself a valid export, byte for byte."""
     out = tmp_path / "deep" / "bundle.json"
     b = bundle.sync(bundle.BUNDLE, out)
     # Compared as text: a Windows checkout may turn the committed file's newlines into CRLF.
@@ -93,28 +95,23 @@ def neutral(tmp_path: Path) -> tuple[Path, dict[str, object]]:
     return src, data
 
 
-def test_sync_keeps_what_flashtap_plays_and_joins_chains_across_the_rest(tmp_path: Path):
-    src, _ = neutral(tmp_path)
-    out = tmp_path / "bundle.json"
-    b = bundle.sync(src, out)
-    assert "x.dropped" not in {s.id for s in b.skills}
-    assert set(b.flashtap_ids()) == set(bundle.load_ids().skills)
-    joined = [
-        e
-        for e in b.edges
-        if (e.from_, e.to) == ("maths.number.cardinality.count_objects", "maths.number.cardinality.give_n")
-    ]
-    assert [(e.relation, e.confidence) for e in joined] == [("prerequisite-strong", "low")]  # the weakest link
-    assert all("x.dropped" not in (e.from_, e.to) for e in b.edges)
+def test_sync_keeps_the_whole_graph_and_the_packs_join_chains_across_what_they_do_not_play(tmp_path: Path):
+    src, data = neutral(tmp_path)
+    b = bundle.sync(src, tmp_path / "bundle.json")
+    assert {s.id for s in b.skills} == {s["id"] for s in data["skills"]}  # type: ignore[index, union-attr]
+    ids = b.flashtap_ids()
+    assert ids["x.dropped"] == "x.dropped"  # a skill nothing renames keeps the research's id
+    assert ids["maths.number.cardinality.give_n"] == "maths.cardinality.give_n"
+    pair = ("maths.number.cardinality.count_objects", "maths.number.cardinality.give_n")
+    played = bundle.played_edges(content.load(), b)
+    joined = [(e.relation, e.confidence) for e in played if (e.from_, e.to) == pair]
+    assert joined == [("prerequisite-strong", "low")]  # the weakest link
+    assert all("x.dropped" not in (e.from_, e.to) for e in played)
 
 
-def test_sync_keeps_a_soft_relation_beside_a_strong_one_and_refuses_an_unknown_word(tmp_path: Path):
+def test_sync_refuses_an_unknown_relation_word(tmp_path: Path):
     src, data = neutral(tmp_path)
     a, b = "maths.number.cardinality.count_objects", "maths.number.cardinality.give_n"
-    data["edges"] = [*data["edges"], {"from": a, "to": b, "relation": "facilitates"}]  # type: ignore[list-item]
-    src.write_text(json.dumps(data), encoding="utf-8")
-    kept = bundle.sync(src, tmp_path / "bundle.json")
-    assert {e.relation for e in kept.edges if (e.from_, e.to) == (a, b)} == {"prerequisite-strong", "facilitates"}
     data["edges"] = [*data["edges"], {"from": a, "to": b, "relation": "prerequisite-weak"}]  # type: ignore[list-item]
     src.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(bundle.BundleError, match="unknown relation 'prerequisite-weak'"):
@@ -131,15 +128,6 @@ def test_sync_turns_a_skill_missing_a_field_into_a_bundle_error(tmp_path: Path):
     assert not (tmp_path / "bundle.json").exists()
 
 
-def test_sync_refuses_a_framework_with_no_title(tmp_path: Path):
-    src, _ = neutral(tmp_path)
-    ids = bundle.load_ids()
-    untitled = bundle.Ids(ids.skills, {k: v for k, v in ids.frameworks.items() if k != "england-nc-2013-ks1"})
-    with pytest.raises(bundle.BundleError, match=r"england-nc-2013-ks1.*ids\.toml"):
-        bundle.sync(src, tmp_path / "bundle.json", ids_path=write_ids(tmp_path, untitled))
-    assert not (tmp_path / "bundle.json").exists()
-
-
 def test_sync_fails_when_ids_name_a_skill_the_export_lacks(tmp_path: Path):
     src, data = neutral(tmp_path)
     data["skills"] = [s for s in data["skills"] if s["id"] != "maths.number.cardinality.give_n"]  # type: ignore[union-attr]
@@ -152,12 +140,14 @@ def test_sync_fails_when_ids_name_a_skill_the_export_lacks(tmp_path: Path):
 def test_a_pack_skill_with_no_research_node_is_a_problem(tmp_path: Path):
     ids = bundle.load_ids()
     fewer = bundle.Ids({k: v for k, v in ids.skills.items() if v != "maths.cardinality.give_n"}, ids.frameworks)
+    # With the rename gone the research skill keeps its own id, so the pack's id has nothing behind it.
     src, _ = neutral(tmp_path)
     out = tmp_path / "bundle.json"
     b = bundle.sync(src, out, ids_path=write_ids(tmp_path, fewer))
     problems = bundle.drift(content.load(), b).problems
     assert any(
-        p.where == "maths.cardinality.give_n" and "ids.toml maps no research skill" in p.message for p in problems
+        p.where == "maths.cardinality.give_n" and "the research graph has no skill for it" in p.message
+        for p in problems
     )
 
 
@@ -333,7 +323,8 @@ def test_sync_leaves_the_bundle_readable_by_others(tmp_path: Path):
 def test_the_objectives_are_the_bundles_in_the_packs_skill_ids():
     r = content.load()
     wanted = bundle.load().objectives
-    assert set(r.objectives) == {o.id for o in wanted if any(s in bundle.load().flashtap_ids() for s in o.skills)}
+    ids = bundle.load().flashtap_ids()
+    assert set(r.objectives) == {o.id for o in wanted if any(ids.get(s) in r.skills for s in o.skills)}
     deep = r.objectives["uk_eyfs.maths.number.deep_10"]
     assert deep.framework == "england-eyfs-2026"
     assert deep.stage == "EYFS"

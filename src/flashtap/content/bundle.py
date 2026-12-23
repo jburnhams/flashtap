@@ -1,20 +1,18 @@
-"""The curriculum bundle: the neutral skill graph the research repo exports, and the part of it Flashtap plays.
+"""The curriculum bundle: the neutral skill graph the research repo exports, committed whole.
 
 Why a committed copy: the export is what `learning-research` (a private repo) writes with
-`curriculum/tools/export_bundle.py`, the whole graph and the same for every app, and Flashtap must build, test and
-deploy without reaching it. `flashtap content sync <export>` keeps only what Flashtap plays (the skills in
-`curriculum/ids.toml`, which also holds Flashtap's own ids for them and its titles for the curriculum frameworks), joins prerequisite chains across the skills it
-drops, and commits the result with the export's hash in `meta`, so a change to the curriculum is a visible diff here.
-The research holds no id of Flashtap's and Flashtap holds no skill the research lacks: a skill in the packs with no
-entry in `ids.toml`, or an entry the export lacks, is an error.
+`curriculum/tools/export_bundle.py`, the same for every app, and Flashtap must build, test and deploy without reaching
+it. `flashtap content sync <export>` adds Flashtap's id to each skill (its research id, unless `curriculum/ids.toml`
+renames it; that file also holds Flashtap's titles for the curriculum frameworks) and commits the result with the
+export's hash in `meta`, so a change to the curriculum is a visible diff here. A skill with no round yet just waits.
 
 Why drift is checked and not yet merged: the packs still hold the skills the engine reads (parameters, steps, policy),
 so two descriptions of the same graph exist until the packs lose their copy (docs/implementation-plan.md). `drift`
 lists where they disagree (a pack skill with no research node, an edge whose relation differs) and `content check` fails on it, so neither can move alone.
 
-Objectives are not in the packs at all: `imported_objectives` reads them from the bundle (their wording, framework, stage
-label and skills are the research's). The stored bundle names its skills in the research repo's ids and gives Flashtap's id as the `flashtap` alias (from
-`ids.toml`); every pair is compared through that alias.
+Objectives are not in the packs at all: `imported_objectives` reads those that touch a pack skill from the bundle. The
+stored bundle names its skills in the research repo's ids and gives Flashtap's id as the `flashtap` alias; every pair
+is compared through that alias.
 """
 
 import json
@@ -36,7 +34,7 @@ from flashtap.content.registry import Problem, Registry
 from flashtap.content.registry import build as content_build
 
 BUNDLE = Path(__file__).resolve().parent.parent / "curriculum" / "bundle.json"
-IDS = BUNDLE.with_name("ids.toml")  # Flashtap's ids for the research graph: what it plays and what it calls it
+IDS = BUNDLE.with_name("ids.toml")  # where Flashtap's name for a research skill differs, and framework titles
 SCHEMA_MAJOR = 2  # a bundle whose schema major version differs is refused: its shape may have changed
 
 # The research graph's relation words, in Flashtap's. `spirals-into` and the other soft ones have no ordering, so they
@@ -136,7 +134,7 @@ def decode(raw: bytes) -> str:
 
 @dataclass(frozen=True)
 class Ids:
-    """What Flashtap plays and what it calls it: research skill id -> pack skill id, and framework id -> its title."""
+    """Renamed skills (research skill id -> pack skill id), and framework id -> its title."""
 
     skills: Mapping[str, str]
     frameworks: Mapping[str, str]
@@ -201,8 +199,6 @@ def _collapse(edges: list[Row], kept: set[str]) -> list[Row]:
         e
     ) in edges:  # every other relation describes the graph and orders nothing: kept as written when both ends are kept
         rel, a, b = str(e["relation"]), str(e["from"]), str(e["to"])
-        if rel not in RELATIONS:
-            raise BundleError(f"edge {a} -> {b} has the unknown relation {rel!r}")
         if rel != "prerequisite-strong" and a in kept and b in kept:
             out[(a, b, rel)] = {
                 k: v for k, v in e.items() if k in ("from", "to", "relation", "confidence", "rationale")
@@ -210,11 +206,22 @@ def _collapse(edges: list[Row], kept: set[str]) -> list[Row]:
     return [out[k] for k in sorted(out)]
 
 
-def filtered(export: Mapping[str, Any], ids: Ids) -> Row:
-    """The part of a research export that Flashtap plays, as the committed bundle (the same shape plus Flashtap's ids).
+def played_edges(registry: Registry, bundle: Bundle) -> list[BundleEdge]:
+    """The graph's edges between skills the packs have. The bundle holds the whole graph, so a `prerequisite-strong`
+    chain through skills no pack has yet is joined: without that, the order of learning would break wherever the
+    research has a step Flashtap does not play."""
+    kept = {k for k, v in bundle.flashtap_ids().items() if v in registry.skills}
+    rows = [e.model_dump(by_alias=True) for e in bundle.edges]
+    return [BundleEdge.model_validate(e) for e in _collapse(rows, kept)]
 
-    Skills outside `ids` are dropped with the edges, misconceptions, objectives and scales that only touch them; a
-    skill in `ids` the export lacks is an error, so a research change that removes one cannot pass quietly."""
+
+def adapted(export: Mapping[str, Any], ids: Ids) -> Row:
+    """A research export as the committed bundle: the whole graph, with Flashtap's id on every skill.
+
+    Nothing is left out, so a new round can credit any research skill without a step here (the owner, 2026-12-23: the
+    old filter to the skills already played meant new ones never arrived). A skill's Flashtap id is its research id
+    unless `ids.toml` renames it; a renamed skill the export lacks is an error, so a research change cannot orphan one
+    quietly."""
     meta: Any = export.get("meta")
     if not isinstance(meta, dict):
         raise BundleError("not a curriculum bundle: no meta")
@@ -226,56 +233,22 @@ def filtered(export: Mapping[str, Any], ids: Ids) -> Row:
     gone = sorted(k for k in ids.skills if k not in skills)
     if gone:
         raise BundleError(f"ids.toml names skills the export does not have: {', '.join(gone)}")
-    kept = set(ids.skills)
-    out_skills = [{**s, "aliases": {"flashtap": ids.skills[k]}} for k, s in skills.items() if k in kept]
+    out_skills = [{**s, "aliases": {"flashtap": ids.skills.get(k, k)}} for k, s in skills.items()]
     out_skills.sort(key=lambda s: (str(s["band"]), str(s["subject"]), str(s["id"])))
-    bands_used = {str(s["band"]) for s in out_skills}
-    subjects_used = {str(s["subject"]) for s in out_skills}
-    strands_used = {str(s["strand"]) for s in out_skills}
-
-    misconceptions: list[Row] = []
-    for m in _rows(export.get("misconceptions")):
-        mine = sorted({str(x) for x in m.get("skills", [])} & kept)
-        if mine:
-            misconceptions.append({**m, "skills": mine})
-    objectives: list[Row] = []
-    for o in _rows(export.get("objectives")):
-        mine = sorted({str(x) for x in o.get("skills", [])} & kept)
-        if mine:
-            if str(o["framework"]) not in ids.frameworks:
-                raise BundleError(
-                    f"objective {o['id']} is from the framework {o['framework']!r}: give it a title in ids.toml [frameworks]"
-                )
-            objectives.append({**o, "skills": mine})
-    scales: list[Row] = []
-    for sc in _rows(export.get("scales")):
-        applies = [str(n) for n in sc.get("applies_to", []) if str(n) in kept]
-        applies += [
-            str(st["sub_skill"])
-            for st in _rows(sc.get("steps"))
-            if st.get("sub_skill") in kept and str(st["sub_skill"]) not in applies
-        ]
-        if applies:
-            scales.append({**sc, "applies_to": applies})
-    dims_used = {str(d) for sc in scales for d in sc.get("dimensions", [])}
-    return {
-        "meta": {**meta_row, "implementation": "flashtap"},
-        "bands": [b for b in _rows(export.get("bands")) if str(b["id"]) in bands_used],
-        "subjects": [x for x in _rows(export.get("subjects")) if str(x["id"]) in subjects_used],
-        "strands": [x for x in _rows(export.get("strands")) if str(x["id"]) in strands_used],
-        "skills": out_skills,
-        "edges": _collapse(_rows(export.get("edges")), kept),
-        "misconceptions": misconceptions,
-        "objectives": objectives,
-        "dimensions": [d for d in _rows(export.get("dimensions")) if str(d["id"]) in dims_used],
-        "scales": scales,
-    }
+    edges: list[Row] = []
+    for e in _rows(export.get("edges")):
+        rel, a, b = str(e["relation"]), str(e["from"]), str(e["to"])
+        if rel not in RELATIONS:
+            raise BundleError(f"edge {a} -> {b} has the unknown relation {rel!r}")
+        edges.append({k: v for k, v in e.items() if k in ("from", "to", "relation", "confidence", "rationale")})
+    edges.sort(key=lambda e: (str(e["from"]), str(e["to"]), str(e["relation"])))
+    return {**export, "meta": {**meta_row, "implementation": "flashtap"}, "skills": out_skills, "edges": edges}
 
 
 def sync(source: Path, dest: Path = BUNDLE, ids_path: Path = IDS) -> Bundle:
-    """Check a research export, keep what Flashtap plays and write it over the committed bundle.
+    """Check a research export, add Flashtap's ids and write it over the committed bundle.
 
-    The bytes are read once and the one buffer is checked and filtered, so a file replaced meanwhile cannot slip past
+    The bytes are read once and the one buffer is checked and adapted, so a file replaced meanwhile cannot slip past
     the check; the result goes to a temporary file beside the destination and replaces it only once written, so a full
     disk leaves the committed bundle as it was."""
     try:
@@ -286,10 +259,10 @@ def sync(source: Path, dest: Path = BUNDLE, ids_path: Path = IDS) -> Bundle:
         raise BundleError("not a curriculum bundle: not an object")
     ids = load_ids(ids_path)  # outside the try: a bad ids.toml is not a bad export
     try:
-        kept = filtered(cast(Row, export), ids)
-    except (KeyError, TypeError, AttributeError) as e:  # a skill or edge missing a field the filter reads
+        made = adapted(cast(Row, export), ids)
+    except (KeyError, TypeError, AttributeError) as e:  # a skill or edge missing a field read here
         raise BundleError(f"not a curriculum export: {type(e).__name__} {e}") from e
-    text = json.dumps(kept, indent=2, ensure_ascii=False) + "\n"
+    text = json.dumps(made, indent=2, ensure_ascii=False) + "\n"
     b = parse(text)
     dest.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".tmp")
@@ -323,7 +296,7 @@ def imported_edges(registry: Registry, bundle: Bundle) -> list[Edge]:
     """
     ids = bundle.flashtap_ids()
     out: list[Edge] = []
-    for e in bundle.edges:
+    for e in played_edges(registry, bundle):
         a, b = ids.get(e.from_), ids.get(e.to)
         rel = RELATIONS.get(e.relation)
         if a not in registry.skills or b not in registry.skills or (a, b) in DELIBERATE:
@@ -356,7 +329,7 @@ def imported_objectives(registry: Registry, bundle: Bundle) -> tuple[dict[str, s
             stage=o.stage,
             area=o.area,
             text=o.text,
-            skills=tuple(sorted(to_flashtap[s] for s in o.skills if s in to_flashtap)),
+            skills=tuple(sorted(to_flashtap[s] for s in o.skills if to_flashtap.get(s) in registry.skills)),
         )
         for o in bundle.objectives
     ]
@@ -383,14 +356,14 @@ def drift(registry: Registry, bundle: Bundle) -> Drift:
     problems: list[Problem] = []
     notes: list[Problem] = []
     to_flashtap = bundle.flashtap_ids()
-    for bid, fid in sorted(to_flashtap.items()):
+    for bid, fid in sorted(load_ids().skills.items()):
         if fid not in registry.skills:
-            problems.append(Problem(fid, f"the bundle's {bid} names this skill and no pack has it"))
+            problems.append(Problem(fid, f"ids.toml renames {bid} to this and no pack has it"))
     known = {fid for fid in to_flashtap.values() if fid in registry.skills}
-    # The research holds every skill Flashtap plays (Flashtap is a subset of it), so a pack skill with no entry in
-    # `ids.toml` is a skill the research does not know: it would be lost from the shared graph, so it fails.
+    # The research holds every skill Flashtap plays, so a pack skill the bundle does not name is one the research does
+    # not know: it would be lost from the shared graph, so it fails.
     for fid in sorted(set(registry.skills) - set(to_flashtap.values())):
-        problems.append(Problem(fid, "a pack has this skill and ids.toml maps no research skill to it"))
+        problems.append(Problem(fid, "a pack has this skill and the research graph has no skill for it"))
 
     # Edges between two skills both sides know. The bundle's edges are the registry's (`imported_edges`), so a pack must
     # not state one of its pairs again: the same relation is a duplicate and a different one a conflict, unless the
@@ -405,7 +378,7 @@ def drift(registry: Registry, bundle: Bundle) -> Drift:
     # Every relation the bundle states on a pair is kept (a pair may carry more than one), and one this code has no word
     # for is a problem rather than a dropped edge: a misspelt relation must not read as "the bundle has no edge".
     bundle_edges: dict[tuple[str, str], set[Relation]] = {}
-    for e in bundle.edges:
+    for e in played_edges(registry, bundle):
         a, b = to_flashtap.get(e.from_), to_flashtap.get(e.to)
         if a not in known or b not in known:
             continue

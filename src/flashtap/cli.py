@@ -875,13 +875,6 @@ def cmd_lessons_import(args: argparse.Namespace) -> int:
                 back.get(str(s["id"]), str(s["id"])), {"title": s["title"], "description": s.get("description", "")}
             )
     ids = dict(bundle.load_ids().skills)
-    new = sorted({str(x["skill"]) for x in found} - set(ids))
-    ids_before = bundle.IDS.read_text(encoding="utf-8")
-    if new:  # a research skill with no Flashtap id of its own keeps its id (`curriculum/ids.toml`), so `content sync` keeps it
-        bundle.IDS.write_text(lessons.add_ids(bundle.IDS.read_text(encoding="utf-8"), new), encoding="utf-8")
-        bundle.load_ids.cache_clear()
-        ids = dict(bundle.load_ids().skills)
-        print(f"ids.toml: {len(new)} skill ids added; run `flashtap content sync <export>` for the bundle")
     own = {
         s.id
         for p in bundle.build(Path(content.__file__).parent.parent / "packs")[0].packs
@@ -893,9 +886,6 @@ def cmd_lessons_import(args: argparse.Namespace) -> int:
         version += 1
     text = lessons.render_pack(found, specs, version, ids, own)
     if problems := lessons.check_pack(text):
-        if new:  # a refused import leaves the tree as it was, ids.toml too
-            bundle.IDS.write_text(ids_before, encoding="utf-8")
-            bundle.load_ids.cache_clear()
         raise SystemExit("import: the pack would not load, so the file is left as it was:\n  " + "\n  ".join(problems))
     out.write_text(text, encoding="utf-8")
     print(f"{len(found)} lessons written to {out} (version {version})")

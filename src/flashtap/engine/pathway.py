@@ -213,8 +213,10 @@ def _bands() -> tuple[tuple[str, tuple[Mode, ...]], ...]:
     """The bands from the bundle: a kind is in the band its primary skill is in."""
     b = bundle.load()
     band_of = {s.aliases["flashtap"]: s.band for s in b.skills if "flashtap" in s.aliases}
-    bands = sorted(b.bands, key=lambda x: x.order)
-    place = {x.id: i for i, x in enumerate(bands)}
+    every = sorted(b.bands, key=lambda x: x.order)
+    # The graph's bands go past the ones Flashtap has titles for; a skill in a later one is played in the last.
+    bands = [x for x in every if x.id in TITLES]
+    place = {x.id: min(i, len(bands) - 1) for i, x in enumerate(every)}
     floor = place[
         band_of[LISTENING]
     ]  # a lesson is heard, so no lesson kind opens before the band that listening to a story is in

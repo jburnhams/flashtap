@@ -86,15 +86,6 @@ def test_a_refused_import_leaves_the_pack_and_ids_as_they_were(tmp_path: Path, m
         bundle.load_ids.cache_clear()
 
 
-def test_add_ids_puts_new_skills_in_the_skills_table() -> None:
-    text = '[skills]\n"a.b" = "a.b"\n\n[frameworks]\nx = "y"\n'
-    new = lessons.add_ids(text, ["c.d"])
-    assert tomllib.loads(new)["skills"] == {"a.b": "a.b", "c.d": "c.d"}
-    assert tomllib.loads(new)["frameworks"] == {"x": "y"}
-    with pytest.raises(ValueError, match="frameworks"):
-        lessons.add_ids('[skills]\n"a" = "a"\n', ["b"])
-
-
 def test_a_lesson_kind_names_its_sort_and_skill() -> None:
     assert lessonmodes.value("gap", "science.biology.plant_parts") == "lesson_gap_science_biology_plant_parts"
     assert len(lessonmodes.members()) == len(lessonmodes.skills()) * len(lessonmodes.KINDS)

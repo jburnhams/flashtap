@@ -28,6 +28,7 @@ from strata_python.templates.trial import (
 )
 
 from flashtap.content import bundle
+from flashtap.engine import pathway
 from flashtap.engine.features import Learned
 from flashtap.engine.features import score as learned_score
 from flashtap.engine.model import Graph, Knowledge
@@ -74,10 +75,12 @@ class _Draft:
 def _bundle_band_index() -> tuple[dict[str, int], dict[str, int], int]:
     """Return `(band_id_to_index, canonical_skill_to_band_index, num_bands)` from `bundle.json`."""
     b = bundle.load()
-    ordered_bands = sorted(b.bands, key=lambda x: x.order)
-    band_idx = {band.id: idx for idx, band in enumerate(ordered_bands)}
+    every = sorted(b.bands, key=lambda x: x.order)
+    # As `pathway`: the utility is scaled by the number of bands, so the graph's later ones count as the last.
+    num = max(1, sum(x.id in pathway.TITLES for x in every))
+    band_idx = {band.id: min(idx, num - 1) for idx, band in enumerate(every)}
     skill_idx = {s.id: band_idx[s.band] for s in b.skills if s.band in band_idx}
-    return band_idx, skill_idx, max(1, len(ordered_bands))
+    return band_idx, skill_idx, num
 
 
 def band_of_template(tpl: RuntimeTemplate) -> int:
