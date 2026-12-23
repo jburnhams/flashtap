@@ -10,6 +10,14 @@ Asked: send a person's approve, edit or reject back to strata-agent, with a quic
 - `web/src/screens/KindScreen.tsx`: a Reason picker beside the note, for kinds strata-agent drafted. `api.ts`, the mocks and the generated types follow.
 - `tests/unit/test_verdicts.py` (**new**), `web/tests/integration/KindsScreen.test.tsx`, `AGENTS.md`, `docs/deploying.md`, `tests/unit/README.md`.
 
+## 2026-12-23 (`claude/fast-rounds`)
+
+**The next round is ready before Next (0.123.2)**
+Jonathan: rounds are slow to load and should be instant. On the live server a chosen round took about 1 s, three quarters of it reading and validating all 350 templates again.
+- `templates/runtime.py`: the runtime catalog is kept per engine and built again only when the template tables or snapshots change.
+- `web/src/screens/PlayScreen.tsx`: once an answer is saved, the next decision is asked for at once, so Next already has it. A face given after that counts from the decision after.
+- `tests/unit/test_template_cache.py` (**new**), `web/tests/integration/PlayScreen.test.tsx`.
+
 ## 2026-12-21 (`claude/voice-manifest-cache`)
 
 **Serving a voice clip no longer parses the whole manifest (0.123.1)**

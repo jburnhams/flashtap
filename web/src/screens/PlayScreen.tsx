@@ -507,16 +507,25 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
   const onward = () => { void Promise.allSettled(sending.current).then(() => setSeq(n => n + 1)) }
   const last = useRef('') // the last answer kept: a face is offered only after one
   const tally = useTally()
+  // Once the server has the answer, the decision after it is asked for while the learner looks at how they did, so
+  // Next has it already. One that fails leaves nothing kept, and Next asks again.
+  const ahead = (delivered: Promise<Delivery>) => {
+    void delivered.then(d => {
+      if (d === 'sent') return queryClient.prefetchQuery({ queryKey: keys.next(session.id, seq + 1), queryFn: () => api.next(session.id, seq + 1), staleTime: Infinity, retry: false })
+    })
+  }
   const record = (d: Next, r: Round, a: Answered, right: boolean) => {
     const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
     last.current = kept.id
     sending.current = [kept.delivered]
+    ahead(kept.delivered)
   }
   const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
     const attemptMode = r.candidate_key || r.template_id
     const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: attemptMode, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
     last.current = kept.id
     sending.current = [kept.delivered]
+    ahead(kept.delivered)
   }
   const rated = (v: Face) => {
     const p = rate(learner, last.current, v)

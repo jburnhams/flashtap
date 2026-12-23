@@ -651,6 +651,15 @@ describe('Play, chosen for them', () => {
     expect(mock.nextRequests).toEqual([0, 1])
   })
 
+  it('has the next decision ready before Next is pressed, once the answer is saved', async () => {
+    const { user } = openApp(`/?mode=next&learner=${FOX}`)
+    await user.click(await screen.findByRole('row', { name: tile('3') }))
+    await vi.waitFor(() => expect(mock.nextRequests).toEqual([0, 1]))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' })).toBeInTheDocument()
+    expect(mock.nextRequests).toEqual([0, 1])
+  })
+
   it('keeps playing kept rounds of the kinds chosen while the engine cannot be reached, then goes back to it', async () => {
     const { user } = openApp(`/?mode=next&learner=${FOX}`)
     await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' })
