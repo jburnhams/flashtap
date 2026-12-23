@@ -11,8 +11,7 @@ Asked: cover Reception comparison counting. strata-python 1.0.29 lets `compariso
 ## 2026-12-23 (`feat/relink-built-ins`)
 
 **Built-in rounds credit the newly arrived skills**
-- `ids.toml`: `maths.geometry.turns` is now `quarter_half_turns` (what Turns and Name the turn ask), not `turns_and_direction`; the Flashtap id is unchanged, so learner history stays.
-- How much are the coins also credits `count_amounts`, and the story sum and difference also credit `one_step_problems`, all as second skills, so no round moves in the order. New skills in `packs/measures.toml` (v5) and `packs/maths-number.toml` (v11); the Singapore framework now has a title, as those skills bring one of its objectives.
+- How much are the coins also credits `count_amounts`, the story sum and difference `one_step_problems`, and Turns and Name the turn `quarter_half_turns`, all as second skills, so no round moves in the order or changes what it waits on. New skills in `packs/measures.toml` (v5) and `packs/maths-number.toml` (v11); the Singapore framework now has a title, as those skills bring one of its objectives.
 
 
 ## 2026-12-23 (`claude/template-pictures`)

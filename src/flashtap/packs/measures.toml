@@ -83,6 +83,12 @@ strand = "maths.shape_space"
 description = "Say where an arrow points after a turn, a half and a whole turn first, then quarter turns clockwise and anticlockwise, then three quarters."
 
 [[skills]]
+id = "maths.geometry.position.quarter_half_turns"
+title = "Make quarter and half turns"
+strand = "maths.shape_space"
+description = "Say where something points after a quarter, half, three-quarter or whole turn."
+
+[[skills]]
 id = "maths.geometry.position_words"
 title = "Say where something is: between and next to"
 strand = "maths.shape_space"
