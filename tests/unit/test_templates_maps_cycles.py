@@ -16,6 +16,7 @@ from flashtap.templates.families.maps_cycles import (
     HotspotMapGenerator,
     HotspotMapParams,
 )
+from flashtap.templates.runtime import build_template_round, built_round_to_api
 from flashtap.templates.seed import build_verification_context
 from tests import _synthetic as syn
 
@@ -237,3 +238,15 @@ def test_cycle_wheel_generator_contract_and_checks() -> None:
     after_samples = gen.sample_responses(after, after.key)
     assert gen.check(after.key, after_samples.valid[0]).correct is True
     assert gen.check(after.key, after_samples.invalid[0]).correct is False
+
+
+def test_a_hotspot_kind_named_like_a_built_in_one_reaches_the_learner() -> None:
+    tpl = BUILDERS[Mode.FIND_CONTINENT](Mode.FIND_CONTINENT).model_copy(
+        update={
+            "mechanics": BUILDERS[Mode.FIND_CONTINENT](Mode.FIND_CONTINENT).mechanics.model_copy(
+                update={"interaction": "hotspot_tap"}
+            )
+        }
+    )
+    out = built_round_to_api(build_template_round(None, tpl.id, level=0, seed=3, spec_override=tpl))
+    assert out.interaction == "hotspot_tap"

@@ -196,3 +196,16 @@ def test_track_b_generators_check_and_trap_reasons() -> None:
                 assert sci_gen.check(rx.key, {"option": "t1"}).reason == "t1"
                 saw_trap = True
     assert saw_trap
+
+
+def test_a_step_about_some_categories_draws_wrong_answers_from_them() -> None:
+    tpl = next(t for t in TRACK_B_TPLS if t.generator.ref.startswith("flashtap.science_classify"))
+    gen = ScienceClassifyGenerator()
+    data = gen.DataModel.model_validate(syn.synthetic_science_data())
+    categories = [p.category for p in data.prompts][:2]
+    params = gen.ParamsModel(categories=tuple(categories))
+    step = Step(label="s", scaffolding="supported", choices=2)
+    of = {item.id: item.category for item in data.items}
+    for seed in range(40):
+        built = gen.generate(build_verification_context(), params, data, Wording(), step, random.Random(seed))
+        assert {of[o.id] for o in built.options} <= set(categories)
