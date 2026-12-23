@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "strata-python[db]>=1.0.23,<2",   # brings FastAPI, uvicorn, pydantic and pytest; [db] SQLAlchemy, Alembic and psycopg for the learner records. Capped below the next major
+    "strata-python[db]>=1.0.29,<2",   # brings FastAPI, uvicorn, pydantic and pytest; [db] SQLAlchemy, Alembic and psycopg for the learner records. Capped below the next major
 ]
 
 [project.scripts]
@@ -22,7 +22,7 @@ etch = { git = "https://github.com/jburnhams/strata-etch.git", rev = "66bd57c1e3
 
 [tool.uv]
 # The pinned Etch test service requests an older client; use main's compatible released client for both.
-override-dependencies = ["strata-python[db,dev,svg]>=1.0.23,<2"]
+override-dependencies = ["strata-python[db,dev,svg]>=1.0.29,<2"]
 
 [dependency-groups]
 dev = [

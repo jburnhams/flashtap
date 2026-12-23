@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 (`claude/strata-python-1029`)
+
+**Easy one-kind counting**
+Asked: cover Reception comparison counting. strata-python 1.0.29 lets `comparison_count` ask about one kind, with fewer and smaller groups.
+- `pyproject.toml`, `uv.lock`: `strata-python>=1.0.29`.
+- 15 of the 16 `strata.maths` generators it adds register with the rest (116 generators; not `spoken_answer`, which needs a transcription route; `tests/_synthetic.py`, `tests/unit/test_templates*.py`, `AGENTS.md`). No template of theirs is published.
+- `web/package.json`: `strata-react>=3.2.12` for their boards.
+
 ## 2026-12-23 (`claude/template-pictures`)
 
 **New templates draw pictures, not picture names**
