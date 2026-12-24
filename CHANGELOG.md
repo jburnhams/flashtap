@@ -8,6 +8,13 @@
 - "How many, even none" keeps its tiles within the step; "The books are heavier"; counting rounds nudge to count, not to "look at each one".
 - A wrong "yes" to the robot says it did not say the word, not that the picture is something else.
 
+## 2026-12-23 (`fix/code-faults-story`) Story and spelling faults the reviews recorded
+
+- A wrong tap in a story or lesson round asks the question again; it no longer names the answer or repeats the whole telling (`templates/families/overlays.py`).
+- A statement to judge is said as "Is this true?"; "then and now" sets how a thing was at the start of the story.
+- A story put in order shows as many places as the step asks; a thing cannot also be a place; a clue question cannot quote its answer.
+- Spelling never offers rode, cote, tern, nee or toon as a wrong tile.
+
 ## 2026-12-23 (`feat/hear-by-ear`) Listening rounds are answered by ear
 
 - Which sound is higher or louder draws no rungs: a rung's height gave the pitch away (`web/play/Board.tsx`, `PitchLadder byEar`).

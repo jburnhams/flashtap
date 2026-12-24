@@ -291,7 +291,7 @@ def double_what(rng: random.Random, choices: int) -> Body:
     n = rng.randint(1, 10)
     thing = _picture_thing(rng)
     # the near number first: with two tiles, the number already shown would give the answer away
-    near = rng.choice([k for k in (n - 1, n + 1) if k >= 1])
+    near = rng.choice([k for k in (n - 1, n + 1) if k >= 1 and k != 2 * n] or [n + 2])
     shown = _numerals(rng, n, choices, [(near, dx.NEAR_NUMBER), (2 * n, dx.WHOLE_AMOUNT)], 1, max(2 * n, n + 4))
     return _pick_number(
         f"{2 * n} is double what?",
