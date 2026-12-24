@@ -48,7 +48,22 @@ def spellable(top: int) -> list[Thing]:
     return [t for t in _with_sounds(top) if len({g.grapheme for g in t.sounds}) == len(t.sounds)]
 
 
-def spell_word(rng: random.Random, choices: int, top: int | None = None, *, single_letters: bool = False) -> Body:
+def _spares(rng: random.Random, sounds: list[tuple[str, str]], count: int, single_letters: bool) -> list[str]:
+    """Letters that are not in the word, each for a sound next to one that is, so a tile has to be chosen and not only
+    put in order. Never one for a sound the word has: "k" beside the "c" of cat would sound right."""
+    used = {g for g, _ in sounds}
+    heard_ = {p for _, p in sounds}
+    near = {n for p in heard_ for n in dx.phonological_neighbours(p)} - heard_
+    fits = [g for g in lexicon.words().gpcs if g.grapheme not in used and (not single_letters or len(g.grapheme) == 1)]
+    pool = sorted({g.grapheme for g in fits if g.phoneme in near})
+    if len(pool) < count:
+        pool = sorted({g.grapheme for g in fits if g.phoneme not in heard_})
+    return rng.sample(pool, min(count, len(pool)))
+
+
+def spell_word(
+    rng: random.Random, choices: int, top: int | None = None, *, single_letters: bool = False, spare_tiles: int = 0
+) -> Body:
     del choices  # the tiles are the word's own sounds: how many is the step's `top`
     words = spellable(SOUNDS_5 if top is None else top)
     if single_letters:
@@ -56,6 +71,9 @@ def spell_word(rng: random.Random, choices: int, top: int | None = None, *, sing
     answer = rng.choice(words)
     graphemes = [g.grapheme for g in answer.sounds]
     pieces = [Piece(id=f"t{i}", picture=g, word=g) for i, g in enumerate(graphemes)]
+    if spare_tiles:  # drawn only when asked for, so a round without them is the one its seed always made
+        spares = _spares(rng, [(g.grapheme, g.phoneme) for g in answer.sounds], spare_tiles, single_letters)
+        pieces += [Piece(id=f"x{i}", picture=g, word=g) for i, g in enumerate(spares)]
     rng.shuffle(pieces)
     return Body(
         prompt="Put the letters in order to spell the word.",  # the word is said and shown as a picture, never printed
