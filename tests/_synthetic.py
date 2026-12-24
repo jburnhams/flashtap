@@ -1410,6 +1410,14 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             steps=(_step(None),),
         ),
         synthetic_template(
+            "syn_diagram_entry",
+            "strata.maths.diagram_entry",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
             "syn_draw_cut",
             "strata.maths.draw_cut",
             params={},
