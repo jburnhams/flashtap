@@ -38,3 +38,15 @@ def test_the_command_marks_an_answer(tmp_path: Path, capsys: pytest.CaptureFixtu
     assert cli.main([*args, json.dumps(r["key"]["example"])]) == 0
     assert json.loads(capsys.readouterr().out)["correct"] is True
     assert cli.main([*args, "[1]"]) == 2
+
+
+def test_a_round_that_is_not_there_or_not_checked_is_refused(tmp_path: Path):
+    templates = synthetic_templates_for_all_generators()
+    spec = next(t for t in templates if t.generator.ref == "flashtap.choose")
+    folder = reviewkit.make_template(spec, tmp_path, seeds=1)
+    r = json.loads((folder / "kit.json").read_text(encoding="utf-8"))["rounds"][0]
+    with pytest.raises(ValueError, match="no round"):
+        reviewkit.mark(folder, "nope", {})
+    with pytest.raises(ValueError, match="not one its generator marks"):
+        reviewkit.mark(folder, r["id"], {})
+    assert cli.main(["kinds", "mark", str(folder), "nope", "{}"]) == 2

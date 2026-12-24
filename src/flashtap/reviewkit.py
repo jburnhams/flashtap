@@ -623,6 +623,7 @@ __all__ = [
     "kind_dossier",
     "make",
     "make_template",
+    "mark",
     "parse_modes",
     "parse_template_ref",
     "round_id",
