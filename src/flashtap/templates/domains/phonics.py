@@ -433,8 +433,8 @@ def count_sounds(rng: random.Random, choices: int, top: int | None = None) -> Bo
     shown = [(n, ""), *wrong]
     rng.shuffle(shown)
     return Body(
-        prompt=f"How many sounds in {answer.word}?",
-        say=f"How many sounds in {answer.word}? {answer.word}.",
+        prompt="How many sounds can you hear?",  # the printed word would let letters be counted
+        say=f"How many sounds in {answer.word}?",
         hear=answer.word,
         show=answer.picture,
         options=[
@@ -1043,8 +1043,10 @@ def beats(rng: random.Random, choices: int, top: int | None = None) -> Body:
     (`literacy.phonological.syllables`; Letters and Sounds Phase 1 "syllables"). Beats, not syllables: the word the
     learner hears in a classroom. A wrong number is one beat out."""
     top = UP_TO_FOUR if top is None else top
-    answer = rng.choice(_beaten(top))
-    n = BEATS[answer.word]
+    # a number of beats first, then a word that has it: most words have one beat, so a word first gave mostly ones
+    words = _beaten(top)
+    n = rng.choice(sorted({BEATS[t.word] for t in words}))
+    answer = rng.choice(tuple(t for t in words if BEATS[t.word] == n))
     preferred = [(k, dx.NEAR_NUMBER) for k in (n + 1, n - 1) if 1 <= k <= top]
     wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, range(1, top + 1), {n})
     shown = [(n, ""), *wrong]
@@ -1093,7 +1095,9 @@ def change_sound(rng: random.Random, choices: int, top: int | None = None) -> Bo
     at = next(i for i, (a, b) in enumerate(zip(_phonemes(start), _phonemes(answer), strict=False)) if a != b)
     others = [o for o in near if o is not answer]
     rng.shuffle(others)
-    preferred = [(start, dx.GIVEN)] + [(o, dx.PHONOLOGICAL_NEIGHBOUR) for o in others]
+    given, neighbours = [(start, dx.GIVEN)], [(o, dx.PHONOLOGICAL_NEIGHBOUR) for o in others]
+    # With two pictures the other one is never the word as it was: the picture that differs would be found unheard.
+    preferred = neighbours + given if choices == 2 else given + neighbours
     same = {o for o in _things() if _phonemes(o) == _phonemes(answer)}
     wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, list(_things()), same)
     shown = [(answer, ""), *wrong]

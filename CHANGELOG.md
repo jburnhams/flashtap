@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 (`fix/code-faults-generators`) Sound, syllable, sum and measuring faults the reviews recorded
+
+- Counting sounds no longer prints the word, which let letters be counted; the word is said once.
+- Beats rounds draw each number of beats evenly, not mostly one-beat words. Changing a sound with two pictures no longer offers the word as it was.
+- "Double what" with two tiles no longer offers the number shown. Odd or even and "or the same" wrong taps no longer give the answer.
+- "How many, even none" keeps its tiles within the step; "The books are heavier"; counting rounds nudge to count, not to "look at each one".
+
 ## 2026-12-23 (`feat/hear-by-ear`) Listening rounds are answered by ear
 
 - Which sound is higher or louder draws no rungs: a rung's height gave the pitch away (`web/play/Board.tsx`, `PitchLadder byEar`).

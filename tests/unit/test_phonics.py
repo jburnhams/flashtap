@@ -94,7 +94,7 @@ def test_rhyme_offers_one_rhyme_and_from_its_third_step_a_word_that_starts_the_s
 def test_count_the_sounds_counts_sounds_not_letters_and_offers_the_letters_from_its_third_step():
     for seed in SEEDS:
         r = rounds.at_level(Mode.COUNT_SOUNDS, 2, seed)
-        word = next(t for t in lexicon.words().decodable if r.prompt == f"How many sounds in {t.word}?")
+        word = next(t for t in lexicon.words().decodable if r.say == f"How many sounds in {t.word}?")
         assert right(r).word == str(len(word.sounds))
         assert "x" not in word.word  # x writes two sounds with one letter
         counted = [o for o in r.options if o.distractor == dx.LETTERS_COUNTED]

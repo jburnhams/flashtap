@@ -192,8 +192,8 @@ def count_cluster_sounds(rng: random.Random, choices: int, top: int | None = Non
     shown = [(n, ""), *wrong]
     rng.shuffle(shown)
     return Body(
-        prompt=f"How many sounds in {answer.word}?",
-        say=f"How many sounds in {answer.word}? {answer.word}.",
+        prompt="How many sounds can you hear?",
+        say=f"How many sounds in {answer.word}?",
         hear=answer.word,
         show=answer.picture,
         options=[
