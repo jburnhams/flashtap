@@ -13,5 +13,6 @@ def test_a_24_hour_time_is_read_back_to_am_or_pm() -> None:
         )
         words = [o.word for o in built.options]
         assert built.prompt == "Which time is 20:15?"
-        assert len(set(words)) == 3 and "8:15 pm" in words
+        assert len(set(words)) == 3
+        assert "8:15 pm" in words
         assert [o.word for o in built.options if o.correct] == ["8:15 pm"]
