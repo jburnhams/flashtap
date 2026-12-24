@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24: one CI job per PR
+
+- `.github/workflows/ci.yml`: one Linux job with parallel steps replaces the separate jobs a PR waited for.
+- `.github/workflows/extended.yml`: other platforms and older Pythons, which nothing waits for.
+
 ## 2026-12-24 (`fix/beats-print`) Beats no longer prints the word
 
 - The heading is "How many beats?" and the word is only said; "van" (drawn as a minibus) is not asked.
