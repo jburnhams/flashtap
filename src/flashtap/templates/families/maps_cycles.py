@@ -277,6 +277,14 @@ class HotspotMapGenerator:
         return _option_verdict(key, response)
 
 
+def _untitled(cycle: PackCycle, named: bool, starts: range) -> list[int]:
+    """The stages to ask what follows: with the cycle's name in the heading ("the life of a frog"), not one whose answer
+    is a word of it, which could be matched without knowing the cycle."""
+    title = set(cycle.title.lower().split()) if named else set[str]()
+    kept = [i for i in starts if cycle.items[(i + 1) % len(cycle.items)].lower() not in title]
+    return kept or list(starts)
+
+
 class CycleWheelParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -404,7 +412,7 @@ class CycleWheelGenerator:
         choices = step.choices or rounds.MIN_CHOICES
         cycles = content.load().cycles
         if cycle.rotates:
-            idx = rng.randrange(n)
+            idx = rng.choice(_untitled(cycle, p.named, range(n)))
             answer = items[(idx + 1) % n]
             before: str | None = items[(idx - 1) % n]
             others = [
@@ -412,7 +420,7 @@ class CycleWheelGenerator:
                 *[w for w in items if w not in (items[idx], answer, before, items[(idx + 2) % n])],
             ]
         else:
-            idx = rng.randrange(n - 1)
+            idx = rng.choice(_untitled(cycle, p.named, range(n - 1)))
             answer = items[idx + 1]
             before = items[idx - 1] if idx > 0 else None
             here = [w for w in items if w not in (items[idx], answer)]

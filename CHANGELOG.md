@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-24
+
+**Stop four rounds giving the answer away, and let spelling hold spare letters.** Round authoring found rounds that could be passed without the skill.
+- `templates/domains/spelling.py`, `templates/families/wave3_choose_literacy.py`: `spare_tiles` (0 to 3) on `flashtap.spelling_build@1` adds letters that stay out.
+- `templates/families/maps_cycles.py`: a named cycle no longer asks for a stage that is a word of its own title.
+- `templates/domains/phonics.py`: `robot_end` no longer prints the word.
+- `templates/families/charts_dates_timekeeping.py`: with two clocks, the wrong one is not always the digit copy.
+- **new** `tests/unit/test_generator_giveaways.py`.
+
 ## 2026-12-24 (`claude/generator-faults`) Generator faults that authoring could not fix from a template
 
 Asked: fix the generator faults the authoring runs reported, and let templates set more.
