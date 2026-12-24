@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24
+
+**Review kits show both answers of a yes/no kind.** Judging authoring rejections: the fixed sample seeds gave `robot_end` mostly "no", and reviewers reported the answer as always no.
+- `src/flashtap/reviewkit.py`: when a step's seeds all give one of yes/no (or true/false), the last is swapped for a seed giving the other.
+- `tests/unit/test_kit_answer_mix.py` (**new**).
+
 ## 2026-12-22 (pen recordings)
 
 **What is drawn on a pen sheet is kept**
