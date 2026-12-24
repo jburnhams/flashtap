@@ -39,6 +39,7 @@ from flashtap.mechanics import Mechanic, Mode, unsolved
 from flashtap.templates import helpers
 from flashtap.templates.domains import choose, er_words, opposites, print_concepts, spelling
 from flashtap.templates.registry import normalize_show, picture_or_none
+from flashtap.templates.worded import PLACEHOLDERS, worded
 
 ChooseVariant = Literal[
     "counting",
@@ -448,6 +449,7 @@ class SpellingBuildParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     top: int | None = None
+    single_letters: bool = False  # only words spelt one letter a sound, with no digraph
 
 
 class SpellingBuildGenerator:
@@ -478,7 +480,7 @@ class SpellingBuildGenerator:
 
     def placeholders(self, params: BaseModel, data: BaseModel) -> frozenset[str]:
         del params, data
-        return frozenset()
+        return PLACEHOLDERS
 
     def generate(
         self,
@@ -489,9 +491,9 @@ class SpellingBuildGenerator:
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del ctx, data
         p = cast("SpellingBuildParams", params)
-        body = spelling.spell_word(rng, 0, p.top)
+        body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters)
         pieces = unsolved(rng, body.pieces, body.places)
         if step.aids.hide_cue:
             body = kinds.heard(body)
@@ -505,7 +507,7 @@ class SpellingBuildGenerator:
         if norm_show:
             stimulus["show"] = norm_show
         expected_order = [plc.takes[0] for plc in body.places]
-        return BuiltRound(
+        built = BuiltRound(
             prompt=body.prompt,
             say=body.say or body.prompt,
             lead=tuple(body.lead),
@@ -540,6 +542,7 @@ class SpellingBuildGenerator:
             },
             stimulus=stimulus,
         )
+        return worded(built, wording)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         expected = [str(item) for item in cast("list[Any]", key["expected_order"])]

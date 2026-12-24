@@ -54,7 +54,33 @@ _GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Picture them again, and count in small groups.", ("quick_look",)),
     ("Say the word and think what it looks like.", ("hear_find",)),
 )
-NUDGES: dict[str, str] = {kind: nudge for nudge, kinds in _GROUPS for kind in kinds}
+# Rounds that are only heard have nothing to "look at".
+_HEARD: dict[str, str] = {
+    "same_different": "Listen to both words again, then have another go.",
+    **dict.fromkeys(
+        (
+            "robot_capital",
+            "robot_letter_name",
+            "robot_alphabet",
+            "robot_talk",
+            "robot_bits",
+            "robot_blend",
+            "robot_end",
+            "robot_change",
+            "robot_two_sounds",
+            "robot_word_with",
+            "robot_digraph",
+            "robot_vowel_letters",
+            "robot_r_letters",
+            "robot_diphthong",
+            "robot_centring",
+        ),
+        "Listen to the robot again, then have another go.",
+    ),
+    "sounds_picture": "Say the word slowly and count each sound.",
+    "roman_clock": "Look at the short hand first, then the long hand.",
+}
+NUDGES: dict[str, str] = {kind: nudge for nudge, kinds in _GROUPS for kind in kinds} | _HEARD
 
 
 class _Option(Protocol):

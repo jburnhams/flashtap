@@ -53,6 +53,7 @@ from flashtap.templates.domains import timekeeping as tk
 from flashtap.templates.domains.counting import word as number_word
 from flashtap.templates.domains.structured import numeral_tiles
 from flashtap.templates.registry import normalize_show, picture_or_none, strip_icon_prefix
+from flashtap.templates.worded import PLACEHOLDERS, worded
 
 ChartMode = Literal["tally_count", "pictogram_most", "pictogram_read", "pictogram_count"]
 DateMode = Literal[
@@ -825,7 +826,7 @@ class TimekeepingGenerator:
 
     def placeholders(self, params: BaseModel, data: BaseModel) -> frozenset[str]:
         del params, data
-        return frozenset()
+        return PLACEHOLDERS
 
     def generate(
         self,
@@ -836,7 +837,10 @@ class TimekeepingGenerator:
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del ctx, data
+        return worded(self._round(params, step, rng), wording)
+
+    def _round(self, params: BaseModel, step: Step, rng: random.Random) -> BuiltRound:
         p = cast("TimekeepingParams", params)
         choices = step.choices or rounds.MIN_CHOICES
 

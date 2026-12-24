@@ -48,15 +48,18 @@ def spellable(top: int) -> list[Thing]:
     return [t for t in _with_sounds(top) if len({g.grapheme for g in t.sounds}) == len(t.sounds)]
 
 
-def spell_word(rng: random.Random, choices: int, top: int | None = None) -> Body:
+def spell_word(rng: random.Random, choices: int, top: int | None = None, *, single_letters: bool = False) -> Body:
     del choices  # the tiles are the word's own sounds: how many is the step's `top`
-    answer = rng.choice(spellable(SOUNDS_5 if top is None else top))
+    words = spellable(SOUNDS_5 if top is None else top)
+    if single_letters:
+        words = [t for t in words if all(len(g.grapheme) == 1 for g in t.sounds)]
+    answer = rng.choice(words)
     graphemes = [g.grapheme for g in answer.sounds]
     pieces = [Piece(id=f"t{i}", picture=g, word=g) for i, g in enumerate(graphemes)]
     rng.shuffle(pieces)
     return Body(
         prompt="Put the letters in order to spell the word.",  # the word is said and shown as a picture, never printed
-        say=f"Spell {answer.word}. Put its letters in order.",
+        say=f"Spell {answer.word}. Tap its letters in order.",
         hear=answer.word,
         listen="letters in order",  # a heard step reads "Listen, then tap the letters in order."
         show=answer.picture,

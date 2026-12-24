@@ -7,6 +7,19 @@ Asked: get the word lists into the apps that use them. Flashtap already draws it
 - `tests/unit/test_refresh_snapshots.py` (**new**).
 - `AGENTS.md`: how to use it. `docs/words-taxonomy.md`: corrected, its plan was carried out and it still read as a proposal.
 
+## 2026-12-24 (`claude/generator-faults`) Generator faults that authoring could not fix from a template
+
+Asked: fix the generator faults the authoring runs reported, and let templates set more.
+
+- `src/flashtap/templates/worded.py` (**new**), `families/wave3_phonics.py`, `wave3_choose_literacy.py` (spelling), `maps_cycles.py`, `charts_dates_timekeeping.py`: a template's `wording` now replaces the generator's lines, with `{answer}`, `{tapped}`, `{prompt}` and `{say}`; before, it was ignored.
+- `templates/nudges.py`: rounds that are only heard no longer end "Look at each one again".
+- `domains/phonics.py`: sentences no longer start with a lower-case word; a two-letter sound is not read as the word "or".
+- `domains/spelling.py`: the spoken line says "tap" like the heading; `spelling_build` takes `single_letters`.
+- `domains/timekeeping.py`: with two tiles, the wrong 24-hour time is no longer always the one repeating the digits shown.
+- `maps_cycles.py`: `cycle_wheel` takes `same_cycle`, to keep wrong tiles to the cycle asked about.
+- `tests/_synthetic.py`, generator tests: `strata.maths.value_entry` (new in that release) registered; synthetic templates of these generators carry no filler wording.
+- `uv.lock`: strata-python 1.0.34 (lesson detail rounds no longer offer true sentences as wrong).
+
 ## 2026-12-24 (`fix/beats-print`) Beats no longer prints the word
 
 - The heading is "How many beats?" and the word is only said; "van" (drawn as a minibus) is not asked.
