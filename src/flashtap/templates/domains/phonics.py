@@ -1068,9 +1068,7 @@ def beats(rng: random.Random, choices: int, top: int | None = None) -> Body:
                 picture=str(k),
                 word=str(k),
                 correct=k == n,
-                feedback=f"Yes! {answer.word} has {n} {'beat' if n == 1 else 'beats'}."
-                if k == n
-                else f"No, that's {k}.",
+                feedback=f"Yes! {answer.word} has {n} {'beat' if n == 1 else 'beats'}." if k == n else f"No, not {k}.",
                 distractor=why,
             )
             for k, why in shown

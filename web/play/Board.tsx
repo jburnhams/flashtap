@@ -540,15 +540,18 @@ function SequenceRow({ items }: { items: string[] }) {
  * ran together.
  */
 function RowsView({ rows }: { rows: string[][] }) {
-  // A long row is drawn smaller and never wraps: its last item on a line of its own looks part of the next row.
-  const size = rows.some((row) => row.length > 5) ? 'type-title' : 'type-title sm:type-picture'
+  // A row never wraps (its last item on a line of its own looks part of the next row): all rows shrink together to fit.
+  const longest = Math.max(...rows.map((row) => row.length))
   return (
-    <div aria-hidden className={`grid justify-self-center gap-2 ${size}`}>
-      {rows.map((row, i) => (
-        <div key={i} className="flex flex-nowrap">
-          {row.map((g, j) => <span key={j}>{pictureNode(g)}</span>)}
-        </div>
-      ))}
+    <div aria-hidden className="w-full min-w-0 type-title sm:type-picture" style={{ containerType: 'inline-size' }}>
+      {/* each item is 1em and each gap 0.15em, so this size is the largest at which the longest row fits */}
+      <div className="mx-auto grid w-fit gap-2" style={{ fontSize: `min(1em, calc(100cqi / ${longest * 1.15}))` }}>
+        {rows.map((row, i) => (
+          <div key={i} className="flex flex-nowrap items-center" style={{ gap: '0.15em' }}>
+            {row.map((g, j) => <span key={j} className="leading-none">{pictureNode(g, 'size-[1em] shrink-0')}</span>)}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
