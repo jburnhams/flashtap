@@ -590,3 +590,37 @@ def test_expand_candidates_reads_active_overlay_pool(monkeypatch: pytest.MonkeyP
     other_catalog = templates_from_specs([other_tpl], status="live")
     with ov_fam.use_overlay_pool(stories=STORIES, lessons=LESSONS):
         assert expand_candidates(other_catalog) == []
+
+
+@pytest.mark.parametrize("kind", ["answer", "heard", "who", "first", "truefalse"])
+def test_a_wrong_tap_on_a_story_asks_again_without_telling_the_answer_or_the_story(kind: str) -> None:
+    with use_overlay_pool(stories=STORIES):
+        for seed in range(8):
+            body = ov_fam.build_story_body(kind, random.Random(seed), 3)  # type: ignore[arg-type]
+            right = next(o for o in body.options if o.correct)
+            for wrong in (o for o in body.options if not o.correct):
+                assert wrong.feedback.startswith("Not that one. ")
+                assert f"it was {right.word}" not in wrong.feedback
+                assert len(wrong.feedback) < len(body.say) + 90
+            if kind == "truefalse":
+                assert "Is this true? " in body.say
+
+
+@pytest.mark.parametrize("kind", ["order", "route"])
+def test_a_story_put_in_order_has_as_many_places_as_the_step_asks(kind: str) -> None:
+    with use_overlay_pool(stories=STORIES):
+        for seed in range(8):
+            body = ov_fam.build_story_body(kind, random.Random(seed), 3)  # type: ignore[arg-type]
+            assert len(body.places) == 3
+            assert {p.id for p in body.pieces} == {t for place in body.places for t in place.takes}
+
+
+def test_story_tiles_are_drawn_only_when_every_one_names_a_picture_word() -> None:
+    drawn = ov_fam._pictures(["a frog", "a duck"])  # pyright: ignore[reportPrivateUsage]
+    assert all(drawn)
+    assert len(set(drawn)) == 2
+    assert ov_fam._pictures(["a frog", "happy"]) == [None, None]  # pyright: ignore[reportPrivateUsage]
+    assert ov_fam._pictures(["a frog", "the frog"]) == [None, None]  # pyright: ignore[reportPrivateUsage]
+    ref = ov_fam._drawn(drawn[0])  # pyright: ignore[reportPrivateUsage]
+    assert ref.endswith(":frog")
+    assert ov_fam._drawn(None) == ""  # pyright: ignore[reportPrivateUsage]

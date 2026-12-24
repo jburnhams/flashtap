@@ -5,7 +5,7 @@ Provides:
 - Two tiny fictional story overlays covering all 22 story round affordances (`synthetic_story_overlays`).
 - Two tiny fictional spoken-lesson overlays covering all 4 lesson round kinds, including one unchecked source
   (`synthetic_lesson_overlays`).
-- One minimal valid `RoundTemplate` for every one of the 104 registered generators in `default_registry()`
+- One minimal valid `RoundTemplate` for every one of the 101 registered generators in `default_registry()`
   (`synthetic_templates_for_all_generators`).
 - Minimal synthetic mode-keyed `RoundTemplate`s covering all 13 mechanics and modes exercised by system tests
   (`synthetic_legacy_mode_templates`).
@@ -635,7 +635,7 @@ def _step(choices: int | None = 3, *, params: Mapping[str, Any] | None = None, r
 
 
 def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
-    """Return 1 minimal valid `RoundTemplate` for every one of the 104 registered generators."""
+    """Return 1 minimal valid `RoundTemplate` for every one of the 101 registered generators."""
     exp_data = synthetic_experiment_data()
     mix_data = synthetic_colour_mix_data()
     sci_data = synthetic_science_data()
@@ -932,6 +932,13 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             area="literacy",
         ),
         synthetic_template("syn_spelling_choice", "flashtap.spelling_choice", steps=(_step(3),), area="literacy"),
+        synthetic_template(
+            "syn_spelling_pattern",
+            "flashtap.spelling_pattern",
+            params={"group": "gpc_alt_ai"},
+            steps=(_step(2), _step(3)),
+            area="literacy",
+        ),
         synthetic_template(
             "syn_stamp_mirror",
             "flashtap.stamp_mirror",
@@ -1323,17 +1330,17 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             steps=(_step(None),),
         ),
         synthetic_template(
-            "syn_combinations",
-            "strata.maths.combinations",
-            params={"kind": "pick"},
+            "syn_grid_work",
+            "strata.maths.grid_work",
+            params={},
             mechanic="encode_compose",
             scoring="verifier_check",
             steps=(_step(None),),
         ),
         synthetic_template(
-            "syn_grid_work",
-            "strata.maths.grid_work",
-            params={"task": "find"},
+            "syn_combinations",
+            "strata.maths.combinations",
+            params={},
             mechanic="encode_compose",
             scoring="verifier_check",
             steps=(_step(None),),
@@ -1341,7 +1348,28 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
         synthetic_template(
             "syn_growing_pattern",
             "strata.maths.growing_pattern",
-            params={"mode": "runs"},
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_spoken_answer",
+            "strata.maths.spoken_answer",
+            params={
+                "turns": [
+                    {
+                        "id": "t1",
+                        "say": "How many legs has a cat?",
+                        "rubric": {
+                            "prompt": "How many legs?",
+                            "mode": "accept",
+                            "input": "speech",
+                            "accept": [{"value": "4"}],
+                        },
+                    }
+                ]
+            },
             mechanic="encode_compose",
             scoring="verifier_check",
             steps=(_step(None),),
@@ -1349,7 +1377,95 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
         synthetic_template(
             "syn_mirror_fold",
             "strata.maths.mirror_fold",
-            params={"task": "half"},
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_ruler",
+            "strata.maths.ruler",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_draw_cut",
+            "strata.maths.draw_cut",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_arrange_pieces",
+            "strata.maths.arrange_pieces",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_chance_lists",
+            "strata.maths.chance_lists",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_own_sort",
+            "strata.maths.own_sort",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_heard_count",
+            "strata.maths.heard_count",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_mark_correct",
+            "strata.maths.mark_correct",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_basket_additions",
+            "strata.maths.basket_additions",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_number_crossword",
+            "strata.maths.number_crossword",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_round_route",
+            "strata.maths.round_route",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_product_puzzles",
+            "strata.maths.product_puzzles",
+            params={},
             mechanic="encode_compose",
             scoring="verifier_check",
             steps=(_step(None),),

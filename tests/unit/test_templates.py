@@ -157,10 +157,10 @@ def test_canonical_skill_and_icon_helpers() -> None:
     assert _pick_lead({"a": ("one",)}, "missing") == ("one",)
 
 
-def test_all_104_registered_generators_covered_by_synthetic_templates() -> None:
+def test_all_registered_generators_covered_by_synthetic_templates() -> None:
     reg = default_registry()
     all_refs = {g.ref for g in reg.list()}
-    assert len(all_refs) == 104
+    assert len(all_refs) == 117
     assert {t.generator.ref for t in ALL_SYN_TEMPLATES} == all_refs
 
 
@@ -540,7 +540,7 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert "failed publish verification" in capsys.readouterr().out
 
 
-def test_default_registry_contains_all_104_generators() -> None:
+def test_default_registry_contains_all_generators() -> None:
     refs = {g["ref"] for g in default_registry().capabilities()}
     assert "flashtap.legacy" not in refs
-    assert len(refs) == 104
+    assert len(refs) == 117

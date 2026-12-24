@@ -41,7 +41,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
 import { Board, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
-import { playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
@@ -507,10 +507,18 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
   const onward = () => { void Promise.allSettled(sending.current).then(() => setSeq(n => n + 1)) }
   const last = useRef('') // the last answer kept: a face is offered only after one
   const tally = useTally()
+  // Once the server has the answer, the decision after it is asked for while the learner looks at how they did, so
+  // Next has it already. One that fails leaves nothing kept, and Next asks again.
+  const ahead = (delivered: Promise<Delivery>) => {
+    void delivered.then(d => {
+      if (d === 'sent') return queryClient.prefetchQuery({ queryKey: keys.next(session.id, seq + 1), queryFn: () => api.next(session.id, seq + 1), staleTime: Infinity, retry: false })
+    })
+  }
   const record = (d: Next, r: Round, a: Answered, right: boolean) => {
     const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
     last.current = kept.id
     sending.current = [kept.delivered]
+    ahead(kept.delivered)
   }
   const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
     const attemptMode = r.candidate_key || r.template_id
@@ -519,6 +527,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
     if (ink) keepInk(kept.id, ink, `${learner.nickname}, a drawing`)
     last.current = kept.id
     sending.current = [kept.delivered]
+    ahead(kept.delivered)
   }
   const rated = (v: Face) => {
     const p = rate(learner, last.current, v)
@@ -544,6 +553,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
               round={d.template_round}
               onCheck={(response, attempt) => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response, attempt })}
               onPlay={playStep(d.template_round!)}
+              onHear={hearTake(d.template_round!)}
               onNext={() => { onward(); embedded?.onPlayed() }}
               onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
               onRated={d.rate ? rated : undefined}

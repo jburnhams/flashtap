@@ -40,7 +40,7 @@ def test_the_shipped_packs_pass_every_rule():
 def test_the_curriculum_goals_come_from_the_bundle_and_all_map_to_skills():
     r = content.load()
     eyfs = [o for o in r.objectives.values() if o.framework == "england-eyfs-2026"]
-    assert len(r.objectives) == 120
+    assert len(r.objectives) == 121
     assert len(eyfs) == 19
     assert all(o.skills and all(k in r.skills for k in o.skills) for o in r.objectives.values())
     assert {o.stage for o in eyfs} == {"EYFS"}
@@ -478,7 +478,7 @@ def test_content_summary_decodable_from_snapshots_edge_cases(monkeypatch: pytest
     assert "sat" in out.phonics[0].sets[0].words
 
 
-def test_bundle_parse_filtered_and_sync_error_paths(tmp_path: Path) -> None:
+def test_bundle_parse_adapted_and_sync_error_paths(tmp_path: Path) -> None:
     import json
 
     raw = json.loads(bundle.BUNDLE.read_text(encoding="utf-8"))
@@ -499,7 +499,7 @@ def test_bundle_parse_filtered_and_sync_error_paths(tmp_path: Path) -> None:
         "edges": [{"from": "a", "to": "c", "relation": "mystery"}],
     }
     with pytest.raises(bundle.BundleError, match="unknown relation"):
-        bundle.filtered(export_bad_rel, ids)
+        bundle.adapted(export_bad_rel, ids)
 
     # Collapsed chain weaker confidence helper (`_collapse`).
     collapsed = bundle._collapse(  # pyright: ignore[reportPrivateUsage]

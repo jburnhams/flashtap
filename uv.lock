@@ -1,9 +1,17 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 
+[options]
+exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
+exclude-newer-span = "PT48H"
+
+[options.exclude-newer-package]
+etch = false
+strata-python = false
+
 [manifest]
-overrides = [{ name = "strata-python", extras = ["db", "dev", "svg"], specifier = ">=1.0.25,<2" }]
+overrides = [{ name = "strata-python", extras = ["db", "dev", "svg"], specifier = ">=1.0.29,<2" }]
 
 [[package]]
 name = "alembic"
@@ -240,7 +248,7 @@ wheels = [
 
 [[package]]
 name = "flashtap"
-version = "0.123.0"
+version = "0.123.2"
 source = { editable = "." }
 dependencies = [
     { name = "strata-python", extra = ["db", "dev", "svg"] },
@@ -254,7 +262,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.0.25,<2" }]
+requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.0.29,<2" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1196,7 +1204,7 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "1.0.25"
+version = "1.0.29"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -1205,9 +1213,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a1/ca/6802868c9e1c53d5ada65c126386f6ec5db3835ebd481f5a96168487aa23/strata_python-1.0.25.tar.gz", hash = "sha256:cf6a229db0275f58e00193bc98ec5fe8da838d630b4203f13c2762337ef12309", size = 1378479, upload-time = "2026-12-22T22:16:36.786Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4c/7b/22d63c04434cf7681b89bcb0fc99fc9b61a3d65290eb5296cf60e1ce6032/strata_python-1.0.29.tar.gz", hash = "sha256:2b90d444cf6f4d91c32aebe5e7ae70be208da7ed2f456fe4f6b968d74d07a7ad", size = 1536880, upload-time = "2026-12-23T12:08:40.733Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e6/eb/8854358fa9b271f5c31cf9e6e4969b9775da78556b07689ffeb50d0b9855/strata_python-1.0.25-py3-none-any.whl", hash = "sha256:f176e93a5d5ad00ae015679e6f64d9af81424d8a4cd82138c6adc2ad2e27d1f6", size = 989607, upload-time = "2026-12-22T22:16:35.222Z" },
+    { url = "https://files.pythonhosted.org/packages/49/2b/2b120568211aaf09393b8105c664204f097581195391d930f3d1c974a3d8/strata_python-1.0.29-py3-none-any.whl", hash = "sha256:7ed76d7b41b1f838e631c75fcbac3d8b4faa13efdc7d5da4c48e00e593390850", size = 1117030, upload-time = "2026-12-23T12:08:38.996Z" },
 ]
 
 [package.optional-dependencies]

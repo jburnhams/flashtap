@@ -11,6 +11,165 @@ Asked: fix pen recordings.
 - `tests/unit/test_ink.py` (**new**), `web/tests/integration/TemplateBoard.test.tsx`.
 - Recordings from rounds the grown-up picks by hand are not kept: only an attempt that is logged has one.
 
+## 2026-12-24 (`claude/kinds-mark`) Review kits can mark the rounds a generator marks
+
+- A `verifier_check` round has no single keyed answer, so a reviewer's every attempt read as wrong. Its kit now holds the
+  generator, an example right answer (in the key) and the answer's shape (in the blind view).
+- `flashtap kinds mark <kit> <round> '<json>'` marks an answer with the generator's own `check` (`reviewkit.py`, `cli.py`).
+
+## 2026-12-24 (dependency age)
+
+**Third-party releases wait 48 hours before we take them** (branch `claude/project-thread-h713dv`)
+Asked: drop the ask-first rule for version updates, and hold third-party releases for 48 hours, enforced in code.
+
+- `.github/dependabot.yml`, `AGENTS.md`, `pyproject.toml`, `uv.lock`, `player/.npmrc` (**new**), `web/.npmrc` (**new**): uv `exclude-newer`, npm `min-release-age` and Dependabot `cooldown` where the repo uses them, and the written rule updated to match.
+
+## 2026-12-24 (`spelling-words-more`) More spelling words, and pictures on story tiles
+
+- 30 more spelling words for the thin groups (oi, oy, ow, ou, a as in wash, wr, -tion, -ture): new snapshots of the taxonomies word list and its provenance.
+- A story answer whose every choice names one thing draws a picture on each tile (`templates/families/overlays.py`). If any choice has no picture, or two share one, all stay words.
+
+## 2026-12-23 (`fix/code-faults-generators`) Sound, syllable, sum and measuring faults the reviews recorded
+
+- Counting sounds no longer prints the word, which let letters be counted; the word is said once.
+- Beats rounds draw each number of beats evenly, not mostly one-beat words. Changing a sound with two pictures no longer offers the word as it was.
+- "Double what" with two tiles no longer offers the number shown. Odd or even and "or the same" wrong taps no longer give the answer.
+- "How many, even none" keeps its tiles within the step; "The books are heavier"; counting rounds nudge to count, not to "look at each one".
+- A wrong "yes" to the robot says it did not say the word, not that the picture is something else.
+
+## 2026-12-23 (`fix/code-faults-story`) Story and spelling faults the reviews recorded
+
+- A wrong tap in a story or lesson round asks the question again; it no longer names the answer or repeats the whole telling (`templates/families/overlays.py`).
+- A statement to judge is said as "Is this true?"; "then and now" sets how a thing was at the start of the story.
+- A story put in order shows as many places as the step asks; a thing cannot also be a place; a clue question cannot quote its answer.
+- Spelling never offers rode, cote, tern, nee or toon as a wrong tile.
+
+## 2026-12-23 (`feat/hear-by-ear`) Listening rounds are answered by ear
+
+- Which sound is higher or louder draws no rungs: a rung's height gave the pitch away (`web/play/Board.tsx`, `PitchLadder byEar`).
+- `strata-react` 3.3.0, which also shows a book cover through the pen.
+
+## 2026-12-23 (`fix/authoring-findings`) What the authoring runs could not fix in a template
+
+- A kind with the name of a built-in one and a mechanic only templates have (`hotspot_tap`) no longer fails to build for a learner (`templates/native_body.py`).
+- A science step about some categories takes its wrong answers from them, while there are enough, and a step without traps does not show one (`templates/track_b/science.py`).
+
+## 2026-12-23 (`fix/drawn-tiles`) Find the solid draws its shapes again
+
+- A tile with its own drawing is drawn, not printed: solids named "cylinder", "pyramid", "cone" were taken for words of different lengths (`web/play/Board.tsx`).
+
+## 2026-12-23 (`fix/reviewed-rounds`) Fixes from the round reviews: counted pictures and book wording
+
+- A new kind's big picture, and a counted group, are drawn as pictures and not as the picture's name (`templates/runtime.py`).
+- How many (`count_last_number`) shows the counted group, asks it plainly, and its wrong answer is not always the larger one (`templates/track_b/early_maths.py`).
+- Parts of a book says "the front cover", "the spine" (`templates/domains/print_concepts.py`).
+
+## 2026-12-23 (`feat/record-reviews`)
+
+**Clean reviews start trials, and a brand new skill starts at the ramp**
+The owner asked for reviewed drafts to trial by themselves.
+- `templates/reviews.py`, `flashtap templates record-review` (**new**): saves `strata-agent round-review --json` results on the version reviewed, only if it is unchanged since and verifies. Clean means finished, nothing found, the solver agreed, and two model families.
+- `templates/trials.py`: the answer-leak tripwire (beginners getting harder steps right) no longer counts for a version whose review was clean; the owner: that is a good thing, and the review checks for leaks. It still applies to unreviewed ones.
+- `templates/trials.py`, `templates/api.py`: a never-live kind whose skill no live kind teaches starts its trial at the ramp (rotation and by hand), as no learner could calibrate it.
+
+## 2026-12-23 (macOS CI runs apart)
+
+**macOS CI runs in its own workflow, so nothing waits for it**
+Asked: still see real macOS failures, without waiting for runners that are slow to start.
+
+- **new** `.github/workflows/macos.yml`: the macOS jobs, moved as they were.
+- The other workflows no longer have macOS in their matrices; docs that describe CI say so.
+
+## 2026-12-23 (`claude/spoken-answer`) Spoken answers are heard
+
+Asked: strata-models can transcribe, so use it for `spoken_answer`, the one generator 1.0.29's bump left out.
+
+- `strata.maths.spoken_answer` is registered, with the same judge as the rubric marker (`templates/track_b_mep/`). A small subclass lets its authored turns pass verification until strata-python 1.0.30 is out.
+- `POST /api/v1/templates/{id}/hear` (`templates/api.py`, `server/app.py`) transcribes one take through strata-models and keeps nothing; `web/play/TemplateBoard.tsx` and the three screens pass it to the board as `recognise`.
+- A private turn is logged without its words (`learners/store.py`; new `tests/unit/test_templates_spoken.py`).
+- Known limit: one spoken word is often heard with low confidence (seen with synthetic voices), so the child is asked again or a grown-up confirms; a phrase is heard well.
+
+## 2026-12-23 (`perf/engine-candidate-history`)
+
+**The engine picks a round faster, and CI's ffmpeg install usually skips the package list update**
+Asked: see whether the tests are slower than they need to be.
+- `engine/policy.py`: each candidate converted the whole sitting's history to find the last four kinds (O(candidates × rounds) on every pick, live too). `_last_played` reads back only that far; same picks. 300 simulated rounds: 12.9s to 5.5s.
+- `.github/workflows`: `apt-get update` (one run took 33 minutes there) runs only if installing ffmpeg fails without it.
+
+## 2026-12-23 (`claude/strata-python-1029`)
+
+**Easy one-kind counting**
+Asked: cover Reception comparison counting. strata-python 1.0.29 lets `comparison_count` ask about one kind, with fewer and smaller groups.
+- `pyproject.toml`, `uv.lock`: `strata-python>=1.0.29`.
+- 15 of the 16 `strata.maths` generators it adds register with the rest (116 generators; not `spoken_answer`, which needs a transcription route; `tests/_synthetic.py`, `tests/unit/test_templates*.py`, `AGENTS.md`). No template of theirs is published.
+- `web/package.json`: `strata-react>=3.2.12` for their boards.
+
+## 2026-12-23 (`feat/relink-built-ins`)
+
+**Built-in rounds credit the newly arrived skills**
+- How much are the coins also credits `count_amounts`, the story sum and difference `one_step_problems`, and Turns and Name the turn `quarter_half_turns`, all as second skills, so no round moves in the order or changes what it waits on. New skills in `packs/measures.toml` (v5) and `packs/maths-number.toml` (v11); the Singapore framework now has a title, as those skills bring one of its objectives.
+
+## 2026-12-23 (`claude/template-pictures`)
+
+**New templates draw pictures, not picture names**
+Asked: draft templates for Reception gaps. A template with no built-in mode printed its pictures' names as tiles.
+- `src/flashtap/templates/runtime.py`: such a template's option tiles, pieces and places get their picture set back, where the generator called them pictures, as learner rounds of built-in kinds already do.
+- `tests/unit/test_template_pictures.py`: covers it.
+
+## 2026-12-23 (`claude/project-thread-aftx63`)
+
+**strata-agent is told what became of its drafts**
+Asked: send a person's approve, edit or reject back to strata-agent, with a quick reason and the option of their own words. Off until `FLASHTAP_AGENT_URL` is set (`docs/deploying.md`).
+- `src/flashtap/verdicts.py` (**new**): publishing a strata-agent draft, or promoting its trial, says `approved`; publishing a person's version saved over it, `edited` (with the template's text); retiring, pulling a trial back and rolling back, `rejected`. Back to draft is a rejection only with a reason. Trials the canary rules end, and imports, send nothing.
+- `jobs.py`: **new** job `agent_verdict`, retried for over two days while strata-agent is away. One that waited while a newer decision was made on the same run is dropped.
+- `templates/api.py`, `templates/overlays_api.py`, `server/app.py`: the decision routes take `verdict_reason`. A story or lesson saved again only to add its clips is not an edit, and an edited one is sent without its text. A withdrawal another decision overtook is refused, so the verdict is always about the version that was withdrawn.
+- `web/src/screens/KindScreen.tsx`: a Reason picker beside the note, for kinds strata-agent drafted. `api.ts`, the mocks and the generated types follow.
+- `tests/unit/test_verdicts.py` (**new**), `web/tests/integration/KindsScreen.test.tsx`, `AGENTS.md`, `docs/deploying.md`, `tests/unit/README.md`.
+
+## 2026-12-23 (`feat/whole-skill-graph`)
+
+**Flashtap holds the whole skill graph**
+The owner: the filtered copy meant new rounds' skills never arrived (the spelling rounds could not credit `spell_tion`). Skip the filter; rename only legacy ids.
+- `content/bundle.py`: `sync` keeps every skill, edge, misconception, objective and scale; the packs still join prerequisite chains through skills they do not play, and take only objectives that touch their skills.
+- `curriculum/bundle.json`: re-synced (486 skills). `curriculum/ids.toml`: the 12 same-name entries removed.
+- `lessons.py`, `cli.py`: a lesson import no longer edits `ids.toml`.
+- `engine/pathway.py`, `engine/template_policy.py`: the graph's later bands count as the last one Flashtap has.
+- Tests and `docs/` updated.
+
+## 2026-12-23 (`claude/fast-rounds`)
+
+**The next round is ready before Next (0.123.2)**
+Jonathan: rounds are slow to load and should be instant. On the live server a chosen round took about 1 s, three quarters of it reading and validating all 350 templates again.
+- `templates/runtime.py`: the runtime catalog is kept per engine and built again only when the template tables or snapshots change.
+- `web/src/screens/PlayScreen.tsx`: once an answer is saved, the next decision is asked for at once, so Next already has it. A face given after that counts from the decision after.
+- `tests/unit/test_template_cache.py` (**new**), `web/tests/integration/PlayScreen.test.tsx`.
+
+## 2026-12-21 (`claude/voice-manifest-cache`)
+
+**Serving a voice clip no longer parses the whole manifest (0.123.1)**
+Jonathan: loading feels slow. The voice manifest is 17 MB (64,000 lines); `Store.path_of` parsed it and built a 64,000-entry map for every clip the player fetched (0.4 s a clip on the live server), and `GET /api/v1/voice` parsed it again.
+- `voice.py`: the parsed manifest and the name map are kept per folder and parsed again only when the file's inode, size or time changes (every write replaces it atomically). `_edit` reads its own copy, so a change that fails halfway never touches what readers share.
+
+## 2026-12-23 (`fix/wrong-keys`)
+
+**First day and First month ask about the days or months shown**
+The round review found they marked false answers right: "Which day comes last in the week?" keyed Friday with Sunday off the board.
+- `templates/domains/dates.py`: asks "Which of these days comes last in the week?" and praises "Of these, Friday comes last."
+- `rounds.py` (the kinds' descriptions), `tests/unit/test_rounds.py` and fixtures updated. Run `flashtap voice build` after deploying.
+
+**A pattern is one line**
+The owner: size the pictures to fit rather than wrap. A wrapped pattern read as two rows of a grid, and the round review's model missed the item at the break.
+- `web/play/Board.tsx`: a row of pictures with a gap (What comes next, What is missing) shrinks its pictures to fit the width.
+
+## 2026-12-22 (`claude/project-thread-kqgl36`)
+
+**Spelling rounds for sounds with more than one spelling**
+Asked: build the unbuilt spelling rounds as new-style templates, with the word list kept in `taxonomies`. Spell the word and Spelled right cover one spelling per sound; nothing asked which spelling a word takes (rain, day, cake).
+- `src/flashtap/templates/families/spelling_patterns.py` (**new**): `flashtap.spelling_pattern@1`. A word is said and the learner taps its spelling among others that sound the same. Real words and homophones are never offered. No template is checked in.
+- `src/flashtap/snapshots/`: **new** `spelling-words.csv` (`taxonomies`) and `spelling-words-provenance.json` (`learning-research`), pinned in `manifest.json`.
+- `src/flashtap/templates/families/__init__.py`: registers the generator.
+- `tests/unit/test_spelling_patterns.py` (**new**), `tests/_synthetic.py`, `tests/unit/test_templates.py`, `AGENTS.md`: 101 generators.
+
 ## 2026-12-22 (`fix/helpful-wrong-taps`)
 
 **A wrong tap asks the question again and says how to work it out**

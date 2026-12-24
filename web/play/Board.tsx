@@ -281,7 +281,9 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   }
 
   const groupSize = round.options.every(x => x.group != null) ? groupBox(round.options.map(x => x.group!)) : null
-  const sharedWord = longestSharedWord(round.options.map(x => x.picture))
+  // a tile with a drawing of its own shows that: its picture string ("cone") only names it
+  const drawn = round.options.some(x => x.drawing != null || x.fraction != null || x.clock != null || x.plates != null)
+  const sharedWord = drawn ? 0 : longestSharedWord(round.options.map(x => x.picture))
 
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
@@ -293,6 +295,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         <PitchLadder
           label={round.ladder.title}
           tones={round.ladder.tones}
+          byEar // every ladder is a listening round: a rung's height would give the answer away
           onPick={id => { if (!turn.tapped.includes(id)) tap(id) }} // a wrong sound stays pickable in the ladder: a second pick of it is not a move
           state={id => { const o = round.options.find(x => x.id === id) as Option; return turn.tapped.includes(id) ? (o.correct ? 'right' : 'wrong') : o.correct && done ? 'right' : 'open' }}
           marks={{ picked: 'Picked', right: 'Right', wrong: 'Not yet' }}
@@ -511,6 +514,23 @@ function showNode(show: string) {
         ? <Picture key={i} name={token} label="" className="size-[1em]" />
         : <span key={i}>{token}</span>))}
     </span>
+  )
+}
+
+/**
+ * A pattern with its gap: one sequence, so it is always one line, its pictures shrunk to fit the width. Wrapped, it read
+ * as two rows of a grid and an item at the break was easy to miss (the owner, 2026-12-23).
+ */
+function SequenceRow({ items }: { items: string[] }) {
+  return (
+    <div aria-hidden className="type-picture picture-lead w-full min-w-0" style={{ containerType: 'inline-size' }}>
+      {/* each item is 1em and each gap 0.15em, so this size is the largest at which they all fit */}
+      <div className="flex items-center justify-center" style={{ fontSize: `min(1em, calc(100cqi / ${items.length * 1.15}))`, gap: '0.15em' }}>
+        {items.map((token, i) => (PICTURE_NAME.test(token)
+          ? <Picture key={i} name={token} label="" className="size-[1em] shrink-0" />
+          : <span key={i} className="leading-none">{token}</span>))}
+      </div>
+    </div>
   )
 }
 
@@ -1144,6 +1164,8 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
     )
   }
   if (round.display) return <DisplayView display={round.display} />
+  const row = round.show.split(' ').filter(Boolean)
+  if (row.includes('?') && PICTURE_NAME.test(row[0]!)) return <SequenceRow items={row} />
   const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{showNode(round.show)}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>

@@ -170,6 +170,26 @@ def cmd_learners_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_kinds_mark(args: argparse.Namespace) -> int:
+    """Mark an answer to a round of a template review kit: what a reviewer without Flashtap's code calls."""
+    import json
+    from pathlib import Path
+
+    from flashtap import reviewkit
+
+    _utf8()
+    try:
+        given: object = json.loads(args.response)
+        if not isinstance(given, dict):
+            raise ValueError("the response is a JSON object")
+        response = cast("dict[str, Any]", given)
+        print(json.dumps(reviewkit.mark(Path(args.kit), args.round, response)))
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def cmd_kinds_status(args: argparse.Namespace) -> int:
     from sqlalchemy.orm import Session
 
@@ -875,13 +895,6 @@ def cmd_lessons_import(args: argparse.Namespace) -> int:
                 back.get(str(s["id"]), str(s["id"])), {"title": s["title"], "description": s.get("description", "")}
             )
     ids = dict(bundle.load_ids().skills)
-    new = sorted({str(x["skill"]) for x in found} - set(ids))
-    ids_before = bundle.IDS.read_text(encoding="utf-8")
-    if new:  # a research skill with no Flashtap id of its own keeps its id (`curriculum/ids.toml`), so `content sync` keeps it
-        bundle.IDS.write_text(lessons.add_ids(bundle.IDS.read_text(encoding="utf-8"), new), encoding="utf-8")
-        bundle.load_ids.cache_clear()
-        ids = dict(bundle.load_ids().skills)
-        print(f"ids.toml: {len(new)} skill ids added; run `flashtap content sync <export>` for the bundle")
     own = {
         s.id
         for p in bundle.build(Path(content.__file__).parent.parent / "packs")[0].packs
@@ -893,9 +906,6 @@ def cmd_lessons_import(args: argparse.Namespace) -> int:
         version += 1
     text = lessons.render_pack(found, specs, version, ids, own)
     if problems := lessons.check_pack(text):
-        if new:  # a refused import leaves the tree as it was, ids.toml too
-            bundle.IDS.write_text(ids_before, encoding="utf-8")
-            bundle.load_ids.cache_clear()
         raise SystemExit("import: the pack would not load, so the file is left as it was:\n  " + "\n  ".join(problems))
     out.write_text(text, encoding="utf-8")
     print(f"{len(found)} lessons written to {out} (version {version})")
@@ -1060,6 +1070,26 @@ def cmd_templates_save(args: argparse.Namespace) -> int:
         print(out.model_dump_json(indent=2))
     else:
         print(f"saved {out.version.template_id}@{out.version.version} ({out.version.content_hash[:12]})")
+    return 0
+
+
+def cmd_templates_record_review(args: argparse.Namespace) -> int:
+    """Save `strata-agent round-review --json` results on the versions they reviewed."""
+    from flashtap.learners import db as learner_db
+    from flashtap.templates import reviews
+
+    _utf8()
+    eng = learner_db.open_engine()
+    try:
+        for review in reviews.parse_reviews(Path(args.file).read_text(encoding="utf-8")):
+            print(
+                f"{review['kind']}: {reviews.record_review(eng, review, solver_model=args.solver_model, kits=Path(args.kits))}"
+            )
+    except (OSError, ValueError, KeyError) as e:
+        print(f"flashtap templates: {e}", file=sys.stderr)
+        return 2
+    finally:
+        eng.dispose()
     return 0
 
 
@@ -1326,6 +1356,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     kk.add_argument("--out", required=True, help="folder to write <kind>/kit.json into")
     kk.add_argument("--seeds", type=_seeds, default=3, help="rounds per step (1 to 8)")
     kk.set_defaults(fn=cmd_kinds_kit)
+    km = ksub.add_parser("mark", help="mark an answer to a round of a review kit with its generator's check")
+    km.add_argument("kit", help="the kit folder (holding kit.json)")
+    km.add_argument("round", help="a round id of the kit")
+    km.add_argument("response", help="the answer as a JSON object")
+    km.set_defaults(fn=cmd_kinds_mark)
     kx = ksub.add_parser(
         "sources", help="write the material a template author may read for a kind (its dossier, its words)"
     )
@@ -1357,6 +1392,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     tsave.add_argument("--seeds", type=_positive, default=None)
     tsave.add_argument("--json", action="store_true")
     tsave.set_defaults(fn=cmd_templates_save)
+    trv = tpsub.add_parser("record-review", help="save round review results on the versions they reviewed")
+    trv.add_argument("file", help="the output of `strata-agent round-review --json`")
+    trv.add_argument("--solver-model", required=True, help="the model that solved the rounds in that run")
+    trv.add_argument("--kits", required=True, help="the folder of review kits that run read, with their render reports")
+    trv.set_defaults(fn=cmd_templates_record_review)
     tex = tpsub.add_parser("export", help="export templates and snapshots as a portable D1/R2 bundle")
     tex.add_argument("--out", required=True, help="output JSON path")
     tex.add_argument("--release-id", default=None)

@@ -881,7 +881,7 @@ class MeasurePickGenerator:
                     want.word,
                     picture=strip_icon_prefix(want.picture),
                     correct=True,
-                    feedback=f"Yes! {want.word.capitalize()} is {asked}.",
+                    feedback=f"Yes! {want.word.capitalize()} {'are' if want.word.endswith('s') else 'is'} {asked}.",
                     reveal=reveal,
                 ),
                 _opt(

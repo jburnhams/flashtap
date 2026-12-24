@@ -6287,6 +6287,22 @@
        }
       ],
       "title": "Seeds"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
+      "type": "string"
      }
     },
     "title": "PromoteTrialIn",
@@ -6316,6 +6332,22 @@
       "default": false,
       "title": "Sync Legacy",
       "type": "boolean"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
+      "type": "string"
      },
      "version": {
       "minimum": 1.0,
@@ -6350,6 +6382,22 @@
      "note": {
       "default": "",
       "title": "Note",
+      "type": "string"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
       "type": "string"
      },
      "version": {
@@ -6440,6 +6488,22 @@
      "reason": {
       "minLength": 1,
       "title": "Reason",
+      "type": "string"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
       "type": "string"
      }
     },
@@ -6847,6 +6911,22 @@
        }
       ],
       "title": "Seeds"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
+      "type": "string"
      },
      "version": {
       "anyOf": [
@@ -9513,6 +9593,29 @@
     "title": "TemplateDetail",
     "type": "object"
    },
+   "TemplateHeardOut": {
+    "description": "What a take said; `text` is null when it could not be transcribed, so the board asks a grown-up instead.",
+    "properties": {
+     "confidence": {
+      "default": 0.0,
+      "title": "Confidence",
+      "type": "number"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "title": "TemplateHeardOut",
+    "type": "object"
+   },
    "TemplateOptionOut": {
     "properties": {
      "caption": {
@@ -11001,6 +11104,22 @@
       "default": false,
       "title": "Sync Legacy",
       "type": "boolean"
+     },
+     "verdict_reason": {
+      "default": "",
+      "enum": [
+       "",
+       "incorrect",
+       "unclear",
+       "too_hard",
+       "too_easy",
+       "looks_wrong",
+       "off_brief",
+       "not_needed",
+       "other"
+      ],
+      "title": "Verdict Reason",
+      "type": "string"
      }
     },
     "required": [
@@ -13736,6 +13855,86 @@
      }
     },
     "summary": "Post Template Check"
+   }
+  },
+  "/api/v1/templates/{template_id}/hear": {
+   "post": {
+    "operationId": "post_template_hear_api_v1_templates__template_id__hear_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "template_id",
+      "required": true,
+      "schema": {
+       "title": "Template Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "seed",
+      "required": true,
+      "schema": {
+       "title": "Seed",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     },
+     {
+      "in": "query",
+      "name": "level",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Level"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TemplateHeardOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Template Hear"
    }
   },
   "/api/v1/templates/{template_id}/play": {

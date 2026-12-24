@@ -19,4 +19,4 @@ Added in 0.99.0 (utility@50). The first science kinds, and the first use of stra
 
 ## Adding a cycle
 
-Add its card names to `[[cycles]]`, with pictures the catalogue has (a card's picture is its word). For a new subject, add the skill to a pack (research id in `curriculum/ids.toml` and a fresh `flashtap content sync`), a template pair (practice and held-out) and the usual new-policy-version steps in `docs/progress.md`.
+Add its card names to `[[cycles]]`, with pictures the catalogue has (a card's picture is its word). For a new subject, add the skill to a pack under its research id (after a fresh `flashtap content sync` if it is new), a template pair (practice and held-out) and the usual new-policy-version steps in `docs/progress.md`.

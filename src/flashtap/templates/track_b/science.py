@@ -117,7 +117,24 @@ class ScienceClassifyGenerator:
         targets: list[ScienceItem] = []
         trap_items: list[ScienceItem] = []
         plain_items: list[ScienceItem] = []
-        for it in d.items:
+        # A step that asks about some categories only draws its wrong answers from them too, while they are enough.
+        on_topic = [
+            it
+            for it in d.items
+            if it.category in allowed
+            and it.category != chosen_prompt.category
+            and (p.include_traps or it.trap is None)  # the skipped traps are no wrong answers
+        ]
+        items = list(d.items)
+        if len(on_topic) >= (step.choices or 3) - 1:
+            items = [it for it in items if it.category in allowed]
+        if not p.include_traps:  # a step without traps does not ask about one either, while something else can be asked
+            items = (
+                [it for it in items if it.trap is None or it.category != chosen_prompt.category]
+                if any(it.category == chosen_prompt.category and it.trap is None for it in items)
+                else items
+            )
+        for it in items:
             if it.category == chosen_prompt.category:
                 targets.append(it)
             elif it.trap is not None:

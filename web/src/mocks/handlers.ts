@@ -64,6 +64,8 @@ export const mock = {
   templateVersions: {} as Record<string, TemplateVersionOut[]>,
   templateRounds: {} as Record<string, TemplateRoundOut>,
   templateVerify: {} as Record<string, VerificationReport>,
+  /** The quick reason sent with each publish and change of status, in order ('' when none was picked). */
+  templateReasons: [] as string[],
   templateTrials: structuredClone(emptyTrialQueue) as TrialQueueOut,
   /** The learners laid over the pathway, as asked for (their ids), in order. */
   overlays: [] as string[][],
@@ -106,6 +108,7 @@ export function resetMock() {
   mock.templateVersions = {}
   mock.templateRounds = {}
   mock.templateVerify = {}
+  mock.templateReasons = []
   mock.templateTrials = structuredClone(emptyTrialQueue)
   mock.overlays = []
   mock.learners = [...learners]
@@ -288,6 +291,12 @@ export const handlers = [
     const { events } = (await request.json()) as { events: unknown[] }
     return HttpResponse.json({ view: { events } })
   }),
+  // A take of silence is one nobody could transcribe; an unknown template is refused.
+  http.post(at(`${paths.templates}/:id/hear`), async ({ params, request }) => {
+    if (params.id === 'gone') return HttpResponse.json({ detail: 'Unknown template gone' }, { status: 404 })
+    const silent = (await request.arrayBuffer()).byteLength === 0
+    return HttpResponse.json(silent ? { text: null, confidence: 0 } : { text: 'four', confidence: 0.9 })
+  }),
   http.get(at(`${paths.templates}/:id/versions`), ({ params }) => {
     const id = String(params.id)
     if (!mock.templates.some(t => t.id === id)) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
@@ -322,7 +331,8 @@ export const handlers = [
   }),
   http.post(at(`${paths.templates}/:id/publish`), async ({ params, request }) => {
     const id = String(params.id)
-    const body = (await request.json()) as { version: number; note?: string; sync_legacy?: boolean }
+    const body = (await request.json()) as { version: number; note?: string; sync_legacy?: boolean; verdict_reason?: string }
+    mock.templateReasons.push(body.verdict_reason ?? '')
     const idx = mock.templates.findIndex(t => t.id === id)
     if (idx < 0) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
     const report = mock.templateVerify[id] ?? { template_id: id, content_hash: 'abc', mode: 'publish', ok: true, duration_ms: 5, issues: [], steps: [], snapshots: {} }
@@ -334,7 +344,8 @@ export const handlers = [
   }),
   http.post(at(`${paths.templates}/:id/status`), async ({ params, request }) => {
     const id = String(params.id)
-    const body = (await request.json()) as { status: 'draft' | 'retired'; note?: string; sync_legacy?: boolean }
+    const body = (await request.json()) as { status: 'draft' | 'retired'; note?: string; sync_legacy?: boolean; verdict_reason?: string }
+    mock.templateReasons.push(body.verdict_reason ?? '')
     const idx = mock.templates.findIndex(t => t.id === id)
     if (idx < 0) return HttpResponse.json({ detail: `Unknown template ${id}` }, { status: 404 })
     const updated: TemplateSummary = { ...mock.templates[idx]!, status: body.status, trial_version: null, note: body.note ?? '' }

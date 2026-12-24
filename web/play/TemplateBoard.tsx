@@ -2,7 +2,7 @@
 // `option_match` and `arrangement_match` map directly onto `Board`; `verifier_check` dispatches to the matching
 // interactive strata-react widget and grades responses via `onCheck` (POST /api/v1/templates/{id}/check).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, createInkRecorder, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, Picture, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type InkRecorder } from 'strata-react'
+import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, Picture, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, createInkRecorder, type InkRecorder } from 'strata-react'
 import { Board, HowWasIt, Say } from './Board'
 import type { Answered, Face, OnAnswered, Round, TemplateRoundOut } from './round'
 
@@ -42,7 +42,9 @@ export type TemplateBoardProps = {
   /** `attempt` counts this round's checks from 1: a second miss is shown more than a first. */
   onCheck?: (response: Record<string, unknown>, attempt: number) => Promise<TemplateCheckResult>
   /** Steps a `game_engine` round (POST /api/v1/templates/{id}/play). Without it the game's board cannot be played. */
-  onPlay?: (events: GameView['events'], action: GameAction) => Promise<{ view: Record<string, unknown> }>
+  onPlay?: (events: GameView['events'], action: GameAction | GuessAction) => Promise<{ view: Record<string, unknown> }>
+  /** Turns a spoken take into words (POST /api/v1/templates/{id}/hear). Without it a grown-up confirms instead. */
+  onHear?: (recording: { wav: Blob }) => Promise<{ text: string; confidence: number } | null>
   still?: boolean
 }
 
@@ -246,7 +248,7 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
   )
 }
 
-function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck, onPlay }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
+function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck, onPlay, onHear }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
   // A sheet drawn on by hand keeps its raw strokes, to go with the answer.
   const [recorder] = useState(() => (stimulus.kind === 'pen_canvas' ? createInkRecorder() : undefined))
   const turn = useVerifierTurn(round, onAnswered, recorder)
@@ -256,7 +258,7 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
   const [playError, setPlayError] = useState<string | null>(null)
   const playing = useRef(false)
   const latestView = view ?? (stimulus.kind === 'game_engine' ? (stimulus as unknown as { view: GameView }).view : undefined)
-  const play = async (action: GameAction) => {
+  const play = async (action: GameAction | GuessAction) => {
     // One step at a time: a second tap before the answer would be made against a board that has moved on.
     if (playing.current) return
     playing.current = true
@@ -290,6 +292,7 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
         verdict={shownVerdict}
         disabled={done || turn.checking}
         onChange={() => { if (turn.verdict && !done) turn.setVerdict(null) }}
+        recognise={onHear}
         game={stimulus.kind === 'game_engine' && onPlay ? { view: latestView, onAction: action => void play(action) } : undefined}
         onSubmit={onCheck ? response => void turn.submit(response as Record<string, unknown>, onCheck) : undefined}
         className="mx-auto w-full max-w-2xl"

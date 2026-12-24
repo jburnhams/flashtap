@@ -106,9 +106,12 @@ class LastNumberGenerator:
             )
         ]
         distractors: dict[str, str] = {}
-        wrong_candidates = [(total - 1, "misc.maths.recount_last_word"), (total + 1, "off_by_one"), (1, "first_number")]
+        near = [(total - 1, "misc.maths.recount_last_word"), (total + 1, "off_by_one")]
+        rng.shuffle(near)  # so a two-answer round's answer is not always the larger number
+        wrong_candidates = [*near, (1, "first_number")]
         if total + 2 <= 15:
             wrong_candidates.append((total + 2, "overcounted"))
+        wrong_candidates.sort(key=lambda c: c[0] > p.max_count)  # past the range counted only when nothing else is left
         for val, reason in wrong_candidates:
             if len(opts) >= n:
                 break
@@ -128,12 +131,18 @@ class LastNumberGenerator:
             )
         rng.shuffle(opts)
         return BuiltRound(
-            prompt="We counted every item and the last word was the total. How many altogether?",
+            prompt="We counted them all. How many are there?",
             say=f"We counted: {', '.join(str(x) for x in spoken_sequence)}. How many are there altogether?",
             pictures=(item_pic,),
             options=tuple(opts),
             answer=right_id,
-            stimulus={"kind": "counted_group", "count": total, "item_picture": item_pic, "labels": spoken_sequence},
+            stimulus={
+                "kind": "counted_group",
+                "count": total,
+                "item_picture": item_pic,
+                "labels": spoken_sequence,
+                "display": {"kind": "groups", "groups": [[item_pic] * total]},
+            },
             key={"option": right_id, "distractors": distractors},
         )
 

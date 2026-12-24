@@ -1831,6 +1831,17 @@ def _second(first: Candidate, pool: Sequence[Candidate], unlike_only: bool = Fal
     return max(best, key=lambda c: (c.utility, c.mode)) if best else None
 
 
+def _last_played(past: Past, n: int) -> list[Mode]:
+    """The last `n` kinds this sitting played, oldest first, without converting the rounds before them."""
+    found: list[Mode] = []
+    for action, mode in reversed(past.decisions):
+        if action in (Action.ROUND, Action.CHOICE) and mode is not None and mode in _MODE_VALUES_P:
+            found.append(Mode(mode))
+            if len(found) == n:
+                break
+    return found[::-1]
+
+
 def _candidate(
     k: Knowledge,
     shape: RoundShape,
@@ -1884,7 +1895,7 @@ def _candidate(
         reach = 0
     information = entropy(p_right) * (1 + w.reach * reach) * (w.placing if placing else 1.0)
     retention = 1 - me.recall(now) if me.own and me.p >= MASTERED else 0.0
-    played = [Mode(m) for m in past.rounds() if m in _MODE_VALUES_P]
+    played = _last_played(past, 4)  # every candidate asks, so never the whole sitting
     switch = 1.0 if played and next(s for s in SHAPES if s.mode is played[-1]).mechanic is not shape.mechanic else 0.0
     enjoyment = 0.7 * max(0.0, 1 - abs(p_right - 0.75) / 0.75) + 0.3 * switch + w.liked * liked
     frustration = (1 - p_right) * (1 + misses)

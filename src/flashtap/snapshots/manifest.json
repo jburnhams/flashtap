@@ -18,6 +18,18 @@
       "commit": "df3c17d56acfa7655254f20a15bbe9bb1d954c73",
       "path": "curriculum/wordlists/picture-words-provenance.json",
       "sha256": "d2cc983f4cdb77ca3b0735ce1c9318b557637ed226bd737a532fb18287bead73"
+    },
+    "spelling-words.csv": {
+      "repo": "jburnhams/taxonomies",
+      "commit": "a78ac5c78a6017f8e3e67edfc5f84db8ed7dc279",
+      "path": "domains/learning/wordlists/spelling-words.csv",
+      "sha256": "1df55e5cb9967213351af9779fa721e2d067cd388cb1b988c4e97ae701339e73"
+    },
+    "spelling-words-provenance.json": {
+      "repo": "jburnhams/learning-research",
+      "commit": "345a8d35e49e820ad38f0e87b006535808523013",
+      "path": "curriculum/wordlists/spelling-words-provenance.json",
+      "sha256": "9a0dc673d5f0d4dfd88bd7da384a9c33d7238d8c4d3d2abc76201cb5d11a4981"
     }
   },
   "etch_maps_svg_sha256": {

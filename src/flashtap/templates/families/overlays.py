@@ -23,6 +23,7 @@ from collections.abc import Callable, Mapping, Sequence
 from collections.abc import Generator as PyGenerator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from functools import cache
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
@@ -63,7 +64,7 @@ from strata_python.templates import (
 )
 from strata_python.templates.overlay import OverlayBinding, TemplateOverlay
 
-from flashtap import lessonmodes
+from flashtap import lessonmodes, pictures
 from flashtap.kinds import Body
 from flashtap.learners.store import arranged_right
 from flashtap.mechanics import Mechanic, Mode, Option, Piece, Place, Round
@@ -76,6 +77,7 @@ from flashtap.templates.overlays import (
     overlay_to_story,
     pack_id_of,
 )
+from flashtap.templates.registry import picture_or_none
 
 StoryRoundKind = Literal[
     "answer",
@@ -639,11 +641,52 @@ def _key_ids(item: Item) -> set[str]:
     return {str(x) for x in k}
 
 
+def _question(item: Item) -> str:
+    """What is asked, as it is said after the story: a statement to judge is introduced, and how a thing was is set at
+    the start, so neither sounds like one more line of the story."""
+    if item.round == "truefalse":
+        return f"Is this true? {item.prompt}"
+    if item.round == "change":
+        return item.prompt.replace("Then ", "At the start of the story, ", 1)
+    return item.prompt
+
+
 def _said_item(overlay: TemplateOverlay, item: Item) -> str:
     base = _said_text(overlay)
     if item.round == "fix":
         return f"{base} Now listen again. {item.prompt}"
-    return f"{base} {item.prompt}"
+    return f"{base} {_question(item)}"
+
+
+def _not_that_one(question: str, told: str = "story") -> str:
+    """A wrong tap says the question again and how to go on, never the answer or the whole telling."""
+    return f"Not that one. {question} Think back to the {told}, then have another go."
+
+
+def _named(text: str) -> str:
+    return re.sub(r"^(a|an|the) ", "", text.strip().rstrip(".").lower())
+
+
+@cache
+def _titled() -> dict[str, str]:
+    """The catalogue's picture for each title, Noto's colour one before a line icon."""
+    out: dict[str, str] = {}
+    for p in sorted(pictures.catalogue(), key=lambda p: p.id.startswith("lucide:")):
+        out.setdefault(p.title_singular.lower(), p.id)
+    return out
+
+
+def _pictures(texts: Sequence[str]) -> list[str | None]:
+    """A picture for each tile when every one names a thing the catalogue draws ("a frog", "Hat"), else none at all:
+    one tile with a picture among printed ones would stand out."""
+    found = [_titled().get(_named(t)) for t in texts]
+    if all(found) and len(set(found)) == len(found):
+        return [picture_or_none(p or "") for p in found]
+    return [None] * len(texts)
+
+
+def _bare(text: str) -> str:
+    return "".join(c for c in text.lower() if c.isalnum() or c == " ").strip()
 
 
 def _build_answer(
@@ -668,14 +711,15 @@ def _build_answer(
     shown = [key_choice.text, *wrong[: max(1, min(choices, len(q.choices)) - 1)]]
     rng.shuffle(shown)
     answer_id = f"c{shown.index(key_choice.text)}"
+    pictures = _pictures(shown)
     options = tuple(
         BuiltOption(
             id=f"c{i}",
             label=text,
             word=text,
-            picture=None,
+            picture=pictures[i],
             correct=text == key_choice.text,
-            feedback="Yes!" if text == key_choice.text else f"No, it was {key_choice.text}.",
+            feedback="Yes!" if text == key_choice.text else _not_that_one(q.prompt),
             distractor=None if text == key_choice.text else "story_wrong_answer",
             reveal=key_choice.text,
         )
@@ -726,7 +770,7 @@ def _build_heard(
             word=text,
             picture=None,
             correct=text == answer,
-            feedback="Yes!" if text == answer else f"No, it was {answer}",
+            feedback="Yes!" if text == answer else _not_that_one("Which of these was in the story?"),
             distractor=None if text == answer else "other_story",
             reveal=answer,
         )
@@ -799,16 +843,19 @@ def _tap_built(kind: str, ov: TemplateOverlay, item: Item, rng: random.Random, c
     if len({c.text for c in shown}) < len(shown):
         raise CannotBuild("two cards say the same")
     said = answers[0].text
-    spoken = said.rstrip(".")
+    if kind == "clue" and _bare(said) in _bare(item.prompt):
+        raise CannotBuild("the question says the answer's own words")
+    wrong_line = _not_that_one("Which sentence is wrong?" if kind == "fix" else _question(item))
     answer_id = f"c{next(i for i, c in enumerate(shown) if c.id in right)}"
+    pictures = _pictures([c.text for c in shown])
     options = tuple(
         BuiltOption(
             id=f"c{i}",
             label=c.text,
             word=c.text,
-            picture=None,
+            picture=pictures[i],
             correct=c.id in right,
-            feedback="Yes!" if c.id in right else f"No, it was {spoken}.",
+            feedback="Yes!" if c.id in right else wrong_line,
             distractor=None if c.id in right else "story_wrong_answer",
             reveal=said,
         )
@@ -871,16 +918,17 @@ def _build_in_order(
         by_id = {c.id: c for c in item.cards}
         if len({c.text.strip().lower() for c in item.cards}) < len(item.cards):
             raise CannotBuild("two cards say the same")
-        key = [str(k) for k in item.key]
+        key = [str(k) for k in item.key][:most]  # a longer route or story is cut to the places the step asks for
         places = tuple(
             BuiltPlace(id=w, label=w, word=w, picture=None, takes=(k,), holds=1)
             for w, k in zip(ORDINALS, key, strict=False)
         )
-        pieces = tuple(BuiltPiece(id=c.id, label=c.text, word=c.text, picture=None) for c in item.cards)
+        pieces = tuple(BuiltPiece(id=c.id, label=c.text, word=c.text, picture=None) for c in item.cards if c.id in key)
         done = f"{done_prefix} {', then '.join(by_id[k].text for k in key)}."
         return _arranged_built("sequence", ov, item, listen, places, pieces, done)
 
-    return _clean_structure(kind, cache_obj, rng, max(3, min(len(ORDINALS), choices)), make, overlay_id=overlay_id)
+    most = max(3, min(len(ORDINALS), choices))
+    return _clean_structure(kind, cache_obj, rng, most, make, overlay_id=overlay_id)
 
 
 def _build_cause(
@@ -942,6 +990,8 @@ def _build_scene(
             homes.setdefault(c.text, set()).add(key[c.id])
         if any(len(h) > 1 for h in homes.values()) or len({g.text for g in targets}) < len(targets):
             raise CannotBuild("two things that look the same belong in different places, or two places say the same")
+        if {_bare(c.text) for c in things} & {_bare(g.text) for g in targets}:
+            raise CannotBuild("something is both a thing to put and a place to put one")
         pieces_list = [BuiltPiece(id=c.id, label=c.text, word=c.text, picture=None) for c in things]
         rng.shuffle(pieces_list)
         places = tuple(
@@ -998,6 +1048,13 @@ def _build_story_built(
     )
 
 
+def _drawn(name: str | None) -> str:
+    """The catalogue's reference (with its icon set) for a tile's picture name."""
+    if not name:
+        return ""
+    return next((ref for ref in _titled().values() if picture_or_none(ref) == name), "")
+
+
 def _built_to_legacy_body(built: BuiltRound) -> Body:
     """Adapt a native overlay `BuiltRound` to Flashtap's legacy `Body` (`Option.picture` kept for historical replay)."""
     if built.pieces or built.places:
@@ -1026,7 +1083,7 @@ def _built_to_legacy_body(built: BuiltRound) -> Body:
         options=[
             Option(
                 id=o.id,
-                picture=o.word or o.label,
+                picture=_drawn(o.picture) or o.word or o.label,
                 word=o.word or o.label,
                 correct=o.correct,
                 feedback=o.feedback,
@@ -1116,7 +1173,6 @@ def _lesson_built_from_item(
     if len({c.text for c in shown}) < len(shown):
         raise CannotBuild("two cards say the same")
     said = answers[0].text
-    spoken = said.rstrip(".")
     ask = f"Is this true? {item.prompt}" if kind == "truefalse" else item.prompt
     answer_id = f"c{next(i for i, c in enumerate(shown) if c.id in right)}"
     options = tuple(
@@ -1126,7 +1182,7 @@ def _lesson_built_from_item(
             word=c.text,
             picture=None,
             correct=c.id in right,
-            feedback="Yes!" if c.id in right else f"No, it was {spoken}.",
+            feedback="Yes!" if c.id in right else _not_that_one(ask, "lesson"),
             distractor=None if c.id in right else "lesson_wrong_answer",
             reveal=said,
         )

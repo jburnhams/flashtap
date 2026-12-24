@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { renderRoutes } from 'strata-react/testing'
 import { TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
-import { answers, keepInk, MAX_INK_CHARS, paths, playStep, type Next } from '../../src/api'
+import { answers, hearTake, keepInk, MAX_INK_CHARS, paths, playStep, type Next } from '../../src/api'
 import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/templates'
 import game from '../utils/game-round.json'
 import { fireEvent } from '@testing-library/react'
@@ -63,6 +63,14 @@ describe('TemplateBoard', () => {
     expect(await screen.findByRole('heading', { level: 1, name: sampleScienceRound.prompt })).toBeInTheDocument()
     await user.click(screen.getByRole('row', { name: /^roots/ }))
     expect(answered).toHaveBeenCalledWith(expect.objectContaining({ first_answer: { option: 'roots' }, outcome: 'right' }), true)
+  })
+
+  it('draws tiles that have a drawing, though their picture names differ in length', async () => {
+    const tile = (id: string) => ({ ...sampleScienceRound.options![0], id, label: `a ${id}`, word: `a ${id}`, picture: id, correct: id === 'cone', feedback: '', drawing: { kind: 'solid' as const, shape: id as 'cone' } })
+    mount(<TemplateBoard round={{ ...sampleScienceRound, prompt: 'Find the cone.', say: 'Find the cone.', stimulus: {}, options: ['cylinder', 'pyramid', 'cone'].map(tile) }} onNext={() => undefined} />)
+    const cone = await screen.findByRole('row', { name: /cone/ })
+    expect(cone.querySelector('svg')).not.toBeNull()
+    expect(cone).not.toHaveTextContent('cone')
   })
 
   it('plays a NumberPyramid verifier_check round through retry, right answer, rating, and Next', async () => {
@@ -547,4 +555,14 @@ describe('TemplateBoard', () => {
     expect(onPlay).toHaveBeenCalledTimes(1)
   })
 
+})
+
+describe('hearTake', () => {
+  const round = { template_id: 'spoken', template_version: 1, level: 0, seed: 3 }
+
+  it('gives the words of a take, null when it could not be heard, and throws when refused', async () => {
+    await expect(hearTake(round)({ wav: new Blob(['take']) })).resolves.toEqual({ text: 'four', confidence: 0.9 })
+    await expect(hearTake({ ...round, level: null })({ wav: new Blob([]) })).resolves.toBeNull()
+    await expect(hearTake({ ...round, template_id: 'gone' })({ wav: new Blob(['take']) })).rejects.toThrow('HTTP 404')
+  })
 })

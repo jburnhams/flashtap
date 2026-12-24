@@ -10,8 +10,10 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
+from weakref import WeakKeyDictionary
 
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from strata_python.exercises import Verdict
 from strata_python.templates import (
@@ -51,6 +53,7 @@ from flashtap.learners import models
 from flashtap.mechanics import PLACE, SEED_LIMIT, QRole, SkillRole
 from flashtap.templates import nudges
 from flashtap.templates.feedback import board_feedback
+from flashtap.templates.helpers import restore_display_prefixes, restore_icon_prefix
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import (
     build_verification_context,
@@ -147,6 +150,26 @@ def templates_from_specs(
     return {k: _to_flashtap_runtime(v) for k, v in raw.items()}
 
 
+# The last catalog built for each engine and pair of flags, with what it was built from. Building it reads and
+# validates one row per template (0.6 s for 350), and every decision asks for it.
+_LOADED: WeakKeyDictionary[Engine, dict[tuple[bool, bool], tuple[object, dict[str, RuntimeTemplate]]]] = (
+    WeakKeyDictionary()
+)
+
+
+def _catalog_state(engine: Engine) -> tuple[object, ...]:
+    """Everything the catalog depends on, short of the specs themselves, in two queries."""
+    t, v = models.TEMPLATES.templates, models.TEMPLATES.versions
+    with engine.connect() as c:
+        templates = c.execute(select(t).order_by(t.c.id)).all()
+        versions = c.execute(
+            select(v.c.template_id, v.c.version, v.c.content_hash, v.c.created_at, v.c.review_summary).order_by(
+                v.c.template_id, v.c.version
+            )
+        ).all()
+    return (tuple(map(tuple, templates)), tuple(map(tuple, versions)))
+
+
 def load_runtime_templates(
     engine: Engine | None,
     *,
@@ -160,11 +183,16 @@ def load_runtime_templates(
     if engine is None:
         return {}
     store = TemplateStore(engine, models.TEMPLATES)
-    rows = store.list_templates()
-    if not rows:
+    if not store.list_templates():
         return {}
-    meta_by_id = {r.id: (r.trial_version, r.trial_meta) for r in rows}
     ctx_snaps = build_verification_context(engine).snapshots
+    # Read before the rows and specs, so a change that lands while they load is seen by the next call.
+    state = (_catalog_state(engine), tuple(sorted(ctx_snaps.items())))
+    rows = store.list_templates()
+    cached = _LOADED.setdefault(engine, {}).get((include_drafts, include_retired))
+    if cached is not None and cached[0] == state:
+        return dict(cached[1])
+    meta_by_id = {r.id: (r.trial_version, r.trial_meta) for r in rows}
     raw = shared_runtime.load_runtime_templates(
         store,
         snapshots=ctx_snaps,
@@ -172,7 +200,7 @@ def load_runtime_templates(
         include_drafts=include_drafts,
         include_retired=include_retired,
     )
-    return {
+    out = {
         k: _to_flashtap_runtime(
             v,
             trial_version=meta_by_id.get(v.id, (None, None))[0],
@@ -180,6 +208,8 @@ def load_runtime_templates(
         )
         for k, v in raw.items()
     }
+    _LOADED[engine][(include_drafts, include_retired)] = (state, out)
+    return dict(out)
 
 
 def expand_candidates(
@@ -494,6 +524,7 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
     pieces = list(shared_out.pieces)
     places = list(shared_out.places)
     stimulus = dict(shared_out.stimulus or {})
+    shown = list(shared_out.pictures)
     # Imported here: `native_body` builds on this module.
     from flashtap.templates import native_body
 
@@ -506,7 +537,23 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         built=b.built,
         mechanic=shared_out.interaction,
     )
-    if seen is not None:
+    if seen is None:
+        # A new template has no built-in mode to be drawn as, but its tiles, pieces and places still need their picture
+        # set. Only what the generator called a picture, so a word tile ("cat") stays a word.
+        def drawn_as(out: Any, sources: Mapping[str, str | None]) -> Any:
+            src = sources.get(out.id)
+            return out.model_copy(update={"picture": restore_icon_prefix(src)}) if src else out
+
+        option_pictures = {o.id: o.picture for o in b.built.options}
+        piece_pictures = {p.id: p.picture for p in b.built.pieces}
+        place_pictures = {p.id: p.picture for p in b.built.places}
+        options = [drawn_as(o, option_pictures) for o in options]
+        pieces = [drawn_as(p, piece_pictures) for p in pieces]
+        places = [drawn_as(p, place_pictures) for p in places]
+        shown = [restore_icon_prefix(p) for p in shared_out.pictures]
+        if display := restore_display_prefixes(stimulus.get("display")):
+            stimulus["display"] = display
+    else:
         stimulus["show"] = seen.show
         if seen.display is not None:
             stimulus["display"] = seen.display.model_dump(mode="json")
@@ -540,7 +587,7 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         say=shared_out.say,
         lead=list(shared_out.lead),
         hear=shared_out.hear,
-        pictures=list(shared_out.pictures),
+        pictures=shown,
         options=options,
         # A maths board is marked here and never reads the answer, so it is not sent ahead of the learner's try (nor
         # ahead of the `demo` and `act_out` that only a second miss shows).

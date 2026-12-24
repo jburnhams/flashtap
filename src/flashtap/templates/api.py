@@ -14,14 +14,12 @@ from sqlalchemy import update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from strata_python.games import engine as games
+from strata_python.maths.spoken_answer import SpokenAnswerParams, strata_models_hear
 from strata_python.templates import RoundTemplate, VerificationReport, verify_template
 from strata_python.templates.api import (
     SAVE_RETRY_ATTEMPTS,
     CapabilitiesOut,
-    PromoteTrialIn,
     PublishOut,
-    QuarantineTrialIn,
-    RollbackLiveIn,
     SaveVersionIn,
     SaveVersionOut,
     StartTrialIn,
@@ -35,12 +33,21 @@ from strata_python.templates.api import (
     verification_summary,
 )
 from strata_python.templates.api import (
+    PromoteTrialIn as SharedPromoteTrialIn,
+)
+from strata_python.templates.api import (
     PublishIn as SharedPublishIn,
+)
+from strata_python.templates.api import (
+    QuarantineTrialIn as SharedQuarantineTrialIn,
+)
+from strata_python.templates.api import (
+    RollbackLiveIn as SharedRollbackLiveIn,
 )
 from strata_python.templates.model import TemplateStatus, VerifyMode
 from strata_python.templates.store import StoredTemplate, TemplateStore
 
-from flashtap import kindstatus, voice
+from flashtap import kindstatus, verdicts, voice
 from flashtap.learners import models
 from flashtap.mechanics import Mode
 from flashtap.templates.registry import default_registry
@@ -62,12 +69,26 @@ _MODE_VALUES = frozenset(m.value for m in Mode)
 
 class PublishIn(SharedPublishIn):
     sync_legacy: bool = False
+    verdict_reason: verdicts.Reason = ""  # why a strata-agent draft needed the edit being published
+
+
+class PromoteTrialIn(SharedPromoteTrialIn):
+    verdict_reason: verdicts.Reason = ""
+
+
+class QuarantineTrialIn(SharedQuarantineTrialIn):
+    verdict_reason: verdicts.Reason = ""
+
+
+class RollbackLiveIn(SharedRollbackLiveIn):
+    verdict_reason: verdicts.Reason = ""
 
 
 class StatusIn(BaseModel):
     status: Literal["draft", "retired"]
     note: str = ""
     sync_legacy: bool = False
+    verdict_reason: verdicts.Reason = ""
 
 
 def _service(engine: Engine, *, voice_store: voice.Store | None = None) -> TemplateService:
@@ -185,6 +206,41 @@ def play_step(engine: Engine, template_id: str, body: TemplatePlayIn) -> Templat
         raise ValueError(f"template {template_id} is not a game")
     params = games.GameParams.model_validate(built.built.key["params"])
     return TemplatePlayOut(view=games.play(params, body.events, body.action).view())
+
+
+# A take is at most the board's ten seconds: under 1 MB of 16-bit mono at 48 kHz, with room to spare.
+MAX_TAKE_BYTES = 3_000_000
+
+
+class TemplateHeardOut(BaseModel):
+    """What a take said; `text` is null when it could not be transcribed, so the board asks a grown-up instead."""
+
+    text: str | None = None
+    confidence: float = 0.0
+
+
+def hear_take(
+    engine: Engine,
+    template_id: str,
+    wav: bytes,
+    *,
+    version: int | None,
+    level: int | None,
+    seed: int,
+) -> TemplateHeardOut:
+    """Transcribe one take for a spoken round through strata-models. Nothing is kept here.
+
+    Refused for a round with no turn to be heard, so the route cannot be used as a general transcriber."""
+    if not wav or len(wav) > MAX_TAKE_BYTES:
+        raise ValueError("a take is a short WAV recording")
+    built = build_template_round(engine, template_id, version=version, level=level, seed=seed, include_draft=True)
+    if built.spec.generator.ref != "strata.maths.spoken_answer":
+        raise ValueError(f"template {template_id} does not take a spoken answer")
+    params = SpokenAnswerParams.model_validate(built.built.key["params"])
+    if params.capture == "adult" or all(t.private or t.rubric.input != "speech" for t in params.turns):
+        raise ValueError("no turn of this round is transcribed")
+    heard = strata_models_hear("flashtap")(wav)
+    return TemplateHeardOut() if heard is None else TemplateHeardOut(text=heard.text, confidence=heard.confidence)
 
 
 def get_template(engine: Engine, template_id: str) -> TemplateDetail | None:
@@ -381,11 +437,15 @@ def set_template_status(
     body: StatusIn,
     *,
     db: Session | None = None,
+    seen: StoredTemplate | None = None,
 ) -> TemplateSummary | None:
+    """`seen` is the row the caller will say something about: if another decision moved it since, nothing is changed."""
     store = TemplateStore(engine, models.TEMPLATES)
     prior = store.get_template(template_id)
     if prior is None:
         return None
+    if seen is not None and version_in_question(seen) != version_in_question(prior):
+        raise ValueError(f"Template {template_id!r} changed while this was being decided; look again.")
     if body.status in ("draft", "retired") and prior.status == "live" and prior.live_version is not None:
         live_others = [
             r for r in store.list_templates(status="live") if r.live_version is not None and r.id != template_id
@@ -404,6 +464,36 @@ def set_template_status(
     if sync_mode is not None and db is not None:
         sync_legacy_status(engine, db, prior, updated, sync_mode, "draft", body.note)
     return _summary(updated)
+
+
+def judged_use(
+    engine: Engine, template_id: str, version: int, reason: verdicts.Reason, note: str | None
+) -> verdicts.Judged | None:
+    """What making `version` live says of the strata-agent draft it is or was edited from."""
+    versions = TemplateStore(engine, models.TEMPLATES).list_versions(template_id)
+    text = next((verdicts.spec_text(v.spec.model_dump(mode="json")) for v in versions if v.version == version), "")
+    return verdicts.used(versions, version, reason=reason, note=note or "", text=text)
+
+
+def judged_withdrawal(
+    engine: Engine, prior: StoredTemplate | None, version: int | None, reason: verdicts.Reason, note: str | None
+) -> verdicts.Judged | None:
+    """What taking `version` away from learners says of it. `prior` is the row as it stood before."""
+    if prior is None:
+        return None
+    versions = TemplateStore(engine, models.TEMPLATES).list_versions(prior.id)
+    return verdicts.turned_down(versions, version, reason=reason, note=note or "")
+
+
+def stored_template(engine: Engine, template_id: str) -> StoredTemplate | None:
+    return TemplateStore(engine, models.TEMPLATES).get_template(template_id)
+
+
+def version_in_question(row: StoredTemplate) -> int:
+    """The version a change of status is about: what learners are given, else what is on trial, else the draft."""
+    if row.status == "live" and row.live_version is not None:
+        return row.live_version
+    return row.trial_version if row.trial_version is not None else row.latest_version
 
 
 def trial_queue(engine: Engine) -> TrialQueueOut:
@@ -428,6 +518,10 @@ def start_trial(
     store = TemplateStore(engine, models.TEMPLATES)
     if store.get_template(template_id) is None:
         return None
+    from flashtap.templates import trials
+
+    if trials.teaches_a_new_skill(engine, template_id, body.version):
+        body = body.model_copy(update={"meta": {**(body.meta or {}), "stage": "ramp"}})
     return _service(engine).start_trial(template_id, body)
 
 
@@ -602,6 +696,8 @@ __all__ = [
     "capabilities",
     "check_response",
     "get_template",
+    "judged_use",
+    "judged_withdrawal",
     "list_templates",
     "list_versions",
     "live_ids",
@@ -614,9 +710,11 @@ __all__ = [
     "save_version",
     "set_template_status",
     "start_trial",
+    "stored_template",
     "template_round",
     "trial_queue",
     "verification_summary",
     "verify_spec",
     "verify_version",
+    "version_in_question",
 ]

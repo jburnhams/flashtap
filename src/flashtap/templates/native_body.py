@@ -897,7 +897,12 @@ def as_learners_see(
         Mechanic.MIX_PAINTS,
         Mechanic.STEP_PATTERN,
     )
-    if template_id not in Mode._value2member_map_ or Mechanic(mechanic) in widgets:
+    # a mechanic only templates have (`hotspot_tap`) has no built-in drawing either
+    if (
+        template_id not in Mode._value2member_map_
+        or mechanic not in Mechanic._value2member_map_
+        or Mechanic(mechanic) in widgets
+    ):
         return None
     return _built_to_round(
         Mode(template_id),

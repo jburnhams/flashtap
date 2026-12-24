@@ -970,6 +970,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/templates/{template_id}/hear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Template Hear */
+        post: operations["post_template_hear_api_v1_templates__template_id__hear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/templates/{template_id}/play": {
         parameters: {
             query?: never;
@@ -3318,6 +3335,12 @@ export interface components {
             note?: string | null;
             /** Seeds */
             seeds?: number | null;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
         };
         /** PublishIn */
         PublishIn: {
@@ -3333,6 +3356,12 @@ export interface components {
              * @default false
              */
             sync_legacy: boolean;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
             /** Version */
             version: number;
         };
@@ -3348,6 +3377,12 @@ export interface components {
              * @default
              */
             note: string;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
             /** Version */
             version: number;
         };
@@ -3375,6 +3410,12 @@ export interface components {
             note?: string | null;
             /** Reason */
             reason: string;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
         };
         /**
          * QueuedTrialOut
@@ -3560,6 +3601,12 @@ export interface components {
             note?: string | null;
             /** Seeds */
             seeds?: number | null;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
             /** Version */
             version?: number | null;
         };
@@ -4462,6 +4509,19 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * TemplateHeardOut
+         * @description What a take said; `text` is null when it could not be transcribed, so the board asks a grown-up instead.
+         */
+        TemplateHeardOut: {
+            /**
+             * Confidence
+             * @default 0
+             */
+            confidence: number;
+            /** Text */
+            text?: string | null;
+        };
         /** TemplateOptionOut */
         TemplateOptionOut: {
             /**
@@ -5063,6 +5123,12 @@ export interface components {
              * @default false
              */
             sync_legacy: boolean;
+            /**
+             * Verdict Reason
+             * @default
+             * @enum {string}
+             */
+            verdict_reason: "" | "incorrect" | "unclear" | "too_hard" | "too_easy" | "looks_wrong" | "off_brief" | "not_needed" | "other";
         };
     };
     responses: never;
@@ -6962,6 +7028,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplateCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_template_hear_api_v1_templates__template_id__hear_post: {
+        parameters: {
+            query: {
+                seed: number;
+                version?: number | null;
+                level?: number | null;
+            };
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateHeardOut"];
                 };
             };
             /** @description Validation Error */

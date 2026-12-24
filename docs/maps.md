@@ -19,4 +19,4 @@ Added in 0.98.0 (utility@49). Maps are the first exercise outside maths and Engl
 
 ## Adding a map
 
-Add the skill to a pack (with its research id in `curriculum/ids.toml` and a fresh `flashtap content sync`), a `[[maps]]` entry, a template pair (practice and held-out) and the usual new-policy-version steps in `docs/progress.md`.
+Add the skill to a pack under its research id (after a fresh `flashtap content sync` if it is new), a `[[maps]]` entry, a template pair (practice and held-out) and the usual new-policy-version steps in `docs/progress.md`.
