@@ -1,5 +1,5 @@
 # The one job a PR waits for. Jobs queue for a runner far longer than they run, so everything a merge needs is in this
-# single Linux job, with parallel steps where the work is independent. Add checks as steps here, not as new jobs.
+# single Linux job, with the test suites one after another (side by side they ran past their timeouts). Add checks as steps here, not as new jobs.
 # Other platforms run apart, in extended.yml, which nothing waits for.
 name: CI
 
@@ -46,28 +46,27 @@ jobs:
       - name: player dependencies
         working-directory: player
         run: npm ci
-    - parallel:
-      - name: Python checks and tests
-        env:
-          STRATA_PUBLIC_DENY: ${{ secrets.STRATA_PUBLIC_DENY }}
-        run: |-
-          uv run --no-sync strata-check --fast
-          uv run --no-sync strata-public-check .
-          uv run --no-sync pytest tests/unit -n auto --durations=15 --cov --cov-report=term --cov-report=xml
-          RUN_FULL_SWEEP=1 uv run --no-sync pytest tests/unit/test_voice.py -k "beyond_the_sweep or every_step_of_difficulty"
-          uv run --no-sync pytest tests/integration -n auto --durations=10
-      - name: web checks and tests
-        working-directory: web
-        run: |-
-          npm run typecheck
-          npm run api-types -- --check
-          npm run test:coverage:gate -- --coverage.reporter=text --coverage.reporter=json-summary
-          npm run test:visual
-      - name: player checks and tests
-        working-directory: player
-        run: |-
-          npm run typecheck
-          npm test
+    - name: Python checks and tests
+      env:
+        STRATA_PUBLIC_DENY: ${{ secrets.STRATA_PUBLIC_DENY }}
+      run: |-
+        uv run --no-sync strata-check --fast
+        uv run --no-sync strata-public-check .
+        uv run --no-sync pytest tests/unit -n auto --durations=15 --cov --cov-report=term --cov-report=xml
+        RUN_FULL_SWEEP=1 uv run --no-sync pytest tests/unit/test_voice.py -k "beyond_the_sweep or every_step_of_difficulty"
+        uv run --no-sync pytest tests/integration -n auto --durations=10
+    - name: web checks and tests
+      working-directory: web
+      run: |-
+        npm run typecheck
+        npm run api-types -- --check
+        npm run test:coverage:gate -- --coverage.reporter=text --coverage.reporter=json-summary
+        npm run test:visual
+    - name: player checks and tests
+      working-directory: player
+      run: |-
+        npm run typecheck
+        npm test
     - name: web build
       working-directory: web
       run: |-
