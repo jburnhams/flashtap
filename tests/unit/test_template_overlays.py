@@ -613,3 +613,10 @@ def test_a_story_put_in_order_has_as_many_places_as_the_step_asks(kind: str) -> 
             body = ov_fam.build_story_body(kind, random.Random(seed), 3)  # type: ignore[arg-type]
             assert len(body.places) == 3
             assert {p.id for p in body.pieces} == {t for place in body.places for t in place.takes}
+
+
+def test_story_tiles_are_drawn_only_when_every_one_names_a_picture_word() -> None:
+    drawn = ov_fam._pictures(["a frog", "a duck"])  # pyright: ignore[reportPrivateUsage]
+    assert all(drawn)
+    assert len(set(drawn)) == 2
+    assert ov_fam._pictures(["a frog", "happy"]) == [None, None]  # pyright: ignore[reportPrivateUsage]

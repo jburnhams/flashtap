@@ -23,6 +23,7 @@ from collections.abc import Callable, Mapping, Sequence
 from collections.abc import Generator as PyGenerator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from functools import cache
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
@@ -63,7 +64,7 @@ from strata_python.templates import (
 )
 from strata_python.templates.overlay import OverlayBinding, TemplateOverlay
 
-from flashtap import lessonmodes
+from flashtap import lessonmodes, pictures
 from flashtap.kinds import Body
 from flashtap.learners.store import arranged_right
 from flashtap.mechanics import Mechanic, Mode, Option, Piece, Place, Round
@@ -76,6 +77,7 @@ from flashtap.templates.overlays import (
     overlay_to_story,
     pack_id_of,
 )
+from flashtap.templates.registry import picture_or_none
 
 StoryRoundKind = Literal[
     "answer",
@@ -661,6 +663,28 @@ def _not_that_one(question: str, told: str = "story") -> str:
     return f"Not that one. {question} Think back to the {told}, then have another go."
 
 
+def _named(text: str) -> str:
+    return re.sub(r"^(a|an|the) ", "", text.strip().rstrip(".").lower())
+
+
+@cache
+def _titled() -> dict[str, str]:
+    """The catalogue's picture for each title, Noto's colour one before a line icon."""
+    out: dict[str, str] = {}
+    for p in sorted(pictures.catalogue(), key=lambda p: p.id.startswith("lucide:")):
+        out.setdefault(p.title_singular.lower(), p.id)
+    return out
+
+
+def _pictures(texts: Sequence[str]) -> list[str | None]:
+    """A picture for each tile when every one names a thing the catalogue draws ("a frog", "Hat"), else none at all:
+    one tile with a picture among printed ones would stand out."""
+    found = [_titled().get(_named(t)) for t in texts]
+    if all(found) and len(set(found)) == len(found):
+        return [picture_or_none(p or "") for p in found]
+    return [None] * len(texts)
+
+
 def _bare(text: str) -> str:
     return "".join(c for c in text.lower() if c.isalnum() or c == " ").strip()
 
@@ -687,12 +711,13 @@ def _build_answer(
     shown = [key_choice.text, *wrong[: max(1, min(choices, len(q.choices)) - 1)]]
     rng.shuffle(shown)
     answer_id = f"c{shown.index(key_choice.text)}"
+    pictures = _pictures(shown)
     options = tuple(
         BuiltOption(
             id=f"c{i}",
             label=text,
             word=text,
-            picture=None,
+            picture=pictures[i],
             correct=text == key_choice.text,
             feedback="Yes!" if text == key_choice.text else _not_that_one(q.prompt),
             distractor=None if text == key_choice.text else "story_wrong_answer",
@@ -822,12 +847,13 @@ def _tap_built(kind: str, ov: TemplateOverlay, item: Item, rng: random.Random, c
         raise CannotBuild("the question says the answer's own words")
     wrong_line = _not_that_one("Which sentence is wrong?" if kind == "fix" else _question(item))
     answer_id = f"c{next(i for i, c in enumerate(shown) if c.id in right)}"
+    pictures = _pictures([c.text for c in shown])
     options = tuple(
         BuiltOption(
             id=f"c{i}",
             label=c.text,
             word=c.text,
-            picture=None,
+            picture=pictures[i],
             correct=c.id in right,
             feedback="Yes!" if c.id in right else wrong_line,
             distractor=None if c.id in right else "story_wrong_answer",
@@ -1022,6 +1048,11 @@ def _build_story_built(
     )
 
 
+def _drawn(name: str | None) -> str:
+    """The catalogue's reference (with its icon set) for a tile's picture name."""
+    return next((ref for ref in _titled().values() if name and picture_or_none(ref) == name), "")
+
+
 def _built_to_legacy_body(built: BuiltRound) -> Body:
     """Adapt a native overlay `BuiltRound` to Flashtap's legacy `Body` (`Option.picture` kept for historical replay)."""
     if built.pieces or built.places:
@@ -1050,7 +1081,7 @@ def _built_to_legacy_body(built: BuiltRound) -> Body:
         options=[
             Option(
                 id=o.id,
-                picture=o.word or o.label,
+                picture=_drawn(o.picture) or o.word or o.label,
                 word=o.word or o.label,
                 correct=o.correct,
                 feedback=o.feedback,

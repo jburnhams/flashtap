@@ -4666,6 +4666,386 @@
       "skills": [
         "english.word_reading.read_a_after_w_qu"
       ]
+    },
+    {
+      "id": "voice",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "noise",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "choice",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "avoid",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "spoil",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "joy",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "royal",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "destroy",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_oi"
+      ]
+    },
+    {
+      "id": "owl",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "crown",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "frown",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "loud",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "found",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "round",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "ground",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "count",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "mouse",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.gpc_alt_ow"
+      ]
+    },
+    {
+      "id": "wash",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "wasp",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "wand",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "wallet",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "squad",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "quality",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_a_after_w_qu"
+      ]
+    },
+    {
+      "id": "wren",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "wreck",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_silent_letters"
+      ]
+    },
+    {
+      "id": "action",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "nation",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "position",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "addition",
+      "sources": [
+        {
+          "framework": "england-nc-english",
+          "detail": "Appendix 1"
+        },
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
+    },
+    {
+      "id": "capture",
+      "sources": [
+        {
+          "framework": "england-letters-and-sounds",
+          "detail": "used in the programme text"
+        }
+      ],
+      "skills": [
+        "english.word_reading.read_tion_ture"
+      ]
     }
   ]
 }
