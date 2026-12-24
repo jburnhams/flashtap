@@ -30,6 +30,7 @@ from flashtap import content, rounds, snapshots
 from flashtap.content.model import PackCycle, card_id
 from flashtap.mechanics import MapPicture, MapRegion, Piece, Place, RingPicture, unsolved
 from flashtap.templates.registry import picture_or_none
+from flashtap.templates.worded import PLACEHOLDERS, worded
 
 _ELSEWHERE: tuple[str, ...] = (
     "France",
@@ -284,6 +285,7 @@ class CycleWheelParams(BaseModel):
     skill: str | None = None
     noun: str = ""
     named: bool = False
+    same_cycle: bool = False  # wrong tiles only from the cycle asked about
 
 
 class CycleWheelGenerator:
@@ -314,7 +316,7 @@ class CycleWheelGenerator:
 
     def placeholders(self, params: BaseModel, data: BaseModel) -> frozenset[str]:
         del params, data
-        return frozenset()
+        return PLACEHOLDERS
 
     def _pick_cycle(self, params: CycleWheelParams, rng: random.Random) -> tuple[PackCycle, list[str]]:
         cycles = content.load().cycles
@@ -339,7 +341,7 @@ class CycleWheelGenerator:
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del ctx, data
         p = cast("CycleWheelParams", params)
         cycle, pool_ids = self._pick_cycle(p, rng)
         items = list(cycle.items)
@@ -416,7 +418,7 @@ class CycleWheelGenerator:
             here = [w for w in items if w not in (items[idx], answer)]
             elsewhere = sorted({w for cid in pool_ids if cid != cycle.id for w in cycles[cid].items})
             rng.shuffle(elsewhere)
-            others = [*here, *elsewhere]
+            others = here if p.same_cycle else [*here, *elsewhere]
 
         label = items[idx]
         wrong_candidates = ([before] if before is not None else []) + [o for o in others if o != before]
@@ -459,7 +461,7 @@ class CycleWheelGenerator:
                     reveal=answer,
                 )
             )
-        return BuiltRound(
+        built = BuiltRound(
             prompt=question,
             say=question,
             options=tuple(built_opts),
@@ -471,6 +473,7 @@ class CycleWheelGenerator:
             },
             stimulus={},
         )
+        return worded(built, wording)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         if key.get("kind") != "ring":

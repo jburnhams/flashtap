@@ -20,6 +20,7 @@ from flashtap.templates.families.charts_dates_timekeeping import (
     TimekeepingGenerator,
     TimekeepingParams,
 )
+from flashtap.templates.worded import PLACEHOLDERS
 from tests import _synthetic as syn
 
 CHART_MODES = (
@@ -189,7 +190,7 @@ def test_timekeeping_check_and_edge_branches() -> None:
     gen = TimekeepingGenerator()
     ctx = build_verification_context()
     assert gen.ExtensionsModel().model_dump() == {}
-    assert gen.placeholders(TimekeepingParams(mode="clock_digits"), gen.DataModel()) == frozenset()
+    assert gen.placeholders(TimekeepingParams(mode="clock_digits"), gen.DataModel()) == PLACEHOLDERS
     step = Step(label="step", scaffolding="supported", choices=4)
 
     for tm in ("clock_digits", "later", "how_long", "time_facts", "twenty_four", "roman_clock"):

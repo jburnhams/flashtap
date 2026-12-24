@@ -18,6 +18,7 @@ from flashtap.templates.families.maps_cycles import (
 )
 from flashtap.templates.runtime import build_template_round, built_round_to_api
 from flashtap.templates.seed import build_verification_context
+from flashtap.templates.worded import PLACEHOLDERS
 from tests import _synthetic as syn
 
 ALL_MODES: tuple[Mode, ...] = (
@@ -173,7 +174,7 @@ def test_cycle_wheel_generator_contract_and_checks() -> None:
     assert gen.ExtensionsModel is EmptyModel
     assert gen.allowed_mechanics == frozenset({"sequence", "select_one"})
     assert gen.allowed_scoring == frozenset({"arrangement_match", "option_match"})
-    assert gen.placeholders(CycleWheelParams(variant="ring", cycle_id="cycle.seasons"), EmptyModel()) == frozenset()
+    assert gen.placeholders(CycleWheelParams(variant="ring", cycle_id="cycle.seasons"), EmptyModel()) == PLACEHOLDERS
 
     step = Step(label="x", scaffolding="supported", choices=4)
     with pytest.raises(ValueError, match="Unknown cycle"):

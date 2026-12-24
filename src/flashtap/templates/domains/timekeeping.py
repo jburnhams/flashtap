@@ -588,6 +588,8 @@ def _wrong24(rng: random.Random, answer: tuple[int, int], choices: int) -> list[
         (((h + 1) % 24, m), dx.NEAR_HOUR),
         (((h - 1) % 24, m), dx.NEAR_HOUR),
     ]
+    if choices == 2:  # one wrong tile: always the kept twelve could be spotted as the one repeating the digits shown
+        rng.shuffle(preferred)
     pool = [(hh, mm) for hh in range(24) for mm in FIVE_MINUTES[1]]
     return dx.fill(rng, choices - 1, preferred, pool, {answer})
 

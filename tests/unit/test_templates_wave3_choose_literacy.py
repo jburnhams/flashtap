@@ -28,6 +28,7 @@ from flashtap.templates.families.wave3_choose_literacy import (
     _canonical_placement,
 )
 from flashtap.templates.seed import build_verification_context
+from flashtap.templates.worded import PLACEHOLDERS
 from tests import _synthetic as syn
 
 ALL_MODES: tuple[Mode, ...] = (
@@ -348,7 +349,7 @@ def test_er_opposites_print_concepts_and_spelling_generators() -> None:
 
     # spelling_build: `sequence` / `arrangement_match` with `order` and `placement` checks + `hide_cue`.
     sb_gen = SpellingBuildGenerator()
-    assert sb_gen.placeholders(SpellingBuildParams(top=3), sb_gen.DataModel()) == frozenset()
+    assert sb_gen.placeholders(SpellingBuildParams(top=3), sb_gen.DataModel()) == PLACEHOLDERS
     sb_tpl = BUILDERS[Mode.SPELL_WORD](Mode.SPELL_WORD)
     sb_heard = sb_gen.generate(
         ctx,
