@@ -39,6 +39,7 @@ from flashtap.mechanics import Mechanic, Mode
 from flashtap.templates import helpers
 from flashtap.templates.domains import phase4, phonics, start_sounds, th_sounds
 from flashtap.templates.registry import normalize_show, picture_or_none
+from flashtap.templates.worded import PLACEHOLDERS, worded
 
 BlendVariant = Literal[
     "blend_continuous",
@@ -345,7 +346,7 @@ class _OptionMatchGeneratorBase:
 
     def placeholders(self, params: BaseModel, data: BaseModel) -> frozenset[str]:
         del params, data
-        return frozenset()
+        return PLACEHOLDERS
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         return _option_verdict(key, response)
@@ -383,11 +384,11 @@ class PhonicsBlendGenerator(_OptionMatchGeneratorBase):
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del ctx, data
         p = cast("PhonicsBlendParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         body = _dispatch_step_or_plain(p.variant, _BLEND_STEP_BUILDERS, _BLEND_PLAIN_BUILDERS, rng, choices, p.top)
-        return _build_option_round(Mode(p.variant), body)
+        return worded(_build_option_round(Mode(p.variant), body), wording)
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del data, step
@@ -429,11 +430,11 @@ class PhonicsLettersGenerator(_OptionMatchGeneratorBase):
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del ctx, data
         p = cast("PhonicsLettersParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         body = _dispatch_step_or_plain(p.variant, _LETTERS_STEP_BUILDERS, _LETTERS_PLAIN_BUILDERS, rng, choices, p.top)
-        return _build_option_round(Mode(p.variant), body)
+        return worded(_build_option_round(Mode(p.variant), body), wording)
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del data, step
@@ -476,11 +477,11 @@ class PhonicsWordsGenerator(_OptionMatchGeneratorBase):
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del ctx, data
         p = cast("PhonicsWordsParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         body = _dispatch_step_or_plain(p.variant, _WORDS_STEP_BUILDERS, _WORDS_PLAIN_BUILDERS, rng, choices, p.top)
-        return _build_option_round(Mode(p.variant), body)
+        return worded(_build_option_round(Mode(p.variant), body), wording)
 
 
 class PhonicsGroupParams(BaseModel):
@@ -513,7 +514,7 @@ class PhonicsGroupGenerator(_OptionMatchGeneratorBase):
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del ctx, data
         p = cast("PhonicsGroupParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         mode = _GROUP_MODES[(p.group, p.robot)]
@@ -522,7 +523,7 @@ class PhonicsGroupGenerator(_OptionMatchGeneratorBase):
             if p.robot
             else phonics.group_sound(p.group, rng, choices, p.top)
         )
-        return _build_option_round(mode, body)
+        return worded(_build_option_round(mode, body), wording)
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del data, step
@@ -558,11 +559,11 @@ class PhonicsRobotGenerator(_OptionMatchGeneratorBase):
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del ctx, data
         p = cast("PhonicsRobotParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         body = _ROBOT_BUILDERS[p.variant](rng, choices)
-        return _build_option_round(Mode(p.variant), body)
+        return worded(_build_option_round(Mode(p.variant), body), wording)
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del params, data, step
@@ -598,11 +599,11 @@ class Phase4Generator(_OptionMatchGeneratorBase):
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del ctx, data
         p = cast("Phase4Params", params)
         choices = step.choices or rounds.MIN_CHOICES
         body = _dispatch_step_or_plain(p.variant, _PHASE4_STEP_BUILDERS, _PHASE4_PLAIN_BUILDERS, rng, choices, p.top)
-        return _build_option_round(Mode(p.variant), body)
+        return worded(_build_option_round(Mode(p.variant), body), wording)
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del data, step
@@ -643,7 +644,7 @@ class DigraphPairGenerator(_OptionMatchGeneratorBase):
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording
+        del ctx, data
         p = cast("DigraphPairParams", params)
         choices = step.choices or rounds.MIN_CHOICES
         mode = _DIGRAPH_PAIR_MODES[(p.digraph, p.same)]
@@ -652,7 +653,7 @@ class DigraphPairGenerator(_OptionMatchGeneratorBase):
             if p.same
             else _DIGRAPH_STEP_BUILDERS[p.digraph](rng, choices, p.top)
         )
-        return _build_option_round(mode, body)
+        return worded(_build_option_round(mode, body), wording)
 
 
 GENERATORS: tuple[Generator, ...] = (

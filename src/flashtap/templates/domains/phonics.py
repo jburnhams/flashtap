@@ -551,7 +551,7 @@ def robot_talk(rng: random.Random, choices: int) -> Body:
         picture="\U0001f44e",  # thumbs down
         word="no",
         correct=not right,
-        feedback=f"Yes! The robot got it wrong. {answer.word} is {said(answer)}."
+        feedback=f"Yes! The robot got it wrong. {answer.word.capitalize()} is {said(answer)}."
         if not right
         else f"No, the robot got it right: {robot}, {answer.word}.",
         distractor=dx.RANDOM if right else "",
@@ -586,7 +586,7 @@ def robot_bits(rng: random.Random, choices: int) -> Body:
     )  # fmt: skip
     no = Option(
         id="no", picture="\U0001f44e", word="no", correct=not right,
-        feedback=f"Yes! The robot got it wrong. {answer.word} is {sound_token(answer.sounds[0].phoneme)}, then {end}."
+        feedback=f"Yes! The robot got it wrong. {answer.word.capitalize()} is {sound_token(answer.sounds[0].phoneme)}, then {end}."
         if not right
         else f"No, the robot got it right: {robot}, {answer.word}.",
         distractor=dx.RANDOM if right else "",
@@ -645,12 +645,12 @@ def robot_blend(rng: random.Random, choices: int) -> Body:
     robot = blend.line_of(sounds, BLEND_EASY)
     yes = Option(
         id="yes", picture="\U0001f44d", word="yes", correct=right,
-        feedback="Yes! The robot got it right." if right else f"No, the robot did not say {answer.word}. {answer.word} is {said(answer)}.",
+        feedback="Yes! The robot got it right." if right else f"No, the robot did not say {answer.word}. {answer.word.capitalize()} is {said(answer)}.",
         distractor="" if right else dx.WRONG_SOUND,
     )  # fmt: skip
     no = Option(
         id="no", picture="\U0001f44e", word="no", correct=not right,
-        feedback=f"Yes! The robot got it wrong. {answer.word} is {said(answer)}." if not right else f"No, the robot got it right, {answer.word}.",
+        feedback=f"Yes! The robot got it wrong. {answer.word.capitalize()} is {said(answer)}." if not right else f"No, the robot got it right, {answer.word}.",
         distractor=dx.RANDOM if right else "",
     )  # fmt: skip
     del choices  # always two: yes and no
@@ -1446,7 +1446,7 @@ def robot_group(group_names: tuple[str, ...], rng: random.Random, choices: int) 
     token = sound_token(said_sound)
     yes = Option(
         id="yes", picture="\U0001f44d", word="yes", correct=right,
-        feedback="Yes! The robot got it right." if right else f"No, {answer.grapheme} does not make {token}.",
+        feedback="Yes! The robot got it right." if right else f"No, these letters, {answer.grapheme}, do not make {token}.",
         distractor="" if right else dx.WRONG_SOUND,
     )  # fmt: skip
     no = Option(
