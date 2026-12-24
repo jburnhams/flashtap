@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-22 (pen recordings)
+
+**What is drawn on a pen sheet is kept**
+Asked: fix pen recordings.
+- `web/play/TemplateBoard.tsx`, `round.ts`, `src/api.ts`, `PlayScreen.tsx`: a `pen_canvas` sheet records its strokes (strata-react's `strata.ink`); after the answer the recording waits in the device's queue and is sent. An empty one, or one over 500,000 characters, is not kept.
+- `src/flashtap/learners/ink.py` (**new**), `server/app.py`: **new** `PUT /api/attempts/{event_id}/ink`. Checked by strata-python's `CaptureStore`, stored in the data folder (`captures/`), never exported or scored, deleted with the learner; over 2 MB is refused (413).
+- `learners/models.py` and a migration: the capture tables.
+- `pyproject.toml`, `web/package.json`: the releases that keep a recording and record keyboard lines. strata-python 1.0.25 also brings four maths generators (grid_work, combinations, growing_pattern, mirror_fold), so there are now 104 generators, 45 of them `strata.maths.*`; `tests/_synthetic.py` has a template for each. No real rounds for them yet.
+- `tests/unit/test_ink.py` (**new**), `web/tests/integration/TemplateBoard.test.tsx`.
+- Recordings from rounds the grown-up picks by hand are not kept: only an attempt that is logged has one.
+
 ## 2026-12-24 (`claude/kinds-mark`) Review kits can mark the rounds a generator marks
 
 - A `verifier_check` round has no single keyed answer, so a reviewer's every attempt read as wrong. Its kit now holds the

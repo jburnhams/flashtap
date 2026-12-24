@@ -4,9 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { renderRoutes } from 'strata-react/testing'
 import { TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
-import { hearTake, paths, playStep, type Next } from '../../src/api'
+import { answers, hearTake, keepInk, MAX_INK_CHARS, paths, playStep, type Next } from '../../src/api'
 import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/templates'
 import game from '../utils/game-round.json'
+import { fireEvent } from '@testing-library/react'
 import { openApp, screen, waitFor } from '../utils/render'
 import { mock, server } from '../utils/server'
 
@@ -261,6 +262,63 @@ describe('TemplateBoard', () => {
     await waitFor(() => expect(mock.attempts.length).toBe(2))
     expect(mock.attempts[1]!.mode).toBe('number_pyramid:maths.number.add_sub.add_within_20')
     second.unmount()
+  })
+
+  it('sends the pen recording of a drawn sheet after its answer', async () => {
+    const stimulus = {
+      kind: 'pen_canvas',
+      scene: { size: [1000, 700], objects: [], regions: [] },
+      tools: ['pen'],
+      inks: ['black'],
+      instruction: 'Draw a line.',
+      tasks: [],
+    }
+    const sheet: Next = {
+      id: 'p'.repeat(32),
+      session_id: 'e'.repeat(32),
+      seq: 0,
+      at: '2026-12-21T10:00:00Z',
+      action: 'round',
+      policy: 'utility@62',
+      probability: 1,
+      rounds_played: 0,
+      candidates: [],
+      offers: null,
+      picked: null,
+      rate: false,
+      round: null,
+      template_round: { ...samplePyramidRound, candidate_key: 'sheet', prompt: 'Draw a line', stimulus },
+      skill: 'maths.number.add_sub.add_within_20',
+      skill_title: 'Add within 20',
+      rationale: ['practise'],
+      why: 'Template practice.',
+    }
+    let drawn: unknown = null
+    server.use(
+      http.post(`*${paths.sessions}/:id/next`, () => HttpResponse.json(sheet)),
+      http.post('*/api/v1/templates/:id/check', () => HttpResponse.json({ correct: true, score: 1 })),
+      http.put(`*${paths.attempts}/:id/ink`, async ({ request }) => {
+        drawn = await request.json()
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    const app = openApp(`/?mode=next&learner=${'a'.repeat(32)}`)
+    const sheetImage = await screen.findByRole('img', { name: /^Draw a line/ })
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 1000, height: 700 }))
+    for (const [type, x] of [['pointerdown', 100], ['pointermove', 300], ['pointerup', 300]] as const)
+      fireEvent(sheetImage, new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: 200 }))
+    await app.user.click(screen.getByRole('button', { name: /done|check/i }))
+    await waitFor(() => expect(drawn).toMatchObject({ format: 'strata.ink', version: 1 }))
+    expect(mock.attempts).toHaveLength(1)
+    expect(mock.attempts[0]).not.toHaveProperty('ink')
+  })
+
+  it('does not keep an empty or an outsized recording', () => {
+    const before = answers.snapshot().waiting
+    const ink = { format: 'strata.ink', version: 1, sheet: { width: 1, height: 1 }, device: { dpr: 1, unitsPerPx: 1 }, startedAt: 0, events: [] } as const
+    keepInk('e'.repeat(32), { ...ink, events: [] }, 'x')
+    keepInk('e'.repeat(32), { ...ink, events: [{ seq: 1, t: 0, type: 'stamp', kind: 'x'.repeat(MAX_INK_CHARS), place: [0, 0] }] }, 'x')
+    expect(answers.snapshot().waiting).toBe(before)
   })
 
   it('maps visual stimulus fields, freezes edits while checking, captures answered_at early, and records left on unmount', async () => {
