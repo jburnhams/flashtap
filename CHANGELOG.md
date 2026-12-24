@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 (`fix/story-majors`) Story, spelling and guessing faults from the re-review
+
+- The easiest step of a story round tells only the shorter half of the stories.
+- No "How many more boots than boots?" and no adding up people by name. Places and events are never laid out already in order.
+- "Double what" no longer puts the answer in the middle of a run of three.
+- Spelling: "walk" and "talk" are not asked as or, aw or au words, "word" and "work" not as er, ir or ur, and "wander" not at all ("wonder" is a real word).
+
 ## 2026-12-24 (`fix/beats-print`) Beats no longer prints the word
 
 - The heading is "How many beats?" and the word is only said; "van" (drawn as a minibus) is not asked.

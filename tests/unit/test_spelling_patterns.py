@@ -26,6 +26,7 @@ def test_every_listed_word_holds_its_spelling_and_has_a_wrong_one() -> None:
     # every other way to write these is heard as a word (way, hare, rite) or is one (trey, try), so they are never asked
     unasked = {w.word for w in spelling_words() if not wrong_spellings(w)}
     assert unasked == {
+        "wander",  # its one other spelling, "wonder", is a real word
         "weigh",
         "toe",
         "clue",
@@ -102,7 +103,7 @@ def test_the_wrong_tiles_have_all_been_read() -> None:
     """Homophones are excluded by eye, so any change to the candidates must be read again before this moves."""
     tiles = "\n".join(f"{w.id}:{','.join(wrong_spellings(w))}" for w in spelling_words())
     assert (
-        hashlib.sha256(tiles.encode()).hexdigest() == "8b629634b33fe9682121d2b9e41a9e5f88d2225266cb762b710414a095fc6194"
+        hashlib.sha256(tiles.encode()).hexdigest() == "a94009fd0da199dcc0a2bbf8a50fca88d593a42669743e1ae5b826de658c576b"
     )
 
 
