@@ -10,6 +10,15 @@
 - **new** `tests/unit/test_generator_giveaways.py`.
 - `uv.lock`: strata-python 1.0.36, so templates can bound the drawn maths rounds; its new `strata.maths.diagram_entry` is registered (`tests/_synthetic.py`, generator counts, `AGENTS.md`).
 
+## 2026-12-24: Python 3.13 or later
+
+- `requires-python`, `uv.lock` and the lint and type-check targets now say 3.13, the version CI and the deployments already run.
+
+## 2026-12-24: one CI job per PR
+
+- `.github/workflows/ci.yml`: one Linux job with parallel steps replaces the separate jobs a PR waited for.
+- `.github/workflows/extended.yml`: other platforms and older Pythons, which nothing waits for.
+
 ## 2026-12-24 (`claude/project-thread-iesqfr`) The pinned word lists can be brought up to date
 
 Asked: get the word lists into the apps that use them. Flashtap already draws its words from pinned copies of them, but nothing here could move a copy forward. No list changed in this entry.
