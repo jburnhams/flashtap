@@ -9,6 +9,7 @@ import pytest
 from flashtap import distractors as dx
 from flashtap import lexicon, mistakes, rounds, voice
 from flashtap.mechanics import Mode
+from flashtap.templates.domains import early
 from flashtap.templates.domains import phonics as ph
 
 SEEDS = range(300)
@@ -655,3 +656,21 @@ def _synthetic_specs():
         )
     ):
         yield
+
+
+def test_beats_never_asks_an_unclear_word_and_a_wrong_tap_cannot_read_as_the_answer():
+    assert not {t.word for t in ph._beaten(ph.UP_TO_FOUR)} & ph.UNCLEAR_BEATS  # pyright: ignore[reportPrivateUsage]
+    r = ph.beats(random.Random(1), 4)
+    assert all(o.feedback == f"No, not {o.word}." for o in r.options if not o.correct)
+
+
+def test_even_none_always_offers_zero_and_never_says_to_count_an_empty_frame():
+    seen = set()
+    for seed in range(40):
+        r = early.count_none(random.Random(seed), 3)
+        assert "0" in {o.word for o in r.options}
+        empty = r.answer == "0"
+        seen.add(empty)
+        wrong = "No, not that one." if empty else "No, count them again."
+        assert {o.feedback for o in r.options if not o.correct} == {wrong}
+    assert seen == {True, False}

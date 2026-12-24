@@ -6,6 +6,12 @@
 - `src/flashtap/reviewkit.py`: when a step's seeds all give one of yes/no (or true/false), the last is swapped for a seed giving the other.
 - `tests/unit/test_kit_answer_mix.py` (**new**).
 
+## 2026-12-24 (`fix/held-rounds`) Beats, "or the same" and "even none" after review
+
+- Beats no longer asks about "web" or "fire engine", whose pictures and speech allow two counts; a wrong tap says "No, not 2."
+- Rows to compare never wrap; they shrink together to fit the width. "The same" is the answer about one round in three.
+- "How many, even none" asks about an empty frame every other round, always offers 0, and no longer says to count an empty frame.
+
 ## 2026-12-22 (pen recordings)
 
 **What is drawn on a pen sheet is kept**
