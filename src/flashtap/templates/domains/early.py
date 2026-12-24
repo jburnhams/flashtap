@@ -68,12 +68,22 @@ def frame_tiles(rng: random.Random, right: int, wrong: list[tuple[int, str]], ti
 
 def count_none(rng: random.Random, choices: int, top: int | None = None) -> Body:
     high = NONE_TO_10 if top is None else top
-    n = 0 if rng.random() < 0.4 else rng.randint(1, high)
+    n = 0 if rng.random() < 0.5 else rng.randint(1, high)
     right = "There are none." if n == 0 else f"There {'is' if n == 1 else 'are'} {word(n)}."
     return Body(
         prompt="How many counters are on the frame?",
         drawing=TenFrameDrawing(count=n),
-        options=numeral_tiles(n, 0, max(high, choices - 1), choices, rng, right),
+        # "none" is always on offer, so a frame with counters on it asks "some or none?" too
+        options=numeral_tiles(
+            n,
+            0,
+            max(high, choices - 1),
+            choices,
+            rng,
+            right,
+            anywhere=[(0, dx.NEAR_NUMBER)] if n else (),
+            wrong="No, count them again." if n else "No, not that one.",
+        ),
         answer=str(n),
     )
 

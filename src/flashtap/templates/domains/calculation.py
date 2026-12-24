@@ -165,7 +165,7 @@ def more_or_same(rng: random.Random, choices: int) -> Body:
     """Transfer for More or fewer: two kinds of thing in one picture, and which has more, or the same."""
     a, b = rng.sample(lexicon.words().countable, 2)
     na, nb = rng.randint(1, 8), rng.randint(1, 8)
-    if rng.random() < 0.3:
+    if rng.random() < 0.22:  # with the draws already equal, about one round in three
         nb = na  # the same now and then, so "the same" is an answer and not only a trap
     right = "a" if na > nb else "b" if nb > na else "same"
     tiles = [("a", a.picture, f"more {a.many}"), ("b", b.picture, f"more {b.many}"), ("same", "=", "the same")]
