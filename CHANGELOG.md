@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 (`fix/beats-print`) Beats no longer prints the word
+
+- The heading is "How many beats?" and the word is only said; "van" (drawn as a minibus) is not asked.
+
 ## 2026-12-24
 
 **Review kits show both answers of a yes/no kind.** Judging authoring rejections: the fixed sample seeds gave `robot_end` mostly "no", and reviewers reported the answer as always no.

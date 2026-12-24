@@ -1033,8 +1033,9 @@ BEATS: dict[str, int] = {
 ONE_OR_TWO, UP_TO_THREE, UP_TO_FOUR = 2, 3, 4
 
 
-# Never asked: "web" is drawn as a spider web (one beat or three), "fire" in "fire engine" is one beat or two.
-UNCLEAR_BEATS = frozenset({"web", "fire engine"})
+# Never asked: "web" is drawn as a spider web (one beat or three), "fire" in "fire engine" is one beat or two,
+# and "van" is drawn as a minibus.
+UNCLEAR_BEATS = frozenset({"web", "fire engine", "van"})
 
 
 @cache
@@ -1045,7 +1046,7 @@ def _beaten(top: int) -> tuple[Thing, ...]:
 
 
 def beats(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """ "How many beats in elephant?": the word is said and the learner taps how many claps it takes
+    """ "How many beats?": the word is said and the learner taps how many claps it takes
     (`literacy.phonological.syllables`; Letters and Sounds Phase 1 "syllables"). Beats, not syllables: the word the
     learner hears in a classroom. A wrong number is one beat out."""
     top = UP_TO_FOUR if top is None else top
@@ -1058,7 +1059,7 @@ def beats(rng: random.Random, choices: int, top: int | None = None) -> Body:
     shown = [(n, ""), *wrong]
     rng.shuffle(shown)
     return Body(
-        prompt=f"How many beats in {answer.word}?",
+        prompt="How many beats?",  # the word is said, not printed: its letters gave the count away
         say=f"Clap the beats. {answer.word}. How many beats in {answer.word}?",
         hear=answer.word,
         show=answer.picture,
