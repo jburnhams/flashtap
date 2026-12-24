@@ -6,6 +6,13 @@
   generator, an example right answer (in the key) and the answer's shape (in the blind view).
 - `flashtap kinds mark <kit> <round> '<json>'` marks an answer with the generator's own `check` (`reviewkit.py`, `cli.py`).
 
+## 2026-12-24 (dependency age)
+
+**Third-party releases wait 48 hours before we take them** (branch `claude/project-thread-h713dv`)
+Asked: drop the ask-first rule for version updates, and hold third-party releases for 48 hours, enforced in code.
+
+- `.github/dependabot.yml`, `AGENTS.md`, `pyproject.toml`, `uv.lock`, `player/.npmrc` (**new**), `web/.npmrc` (**new**): uv `exclude-newer`, npm `min-release-age` and Dependabot `cooldown` where the repo uses them, and the written rule updated to match.
+
 ## 2026-12-24 (`spelling-words-more`) More spelling words, and pictures on story tiles
 
 - 30 more spelling words for the thin groups (oi, oy, ow, ou, a as in wash, wr, -tion, -ture): new snapshots of the taxonomies word list and its provenance.
