@@ -126,7 +126,7 @@ def _with(value: Any, **changes: Any) -> Any:
     return value.model_copy(update=changes) if isinstance(value, BaseModel) else replace(value, **changes)
 
 
-def nudged(template_id: str, built: _R) -> _R:
+def nudged[R: _Round](template_id: str, built: R) -> R:
     """`built` with every wrong option's "No …" line followed by the question and a nudge."""
     question = _restated(built.say or built.prompt)
     nudge = NUDGES.get(template_id, DEFAULT)
@@ -137,4 +137,4 @@ def nudged(template_id: str, built: _R) -> _R:
         for o in built.options
     )
     # The same kind of sequence as it had: `model_copy` does not validate, and a tuple is not equal to a list.
-    return cast(_R, _with(built, options=type(cast(Any, built.options))(options)))
+    return cast(R, _with(built, options=type(cast(Any, built.options))(options)))

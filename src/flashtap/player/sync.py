@@ -85,7 +85,7 @@ class Player:
 T = TypeVar("T")
 
 
-def _chunks(items: Sequence[T], size: int = CHUNK) -> Iterator[list[T]]:
+def _chunks[T](items: Sequence[T], size: int = CHUNK) -> Iterator[list[T]]:
     for i in range(0, len(items), size):
         yield list(items[i : i + size])
 

@@ -14,7 +14,7 @@ import random
 from collections.abc import Iterable, Sequence
 from typing import TypeVar
 
-T = TypeVar("T")  # not `def fill[T]`: Python 3.11 is still supported
+T = TypeVar("T")
 
 NEAR_NUMBER = "near_number"
 REVERSAL = "reversal"
@@ -205,7 +205,7 @@ def phonological_neighbours(phoneme: str) -> list[str]:
     return [p for p, f in _CONSONANTS.items() if p != phoneme and sum(a != b for a, b in zip(f, me, strict=True)) == 1]
 
 
-def fill(
+def fill[T](
     rng: random.Random, wanted: int, preferred: Iterable[tuple[T, str]], pool: Sequence[T], exclude: set[T]
 ) -> list[tuple[T, str]]:
     """`wanted` distinct distractors: the `preferred` (value, generator) pairs first, in order, then random picks from

@@ -215,7 +215,7 @@ def pilot_inventory() -> tuple[PilotReference, ...]:
     return build_inventory(lexicon.words(), pictures.catalogue())
 
 
-def _remote(label: str, call: Callable[[], T]) -> tuple[T | None, str | None]:
+def _remote[T](label: str, call: Callable[[], T]) -> tuple[T | None, str | None]:
     try:
         value = call()
         if value is None:
