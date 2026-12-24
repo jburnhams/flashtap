@@ -543,7 +543,7 @@ def robot_talk(rng: random.Random, choices: int) -> Body:
         picture="\U0001f44d",  # thumbs up
         word="yes",
         correct=right,
-        feedback="Yes! The robot got it right." if right else f"No, the robot said {robot}. That's not {answer.word}.",
+        feedback="Yes! The robot got it right." if right else f"No, the robot said {robot}. That's not {answer.a}.",
         distractor="" if right else dx.WRONG_SOUND,
     )
     no = Option(
@@ -581,7 +581,7 @@ def robot_bits(rng: random.Random, choices: int) -> Body:
     robot = f"{sound_token(onset)}, then {end}"
     yes = Option(
         id="yes", picture="\U0001f44d", word="yes", correct=right,
-        feedback="Yes! The robot got it right." if right else f"No, the robot said {robot}. That's not {answer.word}.",
+        feedback="Yes! The robot got it right." if right else f"No, the robot said {robot}. That's not {answer.a}.",
         distractor="" if right else dx.WRONG_SOUND,
     )  # fmt: skip
     no = Option(
@@ -645,7 +645,7 @@ def robot_blend(rng: random.Random, choices: int) -> Body:
     robot = blend.line_of(sounds, BLEND_EASY)
     yes = Option(
         id="yes", picture="\U0001f44d", word="yes", correct=right,
-        feedback="Yes! The robot got it right." if right else f"No, that's not {answer.a}.",
+        feedback="Yes! The robot got it right." if right else f"No, the robot did not say {answer.word}. {answer.word} is {said(answer)}.",
         distractor="" if right else dx.WRONG_SOUND,
     )  # fmt: skip
     no = Option(
