@@ -7,6 +7,10 @@
 - "Double what" no longer puts the answer in the middle of a run of three.
 - Spelling: "walk" and "talk" are not asked as or, aw or au words, "word" and "work" not as er, ir or ur, and "wander" not at all ("wonder" is a real word).
 
+## 2026-12-24: Python 3.13 or later
+
+- `requires-python`, `uv.lock` and the lint and type-check targets now say 3.13, the version CI and the deployments already run.
+
 ## 2026-12-24: one CI job per PR
 
 - `.github/workflows/ci.yml`: one Linux job with parallel steps replaces the separate jobs a PR waited for.

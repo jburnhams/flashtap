@@ -24,7 +24,7 @@ from collections.abc import Generator as PyGenerator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cache
-from typing import Any, Literal, TypeVar, cast
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
 from strata_python import lessons as sl
@@ -798,10 +798,7 @@ def _build_heard(
     )
 
 
-_T = TypeVar("_T")
-
-
-def _shorter(pairs: Sequence[tuple[TemplateOverlay, _T]], choices: int) -> Sequence[tuple[TemplateOverlay, _T]]:
+def _shorter[T](pairs: Sequence[tuple[TemplateOverlay, T]], choices: int) -> Sequence[tuple[TemplateOverlay, T]]:
     """The easiest step (two to pick from) tells only the shorter half of the stories."""
     if choices > 2 or len(pairs) < 4:
         return pairs
