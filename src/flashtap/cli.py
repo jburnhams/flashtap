@@ -6,6 +6,7 @@ source of the web app's types), `set` shows or changes a setting, `serve` starts
 
 import argparse
 import io
+import os
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -1024,6 +1025,41 @@ def cmd_templates_verify(args: argparse.Namespace) -> int:
     return 0 if report.ok else 1
 
 
+def cmd_templates_assets(args: argparse.Namespace) -> int:
+    """What the templates name that is not there yet: the artwork to make before they can go to trial or live."""
+    from strata_python.templates.store import TemplateStore
+
+    from flashtap.learners import db as learner_db
+    from flashtap.learners import models
+    from flashtap.templates import wanted
+    from flashtap.templates.seed import build_verification_context
+
+    eng = learner_db.open_engine()
+    try:
+        store = TemplateStore(eng, models.TEMPLATES)
+        assets = build_verification_context(eng).etch_assets or {}
+        for row in store.list_templates():
+            if row.status == "retired" or (args.template and row.id != args.template):
+                continue
+            versions = store.list_versions(row.id)
+            if not versions:
+                continue
+            latest = max(versions, key=lambda v: v.version)
+            items = wanted.missing(latest.spec.model_dump(mode="json"), assets)
+            if not items:
+                continue
+            print(f"{row.id} (version {latest.version}): {', '.join(w.ref for w in items)}")
+            if args.request:
+                url = args.etch or os.environ.get("FLASHTAP_ETCH_URL", "")
+                if not url:
+                    raise ValueError("Say where strata-etch is: --etch URL, or FLASHTAP_ETCH_URL.")
+                for name in wanted.request(url, row.id, items):
+                    print(f"  asked for {name}")
+    finally:
+        eng.dispose()
+    return 0
+
+
 def cmd_templates_save(args: argparse.Namespace) -> int:
     """Verify a `RoundTemplate` JSON file in draft mode and save a new immutable version in the DB."""
     import json
@@ -1384,6 +1420,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     tv.add_argument("--seeds", type=_positive, default=None)
     tv.add_argument("--json", action="store_true")
     tv.set_defaults(fn=cmd_templates_verify)
+    ta = tpsub.add_parser("assets", help="list the pictures, diagrams and scenes templates are waiting for")
+    ta.add_argument("--template", help="only this template")
+    ta.add_argument("--request", action="store_true", help="ask strata-etch for the ones not yet asked for")
+    ta.add_argument("--etch", help="strata-etch's address (default: FLASHTAP_ETCH_URL)")
+    ta.set_defaults(fn=cmd_templates_assets)
     tsave = tpsub.add_parser("save", help="verify a RoundTemplate JSON file and save a new draft revision")
     tsave.add_argument("--file", required=True, help="path to a RoundTemplate JSON file")
     tsave.add_argument("--author", choices=("human", "strata-agent", "migration"), default="strata-agent")

@@ -1,0 +1,132 @@
+"""Pictures a template asks for before they exist: `picture:tadpole`, `diagram:water-cycle`, `scene:farm-yard`.
+
+A template is written first (its spec), the artwork is made later, and it goes to trial or live only once everything it
+names is there. In a draft a name that is not there stands in for itself, so the draft saves, previews and reviews; in
+publish mode it is an unknown picture, as any other, which is the gate. A diagram or a scene says what it must show in
+`extensions.assets`, since its name alone does not say enough to draw it from."""
+
+from __future__ import annotations
+
+import json
+import re
+import urllib.parse
+import urllib.request
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, replace
+from typing import Any, cast
+
+from strata_python.templates import EtchAsset, VerificationContext, VerificationIssue
+
+KINDS = ("picture", "diagram", "scene")
+_REF = re.compile(r"(picture|diagram|scene):([a-z0-9]+(?:-[a-z0-9]+)*)")
+
+
+@dataclass(frozen=True)
+class Wanted:
+    ref: str  # as the template writes it
+    kind: str
+    name: str  # in words: "water cycle"
+    description: str = ""
+    requirements: tuple[str, ...] = ()
+
+    @property
+    def keys(self) -> tuple[str, ...]:
+        """What the pictures may call it: a `picture:` is also its bare name, which a drawn round carries."""
+        return (self.ref, self.ref.split(":", 1)[1]) if self.kind == "picture" else (self.ref,)
+
+
+def _strings(value: object) -> Iterator[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, Mapping):
+        for k, v in cast("Mapping[object, object]", value).items():
+            yield from _strings(k)
+            yield from _strings(v)
+    elif isinstance(value, (list, tuple)):
+        for v in cast("list[object]", value):
+            yield from _strings(v)
+
+
+def wanted(spec: Mapping[str, Any]) -> list[Wanted]:
+    """Every picture, diagram and scene `spec` names by kind, with what `extensions.assets` says of it."""
+    extensions = cast("Mapping[str, Any]", spec.get("extensions") or {})
+    said = cast("Mapping[str, Any]", extensions.get("assets") or {})
+    found: dict[str, Wanted] = {}
+    for text in _strings(spec):
+        match = _REF.fullmatch(text)
+        if match and text not in found:
+            entry = cast("Mapping[str, Any]", said.get(text) or {})
+            found[text] = Wanted(
+                ref=text,
+                kind=match[1],
+                name=match[2].replace("-", " "),
+                description=str(entry.get("description") or "").strip(),
+                requirements=tuple(str(r).strip() for r in entry.get("requirements") or () if str(r).strip()),
+            )
+    return [found[ref] for ref in sorted(found)]
+
+
+def missing(spec: Mapping[str, Any], assets: Mapping[str, EtchAsset]) -> list[Wanted]:
+    return [w for w in wanted(spec) if not any(k in assets for k in w.keys)]
+
+
+def underspecified(spec: Mapping[str, Any]) -> list[VerificationIssue]:
+    """A diagram or a scene that does not say enough to be drawn from."""
+    return [
+        VerificationIssue(
+            code="ASSET_UNDESCRIBED",
+            severity="error",
+            stage="references",
+            path=f"/extensions/assets/{w.ref}",
+            message=f"{w.ref!r} needs a description and at least one requirement in extensions.assets.",
+        )
+        for w in wanted(spec)
+        if w.kind != "picture" and not (w.description and w.requirements)
+    ]
+
+
+def for_verifier(spec: dict[str, Any]) -> dict[str, Any]:
+    """`spec` without `extensions.assets`, which is this module's and no generator's."""
+    extensions = cast("dict[str, Any]", spec.get("extensions") or {})
+    if "assets" not in extensions:
+        return spec
+    return {**spec, "extensions": {k: v for k, v in extensions.items() if k != "assets"}}
+
+
+def with_stand_ins(spec: Mapping[str, Any], ctx: VerificationContext, *, stand_in: bool) -> VerificationContext:
+    """`ctx` knowing what `spec` names: a `picture:` that is there under its bare name, and, with `stand_in` (a draft),
+    every one that is not there yet."""
+    assets = dict(ctx.etch_assets or {})
+    for w in wanted(spec):
+        there = next((assets[k] for k in w.keys if k in assets), None)
+        if there is None and not stand_in:
+            continue
+        for key in w.keys:
+            assets.setdefault(key, there or EtchAsset(name=key))
+    return replace(ctx, etch_assets=assets)
+
+
+def request(etch_url: str, template_id: str, items: list[Wanted]) -> list[str]:
+    """Ask strata-etch for each of `items` it has not been asked for, and return the names asked."""
+    base = etch_url.rstrip("/")
+    if urllib.parse.urlsplit(base).scheme not in ("http", "https"):
+        raise ValueError("The etch URL must be http or https.")
+
+    def call(path: str, body: dict[str, str] | None = None) -> Any:
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(base + path, data=data, headers={"Content-Type": "application/json"})  # noqa: S310
+        with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - the scheme is checked above
+            return json.load(resp)
+
+    asked = {str(r["name"]).lower() for r in call("/api/requests?limit=200")["items"]}
+    sent: list[str] = []
+    for w in items:
+        name = w.name if w.kind == "picture" else f"{w.name} {w.kind}"
+        if name in asked:
+            continue
+        lines = [f"For the Flashtap template {template_id}, as {w.ref}.", w.description]
+        lines += [f"- {r}" for r in w.requirements]
+        call("/api/v1/requests", {"name": name, "note": "\n".join(x for x in lines if x)})
+        asked.add(name)
+        sent.append(name)
+    return sent

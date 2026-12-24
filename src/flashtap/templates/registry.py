@@ -66,6 +66,8 @@ def picture_or_none(ref: str) -> str | None:
     if not clean or any(ch.isspace() for ch in clean):
         return None
     lower = clean.lower()
+    if lower.startswith("picture:"):  # one the template asked for by name (`wanted`)
+        return clean.split(":", 1)[1]
     if lower.startswith(RAW_ICON_PREFIXES):
         return strip_icon_prefix(clean)
     if lower.startswith(("map:", "diagram:", "scene:")):
