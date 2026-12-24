@@ -21,6 +21,10 @@ flashtap = "flashtap.cli:main"
 etch = { git = "https://github.com/jburnhams/strata-etch.git", rev = "66bd57c1e3c734606c31655ec0bb1afba7503152" }
 
 [tool.uv]
+# Third-party releases must be 48 hours old before we take them (a hijacked release is usually pulled within that).
+# Our own packages are exempt. Override one only with the owner's permission: add it here with a comment saying why.
+exclude-newer = "48 hours"
+exclude-newer-package = { strata-python = false, etch = false }
 # The pinned Etch test service requests an older client; use main's compatible released client for both.
 override-dependencies = ["strata-python[db,dev,svg]>=1.0.29,<2"]
 
