@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 (dependency age)
+
+**Third-party releases wait 48 hours before we take them** (branch `claude/project-thread-h713dv`)
+Asked: drop the ask-first rule for version updates, and hold third-party releases for 48 hours, enforced in code.
+
+- `.github/dependabot.yml`, `AGENTS.md`, `pyproject.toml`, `uv.lock`, `player/.npmrc` (**new**), `web/.npmrc` (**new**): uv `exclude-newer`, npm `min-release-age` and Dependabot `cooldown` where the repo uses them, and the written rule updated to match.
+
 ## 2026-12-23 (`fix/code-faults-generators`) Sound, syllable, sum and measuring faults the reviews recorded
 
 - Counting sounds no longer prints the word, which let letters be counted; the word is said once.
