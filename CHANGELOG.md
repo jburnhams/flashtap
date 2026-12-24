@@ -2,6 +2,11 @@
 
 ## 2026-12-24: Python 3.13 or later
 
+**Sounds on screen are said where they are heard, templates can name a phonics round's word, and 24-hour clocks can be read back.** Asked: the bigger redesigns the authoring runs called for.
+- `web/play/voice.ts`, `Board.tsx`, `TemplateBoard.tsx`: a printed `/IPA/` sound is shown as "the first sound in ship"; the voice still says the sound.
+- `templates/worded.py`, `families/wave3_phonics.py`, `domains/phonics.py`, `kinds/__init__.py`: `{word}`, `{letters}` and `{sound}` in a phonics template's lines.
+- `families/charts_dates_timekeeping.py`: `back` on `flashtap.timekeeping@1` shows a 24-hour time and asks for its a.m. or p.m. time.
+
 - `requires-python`, `uv.lock` and the lint and type-check targets now say 3.13, the version CI and the deployments already run.
 
 ## 2026-12-24: one CI job per PR
@@ -12,12 +17,7 @@
 ## 2026-12-24 (`claude/project-thread-iesqfr`) The pinned word lists can be brought up to date
 
 Asked: get the word lists into the apps that use them. Flashtap already draws its words from pinned copies of them, but nothing here could move a copy forward. No list changed in this entry.
-- `tools/refresh_snapshots.py` (**Sounds on screen are said where they are heard, templates can name a phonics round's word, and 24-hour clocks can be read back.** Asked: the bigger redesigns the authoring runs called for.
-- `web/play/voice.ts`, `Board.tsx`, `TemplateBoard.tsx`: a printed `/IPA/` sound is shown as "the first sound in ship"; the voice still says the sound.
-- `templates/worded.py`, `families/wave3_phonics.py`, `domains/phonics.py`, `kinds/__init__.py`: `{word}`, `{letters}` and `{sound}` in a phonics template's lines.
-- `families/charts_dates_timekeeping.py`: `back` on `flashtap.timekeeping@1` shows a 24-hour time and asks for its a.m. or p.m. time.
-
-**new**): copies each word list from a local checkout of the repository that owns it and pins its commit and SHA-256; `--check` only says what is behind.
+- `tools/refresh_snapshots.py` (**new**): copies each word list from a local checkout of the repository that owns it and pins its commit and SHA-256; `--check` only says what is behind.
 - `tests/unit/test_refresh_snapshots.py` (**new**).
 - `AGENTS.md`: how to use it. `docs/words-taxonomy.md`: corrected, its plan was carried out and it still read as a proposal.
 

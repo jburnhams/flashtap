@@ -789,7 +789,7 @@ def _back_from_twenty_four(
     """A 24-hour time shown, and which a.m. or p.m. time it is. The wrong ones are the other half of the day, the hour
     read with its ten dropped (20:00 as 10 pm), then an hour either side."""
     h, m = answer
-    dropped = [((h - 10) % 24 if h >= 20 else (h + 2) % 24, m)] if h >= 13 else []
+    dropped = [((h - 10) % 12 + 12, m)] if h >= 13 else []
     preferred: list[tuple[tuple[int, int], str]] = [
         (((h + 12) % 24, m), dx.KEPT_TWELVE),
         *((t, dx.NEAR_HOUR) for t in dropped),
