@@ -342,9 +342,8 @@ def test_the_transfer_kinds_say_it_the_other_way_round():
     assert answers == {"yes", "no"}
     for seed in SEEDS:
         r = rounds.generate(Mode.ROBOT_END, 2, seed)
-        word = next(
-            t for t in lexicon.words().decodable if t.word in r.prompt and r.prompt.endswith(f"about {t.word}?")
-        )
+        spoken = r.say.split("robot says ")[1].split(" ends with")[0]  # said, never printed
+        word = next(t for t in lexicon.words().decodable if t.word == spoken)
         said = r.say.split("ends with ")[1].split(".")[0].strip("/")
         assert (word.sounds[-1].phoneme == said) == (r.answer == "yes")
         b = rounds.generate(Mode.BEATS_PICTURE, 4, seed)
