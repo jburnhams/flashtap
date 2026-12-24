@@ -76,7 +76,7 @@ def content_hash(v: Version) -> str:
     return v.content_hash
 
 
-def used(
+def used[V: Version](
     versions: Sequence[V],
     version: int,
     *,
