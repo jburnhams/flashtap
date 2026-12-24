@@ -7,6 +7,11 @@ Asked: drop the ask-first rule for version updates, and hold third-party release
 
 - `.github/dependabot.yml`, `AGENTS.md`, `pyproject.toml`, `uv.lock`, `player/.npmrc` (**new**), `web/.npmrc` (**new**): uv `exclude-newer`, npm `min-release-age` and Dependabot `cooldown` where the repo uses them, and the written rule updated to match.
 
+## 2026-12-24 (`spelling-words-more`) More spelling words, and pictures on story tiles
+
+- 30 more spelling words for the thin groups (oi, oy, ow, ou, a as in wash, wr, -tion, -ture): new snapshots of the taxonomies word list and its provenance.
+- A story answer whose every choice names one thing draws a picture on each tile (`templates/families/overlays.py`). If any choice has no picture, or two share one, all stay words.
+
 ## 2026-12-23 (`fix/code-faults-generators`) Sound, syllable, sum and measuring faults the reviews recorded
 
 - Counting sounds no longer prints the word, which let letters be counted; the word is said once.
