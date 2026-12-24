@@ -4,6 +4,12 @@
 
 - The heading is "How many beats?" and the word is only said; "van" (drawn as a minibus) is not asked.
 
+## 2026-12-24
+
+**Review kits show both answers of a yes/no kind.** Judging authoring rejections: the fixed sample seeds gave `robot_end` mostly "no", and reviewers reported the answer as always no.
+- `src/flashtap/reviewkit.py`: when a step's seeds all give one of yes/no (or true/false), the last is swapped for a seed giving the other.
+- `tests/unit/test_kit_answer_mix.py` (**new**).
+
 ## 2026-12-24 (`fix/held-rounds`) Beats, "or the same" and "even none" after review
 
 - Beats no longer asks about "web" or "fire engine", whose pictures and speech allow two counts; a wrong tap says "No, not 2."

@@ -18,7 +18,7 @@ this file is the whole contract between the two (`docs/round-review.md`).
 
 import json
 import shutil
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -164,6 +164,30 @@ def round_id(mode: Mode, level: int | None, seed: int) -> str:
     return f"{mode.value}-{'x' if level is None else f'L{level}'}-s{seed}"
 
 
+# Answers that are one of a fixed pair: a sample that happens to draw only one of them reads as "the answer is always no".
+TWO_ANSWERS = ({"yes", "no"}, {"true", "false"})
+
+
+def both_answers(seeds: Sequence[int], told: Callable[[int], str | None]) -> list[int]:
+    """`seeds` for one step, with the last swapped for another of `SAMPLE_SEEDS` when they all give the same answer of a
+    yes/no or true/false kind and some other seed gives the other. `told` is a seed's right answer in words, or None for a
+    kind that is not of such a pair (its seeds are kept)."""
+    chosen = list(seeds)
+    said = {told(s) for s in chosen}
+    if len(chosen) < 2 or len(said) != 1 or None in said:
+        return chosen
+    other = next((s for s in SAMPLE_SEEDS if s not in chosen and told(s) not in (None, *said)), None)
+    return chosen if other is None else [*chosen[:-1], other]
+
+
+def two_way(options: Iterable[tuple[str, bool]]) -> str | None:
+    """The right word of a round whose tiles are exactly one of `TWO_ANSWERS`, from each tile's (word, is right)."""
+    tiles = [(word.strip().lower(), right) for word, right in options]
+    if {word for word, _ in tiles} not in TWO_ANSWERS:
+        return None
+    return next((word for word, right in tiles if right), None)
+
+
 def sample(mode: Mode, seeds: Sequence[int] | int, levels: Sequence[int] | None = None) -> list[Round]:
     """Rounds of `mode`: each step of difficulty at each seed (a kind with no steps, at its default number of choices).
     A count of seeds, not a list, gives every step its own seeds out of `SAMPLE_SEEDS` (each step starts three further along, 3 being coprime with the eight, so no two steps share a start at any count) (a kind that draws its target from
@@ -172,13 +196,20 @@ def sample(mode: Mode, seeds: Sequence[int] | int, levels: Sequence[int] | None 
     out: list[Round] = []
     steps: list[int | None] = list(levels if levels is not None else range(len(t.levels))) or [None]
     for n, lv in enumerate(steps):
-        for seed in (
+
+        def draw(seed: int, lv: int | None = lv) -> Round:
+            return rounds.at_level(mode, lv, seed) if lv is not None else rounds.generate(mode, 4, seed)
+
+        def told(seed: int, draw: Callable[[int], Round] = draw) -> str | None:
+            r = draw(seed)
+            return two_way((o.word or "", o.id == r.answer) for o in r.options)
+
+        step_seeds = (
             seeds
             if not isinstance(seeds, int)
-            else [SAMPLE_SEEDS[(n * 3 + i) % len(SAMPLE_SEEDS)] for i in range(seeds)]
-        ):
-            r = rounds.at_level(mode, lv, seed) if lv is not None else rounds.generate(mode, 4, seed)
-            out.append(r)
+            else both_answers([SAMPLE_SEEDS[(n * 3 + i) % len(SAMPLE_SEEDS)] for i in range(seeds)], told)
+        )
+        out.extend(draw(seed) for seed in step_seeds)
     return out
 
 
@@ -551,10 +582,17 @@ def make_template(
     rs: list[dict[str, Any]] = []
     uses_words = any(inp.source == "taxonomy:learning/picture-words" for inp in spec.inputs.values())
     for n, lv in enumerate(steps):
+
+        def told(seed: int, lv: int = lv) -> str | None:
+            b = build_template_round(
+                engine, spec.id, version=version, level=lv, seed=seed, spec_override=spec, voice_store=store
+            )
+            return two_way((o.word or "", o.correct) for o in b.built.options)
+
         step_seeds = (
             seeds
             if not isinstance(seeds, int)
-            else [SAMPLE_SEEDS[(n * 3 + i) % len(SAMPLE_SEEDS)] for i in range(seeds)]
+            else both_answers([SAMPLE_SEEDS[(n * 3 + i) % len(SAMPLE_SEEDS)] for i in range(seeds)], told)
         )
         step = spec.steps[lv]
         for seed in step_seeds:

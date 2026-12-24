@@ -1046,7 +1046,7 @@ def _beaten(top: int) -> tuple[Thing, ...]:
 
 
 def beats(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    """ "How many beats in elephant?": the word is said and the learner taps how many claps it takes
+    """ "How many beats?": the word is said and the learner taps how many claps it takes
     (`literacy.phonological.syllables`; Letters and Sounds Phase 1 "syllables"). Beats, not syllables: the word the
     learner hears in a classroom. A wrong number is one beat out."""
     top = UP_TO_FOUR if top is None else top
