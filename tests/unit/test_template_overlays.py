@@ -620,3 +620,7 @@ def test_story_tiles_are_drawn_only_when_every_one_names_a_picture_word() -> Non
     assert all(drawn)
     assert len(set(drawn)) == 2
     assert ov_fam._pictures(["a frog", "happy"]) == [None, None]  # pyright: ignore[reportPrivateUsage]
+    assert ov_fam._pictures(["a frog", "the frog"]) == [None, None]  # pyright: ignore[reportPrivateUsage]
+    ref = ov_fam._drawn(drawn[0])  # pyright: ignore[reportPrivateUsage]
+    assert ref.endswith(":frog")
+    assert ov_fam._drawn(None) == ""  # pyright: ignore[reportPrivateUsage]

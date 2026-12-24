@@ -1050,7 +1050,9 @@ def _build_story_built(
 
 def _drawn(name: str | None) -> str:
     """The catalogue's reference (with its icon set) for a tile's picture name."""
-    return next((ref for ref in _titled().values() if name and picture_or_none(ref) == name), "")
+    if not name:
+        return ""
+    return next((ref for ref in _titled().values() if picture_or_none(ref) == name), "")
 
 
 def _built_to_legacy_body(built: BuiltRound) -> Body:
