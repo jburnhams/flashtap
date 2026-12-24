@@ -20,6 +20,8 @@ DEFAULT = "Look at each one again, then have another go."
 _GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Count on from the number you can see until you reach the total.", ("bonds_5", "bonds_10")),
     ("Make two groups that are the same, then count them all.", ("doubles",)),
+    ("Say the word slowly and count each sound.", ("count_sounds", "count_cluster_sounds")),
+    ("Say the word and clap once for each beat.", ("beats", "beats_picture")),
     ("Touch each one as you count.", ("counting", "give", "more_fewer", "same_number")),
     ("Put your finger on the first number, then count on.", ("count_on",)),
     ("Say the numbers in order and listen for the gap.", ("missing",)),
