@@ -1033,8 +1033,9 @@ BEATS: dict[str, int] = {
 ONE_OR_TWO, UP_TO_THREE, UP_TO_FOUR = 2, 3, 4
 
 
-# Never asked: "web" is drawn as a spider web (one beat or three), "fire" in "fire engine" is one beat or two.
-UNCLEAR_BEATS = frozenset({"web", "fire engine"})
+# Never asked: "web" is drawn as a spider web (one beat or three), "fire" in "fire engine" is one beat or two,
+# and "van" is drawn as a minibus.
+UNCLEAR_BEATS = frozenset({"web", "fire engine", "van"})
 
 
 @cache
@@ -1058,7 +1059,7 @@ def beats(rng: random.Random, choices: int, top: int | None = None) -> Body:
     shown = [(n, ""), *wrong]
     rng.shuffle(shown)
     return Body(
-        prompt=f"How many beats in {answer.word}?",
+        prompt="How many beats?",  # the word is said, not printed: its letters gave the count away
         say=f"Clap the beats. {answer.word}. How many beats in {answer.word}?",
         hear=answer.word,
         show=answer.picture,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-24 (`fix/beats-print`) Beats no longer prints the word
+
+- The heading is "How many beats?" and the word is only said; "van" (drawn as a minibus) is not asked.
+
 ## 2026-12-24 (`fix/held-rounds`) Beats, "or the same" and "even none" after review
 
 - Beats no longer asks about "web" or "fire engine", whose pictures and speech allow two counts; a wrong tap says "No, not 2."

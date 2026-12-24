@@ -311,7 +311,7 @@ def test_beats_are_written_for_every_word_asked_and_are_whole_numbers_to_four():
     for top in (ph.ONE_OR_TWO, ph.UP_TO_THREE, ph.UP_TO_FOUR):
         for seed in range(100):
             r = ph.beats(random.Random(seed), 4, top)
-            word = next(t for t in lexicon.words().everything if r.say.endswith(f"in {t.word}?") and t.word in r.prompt)
+            word = next(t for t in lexicon.words().everything if r.say.endswith(f"in {t.word}?"))
             assert r.answer == f"n{ph.BEATS[word.word]}"
             assert ph.BEATS[word.word] <= top
             assert max(int(o.word) for o in r.options) <= top
