@@ -1,5 +1,7 @@
 # Word lists in the taxonomy repo: a plan
 
+**What came of it (2026-12-24)**: the lists live in taxonomies as `domains/learning/wordlists/picture-words.csv` and `spelling-words.csv`, not in a `flashtap-words` domain, and Flashtap reads pinned copies of them (`src/flashtap/snapshots/`, moved forward by `tools/refresh_snapshots.py`). What follows is the plan as it was proposed.
+
 Status: **proposal** (the owner, 2026-12-20: "could word lists live in taxonomy and use their process for any disputes?"; pictures are separate and will live in their own repo, so this is about word lists only).
 
 ## Why
