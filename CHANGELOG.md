@@ -7,6 +7,16 @@
 - "Double what" no longer puts the answer in the middle of a run of three.
 - Spelling: "walk" and "talk" are not asked as or, aw or au words, "word" and "work" not as er, ir or ur, and "wander" not at all ("wonder" is a real word).
 
+## 2026-12-24
+
+**Stop four rounds giving the answer away, and let spelling hold spare letters.** Round authoring found rounds that could be passed without the skill.
+- `templates/domains/spelling.py`, `templates/families/wave3_choose_literacy.py`: `spare_tiles` (0 to 3) on `flashtap.spelling_build@1` adds letters that stay out.
+- `templates/families/maps_cycles.py`: a named cycle no longer asks for a stage that is a word of its own title.
+- `templates/domains/phonics.py`: `robot_end` no longer prints the word.
+- `templates/families/charts_dates_timekeeping.py`: with two clocks, the wrong one is not always the digit copy.
+- **new** `tests/unit/test_generator_giveaways.py`.
+- `uv.lock`: strata-python 1.0.36, so templates can bound the drawn maths rounds; its new `strata.maths.diagram_entry` is registered (`tests/_synthetic.py`, generator counts, `AGENTS.md`).
+
 ## 2026-12-24: Python 3.13 or later
 
 - `requires-python`, `uv.lock` and the lint and type-check targets now say 3.13, the version CI and the deployments already run.

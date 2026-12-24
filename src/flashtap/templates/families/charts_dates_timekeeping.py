@@ -1074,6 +1074,8 @@ class TimekeepingGenerator:
                 (((h + 1) % 24, m), dx.NEAR_HOUR),
                 (((h - 1) % 24, m), dx.NEAR_HOUR),
             ]
+            if choices == 2:  # one wrong tile: always the kept twelve is spotted as the one repeating the digits shown
+                rng.shuffle(tf_preferred)
             pool = [(hh, mm) for hh in range(24) for mm in clocks.FIVE_MINUTES[1]]
             shown = [(answer, ""), *dx.fill(rng, choices - 1, tf_preferred, pool, {answer})]
             rng.shuffle(shown)

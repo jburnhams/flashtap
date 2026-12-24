@@ -1145,7 +1145,7 @@ def robot_end(rng: random.Random, choices: int) -> Body:
     )  # fmt: skip
     del choices  # always two: yes and no
     return Body(
-        prompt=f"Is the robot right about {answer.word}?",
+        prompt="Is the robot right about this picture?",  # the word printed would give its last letter to a reader
         say=f"The robot says {answer.word} ends with {token}. Is the robot right?",
         hear=token,
         show=answer.picture,

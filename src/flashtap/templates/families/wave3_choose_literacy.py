@@ -17,7 +17,7 @@ import random
 from collections.abc import Callable, Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from strata_python.exercises import Verdict, check_order
 from strata_python.templates import (
     BuiltOption,
@@ -450,6 +450,7 @@ class SpellingBuildParams(BaseModel):
 
     top: int | None = None
     single_letters: bool = False  # only words spelt one letter a sound, with no digraph
+    spare_tiles: int = Field(default=0, ge=0, le=3)  # letters that stay out, so the grapheme is chosen
 
 
 class SpellingBuildGenerator:
@@ -493,7 +494,7 @@ class SpellingBuildGenerator:
     ) -> BuiltRound:
         del ctx, data
         p = cast("SpellingBuildParams", params)
-        body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters)
+        body = spelling.spell_word(rng, 0, p.top, single_letters=p.single_letters, spare_tiles=p.spare_tiles)
         pieces = unsolved(rng, body.pieces, body.places)
         if step.aids.hide_cue:
             body = kinds.heard(body)
