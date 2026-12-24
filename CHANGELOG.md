@@ -8,6 +8,7 @@
 - `templates/domains/phonics.py`: `robot_end` no longer prints the word.
 - `templates/families/charts_dates_timekeeping.py`: with two clocks, the wrong one is not always the digit copy.
 - **new** `tests/unit/test_generator_giveaways.py`.
+- `uv.lock`: strata-python 1.0.36, so templates can bound the drawn maths rounds; its new `strata.maths.diagram_entry` is registered (`tests/_synthetic.py`, generator counts, `AGENTS.md`).
 
 ## 2026-12-24 (`claude/project-thread-iesqfr`) The pinned word lists can be brought up to date
 
