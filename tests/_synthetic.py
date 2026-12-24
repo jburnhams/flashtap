@@ -612,16 +612,27 @@ def synthetic_template(
             data=dict(data or {}),
         ),
         wording=wording
-        or Wording(
-            prompt="Try this round.",
-            say="Try this round.",
-            success="Yes!",
-            wrong="Try again.",
+        # A generator that writes its own lines takes a template's wording over them, so filler would replace them.
+        or (
+            Wording()
+            if generator_ref.rsplit(".", 1)[1] in _OWN_LINES
+            else Wording(
+                prompt="Try this round.",
+                say="Try this round.",
+                success="Yes!",
+                wrong="Try again.",
+            )
         ),
         steps=eff_steps,
         scheduling=SchedulingSpec(band_override=band_override, requires_audio_clips=requires_audio_clips),
         extensions=dict(extensions or {}),
     )
+
+
+_OWN_LINES = frozenset(
+    {"phonics_blend", "phonics_letters", "phonics_words", "phonics_group", "phonics_robot", "phase4", "digraph_pair",
+     "spelling_build", "cycle_wheel", "timekeeping"}
+)  # fmt: skip
 
 
 def _step(choices: int | None = 3, *, params: Mapping[str, Any] | None = None, read_aloud: bool = False) -> Step:
@@ -1385,6 +1396,14 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
         synthetic_template(
             "syn_ruler",
             "strata.maths.ruler",
+            params={},
+            mechanic="encode_compose",
+            scoring="verifier_check",
+            steps=(_step(None),),
+        ),
+        synthetic_template(
+            "syn_value_entry",
+            "strata.maths.value_entry",
             params={},
             mechanic="encode_compose",
             scoring="verifier_check",
