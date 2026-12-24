@@ -9,6 +9,13 @@
 - `templates/families/charts_dates_timekeeping.py`: with two clocks, the wrong one is not always the digit copy.
 - **new** `tests/unit/test_generator_giveaways.py`.
 
+## 2026-12-24 (`claude/project-thread-iesqfr`) The pinned word lists can be brought up to date
+
+Asked: get the word lists into the apps that use them. Flashtap already draws its words from pinned copies of them, but nothing here could move a copy forward. No list changed in this entry.
+- `tools/refresh_snapshots.py` (**new**): copies each word list from a local checkout of the repository that owns it and pins its commit and SHA-256; `--check` only says what is behind.
+- `tests/unit/test_refresh_snapshots.py` (**new**).
+- `AGENTS.md`: how to use it. `docs/words-taxonomy.md`: corrected, its plan was carried out and it still read as a proposal.
+
 ## 2026-12-24 (`claude/generator-faults`) Generator faults that authoring could not fix from a template
 
 Asked: fix the generator faults the authoring runs reported, and let templates set more.
