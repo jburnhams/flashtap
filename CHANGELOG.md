@@ -6,6 +6,14 @@
   generator, an example right answer (in the key) and the answer's shape (in the blind view).
 - `flashtap kinds mark <kit> <round> '<json>'` marks an answer with the generator's own `check` (`reviewkit.py`, `cli.py`).
 
+## 2026-12-23 (`fix/code-faults-generators`) Sound, syllable, sum and measuring faults the reviews recorded
+
+- Counting sounds no longer prints the word, which let letters be counted; the word is said once.
+- Beats rounds draw each number of beats evenly, not mostly one-beat words. Changing a sound with two pictures no longer offers the word as it was.
+- "Double what" with two tiles no longer offers the number shown. Odd or even and "or the same" wrong taps no longer give the answer.
+- "How many, even none" keeps its tiles within the step; "The books are heavier"; counting rounds nudge to count, not to "look at each one".
+- A wrong "yes" to the robot says it did not say the word, not that the picture is something else.
+
 ## 2026-12-23 (`fix/code-faults-story`) Story and spelling faults the reviews recorded
 
 - A wrong tap in a story or lesson round asks the question again; it no longer names the answer or repeats the whole telling (`templates/families/overlays.py`).

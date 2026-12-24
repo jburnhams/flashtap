@@ -173,7 +173,6 @@ def more_or_same(rng: random.Random, choices: int) -> Body:
         keep = {right, rng.choice([i for i, _, _ in tiles if i != right])}
         tiles = [t for t in tiles if t[0] in keep]
     show = f"{_group(a.picture, na, False)}{WIDE * 3}{_group(b.picture, nb, False)}"
-    said = {"a": f"there are more {a.many}", "b": f"there are more {b.many}", "same": "there are the same"}
     return Body(
         prompt=f"More {a.many} or more {b.many}?",
         say=f"Are there more {a.many} or more {b.many}, or the same?",
@@ -185,7 +184,9 @@ def more_or_same(rng: random.Random, choices: int) -> Body:
                 picture=picture,
                 word=word,
                 correct=i == right,
-                feedback=f"Yes! {na} and {nb}." if i == right else f"No, {said[right]}.",
+                feedback=f"Yes! {na} and {nb}."
+                if i == right
+                else f"Not that one. Are there more {a.many} or more {b.many}? Match them up, one to one.",
                 distractor="" if i == right else dx.NEAR_NUMBER,
                 reveal=f"The right one was {word}." if i == right else "",
             )
@@ -289,7 +290,9 @@ def double_what(rng: random.Random, choices: int) -> Body:
     """Transfer for Doubles: the number a double was made from ("8 is double what?")."""
     n = rng.randint(1, 10)
     thing = _picture_thing(rng)
-    shown = _numerals(rng, n, choices, [(2 * n, dx.WHOLE_AMOUNT), (n + 1, dx.NEAR_NUMBER)], 1, max(2 * n, n + 4))
+    # the near number first: with two tiles, the number already shown would give the answer away
+    near = rng.choice([k for k in (n - 1, n + 1) if k >= 1 and k != 2 * n] or [n + 2])
+    shown = _numerals(rng, n, choices, [(near, dx.NEAR_NUMBER), (2 * n, dx.WHOLE_AMOUNT)], 1, max(2 * n, n + 4))
     return _pick_number(
         f"{2 * n} is double what?",
         f"{2 * n} is double what number?",
@@ -324,7 +327,9 @@ def odd_even(rng: random.Random, choices: int, top: int | None = None) -> Body:
                 picture=w,
                 word=w,
                 correct=w == right,
-                feedback=f"Yes! {k} is {right}: {why}." if w == right else f"No, {k} is {right}: {why}.",
+                feedback=f"Yes! {k} is {right}: {why}."
+                if w == right
+                else f"Not {w}. Is {k} odd or even? Make pairs and see if one is left over.",
                 distractor="" if w == right else dx.OTHER_PARITY,
                 reveal=f"The right one was {right}." if w == right else "",
             )

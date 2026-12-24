@@ -73,7 +73,7 @@ def count_none(rng: random.Random, choices: int, top: int | None = None) -> Body
     return Body(
         prompt="How many counters are on the frame?",
         drawing=TenFrameDrawing(count=n),
-        options=numeral_tiles(n, 0, max(high, 2), choices, rng, right),
+        options=numeral_tiles(n, 0, max(high, choices - 1), choices, rng, right),
         answer=str(n),
     )
 
