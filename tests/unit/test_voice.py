@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # The real sweep's reach: minutes of CPU over two million rounds, so run on one CI leg, not on every test run; the
 # rest of these tests check how the lines are made, kept and voiced on a small sweep (tests/conftest.py `SMALL_SWEEP`).
 FULL_SWEEP = pytest.mark.skipif(
-    not os.environ.get("RUN_FULL_SWEEP"), reason="sweeps two million rounds; set RUN_FULL_SWEEP=1 (unit.yml, one leg)"
+    not os.environ.get("RUN_FULL_SWEEP"), reason="sweeps two million rounds; set RUN_FULL_SWEEP=1 (ci.yml)"
 )
 CASES = json.loads((ROOT / "web/tests/fixtures/voice-segments.json").read_text(encoding="utf-8"))["cases"]
 

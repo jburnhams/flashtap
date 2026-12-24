@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24: one CI job per PR
+
+- `.github/workflows/ci.yml`: one Linux job with parallel steps replaces the separate jobs a PR waited for.
+- `.github/workflows/extended.yml`: other platforms and older Pythons, which nothing waits for.
+
 ## 2026-12-24 (`claude/project-thread-iesqfr`) The pinned word lists can be brought up to date
 
 Asked: get the word lists into the apps that use them. Flashtap already draws its words from pinned copies of them, but nothing here could move a copy forward. No list changed in this entry.
