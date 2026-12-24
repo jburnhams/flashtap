@@ -34,6 +34,7 @@ from typing import Any, ClassVar
 
 from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, MetaData, String, UniqueConstraint, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, MappedAsDataclass, mapped_column
+from strata_python.captures.store import capture_tables
 from strata_python.db import NAMING_CONVENTION
 from strata_python.recommend.store import recommend_tables
 from strata_python.stories.store import story_tables
@@ -255,6 +256,8 @@ TEMPLATES = templates_tables(
     Base.metadata
 )  # DB-backed round templates, immutable versions, and pinned input snapshots (templates/)
 OVERLAYS = overlay_tables(Base.metadata)  # versioned story and spoken-lesson template overlays (templates/overlays.py)
+# Pen recordings (learners/ink.py): a row per recording; the strokes are files in the data folder, never in a table.
+CAPTURES = capture_tables(Base.metadata)
 
 
 class StoryStructure(Base):

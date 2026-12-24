@@ -2,7 +2,7 @@
 // `option_match` and `arrangement_match` map directly onto `Board`; `verifier_check` dispatches to the matching
 // interactive strata-react widget and grades responses via `onCheck` (POST /api/v1/templates/{id}/check).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, Picture, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction } from 'strata-react'
+import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, Picture, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, createInkRecorder, type InkRecorder } from 'strata-react'
 import { Board, HowWasIt, Say } from './Board'
 import type { Answered, Face, OnAnswered, Round, TemplateRoundOut } from './round'
 
@@ -140,7 +140,7 @@ export function templateRoundToRound(r: TemplateRoundOut, still = false): Round 
   }
 }
 
-function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undefined) {
+function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undefined, recorder?: InkRecorder) {
   const latest = useRef(onAnswered)
   useEffect(() => { latest.current = onAnswered })
   const leftRef = useRef(false)
@@ -161,10 +161,10 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     if (log.sent || !log.first) return
     log.sent = true
     latest.current?.(
-      { first_answer: { response: log.first.response }, tries: log.tries, outcome, presented_at: log.presented, answered_at: log.first.at },
+      { first_answer: { response: log.first.response }, tries: log.tries, outcome, presented_at: log.presented, answered_at: log.first.at, ...(recorder && { ink: recorder.take() }) },
       log.first.right,
     )
-  }, [log])
+  }, [log, recorder])
 
   useEffect(() => {
     leftRef.current = false
@@ -249,7 +249,9 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
 }
 
 function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onCheck, onPlay, onHear }: TemplateBoardProps & { stimulus: ExerciseStimulus }) {
-  const turn = useVerifierTurn(round, onAnswered)
+  // A sheet drawn on by hand keeps its raw strokes, to go with the answer.
+  const [recorder] = useState(() => (stimulus.kind === 'pen_canvas' ? createInkRecorder() : undefined))
+  const turn = useVerifierTurn(round, onAnswered, recorder)
   const done = turn.over !== null
   // A game's state is its log, held here: the server replays it from the round's seed for every step.
   const [view, setView] = useState<GameView | undefined>(undefined)
@@ -284,6 +286,7 @@ function ExerciseBoardView({ round, stimulus, onNext, onAnswered, onRated, onChe
     <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated} hideFeedback>
       <ExerciseBoard
         stimulus={stimulus}
+        recorder={recorder}
         resetKey={`${round.template_id}-${round.template_version}-${round.seed}-${round.level ?? 0}`}
         label={round.prompt}
         verdict={shownVerdict}
