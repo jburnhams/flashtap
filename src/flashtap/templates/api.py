@@ -272,8 +272,12 @@ def verify_spec(
             seeds=seeds,
             overlays=(*ov_stories, *ov_lessons),
         )
+    return _with_undescribed(report, spec)
+
+
+def _with_undescribed(report: VerificationReport, spec: dict[str, Any]) -> VerificationReport:
     if undescribed := wanted.underspecified(spec):
-        report = report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
+        return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
     return report
 
 
@@ -340,7 +344,7 @@ def verify_version(
     spec = stored.spec.model_dump(mode="json")
     ctx = wanted.with_stand_ins(spec, ctx, stand_in=mode != "publish")
     with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
-        return verify_template(
+        report = verify_template(
             wanted.for_verifier(spec),
             default_registry(),
             ctx,
@@ -348,6 +352,7 @@ def verify_version(
             seeds=seeds,
             overlays=(*ov_stories, *ov_lessons),
         )
+    return _with_undescribed(report, spec)
 
 
 def _restore_template_row(engine: Engine, prior: StoredTemplate, promoted: StoredTemplate) -> None:
