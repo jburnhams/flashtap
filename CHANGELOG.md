@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 (`claude/kinds-mark`) Review kits can mark the rounds a generator marks
+
+- A `verifier_check` round has no single keyed answer, so a reviewer's every attempt read as wrong. Its kit now holds the
+  generator, an example right answer (in the key) and the answer's shape (in the blind view).
+- `flashtap kinds mark <kit> <round> '<json>'` marks an answer with the generator's own `check` (`reviewkit.py`, `cli.py`).
+
 ## 2026-12-23 (`feat/hear-by-ear`) Listening rounds are answered by ear
 
 - Which sound is higher or louder draws no rungs: a rung's height gave the pitch away (`web/play/Board.tsx`, `PitchLadder byEar`).

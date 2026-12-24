@@ -20,7 +20,7 @@ import json
 import shutil
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from flashtap import content, rounds, voice
 from flashtap.content import bundle
@@ -485,6 +485,50 @@ def template_dossier(
     }
 
 
+def _blank(value: Any) -> Any:
+    """A sample response with every value taken out: what an answer is shaped like, not what it is. A mapping keyed by
+    ids or cells (any key with a digit) is shown as one `<id>` entry, as which keys are there can be the answer."""
+    if isinstance(value, Mapping):
+        items = cast("Mapping[str, Any]", value)
+        if items and all(any(c.isdigit() for c in str(k)) for k in items):
+            return {"<id>": _blank(next(iter(items.values())))}
+        return {k: _blank(v) for k, v in items.items()}
+    if isinstance(value, list | tuple):
+        seq = cast("Sequence[Any]", value)
+        return [_blank(seq[0])] if seq else []
+    if isinstance(value, bool):
+        return "<true or false>"
+    if isinstance(value, int | float):
+        return "<number>"
+    return None if value is None else "<text>"
+
+
+def _marking(spec: "RoundTemplate", built: Any) -> tuple[dict[str, Any], Any]:
+    """For a round its generator marks: what `mark` needs to mark an answer, and a right answer if the generator gives one."""
+    from flashtap.templates.registry import default_registry
+
+    gen = default_registry().get(spec.generator.ref, spec.generator.version)
+    sample = getattr(gen, "sample_responses", None)
+    valid = cast("Any", sample)(built, built.key).valid if callable(sample) else ()
+    return {"ref": spec.generator.ref, "version": spec.generator.version}, (dict(valid[0]) if valid else None)
+
+
+def mark(folder: Path, round_id: str, response: Mapping[str, Any]) -> dict[str, Any]:
+    """Mark `response` to a round of a template kit with the generator's own `check`, as Play would."""
+    from flashtap.templates.registry import default_registry
+
+    doc = cast("dict[str, Any]", json.loads((folder / "kit.json").read_text(encoding="utf-8")))
+    r = next((r for r in doc["rounds"] if r["id"] == round_id), None)
+    if r is None:
+        raise ValueError(f"no round {round_id!r} in the kit")
+    key = r["key"]
+    if "generator" not in key:
+        raise ValueError(f"round {round_id!r} is not one its generator marks")
+    gen = default_registry().get(key["generator"]["ref"], key["generator"]["version"])
+    verdict = gen.check(key["key"], response)
+    return {"correct": verdict.correct, "score": verdict.score, "reason": verdict.reason}
+
+
 def make_template(
     spec: "RoundTemplate",
     out: Path,
@@ -538,6 +582,12 @@ def make_template(
                 *(o.feedback for o in built.options if o.feedback),
                 *([built.done_feedback] if built.done_feedback else []),
             ]
+            blind, key = blind_built_round(built), built_round_to_key(b)
+            if spec.mechanics.scoring == "verifier_check":
+                key["generator"], example = _marking(spec, built)
+                if example is not None:
+                    key["example"] = example
+                    blind["response_shape"] = _blank(example)
             rs.append(
                 {
                     "id": rid,
@@ -545,8 +595,8 @@ def make_template(
                     "seed": seed,
                     "mechanic": spec.mechanics.interaction,
                     "scoring": spec.mechanics.scoring,
-                    "blind": blind_built_round(built),
-                    "key": built_round_to_key(b),
+                    "blind": blind,
+                    "key": key,
                     "said": _clips(lines, store, folder, frozenset(asked_lines)),
                     "shot": f"shots/{rid}.png",
                     "url": f"review/round?template={spec.id}&version={version}&seed={seed}&level={lv}",
