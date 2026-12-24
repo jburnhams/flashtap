@@ -443,7 +443,7 @@ def count_sounds(rng: random.Random, choices: int, top: int | None = None) -> Bo
                 picture=str(k),
                 word=str(k),
                 correct=k == n,
-                feedback=f"Yes! {said(answer)}, {n} sounds." if k == n else f"No, that's {k}.",
+                feedback=f"Yes! {said(answer)}, {n} sounds." if k == n else f"No, not {k}.",
                 distractor=why,
             )
             for k, why in shown
@@ -1033,9 +1033,15 @@ BEATS: dict[str, int] = {
 ONE_OR_TWO, UP_TO_THREE, UP_TO_FOUR = 2, 3, 4
 
 
+# Never asked: "web" is drawn as a spider web (one beat or three), "fire" in "fire engine" is one beat or two.
+UNCLEAR_BEATS = frozenset({"web", "fire engine"})
+
+
 @cache
 def _beaten(top: int) -> tuple[Thing, ...]:
-    return tuple(t for t in lexicon.words().everything if 1 <= BEATS.get(t.word, 0) <= top)
+    return tuple(
+        t for t in lexicon.words().everything if t.word not in UNCLEAR_BEATS and 1 <= BEATS.get(t.word, 0) <= top
+    )
 
 
 def beats(rng: random.Random, choices: int, top: int | None = None) -> Body:

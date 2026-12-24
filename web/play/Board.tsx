@@ -540,10 +540,12 @@ function SequenceRow({ items }: { items: string[] }) {
  * ran together.
  */
 function RowsView({ rows }: { rows: string[][] }) {
+  // A long row is drawn smaller and never wraps: its last item on a line of its own looks part of the next row.
+  const size = rows.some((row) => row.length > 5) ? 'type-title' : 'type-title sm:type-picture'
   return (
-    <div aria-hidden className="grid justify-self-center gap-2 type-title sm:type-picture">
+    <div aria-hidden className={`grid justify-self-center gap-2 ${size}`}>
       {rows.map((row, i) => (
-        <div key={i} className="flex flex-wrap">
+        <div key={i} className="flex flex-nowrap">
           {row.map((g, j) => <span key={j}>{pictureNode(g)}</span>)}
         </div>
       ))}

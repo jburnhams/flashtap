@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-24 (`fix/held-rounds`) Beats, "or the same" and "even none" after review
+
+- Beats no longer asks about "web" or "fire engine", whose pictures and speech allow two counts; a wrong tap says "No, not 2."
+- Rows to compare never wrap, and long rows are drawn smaller. "The same" is the answer about one round in three.
+- "How many, even none" asks about an empty frame every other round, always offers 0, and no longer says to count an empty frame.
+
 ## 2026-12-24 (`claude/kinds-mark`) Review kits can mark the rounds a generator marks
 
 - A `verifier_check` round has no single keyed answer, so a reviewer's every attempt read as wrong. Its kit now holds the
