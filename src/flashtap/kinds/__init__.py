@@ -60,6 +60,8 @@ class Body:
     done_feedback: str = ""
     read_aloud: bool = False  # the tiles are read once in turn after the prompt (`Round.read_aloud`)
     say_on_hover: bool = False  # a tile says its word when a mouse comes over it (`Round.say_on_hover`)
+    # What this round is about, for a template's own lines to name ({word}, {letters}, {sound}).
+    names: dict[str, str] = field(default_factory=dict[str, str])
 
 
 # Word cues for a picture round whose skill is the sound of the picture's name (Same first sound, Sort by sound; the

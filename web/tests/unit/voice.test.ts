@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { joined, partsOf, segments } from '../../play/voice'
+import { joined, partsOf, printed, segments } from '../../play/voice'
 
 // The server cuts a sentence into lines the same way (src/flashtap/voice.py `segments`, tests/unit/test_voice.py reads
 // this file too): a clip is found by its line's text, so the two must agree to the character.
@@ -35,5 +35,13 @@ describe('voice parts', () => {
     expect(partsOf('Find the sound /b/ /b/ /b/, as in bus.', recorded).map(p => p.clip)).toEqual(['find.wav', 'b.wav', 'b.wav', 'b.wav', 'bus.wav'])
     // one line short of a clip: the browser says it all, the sound described once
     expect(partsOf('Find the sound /b/ /b/ /b/, as in bus.', { ...recorded, clips: { 'Find the sound': 'find.wav', '/b/': 'b.wav' } }).map(p => p.text)).toEqual(['Find the sound', 'the first sound in bus.', 'as in bus.'])
+  })
+})
+
+describe('printed sounds', () => {
+  const voice = { clips: {}, sounds: [{ line: '/ʃ/', describe: 'the first sound in ship' }] } as unknown as Parameters<typeof printed>[1]
+
+  it('says where a sound is heard, never its symbol, and leaves other slashes alone', () => {
+    expect(printed('Yes! sh makes /ʃ/. 1/2/3', voice)).toBe('Yes! sh makes the first sound in ship. 1/2/3')
   })
 })

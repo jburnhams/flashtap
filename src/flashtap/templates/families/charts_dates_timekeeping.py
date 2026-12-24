@@ -783,12 +783,71 @@ class DatesGenerator:
 # ---------------------------------------------------------------------------- Timekeeping
 
 
+def _back_from_twenty_four(
+    rng: random.Random, p: TimekeepingParams, answer: tuple[int, int], choices: int
+) -> BuiltRound:
+    """A 24-hour time shown, and which a.m. or p.m. time it is. The wrong ones are the other half of the day, the hour
+    read with its ten dropped (20:00 as 10 pm), then an hour either side."""
+    h, m = answer
+    dropped = [((h - 10) % 24 if h >= 20 else (h + 2) % 24, m)] if h >= 13 else []
+    preferred: list[tuple[tuple[int, int], str]] = [
+        (((h + 12) % 24, m), dx.KEPT_TWELVE),
+        *((t, dx.NEAR_HOUR) for t in dropped),
+        (((h + 1) % 24, m), dx.NEAR_HOUR),
+        (((h - 1) % 24, m), dx.NEAR_HOUR),
+    ]
+    if choices == 2:
+        rng.shuffle(preferred)
+    pool = [(hh, mm) for hh in range(24) for mm in clocks.FIVE_MINUTES[1]]
+    shown = [(answer, ""), *dx.fill(rng, choices - 1, preferred, pool, {answer})]
+    rng.shuffle(shown)
+    given = tk.digits(*answer, hour12=False)
+    right = tk.digits(*answer, period=True)
+    options: list[BuiltOption] = []
+    for t, why in shown:
+        written = tk.digits(*t, period=True)
+        is_right = t == answer
+        options.append(
+            BuiltOption(
+                id=f"h_{t[0]:02d}{t[1]:02d}",
+                label=written,
+                word=written,
+                picture=None,
+                correct=is_right,
+                feedback=f"Yes! {given} is {right}."
+                if is_right
+                else f"No, {written} is {tk.digits(*t, hour12=False)}.",
+                distractor=why or None,
+                reveal=f"{given} is {right}." if is_right else None,
+            )
+        )
+    answer_id = f"h_{h:02d}{m:02d}"
+    prompt = f"Which time is {given}?"
+    return BuiltRound(
+        prompt=prompt,
+        say=prompt,
+        options=tuple(options),
+        answer=answer_id,
+        key={
+            "kind": "option",
+            "option": answer_id,
+            "distractors": {o.id: o.distractor for o in options if o.distractor},
+        },
+        stimulus={
+            "mode": p.mode,
+            "mechanic": "select_one",
+            "clock": Clock(hours=h, minutes=m, face="segments", hour12=False).model_dump(mode="json"),
+        },
+    )
+
+
 class TimekeepingParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     mode: TimekeepingMode
     top: int | None = None
     cue: int | None = None
+    back: bool = False  # `twenty_four` the other way: a 24-hour time shown, its a.m. or p.m. time picked
 
 
 class TimekeepingGenerator:
@@ -1069,6 +1128,8 @@ class TimekeepingGenerator:
             else:
                 answer = (rng.randrange(24), rng.choice(clocks.FIVE_MINUTES[1]))
             h, m = answer
+            if p.back:
+                return _back_from_twenty_four(rng, p, answer, choices)
             tf_preferred: list[tuple[tuple[int, int], str]] = [
                 (((h + 12) % 24, m), dx.KEPT_TWELVE),
                 (((h + 1) % 24, m), dx.NEAR_HOUR),

@@ -558,6 +558,7 @@ def robot_talk(rng: random.Random, choices: int) -> Body:
     )
     del choices  # always two: yes and no
     return Body(
+        names={"word": answer.word},
         prompt=f"Is the robot right? Is it {answer.a}?",
         say=f"The robot says {robot}. Is that {answer.a}?",
         hear=robot,
@@ -1145,6 +1146,7 @@ def robot_end(rng: random.Random, choices: int) -> Body:
     )  # fmt: skip
     del choices  # always two: yes and no
     return Body(
+        names={"word": answer.word, "sound": token},
         prompt=f"Is the robot right about {answer.word}?",
         say=f"The robot says {answer.word} ends with {token}. Is the robot right?",
         hear=token,
@@ -1456,6 +1458,7 @@ def robot_group(group_names: tuple[str, ...], rng: random.Random, choices: int) 
     )  # fmt: skip
     del choices  # always two: yes and no
     return Body(
+        names={"letters": answer.grapheme, "sound": sound_token(answer.phoneme)},
         prompt=f"Is the robot right about {answer.grapheme}?",
         say=f"The robot says these letters make the sound {token}. Is the robot right?",
         hear=token,
@@ -1551,6 +1554,7 @@ def robot_word_with(rng: random.Random, choices: int) -> Body:
         distractor="" if not right else dx.RANDOM,
     )  # fmt: skip
     return Body(
+        names={"word": shown.word, "letters": letters_},
         prompt=f"Does this word have {letters_} in it?",
         say="The robot says this word has these letters in it. Is the robot right?",
         show=shown.picture,
