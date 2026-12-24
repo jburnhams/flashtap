@@ -170,6 +170,26 @@ def cmd_learners_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_kinds_mark(args: argparse.Namespace) -> int:
+    """Mark an answer to a round of a template review kit: what a reviewer without Flashtap's code calls."""
+    import json
+    from pathlib import Path
+
+    from flashtap import reviewkit
+
+    _utf8()
+    try:
+        given: object = json.loads(args.response)
+        if not isinstance(given, dict):
+            raise ValueError("the response is a JSON object")
+        response = cast("dict[str, Any]", given)
+        print(json.dumps(reviewkit.mark(Path(args.kit), args.round, response)))
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"flashtap kinds: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def cmd_kinds_status(args: argparse.Namespace) -> int:
     from sqlalchemy.orm import Session
 
@@ -1336,6 +1356,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     kk.add_argument("--out", required=True, help="folder to write <kind>/kit.json into")
     kk.add_argument("--seeds", type=_seeds, default=3, help="rounds per step (1 to 8)")
     kk.set_defaults(fn=cmd_kinds_kit)
+    km = ksub.add_parser("mark", help="mark an answer to a round of a review kit with its generator's check")
+    km.add_argument("kit", help="the kit folder (holding kit.json)")
+    km.add_argument("round", help="a round id of the kit")
+    km.add_argument("response", help="the answer as a JSON object")
+    km.set_defaults(fn=cmd_kinds_mark)
     kx = ksub.add_parser(
         "sources", help="write the material a template author may read for a kind (its dossier, its words)"
     )
