@@ -21,15 +21,15 @@
     },
     "spelling-words.csv": {
       "repo": "jburnhams/taxonomies",
-      "commit": "7fd4eac3a6bc2458d0c66bafe8e9280db528eb9f",
+      "commit": "a78ac5c78a6017f8e3e67edfc5f84db8ed7dc279",
       "path": "domains/learning/wordlists/spelling-words.csv",
-      "sha256": "63f5c06184c48af225ed9193fbe39fbad774ab6d842a3be71086037019b4fde4"
+      "sha256": "1df55e5cb9967213351af9779fa721e2d067cd388cb1b988c4e97ae701339e73"
     },
     "spelling-words-provenance.json": {
       "repo": "jburnhams/learning-research",
-      "commit": "0d93484f78155399af51b0eac21b806ef0e53b53",
+      "commit": "345a8d35e49e820ad38f0e87b006535808523013",
       "path": "curriculum/wordlists/spelling-words-provenance.json",
-      "sha256": "c3b0d4c010b6b2b2b735de5d865d01e0359b7a6a4f6b2bc14548d3de19c7c23f"
+      "sha256": "9a0dc673d5f0d4dfd88bd7da384a9c33d7238d8c4d3d2abc76201cb5d11a4981"
     }
   },
   "etch_maps_svg_sha256": {
