@@ -5,13 +5,13 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from flashtap import distractors as dx
-from flashtap import lexicon
+from flashtap import lexicon, picturecolours
 from flashtap.lexicon import Thing
 from flashtap.templates.domains.start_sounds import SIMILAR, START_MOST, starters
 from flashtap.templates.domains.starter import animal_things, shape_things
@@ -61,6 +61,29 @@ def _one_of_a_colour(rng: random.Random, top: int | None, choices: int, why: str
     answer = rng.choice(shapes)
     pool = tuple(t for t in shapes if t.colour != answer.colour or t is answer)
     return _scene(rng, pool, answer, choices, why)
+
+
+def coloured_things(top: int | None) -> tuple[Thing, ...]:
+    """The picture words up to `top` whose drawing is one colour, with that colour. Not the shapes, which are named by
+    their colour, nor a thing whose own name is one: "Which one is orange?" has two right meanings beside an orange."""
+    known = picturecolours.fair()
+    named = set(known.values())
+    return tuple(
+        replace(t, colour=known[t.picture])
+        for t in lexicon.words().at(top)
+        if t.picture in known and t.category != "shapes" and not named & set(" ".join(t.names).split())
+    )
+
+
+def _thing_of_a_colour(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
+    pool = coloured_things(top)
+    by_colour: dict[str, list[Thing]] = {}
+    for t in pool:
+        by_colour.setdefault(t.colour or "", []).append(t)
+    # The colour is drawn first: drawn by thing, a third of the rounds would ask for brown.
+    others = {c: [t for t in pool if picturecolours.told_apart(c, t.colour or "")] for c in sorted(by_colour)}
+    colour = rng.choice([c for c, ts in others.items() if len(ts) >= choices - 1])
+    return _scene(rng, (answer := rng.choice(by_colour[colour]), *others[colour]), answer, choices, why)
 
 
 def _all_shapes(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
@@ -210,6 +233,7 @@ WITH_DISTRACTOR = (
     "one_category",
     "one_category_heard",
     "one_of_a_colour",
+    "thing_of_a_colour",
     "all_shapes",
     "same_picture",
     "same_colour",
@@ -220,6 +244,7 @@ POOLS: dict[str, tuple[Pool, tuple[str, ...], tuple[str, ...]]] = {
     "one_category": (_one_category, ("",), ()),
     "one_category_heard": (_one_category_heard, ("",), ("sentence",)),
     "one_of_a_colour": (_one_of_a_colour, ("",), ()),
+    "thing_of_a_colour": (_thing_of_a_colour, ("",), ()),
     "all_shapes": (_all_shapes, ("",), ()),
     "same_sound": (_same_sound, ("",), ("cue_word", "cue_a", "cue_label", "cue_capital", "cue_picture", "sound_line")),
     "same_start": (_same_start, ("",), ("cue_word", "cue_a", "cue_label", "cue_capital", "cue_picture")),

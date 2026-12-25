@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.13"
 
 [options]
@@ -11,7 +11,7 @@ etch = false
 strata-python = false
 
 [manifest]
-overrides = [{ name = "strata-python", extras = ["db", "dev", "svg"], specifier = ">=1.2.5,<2" }]
+overrides = [{ name = "strata-python", extras = ["db", "dev", "svg"], specifier = ">=1.2.6,<2" }]
 
 [[package]]
 name = "alembic"
@@ -232,7 +232,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.2.5,<2" }]
+requires-dist = [{ name = "strata-python", extras = ["db"], specifier = ">=1.2.6,<2" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -992,7 +992,7 @@ wheels = [
 
 [[package]]
 name = "strata-python"
-version = "1.2.5"
+version = "1.2.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastapi" },
@@ -1001,9 +1001,9 @@ dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/07/9c/f8b34aee9710eb589941e064d112fd942d38e8ac870ce6abb029a83057df/strata_python-1.2.5.tar.gz", hash = "sha256:f490298594bda4d25215c8adae6d520cb5306d3bc57692f93e18bb566e0dc0c4", size = 1765873, upload-time = "2026-12-25T13:01:24.366Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/01/04/982397d123ac56ecd5c997da03335c6f33a94ea663050cb612a8528244dc/strata_python-1.2.6.tar.gz", hash = "sha256:f8033b37121b772078dcdb009f53466a6b3843cdef58071c997031ebc7ea9b84", size = 1767070, upload-time = "2026-12-25T17:05:55.366Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a4/2c/61f67c10f057fd20d1b4e60b31ca70f478178e9015417610420ed4afe3eb/strata_python-1.2.5-py3-none-any.whl", hash = "sha256:b3cd53bc1911cd15ec3770e1dcaf135612f75d3eec3e4689313b8f1b1a314ccf", size = 1297029, upload-time = "2026-12-25T13:01:22.09Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/4a/812d9d2c4df57c2777c5231dae1ffdcd36c77c3c23a78385f73bd42b7527/strata_python-1.2.6-py3-none-any.whl", hash = "sha256:4cdf9fcca8a35a1f0edca5f27ff3938ad174cd8bc0c104680ee1d424b4c08c78", size = 1297663, upload-time = "2026-12-25T17:05:53.172Z" },
 ]
 
 [package.optional-dependencies]
