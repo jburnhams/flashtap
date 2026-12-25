@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25: a hint for each wrong authored tile
+
+Asked: fix what stopped the trial authoring runs.
+
+- `flashtap.authored_choice` takes `hints`, by tile text, where wrong tiles have different faults.
+
 ## 2026-12-25: authored questions keep their question and show all their tiles
 
 Asked: fix what the first authoring runs found in `flashtap.authored_choice`.
