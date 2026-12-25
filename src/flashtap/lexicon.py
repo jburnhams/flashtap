@@ -241,7 +241,7 @@ def words() -> Lexicon:
             colour=w.colour or None,
             shape=w.shape or None,
             sounds=gpcs_by_id[w.id] if w.segments else (),
-            sentences=said.get(id_map[w.id], ()),
+            sentences=said.get(id_map[w.id], ()) if w.word == snapshots.packaged_words().get(w.id, w.word) else (),
             level=w.tier,
         )
         for w in raw_words

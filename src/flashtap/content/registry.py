@@ -384,16 +384,27 @@ def _sentences(r: Registry) -> list[Problem]:
     from flashtap import snapshots
     from flashtap.sentences import check
 
+    replaced: set[str] = set()
     if r.words:
         words_by_id = {w.id: (w.word, w.plural or f"{w.word}s") for w in r.words.values()}
     else:
         words_by_id = {
-            snapshots.legacy_word_id(w): (w.word, w.plural or f"{w.word}s") for w in snapshots.load_picture_words()
+            snapshots.legacy_word_id(w): (w.word, w.plural or f"{w.word}s")
+            for w in snapshots.load_picture_words()
+            # A word shown otherwise than it is packaged (British for American) has no sentences of its own yet.
+            if w.word == snapshots.packaged_words().get(w.id)
+        }
+        replaced = {
+            snapshots.legacy_word_id(w)
+            for w in snapshots.load_picture_words()
+            if w.id in snapshots.packaged_words() and w.word != snapshots.packaged_words()[w.id]
         }
     everything = {x for word, plural in words_by_id.values() for x in (word, plural)}
     problems: list[Problem] = []
     for wid, texts in r.sentences.items():
         entry = words_by_id.get(wid)
+        if wid in replaced:
+            continue
         if entry is None:
             problems.append(Problem(wid, "a sentence for a word that is not in the packs"))
             continue

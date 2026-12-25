@@ -20,7 +20,7 @@ from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.orm import Session
 from strata_python.tasks.flight import Conflict as FlightConflict
 
-from flashtap import __version__, mistakes, rounds, storypictures
+from flashtap import __version__, mistakes, rounds, served, storypictures
 from flashtap.engine.policy import Action, Candidate, Config, Logged, Offer, Why, is_trial_rationale
 from flashtap.learners import engagement, misconceptions
 from flashtap.learners.engagement import Engagement, Offered, Pick, Rated
@@ -226,7 +226,7 @@ def first_right(a: AttemptIn) -> tuple[rounds.Round, bool]:
     (tries, outcome, times) against it: the player's import needs the verdict first, to tell a player that judged
     otherwise from one that sent a bad record (`flashtap.player.activity`). ValueError (400) for a template or pack
     version no longer kept, or an answer the round does not have."""
-    r = rounds.generate(Mode(a.mode), a.choices, a.seed, a.version, a.content, a.level)
+    r = served.recall(Mode(a.mode), a.choices, a.seed, a.version, a.content, a.level)
     ans = a.first_answer
     if r.mechanic in PLACE:
         if ans.placement is None:

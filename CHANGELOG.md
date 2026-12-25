@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-25: a round is checked before it is shown
+
+Asked: see that every asset a round needs is there before showing it.
+
+- **new** `src/flashtap/pictures/ready.py`: asks strata-etch's `POST /api/v1/status` about every picture and story picture in a round.
+- `engine/sessions.py`: a session sets such a round's kind aside, as it does one that cannot be built (up to 3, then shows it with the bundled drawings). `server/app.py`: hand-picked rounds are made again with another seed. With Etch not set or not answering, nothing changes.
+- **new** `tests/unit/test_pictures_ready.py`.
+
+## 2026-12-25 (live words)
+
+**Picture words read live from strata-taxonomy** (branch `claude/live-words`). Asked: no manual copying or drift, American words handled by metadata, and replays keeping what was shown rather than word list versions.
+
+- **new** `src/flashtap/wordsource.py`: with `FLASHTAP_LIVE_WORDS=1`, the service's words are laid over the packaged snapshot every ten minutes, American words shown as British, and the last answer kept.
+- **new** `src/flashtap/served.py`: each round served is kept, and an answer is judged and described against it.
+- `snapshots/__init__.py`, `content/registry.py`, `lexicon.py`: live rows the app cannot play are left out; a renamed word drops its packaged sounds and sentences.
+- `server/app.py`, `engine/sessions.py`, `player/journey.py`, `learners/store.py`, `learners/report.py`: refresh, keep and recall.
+
 ## 2026-12-25: pictures straight from strata-etch
 
 Asked: consume the asset libraries directly, with no copy or import, and name pictures by concept.

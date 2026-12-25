@@ -2539,6 +2539,19 @@ def test_the_right_answers_that_make_a_kind_live_skip_the_ones_a_grown_up_struck
     assert next(x for x in kindstatus.statuses(db_session) if x.mode is mode).right == 0
 
 
+def test_a_round_missing_a_picture_sets_its_kind_aside_then_is_shown_anyway(
+    db_session: Session, fox: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every kind is short, so three are set aside and the fourth is given out with the bundled drawings."""
+    monkeypatch.setattr(sessions.ready, "complete", lambda shown: False)
+    info = sessions.start(db_session, fox, CONFIG, at=T0)
+    n = sessions.next_decision(db_session, info.id, 0, G, TITLES, at=T0)
+    assert n.action is Action.ROUND
+    stored = db_session.get(Sitting, info.id)
+    assert stored is not None
+    assert len(stored.config["broken"]) == sessions.MAX_SKIPS
+
+
 def test_a_choice_whose_offer_cannot_be_built_names_that_kind_to_skip(
     db_session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
