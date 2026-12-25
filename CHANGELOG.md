@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25: a generator for questions the template writes
+
+Asked: run more authoring to fill skill gaps. `flashtap.pool_pick` only draws pools written in code, so a new skill that is a choice between written answers could not be authored.
+
+- `flashtap.authored_choice`: the template gives `question`, `answer`, `others` and, in `one_of`, a pool of them. New `templates/authored_choice.py`, `tests/unit/test_authored_choice.py`; `templates/registry.py` registers it.
+
 ## 2026-12-25: parameters that authoring runs asked for
 
 Asked: check that authoring feedback reached the generators, and let templates control more.
