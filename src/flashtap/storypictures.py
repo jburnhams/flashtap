@@ -56,6 +56,8 @@ def fetch(etch_url: str, stories: Iterable[str], folder: Path = DIR) -> list[str
                 raise
             path.unlink(missing_ok=True)
             continue
+        if not svg.lstrip().startswith(b"<svg"):
+            raise ValueError(f"strata-etch answered for {story!r} with something that is not an SVG.")
         path.write_bytes(svg)
         held.append(story)
     _held.cache_clear()
