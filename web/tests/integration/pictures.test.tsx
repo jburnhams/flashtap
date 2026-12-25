@@ -42,4 +42,12 @@ describe('Pictures by name on a tile', () => {
     await screen.findByRole('heading', { level: 1, name: round.prompt })
     expect(document.querySelector('img[src$="pictures/story/bear-cave.svg"]')).not.toBeNull()
   })
+
+  it('draws artwork made for a template like any picture', async () => {
+    const round = rounds.add
+    server.use(http.get(`*${paths.round}`, () => HttpResponse.json({ ...round, show: 'art:scene-farm-yard' })))
+    openApp('/')
+    await screen.findByRole('heading', { level: 1, name: round.prompt })
+    expect(document.querySelector('img[src$="pictures/art/scene-farm-yard.svg"]')).not.toBeNull()
+  })
 })

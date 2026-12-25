@@ -54,6 +54,7 @@ from strata_python.tasks.web import add_jobs
 
 from flashtap import (
     __version__,
+    artwork,
     content,
     jobs,
     kindstatus,
@@ -177,6 +178,8 @@ def create_app() -> FastAPI:
     # when built, as add_web does for assets: a checkout that has not been built serves the landing page without them.
     if storypictures.DIR.is_dir():  # before /pictures, whose folder these are not in
         app.mount("/pictures/story", StaticFiles(directory=storypictures.DIR), name="story-pictures")
+    if artwork.DIR.is_dir():
+        app.mount("/pictures/art", StaticFiles(directory=artwork.DIR), name="artwork")
     if os.path.isdir(os.path.join(STATIC, "pictures")):
         app.mount("/pictures", StaticFiles(directory=os.path.join(STATIC, "pictures")), name="pictures")
     web.add_web(app, STATIC, LANDING)
