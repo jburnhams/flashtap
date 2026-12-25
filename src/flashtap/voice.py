@@ -15,7 +15,8 @@ clips (strata-react's `speak(parts)`) and the browser says only what has no clip
   web app builds around them (`web/play/turns.ts`, `web/play/Board.tsx`; kept in step by hand, see `APP_LINES`), and each
   sound of the phonics inventory, with each kind's own sentences (`lines_for`: the server's voice build makes only the
   kinds learners can reach, `policy.within_reach`, 0.45.0), kept in `lines.json` beside the clips under a hash of the code and packs (0.44.0), so
-  the minutes-long sweep runs again only when either changes. tests/unit/test_voice.py checks that rounds from seeds outside the sweep say nothing
+  the minutes-long sweep runs again only when either changes. A template that is no built-in kind is swept too, once
+  learners can be offered it (`sweep_templates`), as are its lines for the learners its band is near (`jobs.reachable`). tests/unit/test_voice.py checks that rounds from seeds outside the sweep say nothing
   new, so a line is never silently left to the browser.
 - **Sounds**: every phonics sound is made by `speak`'s `sound` (strata-models #112, 2026-11-24). A vowel is said from
   its IPA as written; a consonant is said at the start of a carrier syllable and cut from before the vowel, so /m/ is
@@ -44,7 +45,7 @@ from datetime import UTC, datetime
 from functools import cache
 from itertools import repeat
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel
 from strata_python import files, oslib
@@ -55,6 +56,11 @@ from strata_python.wav import read_wav
 from flashtap import blend, lexicon, rounds, settings, talk
 from flashtap.mechanics import Mechanic
 from flashtap.templates.domains import dates, timekeeping
+
+if TYPE_CHECKING:
+    from strata_python.templates import Step
+
+    from flashtap.templates.runtime import BuiltTemplateRound, RuntimeTemplate
 
 APP = "flashtap"  # the app name strata-models files the jobs under
 DEFAULT_VOICE = "bf_emma"  # Kokoro's UK English voices start b (bf_ female, bm_ male); a clear, unhurried one
@@ -361,6 +367,75 @@ def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[
     return seen
 
 
+# A template's rounds are built this many seeds at a time, until that many in a row say nothing new (or `STEP_SEEDS` is
+# reached): most say their few dozen lines within the first hundred seeds, at about 3 ms a round.
+TEMPLATE_BLOCK = 300
+
+
+def template_only() -> dict[str, "RuntimeTemplate"]:
+    """The templates learners can be offered (live, or on trial) that are no built-in kind: they exist only in the
+    database, so a sweep of `rounds.PLAYABLE` never meets them."""
+    from flashtap.templates import native_body
+
+    return {
+        tid: t
+        for tid, t in native_body.load_active_runtime_templates().items()
+        if tid not in rounds.Mode._value2member_map_ and (t.status in ("live", "trial") or t.trial_version is not None)
+    }
+
+
+def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
+    """`round_lines` for a round built from a template, as `web/play/TemplateBoard.tsx` lays it out."""
+    r = b.built
+    yield from _cut(r.say or r.prompt)
+    for o in r.options:
+        yield from _cut(o.feedback)
+    right = next((o for o in r.options if o.correct), None)
+    if right is not None:
+        yield from _cut(
+            right.reveal or f"The right one was {right.word if right.word.isdigit() else f'the {right.word}'}."
+        )
+    yield from _cut(r.done_feedback)
+    yield from (RUN_GAP_SAID if p == "?" else p for p in r.stimulus.get("run") or ())
+    if step.aids.read_aloud or step.aids.say_on_hover:
+        yield from (t.word for t in (*r.options, *r.pieces, *r.places) if t.word)
+    if b.spec.mechanics.interaction == Mechanic.GIVE_N and r.places:
+        yield from (f"You put {n} in {r.places[0].word}." for n in range(len(r.pieces) + 1))
+
+
+def sweep_templates(step_seeds: int = STEP_SEEDS) -> dict[str, set[str]]:
+    """Every line the rounds of each `template_only` template say, at every step, the version on trial included."""
+    from flashtap.templates import native_body
+    from flashtap.templates.runtime import build_template_round, expand_candidates, resolve_template_spec
+
+    engine = native_body.active_db_engine()
+    only = template_only()
+    out: dict[str, set[str]] = {tid: set() for tid in only}
+    for t in expand_candidates(only):
+        specs = [(t.version, t.spec)]
+        if t.trial_version is not None and t.trial_version != t.version:
+            specs.append((t.trial_version, resolve_template_spec(engine, t.id, t.trial_version)[0]))
+        seen = out[t.id]
+        for version, spec in specs:
+            for level, step in enumerate(spec.steps):
+                for block in range(0, step_seeds, TEMPLATE_BLOCK):
+                    before = len(seen)
+                    for seed in range(block, min(block + TEMPLATE_BLOCK, step_seeds)):
+                        b = build_template_round(
+                            engine,
+                            t.id,
+                            version=version,
+                            level=level,
+                            seed=seed,
+                            spec_override=spec,
+                            target_skill=t.target_skill,
+                        )
+                        seen.update(template_lines(b, step))
+                    if len(seen) == before:
+                        break
+    return out
+
+
 def swept_seeds(mode: rounds.Mode) -> int:
     """How many seeds of each step of `mode` the sweep voices (`_sweep_kind`): a round made at a step with a seed below
     this says only lines the voice build has made, which is how a journey's rounds are chosen (player/journey.py)."""
@@ -377,7 +452,8 @@ LINES_FILE = "lines.json"
 
 
 class Swept(BaseModel):
-    """`LINES_FILE`: every line (`lines()`), the sentences each kind of round says (`kinds`, by mode), and the
+    """`LINES_FILE`: every line (`lines()`), the sentences each kind of round says (`kinds`, by mode, or by id for a
+    template that is no built-in kind), and the
     `fingerprint` of the code and packs they were swept from."""
 
     key: str
@@ -409,6 +485,8 @@ def fingerprint() -> str:
         catalog = {}
     for tid, rt in sorted(catalog.items()):
         h.update(f"tpl:{tid}@{rt.version}:{rt.content_hash}".encode())
+        if tid not in rounds.Mode._value2member_map_:  # swept only once learners can be offered it (`template_only`)
+            h.update(f":{rt.status}:{rt.trial_version}".encode())
     try:
         active_overlays = (
             *ov_fam._active_story_cache().overlays,  # pyright: ignore[reportPrivateUsage]
@@ -421,9 +499,14 @@ def fingerprint() -> str:
     return h.hexdigest()
 
 
-def choices_of_two(modes: Iterable[rounds.Mode]) -> set[str]:
+def choices_of_two(modes: Iterable[str]) -> set[str]:
     """What Play asks when it offers a choice of two of these kinds ("Counting or Listen?", PlayScreen PickOne)."""
-    titles = [rounds.TEMPLATES[m].name for m in modes]
+    named = template_only()
+    titles = [
+        rounds.TEMPLATES[rounds.Mode(m)].name if m in rounds.Mode._value2member_map_ else named[m].title
+        for m in modes
+        if m in rounds.Mode._value2member_map_ or m in named
+    ]
     return {f"{a} or {b}?" for a in titles for b in titles if a != b}
 
 
@@ -431,11 +514,12 @@ def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
     """`kept()` worked out afresh, with no cache: the sweep, the app's own sentences, a choice of two and the sounds,
     with each kind's own sentences. Fewer seeds make a small sweep with the same shape, which is how the tests check
     everything but its reach."""
-    kinds = sweep_kinds(range(seeds), range(step_seeds))
+    kinds: dict[str, set[str]] = {m.value: said for m, said in sweep_kinds(range(seeds), range(step_seeds)).items()}
+    kinds |= sweep_templates(step_seeds)
     said = (
         set[str]().union(*kinds.values())
         | set(APP_LINES)
-        | choices_of_two(m for m in rounds.PLAYABLE if m not in rounds.DISABLED)
+        | choices_of_two([*(m for m in rounds.PLAYABLE if m not in rounds.DISABLED), *template_only()])
     )
     sounds: list[str] = []
     for g in lexicon.words().gpcs:
@@ -445,7 +529,7 @@ def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
     return Swept(
         key=fingerprint(),
         lines=sorted(s for s in said if not _is_sound(s)) + sounds,
-        kinds={m.value: sorted(x for x in lines if not _is_sound(x)) for m, lines in kinds.items()},
+        kinds={kind: sorted(x for x in lines if not _is_sound(x)) for kind, lines in kinds.items()},
     )
 
 
@@ -466,13 +550,13 @@ def lines() -> list[str]:
     return kept().lines
 
 
-def lines_for(modes: Iterable[rounds.Mode]) -> list[str]:
+def lines_for(modes: Iterable[str]) -> list[str]:
     """The lines these kinds of round need (their sentences, a choice of two of them, the app's own sentences and
     every sound), in `lines()`'s order: what a build for the kinds learners can reach makes (the owner, 2026-12-01:
     clips "made on an as needed basis - ie within a suitable distance of current learners only")."""
     chosen = list(modes)
     k = kept()
-    need = set(APP_LINES) | choices_of_two(chosen) | set[str]().union(*(k.kinds.get(m.value, []) for m in chosen))
+    need = set(APP_LINES) | choices_of_two(chosen) | set[str]().union(*(k.kinds.get(str(m), []) for m in chosen))
     return [line for line in k.lines if line in need or _is_sound(line)]
 
 
@@ -489,7 +573,7 @@ def kept_or_made(path: Path, key: str, make: Callable[[], Swept]) -> Swept:
 
 
 def wanted(
-    nicknames: Iterable[str | None] = (), modes: Iterable[rounds.Mode] | None = None, spoken: Iterable[str] = ()
+    nicknames: Iterable[str | None] = (), modes: Iterable[str] | None = None, spoken: Iterable[str] = ()
 ) -> list[str]:
     """What the voice build makes: `lines()` (or `lines_for(modes)`), then every line of talk (`talk.py`) for no
     learner and for each of `nicknames`, cut into lines the same way, so "Brilliant, Fox! There are 5 ducks." finds
