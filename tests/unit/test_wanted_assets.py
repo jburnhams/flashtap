@@ -126,5 +126,5 @@ def test_nothing_is_asked_twice_and_a_long_brief_is_kept_whole(etch: str) -> Non
 
 
 def test_a_tile_for_artwork_not_there_yet_shows_its_words() -> None:
-    assert [runtime.drawable(r) for r in ("picture:sad-face", "diagram:water-cycle", "scene:farm-yard")] == [None] * 3
+    assert [runtime.drawable(r) for r in ("picture:moon-kite", "diagram:water-cycle", "scene:farm-yard")] == [None] * 3
     assert runtime.drawable("picture:dog") == runtime.drawable("dog") == "noto:dog"

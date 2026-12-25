@@ -9,11 +9,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
+from strata_python.templates import VerificationContext
 
 from flashtap import artwork
 from flashtap.cli import main
 from flashtap.server.app import create_app
-from flashtap.templates import api, runtime, seed
+from flashtap.templates import api, runtime, seed, wanted
 from flashtap.templates.helpers import restore_icon_prefix
 from tests._synthetic import synthetic_templates_for_all_generators
 
@@ -110,3 +111,11 @@ def test_an_answer_that_is_no_svg_is_refused_and_a_failing_etch_is_not_a_missing
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_artwork_counts_as_there_over_a_snapshot_pinned_before_it(held: Path) -> None:
+    spec = {"title": "scene:farm-yard", "icon": {"picture": "picture:bendy-straw"}}
+    older = VerificationContext(etch_assets={})
+    assert wanted.missing(spec, {}) == []
+    known = wanted.with_stand_ins(spec, older, stand_in=False).etch_assets or {}
+    assert {"scene:farm-yard", "picture:bendy-straw", "bendy-straw"} <= set(known)

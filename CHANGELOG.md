@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-25: the first approved artwork
+
+**Asked: after the owner reviewed the drawings, import what was approved.**
+- **new** `src/flashtap/snapshots/artwork/`: 143 approved pictures, diagrams and scenes; `snapshots/story-pictures.txt` refreshed.
+- `templates/wanted.py`: committed artwork counts as there even when the database's `etch_manifest` snapshot is older, so templates naming it can publish.
+- `tests/unit/test_artwork.py`: covers it.
+
 ## 2026-12-25: a round is checked before it is shown
 
 Asked: see that every asset a round needs is there before showing it.

@@ -18,6 +18,8 @@ from typing import Any, cast
 
 from strata_python.templates import EtchAsset, VerificationContext, VerificationIssue
 
+from flashtap import artwork
+
 KINDS = ("picture", "diagram", "scene")
 _REF = re.compile(r"(picture|diagram|scene):([a-z0-9]+(?:-[a-z0-9]+)*)")
 
@@ -68,7 +70,7 @@ def wanted(spec: Mapping[str, Any]) -> list[Wanted]:
 
 
 def missing(spec: Mapping[str, Any], assets: Mapping[str, EtchAsset]) -> list[Wanted]:
-    return [w for w in wanted(spec) if not any(k in assets for k in w.keys)]
+    return [w for w in wanted(spec) if not (artwork.shown(w.ref) or any(k in assets for k in w.keys))]
 
 
 def underspecified(spec: Mapping[str, Any]) -> list[VerificationIssue]:
@@ -100,7 +102,8 @@ def with_stand_ins(spec: Mapping[str, Any], ctx: VerificationContext, *, stand_i
     assets = dict(ctx.etch_assets or {})
     for w in wanted(spec):
         there = next((assets[k] for k in w.keys if k in assets), None)
-        if there is None and not stand_in:
+        # committed artwork is there even for a context from a snapshot pinned before it was approved
+        if there is None and not (stand_in or artwork.shown(w.ref)):
             continue
         for key in w.keys:
             assets.setdefault(key, there or EtchAsset(name=key))

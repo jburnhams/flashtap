@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<g id="body">
+<defs><clipPath id="cab"><rect x="96" y="28" width="320" height="436" rx="36"/></clipPath></defs>
+<rect x="96" y="28" width="320" height="436" rx="36" fill="#93a8b5"/>
+<g clip-path="url(#cab)">
+<rect x="96" y="28" width="320" height="52" fill="#3d505b"/>
+<rect x="390" y="80" width="26" height="390" fill="#3d505b"/>
+</g>
+<path d="M116 140 L116 106 Q116 98 124 96" fill="none" stroke="#d8e3ea" stroke-width="10" stroke-linecap="round"/>
+<path d="M122 56 Q124 46 136 45 L190 45" fill="none" stroke="#d8e3ea" stroke-width="10" stroke-linecap="round"/>
+<rect x="72" y="440" width="368" height="46" rx="18" fill="#93a8b5"/>
+<path d="M72 466 H440 V468 Q440 486 422 486 H90 Q72 486 72 468 Z" fill="#3d505b"/>
+<path d="M90 452 H150" fill="none" stroke="#d8e3ea" stroke-width="8" stroke-linecap="round"/>
+</g>
+<g id="screen">
+<rect x="126" y="94" width="250" height="128" rx="22" fill="#3d505b"/>
+<rect x="142" y="108" width="218" height="100" rx="12" fill="#9deef7"/>
+<path d="M360 130 V196 Q360 208 348 208 H156 Q148 208 145 203 L145 194 H336 Q346 194 346 184 V130 Z" fill="#03a9b6"/>
+<path d="M158 146 V130 Q158 123 167 123 H206" fill="none" stroke="#fdfdfe" stroke-width="9" stroke-linecap="round"/>
+</g>
+<g id="keypad">
+<rect x="160" y="234" width="152" height="144" rx="16" fill="#3d505b"/>
+<path d="M172 250 Q172 244 180 244 H220" fill="none" stroke="#93a8b5" stroke-width="6" stroke-linecap="round"/>
+<g fill="#93a8b5">
+<circle cx="194" cy="262" r="14"/><circle cx="236" cy="262" r="14"/><circle cx="278" cy="262" r="14"/>
+<circle cx="194" cy="294" r="14"/><circle cx="236" cy="294" r="14"/><circle cx="278" cy="294" r="14"/>
+<circle cx="194" cy="326" r="14"/><circle cx="236" cy="326" r="14"/><circle cx="278" cy="326" r="14"/>
+<circle cx="194" cy="358" r="14"/><circle cx="236" cy="358" r="14"/><circle cx="278" cy="358" r="14"/>
+</g>
+<g fill="#d8e3ea">
+<circle cx="192" cy="260" r="12"/><circle cx="234" cy="260" r="12"/><circle cx="276" cy="260" r="12"/>
+<circle cx="192" cy="292" r="12"/><circle cx="234" cy="292" r="12"/><circle cx="276" cy="292" r="12"/>
+<circle cx="192" cy="324" r="12"/><circle cx="234" cy="324" r="12"/><circle cx="276" cy="324" r="12"/>
+<circle cx="192" cy="356" r="12"/><circle cx="234" cy="356" r="12"/><circle cx="276" cy="356" r="12"/>
+</g>
+</g>
+<g id="card">
+<rect x="342" y="246" width="18" height="112" rx="9" fill="#1f2730"/>
+<path d="M351 258 H450 Q466 258 466 274 V330 Q466 346 450 346 H351 Z" fill="#ffc845"/>
+<path d="M351 330 H466 Q466 346 450 346 H351 Z" fill="#816002"/>
+<rect x="372" y="280" width="32" height="26" rx="6" fill="#f7dba1"/>
+<path d="M416 270 H448" fill="none" stroke="#f7dba1" stroke-width="8" stroke-linecap="round"/>
+</g>
+<g id="cash">
+<rect x="134" y="394" width="236" height="24" rx="12" fill="#1f2730"/>
+<path d="M158 406 H346 L356 470 Q300 488 252 474 Q204 460 148 476 Z" fill="#5aae00"/>
+<path d="M346 406 L356 470 Q300 488 252 474 Q204 460 148 476 L150 462 Q204 447 252 460 Q300 474 340 460 L332 406 Z" fill="#3c7702"/>
+<ellipse cx="251" cy="436" rx="24" ry="20" fill="#c8ebb5"/>
+<path d="M170 448 L173 420 H206" fill="none" stroke="#c8ebb5" stroke-width="8" stroke-linecap="round"/>
+</g>
+</svg>

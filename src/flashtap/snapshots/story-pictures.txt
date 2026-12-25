@@ -29,6 +29,8 @@ float-sink
 frog-shelf
 gingerbread-prints
 goldilocks
+hen-coop
+hen-seed
 jack-sneeze
 lantern-night
 life-cycles-12-v2
