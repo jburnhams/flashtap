@@ -12,7 +12,7 @@ is one letter, so "What starts with C?" never mixes /k/ (cat) with /tʃ/ (chicke
 from dataclasses import dataclass
 from functools import cache
 
-from flashtap import content, pictures, snapshots
+from flashtap import content, pictures, snapshots, soundwords, wordsource
 from flashtap.content.model import GPC
 
 
@@ -37,6 +37,7 @@ class Thing:
     sounds: tuple[GPC, ...] = ()
     sentences: tuple[str, ...] = ()  # said before Hear and find's question (packs/sentences.toml, sentences.py)
     level: int = 0  # 0 every kind may use it; 1 to 3 only Matching, Hear and find and Listen, from a step that opens it
+    age: float = 0  # years a sound word (soundwords.py) is usually learnt at; 0 for a packaged word
 
     @property
     def many(self) -> str:
@@ -93,6 +94,7 @@ class Lexicon:
     later: tuple[Thing, ...] = ()  # level 1 to 3 (packs/words.toml `level`), by the earliest source that has the word
     letters: tuple[GPC, ...] = ()  # the one-letter GPCs of the phonics inventory: the letters a learner is taught
     gpcs: tuple[GPC, ...] = ()  # every GPC of the inventory, digraphs and trigraphs too (sh, igh), for Sounds
+    sounding: tuple[Thing, ...] = ()  # more words with their sounds, for the sound kinds only (soundwords.py)
 
     def category(self, name: str) -> tuple[Thing, ...]:
         return tuple(t for t in self.everything if t.category == name)
@@ -159,12 +161,12 @@ class Lexicon:
     def segmented(self) -> tuple[Thing, ...]:
         """Every picture word the pack splits into sounds, later words too (a level 1 to 3 word may give `segments`
         in place of its onset): the words Phase 4's cluster and long-word kinds draw from (kinds/phase4.py)."""
-        return tuple(t for t in self.all if t.sounds)
+        return tuple(t for t in self.all if t.sounds) + self.sounding
 
     @property
     def decodable(self) -> tuple[Thing, ...]:
         """Every picture whose word the pack splits into sounds, each one GPC of the inventory (kinds/phonics.py)."""
-        return tuple(t for t in self.everything if t.sounds)
+        return tuple(t for t in self.everything if t.sounds) + self.sounding
 
 
 @cache
@@ -247,10 +249,36 @@ def words() -> Lexicon:
         for w in raw_words
         if w.picture_ref
     )
+    names = {n for t in things for n in (*t.names, t.many)}
+    inventory = tuple(r.gpcs())
     return Lexicon(
         tuple(t for t in things if t.level == 0),
         tuple(t for t in things if t.level > 0),
         # a letter once, with its first sound (o is /ɒ/, not also /ʌ/ as in mother): a letter round offers one tile a letter
         tuple({g.grapheme: g for g in reversed(r.gpcs()) if len(g.grapheme) == 1}.values())[::-1],
-        tuple(r.gpcs()),
+        inventory,
+        _sounding(names, inventory),
     )
+
+
+def _sounding(taken: set[str], gpcs: tuple[GPC, ...]) -> tuple[Thing, ...]:
+    """The sound words strata-taxonomy gave that the inventory can spell and no picture word already is."""
+    out: list[Thing] = []
+    for word, row in sorted(wordsource.kept_sounds().items()):
+        sounds = soundwords.align(word, row["sounds"].split(), gpcs)
+        if sounds is None or word in taken:
+            continue
+        concept = row.get("concept")
+        out.append(
+            Thing(
+                id=f"sound:{word}",
+                picture=f"{snapshots.LIBRARY_PICTURE}{concept}" if concept else snapshots.resolve_picture_id(word),
+                word=word,
+                category="things",
+                article="the",  # "that's the milk": right for a thing and for a stuff alike
+                onset=sounds[0],
+                sounds=sounds,
+                age=float(row["age"]),
+            )
+        )
+    return tuple(out)

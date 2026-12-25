@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25 (0.124.0): sound rounds draw on many more words
+
+Asked: choose words for sound rounds by level or age and by how they sound, so rounds are not limited to cat and rat.
+
+- With live words on, the sound kinds also draw on about 100 words from strata-taxonomy's word search, each split into the inventory's correspondences and drawn by strata-etch.
+- A later step offers words learnt later (5 to 8 years).
+- The voice build's fingerprint now includes the live word lists, so a changed list gets its new lines voiced.
+
 ## 2026-12-25: authored questions keep their question and show all their tiles
 
 Asked: fix what the first authoring runs found in `flashtap.authored_choice`.

@@ -26,6 +26,7 @@ from flashtap.templates.domains.choose import sound_token
 from flashtap.templates.domains.phonics import picture_options
 
 START_MOST = 4
+YOUNG = 6.0  # the oldest age of a sound word in these earliest-band kinds
 SIMILAR = 1  # `top` for Odd one out by start: the odd one starts with a sound close to the others'
 LONG_OO, SHORT_OO = "uː", "ʊ"
 OO_MOST = 3
@@ -34,7 +35,9 @@ OO_NONE, OO_ONE, OO_ALL = 0, 1, 2
 
 
 def starters() -> tuple[Thing, ...]:
-    return tuple(t for t in lexicon.words().everything if t.onset is not None and t.category != "shapes")
+    words = lexicon.words()
+    own = tuple(t for t in words.everything if t.onset is not None and t.category != "shapes")
+    return own + tuple(t for t in words.sounding if t.age <= YOUNG)
 
 
 @cache

@@ -59,3 +59,12 @@ A picture can go by more than one name: `aliases = [{ word = "peanut", onset = "
 ## Read live
 
 With `FLASHTAP_LIVE_WORDS=1` the picture words come from strata-taxonomy (`STRATA_TAXONOMY_URL`), laid over the packaged snapshot, so a new word needs no change here. Without it (tests, CI, a fresh clone) only the snapshot is used. A new word has no sounds until learning-research gives it some, so only the kinds that need none draw it. Rounds are kept as served (`served.py`).
+
+## Sound words
+
+Read live, Flashtap also takes words from strata-taxonomy's word search (`/api/v1/words`, the `key-concepts` list) for the sound kinds: Sound talk, Rhyme, Count the sounds, Read the word, the robot kinds, the start sound kinds, "th" and building words. Matching, colours and the other category kinds keep to the reviewed words.
+
+- A word is kept when it is one lower-case word, is usually learnt by 8, has British sounds, and has a picture (bundled, or drawn by strata-etch). The `describing` and `materials` groups are left out, because their pictures cannot be told apart from pictures of other things.
+- `soundwords.py` splits the spelling into the phonics inventory's correspondences. A word it cannot spell that way (a silent e, a schwa) is left out.
+- A later step offers later words: age 5, then 6, 7 and 8. The start sound kinds stop at 6.
+- The list is kept in `home/wordlists/sound-words.json` and refreshed with the picture words.
