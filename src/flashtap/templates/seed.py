@@ -21,7 +21,7 @@ from strata_python.templates import (
 )
 from strata_python.templates.store import TemplateStore
 
-from flashtap import artwork, lexicon, rounds, snapshots, voice
+from flashtap import lexicon, rounds, snapshots, voice
 from flashtap.content import bundle
 from flashtap.learners import models
 from flashtap.templates.domains import dates
@@ -100,11 +100,6 @@ def catalogue_assets() -> dict[str, EtchAsset]:
         assets.setdefault(name, EtchAsset(name=name, look="early"))
     for map_name, smap in snapshots.load_etch_maps().items():
         assets[map_name] = smap.to_etch_asset(look="early")
-    for ref, path in artwork.held().items():
-        sha = hashlib.sha256(path.read_bytes()).hexdigest()
-        kind, _, name = ref.partition(":")
-        for key in (ref, name) if kind == "picture" else (ref,):
-            assets.setdefault(key, EtchAsset(name=key, look="early", svg_sha256=sha))
     return assets
 
 

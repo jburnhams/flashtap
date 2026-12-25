@@ -11,7 +11,9 @@ const library = { url: '/etch/', pictures: { 'noto:green-apple': { concept_id: 7
 describe('pictures from the library', () => {
   it('asks for a picture by concept, look and tags, and for nothing it has no concept for', () => {
     const from = addresses(library)
-    expect(from.picture('noto:green-apple')).toBe('/etch/api/v1/concepts/7/picture?look=noto&tag=green')
+    expect(from.picture('noto:green-apple')).toBe('/etch/api/v1/concepts/7/picture?look=child-vivid&fallback=noto&tag=green')
+    expect(from.picture('art:scene-farm-yard')).toBe('/etch/api/v1/picture?name=farm+yard+scene')
+    expect(from.picture('art:picture-bendy-straw')).toBe('/etch/api/v1/picture?name=bendy+straw')
     expect(from.picture('noto:cat')).toBeNull()
     expect(from.story('bear cave')).toBe('/etch/api/v1/picture?name=story+bear+cave')
     expect(addresses({ url: '', pictures: library.pictures }).picture('noto:green-apple')).toBeNull()

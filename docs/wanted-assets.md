@@ -13,7 +13,7 @@ A template names what it wants before it exists, anywhere it would name a pictur
 
 1. **Spec.** It saves as a draft; the name stands in for the artwork.
 2. **Request.** `flashtap templates assets` lists what is missing; `--request` asks strata-etch for it (`--etch` or `FLASHTAP_ETCH_URL`).
-3. **Draft.** Once the artwork is in the pictures Flashtap holds, review the template with it.
+3. **Draft.** Once strata-etch has it approved, review the template with it.
 4. **Trial and live.** Publishing is refused while anything it names is missing.
 
-Not built yet: bringing approved strata-etch artwork into Flashtap and drawing it on the board.
+Flashtap copies no artwork: it asks strata-etch whether each is there (`flashtap.artwork`) and the browser fetches it from strata-etch.

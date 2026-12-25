@@ -51,7 +51,7 @@ from strata_python.templates.store import TemplateStore
 from flashtap import artwork, rounds, voice
 from flashtap.learners import models
 from flashtap.mechanics import PLACE, SEED_LIMIT, QRole, SkillRole
-from flashtap.templates import nudges
+from flashtap.templates import nudges, wanted
 from flashtap.templates.feedback import board_feedback
 from flashtap.templates.helpers import catalogue_prefix_map, restore_display_prefixes, restore_icon_prefix
 from flashtap.templates.registry import default_registry
@@ -395,6 +395,7 @@ def build_template_round(
         ctx = build_verification_context(
             engine, voice_store=voice_store, snapshot_hashes=snapshot_hashes or resolved_snaps
         )
+    ctx = wanted.with_stand_ins(spec.model_dump(mode="json"), ctx, stand_in=False)  # the artwork strata-etch has now
     reg = default_registry()
     gen = reg.get(spec.generator.ref, spec.generator.version)
     gen_spec = spec
