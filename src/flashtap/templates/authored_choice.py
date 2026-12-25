@@ -24,7 +24,6 @@ from strata_python.templates import (
     drawn,
 )
 
-from flashtap import rounds
 from flashtap.templates.registry import picture_or_none, response_option
 from flashtap.templates.worded import PLACEHOLDERS, worded
 
@@ -38,9 +37,18 @@ class AuthoredChoiceParams(PooledParams):
     say: str = Field(default="", max_length=300, description="Spoken instead of `question`; never name the answer.")
     hear: str = Field(default="", max_length=300, description="What the replay button says, for a heard round.")
     answer: Answer = Field(description="The one right tile.")
-    others: tuple[Answer, ...] = Field(min_length=1, max_length=5, description="Wrong tiles; a step's choices draws.")
+    others: tuple[Answer, ...] = Field(
+        min_length=1,
+        max_length=5,
+        description="Wrong tiles. A step's own `choices` (not a param) says how many tiles show; without it, all.",
+    )
     picture: str = Field(default="", description="A picture above the question, such as `noto:cat` or `picture:kite`.")
     why: str = Field(default="", max_length=200, description="Why the answer is right, said after it is tapped.")
+    hint: str = Field(
+        default="",
+        max_length=200,
+        description="Said after a wrong tap: the rule or clue that helps, without naming the answer.",
+    )
 
     @model_validator(mode="after")
     def _tiles_differ(self) -> Self:
@@ -93,17 +101,22 @@ class AuthoredChoiceGenerator:
     ) -> BuiltRound:
         del ctx, data
         p = drawn(cast("AuthoredChoiceParams", params), rng)
-        choices = step.choices or rounds.MIN_CHOICES
+        choices = step.choices or 1 + len(p.others)
         tiles = [p.answer, *rng.sample(p.others, min(choices - 1, len(p.others)))]
         rng.shuffle(tiles)
-        right = f"Yes, {p.answer}." + (f" {p.why}" if p.why else "")
+        # A tile that is a sentence brings its own stop.
+        right = f"Yes, {p.answer}" + ("" if p.answer.endswith((".", "!", "?")) else ".")
+        right += f" {p.why}" if p.why else ""
+        again = p.hint or "Have another go."
         options = tuple(
             BuiltOption(
                 id=f"o{i}",
                 label=text,
                 word=text,
                 correct=text == p.answer,
-                feedback=right if text == p.answer else f"Not {text}. Have another go. {p.question}",
+                feedback=right
+                if text == p.answer
+                else f"Not {text}{'' if text.endswith(('.', '!', '?')) else '.'} {again} {p.question}",
             )
             for i, text in enumerate(tiles)
         )
@@ -119,6 +132,10 @@ class AuthoredChoiceGenerator:
             key={"option": answer, "word": p.answer},
             target_word=p.answer,
         )
+        # A template has one `wording` for every question in the pool: its heading would hide what is asked, so it
+        # replaces the question only by carrying it in `{prompt}`.
+        if "{prompt}" not in str(wording.prompt):
+            wording = wording.model_copy(update={"prompt": "", "say": ""})
         return worded(built, wording)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
