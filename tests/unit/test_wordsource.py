@@ -242,3 +242,13 @@ def test_a_variant_is_drawn_with_its_tags_and_stray_words_are_not_the_thing():
     assert thing.picture == "noto:concept-7-green"
     assert library.library().pictures["noto:concept-7-green"].tags == ["green"]
     assert "concept" not in wordsource.kept()["t"]
+
+
+def test_etch_is_asked_about_each_tag(monkeypatch: pytest.MonkeyPatch):
+    def urlopen(url: str, timeout: float) -> object:
+        assert url == "http://etch/api/v1/concepts/7/meta?look=noto&tag=green&tag=sliced"
+        return nullcontext(SimpleNamespace(status=200))
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch")
+    assert wordsource._etch_has(7, "green sliced") is True  # pyright: ignore[reportPrivateUsage]
