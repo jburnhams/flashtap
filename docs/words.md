@@ -66,5 +66,5 @@ Read live, Flashtap also takes words from strata-taxonomy's word search (`/api/v
 
 - A word is kept when it is one lower-case word, is usually learnt by 8, has British sounds, and has a picture (bundled, or drawn by strata-etch). The `describing` and `materials` groups are left out, because their pictures cannot be told apart from pictures of other things.
 - `soundwords.py` splits the spelling into the phonics inventory's correspondences. A word it cannot spell that way (a silent e, a schwa) is left out.
-- A later step offers later words: age 5, then 6, 7 and 8. The start sound kinds stop at 6.
+- A later step asks about later words: age 5, then 6, 7 and 8. Wrong options, kinds without steps and the start sound kinds stop at 6.
 - The list is kept in `home/wordlists/sound-words.json` and refreshed with the picture words.

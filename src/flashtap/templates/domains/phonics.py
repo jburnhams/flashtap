@@ -144,6 +144,8 @@ AGES = (5.0, 6.0, 7.0, 8.0)
 
 @cache
 def _things(step: int = 1) -> tuple[Thing, ...]:
+    """The words with sounds that a step may ask about. With no step (a kind without steps, and the wrong options of
+    every kind) it is age 6, on purpose: only the word asked about gets older as the steps do, never the words beside it."""
     oldest = AGES[min(step, len(AGES) - 1)]
     return tuple(t for t in lexicon.words().decodable if t.age <= oldest)
 
