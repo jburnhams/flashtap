@@ -12,7 +12,9 @@ import json
 import logging
 import os
 import sys
-from collections.abc import Mapping
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping
 from functools import cache
 from pathlib import Path
 from typing import cast
@@ -50,7 +52,38 @@ def kept() -> Rows:
         return {}
 
 
-def fetch(client: TaxonomyClient) -> Rows:
+def _etch_has(concept_id: int) -> bool:
+    """Whether strata-etch (`FLASHTAP_ETCH_URL`) has an approved drawing of the concept."""
+    base = os.environ.get("FLASHTAP_ETCH_URL", "").rstrip("/")
+    if not base:
+        return False
+    try:
+        with urllib.request.urlopen(f"{base}/api/v1/concepts/{concept_id}/meta", timeout=10) as r:  # noqa: S310 - our own service
+            return r.status == 200
+    except (urllib.error.URLError, TimeoutError):
+        return False
+
+
+def _from_library(client: TaxonomyClient, rows: Rows, has: Callable[[int], bool]) -> None:
+    """Give a word whose picture Flashtap does not bundle the concept strata-etch draws it from (`concept`). Only where
+    the browser asks Etch for pictures, and never with a player to sync, which has the bundled files alone."""
+    from flashtap import pictures
+    from flashtap.player import sync
+
+    if not os.environ.get("FLASHTAP_ETCH_BROWSER_URL") or sync.is_configured():
+        return
+    bundled = {p.name for p in pictures.catalogue()}
+    wanted = {k: r for k, r in rows.items() if r.get("picture_ref") and r["picture_ref"] not in bundled}
+    if not wanted:
+        return
+    ids = {c.name: c.id for c in client.concepts().concepts}
+    for row in wanted.values():
+        concept = ids.get(row["picture_ref"])
+        if concept is not None and has(concept):
+            row["concept"] = str(concept)
+
+
+def fetch(client: TaxonomyClient, has: Callable[[int], bool] = _etch_has) -> Rows:
     american: Mapping[str, str] = {}
     if any(x.name == AMERICAN for x in client.lists()):
         american = {i.label: i.fields["british"] for i in client.word_list(AMERICAN).items if "british" in i.fields}
@@ -60,6 +93,7 @@ def fetch(client: TaxonomyClient) -> Rows:
         if british := american.get(row.get("word", "")):
             row["word"] = british
         rows[item.id] = row
+    _from_library(client, rows, has)
     return rows
 
 
@@ -73,13 +107,13 @@ def forget() -> None:
                     clear()
 
 
-def refresh(client: TaxonomyClient | None = None) -> bool:
+def refresh(client: TaxonomyClient | None = None, has: Callable[[int], bool] = _etch_has) -> bool:
     """Ask the service again; True when the words changed. A service that is down, or a list the app cannot use, keeps
     the words it had."""
     if not enabled():
         return False
     try:
-        rows = fetch(client or TaxonomyClient(app="flashtap"))
+        rows = fetch(client or TaxonomyClient(app="flashtap"), has)
     except (Rejected, Unavailable) as e:
         log.warning("strata-taxonomy did not give the words, so the ones held are kept: %s", e)
         return False

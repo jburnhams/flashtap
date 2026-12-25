@@ -33,6 +33,8 @@ _MAP_TITLES: Mapping[str, str] = {
     "map:world": "Map of the world",
 }
 
+# A live word's picture that only strata-etch has: its concept's id follows.
+LIBRARY_PICTURE = "noto:concept-"
 _DISAMBIGUATOR_RE = re.compile(r"\s+\([^)]+\)$")
 
 
@@ -161,6 +163,8 @@ def load_picture_words() -> tuple[SnapshotWord, ...]:
         blank = dict.fromkeys(rows[0], "")
         for wid, given in live.items():
             row = {**blank, **given}
+            if concept := row.pop("concept", ""):
+                row["picture_ref"] = f"{LIBRARY_PICTURE}{concept}"
             if not _usable(row):
                 continue
             # The snapshot's sounds are those of its spelling: another word (British for American) has none yet.
@@ -250,6 +254,8 @@ def _picture_lookup() -> tuple[dict[str, str], dict[str, str]]:
 
 def resolve_picture_id(picture_ref: str) -> str:
     """Resolve a descriptive `strata-etch` concept name to Flashtap's legacy `noto:*` icon ID."""
+    if picture_ref.startswith(LIBRARY_PICTURE):
+        return picture_ref  # drawn by strata-etch alone (wordsource, pictures.library)
     by_name, by_seed_name = _picture_lookup()
     if picture_ref in by_name:
         return by_name[picture_ref]

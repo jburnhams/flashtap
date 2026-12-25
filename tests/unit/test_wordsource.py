@@ -4,10 +4,11 @@ from collections.abc import Iterator
 
 import pytest
 from strata_python.client import Unavailable
-from strata_python.clients.taxonomy import ListItem, ListSummary, TaxonomyClient, WordList
+from strata_python.clients.taxonomy import Concept, ConceptBook, ListItem, ListSummary, TaxonomyClient, WordList
 
 from flashtap import lexicon, rounds, served, wordsource
 from flashtap.mechanics import Mode
+from flashtap.pictures import library
 from flashtap.templates import native_body
 from tests import _synthetic as syn
 
@@ -21,6 +22,9 @@ class Service(TaxonomyClient):
 
     def __init__(self, *words: ListItem, down: bool = False) -> None:
         self.words, self.down = words, down
+
+    def concepts(self) -> ConceptBook:
+        return ConceptBook(1, (Concept.from_json({"id": 7, "name": "sofa thing"}),))
 
     def lists(self) -> tuple[ListSummary, ...]:
         if self.down:
@@ -90,3 +94,15 @@ def test_a_round_at_a_step_is_recalled_too():
         many = (item(f"new{i}", **{**WHALE, "word": f"beast{i}"}) for i in range(40))
         assert wordsource.refresh(Service(*many))
         assert served.recall(Mode.MATCHING, r.choices, 7, r.version, r.content, r.level) == r
+
+
+@pytest.mark.usefixtures("live")
+def test_a_picture_only_the_library_has_is_asked_of_it(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("FLASHTAP_ETCH_BROWSER_URL", "/etch/")
+    sofa = {"word": "settee", "category": "home-item", "tier": "1", "picture_ref": "sofa thing"}
+    service = Service(item("settee", **sofa))
+    assert wordsource.refresh(service, has=lambda concept: concept == 7)
+    thing = word("settee")
+    assert thing is not None
+    assert thing.picture == "noto:concept-7"
+    assert library.library().pictures["noto:concept-7"].concept_id == 7

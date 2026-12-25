@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25 (live words with library pictures)
+
+**A live word can use a picture only strata-etch has** (branch `claude/live-etch-pictures`). Asked: combine the word lists with Etch for more varied rounds.
+
+- `wordsource.py`, `snapshots/__init__.py`, `pictures/library.py`: such a word is drawn as `noto:concept-<id>`, fetched from Etch by the browser. Not where a player syncs, which has only bundled files.
+
 ## 2026-12-25 (live words)
 
 **Picture words read live from strata-taxonomy** (branch `claude/live-words`). Asked: no manual copying or drift, American words handled by metadata, and replays keeping what was shown rather than word list versions.
