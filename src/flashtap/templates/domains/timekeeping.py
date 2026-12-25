@@ -116,6 +116,15 @@ def words_of_day(hours: int, minutes: int) -> str:
     return f"{said} at night" if part == "night" else f"{said} in the {part}"
 
 
+def words_am_pm(hours: int, minutes: int) -> str:
+    """A 24-hour time in words with a.m. or p.m.: "twenty to three p.m.", "twelve o’clock noon"."""
+    h = hours % 24
+    said = words(wrap(h), minutes)
+    if minutes == 0 and h in (0, 12):
+        return f"{said} {'noon' if h else 'midnight'}"
+    return f"{said} {'a.m.' if h < 12 else 'p.m.'}"
+
+
 def _clock_options(
     shown: Sequence[tuple[Time, str]],
     answer: Time,
@@ -594,22 +603,23 @@ def _wrong24(rng: random.Random, answer: tuple[int, int], choices: int) -> list[
     return dx.fill(rng, choices - 1, preferred, pool, {answer})
 
 
-def twenty_four_words(rng: random.Random, choices: int) -> Body:
+def twenty_four_words(rng: random.Random, choices: int, am_pm: bool = False) -> Body:
     """The other way: a 24-hour clock read in words with its part of the day."""
     answer = _hour24(rng)
     shown = [(answer, ""), *_wrong24(rng, answer, choices)]
     rng.shuffle(shown)
-    said = words_of_day(*answer)
+    said_as = words_am_pm if am_pm else words_of_day
+    said = said_as(*answer)
     return Body(
         prompt="What time does the clock say?",
         clock=Clock(hours=answer[0], minutes=answer[1], face="segments", hour12=False),
         options=[
             Option(
                 id=f"h_{t[0]:02d}{t[1]:02d}",
-                picture=words_of_day(*t),
-                word=words_of_day(*t),
+                picture=said_as(*t),
+                word=said_as(*t),
                 correct=t == answer,
-                feedback=f"Yes! It’s {said}." if t == answer else f"No, that’s {words_of_day(*t)}.",
+                feedback=f"Yes! It’s {said}." if t == answer else f"No, that’s {said_as(*t)}.",
                 distractor=why,
                 reveal=f"The right one was {said}." if t == answer else "",
             )

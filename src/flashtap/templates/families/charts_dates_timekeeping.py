@@ -15,7 +15,7 @@ import random
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 from strata_python.exercises import Verdict, check_order
 from strata_python.templates import (
     BuiltOption,
@@ -848,10 +848,19 @@ class TimekeepingParams(BaseModel):
     top: int | None = None
     cue: int | None = None
     back: bool = False  # `twenty_four` the other way: a 24-hour time shown, its a.m. or p.m. time picked
+    am_pm: bool = False  # `twenty_four_words`: tiles say a.m., p.m., noon and midnight, not the part of the day
+
+    @model_validator(mode="after")
+    def _am_pm_fits(self) -> TimekeepingParams:
+        if self.am_pm and self.mode != "twenty_four_words":
+            raise ValueError("am_pm needs mode 'twenty_four_words'")
+        return self
 
 
 class TimekeepingGenerator:
     """Native generator for digital clocks, elapsed time, time facts, 24-hour clocks, and Roman dials."""
+
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
 
     ref = "flashtap.timekeeping"
     version = 1
@@ -904,7 +913,10 @@ class TimekeepingGenerator:
         choices = step.choices or rounds.MIN_CHOICES
 
         if p.mode in _TIMEKEEPING_EXTRA_BUILDERS:
-            body = _TIMEKEEPING_EXTRA_BUILDERS[p.mode](rng, choices)
+            if p.mode == "twenty_four_words":
+                body = tk.twenty_four_words(rng, choices, p.am_pm)
+            else:
+                body = _TIMEKEEPING_EXTRA_BUILDERS[p.mode](rng, choices)
             if p.mode == "clock_minutes":
                 body = clocks.cue(body, p.cue)
             return _body_to_option_round(p.mode, body)

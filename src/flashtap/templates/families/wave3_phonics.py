@@ -19,7 +19,7 @@ import random
 from collections.abc import Callable, Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 from strata_python.exercises import Verdict
 from strata_python.templates import (
     BuiltOption,
@@ -102,11 +102,11 @@ _BLEND_STEP_BUILDERS: Mapping[str, _StepBuilder] = {
     "change_sound": phonics.change_sound,
     "rhyme": phonics.rhyme,
     "count_sounds": phonics.count_sounds,
+    "sounds_picture": phonics.sounds_picture,
 }
 _BLEND_PLAIN_BUILDERS: Mapping[str, _PlainBuilder] = {
     "beats_picture": phonics.beats_picture,
     "odd_rhyme": phonics.odd_rhyme,
-    "sounds_picture": phonics.sounds_picture,
 }
 
 _LETTERS_STEP_BUILDERS: Mapping[str, _StepBuilder] = {
@@ -365,6 +365,8 @@ class PhonicsBlendParams(BaseModel):
 class PhonicsBlendGenerator(_OptionMatchGeneratorBase):
     """Native generator for oral blending, minimal pairs, sound positions, beats, manipulation, rhyme, and counting."""
 
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
+
     ref = "flashtap.phonics_blend"
 
     @property
@@ -410,6 +412,8 @@ class PhonicsLettersParams(BaseModel):
 
 class PhonicsLettersGenerator(_OptionMatchGeneratorBase):
     """Native generator for capital sounds, double letters, letter names, alphabet order, and `x`/`qu` two sounds."""
+
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
 
     ref = "flashtap.phonics_letters"
 
@@ -458,6 +462,8 @@ class PhonicsWordsParams(BaseModel):
 class PhonicsWordsGenerator(_OptionMatchGeneratorBase):
     """Native generator for reading words, tricky words, and their held-out transfer forms."""
 
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
+
     ref = "flashtap.phonics_words"
 
     @property
@@ -494,6 +500,8 @@ class PhonicsGroupParams(BaseModel):
 
 class PhonicsGroupGenerator(_OptionMatchGeneratorBase):
     """Parameterized generator for the five digraph/vowel groups in sound-pick and robot transfer forms."""
+
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
 
     ref = "flashtap.phonics_group"
 
@@ -535,10 +543,19 @@ class PhonicsRobotParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     variant: RobotVariant
+    position: Literal["last", "middle", "both"] = "last"  # robot_end: which sound of the word the robot claims
+
+    @model_validator(mode="after")
+    def _position_fits(self) -> PhonicsRobotParams:
+        if self.position != "last" and self.variant != "robot_end":
+            raise ValueError("position needs variant 'robot_end'")
+        return self
 
 
 class PhonicsRobotGenerator(_OptionMatchGeneratorBase):
     """Native generator for binary yes/no and same/different phonics verification transfer rounds."""
+
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
 
     ref = "flashtap.phonics_robot"
 
@@ -562,7 +579,10 @@ class PhonicsRobotGenerator(_OptionMatchGeneratorBase):
         del ctx, data
         p = cast("PhonicsRobotParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        body = _ROBOT_BUILDERS[p.variant](rng, choices)
+        if p.variant == "robot_end":
+            body = phonics.robot_end(rng, choices, p.position)
+        else:
+            body = _ROBOT_BUILDERS[p.variant](rng, choices)
         return worded(_build_option_round(Mode(p.variant), body), wording, body.names)
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
@@ -579,6 +599,8 @@ class Phase4Params(BaseModel):
 
 class Phase4Generator(_OptionMatchGeneratorBase):
     """Native generator for consonant-cluster and polysyllabic rounds in `flashtap.kinds.phase4`."""
+
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
 
     ref = "flashtap.phase4"
 
@@ -624,6 +646,8 @@ class DigraphPairParams(BaseModel):
 
 class DigraphPairGenerator(_OptionMatchGeneratorBase):
     """Parameterized generator for two-sound digraph discrimination (`oo` and `th`) and same-sound transfers."""
+
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
 
     ref = "flashtap.digraph_pair"
 
