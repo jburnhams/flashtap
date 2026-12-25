@@ -59,6 +59,7 @@ from flashtap import (
     jobs,
     kindstatus,
     rounds,
+    served,
     settings,
     stories_api,
     storypictures,
@@ -126,9 +127,9 @@ def create_app() -> FastAPI:
             if level is not None:  # a step of difficulty lays out its own number of choices (rounds.Level)
                 if choices is not None:
                     raise ValueError("a step of difficulty sets the number of choices: send level or choices, not both")
-                r = rounds.at_level(played, level, seed, version)
+                r = served.keep(rounds.at_level(played, level, seed, version))
             else:
-                r = rounds.generate(played, choices or settings.choices(), seed, version)
+                r = served.keep(rounds.generate(played, choices or settings.choices(), seed, version))
         r.tries = rounds.tries_allowed(settings.tries(), r)
         return r
 
@@ -144,7 +145,7 @@ def create_app() -> FastAPI:
         played = mode or settings.mode()
         n = choices or settings.choices()
         with native_body.use_engine_if_unscoped(lambda: database(app).engine()):
-            out = [rounds.generate(played, n) for _ in range(count)]
+            out = [served.keep(rounds.generate(played, n)) for _ in range(count)]
         for r in out:
             r.tries = rounds.tries_allowed(settings.tries(), r)
         return out

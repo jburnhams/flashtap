@@ -6,8 +6,10 @@ import pytest
 from strata_python.client import Unavailable
 from strata_python.clients.taxonomy import ListItem, ListSummary, TaxonomyClient, WordList
 
-from flashtap import lexicon, rounds, wordsource
+from flashtap import lexicon, rounds, served, wordsource
 from flashtap.mechanics import Mode
+from flashtap.templates import native_body
+from tests import _synthetic as syn
 
 
 def item(key: str, **fields: str) -> ListItem:
@@ -48,17 +50,15 @@ def word(name: str) -> lexicon.Thing | None:
 
 def test_off_by_default():
     assert not wordsource.refresh(Service(item("narwhal", **WHALE)))
-    assert wordsource.version() is None
+    assert not wordsource.kept()
 
 
 @pytest.mark.usefixtures("live")
-def test_new_words_are_laid_over_the_packaged_ones_and_recorded():
+def test_new_words_are_laid_over_the_packaged_ones():
     before = len(lexicon.words().all)
-    plain = rounds.content_of(Mode.MATCHING)
     assert wordsource.refresh(Service(item("narwhal", **{**WHALE, "word": "narwhal"})))
     assert len(lexicon.words().all) == before + 1
     assert word("narwhal") is not None
-    assert rounds.content_of(Mode.MATCHING) == plain | {"picture-words": wordsource.version()}
     assert not wordsource.refresh(Service(item("narwhal", **{**WHALE, "word": "narwhal"})))
     assert not wordsource.refresh(Service(down=True))
     assert word("narwhal") is not None
@@ -72,3 +72,12 @@ def test_american_words_are_shown_as_british_and_unplayable_rows_left_out():
     assert word("lorry") is not None
     assert word("truck") is None
     assert word("zzz") is None
+
+
+@pytest.mark.usefixtures("live")
+def test_a_served_round_is_recalled_after_the_words_change():
+    with native_body.use_template_specs(syn.synthetic_legacy_mode_templates()):
+        r = served.keep(rounds.generate(Mode.MATCHING, 4, seed=7))
+        many = (item(f"new{i}", **{**WHALE, "word": f"beast{i}"}) for i in range(40))
+        assert wordsource.refresh(Service(*many))
+        assert served.recall(Mode.MATCHING, 4, 7, r.version, r.content) == r

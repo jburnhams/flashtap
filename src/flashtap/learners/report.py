@@ -43,7 +43,7 @@ from typing import Literal, cast
 from pydantic import BaseModel, Field
 from strata_python.contracts import ApiModel
 
-from flashtap import content, rounds
+from flashtap import content, served
 from flashtap import distractors as dx
 from flashtap.content.model import Misconception
 from flashtap.learners import misconceptions
@@ -242,7 +242,7 @@ def describe(e: Event) -> str:
     if not isinstance(option, str):
         return "an arrangement"
     try:
-        r = rounds.generate(Mode(e.mode), e.choices, e.seed, e.version, e.content or None)
+        r = served.recall(Mode(e.mode), e.choices, e.seed, e.version, e.content or None)
     except ValueError:
         return option
     return next((o.word for o in r.options if o.id == option), option)

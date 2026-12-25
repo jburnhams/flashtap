@@ -5,10 +5,9 @@ the snapshot with the service's rows laid over it by id (a word is deprecated th
 shown as their British ones (the `american-words` list). The last answer is kept in the app's home, so a start with the
 service down, and the job processes, use the same words as the server.
 
-A change of words changes what a seed gives, so it is recorded on each round (`version`), and an older round is then
-refused a rebuild rather than judged against today's words (rounds.content_of)."""
+A change of words changes what a seed gives, so each round is kept as it was served (served.py) and judged against
+that, rather than rebuilt from today's words."""
 
-import hashlib
 import json
 import logging
 import os
@@ -49,14 +48,6 @@ def kept() -> Rows:
     except ValueError:
         log.warning("The kept word list at %s is not JSON; using the packaged words.", _path())
         return {}
-
-
-def version() -> int | None:
-    """A number for the kept words, or None when there are none: then the packaged words are the whole story."""
-    rows = kept()
-    if not rows:
-        return None
-    return int(hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()[:8], 16)
 
 
 def fetch(client: TaxonomyClient) -> Rows:

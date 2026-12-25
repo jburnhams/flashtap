@@ -32,7 +32,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
 
-from flashtap import content, kinds, lessonmodes, storypictures, wordsource
+from flashtap import content, kinds, lessonmodes, storypictures
 from flashtap.kinds import Body
 from flashtap.mechanics import (
     PLACE,
@@ -2398,10 +2398,8 @@ def _content(mode: Mode) -> tuple[tuple[str, int], ...]:
 
 def content_of(mode: Mode) -> dict[str, int]:
     """The packs a round of this kind draws from, each with its version: `{"words": 1, ...}`. Read from the packs on
-    first use, not at import, so a broken pack still lets `flashtap content check` start and name the problem.
-    Words read live that differ from the packaged ones are a source of their own (wordsource.version)."""
-    live = wordsource.version()
-    return dict(_content(mode)) | ({} if live is None else {wordsource.LIST: live})
+    first use, not at import, so a broken pack still lets `flashtap content check` start and name the problem."""
+    return dict(_content(mode))
 
 
 def _versions(c: Mapping[str, int]) -> str:
