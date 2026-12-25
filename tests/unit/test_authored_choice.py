@@ -68,3 +68,31 @@ def test_a_picture_without_its_set_is_refused() -> None:
     generator = default_registry().get("flashtap.authored_choice", 1)
     with pytest.raises(ValidationError, match="picture"):
         generator.ParamsModel.model_validate({"question": "Q?", "answer": "a", "others": ["b"], "picture": "cat"})
+
+
+def test_a_heading_does_not_hide_the_question_and_tiles_default_to_all() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate(
+        {"question": "Which is a fruit?", "answer": "fig", "others": ["cup", "pen"]}
+    )
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    plain = generator.generate(
+        None, params, generator.DataModel(), Wording(prompt="Tap it.", say="Tap."), step, random.Random(1)
+    )
+    assert (plain.prompt, plain.say, len(plain.options)) == ("Which is a fruit?", "Which is a fruit?", 3)
+    kept = generator.generate(
+        None, params, generator.DataModel(), Wording(prompt="Look! {prompt}"), step, random.Random(1)
+    )
+    assert kept.prompt == "Look! Which is a fruit?"
+
+
+def test_a_hint_teaches_after_a_wrong_tap_and_sentence_tiles_keep_one_stop() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate(
+        {"question": "Which is right?", "answer": "I am Sam.", "others": ["i am sam."], "hint": "Names start big."}
+    )
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    said = {o.correct: o.feedback for o in built.options}
+    assert said[True] == "Yes, I am Sam."
+    assert said[False] == "Not i am sam. Names start big. Which is right?"

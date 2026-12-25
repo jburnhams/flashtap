@@ -7,6 +7,14 @@
 - `templates/wanted.py`: committed artwork counts as there even when the database's `etch_manifest` snapshot is older, so templates naming it can publish.
 - `tests/unit/test_artwork.py`: covers it.
 
+## 2026-12-25: authored questions keep their question and show all their tiles
+
+Asked: fix what the first authoring runs found in `flashtap.authored_choice`.
+
+- A step without `choices` shows every tile, not two.
+- `hint` is said after a wrong tap, so it can teach the rule; a sentence tile is not given a second full stop.
+- A template's `wording.prompt` and `say` replace the question only when the prompt carries `{prompt}`.
+
 ## 2026-12-25 (errors stay where they happen)
 
 **strata-react 3.11.2 (branch `claude/project-thread-738ib8`)**
