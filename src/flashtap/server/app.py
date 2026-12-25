@@ -146,7 +146,9 @@ def create_app() -> FastAPI:
         played = mode or settings.mode()
         n = choices or settings.choices()
         with native_body.use_engine_if_unscoped(lambda: database(app).engine()):
-            out = [drawable(lambda: rounds.generate(played, n)) for _ in range(count)]
+            out = [rounds.generate(played, n) for _ in range(count)]
+            if not picture_ready.complete(RoundList(rounds=out)):  # one question for the lot, then only if short
+                out = [drawable(lambda: rounds.generate(played, n)) for _ in range(count)]
         for r in out:
             r.tries = rounds.tries_allowed(settings.tries(), r)
         return out
@@ -384,6 +386,10 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
     @app.post("/api/v1/evaluations/replay", response_model=sessions.ReplayOut)
     def post_replay(body: sessions.ReplayIn, s: Db) -> sessions.ReplayOut:  # pyright: ignore[reportUnusedFunction]
         return sessions.evaluate(s, body, g)
+
+
+class RoundList(BaseModel):
+    rounds: list[Round]
 
 
 def drawable(make: Callable[[], Round], tries: int = 4) -> Round:

@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import re
+import time
 import urllib.request
 from typing import Any, cast
 
@@ -18,7 +19,15 @@ from flashtap.pictures import library
 ICON = re.compile(r"\b(noto|lucide):[a-z0-9-]+")
 STORY = re.compile(r"^story:(\S+)$")
 TIMEOUT = 2.0
+QUIET = 30.0  # seconds not to ask again after Etch did not answer, so a hung one does not slow every round
 log = logging.getLogger(__name__)
+_down_until = 0.0
+
+
+def ask_again() -> None:
+    """Forget that Etch did not answer (for a test)."""
+    global _down_until
+    _down_until = 0.0
 
 
 def wanted(shown: object) -> list[dict[str, Any]]:
@@ -50,8 +59,11 @@ def wanted(shown: object) -> list[dict[str, Any]]:
 
 def complete(shown: BaseModel) -> bool:
     """False only when Etch says a picture `shown` draws is not there."""
+    global _down_until
     url = os.environ.get("FLASHTAP_ETCH_URL", "").rstrip("/")
-    if not url.startswith(("http://", "https://")) or not (items := wanted(shown.model_dump(mode="json"))):
+    if not url.startswith(("http://", "https://")) or time.monotonic() < _down_until:
+        return True
+    if not (items := wanted(shown.model_dump(mode="json"))):
         return True
     request = urllib.request.Request(  # noqa: S310 - the scheme is checked above
         f"{url}/api/v1/status", data=json.dumps({"items": items}).encode(), headers={"Content-Type": "application/json"}
@@ -59,10 +71,13 @@ def complete(shown: BaseModel) -> bool:
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as resp:  # noqa: S310
             available = json.load(resp)["available"]
-    except (OSError, ValueError, KeyError) as e:
+        if not isinstance(available, list) or len(cast("list[object]", available)) != len(items):
+            raise ValueError(f"{len(items)} pictures asked, not as many answered")
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        _down_until = time.monotonic() + QUIET
         log.warning("strata-etch did not say which pictures it has: %s", e)
         return True
-    missing = [item for item, there in zip(items, available, strict=False) if not there]
+    missing = [item for item, there in zip(items, cast("list[object]", available), strict=True) if not there]
     if missing:
         log.error("a round is set aside, strata-etch has no picture for: %s", missing)
     return not missing

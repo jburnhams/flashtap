@@ -28,6 +28,7 @@ def etch(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     monkeypatch.setenv(library.ENV, "/etch/")
     monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch")
     held: list[Any] = [True]
+    ready.ask_again()
 
     def urlopen(request: Any, timeout: float) -> Any:
         items = json.loads(request.data)["items"]
@@ -71,11 +72,9 @@ def test_a_short_round_is_made_again_then_shown(etch: list[Any]) -> None:
 
 
 def test_a_session_sets_a_short_kind_aside(etch: list[Any]) -> None:
-    r = Shown()
-
-    class Out:
-        round = r
-        offers = None
+    class Out(BaseModel):
+        round: Shown = Shown()
+        offers: None = None
 
     class Picked:
         mode = "matching"
@@ -87,3 +86,18 @@ def test_a_session_sets_a_short_kind_aside(etch: list[Any]) -> None:
     assert sessions._short_of_pictures(Out(), Picked(), Sitting()) == ["matching"]  # type: ignore[arg-type]
     etch[0] = True
     assert sessions._short_of_pictures(Out(), Picked(), Sitting()) == []  # type: ignore[arg-type]
+
+
+def test_an_etch_that_does_not_answer_is_left_alone_a_while(etch: list[Any]) -> None:
+    etch[0] = None
+    assert ready.complete(Shown())
+    assert ready.complete(Shown())
+    assert len(etch) == 2  # asked once
+
+
+@pytest.mark.parametrize("reply", [b"null", b"[]", b'{"available": []}', b'{"available": 3}'])
+def test_a_reply_that_does_not_answer_the_question_holds_nothing(
+    etch: list[Any], reply: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout: io.BytesIO(reply))
+    assert ready.complete(Shown())

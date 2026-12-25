@@ -350,10 +350,9 @@ def _unbuildable(db: Session, c: Choice, config: Config) -> list[str]:
 
 def _short_of_pictures(out: Next, c: Choice, config: Config) -> list[str]:
     """The kinds of a decision whose round draws a picture strata-etch does not have, as `_unbuildable` names them."""
-    if c.mode is not None:
-        short = [] if out.round is None or ready.complete(out.round) else [c.mode]
-    else:
-        short = [o.mode for o in out.offers or [] if not ready.complete(o)]
+    if ready.complete(out):  # one question for the whole decision: its round, a template's, or both offers'
+        return []
+    short = [c.mode] if c.mode is not None else [o.mode for o in out.offers or [] if not ready.complete(o)]
     return [m for m in short if m not in config.broken]
 
 
