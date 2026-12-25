@@ -7,6 +7,12 @@ Asked: fix what the first authoring runs found in `flashtap.authored_choice`.
 - A step without `choices` shows every tile, not two.
 - A template's `wording.prompt` and `say` replace the question only when the prompt carries `{prompt}`.
 
+## 2026-12-25 (live words with library pictures)
+
+**A live word can use a picture only strata-etch has** (branch `claude/live-etch-pictures`). Asked: combine the word lists with Etch for more varied rounds.
+
+- `wordsource.py`, `snapshots/__init__.py`, `pictures/library.py`: such a word is drawn as `noto:concept-<id>`, fetched from Etch by the browser. Not where a player syncs, which has only bundled files.
+
 ## 2026-12-25: a round is checked before it is shown
 
 Asked: see that every asset a round needs is there before showing it.
