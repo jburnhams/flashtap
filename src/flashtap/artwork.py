@@ -35,12 +35,13 @@ def shown(ref: str) -> str:
     return f"{PREFIX}{ref.replace(':', '-', 1)}" if ref in held() else ""
 
 
-def fetch(etch_url: str, refs: Iterable[str], folder: Path = DIR) -> list[str]:
+def fetch(etch_url: str, refs: Iterable[str], folder: Path | None = None) -> list[str]:
     """Copy the approved picture for each of `refs` from strata-etch into `folder`, and return the refs that have one.
     Anything else in the folder goes: what is no longer approved, or no longer named."""
     base = etch_url.rstrip("/")
     if urllib.parse.urlsplit(base).scheme not in ("http", "https"):
         raise ValueError("The etch URL must be http or https.")
+    folder = folder or DIR
     folder.mkdir(parents=True, exist_ok=True)
     got: dict[str, bytes] = {}
     for ref in sorted(set(refs)):
