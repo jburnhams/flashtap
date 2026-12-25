@@ -109,5 +109,5 @@ Built from the same readings with words alone, over strata-python's `gap_item`, 
 
 The easiest step of Hear a story and answer, Which was in the story and What was not in it shows the story's picture in
 place of the speaker, and is credited to `english.oral.listening_story_pictures`. The harder step has no picture. The
-pictures are the ones approved in strata-etch as `story <id>`, copied into the package by
-`flashtap stories pictures --etch <url>` and committed.
+pictures are the ones approved in strata-etch as `story <id>`: the browser fetches them from there, and
+`flashtap stories pictures --etch <url>` records which stories have one.

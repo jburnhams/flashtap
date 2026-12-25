@@ -23,32 +23,27 @@ def test_a_pictured_round_is_evidence_of_listening_with_pictures() -> None:
     assert storypictures.credited("maths.calculation.add", "story:bear-cave") == "maths.calculation.add"
 
 
-def test_every_held_picture_is_an_svg() -> None:
-    files = list(storypictures.DIR.glob("*.svg"))
-    assert files
-    for f in files:
-        assert f.read_bytes().lstrip().startswith(b"<svg")
-        assert storypictures.shown(f.stem) == f"story:{f.stem}"
+def test_the_listed_stories_are_the_ones_shown() -> None:
+    held = storypictures.LIST.read_text(encoding="utf-8").split()
+    assert held
+    assert storypictures.shown(held[0]) == f"story:{held[0]}"
     assert storypictures.shown("no-such-story") == ""
 
 
-def test_fetch_keeps_approved_pictures_and_drops_the_rest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    (tmp_path / "gone.svg").write_text("<svg/>")
-
+def test_record_lists_the_stories_etch_has_a_picture_of(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def urlopen(url: str, timeout: float) -> Any:
-        if "gone" in url:
-            raise urllib.error.HTTPError(url, 404, "no", Message(), None)
-        return io.BytesIO(b"<svg/>")
+        if "gone" in url or "down" in url:
+            raise urllib.error.HTTPError(url, 404 if "gone" in url else 503, "no", Message(), None)
+        return io.BytesIO(b"{}")
 
     monkeypatch.setattr("urllib.request.urlopen", urlopen)
-    assert storypictures.fetch("http://etch/", ["kept", "gone"], tmp_path) == ["kept"]
-    assert [f.name for f in tmp_path.glob("*.svg")] == ["kept.svg"]
-    monkeypatch.setattr("urllib.request.urlopen", lambda url, timeout: io.BytesIO(b"<html>"))
-    with pytest.raises(ValueError, match="not an SVG"):
-        storypictures.fetch("http://etch/", ["kept"], tmp_path)
-    assert (tmp_path / "kept.svg").read_bytes() == b"<svg/>"
+    path = tmp_path / "held.txt"
+    assert storypictures.record("http://etch/", ["kept", "gone"], path) == ["kept"]
+    assert path.read_text() == "kept\n"
+    with pytest.raises(urllib.error.HTTPError):
+        storypictures.record("http://etch/", ["down"], path)
     with pytest.raises(ValueError, match="http"):
-        storypictures.fetch("file:///x", [], tmp_path)
+        storypictures.record("file:///x", [], path)
 
 
 @pytest.mark.parametrize("kind", ["story_answer", "story_heard", "story_notin", "story_who"])

@@ -311,6 +311,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pictures/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Picture Library */
+        get: operations["get_picture_library_api_pictures_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/round": {
         parameters: {
             query?: never;
@@ -3171,6 +3188,22 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** PictureConcept */
+        PictureConcept: {
+            /** Concept Id */
+            concept_id: number;
+            /** Tags */
+            tags: string[];
+        };
+        /** PictureLibrary */
+        PictureLibrary: {
+            /** Pictures */
+            pictures: {
+                [key: string]: components["schemas"]["PictureConcept"];
+            };
+            /** Url */
+            url: string;
+        };
         /** PictureRowDisplay */
         PictureRowDisplay: {
             /** Items */
@@ -5725,6 +5758,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModeInfo"][];
+                };
+            };
+        };
+    };
+    get_picture_library_api_pictures_library_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PictureLibrary"];
                 };
             };
         };

@@ -25,6 +25,7 @@ export const activeMode = (m: Mode): Mode => (PLAYABLE_MODES.includes(m) ? m : '
 export const isMode = (v: string | null): v is Mode => (MODES as readonly (string | null)[]).includes(v)
 
 /** `GET /api/settings`: the kind of round, and how many choices and tries, as numbers. */
+export type PictureLibrary = Schema<'PictureLibrary'>
 export type Settings = Schema<'FlashtapSettings'>
 /** `GET /api/v1/kinds/status`: every kind with whether it is live or a draft, and how much it has been played. */
 export type KindStatus = Schema<'KindStatus'>
@@ -135,6 +136,7 @@ export function newId(): string {
 
 /** The endpoints, as paths under the server's root. Mock handlers (src/mocks/handlers.ts) match the same paths. */
 export const paths = {
+  pictureLibrary: '/api/pictures/library',
   health: '/api/health',
   settings: '/api/settings',
   modes: '/api/modes',
@@ -155,6 +157,7 @@ export const paths = {
 /** The query keys the screens share, so a write can invalidate every read it changes. */
 export const keys = {
   settings: ['settings'],
+  pictures: ['pictures'],
   modes: ['modes'],
   content: ['content'],
   round: (mode: Mode, visit: string) => ['round', mode, visit], // and the round's number in the visit (play/Rounds.tsx)
@@ -193,6 +196,7 @@ const http = createTypedApi<ApiPaths>()
 
 export const api = {
   settings: () => http.get('/api/settings'),
+  pictureLibrary: () => http.get('/api/pictures/library'),
   saveSettings: (s: Partial<Settings>) => http.put('/api/settings', { json: s }),
   modes: () => http.get('/api/modes'),
   // The server answers the kind actually played (never Mixed), which the schema's whole-enum `mode` cannot say.
