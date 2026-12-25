@@ -35,6 +35,13 @@ _MAP_TITLES: Mapping[str, str] = {
 
 # A live word's picture that only strata-etch has: its concept's id follows.
 LIBRARY_PICTURE = "noto:concept-"
+
+
+def library_picture(concept: str, tags: str = "") -> str:
+    """The picture id of a concept strata-etch draws, or of one variant of it."""
+    return LIBRARY_PICTURE + "-".join([concept, *tags.split()])
+
+
 _DISAMBIGUATOR_RE = re.compile(r"\s+\([^)]+\)$")
 
 
@@ -163,9 +170,9 @@ def load_picture_words() -> tuple[SnapshotWord, ...]:
         blank = dict.fromkeys(rows[0], "")
         for wid, given in live.items():
             row = {**blank, **given}
-            concept = row.pop("concept", "")
+            concept, tags = row.pop("concept", ""), row.pop("tags", "")
             if concept.isdigit() and wordsource.drawn_by_etch():
-                row["picture_ref"] = f"{LIBRARY_PICTURE}{concept}"
+                row["picture_ref"] = library_picture(concept, tags)
             if not _usable(row):
                 continue
             # The snapshot's sounds are those of its spelling: another word (British for American) has none yet.
