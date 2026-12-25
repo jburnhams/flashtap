@@ -64,7 +64,7 @@ from strata_python.templates import (
 )
 from strata_python.templates.overlay import OverlayBinding, TemplateOverlay
 
-from flashtap import lessonmodes, pictures
+from flashtap import lessonmodes, pictures, storypictures
 from flashtap.kinds import Body
 from flashtap.learners.store import arranged_right
 from flashtap.mechanics import Mechanic, Mode, Option, Piece, Place, Round
@@ -1033,6 +1033,12 @@ def _build_scene(
     return _clean_structure("scene", cache_obj, rng, 4, make, overlay_id=overlay_id)
 
 
+def _pictured(built: BuiltRound, choices: int) -> BuiltRound:
+    """The easiest step (two to pick from) shows the story's picture, where there is one, in place of the speaker."""
+    show = storypictures.shown(str(built.stimulus["overlay_id"])) if choices <= 2 else ""
+    return dataclasses.replace(built, stimulus={**built.stimulus, "show": show}) if show else built
+
+
 def _build_story_built(
     kind: StoryRoundKind,
     rng: random.Random,
@@ -1043,9 +1049,9 @@ def _build_story_built(
 ) -> BuiltRound:
     cache_obj = _active_story_cache(overlays)
     if kind == "answer":
-        return _build_answer(cache_obj, rng, choices, overlay_id=overlay_id)
+        return _pictured(_build_answer(cache_obj, rng, choices, overlay_id=overlay_id), choices)
     if kind == "heard":
-        return _build_heard(cache_obj, rng, choices, overlay_id=overlay_id)
+        return _pictured(_build_heard(cache_obj, rng, choices, overlay_id=overlay_id), choices)
     if kind in ("order", "route"):
         return _build_in_order(kind, cache_obj, rng, choices, overlay_id=overlay_id)
     if kind == "cause":
@@ -1053,7 +1059,7 @@ def _build_story_built(
     if kind == "scene":
         return _build_scene(cache_obj, rng, choices, overlay_id=overlay_id)
     eff_choices = min(choices, _MAX_TAP_CHOICES[kind])
-    return _clean_structure(
+    built = _clean_structure(
         kind,
         cache_obj,
         rng,
@@ -1061,6 +1067,7 @@ def _build_story_built(
         lambda ov, item: _tap_built(kind, ov, item, rng, eff_choices),
         overlay_id=overlay_id,
     )
+    return _pictured(built, choices) if kind == "notin" else built
 
 
 def _drawn(name: str | None) -> str:
@@ -1094,7 +1101,9 @@ def _built_to_legacy_body(built: BuiltRound) -> Body:
     return Body(
         prompt=built.prompt,
         say=built.say,
-        show="noto:speaker-high-volume",
+        show=shown
+        if (shown := str(built.stimulus.get("show"))).startswith(storypictures.PREFIX)
+        else "noto:speaker-high-volume",
         options=[
             Option(
                 id=o.id,

@@ -20,7 +20,7 @@ from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.orm import Session
 from strata_python.tasks.flight import Conflict as FlightConflict
 
-from flashtap import __version__, mistakes, rounds
+from flashtap import __version__, mistakes, rounds, storypictures
 from flashtap.engine.policy import Action, Candidate, Config, Logged, Offer, Why, is_trial_rationale
 from flashtap.learners import engagement, misconceptions
 from flashtap.learners.engagement import Engagement, Offered, Pick, Rated
@@ -356,7 +356,10 @@ def _row_template(a: AttemptIn, built: Any, right: bool, received: datetime, *, 
         ]
         skills = [{"skill": built.target_skill, "role": "primary"}, *rest]
     else:
-        skills = [{"skill": s.skill, "role": s.role} for s in built.spec.curriculum.skills]
+        show = str(built.built.stimulus.get("show") or "")
+        skills = [
+            {"skill": storypictures.credited(s.skill, show), "role": s.role} for s in built.spec.curriculum.skills
+        ]
     return Attempt(
         event_id=a.event_id,
         learner_id=a.learner_id,

@@ -32,7 +32,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import cache
 
-from flashtap import content, kinds, lessonmodes
+from flashtap import content, kinds, lessonmodes, storypictures
 from flashtap.kinds import Body
 from flashtap.mechanics import (
     PLACE,
@@ -2512,7 +2512,7 @@ def generate(
             seed=seed,
             level=level,
             mechanic=t.mechanic,
-            skills=[SkillRole(skill=s, role=r) for s, r in t.skills],
+            skills=[SkillRole(skill=storypictures.credited(s, b.show), role=r) for s, r in t.skills],
             prompt=b.prompt,
             say=b.say or b.prompt,
             lead=b.lead,

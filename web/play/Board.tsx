@@ -507,6 +507,8 @@ const SPEAKER = 'noto:speaker-high-volume'
 
 /** A round's `show` as pictures: names are drawn with `Picture` one line tall, anything else is text as it was (0.56.0). */
 function showNode(show: string) {
+  // A listening story's picture (`story:<id>`, flashtap.storypictures), large where the speaker would be.
+  if (show.startsWith('story:')) return <img src={withBase(`/pictures/story/${show.slice(6)}.svg`)} alt="" className="mx-auto size-64 max-w-full" />
   if (!PICTURE_NAME.test(show.split(' ')[0]!)) return show
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-x-3">

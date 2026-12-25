@@ -52,7 +52,19 @@ from strata_python.tasks.queue import Queue
 from strata_python.tasks.ticker import Ticker
 from strata_python.tasks.web import add_jobs
 
-from flashtap import __version__, content, jobs, kindstatus, rounds, settings, stories_api, talk, verdicts, voice
+from flashtap import (
+    __version__,
+    content,
+    jobs,
+    kindstatus,
+    rounds,
+    settings,
+    stories_api,
+    storypictures,
+    talk,
+    verdicts,
+    voice,
+)
 from flashtap.engine import appraisal, learned, model, outline, sessions
 from flashtap.engine.policy import Config
 from flashtap.learners import db as learner_db
@@ -163,6 +175,8 @@ def create_app() -> FastAPI:
 
     # The pictures are folders under static/ (noto/, lucide/), which add_web does not serve: mount them first. Only
     # when built, as add_web does for assets: a checkout that has not been built serves the landing page without them.
+    if storypictures.DIR.is_dir():  # before /pictures, whose folder these are not in
+        app.mount("/pictures/story", StaticFiles(directory=storypictures.DIR), name="story-pictures")
     if os.path.isdir(os.path.join(STATIC, "pictures")):
         app.mount("/pictures", StaticFiles(directory=os.path.join(STATIC, "pictures")), name="pictures")
     web.add_web(app, STATIC, LANDING)

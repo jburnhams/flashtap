@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25: story pictures on the easiest step
+
+- Hear a story and answer, Which was in the story and What was not in it show the approved picture in place of the speaker on their easiest step, credited to listening with pictures.
+
 ## 2026-12-25: question pools and the new maths screens
 
 **Templates with fixed questions can vary.** Asked: author templates for the new question types and let them draw from a list of questions.

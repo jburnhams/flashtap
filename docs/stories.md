@@ -104,3 +104,10 @@ Built from the same readings with words alone, over strata-python's `gap_item`, 
 3. Structured fields: extend the write and judge presets to return `sentences`, `entities` and `placeholders` (an eval in strata-models against the current presets), then `supports`.
 4. The Stories screen (strata-react components; the issues for the missing ones are #534-#544 in strata-react). The list and story pages are done (0.81.0); edit by hand, compare, round preview and weights remain.
 5. Rounds built from a chosen story, one kind at a time, starting with Hear and answer, gap and sequence.
+
+## Pictures
+
+The easiest step of Hear a story and answer, Which was in the story and What was not in it shows the story's picture in
+place of the speaker, and is credited to `english.oral.listening_story_pictures`. The harder step has no picture. The
+pictures are the ones approved in strata-etch as `story <id>`, copied into the package by
+`flashtap stories pictures --etch <url>` and committed.
