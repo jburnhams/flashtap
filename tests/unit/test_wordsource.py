@@ -1,6 +1,11 @@
 """The picture words read live: laid over the packaged ones, British, kept, and recorded on a round."""
 
+import urllib.error
+import urllib.request
 from collections.abc import Iterator
+from contextlib import nullcontext
+from email.message import Message
+from types import SimpleNamespace
 
 import pytest
 from strata_python.client import Unavailable
@@ -106,3 +111,104 @@ def test_a_picture_only_the_library_has_is_asked_of_it(monkeypatch: pytest.Monke
     assert thing is not None
     assert thing.picture == "noto:concept-7"
     assert library.library().pictures["noto:concept-7"].concept_id == 7
+
+
+SOFA = {"word": "settee", "category": "home-item", "tier": "1", "picture_ref": "sofa thing"}
+
+
+@pytest.fixture
+def etch(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FLASHTAP_ETCH_BROWSER_URL", "/etch/")
+    monkeypatch.delenv("FLASHTAP_PLAYER_URL", raising=False)
+
+
+def never(concept: int) -> bool:
+    raise AssertionError(concept)
+
+
+@pytest.mark.usefixtures("live", "etch")
+def test_a_library_picture_needs_etch_in_the_browser_and_no_player(monkeypatch: pytest.MonkeyPatch):
+    assert wordsource.refresh(Service(item("settee", **SOFA)), has=lambda _: True)
+    monkeypatch.setenv("FLASHTAP_ETCH_BROWSER_URL", " ")
+    wordsource.forget()
+    assert word("settee") is None
+    assert "noto:concept-7" not in library.library().pictures
+    assert "concept" not in wordsource.fetch(Service(item("settee", **SOFA)), has=never)["settee"]
+    monkeypatch.setenv("FLASHTAP_ETCH_BROWSER_URL", "/etch/")
+    monkeypatch.setattr("flashtap.player.sync.is_configured", lambda: True)
+    wordsource.forget()
+    assert word("settee") is None
+    assert "concept" not in wordsource.fetch(Service(item("settee", **SOFA)), has=never)["settee"]
+
+
+@pytest.mark.usefixtures("live", "etch")
+def test_only_a_picture_that_is_not_bundled_is_asked_for():
+    pen = {**WHALE, "picture_ref": "whale (animal)", "concept": "9"}
+    rows = wordsource.fetch(Service(item("w", **pen)), has=never)
+    assert "concept" not in rows["w"]
+    missing = Service(item("settee", **SOFA), item("x", **{**WHALE, "picture_ref": "unknown to anyone"}))
+    assert all("concept" not in r for r in wordsource.fetch(missing, has=lambda _: False).values())
+
+
+@pytest.mark.usefixtures("live", "etch")
+def test_a_silent_etch_keeps_the_words_it_drew():
+    assert wordsource.refresh(Service(item("settee", **SOFA)), has=lambda _: True)
+    assert not wordsource.refresh(Service(item("settee", **SOFA)), has=lambda _: None)
+    assert word("settee") is not None
+    asked: list[int] = []
+
+    def silent(concept: int) -> None:
+        asked.append(concept)
+
+    two = Service(item("a", **SOFA), item("b", **SOFA))
+    assert all("concept" not in r for r in wordsource.fetch(two, has=silent).values())
+    assert asked == [7]
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        (nullcontext(SimpleNamespace(status=200)), True),
+        (urllib.error.HTTPError("u", 404, "no", Message(), None), False),
+        (urllib.error.HTTPError("u", 500, "no", Message(), None), None),
+        (TimeoutError(), None),
+    ],
+)
+def test_what_etch_says(monkeypatch: pytest.MonkeyPatch, answer: object, expected: bool | None):
+    def urlopen(url: str, timeout: float) -> object:
+        assert url == "http://etch/api/v1/concepts/7/meta?look=noto"
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch/ ")
+    assert wordsource._etch_has(7) is expected  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setenv("FLASHTAP_ETCH_URL", "")
+    assert wordsource._etch_has(7) is False  # pyright: ignore[reportPrivateUsage]
+
+
+@pytest.mark.usefixtures("live")
+def test_a_list_the_app_cannot_use_leaves_the_words_it_had(monkeypatch: pytest.MonkeyPatch):
+    def refuse() -> None:
+        raise ValueError("unusable")
+
+    narwhal = Service(item("narwhal", **{**WHALE, "word": "narwhal"}))
+    with monkeypatch.context() as m:
+        m.setattr(lexicon, "words", refuse)
+        assert not wordsource.refresh(narwhal)
+    assert not wordsource.kept()
+    assert wordsource.refresh(narwhal)
+    with monkeypatch.context() as m:
+        m.setattr(lexicon, "words", refuse)
+        assert not wordsource.refresh(Service(item("urchin", **{**WHALE, "word": "urchin"})))
+    assert word("narwhal") is not None
+
+
+@pytest.mark.usefixtures("live")
+def test_a_kept_list_that_is_not_json_is_left_out():
+    path = wordsource._path()  # pyright: ignore[reportPrivateUsage]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{", encoding="utf-8")
+    wordsource.forget()
+    assert wordsource.kept() == {}

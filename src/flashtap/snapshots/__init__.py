@@ -163,7 +163,8 @@ def load_picture_words() -> tuple[SnapshotWord, ...]:
         blank = dict.fromkeys(rows[0], "")
         for wid, given in live.items():
             row = {**blank, **given}
-            if concept := row.pop("concept", ""):
+            concept = row.pop("concept", "")
+            if concept.isdigit() and wordsource.drawn_by_etch():
                 row["picture_ref"] = f"{LIBRARY_PICTURE}{concept}"
             if not _usable(row):
                 continue

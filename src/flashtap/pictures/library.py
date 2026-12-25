@@ -38,7 +38,7 @@ def library() -> PictureLibrary:
         return PictureLibrary(url="", pictures={})
     live = {
         f"{LIBRARY_PICTURE}{row['concept']}": PictureConcept(concept_id=int(row["concept"]), tags=[])
-        for row in wordsource.kept().values()
-        if "concept" in row
+        for row in (wordsource.kept().values() if wordsource.drawn_by_etch() else ())
+        if row.get("concept", "").isdigit()
     }
     return PictureLibrary(url=url.rstrip("/") + "/", pictures=_concepts() | live)
