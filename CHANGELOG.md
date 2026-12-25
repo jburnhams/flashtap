@@ -17,6 +17,17 @@ Asked: consume the asset libraries directly, with no copy or import, and name pi
 - `templates/runtime.py`, `templates/helpers.py`: boards draw it as `art:<kind>-<name>`; `server/app.py` serves `/pictures/art/`; `web/play/fit.ts` treats `art:` as a picture name.
 - **new** `tests/unit/test_artwork.py`; `web/tests/integration/pictures.test.tsx`.
 
+## 2026-12-25: real things asked for by their colour
+
+Asked: use what strata-etch now records of its pictures for colour questions. Colours only asked about coloured shapes, whose pictures say nothing about whether a learner knows the word on a frog or a fire engine.
+
+- **new** pool `thing_of_a_colour` for `flashtap.pool_pick` ("Which one is green?" over a frog, a crown and a dolphin), in `templates/pool_pick.py`. Two colours a learner could take for each other (orange and brown) are never on one board, and a picture with no recorded colour is never shown.
+- **new** `src/flashtap/picturecolours.py`: the colours, the near colours, and 15 pictures left out after looking at each one (the egg is as much orange as brown).
+- **new** `src/flashtap/snapshots/picture-colours.json`: the colours of 112 of the 192 picture words, copied from strata-etch. `flashtap pictures colours --etch URL` brings it up to date and prints what changed (`cli.py`).
+- **new** `tests/unit/test_picture_colours.py`. `AGENTS.md`, `docs/specs.md`: the pool and the copy.
+- `pyproject.toml`, `uv.lock`: the strata-python whose Etch client reads `shows`.
+- Not here: a template that uses it. Templates live in the database, so one is saved there as a draft.
+
 ## 2026-12-25: a generator for questions the template writes
 
 Asked: run more authoring to fill skill gaps. `flashtap.pool_pick` only draws pools written in code, so a new skill that is a choice between written answers could not be authored.
