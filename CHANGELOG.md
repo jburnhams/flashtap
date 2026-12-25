@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25: asking strata-etch for wanted artwork works for the whole list
+
+**Asked: request the missing pictures through Etch.**
+- `src/flashtap/templates/wanted.py`: a note over strata-etch's 300 characters is trimmed and the whole brief goes in the request's spec; every page of earlier requests is read, so none is asked twice; a name that already has a picture awaiting approval is left out.
+- `tests/unit/test_wanted_assets.py`: covers the three.
+
 ## 2026-12-25: story pictures on the easiest step
 
 - Hear a story and answer, Which was in the story and What was not in it show the approved picture in place of the speaker on their easiest step, credited to listening with pictures.

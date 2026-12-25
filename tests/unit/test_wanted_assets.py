@@ -46,9 +46,9 @@ def test_a_diagram_says_what_it_must_show() -> None:
 
 
 class _Etch(BaseHTTPRequestHandler):
-    """A strata-etch that already has one request, and keeps what it is sent."""
+    """A strata-etch with two pages of requests and one picture awaiting approval, that keeps what it is sent."""
 
-    sent: ClassVar[list[dict[str, str]]] = []
+    sent: ClassVar[list[dict[str, Any]]] = []
 
     def _reply(self, body: object) -> None:
         self.send_response(200)
@@ -56,7 +56,17 @@ class _Etch(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(body).encode())
 
     def do_GET(self) -> None:
-        self._reply({"items": [{"name": "Tadpole"}]})
+        if self.path.startswith("/api/v1/picture/meta"):
+            waiting = "name=river" in self.path
+            self.send_response(404)
+            self.end_headers()
+            self.wfile.write(
+                json.dumps({"detail": f"There is no {'approved ' if waiting else ''}picture of it."}).encode()
+            )
+        elif "after=" in self.path:
+            self._reply({"items": [{"name": "newt"}], "next": None})
+        else:
+            self._reply({"items": [{"name": "Tadpole"}], "next": "7"})
 
     def do_POST(self) -> None:
         self.sent.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
@@ -103,6 +113,16 @@ def test_the_command_lists_what_is_wanted_and_asks_for_it_once(
 def test_the_etch_address_must_be_a_web_one() -> None:
     with pytest.raises(ValueError, match="http"):
         wanted.request("file:///etc/passwd", "t", [])
+
+
+def test_nothing_is_asked_twice_and_a_long_brief_is_kept_whole(etch: str) -> None:
+    long = wanted.Wanted("scene:farm-yard", "scene", "farm yard", "A farm yard. " * 40, ("three hens",))
+    pictures = [wanted.Wanted(f"picture:{n}", "picture", n) for n in ("newt", "river", "frog")]
+    assert wanted.request(etch, "t", [*pictures, long]) == ["frog", "farm yard scene"]
+    frog, scene = _Etch.sent
+    assert "spec" not in frog
+    assert len(scene["note"]) == wanted.NOTE_LIMIT
+    assert scene["spec"] == {"kind": "illustration", "alt": long.description, "relations": ["three hens"]}
 
 
 def test_a_tile_for_artwork_not_there_yet_shows_its_words() -> None:
