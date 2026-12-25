@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-25: question pools and the new maths screens
+
+**Templates with fixed questions can vary.** Asked: author templates for the new question types and let them draw from a list of questions.
+- `pyproject.toml`, `uv.lock`: strata-python 1.2.1, whose generators take `one_of`, a list of authored questions a round draws from.
+- `web/package.json`, `web/package-lock.json`: strata-react 3.5.8, with screens for the new grid, pen and rubric tasks.
+
 ## 2026-12-25: tiles for artwork not made yet show their words
 
 A draft tile naming missing artwork printed `picture:sad-face` across the board. `templates/runtime.py` now shows the
