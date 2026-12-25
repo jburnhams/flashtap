@@ -149,6 +149,7 @@ _OTHER_WORDS = frozenset(
         "were",
         "wey",
         "wont",
+        "wonder",  # a real word, so "wander" cannot be asked: both tiles would be spelt right
     ]
 )
 
@@ -240,9 +241,17 @@ class SpellingPatternParams(BaseModel):
         return value
 
 
+# Listed under a group whose spellings it does not use: "walk" is not or, aw or au, and "word" is not er, ir or ur.
+_NOT_ASKED = frozenset({("gpc_alt_or", "al"), ("gpc_alt_er", "wor")})
+
+
 def _pool(group: str, choices: int) -> list[SpellingWord]:
     return sorted(
-        (w for w in spelling_words() if w.skill == group and len(wrong_spellings(w)) >= choices - 1),
+        (
+            w
+            for w in spelling_words()
+            if w.skill == group and (group, w.spelling) not in _NOT_ASKED and len(wrong_spellings(w)) >= choices - 1
+        ),
         key=lambda w: w.id,
     )
 
