@@ -62,7 +62,6 @@ from flashtap import (
     served,
     settings,
     stories_api,
-    storypictures,
     talk,
     verdicts,
     voice,
@@ -74,6 +73,7 @@ from flashtap.learners import db as learner_db
 from flashtap.learners import ink, store
 from flashtap.learners.evidence import Told
 from flashtap.learners.report import EvidenceRow, SkillInfo, evidence_rows
+from flashtap.pictures import library as picture_library
 from flashtap.player import activity, journey, sync
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
 from flashtap.templates import api as templates_api
@@ -176,10 +176,12 @@ def create_app() -> FastAPI:
     add_voice_routes(app, voice_store)
     add_jobs(app, lambda: job_queue(app))
 
+    @app.get("/api/pictures/library")
+    def get_picture_library() -> picture_library.PictureLibrary:
+        return picture_library.library()
+
     # The pictures are folders under static/ (noto/, lucide/), which add_web does not serve: mount them first. Only
     # when built, as add_web does for assets: a checkout that has not been built serves the landing page without them.
-    if storypictures.DIR.is_dir():  # before /pictures, whose folder these are not in
-        app.mount("/pictures/story", StaticFiles(directory=storypictures.DIR), name="story-pictures")
     if artwork.DIR.is_dir():
         app.mount("/pictures/art", StaticFiles(directory=artwork.DIR), name="artwork")
     if os.path.isdir(os.path.join(STATIC, "pictures")):

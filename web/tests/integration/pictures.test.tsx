@@ -35,12 +35,13 @@ describe('Pictures by name on a tile', () => {
     expect(document.body.textContent).toContain('+')
   })
 
-  it("draws a story's picture where the speaker would be", async () => {
+  it("keeps the speaker for a story when there is no picture library", async () => {
     const round = rounds.add
     server.use(http.get(`*${paths.round}`, () => HttpResponse.json({ ...round, show: 'story:bear-cave' })))
     openApp('/')
     await screen.findByRole('heading', { level: 1, name: round.prompt })
-    expect(document.querySelector('img[src$="pictures/story/bear-cave.svg"]')).not.toBeNull()
+    // With no library to ask (the app's entry provides one, src/pictures.tsx), the speaker stays.
+    expect(document.querySelector('img[src$="pictures/noto/speaker-high-volume.svg"]')).not.toBeNull()
   })
 
   it('draws artwork made for a template like any picture', async () => {

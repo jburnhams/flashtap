@@ -846,7 +846,7 @@ def cmd_stories_import(args: argparse.Namespace) -> int:
 
 
 def cmd_stories_pictures(args: argparse.Namespace) -> int:
-    """Copy each listening story's approved strata-etch picture into the package (`flashtap.storypictures`)."""
+    """Record which listening stories have an approved strata-etch picture (`flashtap.storypictures`)."""
     from flashtap import storypictures
     from flashtap.learners import db as learner_db
     from flashtap.templates.overlays import load_db_overlays
@@ -860,7 +860,7 @@ def cmd_stories_pictures(args: argparse.Namespace) -> int:
         stories = [o.id for o in load_db_overlays(eng, overlay_kind="story")]
     finally:
         eng.dispose()
-    held = storypictures.fetch(url, stories)
+    held = storypictures.record(url, stories)
     print(f"{len(held)} of {len(stories)} stories have an approved picture")
     if left := sorted(set(stories) - set(held)):
         print(f"none yet: {', '.join(left)}")
