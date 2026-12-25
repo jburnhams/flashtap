@@ -867,6 +867,26 @@ def cmd_stories_pictures(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_pictures_colours(args: argparse.Namespace) -> int:
+    """Copy the colours strata-etch records for the picture words into the package (`flashtap.picturecolours`)."""
+    from strata_python.clients.etch import EtchClient
+
+    from flashtap import lexicon, picturecolours
+
+    _utf8()
+    url = args.etch or os.environ.get("FLASHTAP_ETCH_URL", "")
+    if not url:
+        raise SystemExit("Say where strata-etch is: --etch URL, or FLASHTAP_ETCH_URL.")
+    before = picturecolours.colours()
+    pictures = {t.picture for t in lexicon.words().all}
+    found = picturecolours.fetch(EtchClient(url, app="flashtap"), pictures)
+    print(f"{len(found)} of {len(pictures)} picture words have a colour")
+    for ref in sorted(before.keys() | found.keys()):
+        if before.get(ref) != found.get(ref):
+            print(f"{ref}: {before.get(ref, 'none')} -> {found.get(ref, 'none')}")
+    return 0
+
+
 def cmd_stories_export(args: argparse.Namespace) -> int:
     import tomllib
 
@@ -1415,6 +1435,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     li.add_argument("--specs", default="", help="the folder of specs they were written from (skill titles)")
     li.add_argument("--out", default="", help="the pack file (default: the packaged one)")
     li.set_defaults(fn=cmd_lessons_import)
+    pi = sub.add_parser("pictures", help="what is known of the pictures the words are drawn with")
+    pisub = pi.add_subparsers(dest="pictures_cmd", required=True)
+    pc = pisub.add_parser("colours", help="copy the colours strata-etch records into the package")
+    pc.add_argument("--etch", help="strata-etch's address (default: FLASHTAP_ETCH_URL)")
+    pc.set_defaults(fn=cmd_pictures_colours)
     sy = sub.add_parser("stories", help="stories: write one with strata-models, list, show and choose a candidate")
     ssub = sy.add_subparsers(dest="stories_cmd", required=True)
     sw = ssub.add_parser(

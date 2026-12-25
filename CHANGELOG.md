@@ -8,6 +8,15 @@ Asked: see that every asset a round needs is there before showing it.
 - `engine/sessions.py`: a session sets such a round's kind aside, as it does one that cannot be built (up to 3, then shows it with the bundled drawings). `server/app.py`: hand-picked rounds are made again with another seed. With Etch not set or not answering, nothing changes.
 - **new** `tests/unit/test_pictures_ready.py`.
 
+## 2026-12-25 (live words)
+
+**Picture words read live from strata-taxonomy** (branch `claude/live-words`). Asked: no manual copying or drift, American words handled by metadata, and replays keeping what was shown rather than word list versions.
+
+- **new** `src/flashtap/wordsource.py`: with `FLASHTAP_LIVE_WORDS=1`, the service's words are laid over the packaged snapshot every ten minutes, American words shown as British, and the last answer kept.
+- **new** `src/flashtap/served.py`: each round served is kept, and an answer is judged and described against it.
+- `snapshots/__init__.py`, `content/registry.py`, `lexicon.py`: live rows the app cannot play are left out; a renamed word drops its packaged sounds and sentences.
+- `server/app.py`, `engine/sessions.py`, `player/journey.py`, `learners/store.py`, `learners/report.py`: refresh, keep and recall.
+
 ## 2026-12-25: pictures straight from strata-etch
 
 Asked: consume the asset libraries directly, with no copy or import, and name pictures by concept.
@@ -24,6 +33,17 @@ Asked: consume the asset libraries directly, with no copy or import, and name pi
 - `templates/seed.py`: committed artwork counts as there, so its templates can pass publish.
 - `templates/runtime.py`, `templates/helpers.py`: boards draw it as `art:<kind>-<name>`; `server/app.py` serves `/pictures/art/`; `web/play/fit.ts` treats `art:` as a picture name.
 - **new** `tests/unit/test_artwork.py`; `web/tests/integration/pictures.test.tsx`.
+
+## 2026-12-25: real things asked for by their colour
+
+Asked: use what strata-etch now records of its pictures for colour questions. Colours only asked about coloured shapes, whose pictures say nothing about whether a learner knows the word on a frog or a fire engine.
+
+- **new** pool `thing_of_a_colour` for `flashtap.pool_pick` ("Which one is green?" over a frog, a crown and a dolphin), in `templates/pool_pick.py`. Two colours a learner could take for each other (orange and brown) are never on one board, and a picture with no recorded colour is never shown.
+- **new** `src/flashtap/picturecolours.py`: the colours, the near colours, and 15 pictures left out after looking at each one (the egg is as much orange as brown).
+- **new** `src/flashtap/snapshots/picture-colours.json`: the colours of 112 of the 192 picture words, copied from strata-etch. `flashtap pictures colours --etch URL` brings it up to date and prints what changed (`cli.py`).
+- **new** `tests/unit/test_picture_colours.py`. `AGENTS.md`, `docs/specs.md`: the pool and the copy.
+- `pyproject.toml`, `uv.lock`: the strata-python whose Etch client reads `shows`.
+- Not here: a template that uses it. Templates live in the database, so one is saved there as a draft.
 
 ## 2026-12-25: a generator for questions the template writes
 

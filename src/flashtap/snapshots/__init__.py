@@ -18,6 +18,8 @@ from typing import Any, cast
 
 from strata_python.templates import EtchAsset, WordEntry
 
+from flashtap import wordsource
+
 SNAPSHOTS_DIR = Path(__file__).resolve().parent
 MANIFEST_PATH = SNAPSHOTS_DIR / "manifest.json"
 ETCH_MAPS_PATH = SNAPSHOTS_DIR / "etch-maps.json"
@@ -145,6 +147,7 @@ def load_picture_words() -> tuple[SnapshotWord, ...]:
     raw_prov = cast("dict[str, Any]", json.loads(PICTURE_WORDS_PROVENANCE_PATH.read_text(encoding="utf-8")))
     prov_by_id = {str(w["id"]): w for w in cast("list[dict[str, Any]]", raw_prov["words"])}
     csv_ids = [row["id"] for row in rows]
+    packaged = set(csv_ids)
     if set(csv_ids) != set(prov_by_id):
         missing_in_prov = sorted(set(csv_ids) - set(prov_by_id))
         extra_in_prov = sorted(set(prov_by_id) - set(csv_ids))
@@ -152,17 +155,31 @@ def load_picture_words() -> tuple[SnapshotWord, ...]:
             f"picture-words snapshot IDs diverge: missing_in_provenance={missing_in_prov}, "
             f"extra_in_provenance={extra_in_prov}"
         )
+    live = wordsource.kept()
+    if live:
+        by_id = {row["id"]: row for row in rows}
+        blank = dict.fromkeys(rows[0], "")
+        for wid, given in live.items():
+            row = {**blank, **given}
+            if not _usable(row):
+                continue
+            # The snapshot's sounds are those of its spelling: another word (British for American) has none yet.
+            if wid in by_id and by_id[wid]["word"] != row["word"]:
+                prov_by_id.pop(wid, None)
+            by_id[wid] = row
+        rows = list(by_id.values())
     out: list[SnapshotWord] = []
     for row in rows:
         wid = row["id"]
-        prov = prov_by_id[wid]
+        prov = prov_by_id.get(wid, {})
         phonics = cast("dict[str, Any]", prov.get("phonics", {}))
         syll_raw = row["syllables"].strip()
         out.append(
             SnapshotWord(
                 id=wid,
                 word=row["word"],
-                aliases=_split_pipe(row["aliases"]),
+                # An alias the app has no first sound for would stop every word being read (lexicon._alias_onset).
+                aliases=_split_pipe(row["aliases"]) if wid in packaged else (),
                 category=row["category"],
                 related_confusables=_split_pipe(row["related_confusables"]),
                 differs=row["differs"],
@@ -183,6 +200,25 @@ def load_picture_words() -> tuple[SnapshotWord, ...]:
             )
         )
     return tuple(out)
+
+
+@cache
+def packaged_words() -> dict[str, str]:
+    """The snapshot's own words by id, whatever is read live: what the packs' sentences were written for."""
+    text = PICTURE_WORDS_CSV_PATH.read_text(encoding="utf-8")
+    return {row["id"]: row["word"] for row in csv.DictReader(io.StringIO(text))}
+
+
+def _usable(row: Mapping[str, str]) -> bool:
+    """Whether a live row can be played: a kind of word the app knows, with a picture it can draw."""
+    if not (row["word"] and row["picture_ref"] and row["tier"].isdigit()):
+        return False
+    try:
+        legacy_category(row["category"], int(row["tier"]))
+        resolve_picture_id(row["picture_ref"])
+    except ValueError:
+        return False
+    return True
 
 
 @cache

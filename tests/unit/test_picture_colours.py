@@ -1,0 +1,123 @@
+"""The colours of the picture words: copied from strata-etch, and the round that asks for a real thing by its colour."""
+
+import json
+import random
+from collections import Counter
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI, HTTPException
+from strata_python.clients.etch import EtchClient, Rejected, Unavailable
+from strata_python.templates import Step, Wording, verify_template
+
+from flashtap import cli, distractors, lexicon, picturecolours
+from flashtap.templates import build_verification_context, default_registry, pool_pick
+from tests import _synthetic as syn
+
+WORDING = Wording(
+    prompt="Which one is {colour}?", success="Yes! That one is {colour}.", wrong="That one is {colour}. Look again."
+)
+
+
+def etch_app(shows: dict[str, dict[str, str] | None], status: int = 404) -> FastAPI:
+    app = FastAPI()
+
+    @app.get("/api/v1/sources/{ref:path}/meta")
+    def meta(ref: str) -> dict[str, object]:
+        if ref not in shows:
+            raise HTTPException(status, "none")
+        return {"picture_id": 1, "name": ref, "look": "noto", "svg_sha256": "x", "shows": shows[ref]}
+
+    return app
+
+
+def test_fetch_keeps_only_recorded_colours(live_app, tmp_path: Path) -> None:
+    path = tmp_path / "colours.json"
+    shows = {"noto:frog": {"colour": "green", "state": "whole"}, "noto:cat": None, "noto:dog": {"doing": "sitting"}}
+    with live_app(etch_app(shows)) as base:
+        client = EtchClient(base)
+        assert picturecolours.fetch(client, ["noto:gone", *shows], path) == {"noto:frog": "green"}
+    assert json.loads(path.read_text(encoding="utf-8"))["colours"] == {"noto:frog": "green"}
+
+
+def test_a_failed_fetch_leaves_the_file_as_it_was(live_app, tmp_path: Path) -> None:
+    path = tmp_path / "colours.json"
+    path.write_text("as it was", encoding="utf-8")
+    with live_app(etch_app({}, status=400)) as base, pytest.raises(Rejected):
+        picturecolours.fetch(EtchClient(base), ["noto:frog"], path)
+    with pytest.raises(Unavailable):
+        picturecolours.fetch(EtchClient("http://127.0.0.1:1", retries=0), ["noto:frog"], path)
+    assert path.read_text(encoding="utf-8") == "as it was"
+
+
+def test_the_command_says_what_changed(live_app, tmp_path: Path, monkeypatch, capsys) -> None:
+    path = tmp_path / "colours.json"
+    path.write_text(json.dumps({"colours": {"noto:frog": "red", "noto:pear": "green"}}), encoding="utf-8")
+    monkeypatch.setattr(picturecolours, "PATH", path)
+    monkeypatch.setattr(picturecolours.fetch, "__defaults__", (path,))
+    monkeypatch.delenv("FLASHTAP_ETCH_URL", raising=False)
+    picturecolours.colours.cache_clear()
+    try:
+        with pytest.raises(SystemExit, match="Say where strata-etch is"):
+            cli.main(["pictures", "colours"])
+        with live_app(etch_app({"noto:frog": {"colour": "green"}})) as base:
+            assert cli.main(["pictures", "colours", "--etch", base]) == 0
+    finally:
+        picturecolours.colours.cache_clear()
+    out = capsys.readouterr().out
+    assert "1 of 192 picture words have a colour" in out
+    assert "noto:frog: red -> green" in out
+    assert "noto:pear: green -> none" in out
+
+
+def test_the_packaged_colours_are_of_picture_words() -> None:
+    known = picturecolours.colours()
+    assert known.keys() <= {t.picture for t in lexicon.words().all}
+    assert known.keys() >= picturecolours.UNFAIR
+    # The coloured shapes say their colour in their own name, so they check the copy.
+    shapes = {t.picture: t.colour for t in lexicon.words().shapes}
+    assert {ref: known[ref] for ref in shapes} == shapes
+
+
+def test_colours_that_could_be_taken_for_each_other_are_not_told_apart() -> None:
+    assert picturecolours.told_apart("red", "green")
+    assert not picturecolours.told_apart("red", "red")
+    assert not picturecolours.told_apart("red", "orange")
+    assert not picturecolours.told_apart("orange", "red")
+
+
+@pytest.mark.parametrize("top", [0, None])
+@pytest.mark.parametrize("choices", [2, 3, 4, 6])
+def test_one_thing_is_the_colour_and_no_other_is_near_it(top: int | None, choices: int) -> None:
+    pool, _, _ = pool_pick.POOLS["thing_of_a_colour"]
+    asked: Counter[str] = Counter()
+    for seed in range(400):
+        scene = pool(random.Random(seed), top, choices, distractors.RANDOM)
+        colour = scene.answer.colour or ""
+        asked[colour] += 1
+        assert len({t.id for t, _ in scene.shown}) == choices
+        assert sum(t is scene.answer for t, _ in scene.shown) == 1
+        for t, _ in scene.shown:
+            assert t.picture not in picturecolours.UNFAIR
+            assert t.category != "shapes"
+            assert t is scene.answer or picturecolours.told_apart(colour, t.colour or "")
+    assert len(asked) >= 7
+    assert max(asked.values()) < 400 / 4  # no colour takes over, though a third of the things are brown
+
+
+def test_a_thing_named_by_a_colour_is_not_asked_about() -> None:
+    names = {name for t in pool_pick.coloured_things(None) for name in " ".join(t.names).split()}
+    assert not names & set(picturecolours.colours().values())
+
+
+def test_a_template_over_it_passes_the_verifier() -> None:
+    made = syn.synthetic_template(
+        "syn_thing_of_a_colour",
+        "flashtap.pool_pick",
+        params={"pool": "thing_of_a_colour", "distractor": "random", "names_mode": "unnamed"},
+        steps=tuple(Step(label=f"{n}", scaffolding="supported", choices=n) for n in (2, 3, 4)),
+        area="literacy",
+        wording=WORDING,
+    )
+    report = verify_template(made, default_registry(), build_verification_context(), mode="draft", seeds=60)
+    assert report.ok, [i.model_dump() for i in report.issues]

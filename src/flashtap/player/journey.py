@@ -37,7 +37,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from flashtap import __version__, rounds, settings, soundclips, talk, voice
+from flashtap import __version__, rounds, served, settings, soundclips, talk, voice
 from flashtap.engine import learned
 from flashtap.engine.model import Graph, Knowledge, fold
 from flashtap.engine.policy import POLICY, Candidate, Config, Past, Why, area, decide
@@ -191,7 +191,7 @@ def _rounds(mode: Mode, level: int, n: int, key: str, tries: int) -> list[Round]
     seeds = rng.sample(range(voice.swept_seeds(mode)), n)
     made: list[Round] = []
     for seed in seeds:
-        r = rounds.at_level(mode, level, seed)
+        r = served.keep(rounds.at_level(mode, level, seed))
         r.tries = rounds.tries_allowed(tries, r)
         made.append(r)
     return made

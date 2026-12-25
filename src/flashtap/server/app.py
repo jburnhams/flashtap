@@ -59,11 +59,13 @@ from flashtap import (
     jobs,
     kindstatus,
     rounds,
+    served,
     settings,
     stories_api,
     talk,
     verdicts,
     voice,
+    wordsource,
 )
 from flashtap.engine import appraisal, learned, model, outline, sessions
 from flashtap.engine.policy import Config
@@ -76,7 +78,7 @@ from flashtap.pictures import ready as picture_ready
 from flashtap.player import activity, journey, sync
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
 from flashtap.templates import api as templates_api
-from flashtap.templates import native_body, overlays_api
+from flashtap.templates import native_body, overlays_api, seed
 from flashtap.templates import trials as template_trials
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -126,11 +128,11 @@ def create_app() -> FastAPI:
             if level is not None:  # a step of difficulty lays out its own number of choices (rounds.Level)
                 if choices is not None:
                     raise ValueError("a step of difficulty sets the number of choices: send level or choices, not both")
-                r = rounds.at_level(played, level, seed, version)
+                r = served.keep(rounds.at_level(played, level, seed, version))
             elif seed is not None:  # a named round is that round
-                r = rounds.generate(played, choices or settings.choices(), seed, version)
+                r = served.keep(rounds.generate(played, choices or settings.choices(), seed, version))
             else:
-                r = drawable(lambda: rounds.generate(played, choices or settings.choices(), None, version))
+                r = served.keep(drawable(lambda: rounds.generate(played, choices or settings.choices(), None, version)))
         r.tries = rounds.tries_allowed(settings.tries(), r)
         return r
 
@@ -149,6 +151,7 @@ def create_app() -> FastAPI:
             out = [rounds.generate(played, n) for _ in range(count)]
             if not picture_ready.complete(RoundList(rounds=out)):  # one question for the lot, then only if short
                 out = [drawable(lambda: rounds.generate(played, n)) for _ in range(count)]
+            out = [served.keep(r) for r in out]
         for r in out:
             r.tries = rounds.tries_allowed(settings.tries(), r)
         return out
@@ -851,6 +854,12 @@ def job_queue(app: FastAPI) -> Queue:
     return q
 
 
+def refresh_words(app: FastAPI) -> None:
+    """Read the words again, and where they changed save them as the snapshot templates are checked against."""
+    if wordsource.refresh():
+        seed.save_default_snapshots(database(app).engine())
+
+
 def run_jobs(app: FastAPI, *, isolate: bool = True) -> FastAPI:
     """Run the background work while `app` serves: at start-up, queue a voice build and start the worker (which opens
     the database, so a served app always has one); at shutdown, stop it. Only `main` (`flashtap serve`) asks for it,
@@ -865,10 +874,14 @@ def run_jobs(app: FastAPI, *, isolate: bool = True) -> FastAPI:
             ticker = Ticker(3600, lambda: jobs.queue_player_sync(job_queue(app)), name="player-sync", immediately=True)
             if sync.is_configured():
                 ticker.start()
+            words = Ticker(600, lambda: refresh_words(app), name="live-words", immediately=True)
+            if wordsource.enabled():
+                words.start()
             try:
                 yield state
             finally:
                 ticker.stop()
+                words.stop()
                 worker.stop()
 
     app.router.lifespan_context = lifespan
