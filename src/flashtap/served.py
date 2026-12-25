@@ -31,13 +31,13 @@ def keep(r: Round) -> Round:
 def recall(
     mode: Mode,
     choices: int,
-    seed: int,
+    seed: int | None,
     version: int | None,
     content: Mapping[str, int] | None,
     level: int | None = None,
 ) -> Round:
     """The round as it was served, or rebuilt from its seed where none was kept (`rounds.generate`)."""
-    if wordsource.enabled() and version is not None:
+    if wordsource.enabled() and seed is not None and version is not None:
         path = _path(mode, version, choices, seed, level)
         if path.is_file():
             return Round.model_validate_json(path.read_bytes())
