@@ -62,7 +62,7 @@ def test_a_what_comes_after_round_has_one_right_option_and_names_the_backwards_s
         assert r.ring is None
         assert [o.id for o in r.options if o.correct] == [r.answer]
         assert len({o.id for o in r.options}) == len(r.options)
-        label = r.prompt.split(" comes after ")[1].rstrip("?")
+        label = r.prompt.split(" comes just after ")[1].rstrip("?")
         right = next(o for o in r.options if o.correct)
         assert any(
             c.items[(c.items.index(label) + 1) % len(c.items)] == right.word
@@ -98,7 +98,7 @@ def test_a_held_out_life_question_names_its_life_so_another_lifes_stage_is_not_a
         r = rounds.at_level(Mode.STAGE_AFTER, 0, seed)
         assert r.prompt.startswith("In the life of a ")
         assert r.say == r.prompt
-    assert rounds.at_level(Mode.SEASON_AFTER, 0, 1).prompt.startswith("Which season comes after ")
+    assert rounds.at_level(Mode.SEASON_AFTER, 0, 1).prompt.startswith("Which season comes just after ")
 
 
 def test_cards_are_told_apart_by_the_id_a_round_gives_them_and_a_cycle_only_pack_counts_for_its_kinds():

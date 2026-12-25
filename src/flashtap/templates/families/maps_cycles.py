@@ -299,6 +299,8 @@ class CycleWheelParams(BaseModel):
 class CycleWheelGenerator:
     """Native generator for cycle rings (`arrangement_match`) and follow-on word picks (`option_match`)."""
 
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
+
     ref = "flashtap.cycle_wheel"
     version = 1
 
@@ -330,7 +332,7 @@ class CycleWheelGenerator:
         cycles = content.load().cycles
         if params.cycle_id is not None:
             if params.cycle_id not in cycles:
-                raise ValueError(f"Unknown cycle {params.cycle_id!r}.")
+                raise ValueError(f"Unknown cycle {params.cycle_id!r}; the cycles are {', '.join(sorted(cycles))}.")
             chosen = cycles[params.cycle_id]
             return chosen, [chosen.id]
         if params.skill is None:
@@ -437,7 +439,8 @@ class CycleWheelGenerator:
             if cid not in seen:
                 seen.add(cid)
                 kept.append(candidate)
-        question = f"Which {noun} comes after {label}?"
+        # "Just after": a later stage of the same cycle also "comes after" it.
+        question = f"Which {noun} comes just after {label}?"
         if p.named:
             within = f"In {cycle.title[0].lower() + cycle.title[1:]}, "
             question = within + question[0].lower() + question[1:]

@@ -456,6 +456,8 @@ class SpellingBuildParams(BaseModel):
 class SpellingBuildGenerator:
     """Native generator for `spell_word` (`sequence`, `arrangement_match`) in `flashtap.kinds.spelling`."""
 
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
+
     ref = "flashtap.spelling_build"
     version = 1
 

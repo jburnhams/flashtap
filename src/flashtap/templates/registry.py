@@ -91,7 +91,7 @@ def _pick_lead(lead: tuple[str, ...] | dict[str, tuple[str, ...]], variant: str)
     return lead
 
 
-def _response_option(response: Mapping[str, Any]) -> str | None:
+def response_option(response: Mapping[str, Any]) -> str | None:
     """Accept both `strata_python.templates.verify` (`option_id`) and Flashtap attempt (`option`) payloads."""
     raw = response.get("option_id")
     if raw is None:
@@ -237,7 +237,7 @@ class PoolPickGenerator:
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
-        chosen = _response_option(response)
+        chosen = response_option(response)
         if chosen is not None and chosen == key.get("option"):
             return Verdict(True, 1.0)
         distractors = cast("Mapping[str, str]", key.get("distractors", {}))
@@ -295,15 +295,16 @@ def legacy_stimulus(mode: Mode, r: Round) -> dict[str, Any]:
 @cache
 def default_registry() -> GeneratorRegistry:
     """Flashtap's default generator registry (100% native: zero `flashtap.legacy@1`)."""
+    from flashtap.templates.authored_choice import AuthoredChoiceGenerator
     from flashtap.templates.families import ALL_GENERATORS
+    from flashtap.templates.own_wording import OwnWording
     from flashtap.templates.track_b import TRACK_B_GENERATORS
     from flashtap.templates.track_b_mep import register_mep_generators
 
     reg = GeneratorRegistry()
-    reg.register(PoolPickGenerator())
-    for gen in ALL_GENERATORS:
-        reg.register(gen)
-    register_mep_generators(reg)
-    for gen in TRACK_B_GENERATORS:
-        reg.register(gen)
+    reg.register(PoolPickGenerator())  # words its own lines from the template already
+    reg.register(AuthoredChoiceGenerator())
+    for gen in (*ALL_GENERATORS, *TRACK_B_GENERATORS):
+        reg.register(OwnWording(gen))
+    register_mep_generators(reg)  # strata-python's generators read `wording` themselves
     return reg
