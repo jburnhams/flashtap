@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25: tiles for artwork not made yet show their words
+
+A draft tile naming missing artwork printed `picture:sad-face` across the board. `templates/runtime.py` now shows the
+tile's words until the picture is there, and draws a `picture:` name that is held.
+
 ## 2026-12-24: templates can ask for artwork that does not exist yet
 
 **A template is written first and its artwork made later.** Asked: build templates without pictures that reference them, and keep them off live until the pictures exist.
