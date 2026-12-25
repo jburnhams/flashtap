@@ -38,3 +38,33 @@ def test_a_wrong_tile_may_not_repeat_the_answer() -> None:
     generator = default_registry().get("flashtap.authored_choice", 1)
     with pytest.raises(ValidationError, match="different"):
         generator.ParamsModel.model_validate({"question": "Q?", "answer": "cat", "others": ["cat"]})
+
+
+def test_one_question_keeps_its_own_lines_and_marks_a_wrong_tile() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate(
+        {
+            "question": "Which is a name?",
+            "say": "Find the name.",
+            "hear": "name",
+            "picture": "noto:cat",
+            "answer": "Sam",
+            "others": ["sun"],
+            "why": "Names start with a capital.",
+        }
+    )
+    step = Step.model_construct(id="s", choices=2, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    assert (built.say, built.hear, built.pictures) == ("Find the name.", "name", ("cat",))
+    wrong = next(o for o in built.options if not o.correct)
+    assert wrong.feedback == "Not sun. Have another go. Which is a name?"
+    assert next(o for o in built.options if o.correct).feedback == "Yes, Sam. Names start with a capital."
+    assert not generator.check(built.key, {"option_id": wrong.id}).correct
+    assert generator.check(built.key, {"option": built.answer}).correct
+    assert not generator.check({}, {}).correct
+
+
+def test_a_picture_without_its_set_is_refused() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    with pytest.raises(ValidationError, match="picture"):
+        generator.ParamsModel.model_validate({"question": "Q?", "answer": "a", "others": ["b"], "picture": "cat"})

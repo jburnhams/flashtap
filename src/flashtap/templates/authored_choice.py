@@ -25,7 +25,7 @@ from strata_python.templates import (
 )
 
 from flashtap import rounds
-from flashtap.templates.registry import picture_or_none
+from flashtap.templates.registry import picture_or_none, response_option
 from flashtap.templates.worded import PLACEHOLDERS, worded
 
 Answer = Annotated[str, Field(min_length=1, max_length=60)]
@@ -48,6 +48,8 @@ class AuthoredChoiceParams(PooledParams):
         tiles = (self.answer, *self.others)
         if len(set(tiles)) != len(tiles):
             raise ValueError("`answer` and `others` must all be different.")
+        if self.picture and picture_or_none(self.picture) is None:
+            raise ValueError("`picture` is one name with its set, such as `noto:cat` or `picture:kite`.")
         return self
 
 
@@ -120,8 +122,9 @@ class AuthoredChoiceGenerator:
         return worded(built, wording)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
-        chosen = response.get("option_id", response.get("option"))
-        return Verdict(True, 1.0) if chosen == key.get("option") else Verdict(False, 0.0)
+        chosen = response_option(response)
+        right = chosen is not None and chosen == key.get("option")
+        return Verdict(True, 1.0) if right else Verdict(False, 0.0)
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del params, data, step

@@ -91,7 +91,7 @@ def _pick_lead(lead: tuple[str, ...] | dict[str, tuple[str, ...]], variant: str)
     return lead
 
 
-def _response_option(response: Mapping[str, Any]) -> str | None:
+def response_option(response: Mapping[str, Any]) -> str | None:
     """Accept both `strata_python.templates.verify` (`option_id`) and Flashtap attempt (`option`) payloads."""
     raw = response.get("option_id")
     if raw is None:
@@ -237,7 +237,7 @@ class PoolPickGenerator:
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
-        chosen = _response_option(response)
+        chosen = response_option(response)
         if chosen is not None and chosen == key.get("option"):
             return Verdict(True, 1.0)
         distractors = cast("Mapping[str, str]", key.get("distractors", {}))
