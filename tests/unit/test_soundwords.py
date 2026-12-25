@@ -45,8 +45,8 @@ def test_only_clear_single_words_with_an_age_and_a_picture_are_kept(monkeypatch:
         "": {"items": [_word("mop", "home"), _word("big", "describing")], "next": "2"},
         "2": {"items": [_word("rug", "home", None), _word("ice cream", "food"), _word("cat", "animals")]},
     }
-    got = wordsource.fetch_sounds(_Client(), lambda concept: False, pages.__getitem__)  # type: ignore[arg-type]
+    got = wordsource.fetch_sounds(_Client(), lambda concept, tags: False, pages.__getitem__)  # type: ignore[arg-type]
     assert list(got) == ["cat"]  # a bundled picture; etch draws none of the others
-    got = wordsource.fetch_sounds(_Client(), lambda concept: True, pages.__getitem__)  # type: ignore[arg-type]
+    got = wordsource.fetch_sounds(_Client(), lambda concept, tags: True, pages.__getitem__)  # type: ignore[arg-type]
     assert got["mop"] == {"word": "mop", "sounds": "m ɒ p", "age": "4.0", "concept": "1"}
     assert sorted(got) == ["cat", "mop"]

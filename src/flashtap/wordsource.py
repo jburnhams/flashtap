@@ -35,6 +35,7 @@ TIMEOUT = 2.0  # seconds to wait for strata-etch
 log = logging.getLogger(__name__)
 
 Rows = dict[str, dict[str, str]]
+Has = Callable[[int, str], bool | None]  # does strata-etch draw this concept with these tags?
 
 
 def enabled() -> bool:
@@ -84,11 +85,13 @@ def _words_page(after: str) -> dict[str, Any]:
 
 def fetch_sounds(
     client: TaxonomyClient,
-    has: Callable[[int], bool | None],
+    has: Has,
     page: Callable[[str], dict[str, Any]] = _words_page,
 ) -> Rows:
     """Single words with sounds, an age and a picture that can be shown: a bundled one, or one strata-etch draws."""
     ids = {c.name: c.id for c in client.concepts().concepts}
+    if not ids:
+        return {}
     before = kept_sounds()
     etch, silent = drawn_by_etch(), False
     rows: Rows = {}
@@ -107,7 +110,7 @@ def fetch_sounds(
             if not _bundled(word):
                 if not (etch and concept):
                     continue
-                there = None if silent else has(concept)
+                there = None if silent else has(concept, "")
                 silent = silent or there is None
                 if not (there or (there is None and before.get(word, {}).get("concept") == str(concept))):
                     continue
@@ -124,13 +127,13 @@ def drawn_by_etch() -> bool:
     return bool(os.environ.get("FLASHTAP_ETCH_BROWSER_URL", "").strip()) and not sync.is_configured()
 
 
-def _etch_has(concept_id: int) -> bool | None:
+def _etch_has(concept_id: int, tags: str) -> bool | None:
     """Whether strata-etch (`FLASHTAP_ETCH_URL`) has an approved drawing of the concept in the look a round asks for;
     None when it could not say."""
     base = os.environ.get("FLASHTAP_ETCH_URL", "").strip().rstrip("/")
     if not base.startswith(("http://", "https://")):
         return False
-    url = f"{base}/api/v1/concepts/{concept_id}/meta?look=noto"
+    url = f"{base}/api/v1/concepts/{concept_id}/meta?{urllib.parse.urlencode([('look', 'noto'), *(('tag', t) for t in tags.split())])}"
     try:
         with urllib.request.urlopen(url, timeout=TIMEOUT) as r:  # noqa: S310 - the scheme is checked above
             return r.status == 200
@@ -153,36 +156,36 @@ def _bundled(picture_ref: str) -> bool:
     return True
 
 
-def _from_library(client: TaxonomyClient, rows: Rows, has: Callable[[int], bool | None]) -> None:
-    """Give a word whose picture Flashtap does not bundle the concept strata-etch draws it from (`concept`). A word
-    Etch cannot answer for keeps what it had, and Etch is not asked again this time."""
+def _from_library(client: TaxonomyClient, rows: Rows, has: Has) -> None:
+    """Give a word whose picture Flashtap does not bundle the concept and variant strata-etch draws it from (`concept`,
+    `tags`), as strata-taxonomy reads the picture's name (another name or a plural will do; "sliced apple" is the sliced
+    one). A word Etch cannot answer for keeps what it had, and Etch is not asked again this time."""
     if not drawn_by_etch():
         return
     wanted = {k: r for k, r in rows.items() if r.get("picture_ref") and not _bundled(r["picture_ref"])}
-    if not wanted:
-        return
-    ids = {c.name: c.id for c in client.concepts().concepts}
     before = kept()
     silent = False
     for key, row in wanted.items():
-        concept = ids.get(row["picture_ref"])
-        if concept is None:
-            continue
-        there = None if silent else has(concept)
+        meant = client.understand(row["picture_ref"], meaning=False)  # names only: a near meaning is another picture
+        if meant.concept_id is None or (meant.how != "name" and not meant.tags):
+            continue  # words round a name that are no known variant ("toy car") are not that thing
+        there = None if silent else has(meant.concept_id, meant.tags)
         silent = silent or there is None
         was = before.get(key, {})
-        if there or (there is None and was.get("concept") == str(concept)):
-            row["concept"] = str(concept)
+        found = {"concept": str(meant.concept_id), "tags": meant.tags}
+        if there or (there is None and was.get("concept") == found["concept"] and was.get("tags", "") == meant.tags):
+            row |= found
 
 
-def fetch(client: TaxonomyClient, has: Callable[[int], bool | None] = _etch_has) -> Rows:
+def fetch(client: TaxonomyClient, has: Has = _etch_has) -> Rows:
     american: Mapping[str, str] = {}
     if any(x.name == AMERICAN for x in client.lists()):
         american = {i.label: i.fields["british"] for i in client.word_list(AMERICAN).items if "british" in i.fields}
     rows: Rows = {}
     for item in client.word_list(LIST).items:
         row = {**item.fields, "id": item.id}
-        row.pop("concept", None)  # ours alone, from what Etch says
+        row.pop("concept", None)  # these two are ours alone, from what strata-taxonomy and Etch say
+        row.pop("tags", None)
         if british := american.get(row.get("word", "")):
             row["word"] = british
         rows[item.id] = row
@@ -200,7 +203,7 @@ def forget() -> None:
                     clear()
 
 
-def _refresh_sounds(client: TaxonomyClient, has: Callable[[int], bool | None]) -> bool:
+def _refresh_sounds(client: TaxonomyClient, has: Has) -> bool:
     """Keep the sound words; True when they changed. An older service without word search leaves the ones held."""
     try:
         rows = fetch_sounds(client, has)
@@ -215,7 +218,7 @@ def _refresh_sounds(client: TaxonomyClient, has: Callable[[int], bool | None]) -
     return True
 
 
-def refresh(client: TaxonomyClient | None = None, has: Callable[[int], bool | None] = _etch_has) -> bool:
+def refresh(client: TaxonomyClient | None = None, has: Has = _etch_has) -> bool:
     """Ask the service again; True when the words changed. A service that is down, or a list the app cannot use, keeps
     the words it had."""
     if not enabled():
