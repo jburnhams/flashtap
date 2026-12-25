@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25: newest child-vivid pictures, and artwork straight from strata-etch
+
+Asked: show the newest approved child-vivid picture where there is one, and call strata-etch directly instead of copying artwork.
+
+- `web/src/pictures.tsx`: pictures are asked in `child-vivid`, falling back to the Noto or Lucide drawing.
+- `src/flashtap/artwork.py`: asks strata-etch what it has instead of copying files; `flashtap templates artwork`, `/pictures/art/` and `snapshots/artwork/` are gone. `templates/wanted.py`, `runtime.py`, `seed.py`, `pictures/ready.py`, `web/play/Picture.tsx` follow.
+- `tests/unit/test_artwork.py`, `docs/wanted-assets.md`.
+
 ## 2026-12-25: a round is checked before it is shown
 
 Asked: see that every asset a round needs is there before showing it.

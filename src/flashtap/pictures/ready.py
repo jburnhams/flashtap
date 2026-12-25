@@ -14,8 +14,10 @@ from typing import Any, cast
 
 from pydantic import BaseModel
 
+from flashtap import artwork
 from flashtap.pictures import library
 
+ART = re.compile(r"\bart:(picture|diagram|scene)-([a-z0-9-]+)")
 ICON = re.compile(r"\b(noto|lucide):[a-z0-9-]+")
 STORY = re.compile(r"^story:(\S+)$")
 TIMEOUT = 2.0
@@ -34,10 +36,12 @@ def wanted(shown: object) -> list[dict[str, Any]]:
     """What to ask Etch about for everything `shown` (a round as JSON data) draws: every picture name in any field."""
     found: set[str] = set()
     stories: set[str] = set()
+    art: set[str] = set()
 
     def walk(x: object) -> None:
         if isinstance(x, str):
             found.update(m.group(0) for m in ICON.finditer(x))
+            art.update(artwork.name(f"{m[1]}:{m[2]}") for m in ART.finditer(x))
             if story := STORY.match(x):
                 stories.add(story[1])
         elif isinstance(x, dict):
@@ -54,7 +58,7 @@ def wanted(shown: object) -> list[dict[str, Any]]:
         for ref in sorted(found)
         if (held := pictures.get(ref))
     ]
-    return items + [{"name": f"story {story}"} for story in sorted(stories)]
+    return items + [{"name": n} for n in [f"story {story}" for story in sorted(stories)] + sorted(art)]
 
 
 def complete(shown: BaseModel) -> bool:

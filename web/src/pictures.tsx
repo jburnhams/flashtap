@@ -9,9 +9,14 @@ export function addresses(library: PictureLibrary | undefined): PictureAddresses
   const base = library?.url ?? ''
   return {
     picture: name => {
+      const art = base ? /^art:(picture|diagram|scene)-([a-z0-9-]+)$/.exec(name) : null
+      if (art) {
+        const words = art[2]!.replaceAll('-', ' ')
+        return `${base}api/v1/picture?${new URLSearchParams({ name: art[1] === 'picture' ? words : `${words} ${art[1]}` })}`
+      }
       const held = base ? library?.pictures[name] : undefined
       if (!held) return null
-      const query = new URLSearchParams([['look', name.split(':')[0]!], ...held.tags.map(tag => ['tag', tag])])
+      const query = new URLSearchParams([['look', 'child-vivid'], ['fallback', name.split(':')[0]!], ...held.tags.map(tag => ['tag', tag])])
       return `${base}api/v1/concepts/${held.concept_id}/picture?${query}`
     },
     story: id => (base ? `${base}api/v1/picture?${new URLSearchParams({ name: `story ${id}` })}` : null),

@@ -3,6 +3,10 @@ import { http, HttpResponse } from 'msw'
 import { paths } from '../../src/api'
 import { rounds } from '../../src/mocks/fixtures'
 import { server } from '../utils/server'
+import { render } from '@testing-library/react'
+import { Picture } from '../../play/Picture'
+import { Addresses } from '../../play/pictures'
+import { addresses } from '../../src/pictures'
 import { openApp, screen, within } from '../utils/render'
 
 // Pictures by name (0.56.0): the server sends a catalogue name (`noto:cat`) for a picture, and the tile draws the
@@ -44,11 +48,13 @@ describe('Pictures by name on a tile', () => {
     expect(document.querySelector('img[src$="pictures/noto/speaker-high-volume.svg"]')).not.toBeNull()
   })
 
-  it('draws artwork made for a template like any picture', async () => {
-    const round = rounds.add
-    server.use(http.get(`*${paths.round}`, () => HttpResponse.json({ ...round, show: 'art:scene-farm-yard' })))
-    openApp('/')
-    await screen.findByRole('heading', { level: 1, name: round.prompt })
-    expect(document.querySelector('img[src$="pictures/art/scene-farm-yard.svg"]')).not.toBeNull()
+  it('draws artwork made for a template from the library', () => {
+    const from = addresses({ url: '/etch/', pictures: {} })
+    render(
+      <Addresses.Provider value={from}>
+        <Picture name="art:scene-farm-yard" label="Farm yard" />
+      </Addresses.Provider>,
+    )
+    expect(document.querySelector('img[src="/etch/api/v1/picture?name=farm+yard+scene"]')).not.toBeNull()
   })
 })
