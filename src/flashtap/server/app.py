@@ -64,6 +64,7 @@ from flashtap import (
     talk,
     verdicts,
     voice,
+    wordsource,
 )
 from flashtap.engine import appraisal, learned, model, outline, sessions
 from flashtap.engine.policy import Config
@@ -74,7 +75,7 @@ from flashtap.learners.report import EvidenceRow, SkillInfo, evidence_rows
 from flashtap.player import activity, journey, sync
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
 from flashtap.templates import api as templates_api
-from flashtap.templates import native_body, overlays_api
+from flashtap.templates import native_body, overlays_api, seed
 from flashtap.templates import trials as template_trials
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -827,6 +828,12 @@ def job_queue(app: FastAPI) -> Queue:
     return q
 
 
+def refresh_words(app: FastAPI) -> None:
+    """Read the words again, and where they changed save them as the snapshot templates are checked against."""
+    if wordsource.refresh():
+        seed.save_default_snapshots(database(app).engine())
+
+
 def run_jobs(app: FastAPI, *, isolate: bool = True) -> FastAPI:
     """Run the background work while `app` serves: at start-up, queue a voice build and start the worker (which opens
     the database, so a served app always has one); at shutdown, stop it. Only `main` (`flashtap serve`) asks for it,
@@ -841,10 +848,14 @@ def run_jobs(app: FastAPI, *, isolate: bool = True) -> FastAPI:
             ticker = Ticker(3600, lambda: jobs.queue_player_sync(job_queue(app)), name="player-sync", immediately=True)
             if sync.is_configured():
                 ticker.start()
+            words = Ticker(600, lambda: refresh_words(app), name="live-words", immediately=True)
+            if wordsource.enabled():
+                words.start()
             try:
                 yield state
             finally:
                 ticker.stop()
+                words.stop()
                 worker.stop()
 
     app.router.lifespan_context = lifespan

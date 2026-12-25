@@ -1,0 +1,74 @@
+"""The picture words read live: laid over the packaged ones, British, kept, and recorded on a round."""
+
+from collections.abc import Iterator
+
+import pytest
+from strata_python.client import Unavailable
+from strata_python.clients.taxonomy import ListItem, ListSummary, TaxonomyClient, WordList
+
+from flashtap import lexicon, rounds, wordsource
+from flashtap.mechanics import Mode
+
+
+def item(key: str, **fields: str) -> ListItem:
+    return ListItem(key, fields.get("word", key), None, (), {"id": key, **fields}, None, None, ())
+
+
+class Service(TaxonomyClient):
+    """The service's two lists, without the service."""
+
+    def __init__(self, *words: ListItem, down: bool = False) -> None:
+        self.words, self.down = words, down
+
+    def lists(self) -> tuple[ListSummary, ...]:
+        if self.down:
+            raise Unavailable("down")
+        return (ListSummary("american-words", "pictures", 1, "1", {}),)
+
+    def word_list(self, name: str) -> WordList:
+        items = (item("lorry", word="truck", british="lorry"),) if name == "american-words" else self.words
+        return WordList(name, "1", items, {}, {})
+
+
+WHALE = {"word": "whale", "category": "animal", "tier": "1", "picture_ref": "whale"}
+
+
+@pytest.fixture
+def live(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    monkeypatch.setenv("FLASHTAP_LIVE_WORDS", "1")
+    wordsource.forget()
+    yield
+    monkeypatch.delenv("FLASHTAP_LIVE_WORDS")
+    wordsource.forget()
+
+
+def word(name: str) -> lexicon.Thing | None:
+    return next((t for t in lexicon.words().all if t.word == name), None)
+
+
+def test_off_by_default():
+    assert not wordsource.refresh(Service(item("narwhal", **WHALE)))
+    assert wordsource.version() is None
+
+
+@pytest.mark.usefixtures("live")
+def test_new_words_are_laid_over_the_packaged_ones_and_recorded():
+    before = len(lexicon.words().all)
+    plain = rounds.content_of(Mode.MATCHING)
+    assert wordsource.refresh(Service(item("narwhal", **{**WHALE, "word": "narwhal"})))
+    assert len(lexicon.words().all) == before + 1
+    assert word("narwhal") is not None
+    assert rounds.content_of(Mode.MATCHING) == plain | {"picture-words": wordsource.version()}
+    assert not wordsource.refresh(Service(item("narwhal", **{**WHALE, "word": "narwhal"})))
+    assert not wordsource.refresh(Service(down=True))
+    assert word("narwhal") is not None
+
+
+@pytest.mark.usefixtures("live")
+def test_american_words_are_shown_as_british_and_unplayable_rows_left_out():
+    truck = {"word": "truck", "category": "vehicle", "tier": "1", "picture_ref": "delivery truck"}
+    nothing = {**WHALE, "word": "zzz", "picture_ref": "no such picture"}
+    assert wordsource.refresh(Service(item("truck", **truck), item("zzz", **nothing)))
+    assert word("lorry") is not None
+    assert word("truck") is None
+    assert word("zzz") is None
