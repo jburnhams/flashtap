@@ -6,6 +6,7 @@ from collections.abc import Collection, Iterator
 from contextlib import nullcontext
 from email.message import Message
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from strata_python.client import Unavailable
