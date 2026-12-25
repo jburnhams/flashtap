@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25 (errors stay where they happen)
+
+**strata-react 3.11.2 (branch `claude/project-thread-738ib8`)**
+Jonathan: apps should not die on one error.
+
+- `web/package.json`, `package-lock.json`: strata-react 3.11.2, which contains a render error to its own section and shows a notice with details.
+- `web/src/routes.tsx`: `RouteError` as the root `errorElement`.
+
 ## 2026-12-25: a round that exists only as a template is said in Flashtap's voice
 
 **The voice build covers every template learners can be offered** (branch `claude/project-thread-iesqfr`). Asked: why the voice build left out "What colour is it?", and to fix it. It collected its lines from the built-in kinds alone, so a template with an id of its own was read by the browser's voice.
