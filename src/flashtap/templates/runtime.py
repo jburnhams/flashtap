@@ -48,7 +48,7 @@ from strata_python.templates.runtime import (
 )
 from strata_python.templates.store import TemplateStore
 
-from flashtap import rounds, voice
+from flashtap import artwork, rounds, voice
 from flashtap.learners import models
 from flashtap.mechanics import PLACE, SEED_LIMIT, QRole, SkillRole
 from flashtap.templates import nudges
@@ -502,9 +502,9 @@ def drawable(ref: str) -> str | None:
     """`ref` as a board draws it, or None for artwork not there yet, so that its tile shows its words instead."""
     kind, _, name = ref.partition(":")
     if kind in ("diagram", "scene"):
-        return None
+        return artwork.shown(ref) or None
     if kind == "picture":
-        return catalogue_prefix_map().get(name)
+        return catalogue_prefix_map().get(name) or artwork.shown(ref) or None
     return restore_icon_prefix(ref)
 
 

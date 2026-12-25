@@ -43,4 +43,12 @@ describe('Pictures by name on a tile', () => {
     // With no library to ask (the app's entry provides one, src/pictures.tsx), the speaker stays.
     expect(document.querySelector('img[src$="pictures/noto/speaker-high-volume.svg"]')).not.toBeNull()
   })
+
+  it('draws artwork made for a template like any picture', async () => {
+    const round = rounds.add
+    server.use(http.get(`*${paths.round}`, () => HttpResponse.json({ ...round, show: 'art:scene-farm-yard' })))
+    openApp('/')
+    await screen.findByRole('heading', { level: 1, name: round.prompt })
+    expect(document.querySelector('img[src$="pictures/art/scene-farm-yard.svg"]')).not.toBeNull()
+  })
 })

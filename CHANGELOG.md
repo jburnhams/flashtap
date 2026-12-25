@@ -9,6 +9,14 @@ Asked: consume the asset libraries directly, with no copy or import, and name pi
 - **new** `web/src/pictures.tsx`, `web/play/pictures.tsx`; `web/play/Board.tsx`, `web/src/main.tsx`; strata-react with `PictureSources`.
 - Story pictures are no longer copied into `snapshots/story-pictures/`; `flashtap stories pictures` now writes only which stories have one (`snapshots/story-pictures.txt`).
 
+## 2026-12-25: approved artwork reaches the board
+
+**Asked: build the step that brings Etch artwork into Flashtap.**
+- **new** `src/flashtap/artwork.py`, `flashtap templates artwork` (`cli.py`): copies the approved strata-etch picture for every `picture:`, `diagram:` and `scene:` a template names into `snapshots/artwork/`.
+- `templates/seed.py`: committed artwork counts as there, so its templates can pass publish.
+- `templates/runtime.py`, `templates/helpers.py`: boards draw it as `art:<kind>-<name>`; `server/app.py` serves `/pictures/art/`; `web/play/fit.ts` treats `art:` as a picture name.
+- **new** `tests/unit/test_artwork.py`; `web/tests/integration/pictures.test.tsx`.
+
 ## 2026-12-25: a generator for questions the template writes
 
 Asked: run more authoring to fill skill gaps. `flashtap.pool_pick` only draws pools written in code, so a new skill that is a choice between written answers could not be authored.
