@@ -53,7 +53,7 @@ from flashtap.learners import models
 from flashtap.mechanics import PLACE, SEED_LIMIT, QRole, SkillRole
 from flashtap.templates import nudges
 from flashtap.templates.feedback import board_feedback
-from flashtap.templates.helpers import restore_display_prefixes, restore_icon_prefix
+from flashtap.templates.helpers import catalogue_prefix_map, restore_display_prefixes, restore_icon_prefix
 from flashtap.templates.registry import default_registry
 from flashtap.templates.seed import (
     build_verification_context,
@@ -498,6 +498,16 @@ def check_template_response(
     return verdict, board_feedback(gen, key, stimulus, response, verdict, attempt)
 
 
+def drawable(ref: str) -> str | None:
+    """`ref` as a board draws it, or None for artwork not there yet, so that its tile shows its words instead."""
+    kind, _, name = ref.partition(":")
+    if kind in ("diagram", "scene"):
+        return None
+    if kind == "picture":
+        return catalogue_prefix_map().get(name)
+    return restore_icon_prefix(ref)
+
+
 def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> TemplateRoundOut:
     """Convert a `BuiltTemplateRound` into Flashtap's HTTP response (`TemplateRoundOut`).
 
@@ -542,7 +552,7 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         # set. Only what the generator called a picture, so a word tile ("cat") stays a word.
         def drawn_as(out: Any, sources: Mapping[str, str | None]) -> Any:
             src = sources.get(out.id)
-            return out.model_copy(update={"picture": restore_icon_prefix(src)}) if src else out
+            return out.model_copy(update={"picture": drawable(src)}) if src else out
 
         option_pictures = {o.id: o.picture for o in b.built.options}
         piece_pictures = {p.id: p.picture for p in b.built.pieces}
@@ -550,7 +560,7 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         options = [drawn_as(o, option_pictures) for o in options]
         pieces = [drawn_as(p, piece_pictures) for p in pieces]
         places = [drawn_as(p, place_pictures) for p in places]
-        shown = [restore_icon_prefix(p) for p in shared_out.pictures]
+        shown = [drawn for p in shared_out.pictures if (drawn := drawable(p))]
         if display := restore_display_prefixes(stimulus.get("display")):
             stimulus["display"] = display
     else:

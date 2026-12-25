@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import Engine
 
 from flashtap.cli import main
-from flashtap.templates import api, wanted
+from flashtap.templates import api, runtime, wanted
 from tests._synthetic import synthetic_templates_for_all_generators
 
 
@@ -103,3 +103,8 @@ def test_the_command_lists_what_is_wanted_and_asks_for_it_once(
 def test_the_etch_address_must_be_a_web_one() -> None:
     with pytest.raises(ValueError, match="http"):
         wanted.request("file:///etc/passwd", "t", [])
+
+
+def test_a_tile_for_artwork_not_there_yet_shows_its_words() -> None:
+    assert [runtime.drawable(r) for r in ("picture:sad-face", "diagram:water-cycle", "scene:farm-yard")] == [None] * 3
+    assert runtime.drawable("picture:dog") == runtime.drawable("dog") == "noto:dog"
