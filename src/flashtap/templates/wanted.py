@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Iterator, Mapping
@@ -106,27 +107,55 @@ def with_stand_ins(spec: Mapping[str, Any], ctx: VerificationContext, *, stand_i
     return replace(ctx, etch_assets=assets)
 
 
+NOTE_LIMIT = 300  # strata-etch refuses a longer note
+
+
 def request(etch_url: str, template_id: str, items: list[Wanted]) -> list[str]:
-    """Ask strata-etch for each of `items` it has not been asked for, and return the names asked."""
+    """Ask strata-etch for each of `items` it has not been asked for and has no picture of yet, and return the names
+    asked. A diagram's or a scene's whole brief goes in the request's spec, since a long one does not fit the note."""
     base = etch_url.rstrip("/")
     if urllib.parse.urlsplit(base).scheme not in ("http", "https"):
         raise ValueError("The etch URL must be http or https.")
 
-    def call(path: str, body: dict[str, str] | None = None) -> Any:
+    def call(path: str, body: dict[str, Any] | None = None) -> Any:
         data = None if body is None else json.dumps(body).encode()
         req = urllib.request.Request(base + path, data=data, headers={"Content-Type": "application/json"})  # noqa: S310
         with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 - the scheme is checked above
             return json.load(resp)
 
-    asked = {str(r["name"]).lower() for r in call("/api/requests?limit=200")["items"]}
+    def drawn(name: str) -> bool:
+        """Whether a picture of this name is already there, waiting for a person to approve it."""
+        try:
+            call("/api/v1/picture/meta?" + urllib.parse.urlencode({"name": name}))
+        except urllib.error.HTTPError as e:
+            return e.code == 404 and "no approved picture" in e.read().decode(errors="replace")
+        return True
+
+    asked: set[str] = set()
+    after = ""
+    while True:
+        page = call("/api/requests?limit=200" + after)
+        asked.update(str(r["name"]).lower() for r in page["items"])
+        if not page.get("next"):
+            break
+        after = "&" + urllib.parse.urlencode({"after": page["next"]})
+
     sent: list[str] = []
     for w in items:
         name = w.name if w.kind == "picture" else f"{w.name} {w.kind}"
-        if name in asked:
+        if name in asked or drawn(name):
             continue
         lines = [f"For the Flashtap template {template_id}, as {w.ref}.", w.description]
         lines += [f"- {r}" for r in w.requirements]
-        call("/api/v1/requests", {"name": name, "note": "\n".join(x for x in lines if x)})
+        note = "\n".join(x for x in lines if x)
+        body: dict[str, Any] = {"name": name, "note": note if len(note) <= NOTE_LIMIT else note[: NOTE_LIMIT - 1] + "…"}
+        if w.description or w.requirements:
+            body["spec"] = {
+                "kind": "diagram" if w.kind == "diagram" else "illustration",
+                "alt": w.description,
+                "relations": list(w.requirements),
+            }
+        call("/api/v1/requests", body)
         asked.add(name)
         sent.append(name)
     return sent
