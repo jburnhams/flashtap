@@ -242,7 +242,7 @@ def describe(e: Event) -> str:
     if not isinstance(option, str):
         return "an arrangement"
     try:
-        r = served.recall(Mode(e.mode), e.choices, e.seed, e.version, e.content or None)
+        r = served.recall(Mode(e.mode), e.choices, e.seed, e.version, e.content or None, e.level)
     except ValueError:
         return option
     return next((o.word for o in r.options if o.id == option), option)

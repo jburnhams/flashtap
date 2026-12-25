@@ -81,3 +81,12 @@ def test_a_served_round_is_recalled_after_the_words_change():
         many = (item(f"new{i}", **{**WHALE, "word": f"beast{i}"}) for i in range(40))
         assert wordsource.refresh(Service(*many))
         assert served.recall(Mode.MATCHING, 4, 7, r.version, r.content) == r
+
+
+@pytest.mark.usefixtures("live")
+def test_a_round_at_a_step_is_recalled_too():
+    with native_body.use_template_specs(syn.synthetic_legacy_mode_templates()):
+        r = served.keep(rounds.at_level(Mode.MATCHING, 0, 7))
+        many = (item(f"new{i}", **{**WHALE, "word": f"beast{i}"}) for i in range(40))
+        assert wordsource.refresh(Service(*many))
+        assert served.recall(Mode.MATCHING, r.choices, 7, r.version, r.content, r.level) == r
