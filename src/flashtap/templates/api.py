@@ -50,6 +50,7 @@ from strata_python.templates.store import StoredTemplate, TemplateStore
 from flashtap import kindstatus, verdicts, voice
 from flashtap.learners import models
 from flashtap.mechanics import Mode
+from flashtap.templates import wanted
 from flashtap.templates.registry import default_registry
 from flashtap.templates.runtime import (
     TemplateCheckIn,
@@ -261,15 +262,23 @@ def verify_spec(
     ctx = build_verification_context(engine, voice_store=voice_store if mode == "publish" else None)
     ov_stories = load_db_overlays(engine, overlay_kind="story")
     ov_lessons = load_db_overlays(engine, overlay_kind="spoken_lesson")
+    ctx = wanted.with_stand_ins(spec, ctx, stand_in=mode != "publish")
     with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
-        return verify_template(
-            spec,
+        report = verify_template(
+            wanted.for_verifier(spec),
             default_registry(),
             ctx,
             mode=mode,
             seeds=seeds,
             overlays=(*ov_stories, *ov_lessons),
         )
+    return _with_undescribed(report, spec)
+
+
+def _with_undescribed(report: VerificationReport, spec: dict[str, Any]) -> VerificationReport:
+    if undescribed := wanted.underspecified(spec):
+        return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
+    return report
 
 
 def save_version(
@@ -332,15 +341,18 @@ def verify_version(
     ctx = build_verification_context(engine, voice_store=voice_store if mode == "publish" else None)
     ov_stories = load_db_overlays(engine, overlay_kind="story")
     ov_lessons = load_db_overlays(engine, overlay_kind="spoken_lesson")
+    spec = stored.spec.model_dump(mode="json")
+    ctx = wanted.with_stand_ins(spec, ctx, stand_in=mode != "publish")
     with use_overlay_pool(stories=ov_stories, lessons=ov_lessons):
-        return verify_template(
-            stored.spec,
+        report = verify_template(
+            wanted.for_verifier(spec),
             default_registry(),
             ctx,
             mode=mode,
             seeds=seeds,
             overlays=(*ov_stories, *ov_lessons),
         )
+    return _with_undescribed(report, spec)
 
 
 def _restore_template_row(engine: Engine, prior: StoredTemplate, promoted: StoredTemplate) -> None:

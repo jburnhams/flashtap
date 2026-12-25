@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-24: templates can ask for artwork that does not exist yet
+
+**A template is written first and its artwork made later.** Asked: build templates without pictures that reference them, and keep them off live until the pictures exist.
+- **new** `templates/wanted.py`: `picture:`, `diagram:` and `scene:` names; diagrams and scenes say what they must show in `extensions.assets`.
+- `templates/api.py`: a draft verifies with stand-ins; publish and trial refuse a name that is not there.
+- `templates/registry.py`: a `picture:` name is drawn as its bare name.
+- `cli.py`: `flashtap templates assets [--request]` lists what is waited for and asks strata-etch for it.
+- **new** `tests/unit/test_wanted_assets.py`, `docs/wanted-assets.md`.
+
 ## 2026-12-24 (`fix/story-majors`) Story, spelling and guessing faults from the re-review
 
 - The easiest step of a story round tells only the shorter half of the stories.
