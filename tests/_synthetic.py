@@ -671,6 +671,18 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             steps=(_step(3),),
             area="music",
         ),
+        synthetic_template(
+            "syn_authored_choice",
+            "flashtap.authored_choice",
+            params={
+                "one_of": [
+                    {"question": f"Which is the word {word}?", "answer": word, "others": ["cup", "pen"]}
+                    for word in ("cat", "dog", "hat", "sun", "bus", "pig", "net", "log")
+                ]
+            },
+            steps=(_step(3),),
+            area="literacy",
+        ),
         synthetic_template("syn_calculation", "flashtap.calculation", params={"variant": "add"}, steps=(_step(3),)),
         synthetic_template(
             "syn_chart_build",

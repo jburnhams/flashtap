@@ -1,0 +1,128 @@
+"""`flashtap.authored_choice`: questions the template writes itself, each with one right written answer.
+
+For a skill that is a choice between written answers and has no generator of its own (grammar, spelling rules, science
+questions). `params.one_of` is the pool a round's seed draws from. Nothing checks that an answer is true: the author and
+the round review do.
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Mapping
+from typing import Annotated, Any, Self, cast
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from strata_python.exercises import Verdict
+from strata_python.templates import (
+    BuiltOption,
+    BuiltRound,
+    EmptyModel,
+    PooledParams,
+    Step,
+    VerificationContext,
+    Wording,
+    drawn,
+)
+
+from flashtap import rounds
+from flashtap.templates.registry import picture_or_none
+from flashtap.templates.worded import PLACEHOLDERS, worded
+
+Answer = Annotated[str, Field(min_length=1, max_length=60)]
+
+
+class AuthoredChoiceParams(PooledParams):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    question: str = Field(min_length=1, max_length=200, description="The line printed above the tiles.")
+    say: str = Field(default="", max_length=300, description="Spoken instead of `question`; never name the answer.")
+    hear: str = Field(default="", max_length=300, description="What the replay button says, for a heard round.")
+    answer: Answer = Field(description="The one right tile.")
+    others: tuple[Answer, ...] = Field(min_length=1, max_length=5, description="Wrong tiles; a step's choices draws.")
+    picture: str = Field(default="", description="A picture above the question, such as `noto:cat` or `picture:kite`.")
+    why: str = Field(default="", max_length=200, description="Why the answer is right, said after it is tapped.")
+
+    @model_validator(mode="after")
+    def _tiles_differ(self) -> Self:
+        # Case counts: `monday` against `Monday` is the question in a capital-letter round.
+        tiles = (self.answer, *self.others)
+        if len(set(tiles)) != len(tiles):
+            raise ValueError("`answer` and `others` must all be different.")
+        return self
+
+
+class AuthoredChoiceGenerator:
+    ref = "flashtap.authored_choice"
+    version = 1
+    words_itself = True
+
+    @property
+    def ParamsModel(self) -> type[BaseModel]:
+        return AuthoredChoiceParams
+
+    @property
+    def DataModel(self) -> type[BaseModel]:
+        return EmptyModel
+
+    @property
+    def ExtensionsModel(self) -> type[BaseModel]:
+        return EmptyModel
+
+    @property
+    def allowed_mechanics(self) -> frozenset[str]:
+        return frozenset({"select_one", "audio_respond"})
+
+    @property
+    def allowed_scoring(self) -> frozenset[str]:
+        return frozenset({"option_match"})
+
+    def placeholders(self, params: BaseModel, data: BaseModel) -> frozenset[str]:
+        del params, data
+        return PLACEHOLDERS
+
+    def generate(
+        self,
+        ctx: VerificationContext,
+        params: BaseModel,
+        data: BaseModel,
+        wording: Wording,
+        step: Step,
+        rng: random.Random,
+    ) -> BuiltRound:
+        del ctx, data
+        p = drawn(cast("AuthoredChoiceParams", params), rng)
+        choices = step.choices or rounds.MIN_CHOICES
+        tiles = [p.answer, *rng.sample(p.others, min(choices - 1, len(p.others)))]
+        rng.shuffle(tiles)
+        right = f"Yes, {p.answer}." + (f" {p.why}" if p.why else "")
+        options = tuple(
+            BuiltOption(
+                id=f"o{i}",
+                label=text,
+                word=text,
+                correct=text == p.answer,
+                feedback=right if text == p.answer else f"Not {text}. Have another go. {p.question}",
+            )
+            for i, text in enumerate(tiles)
+        )
+        answer = next(o.id for o in options if o.correct)
+        picture = picture_or_none(p.picture)
+        built = BuiltRound(
+            prompt=p.question,
+            say=p.say or p.question,
+            hear=p.hear,
+            pictures=(picture,) if picture else (),
+            options=options,
+            answer=answer,
+            key={"option": answer, "word": p.answer},
+            target_word=p.answer,
+        )
+        return worded(built, wording)
+
+    def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
+        chosen = response.get("option_id", response.get("option"))
+        return Verdict(True, 1.0) if chosen == key.get("option") else Verdict(False, 0.0)
+
+    def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
+        del params, data, step
+        return None

@@ -295,6 +295,7 @@ def legacy_stimulus(mode: Mode, r: Round) -> dict[str, Any]:
 @cache
 def default_registry() -> GeneratorRegistry:
     """Flashtap's default generator registry (100% native: zero `flashtap.legacy@1`)."""
+    from flashtap.templates.authored_choice import AuthoredChoiceGenerator
     from flashtap.templates.families import ALL_GENERATORS
     from flashtap.templates.own_wording import OwnWording
     from flashtap.templates.track_b import TRACK_B_GENERATORS
@@ -302,6 +303,7 @@ def default_registry() -> GeneratorRegistry:
 
     reg = GeneratorRegistry()
     reg.register(PoolPickGenerator())  # words its own lines from the template already
+    reg.register(AuthoredChoiceGenerator())
     for gen in (*ALL_GENERATORS, *TRACK_B_GENERATORS):
         reg.register(OwnWording(gen))
     register_mep_generators(reg)  # strata-python's generators read `wording` themselves
