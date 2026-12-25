@@ -1,12 +1,12 @@
 # Changelog
 
-## 2026-12-25: newest child-vivid pictures, and artwork straight from strata-etch
+## 2026-12-25 (errors stay where they happen)
 
-Asked: show the newest approved child-vivid picture where there is one, and call strata-etch directly instead of copying artwork.
+**strata-react 3.11.2 (branch `claude/project-thread-738ib8`)**
+Jonathan: apps should not die on one error.
 
-- `web/src/pictures.tsx`: pictures are asked in `child-vivid`, falling back to the Noto or Lucide drawing.
-- `src/flashtap/artwork.py`: asks strata-etch what it has instead of copying files; `flashtap templates artwork`, `/pictures/art/` and `snapshots/artwork/` are gone. `templates/wanted.py`, `runtime.py`, `seed.py`, `pictures/ready.py`, `web/play/Picture.tsx` follow.
-- `tests/unit/test_artwork.py`, `docs/wanted-assets.md`.
+- `web/package.json`, `package-lock.json`: strata-react 3.11.2, which contains a render error to its own section and shows a notice with details.
+- `web/src/routes.tsx`: `RouteError` as the root `errorElement`.
 
 ## 2026-12-25: a round that exists only as a template is said in Flashtap's voice
 
@@ -39,6 +39,14 @@ Asked: see that every asset a round needs is there before showing it.
 - **new** `src/flashtap/served.py`: each round served is kept, and an answer is judged and described against it.
 - `snapshots/__init__.py`, `content/registry.py`, `lexicon.py`: live rows the app cannot play are left out; a renamed word drops its packaged sounds and sentences.
 - `server/app.py`, `engine/sessions.py`, `player/journey.py`, `learners/store.py`, `learners/report.py`: refresh, keep and recall.
+
+## 2026-12-25: newest child-vivid pictures, and artwork straight from strata-etch
+
+Asked: show the newest approved child-vivid picture where there is one, and call strata-etch directly instead of copying artwork.
+
+- `web/src/pictures.tsx`: pictures are asked in `child-vivid`, falling back to the Noto or Lucide drawing.
+- `src/flashtap/artwork.py`: asks strata-etch what it has instead of copying files; `flashtap templates artwork`, `/pictures/art/` and `snapshots/artwork/` are gone. `templates/wanted.py`, `runtime.py`, `seed.py`, `pictures/ready.py`, `web/play/Picture.tsx` follow.
+- `tests/unit/test_artwork.py`, `docs/wanted-assets.md`.
 
 ## 2026-12-25: pictures straight from strata-etch
 

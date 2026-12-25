@@ -3,6 +3,7 @@
 //
 // Routes are real paths (/settings?tab=appearance), not #hashes: the server answers every page path
 // with the app (src/flashtap/server/app.py), so a reload or a shared link opens that screen.
+import { RouteError } from 'strata-react'
 import type { RouteObject } from 'react-router'
 import { ContentScreen } from './screens/ContentScreen'
 import { BreakScreen } from './screens/BreakScreen'
@@ -28,6 +29,8 @@ export const routes: RouteObject[] = [
   { path: 'review/round', element: <Bare />, children: [{ index: true, element: <ReviewRoundScreen /> }] },
   {
     element: <Layout />,
+    // a throw outside the shell's own boundaries shows Strata's page, not the router's
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <PlayScreen /> },
       { path: 'learners', element: <LearnersScreen /> },
