@@ -845,6 +845,28 @@ def cmd_stories_import(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_stories_pictures(args: argparse.Namespace) -> int:
+    """Copy each listening story's approved strata-etch picture into the package (`flashtap.storypictures`)."""
+    from flashtap import storypictures
+    from flashtap.learners import db as learner_db
+    from flashtap.templates.overlays import load_db_overlays
+
+    _utf8()
+    url = args.etch or os.environ.get("FLASHTAP_ETCH_URL", "")
+    if not url:
+        raise SystemExit("Say where strata-etch is: --etch URL, or FLASHTAP_ETCH_URL.")
+    eng = learner_db.open_engine()
+    try:
+        stories = [o.id for o in load_db_overlays(eng, overlay_kind="story")]
+    finally:
+        eng.dispose()
+    held = storypictures.fetch(url, stories)
+    print(f"{len(held)} of {len(stories)} stories have an approved picture")
+    if left := sorted(set(stories) - set(held)):
+        print(f"none yet: {', '.join(left)}")
+    return 0
+
+
 def cmd_stories_export(args: argparse.Namespace) -> int:
     import tomllib
 
@@ -1372,6 +1394,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     sw.add_argument("--band", default="", help="the pathway band it is for")
     sw.add_argument("-n", type=int, default=3, help="edit rounds")
     sw.set_defaults(fn=cmd_stories_write)
+    sp = ssub.add_parser("pictures", help="copy the approved story pictures from strata-etch into the package")
+    sp.add_argument("--etch", help="strata-etch's address (default: FLASHTAP_ETCH_URL)")
+    sp.set_defaults(fn=cmd_stories_pictures)
     sd = ssub.add_parser("describe", help="read a story's structure with strata-models and keep the reading")
     sd.add_argument("id")
     sd.add_argument("candidate", nargs="?", type=int, default=None, help="a candidate id (default: the one in use)")

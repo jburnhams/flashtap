@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-25: story pictures on the easiest step
+
+- Hear a story and answer, Which was in the story and What was not in it show the approved picture in place of the speaker on their easiest step, credited to listening with pictures.
+
 ## 2026-12-25: strata-react 3.6.0 draws five maths rounds that showed only an answer box
 
 `number_order`, `place_value`, `roman_numerals`, `measurement_conversion` and `shape_properties` rounds never drew the

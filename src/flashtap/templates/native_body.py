@@ -35,6 +35,7 @@ from strata_python.templates import (
 from strata_python.templates.store import TemplateStore
 
 from flashtap import distractors as dx
+from flashtap import storypictures
 from flashtap.mechanics import (
     BeatPicture,
     ChartPicture,
@@ -723,6 +724,7 @@ def _built_to_round(
     if mode in (Mode.WHICH_FLOATS, Mode.PICTOGRAM_MOST):
         raw_answer = restore_icon_prefix(raw_answer)
 
+    show = _restore_show(mode, built)
     r = Round(
         mode=mode,
         version=version,
@@ -731,12 +733,12 @@ def _built_to_round(
         seed=seed,
         level=level,
         mechanic=mechanic,
-        skills=skills,
+        skills=[s.model_copy(update={"skill": storypictures.credited(s.skill, show)}) for s in skills],
         prompt=built.prompt,
         say=built.say or built.prompt,
         lead=list(built.lead),
         hear=built.hear,
-        show=_restore_show(mode, built),
+        show=show,
         clock=Clock.model_validate(raw_clock) if raw_clock is not None else None,
         until=Clock.model_validate(raw_until) if raw_until is not None else None,
         fraction=Fraction.model_validate(raw_fraction) if raw_fraction is not None else None,

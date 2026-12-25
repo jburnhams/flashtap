@@ -39,6 +39,14 @@ description = "Follow a story or a short non-fiction text read aloud, with pictu
 edges = [
 ]
 
+# What the easiest story step is evidence of when it shows the story's picture (flashtap.storypictures); the research
+# graph holds its edge to listening alone.
+[[skills]]
+id = "english.oral.listening_story_pictures"
+title = "Listen to a short story or text with pictures"
+strand = "language.listening"
+description = "Follow a story read aloud with a picture of who is in it and where."
+
 # Opposites (0.58.0): hear a word and find the picture of its opposite. Pictures for a handful of pairs only (hot and
 # cold, big and small, fast and slow, day and night, wet and dry, open and closed); more words need more pictures.
 [[skills]]

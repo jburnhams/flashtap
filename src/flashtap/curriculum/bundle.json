@@ -1,8 +1,8 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "645a61850202",
-    "content_hash": "36e9dcc4d820b077",
+    "source_commit": "1ba521ed0d42",
+    "content_hash": "a8772213844d7019",
     "implementation": "flashtap"
   },
   "bands": [
@@ -461,6 +461,19 @@
       "description": "Listen attentively to spoken stories, poems and non-fiction beyond independent reading level and respond with relevant comments or questions.",
       "aliases": {
         "flashtap": "language.listening.story"
+      }
+    },
+    {
+      "id": "english.oral.listening_story_pictures",
+      "title": "Listen to a short story or text with pictures",
+      "strand": "english.oral_language",
+      "subject": "english",
+      "level": "L0",
+      "band": "L0.2",
+      "inclusion_role": "statutory-core",
+      "description": "Follow a short story or non-fiction text read aloud while pictures of its characters and setting are in view. A step towards listening without picture support.",
+      "aliases": {
+        "flashtap": "english.oral.listening_story_pictures"
       }
     },
     {
@@ -7273,6 +7286,13 @@
       "to": "english.comprehension.literal",
       "relation": "prerequisite-strong",
       "confidence": "medium"
+    },
+    {
+      "from": "english.oral.listening_story_pictures",
+      "to": "english.oral.listening_story",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "Pictures of who and where support listening before it is done by ear alone."
     },
     {
       "from": "english.oral.matching_colour",
