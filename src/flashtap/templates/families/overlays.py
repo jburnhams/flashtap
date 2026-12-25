@@ -437,11 +437,17 @@ def _ordinal(story: Story, rng: random.Random, n: int) -> Item:
 
 
 def _sum(story: Story, rng: random.Random, n: int) -> Item:
-    return sum_item(story, seed=rng.randrange(1 << 30))
+    item = sum_item(story, seed=rng.randrange(1 << 30))
+    if any(e.kind == "character" and re.search(rf"\b{re.escape(e.name)}s?\b", item.prompt) for e in story.entities):
+        raise CannotBuild("people are not added up by name")
+    return item
 
 
 def _difference(story: Story, rng: random.Random, n: int) -> Item:
-    return difference_item(story, seed=rng.randrange(1 << 30))
+    item = difference_item(story, seed=rng.randrange(1 << 30))
+    if re.match(r"How many more (.+) than \1\?$", item.prompt):
+        raise CannotBuild("the two things counted have the same name")
+    return item
 
 
 def _problem_fix(story: Story, rng: random.Random, n: int) -> Item:
@@ -702,7 +708,7 @@ def _build_answer(
         qs = tuple((ov, q) for ov, q in qs if ov.id == tid)
     if not qs:
         raise CannotBuild("no story overlay has detail questions")
-    fits = [sq for sq in qs if len(sq[1].choices) >= min(choices, MOST_STORY)] or list(qs)
+    fits = list(_shorter([sq for sq in qs if len(sq[1].choices) >= min(choices, MOST_STORY)] or list(qs), choices))
     ov, q = rng.choice(fits)
     key_id = q.key[0]
     key_choice = next(c for c in q.choices if c.id == key_id)
@@ -792,6 +798,13 @@ def _build_heard(
     )
 
 
+def _shorter[T](pairs: Sequence[tuple[TemplateOverlay, T]], choices: int) -> Sequence[tuple[TemplateOverlay, T]]:
+    """The easiest step (two to pick from) tells only the shorter half of the stories."""
+    if choices > 2 or len(pairs) < 4:
+        return pairs
+    return sorted(pairs, key=lambda pair: (len(pair[0].sentences), pair[0].id))[: (len(pairs) + 1) // 2]
+
+
 def _pick_structure(
     kind: str,
     cache_obj: _StoryPoolCache,
@@ -803,7 +816,7 @@ def _pick_structure(
     pairs = cache_obj.pool(kind, overlay_id=overlay_id)
     if not pairs:
         raise CannotBuild(f"no story overlay can build a {kind} round")
-    order = list(pairs)
+    order = list(_shorter(pairs, n))
     rng.shuffle(order)
     for ov, story in order:
         try:
@@ -925,6 +938,8 @@ def _build_in_order(
         )
         pieces = tuple(BuiltPiece(id=c.id, label=c.text, word=c.text, picture=None) for c in item.cards if c.id in key)
         done = f"{done_prefix} {', then '.join(by_id[k].text for k in key)}."
+        if [p.id for p in pieces] == key:  # laid out in the answer's order, the story would not be needed
+            pieces = (*pieces[1:], pieces[0])
         return _arranged_built("sequence", ov, item, listen, places, pieces, done)
 
     most = max(3, min(len(ORDINALS), choices))
