@@ -34,4 +34,12 @@ describe('Pictures by name on a tile', () => {
     expect(document.querySelector('img[src$="pictures/noto/dog.svg"]')).not.toBeNull()
     expect(document.body.textContent).toContain('+')
   })
+
+  it("draws a story's picture where the speaker would be", async () => {
+    const round = rounds.add
+    server.use(http.get(`*${paths.round}`, () => HttpResponse.json({ ...round, show: 'story:bear-cave' })))
+    openApp('/')
+    await screen.findByRole('heading', { level: 1, name: round.prompt })
+    expect(document.querySelector('img[src$="pictures/story/bear-cave.svg"]')).not.toBeNull()
+  })
 })
