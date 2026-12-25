@@ -1,15 +1,21 @@
 """Approved artwork a template names is copied into the package, and then it counts as there and is drawn."""
 
 import threading
+import urllib.error
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine
 
 from flashtap import artwork
-from flashtap.templates import runtime, seed
+from flashtap.cli import main
+from flashtap.server.app import create_app
+from flashtap.templates import api, runtime, seed
 from flashtap.templates.helpers import restore_icon_prefix
+from tests._synthetic import synthetic_templates_for_all_generators
 
 
 class _Etch(BaseHTTPRequestHandler):
@@ -55,3 +61,52 @@ def test_approved_artwork_is_there_and_drawn(held: Path) -> None:
 def test_the_etch_address_must_be_a_web_one() -> None:
     with pytest.raises(ValueError, match="http"):
         artwork.fetch("file:///etc", [])
+
+
+def test_the_command_copies_what_live_templates_name_and_the_server_serves_it(
+    db_engine: Engine, held: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (ruler,) = [t for t in synthetic_templates_for_all_generators() if t.generator.ref == "strata.maths.ruler"]
+    spec = ruler.model_dump(mode="json")
+    spec["icon"] = {"picture": "picture:bendy-straw"}
+    spec["title"] = "scene:farm-yard"
+    spec["extensions"] = {
+        "assets": {"scene:farm-yard": {"description": "A farm yard.", "requirements": ["three hens"]}}
+    }
+    saved, report = api.save_version(db_engine, spec["id"], api.SaveVersionIn(spec=spec, author="human"))
+    assert saved is not None, report.issues
+    monkeypatch.setattr("flashtap.learners.db.open_engine", lambda: db_engine)
+    monkeypatch.setattr(db_engine, "dispose", lambda: None)
+    monkeypatch.delenv("FLASHTAP_ETCH_URL", raising=False)
+
+    with pytest.raises(SystemExit, match="FLASHTAP_ETCH_URL"):
+        main(["templates", "artwork"])
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Etch)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert main(["templates", "artwork", "--etch", f"http://127.0.0.1:{server.server_address[1]}"]) == 0
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert "2 of 2 have approved artwork" in capsys.readouterr().out
+    assert TestClient(create_app()).get("/pictures/art/scene-farm-yard.svg").content == b"<svg/>"
+
+
+def test_an_answer_that_is_no_svg_is_refused_and_a_failing_etch_is_not_a_missing_picture(tmp_path: Path) -> None:
+    class Bad(_Etch):
+        def do_GET(self) -> None:
+            self.send_response(500 if "boom" in self.path else 200)
+            self.end_headers()
+            self.wfile.write(b"<html>")
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Bad)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        with pytest.raises(ValueError, match="not an SVG"):
+            artwork.fetch(url, ["picture:dog"], tmp_path)
+        with pytest.raises(urllib.error.HTTPError):
+            artwork.fetch(url, ["picture:boom"], tmp_path)
+    finally:
+        server.shutdown()
+        server.server_close()
