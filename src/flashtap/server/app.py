@@ -37,7 +37,7 @@ else the plain stand-in `landing.html`), so a reload or a shared link opens that
 import asyncio
 import os
 import re
-from collections.abc import AsyncGenerator, Sequence
+from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any
@@ -74,6 +74,7 @@ from flashtap.learners import ink, store
 from flashtap.learners.evidence import Told
 from flashtap.learners.report import EvidenceRow, SkillInfo, evidence_rows
 from flashtap.pictures import library as picture_library
+from flashtap.pictures import ready as picture_ready
 from flashtap.player import activity, journey, sync
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, SEED_LIMIT, Mechanic, Mode, Round
 from flashtap.templates import api as templates_api
@@ -128,8 +129,10 @@ def create_app() -> FastAPI:
                 if choices is not None:
                     raise ValueError("a step of difficulty sets the number of choices: send level or choices, not both")
                 r = served.keep(rounds.at_level(played, level, seed, version))
-            else:
+            elif seed is not None:  # a named round is that round
                 r = served.keep(rounds.generate(played, choices or settings.choices(), seed, version))
+            else:
+                r = served.keep(drawable(lambda: rounds.generate(played, choices or settings.choices(), None, version)))
         r.tries = rounds.tries_allowed(settings.tries(), r)
         return r
 
@@ -145,7 +148,10 @@ def create_app() -> FastAPI:
         played = mode or settings.mode()
         n = choices or settings.choices()
         with native_body.use_engine_if_unscoped(lambda: database(app).engine()):
-            out = [served.keep(rounds.generate(played, n)) for _ in range(count)]
+            out = [rounds.generate(played, n) for _ in range(count)]
+            if not picture_ready.complete(RoundList(rounds=out)):  # one question for the lot, then only if short
+                out = [drawable(lambda: rounds.generate(played, n)) for _ in range(count)]
+            out = [served.keep(r) for r in out]
         for r in out:
             r.tries = rounds.tries_allowed(settings.tries(), r)
         return out
@@ -383,6 +389,20 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
     @app.post("/api/v1/evaluations/replay", response_model=sessions.ReplayOut)
     def post_replay(body: sessions.ReplayIn, s: Db) -> sessions.ReplayOut:  # pyright: ignore[reportUnusedFunction]
         return sessions.evaluate(s, body, g)
+
+
+class RoundList(BaseModel):
+    rounds: list[Round]
+
+
+def drawable(make: Callable[[], Round], tries: int = 4) -> Round:
+    """A fresh round whose pictures are all there; the last one made if none of `tries` was."""
+    r = make()
+    for _ in range(tries - 1):
+        if picture_ready.complete(r):
+            break
+        r = make()
+    return r
 
 
 def add_story_routes(app: FastAPI) -> None:

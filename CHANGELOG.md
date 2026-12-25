@@ -6,6 +6,14 @@
 
 - `wordsource.py`, `snapshots/__init__.py`, `pictures/library.py`: such a word is drawn as `noto:concept-<id>`, fetched from Etch by the browser. Not where a player syncs, which has only bundled files.
 
+## 2026-12-25: a round is checked before it is shown
+
+Asked: see that every asset a round needs is there before showing it.
+
+- **new** `src/flashtap/pictures/ready.py`: asks strata-etch's `POST /api/v1/status` about every picture and story picture in a round.
+- `engine/sessions.py`: a session sets such a round's kind aside, as it does one that cannot be built (up to 3, then shows it with the bundled drawings). `server/app.py`: hand-picked rounds are made again with another seed. With Etch not set or not answering, nothing changes.
+- **new** `tests/unit/test_pictures_ready.py`.
+
 ## 2026-12-25 (live words)
 
 **Picture words read live from strata-taxonomy** (branch `claude/live-words`). Asked: no manual copying or drift, American words handled by metadata, and replays keeping what was shown rather than word list versions.
