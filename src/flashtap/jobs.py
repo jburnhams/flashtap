@@ -38,7 +38,6 @@ from flashtap import soundclips, talk, verdicts, voice
 from flashtap.learners import db as learner_db
 from flashtap.learners import store
 from flashtap.learners.models import JOBS
-from flashtap.mechanics import Mode
 
 ENGINE_FIT = "engine_fit"
 PLAYER_SYNC = "player_sync"
@@ -93,13 +92,15 @@ def sounds_fetch(job: Job) -> dict[str, Any]:
     return {"fetched": len(r.made)}
 
 
-def reachable() -> set[Mode]:
-    """Every kind of round some learner can meet soon (`policy.within_reach`), from their whole log as it stands; with
-    no learners yet, what a new learner can (the job runs in a process of its own, so it opens the records)."""
+def reachable() -> set[str]:
+    """Every kind of round some learner can meet soon (`policy.within_reach`), and every template of those bands that is
+    no built-in kind (`voice.template_only`), from their whole log as it stands; with no learners yet, what a new
+    learner can (the job runs in a process of its own, so it opens the records)."""
     from sqlalchemy.orm import Session
 
     from flashtap.engine import model, policy
     from flashtap.engine.replay import as_of
+    from flashtap.engine.template_policy import band_of_template
     from flashtap.learners.evidence import told_as_of
 
     g = model.graph()
@@ -107,7 +108,10 @@ def reachable() -> set[Mode]:
     with Session(learner_db.open_engine()) as s:
         ids = [x.id for x in store.list_learners(s)]
         known = [model.fold(as_of(store.events(s, i), now), g, told=told_as_of(store.told(s, i), now)) for i in ids]
-    return set[Mode]().union(*(policy.within_reach(k) for k in known or [model.fold([], g)]))
+    known = known or [model.fold([], g)]
+    last = max(policy.furthest_band(k) for k in known)
+    templates = {tid for tid, t in voice.template_only().items() if band_of_template(t) <= last}
+    return set[str]().union(templates, *(policy.within_reach(k) for k in known))
 
 
 def nicknames() -> list[str]:
