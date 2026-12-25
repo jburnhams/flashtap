@@ -25,6 +25,13 @@
 
 ## 2026-12-24
 
+**Say which key concepts have no picture.** Asked: check Flashtap against strata-taxonomy's `key-concepts` list.
+- `src/flashtap/concepts.py` (**new**): says which pictures and meanings Flashtap has (picture words, aliases, Noto catalogue names, and the exact meanings of the `picture-words` and shared catalogue lists); the comparison is strata-python's `clients.taxonomy.missing`, as strata-etch and strata-threedee use.
+- `src/flashtap/cli.py`: `flashtap taxonomy missing [--level N] [--group G] [--json]`, reads only.
+- `tests/unit/test_concepts.py` (**new**), `tests/unit/README.md`.
+- `pyproject.toml`, `uv.lock`: strata-python 1.1.1, for that comparison.
+- `README.md`, `AGENTS.md`: the command.
+
 **Stop four rounds giving the answer away, and let spelling hold spare letters.** Round authoring found rounds that could be passed without the skill.
 - `templates/domains/spelling.py`, `templates/families/wave3_choose_literacy.py`: `spare_tiles` (0 to 3) on `flashtap.spelling_build@1` adds letters that stay out.
 - `templates/families/maps_cycles.py`: a named cycle no longer asks for a stage that is a word of its own title.

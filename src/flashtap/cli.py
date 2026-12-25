@@ -1,6 +1,6 @@
 """Command line: `doctor` checks the environment, `round` prints a round, `content check` and `content list` read the
 content packs, `learners list` and `learners rebuild` read the learner records, `player import` logs what the Flashtap player recorded, `player journey` makes a learner's next journey for it, `player sync` pulls its answers in and pushes journeys, clips and learners out, `player clear-password` lets a name be claimed again and `player rehearse` plays journeys with simulated learners, `engine simulate` runs the adaptive
-engine on simulated learners, `voice lines`, `voice status` and `voice build` list and make the recorded voice, `talk write`, `talk list` and
+engine on simulated learners, `taxonomy missing` lists the key concepts with no picture, `voice lines`, `voice status` and `voice build` list and make the recorded voice, `talk write`, `talk list` and
 `talk strike` write, show and strike the varied lines around a round, `openapi` writes the API's schema (the
 source of the web app's types), `set` shows or changes a setting, `serve` starts the web server."""
 
@@ -1196,6 +1196,36 @@ def cmd_templates_import(args: argparse.Namespace) -> int:
     return 1 if (counts["failed"] or failed_overlays) else 0
 
 
+def cmd_taxonomy_missing(args: argparse.Namespace) -> int:
+    """The key concepts with no picture. Exit 1 only when it cannot ask: gaps are a report."""
+    from strata_python.clients.taxonomy import Rejected, TaxonomyClient, Unavailable
+
+    from flashtap import concepts
+
+    _utf8()
+    client = TaxonomyClient(app="flashtap")
+    try:
+        r = concepts.missing(client, group=args.group, level=args.level)
+    except (Rejected, Unavailable) as e:
+        print(f"flashtap taxonomy: strata-taxonomy at {client.url()} did not answer: {e}", file=sys.stderr)
+        return 1
+    except ValueError as e:
+        print(f"flashtap taxonomy: {e}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(r.model_dump_json(indent=1))
+        return 0
+    print(f"{len(r.missing)} of the {r.wanted} on {r.word_list} have no picture.")
+    for t in r.levels:
+        print(f"  level {t.level}: {t.covered}/{t.total} covered")
+    groups: dict[str, list[str]] = {}
+    for m in r.missing:
+        groups.setdefault(m.group or "other", []).append(m.word)
+    for group, words in groups.items():
+        print(f"  {group} ({len(words)}): {', '.join(words)}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="flashtap")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -1468,6 +1498,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     ws.add_argument("word", nargs="*", help="only these word ids")
     ws.add_argument("--per", type=int, default=sentences_per_word(), help="sentences to have for each word")
     ws.set_defaults(fn=cmd_words_sentences)
+    tx = sub.add_parser("taxonomy", help="check Flashtap against strata-taxonomy's lists")
+    txsub = tx.add_subparsers(dest="taxonomy_cmd", required=True)
+    tm = txsub.add_parser("missing", help="what a picture library should show and Flashtap cannot (reads only)")
+    tm.add_argument("--group", default="", help="only one group, such as body or home")
+    tm.add_argument(
+        "--level", type=int, default=0, choices=(1, 2, 3), help="only words this common: 1 is the commonest"
+    )
+    tm.add_argument("--json", action="store_true")
+    tm.set_defaults(fn=cmd_taxonomy_missing)
     shared.add_openapi(sub, _create_app)  # web/openapi.json, from the repository root; --check in CI
     shared.add_set(sub, settings.SETTINGS)
     shared.add_serve(sub, run_server, default_port=PORT)
