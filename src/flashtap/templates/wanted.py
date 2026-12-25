@@ -128,7 +128,12 @@ def request(etch_url: str, template_id: str, items: list[Wanted]) -> list[str]:
         try:
             call("/api/v1/picture/meta?" + urllib.parse.urlencode({"name": name}))
         except urllib.error.HTTPError as e:
-            return e.code == 404 and "no approved picture" in e.read().decode(errors="replace")
+            # strata-etch's own words for "drawn, not yet approved"; any other 404 leaves the name to be asked for
+            try:
+                said = json.load(e)["detail"]
+            except (ValueError, KeyError, TypeError):
+                return False
+            return e.code == 404 and str(said).startswith("There is no approved picture of ")
         return True
 
     asked: set[str] = set()

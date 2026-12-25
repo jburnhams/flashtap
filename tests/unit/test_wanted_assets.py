@@ -60,7 +60,9 @@ class _Etch(BaseHTTPRequestHandler):
             waiting = "name=river" in self.path
             self.send_response(404)
             self.end_headers()
-            self.wfile.write(b"There is no approved picture of it." if waiting else b"There is no picture of it.")
+            self.wfile.write(
+                json.dumps({"detail": f"There is no {'approved ' if waiting else ''}picture of it."}).encode()
+            )
         elif "after=" in self.path:
             self._reply({"items": [{"name": "newt"}], "next": None})
         else:
