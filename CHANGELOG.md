@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-25: strata-react 3.6.0 draws five maths rounds that showed only an answer box
+
+`number_order`, `place_value`, `roman_numerals`, `measurement_conversion` and `shape_properties` rounds never drew the
+number or shape they asked about. strata-react has their boards now; `web/package.json` takes it.
+
 ## 2026-12-25: question pools and the new maths screens
 
 **Templates with fixed questions can vary.** Asked: author templates for the new question types and let them draw from a list of questions.
