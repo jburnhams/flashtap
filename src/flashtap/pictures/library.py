@@ -1,0 +1,36 @@
+"""Where the browser fetches pictures from: strata-etch, asked by concept, with the files bundled in strata-react when
+it is not set or does not answer. `FLASHTAP_ETCH_BROWSER_URL` is strata-etch's address as a browser reaches it
+("/etch/" behind the same proxy); `concepts.json` says which concept and tags each catalogue picture id shows."""
+
+import json
+import os
+from functools import cache
+from pathlib import Path
+
+from strata_python.contracts import ApiModel
+
+CONCEPTS = Path(__file__).with_name("concepts.json")
+ENV = "FLASHTAP_ETCH_BROWSER_URL"
+
+
+class PictureConcept(ApiModel):
+    concept_id: int  # strata-taxonomy's
+    tags: list[str]  # what sets this drawing apart from the concept's others ("green")
+
+
+class PictureLibrary(ApiModel):
+    url: str  # ends in "/"; "" to draw the bundled files
+    pictures: dict[str, PictureConcept]
+
+
+@cache
+def _concepts() -> dict[str, PictureConcept]:
+    rows = json.loads(CONCEPTS.read_text(encoding="utf-8"))
+    return {ref: PictureConcept(concept_id=row[0], tags=row[1:]) for ref, row in rows.items()}
+
+
+def library() -> PictureLibrary:
+    url = os.environ.get(ENV, "").strip()
+    if not url:
+        return PictureLibrary(url="", pictures={})
+    return PictureLibrary(url=url.rstrip("/") + "/", pictures=_concepts())

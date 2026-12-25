@@ -18,3 +18,7 @@ The app is one process: `uv run flashtap serve` (FastAPI plus the built React ap
 - Start the app only through the `flashtap` console script (`uv run flashtap serve`), never through a path to a source file.
 - Change the unit in the same change as any rename of the package, the command or the port.
 - After a restart, a port that answers is not proof the right app is running: compare `/api/health`'s `version` and `commit` with the checkout.
+
+## Pictures from strata-etch
+
+Set `FLASHTAP_ETCH_BROWSER_URL` in the service to strata-etch as a browser reaches it (`/etch/` behind the same proxy) and pictures are fetched from it by concept, so a newer approved drawing shows with no release. Unset, or where it does not answer (opening Flashtap on its own port), the bundled files are drawn and a story shows the speaker.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-25: pictures straight from strata-etch
+
+Asked: consume the asset libraries directly, with no copy or import, and name pictures by concept.
+
+- **new** `src/flashtap/pictures/concepts.json` (from **new** `tools/build_picture_concepts.py`): the strata-taxonomy concept and tags behind each catalogue id; all 902 answer with the same drawing as before.
+- **new** `src/flashtap/pictures/library.py`, `GET /api/pictures/library`: with `FLASHTAP_ETCH_BROWSER_URL` set, the browser asks Etch for each picture by concept, and draws strata-react's bundled file where that fails.
+- **new** `web/src/pictures.tsx`, `web/play/pictures.tsx`; `web/play/Board.tsx`, `web/src/main.tsx`; strata-react with `PictureSources`.
+- Story pictures are no longer copied into `snapshots/story-pictures/`; `flashtap stories pictures` now writes only which stories have one (`snapshots/story-pictures.txt`).
+
 ## 2026-12-25: a generator for questions the template writes
 
 Asked: run more authoring to fill skill gaps. `flashtap.pool_pick` only draws pools written in code, so a new skill that is a choice between written answers could not be authored.
