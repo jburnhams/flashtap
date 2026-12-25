@@ -8,19 +8,23 @@ generator's own lines.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 
 from strata_python.templates import BuiltOption, BuiltRound, Wording
 
 PLACEHOLDERS = frozenset({"answer", "tapped", "prompt", "say"})
+# Only the phonics rounds name these (`Body.names`); a line for a round without one has nothing in its place.
+PHONICS_PLACEHOLDERS = PLACEHOLDERS | {"word", "letters", "sound"}
 
 
-def worded(built: BuiltRound, wording: Wording) -> BuiltRound:
+def worded(built: BuiltRound, wording: Wording, names: Mapping[str, str] | None = None) -> BuiltRound:
     """`built` with each non-empty field of `wording` in place of the generator's line."""
     right = next((o.word or o.label for o in built.options if o.correct), "")
 
     def fill(line: str, tapped: str = "") -> str:
-        values = {"answer": right, "tapped": tapped, "prompt": built.prompt, "say": built.say}
+        values = {"word": "", "letters": "", "sound": "", **(names or {})}
+        values |= {"answer": right, "tapped": tapped, "prompt": built.prompt, "say": built.say}
         for name, value in values.items():
             line = line.replace("{" + name + "}", value)
         return line

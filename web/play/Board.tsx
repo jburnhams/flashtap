@@ -1064,7 +1064,7 @@ function TapTheBeat({ round, prompted = false, onNext, onAnswered, onRated }: { 
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
       <div className="grid justify-items-center gap-4" inert={!prompted || done} data-waiting={!prompted && !done || undefined}>
         <BeatTap key={turn.tapped.length} label={beat.title} pulse={beat.pulse} beats={beat.beats} onFinish={finish} startLabel="Start" tapLabel="Tap" className="items-center" />
-        {last && <p role="status" className="type-body text-center">{last.feedback}</p>}
+        {last && <p role="status" className="type-body text-center">{voice.printed(last.feedback)}</p>}
       </div>
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
