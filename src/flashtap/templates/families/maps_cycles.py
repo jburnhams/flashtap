@@ -299,6 +299,8 @@ class CycleWheelParams(BaseModel):
 class CycleWheelGenerator:
     """Native generator for cycle rings (`arrangement_match`) and follow-on word picks (`option_match`)."""
 
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
+
     ref = "flashtap.cycle_wheel"
     version = 1
 

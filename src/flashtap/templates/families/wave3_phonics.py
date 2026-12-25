@@ -365,6 +365,8 @@ class PhonicsBlendParams(BaseModel):
 class PhonicsBlendGenerator(_OptionMatchGeneratorBase):
     """Native generator for oral blending, minimal pairs, sound positions, beats, manipulation, rhyme, and counting."""
 
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
+
     ref = "flashtap.phonics_blend"
 
     @property
@@ -410,6 +412,8 @@ class PhonicsLettersParams(BaseModel):
 
 class PhonicsLettersGenerator(_OptionMatchGeneratorBase):
     """Native generator for capital sounds, double letters, letter names, alphabet order, and `x`/`qu` two sounds."""
+
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
 
     ref = "flashtap.phonics_letters"
 
@@ -458,6 +462,8 @@ class PhonicsWordsParams(BaseModel):
 class PhonicsWordsGenerator(_OptionMatchGeneratorBase):
     """Native generator for reading words, tricky words, and their held-out transfer forms."""
 
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
+
     ref = "flashtap.phonics_words"
 
     @property
@@ -494,6 +500,8 @@ class PhonicsGroupParams(BaseModel):
 
 class PhonicsGroupGenerator(_OptionMatchGeneratorBase):
     """Parameterized generator for the five digraph/vowel groups in sound-pick and robot transfer forms."""
+
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
 
     ref = "flashtap.phonics_group"
 
@@ -547,6 +555,8 @@ class PhonicsRobotParams(BaseModel):
 class PhonicsRobotGenerator(_OptionMatchGeneratorBase):
     """Native generator for binary yes/no and same/different phonics verification transfer rounds."""
 
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
+
     ref = "flashtap.phonics_robot"
 
     @property
@@ -589,6 +599,8 @@ class Phase4Params(BaseModel):
 
 class Phase4Generator(_OptionMatchGeneratorBase):
     """Native generator for consonant-cluster and polysyllabic rounds in `flashtap.kinds.phase4`."""
+
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
 
     ref = "flashtap.phase4"
 
@@ -634,6 +646,8 @@ class DigraphPairParams(BaseModel):
 
 class DigraphPairGenerator(_OptionMatchGeneratorBase):
     """Parameterized generator for two-sound digraph discrimination (`oo` and `th`) and same-sound transfers."""
+
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
 
     ref = "flashtap.digraph_pair"
 

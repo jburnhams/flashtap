@@ -860,6 +860,8 @@ class TimekeepingParams(BaseModel):
 class TimekeepingGenerator:
     """Native generator for digital clocks, elapsed time, time facts, 24-hour clocks, and Roman dials."""
 
+    words_itself = True  # `generate` applies the template's wording; `OwnWording` must not again
+
     ref = "flashtap.timekeeping"
     version = 1
 

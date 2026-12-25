@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import random
 from typing import Any
 
@@ -9,10 +10,12 @@ import pytest
 from pydantic import ValidationError
 from strata_python.templates import Step, Wording
 
+from flashtap.templates.families import ALL_GENERATORS
 from flashtap.templates.families.charts_dates_timekeeping import TimekeepingGenerator
 from flashtap.templates.families.maps_cycles import CycleWheelGenerator
 from flashtap.templates.families.wave3_phonics import PhonicsBlendGenerator, PhonicsRobotGenerator
 from flashtap.templates.registry import default_registry
+from flashtap.templates.track_b import TRACK_B_GENERATORS
 
 
 def _rounds(generator: Any, params: dict[str, Any], seeds: int = 60) -> list[Any]:
@@ -62,3 +65,9 @@ def test_any_generator_takes_the_templates_words_when_asked() -> None:
         built = generator.generate(None, params, generator.DataModel(), wording, step, random.Random(1))
         assert (built.prompt == "Work it out.") is asked
         assert all(o.feedback.endswith("Count again.") for o in built.options if not o.correct) is asked
+
+
+def test_a_generator_that_words_itself_is_not_worded_twice() -> None:
+    for generator in (*ALL_GENERATORS, *TRACK_B_GENERATORS):
+        calls = "worded(" in inspect.getsource(type(generator).generate)
+        assert calls == getattr(generator, "words_itself", False), generator.ref

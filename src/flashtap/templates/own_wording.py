@@ -56,9 +56,13 @@ class OwnWording:
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         return self._inner.check(key, response)
 
+    def _rewords(self, params: BaseModel) -> bool:
+        # A second pass would repeat `{prompt}` and `{say}` in a line the generator has already filled.
+        return getattr(params, FIELD, False) and not getattr(self._inner, "words_itself", False)
+
     def placeholders(self, params: BaseModel, data: BaseModel) -> frozenset[str]:
         own = self._inner.placeholders(params, data)
-        return PLACEHOLDERS if getattr(params, FIELD, False) else own
+        return own | PLACEHOLDERS if self._rewords(params) else own
 
     def generate(
         self,
@@ -70,4 +74,4 @@ class OwnWording:
         rng: random.Random,
     ) -> BuiltRound:
         built = self._inner.generate(ctx, params, data, wording, step, rng)
-        return worded(built, wording) if getattr(params, FIELD, False) else built
+        return worded(built, wording) if self._rewords(params) else built
