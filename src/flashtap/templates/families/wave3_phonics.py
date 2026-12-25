@@ -19,7 +19,7 @@ import random
 from collections.abc import Callable, Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 from strata_python.exercises import Verdict
 from strata_python.templates import (
     BuiltOption,
@@ -102,11 +102,11 @@ _BLEND_STEP_BUILDERS: Mapping[str, _StepBuilder] = {
     "change_sound": phonics.change_sound,
     "rhyme": phonics.rhyme,
     "count_sounds": phonics.count_sounds,
+    "sounds_picture": phonics.sounds_picture,
 }
 _BLEND_PLAIN_BUILDERS: Mapping[str, _PlainBuilder] = {
     "beats_picture": phonics.beats_picture,
     "odd_rhyme": phonics.odd_rhyme,
-    "sounds_picture": phonics.sounds_picture,
 }
 
 _LETTERS_STEP_BUILDERS: Mapping[str, _StepBuilder] = {
@@ -535,6 +535,13 @@ class PhonicsRobotParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     variant: RobotVariant
+    position: Literal["last", "middle", "both"] = "last"  # robot_end: which sound of the word the robot claims
+
+    @model_validator(mode="after")
+    def _position_fits(self) -> PhonicsRobotParams:
+        if self.position != "last" and self.variant != "robot_end":
+            raise ValueError("position needs variant 'robot_end'")
+        return self
 
 
 class PhonicsRobotGenerator(_OptionMatchGeneratorBase):
@@ -562,7 +569,10 @@ class PhonicsRobotGenerator(_OptionMatchGeneratorBase):
         del ctx, data
         p = cast("PhonicsRobotParams", params)
         choices = step.choices or rounds.MIN_CHOICES
-        body = _ROBOT_BUILDERS[p.variant](rng, choices)
+        if p.variant == "robot_end":
+            body = phonics.robot_end(rng, choices, p.position)
+        else:
+            body = _ROBOT_BUILDERS[p.variant](rng, choices)
         return worded(_build_option_round(Mode(p.variant), body), wording, body.names)
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:

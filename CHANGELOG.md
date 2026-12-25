@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-25: parameters that authoring runs asked for
+
+Asked: check that authoring feedback reached the generators, and let templates control more.
+
+- `flashtap.phonics_blend` `sounds_picture` obeys `top` (most sounds asked for). `flashtap.phonics_robot` `robot_end` takes `position`: last, middle or both.
+- `flashtap.timekeeping` `twenty_four_words` takes `am_pm`, for tiles that say a.m., p.m., noon and midnight.
+- A cycle round asks what comes "just after", so a later stage is not also right; an unknown `cycle_id` lists the cycles.
+- Phonics robot lines say "Not quite, the robot got it right" and start sentences with a capital.
+- `templates/domains/phonics.py`, `domains/timekeeping.py`, `families/wave3_phonics.py`, `families/charts_dates_timekeeping.py`, `families/maps_cycles.py`; **new** `tests/unit/test_authoring_params.py`.
+
 ## 2026-12-25: story pictures on the easiest step
 
 - Hear a story and answer, Which was in the story and What was not in it show the approved picture in place of the speaker on their easiest step, credited to listening with pictures.
