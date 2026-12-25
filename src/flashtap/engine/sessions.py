@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
-from flashtap import rounds
+from flashtap import rounds, served
 from flashtap.engine import shared, simulate
 from flashtap.engine.evaluate import Score, scores
 from flashtap.engine.model import Graph, fold
@@ -181,7 +181,7 @@ def _build_for(
     if not force_template and mode in _MODE_VALUES_S and tid == mode:
         m = Mode(mode)
         with native_body.use_engine_if_unscoped(lambda: _engine_of(db)):
-            r = rounds.generate(m, choices, seed, version, content or None, level)
+            r = served.keep(served.recall(m, choices, seed, version, content or None, level))
         r.tries = rounds.tries_allowed(config.tries, r)
         return r, None
     built = build_template_round(
