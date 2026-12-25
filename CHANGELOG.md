@@ -9,7 +9,14 @@ Asked: check that authoring feedback reached the generators, and let templates c
 - Every Flashtap generator takes `use_wording: true`, which puts the template's own heading, spoken line and feedback on the round; without it nothing changes. New `templates/own_wording.py`.
 - A cycle round asks what comes "just after", so a later stage is not also right; an unknown `cycle_id` lists the cycles.
 - Phonics robot lines say "Not quite, the robot got it right" and start sentences with a capital.
+- `pyproject.toml`, `uv.lock`: strata-python 1.2.5, whose maths generators take the matching bounds.
 - `templates/domains/phonics.py`, `domains/timekeeping.py`, `families/wave3_phonics.py`, `families/charts_dates_timekeeping.py`, `families/maps_cycles.py`; **new** `tests/unit/test_authoring_params.py`.
+
+## 2026-12-25: asking strata-etch for wanted artwork works for the whole list
+
+**Asked: request the missing pictures through Etch.**
+- `src/flashtap/templates/wanted.py`: a note over strata-etch's 300 characters is trimmed and the whole brief goes in the request's spec; every page of earlier requests is read, so none is asked twice; a name that already has a picture awaiting approval is left out.
+- `tests/unit/test_wanted_assets.py`: covers the three.
 
 ## 2026-12-25: story pictures on the easiest step
 
