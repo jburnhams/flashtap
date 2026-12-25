@@ -8,6 +8,15 @@ Asked: show the newest approved child-vivid picture where there is one, and call
 - `src/flashtap/artwork.py`: asks strata-etch what it has instead of copying files; `flashtap templates artwork`, `/pictures/art/` and `snapshots/artwork/` are gone. `templates/wanted.py`, `runtime.py`, `seed.py`, `pictures/ready.py`, `web/play/Picture.tsx` follow.
 - `tests/unit/test_artwork.py`, `docs/wanted-assets.md`.
 
+## 2026-12-25: a round that exists only as a template is said in Flashtap's voice
+
+**The voice build covers every template learners can be offered** (branch `claude/project-thread-iesqfr`). Asked: why the voice build left out "What colour is it?", and to fix it. It collected its lines from the built-in kinds alone, so a template with an id of its own was read by the browser's voice.
+
+- `src/flashtap/voice.py`: `template_only` and `sweep_templates` collect the lines of every live or trial template that is no built-in kind, and "A or B?" with its title; `fingerprint` changes when one goes live or on trial, so `lines.json` is made again.
+- `src/flashtap/jobs.py`, `engine/policy.py`: `reachable` includes those templates once their band is near a learner (`furthest_band`, taken out of `within_reach`).
+- `src/flashtap/server/app.py`: publishing, starting or promoting a trial and rolling back each queue a voice build, instead of leaving it to the next session.
+- **new** `tests/unit/test_voice_templates.py`; `AGENTS.md`.
+
 ## 2026-12-25 (live words with library pictures)
 
 **A live word can use a picture only strata-etch has** (branch `claude/live-etch-pictures`). Asked: combine the word lists with Etch for more varied rounds.

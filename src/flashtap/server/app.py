@@ -633,6 +633,7 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
             database(app).engine(), template_id, body.version, body.verdict_reason, body.note
         )
         verdicts.tell(job_queue(app), judged)
+        jobs.queue_learner_build(job_queue(app))  # its lines need clips before a learner meets it
         return out
 
     @app.post("/api/v1/templates/{template_id}/status", response_model=templates_api.TemplateSummary)
@@ -656,6 +657,7 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         updated = templates_api.start_trial(database(app).engine(), template_id, body)
         if updated is None:
             raise HTTPException(404, f"no template {template_id}")
+        jobs.queue_learner_build(job_queue(app))  # as when published: a trial round is a learner's round
         return updated
 
     @app.post("/api/v1/templates/{template_id}/trial/promote", response_model=templates_api.PublishOut)
@@ -675,6 +677,7 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
                 database(app).engine(), template_id, promoted, body.verdict_reason, body.note
             )
             verdicts.tell(job_queue(app), judged)
+        jobs.queue_learner_build(job_queue(app))  # its lines need clips before a learner meets it
         return out
 
     @app.post("/api/v1/templates/{template_id}/trial/quarantine", response_model=templates_api.TemplateSummary)
@@ -710,6 +713,7 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         if left != out.template.live_version:
             judged = templates_api.judged_withdrawal(eng, prior, left, body.verdict_reason, body.note)
             verdicts.tell(job_queue(app), judged)
+        jobs.queue_learner_build(job_queue(app))  # its lines need clips before a learner meets it
         return out
 
 
