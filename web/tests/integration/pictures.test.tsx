@@ -57,4 +57,9 @@ describe('Pictures by name on a tile', () => {
     )
     expect(document.querySelector('img[src="/etch/api/v1/picture?name=farm+yard+scene"]')).not.toBeNull()
   })
+
+  it('draws no artwork where there is no library to ask', () => {
+    const view = render(<Picture name="art:scene-farm-yard" label="Farm yard" />)
+    expect(view.container.querySelector('img')).toBeNull()
+  })
 })
