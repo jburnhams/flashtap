@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25 (errors stay where they happen)
+
+**strata-react 3.11.2 (branch `claude/project-thread-738ib8`)**
+Jonathan: apps should not die on one error.
+
+- `web/package.json`, `package-lock.json`: strata-react 3.11.2, which contains a render error to its own section and shows a notice with details.
+- `web/src/routes.tsx`: `RouteError` as the root `errorElement`.
+
 ## 2026-12-25 (live words with library pictures)
 
 **A live word can use a picture only strata-etch has** (branch `claude/live-etch-pictures`). Asked: combine the word lists with Etch for more varied rounds.
