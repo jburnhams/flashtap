@@ -10,7 +10,7 @@ from pathlib import Path
 from strata_python.contracts import ApiModel
 
 from flashtap import wordsource
-from flashtap.snapshots import LIBRARY_PICTURE
+from flashtap.snapshots import library_picture
 
 CONCEPTS = Path(__file__).with_name("concepts.json")
 ENV = "FLASHTAP_ETCH_BROWSER_URL"
@@ -37,7 +37,9 @@ def library() -> PictureLibrary:
     if not url:
         return PictureLibrary(url="", pictures={})
     live = {
-        f"{LIBRARY_PICTURE}{row['concept']}": PictureConcept(concept_id=int(row["concept"]), tags=[])
+        library_picture(row["concept"], row.get("tags", "")): PictureConcept(
+            concept_id=int(row["concept"]), tags=row.get("tags", "").split()
+        )
         for row in (wordsource.kept().values() if wordsource.drawn_by_etch() else ())
         if row.get("concept", "").isdigit()
     }

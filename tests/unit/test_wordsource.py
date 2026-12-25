@@ -2,14 +2,14 @@
 
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import nullcontext
 from email.message import Message
 from types import SimpleNamespace
 
 import pytest
 from strata_python.client import Unavailable
-from strata_python.clients.taxonomy import Concept, ConceptBook, ListItem, ListSummary, TaxonomyClient, WordList
+from strata_python.clients.taxonomy import ListItem, ListSummary, TaxonomyClient, Understood, WordList
 
 from flashtap import lexicon, rounds, served, wordsource
 from flashtap.mechanics import Mode
@@ -28,8 +28,12 @@ class Service(TaxonomyClient):
     def __init__(self, *words: ListItem, down: bool = False) -> None:
         self.words, self.down = words, down
 
-    def concepts(self) -> ConceptBook:
-        return ConceptBook(1, (Concept.from_json({"id": 7, "name": "sofa thing"}),))
+    def understand(
+        self, request: str, *, among: Collection[int] | None = None, meaning: bool = True, limit: int = 5
+    ) -> Understood:
+        assert not meaning
+        hit = NAMES.get(request)
+        return Understood(request, hit[0], hit[1], hit[2]) if hit else Understood(request)
 
     def lists(self) -> tuple[ListSummary, ...]:
         if self.down:
@@ -40,6 +44,13 @@ class Service(TaxonomyClient):
         items = (item("lorry", word="truck", british="lorry"),) if name == "american-words" else self.words
         return WordList(name, "1", items, {}, {})
 
+
+# what a request means: the concept, its tags, how it was read
+NAMES = {
+    "sofa thing": (7, "", "name"),
+    "green sofa thing": (7, "green", "variant"),
+    "toy sofa thing": (7, "", "variant"),
+}
 
 WHALE = {"word": "whale", "category": "animal", "tier": "1", "picture_ref": "whale"}
 
@@ -106,7 +117,7 @@ def test_a_picture_only_the_library_has_is_asked_of_it(monkeypatch: pytest.Monke
     monkeypatch.setenv("FLASHTAP_ETCH_BROWSER_URL", "/etch/")
     sofa = {"word": "settee", "category": "home-item", "tier": "1", "picture_ref": "sofa thing"}
     service = Service(item("settee", **sofa))
-    assert wordsource.refresh(service, has=lambda concept: concept == 7)
+    assert wordsource.refresh(service, has=lambda concept, _: concept == 7)
     thing = word("settee")
     assert thing is not None
     assert thing.picture == "noto:concept-7"
@@ -122,13 +133,13 @@ def etch(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("FLASHTAP_PLAYER_URL", raising=False)
 
 
-def never(concept: int) -> bool:
+def never(concept: int, tags: str) -> bool:
     raise AssertionError(concept)
 
 
 @pytest.mark.usefixtures("live", "etch")
 def test_a_library_picture_needs_etch_in_the_browser_and_no_player(monkeypatch: pytest.MonkeyPatch):
-    assert wordsource.refresh(Service(item("settee", **SOFA)), has=lambda _: True)
+    assert wordsource.refresh(Service(item("settee", **SOFA)), has=lambda _c, _t: True)
     monkeypatch.setenv("FLASHTAP_ETCH_BROWSER_URL", " ")
     wordsource.forget()
     assert word("settee") is None
@@ -147,17 +158,17 @@ def test_only_a_picture_that_is_not_bundled_is_asked_for():
     rows = wordsource.fetch(Service(item("w", **pen)), has=never)
     assert "concept" not in rows["w"]
     missing = Service(item("settee", **SOFA), item("x", **{**WHALE, "picture_ref": "unknown to anyone"}))
-    assert all("concept" not in r for r in wordsource.fetch(missing, has=lambda _: False).values())
+    assert all("concept" not in r for r in wordsource.fetch(missing, has=lambda _c, _t: False).values())
 
 
 @pytest.mark.usefixtures("live", "etch")
 def test_a_silent_etch_keeps_the_words_it_drew():
-    assert wordsource.refresh(Service(item("settee", **SOFA)), has=lambda _: True)
-    assert not wordsource.refresh(Service(item("settee", **SOFA)), has=lambda _: None)
+    assert wordsource.refresh(Service(item("settee", **SOFA)), has=lambda _c, _t: True)
+    assert not wordsource.refresh(Service(item("settee", **SOFA)), has=lambda _c, _t: None)
     assert word("settee") is not None
     asked: list[int] = []
 
-    def silent(concept: int) -> None:
+    def silent(concept: int, tags: str) -> None:
         asked.append(concept)
 
     two = Service(item("a", **SOFA), item("b", **SOFA))
@@ -183,9 +194,9 @@ def test_what_etch_says(monkeypatch: pytest.MonkeyPatch, answer: object, expecte
 
     monkeypatch.setattr(urllib.request, "urlopen", urlopen)
     monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch/ ")
-    assert wordsource._etch_has(7) is expected  # pyright: ignore[reportPrivateUsage]
+    assert wordsource._etch_has(7, "") is expected  # pyright: ignore[reportPrivateUsage]
     monkeypatch.setenv("FLASHTAP_ETCH_URL", "")
-    assert wordsource._etch_has(7) is False  # pyright: ignore[reportPrivateUsage]
+    assert wordsource._etch_has(7, "") is False  # pyright: ignore[reportPrivateUsage]
 
 
 @pytest.mark.usefixtures("live")
@@ -212,3 +223,22 @@ def test_a_kept_list_that_is_not_json_is_left_out():
     path.write_text("{", encoding="utf-8")
     wordsource.forget()
     assert wordsource.kept() == {}
+
+
+@pytest.mark.usefixtures("live", "etch")
+def test_a_variant_is_drawn_with_its_tags_and_stray_words_are_not_the_thing():
+    asked: list[tuple[int, str]] = []
+
+    def has(concept: int, tags: str) -> bool:
+        asked.append((concept, tags))
+        return True
+
+    green = item("g", **{**SOFA, "word": "bench", "picture_ref": "green sofa thing"})
+    toy = item("t", **{**SOFA, "word": "pouffe", "picture_ref": "toy sofa thing"})
+    assert wordsource.refresh(Service(green, toy), has=has)
+    assert asked == [(7, "green")]
+    thing = word("bench")
+    assert thing is not None
+    assert thing.picture == "noto:concept-7-green"
+    assert library.library().pictures["noto:concept-7-green"].tags == ["green"]
+    assert "concept" not in wordsource.kept()["t"]

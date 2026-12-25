@@ -31,6 +31,14 @@ Jonathan: apps should not die on one error.
 
 - `wordsource.py`, `snapshots/__init__.py`, `pictures/library.py`: such a word is drawn as `noto:concept-<id>`, fetched from Etch by the browser. Not where a player syncs, which has only bundled files.
 
+## 2026-12-25: picture words are matched by strata-taxonomy
+
+Asked: let strata-taxonomy own the understanding of a request.
+
+- `src/flashtap/wordsource.py`: a word's picture is read with `POST /api/v1/understand` (names only) instead of an exact concept name, so another name, a plural or a variant ("sliced apple") finds it. `snapshots/__init__.py`, `pictures/library.py` carry the variant's tags.
+- `pyproject.toml`, `uv.lock`: strata-python 1.3.4.
+- `tests/unit/test_wordsource.py`.
+
 ## 2026-12-25: a round is checked before it is shown
 
 Asked: see that every asset a round needs is there before showing it.
