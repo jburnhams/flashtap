@@ -9,6 +9,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any, cast
 
+from flashtap import artwork
 from flashtap.mechanics import Mode, Option, SequencerRow
 
 _ICON_SLUG_RE = re.compile(r"^(?:[a-z][a-z0-9]*-[a-z0-9-]+|\d+(?:st|nd|rd|th)-[a-z0-9-]+)$")
@@ -122,9 +123,11 @@ def restore_icon_prefix(ref: str | None) -> str:
     """Restore ``noto:`` / ``lucide:`` prefix on a normalized single asset name (defaulting to ``noto:`` for icon slugs)."""
     if not ref:
         return ""
+    mapped = catalogue_prefix_map().get(ref.removeprefix("picture:"))
+    if not (mapped and not ref.startswith(("diagram:", "scene:"))) and (art := artwork.shown(ref)):
+        return art
     if ref.startswith(("noto:", "lucide:", "map:", "diagram:", "scene:")):
         return ref
-    mapped = catalogue_prefix_map().get(ref)
     if mapped is not None:
         return mapped
     return f"noto:{ref}" if ref in _EXTRA_NOTO or _ICON_SLUG_RE.match(ref) else ref

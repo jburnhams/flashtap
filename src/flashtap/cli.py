@@ -1082,6 +1082,37 @@ def cmd_templates_assets(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_templates_artwork(args: argparse.Namespace) -> int:
+    """Copy the approved strata-etch artwork the templates name into the package (`flashtap.artwork`)."""
+    from strata_python.templates.store import TemplateStore
+
+    from flashtap import artwork
+    from flashtap.learners import db as learner_db
+    from flashtap.learners import models
+    from flashtap.templates import wanted
+
+    url = args.etch or os.environ.get("FLASHTAP_ETCH_URL", "")
+    if not url:
+        raise SystemExit("Say where strata-etch is: --etch URL, or FLASHTAP_ETCH_URL.")
+    eng = learner_db.open_engine()
+    try:
+        store = TemplateStore(eng, models.TEMPLATES)
+        refs: set[str] = set()
+        for row in store.list_templates():
+            if row.status == "retired" or not (versions := store.list_versions(row.id)):
+                continue
+            latest = max(versions, key=lambda v: v.version)
+            refs.update(w.ref for w in wanted.wanted(latest.spec.model_dump(mode="json")))
+    finally:
+        eng.dispose()
+    from flashtap.templates.helpers import catalogue_prefix_map
+
+    refs = {r for r in refs if not (r.startswith("picture:") and r.removeprefix("picture:") in catalogue_prefix_map())}
+    got = artwork.fetch(url, refs)
+    print(f"{len(got)} of {len(refs)} have approved artwork")
+    return 0
+
+
 def cmd_templates_save(args: argparse.Namespace) -> int:
     """Verify a `RoundTemplate` JSON file in draft mode and save a new immutable version in the DB."""
     import json
@@ -1480,6 +1511,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     ta.add_argument("--request", action="store_true", help="ask strata-etch for the ones not yet asked for")
     ta.add_argument("--etch", help="strata-etch's address (default: FLASHTAP_ETCH_URL)")
     ta.set_defaults(fn=cmd_templates_assets)
+    tw = tpsub.add_parser("artwork", help="copy the approved artwork templates name into the package")
+    tw.add_argument("--etch", help="strata-etch's address (default: FLASHTAP_ETCH_URL)")
+    tw.set_defaults(fn=cmd_templates_artwork)
     tsave = tpsub.add_parser("save", help="verify a RoundTemplate JSON file and save a new draft revision")
     tsave.add_argument("--file", required=True, help="path to a RoundTemplate JSON file")
     tsave.add_argument("--author", choices=("human", "strata-agent", "migration"), default="strata-agent")
