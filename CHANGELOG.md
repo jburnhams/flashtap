@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-25: authored questions keep their question and show all their tiles
+
+Asked: fix what the first authoring runs found in `flashtap.authored_choice`.
+
+- A step without `choices` shows every tile, not two.
+- A template's `wording.prompt` and `say` replace the question only when the prompt carries `{prompt}`.
+
 ## 2026-12-25: a round is checked before it is shown
 
 Asked: see that every asset a round needs is there before showing it.
