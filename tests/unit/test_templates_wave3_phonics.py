@@ -29,7 +29,7 @@ from flashtap.templates.families.wave3_phonics import (
     PhonicsWordsParams,
 )
 from flashtap.templates.seed import build_verification_context
-from flashtap.templates.worded import PLACEHOLDERS
+from flashtap.templates.worded import PHONICS_PLACEHOLDERS
 from tests import _synthetic as syn
 
 ALL_MODES: tuple[Mode, ...] = (
@@ -254,7 +254,9 @@ def test_generators_check_samples_placeholders_and_cardinality() -> None:
     step4 = Step(label="four", scaffolding="stretch", choices=4)
 
     blend_gen = PhonicsBlendGenerator()
-    assert blend_gen.placeholders(PhonicsBlendParams(variant="sound_talk"), blend_gen.DataModel()) == PLACEHOLDERS
+    assert (
+        blend_gen.placeholders(PhonicsBlendParams(variant="sound_talk"), blend_gen.DataModel()) == PHONICS_PLACEHOLDERS
+    )
     assert blend_gen.expected_cardinality(PhonicsBlendParams(variant="beats"), blend_gen.DataModel(), step2) == 4
     assert blend_gen.expected_cardinality(PhonicsBlendParams(variant="beats", top=2), blend_gen.DataModel(), step2) == 2
     assert blend_gen.expected_cardinality(PhonicsBlendParams(variant="count_sounds"), blend_gen.DataModel(), step2) == 4
@@ -282,7 +284,8 @@ def test_generators_check_samples_placeholders_and_cardinality() -> None:
 
     letters_gen = PhonicsLettersGenerator()
     assert (
-        letters_gen.placeholders(PhonicsLettersParams(variant="capital_sound"), letters_gen.DataModel()) == PLACEHOLDERS
+        letters_gen.placeholders(PhonicsLettersParams(variant="capital_sound"), letters_gen.DataModel())
+        == PHONICS_PLACEHOLDERS
     )
     assert (
         letters_gen.expected_cardinality(PhonicsLettersParams(variant="double_count"), letters_gen.DataModel(), step2)
@@ -314,7 +317,9 @@ def test_generators_check_samples_placeholders_and_cardinality() -> None:
     _assert_option_contract(letters_gen, lb)
 
     words_gen = PhonicsWordsGenerator()
-    assert words_gen.placeholders(PhonicsWordsParams(variant="read_word"), words_gen.DataModel()) == PLACEHOLDERS
+    assert (
+        words_gen.placeholders(PhonicsWordsParams(variant="read_word"), words_gen.DataModel()) == PHONICS_PLACEHOLDERS
+    )
     wb = words_gen.generate(
         ctx,
         PhonicsWordsParams(variant="tricky_words", top=3),
@@ -326,7 +331,7 @@ def test_generators_check_samples_placeholders_and_cardinality() -> None:
     _assert_option_contract(words_gen, wb)
 
     group_gen = PhonicsGroupGenerator()
-    assert group_gen.placeholders(PhonicsGroupParams(group="consonant"), group_gen.DataModel()) == PLACEHOLDERS
+    assert group_gen.placeholders(PhonicsGroupParams(group="consonant"), group_gen.DataModel()) == PHONICS_PLACEHOLDERS
     assert group_gen.expected_cardinality(PhonicsGroupParams(group="diphthong"), group_gen.DataModel(), step2) == 2
     assert group_gen.expected_cardinality(PhonicsGroupParams(group="r_vowel"), group_gen.DataModel(), step2) == 3
     assert group_gen.expected_cardinality(PhonicsGroupParams(group="consonant"), group_gen.DataModel(), step2) == 4
@@ -357,7 +362,9 @@ def test_generators_check_samples_placeholders_and_cardinality() -> None:
     _assert_option_contract(group_gen, rgb)
 
     robot_gen = PhonicsRobotGenerator()
-    assert robot_gen.placeholders(PhonicsRobotParams(variant="robot_talk"), robot_gen.DataModel()) == PLACEHOLDERS
+    assert (
+        robot_gen.placeholders(PhonicsRobotParams(variant="robot_talk"), robot_gen.DataModel()) == PHONICS_PLACEHOLDERS
+    )
     assert (
         robot_gen.expected_cardinality(PhonicsRobotParams(variant="same_different"), robot_gen.DataModel(), step2) == 2
     )
@@ -367,7 +374,7 @@ def test_generators_check_samples_placeholders_and_cardinality() -> None:
     _assert_option_contract(robot_gen, rb)
 
     p4_gen = Phase4Generator()
-    assert p4_gen.placeholders(Phase4Params(variant="read_cluster"), p4_gen.DataModel()) == PLACEHOLDERS
+    assert p4_gen.placeholders(Phase4Params(variant="read_cluster"), p4_gen.DataModel()) == PHONICS_PLACEHOLDERS
     assert (
         p4_gen.expected_cardinality(Phase4Params(variant="count_cluster_sounds", top=0), p4_gen.DataModel(), step2) == 2
     )
@@ -382,7 +389,7 @@ def test_generators_check_samples_placeholders_and_cardinality() -> None:
     _assert_option_contract(p4_gen, pb)
 
     dp_gen = DigraphPairGenerator()
-    assert dp_gen.placeholders(DigraphPairParams(digraph="oo"), dp_gen.DataModel()) == PLACEHOLDERS
+    assert dp_gen.placeholders(DigraphPairParams(digraph="oo"), dp_gen.DataModel()) == PHONICS_PLACEHOLDERS
     ob = dp_gen.generate(
         ctx, DigraphPairParams(digraph="oo", same=False, top=2), dp_gen.DataModel(), Wording(), step3, random.Random(2)
     )

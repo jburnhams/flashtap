@@ -8,6 +8,12 @@
 - `templates/registry.py`: a `picture:` name is drawn as its bare name.
 - `cli.py`: `flashtap templates assets [--request]` lists what is waited for and asks strata-etch for it.
 - **new** `tests/unit/test_wanted_assets.py`, `docs/wanted-assets.md`.
+## 2026-12-24: redesigns from round authoring
+
+**Sounds on screen are said where they are heard, templates can name a phonics round's word, and 24-hour clocks can be read back.** Asked: the bigger redesigns the authoring runs called for.
+- `web/play/voice.ts`, `Board.tsx`, `TemplateBoard.tsx`: a printed `/IPA/` sound is shown as "the first sound in ship"; the voice still says the sound.
+- `templates/worded.py`, `families/wave3_phonics.py`, `domains/phonics.py`, `kinds/__init__.py`: `{word}`, `{letters}` and `{sound}` in a phonics template's lines.
+- `families/charts_dates_timekeeping.py`: `back` on `flashtap.timekeeping@1` shows a 24-hour time and asks for its a.m. or p.m. time.
 
 ## 2026-12-24
 

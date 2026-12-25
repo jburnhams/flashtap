@@ -71,6 +71,12 @@ export function partsOf(text: string, voice: Clips | undefined): SpeechPart[] {
   })
 }
 
+/** A sentence as it is printed: a `/IPA/` sound is where it is heard ("the first sound in ship"), never the symbol,
+ * which a young reader cannot read. The voice still says the sound itself. */
+export function printed(text: string, voice: Clips | undefined): string {
+  return text.replace(/\/[^/\s]+\//g, line => voice?.sounds.find(s => s.line === line)?.describe ?? line) // "1/2/3" is no sound
+}
+
 export type Voice = {
   /** The clips list has arrived, or failed (then the browser speaks): a screen waits for this before speaking unasked. */
   ready: boolean
@@ -82,6 +88,8 @@ export type Voice = {
   sayAfter: (text: string, onEnd?: () => void) => () => void
   /** The words a sentence is said as, for a button's name: a sound is its description, not /ʃ/. */
   words: (text: string) => string
+  /** The sentence to put on screen (`printed`). */
+  printed: (text: string) => string
 }
 
 /** How often a queued line looks for the speech before it to have ended: strata-react's `speak` has no hook for that,
@@ -129,6 +137,7 @@ const fallback: Voice = {
   say: (text, onEnd) => now(() => speak(partsOf(text, undefined), { lang: LANG, onEnd })),
   sayAfter: (text, onEnd) => queued(() => { if (!speak(partsOf(text, undefined), { lang: LANG, onEnd })) onEnd?.() }),
   words: text => textOf(partsOf(text, undefined)),
+  printed: text => printed(text, undefined),
 }
 
 const VoiceContext = createContext<Voice>(fallback)
@@ -141,6 +150,7 @@ export function ProvideVoice({ clips, ready, children }: { clips: Clips | undefi
     say: (text, onEnd) => now(() => speak(partsOf(text, clips), { lang: LANG, onEnd })),
     sayAfter: (text, onEnd) => queued(() => { if (!speak(partsOf(text, clips), { lang: LANG, onEnd })) onEnd?.() }),
     words: text => textOf(partsOf(text, clips)),
+    printed: text => printed(text, clips),
   }), [clips, ready])
   return createElement(VoiceContext.Provider, { value: voice }, children)
 }
