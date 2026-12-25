@@ -2065,11 +2065,16 @@ def needs(shape: RoundShape, g: Graph, version: int = POLICY_VERSION) -> frozens
 AHEAD = 1
 
 
+def furthest_band(k: Knowledge, ahead: int = AHEAD) -> int:
+    """The last band the voice is made for: `ahead` past the furthest open to them (`pathway.reached`)."""
+    return pathway.reached(lambda s: _shown(k, s)) + ahead
+
+
 def within_reach(k: Knowledge, ahead: int = AHEAD) -> frozenset[Mode]:
     """The kinds of round a learner can meet soon: every practice kind in the pathway's bands up to `ahead` past the
     furthest open to them (`pathway.reached`), and the transfer kind that checks each one's skill. What the voice build
     makes clips for (jobs.voice_build); a kind beyond it still plays, in the browser's voice."""
-    last = pathway.reached(lambda s: _shown(k, s)) + ahead
+    last = furthest_band(k, ahead)
     practice = {m for band, (_, modes) in enumerate(pathway.BANDS) if band <= last for m in modes}
     checks = {rounds.TRANSFER[SHAPE[m].primary] for m in practice if SHAPE[m].primary in rounds.TRANSFER}
     return frozenset(practice | checks)
