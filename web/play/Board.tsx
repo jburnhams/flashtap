@@ -39,10 +39,11 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { withBase, Balance, BeatTap, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, scoreTaps, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Balance, BeatTap, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, scoreTaps, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
+import { StoryPicture, SvgPicture } from './pictures'
 import { useTalk } from './talk'
 import { arrangedRight, beatVerdict, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
 import { dropQueued, LANG, useVoice } from './voice'
@@ -475,8 +476,7 @@ function GroupView({ group, box }: { group: TileGroup; box: number }) {
     <svg aria-hidden viewBox={`0 0 ${box} ${box}`} className="aspect-square w-36 @3xs:w-56 @xs:w-72">
       {group.items.map((thing, i) => {
         // each thing is a picture name (0.56.0): its icon file, the same one `Picture` draws
-        const [set, icon] = thing.split(':')
-        return <image key={i} href={withBase(`/pictures/${set}/${icon}.svg`)} x={cells[i]!.x + dx + 0.05} y={cells[i]!.y + dy + 0.05} width={0.9} height={0.9} />
+        return <SvgPicture key={i} name={thing} x={cells[i]!.x + dx + 0.05} y={cells[i]!.y + dy + 0.05} />
       })}
     </svg>
   )
@@ -509,7 +509,7 @@ const SPEAKER = 'noto:speaker-high-volume'
 /** A round's `show` as pictures: names are drawn with `Picture` one line tall, anything else is text as it was (0.56.0). */
 function showNode(show: string) {
   // A listening story's picture (`story:<id>`, flashtap.storypictures), large where the speaker would be.
-  if (show.startsWith('story:')) return <img src={withBase(`/pictures/story/${show.slice(6)}.svg`)} alt="" className="mx-auto size-64 max-w-full" />
+  if (show.startsWith('story:')) return <StoryPicture id={show.slice(6)} fallback={SPEAKER} />
   if (!PICTURE_NAME.test(show.split(' ')[0]!)) return show
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-x-3">

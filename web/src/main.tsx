@@ -8,6 +8,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { appBase, StrataQueryProvider, ThemeProvider } from 'strata-react'
+import { LibraryPictures } from './pictures'
 import { routes } from './routes'
 import '@fontsource-variable/noto-sans'
 
@@ -17,7 +18,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <StrataQueryProvider>
-        <RouterProvider router={router} />
+        <LibraryPictures>
+          <RouterProvider router={router} />
+        </LibraryPictures>
       </StrataQueryProvider>
     </ThemeProvider>
   </StrictMode>,

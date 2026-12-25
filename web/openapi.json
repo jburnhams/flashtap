@@ -5765,6 +5765,48 @@
     "title": "PictogramRow",
     "type": "object"
    },
+   "PictureConcept": {
+    "properties": {
+     "concept_id": {
+      "title": "Concept Id",
+      "type": "integer"
+     },
+     "tags": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+     }
+    },
+    "required": [
+     "concept_id",
+     "tags"
+    ],
+    "title": "PictureConcept",
+    "type": "object"
+   },
+   "PictureLibrary": {
+    "properties": {
+     "pictures": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/PictureConcept"
+      },
+      "title": "Pictures",
+      "type": "object"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "pictures"
+    ],
+    "title": "PictureLibrary",
+    "type": "object"
+   },
    "PictureRowDisplay": {
     "properties": {
      "items": {
@@ -11943,6 +11985,24 @@
      }
     },
     "summary": "Get Modes"
+   }
+  },
+  "/api/pictures/library": {
+   "get": {
+    "operationId": "get_picture_library_api_pictures_library_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PictureLibrary"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Picture Library"
    }
   },
   "/api/round": {
