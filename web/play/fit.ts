@@ -5,8 +5,8 @@
  * needs no measuring in script. A story's wrapped answer is sized by strata-react's ChoiceGrid `fitText` (2.4.9), not here.
  */
 
-/** A picture name from the server's catalogue (`noto:cat`, `lucide:ear`). */
-export const PICTURE_NAME = /^(noto|lucide):[a-z0-9-]+$/
+/** A picture name from the server's catalogue (`noto:cat`, `lucide:ear`), or artwork made for a template (`art:scene-farm-yard`). */
+export const PICTURE_NAME = /^(noto|lucide|art):[a-z0-9-]+$/
 /** A number sentence ("4 + 2 = 6 + 0", "34 and 44"): numerals and a space, never a picture name. */
 const SENTENCE = /^(?=.*\d)(?=.* )[\d?+−=<> a-z]+$/
 /** Text longer than a word or two that wraps on its tile: a story's answer ("The glue held it"). */

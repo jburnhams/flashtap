@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25: approved artwork reaches the board
+
+**Asked: build the step that brings Etch artwork into Flashtap.**
+- **new** `src/flashtap/artwork.py`, `flashtap templates artwork` (`cli.py`): copies the approved strata-etch picture for every `picture:`, `diagram:` and `scene:` a template names into `snapshots/artwork/`.
+- `templates/seed.py`: committed artwork counts as there, so its templates can pass publish.
+- `templates/runtime.py`, `templates/helpers.py`: boards draw it as `art:<kind>-<name>`; `server/app.py` serves `/pictures/art/`; `web/play/fit.ts` treats `art:` as a picture name.
+- **new** `tests/unit/test_artwork.py`; `web/tests/integration/pictures.test.tsx`.
+
 ## 2026-12-25: asking strata-etch for wanted artwork works for the whole list
 
 **Asked: request the missing pictures through Etch.**
