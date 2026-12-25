@@ -12,6 +12,7 @@ from strata_python.templates import Step, Wording
 from flashtap.templates.families.charts_dates_timekeeping import TimekeepingGenerator
 from flashtap.templates.families.maps_cycles import CycleWheelGenerator
 from flashtap.templates.families.wave3_phonics import PhonicsBlendGenerator, PhonicsRobotGenerator
+from flashtap.templates.registry import default_registry
 
 
 def _rounds(generator: Any, params: dict[str, Any], seeds: int = 60) -> list[Any]:
@@ -50,3 +51,14 @@ def test_a_cycle_round_asks_for_the_next_stage_only() -> None:
     assert all("comes just after" in b.prompt for b in _rounds(CycleWheelGenerator, params, 10))
     with pytest.raises(ValueError, match="the cycles are"):
         _rounds(CycleWheelGenerator, params | {"cycle_id": "frog-ish"}, 1)
+
+
+def test_any_generator_takes_the_templates_words_when_asked() -> None:
+    generator = default_registry().get("flashtap.calculation", 1)
+    step = Step.model_construct(id="s", choices=3, params={}, level=0)
+    wording = Wording(prompt="Work it out.", wrong="Not {tapped}. Count again.")
+    for asked in (False, True):
+        params = generator.ParamsModel.model_validate({"variant": "add", "use_wording": asked})
+        built = generator.generate(None, params, generator.DataModel(), wording, step, random.Random(1))
+        assert (built.prompt == "Work it out.") is asked
+        assert all(o.feedback.endswith("Count again.") for o in built.options if not o.correct) is asked

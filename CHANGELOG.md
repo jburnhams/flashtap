@@ -6,6 +6,7 @@ Asked: check that authoring feedback reached the generators, and let templates c
 
 - `flashtap.phonics_blend` `sounds_picture` obeys `top` (most sounds asked for). `flashtap.phonics_robot` `robot_end` takes `position`: last, middle or both.
 - `flashtap.timekeeping` `twenty_four_words` takes `am_pm`, for tiles that say a.m., p.m., noon and midnight.
+- Every Flashtap generator takes `use_wording: true`, which puts the template's own heading, spoken line and feedback on the round; without it nothing changes. New `templates/own_wording.py`.
 - A cycle round asks what comes "just after", so a later stage is not also right; an unknown `cycle_id` lists the cycles.
 - Phonics robot lines say "Not quite, the robot got it right" and start sentences with a capital.
 - `templates/domains/phonics.py`, `domains/timekeeping.py`, `families/wave3_phonics.py`, `families/charts_dates_timekeeping.py`, `families/maps_cycles.py`; **new** `tests/unit/test_authoring_params.py`.
