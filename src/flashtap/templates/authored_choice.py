@@ -49,6 +49,10 @@ class AuthoredChoiceParams(PooledParams):
         max_length=200,
         description="Said after a wrong tap: the rule or clue that helps, without naming the answer.",
     )
+    hints: dict[str, str] = Field(
+        default_factory=dict,
+        description="A hint for one wrong tile, by its text, where wrong tiles have different faults; `hint` for the rest.",
+    )
 
     @model_validator(mode="after")
     def _tiles_differ(self) -> Self:
@@ -58,6 +62,9 @@ class AuthoredChoiceParams(PooledParams):
             raise ValueError("`answer` and `others` must all be different.")
         if self.picture and picture_or_none(self.picture) is None:
             raise ValueError("`picture` is one name with its set, such as `noto:cat` or `picture:kite`.")
+        stray = sorted(set(self.hints) - set(self.others))
+        if stray:
+            raise ValueError(f"`hints` names tiles that are not in `others`: {', '.join(stray)}.")
         return self
 
 
@@ -107,7 +114,6 @@ class AuthoredChoiceGenerator:
         # A tile that is a sentence brings its own stop.
         right = f"Yes, {p.answer}" + ("" if p.answer.endswith((".", "!", "?")) else ".")
         right += f" {p.why}" if p.why else ""
-        again = p.hint or "Have another go."
         options = tuple(
             BuiltOption(
                 id=f"o{i}",
@@ -116,7 +122,7 @@ class AuthoredChoiceGenerator:
                 correct=text == p.answer,
                 feedback=right
                 if text == p.answer
-                else f"Not {text}{'' if text.endswith(('.', '!', '?')) else '.'} {again} {p.question}",
+                else f"Not {text}{'' if text.endswith(('.', '!', '?', ',', ';', ':')) else '.'} {p.hints.get(text) or p.hint or 'Have another go.'} {p.question}",
             )
             for i, text in enumerate(tiles)
         )

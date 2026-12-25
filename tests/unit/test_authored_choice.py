@@ -96,3 +96,16 @@ def test_a_hint_teaches_after_a_wrong_tap_and_sentence_tiles_keep_one_stop() -> 
     said = {o.correct: o.feedback for o in built.options}
     assert said[True] == "Yes, I am Sam."
     assert said[False] == "Not i am sam. Names start big. Which is right?"
+
+
+def test_a_wrong_tile_may_have_its_own_hint() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    base = {"question": "Which is right?", "answer": "a, b and c", "others": ["a b c", "a, b, c,"], "hint": "Look."}
+    params = generator.ParamsModel.model_validate({**base, "hints": {"a b c": "Commas go between things."}})
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    said = {o.label: o.feedback for o in built.options}
+    assert said["a b c"] == "Not a b c. Commas go between things. Which is right?"
+    assert said["a, b, c,"] == "Not a, b, c, Look. Which is right?"
+    with pytest.raises(ValidationError, match="hints"):
+        generator.ParamsModel.model_validate({**base, "hints": {"zzz": "No."}})

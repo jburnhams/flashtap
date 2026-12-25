@@ -8,6 +8,12 @@ Asked: choose words for sound rounds by level or age and by how they sound, so r
 - A later step offers words learnt later (5 to 8 years).
 - The voice build's fingerprint now includes the live word lists, so a changed list gets its new lines voiced.
 
+## 2026-12-25: a hint for each wrong authored tile
+
+Asked: fix what stopped the trial authoring runs.
+
+- `flashtap.authored_choice` takes `hints`, by tile text, where wrong tiles have different faults.
+
 ## 2026-12-25: authored questions keep their question and show all their tiles
 
 Asked: fix what the first authoring runs found in `flashtap.authored_choice`.
