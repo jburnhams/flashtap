@@ -47,6 +47,7 @@ from flashtap.learners.evidence import told_as_of
 from flashtap.learners.models import Decision, Sitting, utc
 from flashtap.learners.store import Conflict, IdText, now
 from flashtap.mechanics import Mode, Round
+from flashtap.pictures import ready
 from flashtap.templates import native_body
 from flashtap.templates.runtime import (
     TemplateRoundOut,
@@ -347,6 +348,15 @@ def _unbuildable(db: Session, c: Choice, config: Config) -> list[str]:
     return bad
 
 
+def _short_of_pictures(out: Next, c: Choice, config: Config) -> list[str]:
+    """The kinds of a decision whose round draws a picture strata-etch does not have, as `_unbuildable` names them."""
+    if c.mode is not None:
+        short = [] if out.round is None or ready.complete(out.round) else [c.mode]
+    else:
+        short = [o.mode for o in out.offers or [] if not ready.complete(o)]
+    return [m for m in short if m not in config.broken]
+
+
 def next_decision(
     db: Session, session_id: str, seq: int, g: Graph, titles: dict[str, str], at: datetime | None = None
 ) -> Next:
@@ -424,6 +434,14 @@ def next_decision(
             out = _out(
                 db, d, [*made, d], config, titles, templates
             )  # builds the round: a kind that cannot be built fails here
+            # A round missing a picture is set aside as a kind that cannot be built is; past MAX_SKIPS it is shown
+            # anyway, with the bundled drawings.
+            if attempt < MAX_SKIPS and (short := _short_of_pictures(out, c, config)):
+                db.rollback()
+                config = config.model_copy(update={"broken": [*config.broken, *short]})
+                sitting.config = config.model_dump()
+                db.commit()
+                continue
             db.add(_row(d, c, sitting.learner_id))
             db.commit()  # the unique (session, seq) backs up the lock
         except Exception as e:
