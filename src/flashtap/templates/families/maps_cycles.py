@@ -198,6 +198,10 @@ class HotspotMapGenerator:
         choices = step.choices or rounds.MIN_CHOICES
         if p.variant == "find":
             target = rng.choice(map_pic.regions)
+            if step.choices and step.choices < len(map_pic.regions):  # an easier step taps fewer places
+                others = [g for g in map_pic.regions if g is not target]
+                kept = {target.id, *(g.id for g in rng.sample(others, max(1, step.choices - 1)))}
+                map_pic = map_pic.model_copy(update={"regions": [g for g in map_pic.regions if g.id in kept]})
             prompt = f"Find {_named(target.label)} on the map."
             options = tuple(
                 BuiltOption(
