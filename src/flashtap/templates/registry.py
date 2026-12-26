@@ -295,6 +295,7 @@ def legacy_stimulus(mode: Mode, r: Round) -> dict[str, Any]:
 @cache
 def default_registry() -> GeneratorRegistry:
     """Flashtap's default generator registry (100% native: zero `flashtap.legacy@1`)."""
+    from flashtap.templates.authored_build import AuthoredBuildGenerator
     from flashtap.templates.authored_choice import AuthoredChoiceGenerator
     from flashtap.templates.families import ALL_GENERATORS
     from flashtap.templates.own_wording import OwnWording
@@ -303,6 +304,7 @@ def default_registry() -> GeneratorRegistry:
 
     reg = GeneratorRegistry()
     reg.register(PoolPickGenerator())  # words its own lines from the template already
+    reg.register(AuthoredBuildGenerator())
     reg.register(AuthoredChoiceGenerator())
     for gen in (*ALL_GENERATORS, *TRACK_B_GENERATORS):
         reg.register(OwnWording(gen))

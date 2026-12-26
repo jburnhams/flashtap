@@ -1,0 +1,188 @@
+"""`flashtap.authored_build`: the learner puts a template's own word together, part by part.
+
+`authored_choice` only asks a learner to spot an answer. A spelling or word-building skill needs the answer made, and
+`spelling_build` draws its words from the packs, so a skill with its own words (-ch or -tch, plurals, homophones) has
+no other way to ask for it.
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Mapping
+from typing import Any, Self, cast
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from strata_python.exercises import Verdict, check_order
+from strata_python.templates import (
+    BuiltPiece,
+    BuiltPlace,
+    BuiltRound,
+    EmptyModel,
+    PooledParams,
+    SampleResponses,
+    Step,
+    TrapResponse,
+    VerificationContext,
+    Wording,
+    drawn,
+)
+
+from flashtap.mechanics import Mechanic, Mode
+from flashtap.templates.registry import normalize_show, picture_or_none
+from flashtap.templates.worded import PLACEHOLDERS, worded
+
+_ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth")
+
+
+class AuthoredBuildParams(PooledParams):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    answer: str = Field(min_length=2, max_length=40, description="What is built, such as `catch` or `boxes`.")
+    parts: tuple[str, ...] = Field(
+        default=(),
+        max_length=len(_ORDINALS),
+        description="`answer` cut into the tiles, such as `['c','a','tch']`; one letter each when empty.",
+    )
+    spare: tuple[str, ...] = Field(
+        default=(),
+        max_length=3,
+        description="Tiles that stay out, such as the wrong spelling `ch`; a step's `choices` does not cut them.",
+    )
+    say: str = Field(default="", max_length=300, description="Spoken first; `Spell <answer>.` and how to, when empty.")
+    question: str = Field(default="", max_length=200, description="The line printed; never name the answer.")
+    picture: str = Field(default="", description="A picture above, such as `noto:cat` or `picture:kite`.")
+    why: str = Field(default="", max_length=200, description="Said after the word is built.")
+
+    @property
+    def tiles(self) -> tuple[str, ...]:
+        return self.parts or tuple(self.answer)
+
+    @model_validator(mode="after")
+    def _builds_the_answer(self) -> Self:
+        if "".join(self.tiles) != self.answer or not 2 <= len(self.tiles) <= len(_ORDINALS) or "" in self.tiles:
+            raise ValueError(f"`parts` must join to `answer`, in 2 to {len(_ORDINALS)} tiles.")
+        if self.answer.lower() in self.question.lower().split():
+            raise ValueError("`question` is printed, so it may not name the answer.")
+        if self.picture and picture_or_none(self.picture) is None:
+            raise ValueError("`picture` is one name with its set, such as `noto:cat` or `picture:kite`.")
+        return self
+
+
+class AuthoredBuildGenerator:
+    ref = "flashtap.authored_build"
+    version = 1
+    words_itself = True
+
+    @property
+    def ParamsModel(self) -> type[BaseModel]:
+        return AuthoredBuildParams
+
+    @property
+    def DataModel(self) -> type[BaseModel]:
+        return EmptyModel
+
+    @property
+    def ExtensionsModel(self) -> type[BaseModel]:
+        return EmptyModel
+
+    @property
+    def allowed_mechanics(self) -> frozenset[str]:
+        return frozenset({Mechanic.SEQUENCE.value})
+
+    @property
+    def allowed_scoring(self) -> frozenset[str]:
+        return frozenset({"arrangement_match"})
+
+    def placeholders(self, params: BaseModel, data: BaseModel) -> frozenset[str]:
+        del params, data
+        return PLACEHOLDERS
+
+    def generate(
+        self,
+        ctx: VerificationContext,
+        params: BaseModel,
+        data: BaseModel,
+        wording: Wording,
+        step: Step,
+        rng: random.Random,
+    ) -> BuiltRound:
+        del ctx, data
+        p = drawn(cast("AuthoredBuildParams", params), rng)
+        parts = p.tiles
+        texts = {f"t{i}": t for i, t in enumerate(parts)} | {f"x{i}": t for i, t in enumerate(p.spare)}
+        pile = list(texts)
+        rng.shuffle(pile)
+        # A pile that already reads as the answer asks only to be copied.
+        while len(set(parts)) > 1 and [texts[k] for k in pile if k.startswith("t")] == list(parts):
+            rng.shuffle(pile)
+        places = tuple(
+            # Either of two like tiles (the l and l of `ball`) fills either of their places.
+            BuiltPlace(
+                id=_ORDINALS[i],
+                label=_ORDINALS[i],
+                word=_ORDINALS[i],
+                takes=tuple(k for k, v in texts.items() if v == part),
+                holds=1,
+            )
+            for i, part in enumerate(parts)
+        )
+        picture = "" if step.aids.hide_cue else p.picture
+        shown = picture_or_none(picture)
+        prompt = p.question or "Put the letters in order to spell the word."
+        done = f"Yes! {p.answer} is spelt {'-'.join(parts)}." + (f" {p.why}" if p.why else "")
+        stimulus: dict[str, Any] = {
+            "mode": Mode.SPELL_WORD.value,
+            "mechanic": Mechanic.SEQUENCE.value,
+            "place_pictures": {plc.id: "" for plc in places},
+        }
+        if picture:
+            stimulus["show"] = normalize_show(picture)
+        built = BuiltRound(
+            prompt=prompt,
+            say=p.say or f"Spell {p.answer}. Tap its letters in order.",
+            hear=p.answer,
+            pictures=(shown,) if shown else (),
+            pieces=tuple(BuiltPiece(id=k, label=texts[k], word=texts[k]) for k in pile),
+            places=places,
+            done_feedback=done,
+            key={
+                "kind": Mechanic.SEQUENCE.value,
+                "texts": texts,
+                "parts": list(parts),
+                "places": [{"id": plc.id, "takes": list(plc.takes), "holds": 1} for plc in places],
+                "expected_order": [f"t{i}" for i in range(len(parts))],
+            },
+            stimulus=stimulus,
+        )
+        # One template line for every word would hide what each asks, unless it carries the round's own.
+        if "{prompt}" not in str(wording.prompt):
+            wording = wording.model_copy(update={"prompt": "", "say": ""})
+        if "{answer}" not in str(wording.success):
+            wording = wording.model_copy(update={"success": ""})
+        return worded(built, wording)
+
+    def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
+        texts = cast("dict[str, str]", key["texts"])
+        parts = cast("list[str]", key["parts"])
+        order = response.get("order")
+        if isinstance(order, (list, tuple)):
+            placed = [texts.get(str(k), "") for k in cast("list[Any]", order)]
+            return check_order(placed, parts)
+        placement = response.get("placement")
+        if not isinstance(placement, Mapping):
+            return Verdict(False, 0.0, reason="missing_placement")
+        at = {str(plc): texts.get(str(pc), "") for pc, plc in cast("Mapping[Any, Any]", placement).items()}
+        return check_order([at.get(_ORDINALS[i], "") for i in range(len(parts))], parts)
+
+    def sample_responses(self, built: BuiltRound, key: Mapping[str, Any]) -> SampleResponses:
+        del built
+        expected = [str(k) for k in cast("list[Any]", key["expected_order"])]
+        return SampleResponses(
+            valid=({"placement": {k: _ORDINALS[i] for i, k in enumerate(expected)}}, {"order": expected}),
+            invalid=({"placement": {}},),
+            traps=(TrapResponse(response={"order": list(reversed(expected))}, misconception="reversed"),),
+        )
+
+    def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
+        del params, data, step
+        return None

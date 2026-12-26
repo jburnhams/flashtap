@@ -672,6 +672,20 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             area="music",
         ),
         synthetic_template(
+            "syn_authored_build",
+            "flashtap.authored_build",
+            params={
+                "one_of": [
+                    {"answer": word}
+                    for word in ("catch", "match", "patch", "hatch", "latch", "fetch", "ditch", "notch")
+                ]
+            },
+            mechanic="sequence",
+            scoring="arrangement_match",
+            steps=(_step(3),),
+            area="literacy",
+        ),
+        synthetic_template(
             "syn_authored_choice",
             "flashtap.authored_choice",
             params={
