@@ -130,3 +130,12 @@ def test_a_right_tile_is_named_by_its_own_stop(answer: str, said: str) -> None:
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
     assert next(o.feedback for o in built.options if o.correct) == said
+
+
+def test_a_printed_gap_is_said_as_blank() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate({"question": "I am ___.", "answer": "Sam", "others": ["sam"]})
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    assert (built.prompt, built.say) == ("I am ___.", "I am blank.")
+    assert next(o.feedback for o in built.options if not o.correct).endswith("I am blank.")
