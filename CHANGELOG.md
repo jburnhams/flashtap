@@ -6,6 +6,11 @@ Asked: create a sorting game.
 
 - **new** `templates/authored_sort.py` (`flashtap.authored_sort`): 2 or 3 named groups of a template's own things, sorted on the existing board; `tests/unit/test_authored_sort.py`.
 
+## 2026-12-26: "just to the left of"
+
+Asked: fix what reviews of the first MEP rounds found.
+- `uv.lock`: strata-python 1.6.5 (a position question that wants only the nearest one says "just").
+
 ## 2026-12-26: map steps can tap fewer places, and Etch's maps are known pictures
 
 Asked: fix what the map authoring runs found.
