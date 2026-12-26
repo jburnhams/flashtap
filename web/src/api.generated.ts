@@ -3643,6 +3643,19 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** RobotFrame */
+        RobotFrame: {
+            /**
+             * Facing
+             * @enum {string}
+             */
+            facing: "north" | "east" | "south" | "west";
+            /** Position */
+            position: [
+                number,
+                number
+            ];
+        };
         /** RollbackLiveIn */
         RollbackLiveIn: {
             /** Expected Live Version */
@@ -4521,6 +4534,8 @@ export interface components {
             correct: boolean;
             /** Demo */
             demo: unknown;
+            /** Frames */
+            frames: components["schemas"]["RobotFrame"][] | null;
             /** Highlight */
             highlight: string[];
             /** Item Messages */

@@ -6916,6 +6916,40 @@
     "title": "RingPicture",
     "type": "object"
    },
+   "RobotFrame": {
+    "properties": {
+     "facing": {
+      "enum": [
+       "north",
+       "east",
+       "south",
+       "west"
+      ],
+      "title": "Facing",
+      "type": "string"
+     },
+     "position": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "title": "Position",
+      "type": "array"
+     }
+    },
+    "required": [
+     "position",
+     "facing"
+    ],
+    "title": "RobotFrame",
+    "type": "object"
+   },
    "RollbackLiveIn": {
     "properties": {
      "expected_live_version": {
@@ -9440,6 +9474,20 @@
      "demo": {
       "title": "Demo"
      },
+     "frames": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/RobotFrame"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Frames"
+     },
      "highlight": {
       "items": {
        "type": "string"
@@ -9525,7 +9573,8 @@
      "message",
      "highlight",
      "demo",
-     "act_out"
+     "act_out",
+     "frames"
     ],
     "title": "TemplateCheckOut",
     "type": "object"

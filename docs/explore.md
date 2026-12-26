@@ -43,6 +43,15 @@ Every sentence a round can say is made once as a clip, so a different line for e
 
 `stops_short`, `goes_past`, `left_for_right`, `next_square` (the robot); `mirror_copied` (the half copied across, not reflected), `one_cell_off` (a mirror); `one_paint_right`, `other_mix` (the paints); `float_sink_swapped`.
 
+## The robot's plan (`flashtap.robot_plan`)
+
+A round kept in the database, not a kind. The robot has a front, and a plan is a row of cards: forward, turn left, turn right. `variant` says what the learner does: `make` a plan that reaches the flag, `mend` the one wrong card, or `predict` the square it stops on.
+
+- The server runs every plan (`strata_python.exercises.run`) and sends `frames`, where the robot is after each card. The board (`web/play/PlanBoard.tsx`) draws the run, then the verdict. Any plan that ends on the flag is right.
+- A step sets the grid, the number of cards in the shortest plan, how many are turns, the walls, and whether the robot starts facing up (`faces = "up"`, so its left is the learner's left).
+- A miss is named: a turn taken to move the robot too (`turn_moves`), left for right, past the flag, short of it, off course, or, when predicting, the flag tapped though the plan does not reach it (`flag_taken`; the flag is where the plan ends in about a third of rounds). Predicting shows the run only when right or from the second miss, because it is the answer.
+- The lines after a miss are printed, not said, as on the other boards the server marks.
+
 ## Next
 
-`ProgramTray` (strata-react #499) would let a learner build the robot's run as a program instead of picking one; `StampGrid` takes more than one stamp (a pattern of colours, not only a mirror), which the option list would need a way to hold (3 to the number of cells is too many to lay out); `Experiment` draws other scenes than `SinkFloat` (plant growth, shadows).
+`StampGrid` takes more than one stamp (a pattern of colours, not only a mirror), which the option list would need a way to hold (3 to the number of cells is too many to lay out); `Experiment` draws other scenes than `SinkFloat` (plant growth, shadows).

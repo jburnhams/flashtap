@@ -6,6 +6,15 @@
 - `uv.lock`: strata-python 1.6.3 (a take-away is drawn as one set, with the matching model answer; a comparison says which way it asks).
 - `web/package.json`, `web/package-lock.json`: strata-react 3.19.1 ("How many more" or "fewer", no never-right "Nobody", clearer arrow buttons, a leaf that does not look crossed out).
 
+## 2026-12-26: make, mend and follow a robot's plan
+
+Asked: three rounds on planning, for the computing skills nothing covered: make a plan, mend one, and predict where it ends.
+
+- **new** `templates/robot_plan.py` (`flashtap.robot_plan@1`), `web/play/PlanBoard.tsx`: cards for a robot that turns, run by the server and drawn a card at a time; `docs/explore.md`.
+- `templates/feedback.py`, `templates/runtime.py`: a generator may word its own board (`board_feedback`), and a check may carry `frames` (OpenAPI and API types).
+- `distractors.py`: `turn_moves`, `off_course`, `flag_taken`.
+- **new** `tests/unit/test_robot_plan.py`, `web/tests/integration/plan.test.tsx`.
+
 ## 2026-12-26: ask strata-etch for a thing in any colour
 
 Asked: Flashtap should not have to rely on pictures already being the colour it needs.
