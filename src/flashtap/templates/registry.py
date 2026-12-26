@@ -299,10 +299,12 @@ def default_registry() -> GeneratorRegistry:
     from flashtap.templates.authored_choice import AuthoredChoiceGenerator
     from flashtap.templates.families import ALL_GENERATORS
     from flashtap.templates.own_wording import OwnWording
+    from flashtap.templates.robot_plan import RobotPlanGenerator
     from flashtap.templates.track_b import TRACK_B_GENERATORS
     from flashtap.templates.track_b_mep import register_mep_generators
 
     reg = GeneratorRegistry()
+    reg.register(RobotPlanGenerator())
     reg.register(PoolPickGenerator())  # words its own lines from the template already
     reg.register(AuthoredBuildGenerator())
     reg.register(AuthoredChoiceGenerator())

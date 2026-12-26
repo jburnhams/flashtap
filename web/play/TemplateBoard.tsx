@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, createInkRecorder, type InkRecorder } from 'strata-react'
 import { Picture } from './Picture'
 import { Board, HowWasIt, Say } from './Board'
+import { PlanBoard, type PlanFrame, type PlanStimulus } from './PlanBoard'
 import { useVoice } from './voice'
 import type { Answered, Face, OnAnswered, Round, TemplateRoundOut } from './round'
 
@@ -19,6 +20,8 @@ export type TemplateCheckResult = {
   highlight?: string[]
   demo?: unknown
   act_out?: unknown
+  // A robot's run, to draw before the verdict (`flashtap.robot_plan`).
+  frames?: PlanFrame[] | null
 }
 
 // No verdict either way: an open question, or a judge that could not be asked. It is not a try and not a miss.
@@ -222,7 +225,7 @@ function useVerifierTurn(round: TemplateRoundOut, onAnswered: OnAnswered | undef
     }
   }
 
-  return { over, stuck, checking, error, feedback, verdict, setVerdict, submit }
+  return { over, stuck, checking, error, feedback, verdict, setVerdict, setFeedback, submit }
 }
 
 type VerifierTurn = ReturnType<typeof useVerifierTurn>
@@ -444,6 +447,26 @@ function BeatTapVerifier({ round, beat, onNext, onAnswered, onRated, onCheck }: 
   )
 }
 
+function PlanVerifier({ round, plan, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { plan: PlanStimulus }) {
+  const turn = useVerifierTurn(round, onAnswered)
+  return (
+    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
+      <PlanBoard
+        key={`${round.template_id}-${round.template_version}-${round.seed}-${round.level ?? 0}`}
+        plan={plan}
+        done={turn.over !== null}
+        busy={turn.checking}
+        onEdit={() => turn.setFeedback(null)}
+        onCheck={onCheck && ((response, play) => void turn.submit(response, async (r, attempt) => {
+          const result = await onCheck(r, attempt)
+          if (result.frames) await play(result.frames)
+          return result
+        }))}
+      />
+    </VerifierShell>
+  )
+}
+
 function VerifierFallback({ round, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps) {
   const [answer, setAnswer] = useState('')
   const turn = useVerifierTurn(round, onAnswered)
@@ -473,6 +496,8 @@ export function TemplateBoard(props: TemplateBoardProps) {
     if (mapped.mechanic === 'stamp_grid' && mapped.stamps) return <StampGridVerifier {...props} stamps={mapped.stamps} />
     if (mapped.mechanic === 'step_pattern' && mapped.sequencer) return <StepSequencerVerifier {...props} sequencer={mapped.sequencer} />
     if (mapped.mechanic === 'mix_paints' && mapped.mixer) return <ColourMixerVerifier {...props} mixer={mapped.mixer} />
+    const plan = stimField<PlanStimulus>(stimObj(round), 'plan')
+    if (plan) return <PlanVerifier {...props} plan={plan} />
     if (mapped.beat) return <BeatTapVerifier {...props} beat={mapped.beat} />
     return <VerifierFallback {...props} />
   }

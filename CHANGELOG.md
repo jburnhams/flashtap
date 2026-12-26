@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-26: make, mend and follow a robot's plan
+
+Asked: three rounds on planning, for the computing skills nothing covered: make a plan, mend one, and predict where it ends.
+
+- **new** `templates/robot_plan.py` (`flashtap.robot_plan@1`), `web/play/PlanBoard.tsx`: cards for a robot that turns, run by the server and drawn a card at a time; `docs/explore.md`.
+- `templates/feedback.py`, `templates/runtime.py`: a generator may word its own board (`board_feedback`), and a check may carry `frames` (OpenAPI and API types).
+- `distractors.py`: `turn_moves`, `off_course`, `flag_taken`.
+- **new** `tests/unit/test_robot_plan.py`, `web/tests/integration/plan.test.tsx`.
+
 ## 2026-12-26: pictures on authored answer tiles
 
 Asked: fix what the authoring runs found. Young learners had to read every tile.

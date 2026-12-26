@@ -50,7 +50,7 @@ from strata_python.templates.store import TemplateStore
 
 from flashtap import artwork, rounds, voice
 from flashtap.learners import models
-from flashtap.mechanics import PLACE, SEED_LIMIT, QRole, SkillRole
+from flashtap.mechanics import PLACE, SEED_LIMIT, Heading, QRole, SkillRole
 from flashtap.templates import nudges, wanted
 from flashtap.templates.feedback import board_feedback
 from flashtap.templates.helpers import catalogue_prefix_map, restore_display_prefixes, restore_icon_prefix
@@ -321,6 +321,11 @@ class TemplateCheckIn(BaseModel):
     attempt: int = Field(default=1, ge=1, le=100)  # this learner's checks of this round, from 1
 
 
+class RobotFrame(BaseModel):
+    position: tuple[int, int]
+    facing: Heading
+
+
 class TemplateCheckOut(SharedTemplateCheckOut):
     """The shared verdict with what a maths board can show beside it (`flashtap.templates.feedback`)."""
 
@@ -328,6 +333,8 @@ class TemplateCheckOut(SharedTemplateCheckOut):
     highlight: list[str] = Field(default_factory=list)
     demo: Any = None
     act_out: dict[str, Any] | None = None
+    # A `flashtap.robot_plan` run: where the robot is, and which way it faces, at the start and after each card.
+    frames: list[RobotFrame] | None = None
 
 
 def resolve_template_spec(

@@ -98,6 +98,10 @@ STOPS_SHORT = "stops_short"  # the commands one move short of the goal
 GOES_PAST = "goes_past"  # the commands one move past the goal
 LEFT_FOR_RIGHT = "left_for_right"  # a move made the other way (left for right, up for down)
 NEXT_SQUARE = "next_square"  # the square beside the one where the robot ends
+# A plan of cards the learner lays out, mends or follows (templates/robot_plan.py)
+TURN_MOVES = "turn_moves"  # a turn card taken to move the robot a square as well
+OFF_COURSE = "off_course"  # a plan that ends away from the goal, and not by going on or turning the other way
+FLAG_TAKEN = "flag_taken"  # the flag tapped as where the robot stops, when the plan does not reach it
 MIRROR_COPIED = "mirror_copied"  # the half copied across, not reflected
 ONE_CELL_OFF = "one_cell_off"  # the right picture with one square wrong
 ONE_PAINT_RIGHT = "one_paint_right"  # a pair with one of the two right paints

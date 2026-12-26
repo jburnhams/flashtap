@@ -7,7 +7,7 @@ shape, so a strata-react board reads it as it stands. Nothing here is sent befor
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 from strata_python import manipulatives
 from strata_python.exercises import Verdict
@@ -35,6 +35,9 @@ def board_feedback(
 
     `attempt` counts the learner's checks of this round from 1: strata-python shows a `demo` (one right item) only from
     the second miss, and `act_out`, which tells the whole answer, is kept for then too."""
+    own = getattr(gen, "board_feedback", None)
+    if own is not None:
+        return cast("dict[str, Any]", own(key, response, verdict, attempt))
     if not gen.ref.startswith("strata.maths."):
         return {}
     kind = str(stimulus.get("kind", ""))
