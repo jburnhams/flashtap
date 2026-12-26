@@ -40,3 +40,4 @@ The first rule from that spec, already in force: the server owns the truth (what
 - No answer on the tile: a tile carries its word for screen readers only, so Letters and Colours stay listening tasks, not reading tasks.
 - No pressure: no points, streaks or timers; mistakes are greyed, never red.
 - Hermetic tests, ratcheting coverage floors, strict types: as python-app-template ([AGENTS.md](../AGENTS.md)).
+- Live access to `strata-taxonomy` (including concept-level world facts in `worldfacts.py`) and `strata-etch` is prioritised over the offline Cloudflare Worker player, which is currently on hold; `served.py` preserves attempt reproducibility.
