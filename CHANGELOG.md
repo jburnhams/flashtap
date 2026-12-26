@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26: "just to the left of"
+
+Asked: fix what reviews of the first MEP rounds found.
+- `uv.lock`: strata-python 1.6.5 (a position question that wants only the nearest one says "just").
+
 ## 2026-12-26: sound words find their pictures
 
 Live `lick` and `lip` asked for `/pictures/noto/concept-….svg`, a file that does not exist: the list of pictures strata-etch holds left out the sound words.
