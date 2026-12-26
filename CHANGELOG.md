@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26: "just to the left of", for real
+
+Asked: fix what reviews of the first MEP rounds found. The 1.6.5 lock did not yet hold the wording fix, which first shipped in 1.6.6.
+- `uv.lock`: strata-python 1.6.6.
+
 ## 2026-12-26: "just to the left of"
 
 Asked: fix what reviews of the first MEP rounds found.
