@@ -7,6 +7,12 @@ Live `lick` and `lip` asked for `/pictures/noto/concept-….svg`, a file that do
 - `pictures/library.py`: sound words are listed with their concepts.
 - `tests/unit/test_soundwords.py`.
 
+## 2026-12-26
+
+**Newer boards and generators from the round reviews.** Asked: fix in components and generators what model reviews of the first MEP rounds found.
+- `uv.lock`: strata-python 1.6.3 (a take-away is drawn as one set, with the matching model answer; a comparison says which way it asks).
+- `web/package.json`, `web/package-lock.json`: strata-react 3.19.1 ("How many more" or "fewer", no never-right "Nobody", clearer arrow buttons, a leaf that does not look crossed out).
+
 ## 2026-12-26: maps straight from Etch, with the oceans and UK seas
 
 Asked: Flashtap should use Etch directly, with Etch supplying what is needed; the ocean and UK sea lessons had no map.
