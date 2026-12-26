@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from flashtap import distractors as dx
 from flashtap import lexicon, picturecolours
 from flashtap.lexicon import Thing
+from flashtap.pictures import library as picture_library
 from flashtap.templates.domains.start_sounds import SIMILAR, START_MOST, starters
 from flashtap.templates.domains.starter import animal_things, shape_things
 
@@ -75,8 +76,48 @@ def coloured_things(top: int | None) -> tuple[Thing, ...]:
     )
 
 
+def painted_things(top: int | None) -> tuple[Thing, ...]:
+    """The picture words up to `top` that strata-etch can give another colour, once for each. None where the browser
+    has no strata-etch to ask: the bundled file cannot be repainted."""
+    if not picture_library.library().url:
+        return ()
+    paints = picturecolours.paints()
+    named = set(picturecolours.askable())
+    own = picturecolours.colours()
+    return tuple(
+        replace(t, colour=c, picture=f"{t.picture}{picturecolours.PAINTED}{c}")
+        for t in lexicon.words().at(top)
+        if t.category != "shapes" and not named & set(" ".join(t.names).split())
+        for c in paints.get(t.picture, ())
+        if c != own.get(t.picture)
+    )
+
+
+def _any_colour(rng: random.Random, pool: tuple[Thing, ...], choices: int, why: str) -> Scene:
+    """One right thing, and every other a different thing in a colour told apart from it."""
+    by_colour: dict[str, list[Thing]] = {}
+    for t in pool:
+        by_colour.setdefault(t.colour or "", []).append(t)
+
+    def others(colour: str, without: str) -> dict[str, list[Thing]]:
+        found: dict[str, list[Thing]] = {}
+        for t in pool:
+            if t.id != without and picturecolours.told_apart(colour, t.colour or ""):
+                found.setdefault(t.id, []).append(t)
+        return found
+
+    colour = rng.choice([c for c in sorted(by_colour) if len(others(c, "")) >= choices])
+    answer = rng.choice(by_colour[colour])
+    wrong = [rng.choice(versions) for versions in rng.sample(list(others(colour, answer.id).values()), choices - 1)]
+    shown = [(answer, ""), *((t, why) for t in wrong)]
+    rng.shuffle(shown)
+    return Scene(answer, shown)
+
+
 def _thing_of_a_colour(rng: random.Random, top: int | None, choices: int, why: str) -> Scene:
     pool = coloured_things(top)
+    if painted := painted_things(top):
+        return _any_colour(rng, (*pool, *painted), choices, why)
     by_colour: dict[str, list[Thing]] = {}
     for t in pool:
         by_colour.setdefault(t.colour or "", []).append(t)

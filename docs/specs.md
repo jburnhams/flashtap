@@ -32,7 +32,8 @@ colour, Same shape, and Hear and find.
 **Real things by colour.** `thing_of_a_colour` asks for one thing by its colour ("Which one is {colour}?"), over the
 picture words whose drawing is one colour. The colours are strata-etch's (`picturecolours.py`, copied with
 `flashtap pictures colours --etch URL`); near colours are never on one board and doubtful pictures are left out
-(`CLOSE`, `UNFAIR`). `top` is the highest word level and `distractor` is `random`. Word a wrong tile with its own
+(`CLOSE`, `UNFAIR`). Where the browser has strata-etch, a picture whose parts can be repainted is also asked for in
+other colours (`noto:dress~red`, the same command lists which in `snapshots/picture-paints.json`). `top` is the highest word level and `distractor` is `random`. Word a wrong tile with its own
 colour: "That one is {colour}. Look again." ("The {word} is" goes wrong on grapes and shorts.)
 
 **Authoring and verification.** Native `RoundTemplate`s (including the `pool_pick` kinds) are seeded from
