@@ -884,6 +884,7 @@ def cmd_pictures_colours(args: argparse.Namespace) -> int:
     for ref in sorted(before.keys() | found.keys()):
         if before.get(ref) != found.get(ref):
             print(f"{ref}: {before.get(ref, 'none')} -> {found.get(ref, 'none')}")
+    print(f"{len(picturecolours.fetch_paints(url, pictures))} picture words can be painted another colour")
     return 0
 
 

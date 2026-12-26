@@ -8,6 +8,9 @@ offered as a wrong answer, because "not recorded" does not mean "not red"."""
 from __future__ import annotations
 
 import json
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections.abc import Iterable
 from functools import cache
 from pathlib import Path
@@ -16,9 +19,13 @@ from typing import cast
 from strata_python.clients.etch import EtchClient, Rejected
 from strata_python.files import write_json_atomic
 
+from flashtap.pictures import library
 from flashtap.snapshots import SNAPSHOTS_DIR
 
 PATH = SNAPSHOTS_DIR / "picture-colours.json"
+# Picture id to the colours strata-etch can give it on request (its drawing has parts that may be repainted).
+PAINTS_PATH = SNAPSHOTS_DIR / "picture-paints.json"
+PAINTED = "~"  # "noto:dress~red" on a board is that picture asked for in red (`web/src/pictures.tsx`)
 
 # Colours a learner could fairly take for each other in a drawing: an orange-brown camel, a pink-red sweet. The two are
 # never on one board, so a tap on the "wrong" one is always a real mistake.
@@ -78,6 +85,42 @@ def colours() -> dict[str, str]:
 def fair() -> dict[str, str]:
     """`colours()` without the pictures a learner could fairly call something else: the ones to ask about."""
     return {ref: colour for ref, colour in colours().items() if ref not in UNFAIR}
+
+
+@cache
+def paints() -> dict[str, list[str]]:
+    """Picture id to the colours strata-etch says it can be painted."""
+    return cast("dict[str, list[str]]", json.loads(PAINTS_PATH.read_text(encoding="utf-8"))["paints"])
+
+
+def askable() -> tuple[str, ...]:
+    """The colour names a learner is asked about."""
+    return tuple(sorted({name for pair in CLOSE for name in pair} | set(colours().values())))
+
+
+def fetch_paints(url: str, pictures: Iterable[str], path: Path = PAINTS_PATH) -> dict[str, list[str]]:
+    """Ask strata-etch for each picture in each colour, exactly as a browser will, and keep the ones it answers. A
+    painted round has no bundled file to fall back to, so only an answer seen here is ever asked for."""
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("strata-etch's address must start with http:// or https://.")
+    held = library.pictures()
+    found: dict[str, list[str]] = {}
+    for ref in sorted(set(pictures) & held.keys()):
+        for colour in askable():
+            query = [("look", "child-vivid"), ("fallback", ref.split(":")[0])]
+            query += [("tag", tag) for tag in held[ref].tags] + [("colour", colour)]
+            address = (
+                f"{url.rstrip('/')}/api/v1/concepts/{held[ref].concept_id}/picture?{urllib.parse.urlencode(query)}"
+            )
+            try:
+                with urllib.request.urlopen(address, timeout=30):  # noqa: S310 - the scheme is checked above
+                    found.setdefault(ref, []).append(colour)
+            except urllib.error.HTTPError as e:
+                if e.code not in (400, 404):
+                    raise
+    write_json_atomic(path, {"source": "strata-etch /api/v1/concepts/{id}/picture?colour=", "paints": found})
+    paints.cache_clear()
+    return found
 
 
 def fetch(client: EtchClient, pictures: Iterable[str], path: Path = PATH) -> dict[str, str]:

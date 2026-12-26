@@ -2,6 +2,7 @@
 
 import json
 import random
+import urllib.error
 from collections import Counter
 from pathlib import Path
 
@@ -11,6 +12,8 @@ from strata_python.clients.etch import EtchClient, Rejected, Unavailable
 from strata_python.templates import Step, Wording, verify_template
 
 from flashtap import cli, distractors, lexicon, picturecolours
+from flashtap.pictures import library as picture_library
+from flashtap.player import sync
 from flashtap.templates import build_verification_context, default_registry, pool_pick
 from tests import _synthetic as syn
 
@@ -55,6 +58,9 @@ def test_the_command_says_what_changed(live_app, tmp_path: Path, monkeypatch, ca
     path.write_text(json.dumps({"colours": {"noto:frog": "red", "noto:pear": "green"}}), encoding="utf-8")
     monkeypatch.setattr(picturecolours, "PATH", path)
     monkeypatch.setattr(picturecolours.fetch, "__defaults__", (path,))
+    paints = tmp_path / "paints.json"
+    monkeypatch.setattr(picturecolours, "PAINTS_PATH", paints)
+    monkeypatch.setattr(picturecolours.fetch_paints, "__defaults__", (paints,))
     monkeypatch.delenv("FLASHTAP_ETCH_URL", raising=False)
     picturecolours.colours.cache_clear()
     try:
@@ -68,6 +74,49 @@ def test_the_command_says_what_changed(live_app, tmp_path: Path, monkeypatch, ca
     assert "1 of 192 picture words have a colour" in out
     assert "noto:frog: red -> green" in out
     assert "noto:pear: green -> none" in out
+    assert "0 picture words can be painted another colour" in out
+
+
+def paint_app(can: set[tuple[str, str]], status: int = 400) -> FastAPI:
+    app = FastAPI()
+
+    @app.get("/api/v1/concepts/{concept_id}/picture")
+    def picture(concept_id: int, colour: str) -> dict[str, str]:
+        if (str(concept_id), colour) not in can:
+            raise HTTPException(status, "cannot")
+        return {}
+
+    return app
+
+
+def test_paints_are_what_etch_answers_for(live_app, tmp_path: Path) -> None:
+    path = tmp_path / "paints.json"
+    concept = str(picture_library.pictures()["noto:dress"].concept_id)
+    with live_app(paint_app({(concept, "red"), (concept, "green")})) as base:
+        assert picturecolours.fetch_paints(base, ["noto:dress"], path) == {"noto:dress": ["green", "red"]}
+    with live_app(paint_app(set(), status=500)) as base, pytest.raises(urllib.error.HTTPError):
+        picturecolours.fetch_paints(base, ["noto:dress"], path)
+    with pytest.raises(ValueError, match="must start with"):
+        picturecolours.fetch_paints("file:///tmp", ["noto:dress"], path)
+
+
+@pytest.mark.parametrize("choices", [2, 4, 6])
+def test_a_thing_etch_can_paint_is_asked_for_in_any_colour(choices: int, monkeypatch) -> None:
+    pool, _, _ = pool_pick.POOLS["thing_of_a_colour"]
+    monkeypatch.setattr(picturecolours, "paints", lambda: {"noto:dress": list(picturecolours.askable())})
+    monkeypatch.setenv(picture_library.ENV, "/etch/")
+    asked: set[str] = set()
+    for seed in range(400):
+        scene = pool(random.Random(seed), None, choices, distractors.RANDOM)
+        colour = scene.answer.colour or ""
+        assert len({t.id for t, _ in scene.shown}) == choices
+        assert all(t is scene.answer or picturecolours.told_apart(colour, t.colour or "") for t, _ in scene.shown)
+        if scene.answer.picture.startswith("noto:dress~"):
+            asked.add(colour)
+    assert len(asked) >= 7
+    # A synced player has only the bundled files, which cannot be repainted.
+    monkeypatch.setattr(sync, "is_configured", lambda: True)
+    assert not pool_pick.painted_things(None)
 
 
 def test_the_packaged_colours_are_of_picture_words() -> None:

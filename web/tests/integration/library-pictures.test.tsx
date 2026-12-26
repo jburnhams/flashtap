@@ -14,6 +14,8 @@ describe('pictures from the library', () => {
     expect(from.picture('noto:green-apple')).toBe('/etch/api/v1/concepts/7/picture?look=child-vivid&fallback=noto&tag=green')
     expect(from.picture('art:scene-farm-yard')).toBe('/etch/api/v1/picture?name=farm+yard+scene')
     expect(from.picture('art:picture-bendy-straw')).toBe('/etch/api/v1/picture?name=bendy+straw')
+    expect(from.picture('noto:green-apple~red')).toBe('/etch/api/v1/concepts/7/picture?look=child-vivid&fallback=noto&tag=green&colour=red')
+    expect(from.picture('noto:cat~red')).toBeNull()
     expect(from.picture('noto:cat')).toBeNull()
     expect(from.story('bear cave')).toBe('/etch/api/v1/picture?name=story+bear+cave')
     expect(addresses({ url: '', pictures: library.pictures }).picture('noto:green-apple')).toBeNull()
