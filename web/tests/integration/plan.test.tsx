@@ -62,6 +62,10 @@ describe('PlanBoard', () => {
     await user.click(press('Watch the plan'))
     await waitFor(() => expect(robot()).toHaveAccessibleName(/facing west/))
     expect(check).not.toHaveBeenCalled()
+    // The same card put back is still the plan as it was.
+    await user.click(press(/Card 1, turn left. Change it/))
+    await user.click(within(screen.getByRole('group', { name: 'Change card 1 to' })).getByRole('button', { name: 'Turn left' }))
+    expect(press('Watch the plan')).toBeInTheDocument()
     await user.click(press(/Card 1, turn left. Change it/))
     await user.click(within(screen.getByRole('group', { name: 'Change card 1 to' })).getByRole('button', { name: 'Forward' }))
     expect(cards().getAllByRole('button', { name: /forward/ })).toHaveLength(2)

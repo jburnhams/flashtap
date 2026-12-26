@@ -183,7 +183,7 @@ export function PlanBoard({ plan, done, busy, onCheck, onEdit }: PlanBoardProps)
       {parts[plan.variant]}
       {!done && (
         <div className="flex flex-wrap justify-center gap-3">
-          {plan.frames && cards === plan.cards && <Button variant="outline" disabled={locked} onClick={() => void play(plan.frames!)}>Watch the plan</Button>}
+          {plan.frames && cards.every((card, i) => card === plan.cards[i]) && <Button variant="outline" disabled={locked} onClick={() => void play(plan.frames!)}>Watch the plan</Button>}
           <Button variant="default" disabled={!ready || locked || !onCheck} onClick={() => onCheck!(response, play)}>{plan.variant === 'predict' ? 'Check' : 'Go'}</Button>
         </div>
       )}

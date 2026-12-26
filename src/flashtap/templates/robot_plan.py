@@ -176,7 +176,7 @@ def _judge_plan(world: World, plan: Plan) -> Verdict:
     made = run(world, plan)
     if made.reached_goal:
         return Verdict(True, 1.0)
-    if run(world, _with_moving_turns(plan)).reached_goal and _with_moving_turns(plan) != plan:
+    if run(world, _with_moving_turns(plan)).reached_goal:
         return Verdict(False, 0.0, dx.TURN_MOVES)
     if run(world, _swapped(plan)).reached_goal:
         return Verdict(False, 0.0, dx.LEFT_FOR_RIGHT)
