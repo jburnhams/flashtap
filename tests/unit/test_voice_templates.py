@@ -103,5 +103,5 @@ def test_the_hint_said_after_a_wrong_arrangement_is_voiced() -> None:
     params = generator.ParamsModel.model_validate({"answer": "cat", "hint": "It starts like cup."})
     step = Step(label="s", scaffolding="supported")
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
-    lines = set(voice.template_lines(SimpleNamespace(built=built), step))
+    lines = set(voice.template_lines(SimpleNamespace(built=built, spec=SimpleNamespace(read_aloud=False, hover=False)), step))
     assert "It starts like cup." in lines
