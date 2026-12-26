@@ -109,7 +109,7 @@ def fetch_sounds(
             row = {"word": word, "sounds": " ".join(w["sounds"]), "age": str(min(ages))}
             if not _bundled(word):
                 many = word in MANY or (word.endswith("s") and not word.endswith(("ss", "us")))
-                if etch and not concept and not many:  # a concept may go by another name ("cake" for a birthday cake)
+                if etch and not concept and not many:  # a concept may go by another name (another name will do)
                     meant = client.understand(word, meaning=False)
                     if meant.how == "name" or meant.tags:
                         concept, tags = meant.concept_id, meant.tags
