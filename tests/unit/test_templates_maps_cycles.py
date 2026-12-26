@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 
 import pytest
+from strata_python.client import Unavailable
 from strata_python.clients.etch import EtchClient, PictureMeta
 from strata_python.templates import EmptyModel, GeneratorRegistry, Step, Wording, verify_template
 
@@ -270,7 +271,7 @@ def test_a_map_of_seas_comes_from_etch_and_says_the_sea(monkeypatch: pytest.Monk
 
     monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch.test")
     monkeypatch.setattr(EtchClient, "meta", meta)
-    etchmaps._held.clear()
+    etchmaps.forget()
     gen = HotspotMapGenerator()
     ctx = build_verification_context()
     step = Step(label="x", scaffolding="supported")
@@ -286,12 +287,12 @@ def test_a_map_of_seas_comes_from_etch_and_says_the_sea(monkeypatch: pytest.Monk
     params = HotspotMapParams(map_id=map_id, variant="which", noun="a sea")
     with pytest.raises(ValueError, match="countries or continents"):
         gen.generate(ctx, params, EmptyModel(), Wording(), step, random.Random(1))
-    etchmaps._held.clear()
+    etchmaps.forget()
 
 
 def test_a_sea_map_needs_etch(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("FLASHTAP_ETCH_URL", raising=False)
-    etchmaps._held.clear()
+    etchmaps.forget()
     with pytest.raises(ValueError, match="strata-etch"):
         HotspotMapGenerator().generate(
             build_verification_context(),
@@ -301,3 +302,19 @@ def test_a_sea_map_needs_etch(monkeypatch: pytest.MonkeyPatch) -> None:
             Step(label="x", scaffolding="supported"),
             random.Random(1),
         )
+
+
+def test_a_silent_etch_is_not_asked_again_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[str] = []
+
+    def meta(client: EtchClient, name: str, *, look: str | None = None) -> PictureMeta:
+        asked.append(name)
+        raise Unavailable("down")
+
+    monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch.test")
+    monkeypatch.setattr(EtchClient, "meta", meta)
+    etchmaps.forget()
+    assert etchmaps.load("uk") is None
+    assert etchmaps.load("world") is None
+    assert len(asked) == 1
+    etchmaps.forget()
