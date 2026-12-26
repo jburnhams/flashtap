@@ -11,7 +11,7 @@ import random
 from collections.abc import Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from strata_python.exercises import Polygon, Region, Verdict, check_cycle, check_hotspot
 from strata_python.templates import (
     BuiltOption,
@@ -26,7 +26,7 @@ from strata_python.templates import (
     Wording,
 )
 
-from flashtap import content, rounds, snapshots
+from flashtap import content, etchmaps, rounds, snapshots
 from flashtap.content.model import PackCycle, card_id
 from flashtap.mechanics import MapPicture, MapRegion, Piece, Place, RingPicture, unsolved
 from flashtap.templates.registry import picture_or_none
@@ -71,6 +71,11 @@ def _join_with_and(labels: list[str]) -> str:
     return ", ".join(labels[:-1]) + f" and {labels[-1]}"
 
 
+def _named(label: str) -> str:
+    """A place as it is said in a sentence: seas and oceans take "the"."""
+    return f"the {label}" if label.endswith(("Ocean", "Sea", "Channel")) else label
+
+
 def _option_verdict(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
     chosen = _response_option(response)
     if chosen is not None and chosen == key.get("option"):
@@ -111,6 +116,8 @@ def _parse_region_dicts(regions: Any) -> list[MapRegion] | None:
 def _resolve_map(ctx: VerificationContext, map_id: str) -> MapPicture:
     """Resolve map geometry from pinned `ctx.etch_assets` first, falling back to packaged Etch snapshots."""
     map_name = f"map:{map_id}"
+    if live := etchmaps.load(map_id):
+        return live
     packaged = snapshots.load_etch_map(map_name)
     asset = ctx.etch_assets.get(map_name) if ctx.etch_assets is not None else None
     regions = _parse_region_dicts(asset.regions) if asset is not None else None
@@ -128,13 +135,13 @@ def _resolve_map(ctx: VerificationContext, map_id: str) -> MapPicture:
                 aspect=packaged.aspect,
                 regions=packaged_regions,
             )
-    raise ValueError(f"Unknown map {map_id!r}.")
+    raise ValueError(f"Unknown map {map_id!r}, or strata-etch, which draws it, is not answering.")
 
 
 class HotspotMapParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    map_id: str
+    map_id: str = Field(description="`uk` (its four countries), `world` (continents), `oceans` or `uk-seas`.")
     variant: Literal["find", "which"] = "find"
     noun: str = ""
 
@@ -191,7 +198,7 @@ class HotspotMapGenerator:
         choices = step.choices or rounds.MIN_CHOICES
         if p.variant == "find":
             target = rng.choice(map_pic.regions)
-            prompt = f"Find {target.label} on the map."
+            prompt = f"Find {_named(target.label)} on the map."
             options = tuple(
                 BuiltOption(
                     id=g.id,
@@ -199,7 +206,7 @@ class HotspotMapGenerator:
                     word=g.label,
                     picture=picture_or_none(g.label),
                     correct=g is target,
-                    feedback="Yes!" if g is target else f"No, that is {g.label}.",
+                    feedback="Yes!" if g is target else f"No, that is {_named(g.label)}.",
                     distractor=None if g is target else "other_place",
                     reveal=target.label,
                 )
@@ -222,6 +229,8 @@ class HotspotMapGenerator:
                 },
                 stimulus={"map": map_pic.model_dump(mode="json")},
             )
+        if any(_named(g.label) != g.label for g in map_pic.regions):
+            raise ValueError("variant='which' is for maps of countries or continents: the wrong words are countries.")
         noun = p.noun.strip()
         if not noun:
             raise ValueError("variant='which' requires a non-empty noun.")
