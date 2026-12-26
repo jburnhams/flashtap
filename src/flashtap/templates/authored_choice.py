@@ -8,6 +8,7 @@ the round review do.
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Mapping
 from typing import Annotated, Any, Self, cast
 
@@ -131,11 +132,14 @@ class AuthoredChoiceGenerator:
         right = _quoted(p.answer, right=True)
         right += f" {p.why}" if p.why else ""
 
+        # A printed gap would be read out as a run of underscores.
+        spoken = re.sub(r"_{2,}", "blank", p.question)
+
         def wrong(text: str) -> str:
             # A tile may be a sentence or a capitalised phrase, so it is quoted by its own stop and not run on.
             said = _quoted(text, right=False)
             # A hint is enough to go on with: the whole question again after it is too long to listen to.
-            return f"{said} {p.hints.get(text) or p.hint or f'Have another go. {p.question}'}"
+            return f"{said} {p.hints.get(text) or p.hint or f'Have another go. {spoken}'}"
 
         options = tuple(
             BuiltOption(
@@ -151,7 +155,7 @@ class AuthoredChoiceGenerator:
         picture = picture_or_none(p.picture)
         built = BuiltRound(
             prompt=p.question,
-            say=p.say or p.question,
+            say=p.say or spoken,
             hear=p.hear,
             pictures=(picture,) if picture else (),
             options=options,
