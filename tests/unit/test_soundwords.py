@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
@@ -20,7 +21,7 @@ from flashtap import content, lexicon, snapshots, soundwords, wordsource
         ("fox", "f ɒ k s", "f o x"),
         ("tree", "t r iː", "t r ee"),
         ("night", "n aɪ t", "n igh t"),
-        ("cake", "k eɪ k", None),  # a split digraph: no correspondence spells it
+        ("ice", "aɪ s", None),  # a soft c: no correspondence says it
         ("zebra", "z e b r ə", None),
     ],
 )
@@ -35,6 +36,9 @@ class _Concept:
 
 
 class _Client:
+    def understand(self, request: str, *, meaning: bool = True) -> Any:
+        return SimpleNamespace(concept_id=None, how="none", tags="")
+
     def concepts(self) -> Any:
         names = ["mop", "big", "rug", "cat", "ice cream"]
         return type("Got", (), {"concepts": [_Concept(i, n) for i, n in enumerate(names, 1)]})()
@@ -53,7 +57,7 @@ def test_only_clear_single_words_with_an_age_and_a_picture_are_kept(monkeypatch:
     got = wordsource.fetch_sounds(_Client(), lambda concept, tags: False, pages.__getitem__)  # type: ignore[arg-type]
     assert list(got) == ["cat"]  # a bundled picture; etch draws none of the others
     got = wordsource.fetch_sounds(_Client(), lambda concept, tags: True, pages.__getitem__)  # type: ignore[arg-type]
-    assert got["mop"] == {"word": "mop", "sounds": "m ɒ p", "age": "4.0", "concept": "1"}
+    assert got["mop"] == {"word": "mop", "sounds": "m ɒ p", "age": "4.0", "concept": "1", "tags": ""}
     assert sorted(got) == ["cat", "mop"]
 
 
@@ -112,3 +116,45 @@ def test_no_sound_words_without_live_words_or_from_a_bad_file(monkeypatch: pytes
     monkeypatch.setenv("STRATA_TAXONOMY_URL", "file:///etc")
     with pytest.raises(OSError, match="not a web address"):
         wordsource._words_page("")  # pyright: ignore[reportPrivateUsage]
+
+
+@pytest.mark.parametrize(
+    ("word", "sounds", "graphemes"),
+    [
+        ("cake", "k eɪ k", "c a_e k"),
+        ("bike", "b aɪ k", "b i_e k"),
+        ("home", "h əʊ m", "h o_e m"),
+        ("snake", "s n eɪ k", "s n a_e k"),
+        ("cube", "k j uː b", None),
+        ("have", "h a v", None),
+    ],
+)
+def test_a_split_digraph_is_the_vowel_then_the_consonant(word: str, sounds: str, graphemes: str | None) -> None:
+    got = soundwords.align(word, sounds.split(), tuple(content.load().gpcs()))
+    assert (None if got is None else " ".join(g.grapheme for g in got)) == graphemes
+
+
+def test_a_word_is_drawn_from_the_concept_its_name_means(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Named(_Client):
+        def understand(self, request: str, *, meaning: bool = True) -> Any:
+            return SimpleNamespace(concept_id=9, how="name", tags="")
+
+    monkeypatch.setattr(wordsource, "drawn_by_etch", lambda: True)
+    page = {"items": [_word("zzcake", "food")]}
+    got = wordsource.fetch_sounds(Named(), lambda concept, tags: True, lambda after: page)  # type: ignore[arg-type]
+    assert got["zzcake"]["concept"] == "9"
+
+
+@pytest.mark.usefixtures("live")
+def test_split_digraph_words_are_kept_for_listening_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(wordsource, "drawn_by_etch", lambda: True)
+    _answer(monkeypatch, {**_word("mop", "home"), "sounds": ["m", "ɒ", "p"]})
+    cake = {"word": "cake", "sounds": "k eɪ k", "age": "3.0", "concept": "4"}
+    client: Any = _Service()
+    assert wordsource.refresh(client, lambda concept, tags: True)
+    path = Path(os.environ["FLASHTAP_HOME"]) / "wordlists" / "sound-words.json"
+    path.write_text(json.dumps({"cake": cake}), encoding="utf-8")
+    wordsource.forget()
+    words = lexicon.words()
+    assert [t.word for t in words.split] == ["cake"]
+    assert "cake" not in [t.word for t in (*words.decodable, *words.segmented)]

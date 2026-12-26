@@ -26,11 +26,11 @@ from strata_python.files import write_bytes_atomic
 
 LIST = "picture-words"
 AMERICAN = "american-words"
-SOUNDS = "key-concepts"  # the list `soundwords` draws from: what a picture library should be able to show
 OLDEST = 8.0  # years: a word usually learnt later than this is not offered
 # Looked at picture by picture: these cannot be told apart from a picture of something else ("big", "silver", "son").
 UNCLEAR_GROUPS = frozenset({"describing", "materials"})
-UNCLEAR = frozenset({"son"})
+UNCLEAR = frozenset({"cooking", "gear", "son", "wedding"})
+MANY = frozenset({"feet", "geese", "men", "mice", "teeth", "women"})  # plurals with no final s
 TIMEOUT = 2.0  # seconds to wait for strata-etch
 log = logging.getLogger(__name__)
 
@@ -77,7 +77,7 @@ def _words_page(after: str) -> dict[str, Any]:
     base = os.environ.get("STRATA_TAXONOMY_URL", "").strip().rstrip("/") or "http://127.0.0.1:8378"
     if not base.startswith(("http://", "https://")):
         raise OSError(f"STRATA_TAXONOMY_URL is not a web address: {base}")
-    query = urllib.parse.urlencode({"list": SOUNDS, "max_age": OLDEST, "limit": 500, "after": after or "0"})
+    query = urllib.parse.urlencode({"max_age": OLDEST, "limit": 500, "after": after or "0"})
     # The first answer after the service starts builds its word table, which takes seconds.
     with urllib.request.urlopen(f"{base}/api/v1/words?{query}", timeout=60) as r:  # noqa: S310 - scheme checked
         return cast("dict[str, Any]", json.load(r))
@@ -105,16 +105,21 @@ def fetch_sounds(
             unclear = word in UNCLEAR or any(x["fields"].get("group") in UNCLEAR_GROUPS for x in w["lists"])
             if unclear or not (word.isalpha() and word.islower() and w["sounds"] and ages):
                 continue
-            concept = ids.get(word)
+            concept, tags = ids.get(word), ""
             row = {"word": word, "sounds": " ".join(w["sounds"]), "age": str(min(ages))}
             if not _bundled(word):
+                many = word in MANY or (word.endswith("s") and not word.endswith(("ss", "us")))
+                if etch and not concept and not many:  # a concept may go by another name (another name will do)
+                    meant = client.understand(word, meaning=False)
+                    if meant.how == "name" or meant.tags:
+                        concept, tags = meant.concept_id, meant.tags
                 if not (etch and concept):
                     continue
-                there = None if silent else has(concept, "")
+                there = None if silent else has(concept, tags)
                 silent = silent or there is None
                 if not (there or (there is None and before.get(word, {}).get("concept") == str(concept))):
                     continue
-                row["concept"] = str(concept)
+                row |= {"concept": str(concept), "tags": tags}
             rows[word] = row
     return rows
 

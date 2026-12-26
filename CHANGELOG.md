@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 (0.125.0): split digraph words in the listening sound kinds
+
+Asked: add split digraphs, so words like cake and bike can be used.
+
+- Sound talk, Blend continuous, Rhyme and Count the sounds also ask cake, bike, snake and other split digraph words.
+- Nothing shows or spells them: no pack teaches split digraphs yet.
+- Words are now looked up in every taxonomy list, and by meaning where no concept has the word's name, so more words have pictures.
+
 ## 2026-12-26: templates can have their own words built
 
 Asked: fix what the authoring runs found. Spelling templates could only test recognising an answer.

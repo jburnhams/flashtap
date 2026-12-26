@@ -150,6 +150,13 @@ def _things(step: int = 1) -> tuple[Thing, ...]:
     return tuple(t for t in lexicon.words().decodable if t.age <= oldest)
 
 
+@cache
+def _heard(step: int = 1) -> tuple[Thing, ...]:
+    """`_things`, and the split digraph words (cake): for asking by ear and picture, never for showing letters."""
+    oldest = AGES[min(step, len(AGES) - 1)]
+    return _things(step) + tuple(t for t in lexicon.words().split if t.age <= oldest)
+
+
 def picture_options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> list[Option]:
     return [
         Option(
@@ -165,9 +172,9 @@ def picture_options(shown: list[tuple[Thing, str]], answer: Thing, success: str)
 
 
 @cache
-def _word_pool(top: int) -> tuple[Thing, ...]:
-    """The words Sound talk and Read the word ask about at a step."""
-    things = _things(top)
+def _word_pool(top: int, by_ear: bool = False) -> tuple[Thing, ...]:
+    """The words Sound talk and Read the word ask about at a step; `by_ear` when the word is never shown."""
+    things = _heard(top) if by_ear else _things(top)
     plain = tuple(t for t in things if len(t.sounds) == 3 and not _two_letters(t))  # cat, dog, fox
     if top == APART:
         return plain
@@ -194,6 +201,12 @@ def _letter_mates(t: Thing) -> tuple[Thing, ...]:
 @cache
 def _rhymes(t: Thing) -> tuple[Thing, ...]:
     return tuple(o for o in _things() if o.id != t.id and rime(o) == rime(t))
+
+
+@cache
+def _heard_rhymes(t: Thing) -> tuple[Thing, ...]:
+    """`_rhymes` with the split digraph words, for Rhyme, which is all ear and pictures."""
+    return tuple(o for o in _heard() if o.id != t.id and rime(o) == rime(t))
 
 
 def _pictures(
@@ -223,7 +236,7 @@ def _pictures(
 
 def sound_talk(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = ANY_WORD if top is None else top
-    answer = rng.choice(_word_pool(top))
+    answer = rng.choice(_word_pool(top, by_ear=True))
     sounds = said(answer)
     shown = _pictures(rng, answer, choices, top, _start_mates(answer), dx.SAME_START)
     return Body(
@@ -258,7 +271,7 @@ def blend_continuous(rng: random.Random, choices: int, top: int | None = None) -
     sounds, as the sounds' overlap grows from 60% to a gap (Letters and Sounds' oral blending)."""
     top = BLEND_APART if top is None else top
     step = _BLEND_POOL[top]
-    answer = rng.choice(_word_pool(step))
+    answer = rng.choice(_word_pool(step, by_ear=True))
     heard = blend.line_of(_phonemes(answer), top)
     shown = _pictures(rng, answer, choices, step, _start_mates(answer), dx.SAME_START)
     return Body(
@@ -374,11 +387,13 @@ def which_word(rng: random.Random, choices: int, top: int | None = None) -> Body
 
 def rhyme(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = RHYME_VOWEL if top is None else top
-    things = _things(top)
+    things = _heard(top)
     # A word that rhymes with another, and from the second step one that has a word starting like it that does not.
-    asked = tuple(t for t in _rhyme_words(top >= RHYME_START) if t in things and any(r in things for r in _rhymes(t)))
+    asked = tuple(
+        t for t in _rhyme_words(top >= RHYME_START) if t in things and any(r in things for r in _heard_rhymes(t))
+    )
     word = rng.choice(asked)
-    answer = rng.choice([t for t in _rhymes(word) if t in things])
+    answer = rng.choice([t for t in _heard_rhymes(word) if t in things])
     rhymers = {o for o in things if rime(o) == rime(word)}  # never a second right answer, nor the word itself
     preferred: list[tuple[Thing, str]] = []
     if top >= RHYME_START:
@@ -406,8 +421,8 @@ def rhyme(rng: random.Random, choices: int, top: int | None = None) -> Body:
 @cache
 def _rhyme_words(trapped: bool) -> tuple[Thing, ...]:
     """The words Rhyme asks about: each has a rhyme, and when `trapped` a word that starts like it and does not."""
-    things = _things()
-    return tuple(t for t in things if _rhymes(t) and (not trapped or _start_traps(t)))
+    things = _heard()
+    return tuple(t for t in things if _heard_rhymes(t) and (not trapped or _start_traps(t)))
 
 
 @cache
@@ -421,9 +436,13 @@ def _start_traps(t: Thing) -> tuple[Thing, ...]:
 
 @cache
 def _countable(top: int) -> tuple[Thing, ...]:
-    things = tuple(t for t in _things(top) if not any(g.grapheme == "x" for g in t.sounds))  # x is two sounds
+    things = tuple(t for t in _heard(top) if not any(g.grapheme == "x" for g in t.sounds))  # x is two sounds
     if top == ONE_LETTER_EACH:
-        return tuple(t for t in things if len(t.sounds) <= 3 and (letters(t) == len(t.sounds) or len(t.sounds) == 2))
+        return tuple(
+            t
+            for t in things
+            if len(t.sounds) <= 3 and (letters(t) == len(t.sounds) or (len(t.sounds) == 2 and t in _things(top)))
+        )
     if top == TWO_LETTER_SOUNDS:
         return tuple(t for t in things if _two_letters(t) and len(t.sounds) <= 3)
     return tuple(t for t in things if _two_letters(t))  # every one with more letters than sounds, up to five sounds
