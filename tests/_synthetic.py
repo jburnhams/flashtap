@@ -664,6 +664,13 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             steps=(_step(3),),
         ),
         synthetic_template(
+            "syn_authored_sort",
+            "flashtap.authored_sort",
+            params={"groups": {"flat shapes": ["circle", "square"], "solid shapes": ["ball", "box"]}},
+            mechanic="sort",
+            scoring="arrangement_match",
+        ),
+        synthetic_template(
             "syn_beat_tap",
             "flashtap.beat_tap",
             mechanic="select_one",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26: sorting a lesson's own things
+
+Asked: create a sorting game.
+
+- **new** `templates/authored_sort.py` (`flashtap.authored_sort`): 2 or 3 named groups of a template's own things, sorted on the existing board; `tests/unit/test_authored_sort.py`.
+
 ## 2026-12-26: sound words find their pictures
 
 Live `lick` and `lip` asked for `/pictures/noto/concept-….svg`, a file that does not exist: the list of pictures strata-etch holds left out the sound words.
