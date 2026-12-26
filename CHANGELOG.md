@@ -8,6 +8,7 @@ Asked: Etch should have maps; the ocean and UK sea lessons had none to tap.
 - `mechanics.py`, `web/play/Board.tsx`: a map may draw land that is not tapped.
 - `templates/families/maps_cycles.py`: seas are "the ...", and `map_id` says which maps there are.
 
+
 ## 2026-12-26: pictures on authored answer tiles
 
 Asked: fix what the authoring runs found. Young learners had to read every tile.
