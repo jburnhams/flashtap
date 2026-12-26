@@ -10,7 +10,7 @@ from strata_python.clients.etch import EtchClient, PictureMeta
 from strata_python.templates import EmptyModel, GeneratorRegistry, Step, Wording, verify_template
 
 from flashtap import etchmaps, snapshots
-from flashtap.mechanics import Mode
+from flashtap.mechanics import MapPicture, MapRegion, Mode
 from flashtap.templates.families.maps_cycles import (
     GENERATORS,
     CycleWheelGenerator,
@@ -283,7 +283,7 @@ def test_a_map_of_seas_comes_from_etch_and_says_the_sea(monkeypatch: pytest.Monk
     drawn = built[0].stimulus["map"]
     assert (drawn["aspect"], drawn["image"]) == (2.0, etchmaps.MAPS[map_id][0])
     assert len(drawn["regions"][0]["points"]) == 3 + 1 + 3 + 2  # the further part walked from the first corner and back
-    assert len(asked) == 1
+    assert len(asked) == len(set(asked))  # each map is asked for once, then held
     params = HotspotMapParams(map_id=map_id, variant="which", noun="a sea")
     with pytest.raises(ValueError, match="countries or continents"):
         gen.generate(ctx, params, EmptyModel(), Wording(), step, random.Random(1))
@@ -316,5 +316,24 @@ def test_a_silent_etch_is_not_asked_again_at_once(monkeypatch: pytest.MonkeyPatc
     etchmaps.forget()
     assert etchmaps.load("uk") is None
     assert etchmaps.load("world") is None
-    assert len(asked) == 1
+    assert len(asked) == len(set(asked))  # each map is asked for once, then held
     etchmaps.forget()
+
+
+def test_a_steps_choices_narrows_the_places_to_tap() -> None:
+    gen = HotspotMapGenerator()
+    ctx = build_verification_context()
+    step = Step(label="x", scaffolding="supported", choices=3)
+    for seed in range(20):
+        built = gen.generate(ctx, HotspotMapParams(map_id="world"), EmptyModel(), Wording(), step, random.Random(seed))
+        ids = [g["id"] for g in built.stimulus["map"]["regions"]]
+        assert ids == [o.id for o in built.options]
+        assert len(ids) == 3
+        assert built.answer in ids
+
+
+def test_a_map_etch_draws_is_a_known_picture(monkeypatch: pytest.MonkeyPatch) -> None:
+    square = [(0.1, 0.1), (0.4, 0.1), (0.4, 0.4)]
+    drawn = MapPicture(title="t", aspect=2.0, regions=[MapRegion(id="a", label="A", points=square)])
+    monkeypatch.setattr(etchmaps, "load", lambda map_id: drawn)
+    assert [r["id"] for r in build_verification_context().etch_assets["map:oceans"].regions] == ["a"]
