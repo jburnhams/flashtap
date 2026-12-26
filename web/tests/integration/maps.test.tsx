@@ -62,6 +62,10 @@ describe('A map strata-etch draws', () => {
     expect(screen.getByRole('button', { name: 'Wales' })).toBeInTheDocument()
   })
 
+  it('has no picture to ask for without a library', () => {
+    expect(addresses(undefined).picture('map:uk')).toBeNull()
+  })
+
   it('draws the regions itself where there is no library to ask', async () => {
     server.use(http.get('*/api/round', () => HttpResponse.json(named)))
     openApp('/')
