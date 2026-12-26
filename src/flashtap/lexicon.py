@@ -95,6 +95,7 @@ class Lexicon:
     letters: tuple[GPC, ...] = ()  # the one-letter GPCs of the phonics inventory: the letters a learner is taught
     gpcs: tuple[GPC, ...] = ()  # every GPC of the inventory, digraphs and trigraphs too (sh, igh), for Sounds
     sounding: tuple[Thing, ...] = ()  # more words with their sounds, for the sound kinds only (soundwords.py)
+    split: tuple[Thing, ...] = ()  # those with a split digraph (cake): only for kinds answered by ear and picture
 
     def category(self, name: str) -> tuple[Thing, ...]:
         return tuple(t for t in self.everything if t.category == name)
@@ -249,15 +250,20 @@ def words() -> Lexicon:
         for w in raw_words
         if w.picture_ref
     )
-    names = {n for t in things for n in (*t.names, t.many)}
+    names = {
+        n for t in things if t.sounds for n in (*t.names, t.many)
+    }  # a word with no sounds yet (cake) may gain them
     inventory = tuple(r.gpcs())
+    sounding = _sounding(names, inventory)
+    split = tuple(t for t in sounding if any("_" in g.grapheme for g in t.sounds))
     return Lexicon(
         tuple(t for t in things if t.level == 0),
         tuple(t for t in things if t.level > 0),
         # a letter once, with its first sound (o is /ɒ/, not also /ʌ/ as in mother): a letter round offers one tile a letter
         tuple({g.grapheme: g for g in reversed(r.gpcs()) if len(g.grapheme) == 1}.values())[::-1],
         inventory,
-        _sounding(names, inventory),
+        tuple(t for t in sounding if t not in split),
+        split,
     )
 
 
@@ -272,7 +278,9 @@ def _sounding(taken: set[str], gpcs: tuple[GPC, ...]) -> tuple[Thing, ...]:
         out.append(
             Thing(
                 id=f"sound:{word}",
-                picture=f"{snapshots.LIBRARY_PICTURE}{concept}" if concept else snapshots.resolve_picture_id(word),
+                picture=snapshots.library_picture(concept, row.get("tags", ""))
+                if concept
+                else snapshots.resolve_picture_id(word),
                 word=word,
                 category="things",
                 article="the",  # "that's the milk": right for a thing and for a stuff alike
