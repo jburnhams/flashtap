@@ -13,7 +13,7 @@ import random
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from strata_python.exercises import Verdict
 from strata_python.templates import (
     BuiltClock,
@@ -209,6 +209,11 @@ class ClockReadParams(BaseModel):
     direction: ClockReadDirection
     top: int | None = None
     cue: int | None = None
+    own_minutes: bool = Field(
+        default=False,
+        description="Wrong times use only the minutes this step asks, so a time said another way ('twenty to one' "
+        "among o’clocks) cannot give the answer away. Loses the swapped-hands and past-for-to slips where their times are not among them.",
+    )
 
 
 class ClockReadGenerator:
@@ -257,7 +262,7 @@ class ClockReadGenerator:
         minutes = sets[0] if p.top == 0 else sets[1]
         answer: clocks.Time = (rng.choice(clocks.HOURS), rng.choice(minutes))
         said = clocks.words(*answer)
-        shown = [(answer, ""), *clocks.wrong_times(rng, answer, choices, minutes)]
+        shown = [(answer, ""), *clocks.wrong_times(rng, answer, choices, minutes, own_minutes=p.own_minutes)]
         rng.shuffle(shown)
         numbers = _CLOCK_NUMBERS[clocks.CUE_ALL_NUMBERS if p.cue is None else p.cue]
         prompt_text = _plain_text(wording.prompt).format(time=said)

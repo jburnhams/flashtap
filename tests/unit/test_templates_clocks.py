@@ -189,6 +189,10 @@ def test_clock_set_and_read_edge_branches() -> None:
     assert "clock" in built_read.stimulus
     assert "option_clocks" not in built_read.stimulus
     assert all(o.clock is None for o in built_read.options)
+    own = ClockReadParams(mode="read_hours", time_set="hours", direction="read", top=0, own_minutes=True)
+    for seed in range(20):
+        built_own = read_gen.generate(ctx, own, read_gen.DataModel(), read_wording, read_step, random.Random(seed))
+        assert all(o.id.endswith("00") for o in built_own.options)
 
 
 def test_clock_read_honors_manual_choices_when_first_step_omits_count() -> None:
