@@ -631,6 +631,9 @@ def make_template(
                 *([str(built.stimulus["miss"])] if built.stimulus.get("miss") else []),
             ]
             blind, key = blind_built_round(built), built_round_to_key(b)
+            # Said only after a wrong arrangement, so it belongs to the key: in the blind view it would be a clue.
+            if miss := blind.get("stimulus", {}).pop("miss", ""):
+                key["miss"] = miss
             if spec.mechanics.scoring == "verifier_check":
                 key["generator"], example = _marking(spec, built)
                 if example is not None:

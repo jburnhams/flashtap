@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26: built words are spelt by letter, and the hint stays out of the blind review
+
+Asked: fix what the spelling authoring runs found.
+
+- `templates/authored_build.py`: the finished line spells by letter, and chunk tiles are called parts.
+- `reviewkit.py`: a round's `miss` line is in the key, not the blind view; `tests/unit/test_authored_build.py`.
+
 ## 2026-12-26: a hint after a wrong arrangement
 
 Asked: fix what the authoring runs found in `flashtap.authored_build`.

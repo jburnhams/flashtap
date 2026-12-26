@@ -139,8 +139,8 @@ class AuthoredBuildGenerator:
         )
         picture = "" if step.aids.hide_cue else p.picture
         shown = picture_or_none(picture)
-        prompt = p.question or "Put the letters in order to spell the word."
-        done = f"Yes! {p.answer} is spelt {'-'.join(parts)}." + (f" {p.why}" if p.why else "")
+        prompt = p.question or "Put the tiles in order to spell the word."
+        done = f"Yes! {p.answer} is spelt {'-'.join(p.answer)}." + (f" {p.why}" if p.why else "")
         stimulus: dict[str, Any] = {
             "mode": Mode.SPELL_WORD.value,
             "mechanic": Mechanic.SEQUENCE.value,
@@ -152,7 +152,7 @@ class AuthoredBuildGenerator:
             stimulus["show"] = normalize_show(picture)
         built = BuiltRound(
             prompt=prompt,
-            say=p.say or f"Spell {p.answer}. Tap its letters in order.",
+            say=p.say or f"Spell {p.answer}. Tap its {'letters' if max(map(len, parts)) == 1 else 'parts'} in order.",
             # Dictation says the word. A template's own `say` asks for it another way, so replaying it would answer.
             hear="" if p.say else p.answer,
             pictures=(shown,) if shown else (),
