@@ -13,6 +13,7 @@ from strata_python.templates import Step, Wording, verify_template
 
 from flashtap import cli, distractors, lexicon, picturecolours
 from flashtap.pictures import library as picture_library
+from flashtap.player import sync
 from flashtap.templates import build_verification_context, default_registry, pool_pick
 from tests import _synthetic as syn
 
@@ -113,7 +114,10 @@ def test_a_thing_etch_can_paint_is_asked_for_in_any_colour(choices: int, monkeyp
         if scene.answer.picture.startswith("noto:dress~"):
             asked.add(colour)
     assert len(asked) >= 7
-    monkeypatch.delenv(picture_library.ENV)
+    # A synced player has only the bundled files, which cannot be repainted.
+    monkeypatch.setattr(sync, "is_configured", lambda: True)
+    assert not pool_pick.painted_things(None)
+    monkeypatch.undo()
     assert not pool_pick.painted_things(None)
 
 

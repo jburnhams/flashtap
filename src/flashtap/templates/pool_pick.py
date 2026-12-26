@@ -11,9 +11,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from flashtap import distractors as dx
-from flashtap import lexicon, picturecolours
+from flashtap import lexicon, picturecolours, wordsource
 from flashtap.lexicon import Thing
-from flashtap.pictures import library as picture_library
 from flashtap.templates.domains.start_sounds import SIMILAR, START_MOST, starters
 from flashtap.templates.domains.starter import animal_things, shape_things
 
@@ -79,7 +78,7 @@ def coloured_things(top: int | None) -> tuple[Thing, ...]:
 def painted_things(top: int | None) -> tuple[Thing, ...]:
     """The picture words up to `top` that strata-etch can give another colour, once for each. None where the browser
     has no strata-etch to ask: the bundled file cannot be repainted."""
-    if not picture_library.library().url:
+    if not wordsource.drawn_by_etch():
         return ()
     paints = picturecolours.paints()
     named = set(picturecolours.askable())
