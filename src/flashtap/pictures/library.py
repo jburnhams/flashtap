@@ -32,6 +32,11 @@ def _concepts() -> dict[str, PictureConcept]:
     return {ref: PictureConcept(concept_id=row[0], tags=row[1:]) for ref, row in rows.items()}
 
 
+def pictures() -> dict[str, PictureConcept]:
+    """Every catalogue picture strata-etch can be asked for, with its concept."""
+    return _concepts()
+
+
 def library() -> PictureLibrary:
     url = os.environ.get(ENV, "").strip()
     if not url:

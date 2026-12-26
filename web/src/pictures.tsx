@@ -14,9 +14,12 @@ export function addresses(library: PictureLibrary | undefined): PictureAddresses
         const words = art[2]!.replaceAll('-', ' ')
         return `${base}api/v1/picture?${new URLSearchParams({ name: art[1] === 'picture' ? words : `${words} ${art[1]}` })}`
       }
-      const held = base ? library?.pictures[name] : undefined
+      // "noto:dress~red" is that picture asked for in red. It has no bundled file, so it is never drawn unpainted.
+      const [ref = '', colour] = name.split('~')
+      const held = base ? library?.pictures[ref] : undefined
       if (!held) return null
-      const query = new URLSearchParams([['look', 'child-vivid'], ['fallback', name.split(':')[0]!], ...held.tags.map(tag => ['tag', tag])])
+      const query = new URLSearchParams([['look', 'child-vivid'], ['fallback', ref.split(':')[0]!], ...held.tags.map(tag => ['tag', tag])])
+      if (colour) query.set('colour', colour)
       return `${base}api/v1/concepts/${held.concept_id}/picture?${query}`
     },
     story: id => (base ? `${base}api/v1/picture?${new URLSearchParams({ name: `story ${id}` })}` : null),

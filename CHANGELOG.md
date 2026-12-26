@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26: ask strata-etch for a thing in any colour
+
+Asked: Flashtap should not have to rely on pictures already being the colour it needs.
+
+- `picturecolours.py`, **new** `snapshots/picture-paints.json`: which pictures strata-etch can paint which colours, asked exactly as the browser asks.
+- `templates/pool_pick.py`: "Which one is red?" also uses painted things (`noto:dress~red`), only where the browser has strata-etch.
+- `web/src/pictures.tsx`: a painted name asks strata-etch for that colour.
+- `cli.py`: `flashtap pictures colours` refreshes both copies. `pictures/library.py`: `pictures()`.
+- The list is empty until pictures in strata-etch declare paintable parts, so rounds are as before until then.
+- `tests/unit/test_picture_colours.py`, `docs/specs.md`.
+
 ## 2026-12-26: pictures on authored answer tiles
 
 Asked: fix what the authoring runs found. Young learners had to read every tile.
