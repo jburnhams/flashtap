@@ -102,7 +102,11 @@ def kept() -> dict[str, Concept]:
 
 def fetch(client: TaxonomyClient) -> dict[str, Concept]:
     """Fetch concepts carrying a WordNet meaning or world facts from `strata-taxonomy`."""
-    return {c.name: c for c in client.concepts().concepts if c.meaning or c.world is not None or c.world_variants}
+    return {
+        c.name: c
+        for c in client.concepts().concepts
+        if getattr(c, "meaning", "") or getattr(c, "world", None) is not None or getattr(c, "world_variants", None)
+    }
 
 
 def refresh(client: TaxonomyClient | None = None) -> bool:
