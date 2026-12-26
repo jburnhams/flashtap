@@ -139,3 +139,15 @@ def test_a_printed_gap_is_said_as_blank() -> None:
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
     assert (built.prompt, built.say) == ("I am ___.", "I am blank.")
     assert next(o.feedback for o in built.options if not o.correct).endswith("I am blank.")
+
+
+def test_every_tile_may_carry_a_picture_or_none_do() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    base = {"question": "Which swims?", "answer": "fish", "others": ["cat"]}
+    params = generator.ParamsModel.model_validate({**base, "pictures": {"fish": "noto:fish", "cat": "noto:cat"}})
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    assert {o.picture for o in built.options} == {"fish", "cat"}
+    for bad in ({"fish": "noto:fish"}, {"fish": "noto:fish", "cat": "cat"}):
+        with pytest.raises(ValidationError, match="pictures"):
+            generator.ParamsModel.model_validate({**base, "pictures": bad})

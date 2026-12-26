@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26: pictures on authored answer tiles
+
+Asked: fix what the authoring runs found. Young learners had to read every tile.
+
+- `templates/authored_choice.py`: `pictures` draws a picture on each tile; `tests/unit/test_authored_choice.py`.
+
 ## 2026-12-26: dictation is said to be dictation
 
 Asked: fix what the spelling authoring runs found.
