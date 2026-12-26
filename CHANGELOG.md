@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26: map steps can tap fewer places, and Etch's maps are known pictures
+
+Asked: fix what the map authoring runs found.
+
+- `templates/families/maps_cycles.py`: a step's `choices` sets how many places can be tapped.
+- `templates/seed.py`: the maps Etch draws are in the checker's pictures; `tests/unit/test_templates_maps_cycles.py`.
+
 ## 2026-12-26: sound words find their pictures
 
 Live `lick` and `lip` asked for `/pictures/noto/concept-….svg`, a file that does not exist: the list of pictures strata-etch holds left out the sound words.

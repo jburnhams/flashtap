@@ -21,7 +21,7 @@ from strata_python.templates import (
 )
 from strata_python.templates.store import TemplateStore
 
-from flashtap import lexicon, rounds, snapshots, voice
+from flashtap import etchmaps, lexicon, rounds, snapshots, voice
 from flashtap.content import bundle
 from flashtap.learners import models
 from flashtap.templates.domains import dates
@@ -274,6 +274,13 @@ def build_verification_context(
             )
             if ov_snap is not None:
                 snapshot_versions[ov_source] = ov_snap.version_hash
+    # Maps strata-etch draws when asked (`etchmaps`) are in no stored manifest, and a map template names one.
+    for map_id in etchmaps.MAPS:
+        name = f"map:{map_id}"
+        if name not in etch_assets and (live := etchmaps.load(map_id)):
+            etch_assets[name] = EtchAsset(
+                name=name, look="educational", regions=tuple(g.model_dump(mode="json") for g in live.regions)
+            )
     clips: frozenset[str] | None = None
     if voice_store is not None:
         manifest = voice_store.read()
