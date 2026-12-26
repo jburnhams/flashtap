@@ -7,6 +7,14 @@ Live `lick` and `lip` asked for `/pictures/noto/concept-….svg`, a file that do
 - `pictures/library.py`: sound words are listed with their concepts.
 - `tests/unit/test_soundwords.py`.
 
+## 2026-12-26: maps straight from Etch, with the oceans and UK seas
+
+Asked: Flashtap should use Etch directly, with Etch supplying what is needed; the ocean and UK sea lessons had no map.
+
+- **new** `etchmaps.py`: a map's size and tap regions are read from strata-etch by name; the board shows Etch's picture under them. The packaged countries and continents maps are used only without Etch.
+- `mechanics.py`, `web/play/Board.tsx`, `web/src/pictures.tsx`: a map may name its picture.
+- `templates/families/maps_cycles.py`: `oceans` and `uk-seas` maps; seas are "the ...".
+
 ## 2026-12-26: make, mend and follow a robot's plan
 
 Asked: three rounds on planning, for the computing skills nothing covered: make a plan, mend one, and predict where it ends.
