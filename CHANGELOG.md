@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26: pictures on authored answer tiles
+
+Asked: fix what the authoring runs found. Young learners had to read every tile.
+
+- `templates/authored_choice.py`: `pictures` draws a picture on each tile; `tests/unit/test_authored_choice.py`.
+
 ## 2026-12-26: live Taxonomy world facts and `scene_questions` groundwork
 
 Asked: cache concept-level world facts live from `strata-taxonomy` (via `strata-python>=1.5.0`) and add groundwork helpers for `strata_python.scene_questions` (no production round wired yet); the offline Cloudflare Worker player is on hold while live access takes priority.
