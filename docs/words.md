@@ -62,9 +62,11 @@ With `FLASHTAP_LIVE_WORDS=1` the picture words come from strata-taxonomy (`STRAT
 
 ## Sound words
 
-Read live, Flashtap also takes words from strata-taxonomy's word search (`/api/v1/words`, the `key-concepts` list) for the sound kinds: Sound talk, Rhyme, Count the sounds, Read the word, the robot kinds, the start sound kinds, "th" and building words. Matching, colours and the other category kinds keep to the reviewed words.
+Read live, Flashtap also takes words from strata-taxonomy's word search (`/api/v1/words`) for the sound kinds: Sound talk, Rhyme, Count the sounds, Read the word, the robot kinds, the start sound kinds, "th" and building words. Matching, colours and the other category kinds keep to the reviewed words.
 
 - A word is kept when it is one lower-case word, is usually learnt by 8, has British sounds, and has a picture (bundled, or drawn by strata-etch). The `describing` and `materials` groups are left out, because their pictures cannot be told apart from pictures of other things.
-- `soundwords.py` splits the spelling into the phonics inventory's correspondences. A word it cannot spell that way (a silent e, a schwa) is left out.
+- `soundwords.py` splits the spelling into the phonics inventory's correspondences, or with a split digraph (a_e, e_e, i_e, o_e, u_e: cake, bike). A word it cannot spell that way (a schwa, "ice") is left out.
+- No pack teaches the split digraphs yet (Phase 5), so those words are only asked by ear and picture: Sound talk, Blend continuous, Rhyme and Count the sounds. Nothing shows or spells them.
+- A word is looked up by its name, then by what strata-taxonomy understands it to mean ("cake" for a birthday cake).
 - A later step asks about later words: age 5, then 6, 7 and 8. Wrong options, kinds without steps and the start sound kinds stop at 6.
 - The list is kept in `home/wordlists/sound-words.json` and refreshed with the picture words.

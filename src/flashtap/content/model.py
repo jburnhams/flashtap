@@ -161,9 +161,9 @@ class Misconception(Strict):
 class GPC(Strict):
     """One grapheme-phoneme correspondence: the letters and the sound (IPA, UK English) they stand for."""
 
-    # Letters only. Split digraphs ("a_e" in "cake") arrive with Phase 5: a segment list cannot place their second
-    # letter after the next consonant, so they will need a field of their own then.
-    grapheme: str = Field(pattern=r"^[a-z]+$")
+    # Letters, or a split digraph ("a_e" in "cake"), which only `soundwords` makes: no pack teaches one yet (Phase 5),
+    # and a segment list cannot place its second letter after the next consonant.
+    grapheme: str = Field(pattern=r"^([a-z]+|[aeiou]_e)$")
     phoneme: str = Field(min_length=1)
     example: str = ""  # a word that shows it: "sun"
     # More words it is heard in (0.23.0): a Sounds round says the sound in three words, since a sound on its own is
