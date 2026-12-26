@@ -3,9 +3,9 @@
   "files": {
     "etch-maps.json": {
       "repo": "jburnhams/strata-etch",
-      "commit": "2ce2ff48640b98e2293d27c6534da0ce517a59f8",
+      "commit": "8569f1f94987702a8b93cbfad8499939e2c25eba",
       "path": "src/etch/seeds/maps.json",
-      "sha256": "9c169976269b009292a984afa0a8110b125ff8671247c77b7dc07545f5ec2dd7"
+      "sha256": "e456b67e340b850867f45f9e9b1d3fb4ff9b716d0adcd7cb23ffa565eebd5b19"
     },
     "picture-words.csv": {
       "repo": "jburnhams/taxonomies",
