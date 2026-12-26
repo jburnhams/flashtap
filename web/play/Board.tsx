@@ -341,6 +341,9 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
  * come apart, in the surface colour with a border between regions so a region is a shape, not just a colour.
  */
 function MapView({ map, label, state, marks, onChoose }: { map: NonNullable<Round['map']>; label: string; state: (id: string) => ChoiceState; marks: Record<string, string>; onChoose: (id: string) => void }) {
+  const land = map.backdrop ?? []
+  const sea = land.length > 0 // a map of seas: open water with no borders drawn in it, and the land on top
+  const corners = (points: number[][]) => points.map(([x, y]) => `${x},${y}`).join(' ')
   return (
     <div className="mx-auto w-full" style={{ maxWidth: `min(100%, ${map.aspect * 28}rem)` }}>
       <Hotspots
@@ -352,8 +355,12 @@ function MapView({ map, label, state, marks, onChoose }: { map: NonNullable<Roun
         onChoose={onChoose}
       >
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" role="img" aria-label={map.title}>
+          {sea && <rect width={1} height={1} className="fill-muted" />}
           {map.regions.map(g => (
-            <polygon key={g.id} points={g.points.map(([x, y]) => `${x},${y}`).join(' ')} className="fill-muted stroke-border" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            <polygon key={g.id} points={corners(g.points)} className={sea ? 'fill-muted' : 'fill-muted stroke-border'} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          ))}
+          {land.map((ring, i) => (
+            <polygon key={`land-${i}`} points={corners(ring)} className="fill-border stroke-muted-foreground" strokeWidth={1} vectorEffect="non-scaling-stroke" />
           ))}
         </svg>
       </Hotspots>

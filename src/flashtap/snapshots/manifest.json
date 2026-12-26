@@ -34,6 +34,8 @@
   },
   "etch_maps_svg_sha256": {
     "map:uk": "55cf2eba1214eaa546617f372d8061c907a670480142c09d6624224a76d1fa5d",
-    "map:world": "68c4c9b9a90891afe0845a4544c9e3b7450672f5b9290c7e39814e071136de45"
+    "map:world": "68c4c9b9a90891afe0845a4544c9e3b7450672f5b9290c7e39814e071136de45",
+    "map:oceans": "f0b733cdbb798be4de27efdf9c57f5f398092597f53ee47febd720d4a83c41c4",
+    "map:uk-seas": "19c16ecdd73cf0435a7fcdb92041c8f712cdcef03074e4d47b179e5f871c9b88"
   }
 }

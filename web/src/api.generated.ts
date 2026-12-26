@@ -2581,11 +2581,17 @@ export interface components {
         /**
          * MapPicture
          * @description A map drawn from its regions (0.98.0: Find the country, Find the continent), so a tap is the answer: the region
-         *     tapped is the option chosen. `aspect` is its width over its height.
+         *     tapped is the option chosen. `aspect` is its width over its height. `backdrop` is land drawn but never tapped, so
+         *     a map of seas still shows where the seas are.
          */
         MapPicture: {
             /** Aspect */
             aspect: number;
+            /** Backdrop */
+            backdrop: [
+                number,
+                number
+            ][][];
             /** Regions */
             regions: components["schemas"]["MapRegion"][];
             /** Title */

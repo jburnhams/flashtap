@@ -31,6 +31,8 @@ CATALOGUE_PATH = SNAPSHOTS_DIR.parent / "pictures" / "catalogue.json"
 _MAP_TITLES: Mapping[str, str] = {
     "map:uk": "Map of the United Kingdom",
     "map:world": "Map of the world",
+    "map:oceans": "Map of the world",
+    "map:uk-seas": "Map of the seas round the United Kingdom",
 }
 
 # A live word's picture that only strata-etch has: its concept's id follows.
@@ -56,6 +58,7 @@ class SnapshotMap:
     aspect: float
     svg_sha256: str
     regions: tuple[dict[str, Any], ...]
+    backdrop: tuple[list[list[float]], ...] = ()  # land drawn behind the tap regions of a map of seas
 
     def to_etch_asset(self, *, look: str = "early") -> EtchAsset:
         return EtchAsset(
@@ -126,6 +129,7 @@ def load_etch_maps() -> dict[str, SnapshotMap]:
             aspect=float(entry["aspect"]),
             svg_sha256=digests.get(name, ""),
             regions=regions,
+            backdrop=tuple(cast("list[list[list[float]]]", entry.get("backdrop", []))),
         )
     return out
 

@@ -251,3 +251,28 @@ def test_a_hotspot_kind_named_like_a_built_in_one_reaches_the_learner() -> None:
     )
     out = built_round_to_api(build_template_round(None, tpl.id, level=0, seed=3, spec_override=tpl))
     assert out.interaction == "hotspot_tap"
+
+
+@pytest.mark.parametrize(("map_id", "sea"), [("oceans", "the Pacific Ocean"), ("uk-seas", "the North Sea")])
+def test_a_map_of_seas_draws_the_land_and_says_the_sea(map_id: str, sea: str) -> None:
+    gen = HotspotMapGenerator()
+    ctx = build_verification_context()
+    params = HotspotMapParams(map_id=map_id)
+    built = [
+        gen.generate(
+            ctx, params, EmptyModel(), Wording(), Step(label="x", scaffolding="supported"), random.Random(seed)
+        )
+        for seed in range(40)
+    ]
+    assert f"Find {sea} on the map." in {b.prompt for b in built}
+    assert built[0].stimulus["map"]["backdrop"]
+    assert {o.id for o in built[0].options} == {g["id"] for g in built[0].stimulus["map"]["regions"]}
+    with pytest.raises(ValueError, match="countries or continents"):
+        gen.generate(
+            ctx,
+            HotspotMapParams(map_id=map_id, variant="which", noun="a sea"),
+            EmptyModel(),
+            Wording(),
+            Step(label="x", scaffolding="supported"),
+            random.Random(1),
+        )
