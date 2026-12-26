@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26: templates can have their own words built
+
+Asked: fix what the authoring runs found. Spelling templates could only test recognising an answer.
+
+- **new** `src/flashtap/templates/authored_build.py`: `flashtap.authored_build`, registered in `templates/registry.py`.
+- **new** `tests/unit/test_authored_build.py`; `tests/unit/test_templates.py`, `tests/_synthetic.py` and `AGENTS.md` count it.
+
 ## 2026-12-25 (0.124.0): sound rounds draw on many more words
 
 Asked: choose words for sound rounds by level or age and by how they sound, so rounds are not limited to cat and rat.
