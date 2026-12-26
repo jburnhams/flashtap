@@ -61,6 +61,9 @@ round leans on that a miss may be caused by instead of the primary one.
 A kind's `band` is how far up the whole game it sits, across every subject; a band's title is only a label for what most
 of it holds, so an English or science kind in a band titled after numbers is not misplaced.
 
+Building a word from tiles to spell it is a dictation when the heading does not give a meaning to work from: the word
+is said, on every step and whatever the aids, because it is the question. Saying it is not a giveaway.
+
 A good round: has exactly one right answer a learner who has the skill reaches, and that no learner without it reaches by
 a trick (the picture or the speech gives the answer away, the same option is always right or always first, the wrong
 options are silly, or one wrong option is also arguably right); asks what its skill asks and nothing else; is at the level

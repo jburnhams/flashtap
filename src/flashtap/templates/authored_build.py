@@ -36,6 +36,9 @@ _ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", 
 
 
 class AuthoredBuildParams(PooledParams):
+    """A word to build from its tiles. Without `say` the round is a dictation: the word is said, on every step and
+    whatever the aids, because it is the question."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     answer: str = Field(min_length=2, max_length=40, description="What is built, such as `catch` or `boxes`.")
@@ -140,7 +143,7 @@ class AuthoredBuildGenerator:
         picture = "" if step.aids.hide_cue else p.picture
         shown = picture_or_none(picture)
         prompt = p.question or "Put the tiles in order to spell the word."
-        done = f"Yes! {p.answer} is spelt {'-'.join(p.answer)}." + (f" {p.why}" if p.why else "")
+        done = f"Yes! That spells {p.answer}: {'-'.join(p.answer)}." + (f" {p.why}" if p.why else "")
         stimulus: dict[str, Any] = {
             "mode": Mode.SPELL_WORD.value,
             "mechanic": Mechanic.SEQUENCE.value,

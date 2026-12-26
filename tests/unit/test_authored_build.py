@@ -33,7 +33,7 @@ def test_like_tiles_fill_either_place_and_spares_stay_out() -> None:
         assert generator.check(built.key, {"placement": right}).correct
         assert not generator.check(built.key, {"placement": {**right, ids["w"]: "first"}, "order": None}).correct
         assert [p.word for p in built.pieces if p.word != "w"] != list("ball")
-        assert built.done_feedback == "Yes! ball is spelt b-a-l-l. a before ll says or."
+        assert built.done_feedback == "Yes! That spells ball: b-a-l-l. a before ll says or."
     sample = generator.sample_responses(built, built.key)
     assert all(generator.check(built.key, r).correct for r in sample.valid)
     assert not any(generator.check(built.key, r).correct for r in sample.invalid)
@@ -73,7 +73,7 @@ def test_a_template_line_is_kept_only_when_it_carries_the_rounds_own_words() -> 
     plain = generator.generate(
         None, params, generator.DataModel(), Wording(prompt="Build it.", success="Done."), step, random.Random(1)
     )
-    assert (plain.prompt, plain.done_feedback) == ("Spell the pet.", "Yes! cat is spelt c-a-t. It purrs.")
+    assert (plain.prompt, plain.done_feedback) == ("Spell the pet.", "Yes! That spells cat: c-a-t. It purrs.")
     own = generator.generate(
         None,
         params,
@@ -94,7 +94,7 @@ def test_a_hint_is_said_after_a_miss_and_an_own_clue_keeps_the_word_unsaid() -> 
 
 def test_chunk_tiles_are_spelt_out_by_letter() -> None:
     built = _build({"answer": "catch", "parts": ["c", "a", "tch"]})[1]
-    assert built.done_feedback == "Yes! catch is spelt c-a-t-c-h."
+    assert built.done_feedback == "Yes! That spells catch: c-a-t-c-h."
     assert built.say == "Spell catch. Tap its parts in order."
 
 

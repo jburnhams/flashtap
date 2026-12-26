@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26: dictation is said to be dictation
+
+Asked: fix what the spelling authoring runs found.
+
+- `templates/authored_build.py`: the finished line reads "That spells ...", and the params say the word is always said when there is no `say`.
+- `reviewkit.py`: the guide tells the reviewer the same; `tests/unit/test_authored_build.py`.
+
 ## 2026-12-26: built words are spelt by letter, and the hint stays out of the blind review
 
 Asked: fix what the spelling authoring runs found.
