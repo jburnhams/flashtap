@@ -25,6 +25,7 @@ def test_templates_http_api_lifecycle(tmp_path: Path) -> None:
     del tmp_path
     app = create_app()
     with TestClient(app) as client:
+        assert "cat" in client.get("/api/v1/templates/pictures").json()["pictures"]
         caps = client.get("/api/v1/templates/capabilities")
         assert caps.status_code == 200
         body = caps.json()

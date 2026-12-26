@@ -68,6 +68,10 @@ class AuthoredChoiceParams(PooledParams):
         return self
 
 
+def _names_tiles(line: object) -> bool:
+    return "{answer}" in str(line) or "{tapped}" in str(line)
+
+
 class AuthoredChoiceGenerator:
     ref = "flashtap.authored_choice"
     version = 1
@@ -114,15 +118,20 @@ class AuthoredChoiceGenerator:
         # A tile that is a sentence brings its own stop.
         right = f"Yes, {p.answer}" + ("" if p.answer.endswith((".", "!", "?")) else ".")
         right += f" {p.why}" if p.why else ""
+
+        def wrong(text: str) -> str:
+            # A tile may be a sentence or a capitalised phrase, so it is quoted by its own stop and not run on.
+            said = f"Not {text}{'' if text.endswith(('.', '!', '?', ',', ';', ':')) else '.'}"
+            # A hint is enough to go on with: the whole question again after it is too long to listen to.
+            return f"{said} {p.hints.get(text) or p.hint or f'Have another go. {p.question}'}"
+
         options = tuple(
             BuiltOption(
                 id=f"o{i}",
                 label=text,
                 word=text,
                 correct=text == p.answer,
-                feedback=right
-                if text == p.answer
-                else f"Not {text}{'' if text.endswith(('.', '!', '?', ',', ';', ':')) else '.'} {p.hints.get(text) or p.hint or 'Have another go.'} {p.question}",
+                feedback=right if text == p.answer else wrong(text),
             )
             for i, text in enumerate(tiles)
         )
@@ -142,6 +151,12 @@ class AuthoredChoiceGenerator:
         # replaces the question only by carrying it in `{prompt}`.
         if "{prompt}" not in str(wording.prompt):
             wording = wording.model_copy(update={"prompt": "", "say": ""})
+        # Likewise one `success` or `wrong` line would hide each question's own `why` and hints, unless it says what was
+        # tapped or what is right.
+        if p.why and not _names_tiles(wording.success):
+            wording = wording.model_copy(update={"success": ""})
+        if (p.hint or p.hints) and not _names_tiles(wording.wrong):
+            wording = wording.model_copy(update={"wrong": ""})
         return worded(built, wording)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:

@@ -67,6 +67,11 @@ a sound shown as /IPA/ said as the sound); looks right (nothing cut off, overlap
 picture for the word, enough contrast, tiles big enough, no text that gives the answer away); and is kind (no feedback that
 blames, no unsafe content, nothing that names or ages a learner).
 
+Report every blocker and major problem you can find in this one reading: the author gets few readings, and a problem
+that was there all along and is raised only on a later one costs a whole run. An empty skill description or curriculum
+text is a gap in the curriculum data, not a fault of the kind. Artwork a kind asks for by name (`diagram:`, `scene:`,
+or a picture not drawn yet) shows as a stand-in until it is drawn: judge the round as if the art met its requirements.
+
 Never name a person, a learner or an age in anything you write: say "a learner".
 """
 

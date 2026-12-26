@@ -13755,6 +13755,31 @@
     "summary": "Get Template Capabilities"
    }
   },
+  "/api/v1/templates/pictures": {
+   "get": {
+    "operationId": "get_template_pictures_api_v1_templates_pictures_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "title": "Response Get Template Pictures Api V1 Templates Pictures Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Template Pictures"
+   }
+  },
   "/api/v1/templates/trials": {
    "get": {
     "operationId": "get_template_trials_api_v1_templates_trials_get",
