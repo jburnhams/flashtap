@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26: live Taxonomy world facts and `scene_questions` groundwork
+
+Asked: cache concept-level world facts live from `strata-taxonomy` (via `strata-python>=1.5.0`) and add groundwork helpers for `strata_python.scene_questions` (no production round wired yet); the offline Cloudflare Worker player is on hold while live access takes priority.
+
+- `pyproject.toml`, `uv.lock`: upgraded `strata-python` to `>=1.5.0,<2`.
+- **new** `src/flashtap/worldfacts.py`, `src/flashtap/wordsource.py`: cached live loader (`FLASHTAP_LIVE_WORDS=1`, cleared by `wordsource.forget()`, reuses the single `concepts()` fetch per refresh, keeps `wordsource.refresh()`'s bool words-only), `telling_for_moments()`, `told_material()` (only when exactly one typical material is recorded), same-measure `size_comparisons()`, and `mass_comparisons()` (skipping unknowns and `mass_kg == 0` immovable objects).
+- **new** `tests/unit/test_worldfacts.py`, `tests/unit/test_soundwords.py`, `docs/overview.md`: unit tests and note that the offline player is on hold.
+
 ## 2026-12-26: dictation is said to be dictation
 
 Asked: fix what the spelling authoring runs found.

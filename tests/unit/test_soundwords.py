@@ -33,6 +33,9 @@ def test_a_word_is_split_into_the_inventorys_own_correspondences(word: str, soun
 class _Concept:
     def __init__(self, ident: int, name: str) -> None:
         self.id, self.name = ident, name
+        self.meaning = ""
+        self.world: Any = None
+        self.world_variants: dict[str, Any] = {}
 
 
 class _Client:

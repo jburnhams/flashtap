@@ -15,13 +15,13 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from functools import cache
 from pathlib import Path
 from typing import Any, cast
 
 from strata_python.client import Rejected, Unavailable
-from strata_python.clients.taxonomy import TaxonomyClient
+from strata_python.clients.taxonomy import Concept, TaxonomyClient
 from strata_python.files import write_bytes_atomic
 
 LIST = "picture-words"
@@ -87,9 +87,12 @@ def fetch_sounds(
     client: TaxonomyClient,
     has: Has,
     page: Callable[[str], dict[str, Any]] = _words_page,
+    *,
+    concepts: Sequence[Concept] | None = None,
 ) -> Rows:
     """Single words with sounds, an age and a picture that can be shown: a bundled one, or one strata-etch draws."""
-    ids = {c.name: c.id for c in client.concepts().concepts}
+    items = client.concepts().concepts if concepts is None else concepts
+    ids = {c.name: c.id for c in items}
     if not ids:
         return {}
     before = kept_sounds()
@@ -208,10 +211,10 @@ def forget() -> None:
                     clear()
 
 
-def _refresh_sounds(client: TaxonomyClient, has: Has) -> bool:
+def _refresh_sounds(client: TaxonomyClient, has: Has, *, concepts: Sequence[Concept] | None = None) -> bool:
     """Keep the sound words; True when they changed. An older service without word search leaves the ones held."""
     try:
-        rows = fetch_sounds(client, has)
+        rows = fetch_sounds(client, has, concepts=concepts)
     except (Rejected, Unavailable, OSError, ValueError, KeyError) as e:
         log.warning("strata-taxonomy did not give the sound words, so the ones held are kept: %s", e)
         return False
@@ -234,9 +237,18 @@ def refresh(client: TaxonomyClient | None = None, has: Has = _etch_has) -> bool:
         log.warning("strata-taxonomy did not give the words, so the ones held are kept: %s", e)
         return False
     before = kept()
-    sounding = _refresh_sounds(client or TaxonomyClient(app="flashtap"), has)
+    tx = client or TaxonomyClient(app="flashtap")
+    try:
+        concepts: Sequence[Concept] | None = tx.concepts().concepts
+    except (Rejected, Unavailable) as e:
+        log.warning("strata-taxonomy did not give the concepts, so sounds and world facts are kept: %s", e)
+        concepts = None
+    sounding = _refresh_sounds(tx, has, concepts=concepts) if concepts is not None else False
+    from flashtap import worldfacts
+
+    world_changed = worldfacts.refresh(tx, concepts=concepts) if concepts is not None else False
     if not rows or rows == before:
-        if sounding:
+        if sounding or world_changed:
             forget()
         return sounding
     path = _path()
