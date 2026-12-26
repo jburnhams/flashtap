@@ -9,6 +9,7 @@ export function addresses(library: PictureLibrary | undefined): PictureAddresses
   const base = library?.url ?? ''
   return {
     picture: name => {
+      if (name.startsWith('map:')) return base ? `${base}api/v1/picture?${new URLSearchParams({ name, look: 'educational' })}` : null
       const art = base ? /^art:(picture|diagram|scene)-([a-z0-9-]+)$/.exec(name) : null
       if (art) {
         const words = art[2]!.replaceAll('-', ' ')

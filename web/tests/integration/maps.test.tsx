@@ -1,3 +1,8 @@
+import { render } from '@testing-library/react'
+import { StrataQueryProvider } from 'strata-react'
+import { Board } from '../../play/Board'
+import { Addresses } from '../../play/pictures'
+import { addresses } from '../../src/pictures'
 import { describe, expect, it } from 'vitest'
 import { expectOneFilledButton } from 'strata-react/testing'
 import { http, HttpResponse } from 'msw'
@@ -39,6 +44,33 @@ describe('Find the country', () => {
     const map = screen.getByRole('group', { name: 'Find England on the map.' })
     await user.click(within(map).getByRole('button', { name: 'Scotland' }))
     expect(await within(map).findByRole('button', { name: 'England, this one' })).toBeDisabled()
+  })
+})
+
+describe('A map strata-etch draws', () => {
+  const round = roundFor('find_country')
+  const named = { ...round, map: { ...round.map!, image: 'map:uk' } }
+
+  it("shows Etch's picture under the regions", () => {
+    render(
+      <Addresses.Provider value={addresses({ url: '/etch/', pictures: {} })}>
+        <Board round={named} onNext={() => {}} />
+      </Addresses.Provider>,
+      { wrapper: StrataQueryProvider },
+    )
+    expect(screen.getByRole('img', { name: 'Map of the United Kingdom', hidden: true })).toHaveAttribute('src', '/etch/api/v1/picture?name=map%3Auk&look=educational')
+    expect(screen.getByRole('button', { name: 'Wales' })).toBeInTheDocument()
+  })
+
+  it('has no picture to ask for without a library', () => {
+    expect(addresses(undefined).picture('map:uk')).toBeNull()
+  })
+
+  it('draws the regions itself where there is no library to ask', async () => {
+    server.use(http.get('*/api/round', () => HttpResponse.json(named)))
+    openApp('/')
+    await screen.findByRole('button', { name: 'Wales' })
+    expect(document.querySelector('polygon')).not.toBeNull()
   })
 })
 

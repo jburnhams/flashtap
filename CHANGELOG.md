@@ -6,6 +6,14 @@
 - `uv.lock`: strata-python 1.6.3 (a take-away is drawn as one set, with the matching model answer; a comparison says which way it asks).
 - `web/package.json`, `web/package-lock.json`: strata-react 3.19.1 ("How many more" or "fewer", no never-right "Nobody", clearer arrow buttons, a leaf that does not look crossed out).
 
+## 2026-12-26: maps straight from Etch, with the oceans and UK seas
+
+Asked: Flashtap should use Etch directly, with Etch supplying what is needed; the ocean and UK sea lessons had no map.
+
+- **new** `etchmaps.py`: a map's size and tap regions are read from strata-etch by name; the board shows Etch's picture under them. The packaged countries and continents maps are used only without Etch.
+- `mechanics.py`, `web/play/Board.tsx`, `web/src/pictures.tsx`: a map may name its picture.
+- `templates/families/maps_cycles.py`: `oceans` and `uk-seas` maps; seas are "the ...".
+
 ## 2026-12-26: make, mend and follow a robot's plan
 
 Asked: three rounds on planning, for the computing skills nothing covered: make a plan, mend one, and predict where it ends.
