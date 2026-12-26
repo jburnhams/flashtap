@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26: sound words find their pictures
+
+Live `lick` and `lip` asked for `/pictures/noto/concept-….svg`, a file that does not exist: the list of pictures strata-etch holds left out the sound words.
+
+- `pictures/library.py`: sound words are listed with their concepts.
+- `tests/unit/test_soundwords.py`.
+
 ## 2026-12-26
 
 **Newer boards and generators from the round reviews.** Asked: fix in components and generators what model reviews of the first MEP rounds found.

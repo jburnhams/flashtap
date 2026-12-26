@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from flashtap import content, lexicon, snapshots, soundwords, wordsource
+from flashtap.pictures import library
 
 
 @pytest.mark.parametrize(
@@ -101,6 +102,9 @@ def test_refreshed_sound_words_reach_the_sound_kinds_alone(monkeypatch: pytest.M
     assert mop in words.segmented
     assert mop not in words.all
     assert mop not in words.everything
+    # The browser is told the concept, or it asks for a bundled file that was never made.
+    monkeypatch.setenv(library.ENV, "/etch")
+    assert library.library().pictures[mop.picture].concept_id == 1
     assert not wordsource.refresh(client, lambda concept, tags: True)  # nothing changed
     monkeypatch.setattr(wordsource.urllib.request, "urlopen", _down)
     assert not wordsource.refresh(client, lambda concept, tags: True)  # the ones held are kept
