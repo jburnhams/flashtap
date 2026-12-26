@@ -46,7 +46,7 @@ def test_snapshot_files_match_manifest_sha256() -> None:
 
 def test_etch_map_snapshots_and_aliases() -> None:
     etch_maps = snapshots.load_etch_maps()
-    assert set(etch_maps) == {"map:uk", "map:world", "map:oceans", "map:uk-seas"}
+    assert set(etch_maps) == {"map:uk", "map:world"}
     assert snapshots.load_etch_map("uk") == etch_maps["map:uk"]
     assert snapshots.load_etch_map("map:uk-countries") == etch_maps["map:uk"]
     assert snapshots.load_etch_map("map:world-continents") == etch_maps["map:world"]

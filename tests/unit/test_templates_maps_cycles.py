@@ -5,9 +5,10 @@ from __future__ import annotations
 import random
 
 import pytest
+from strata_python.clients.etch import EtchClient, PictureMeta
 from strata_python.templates import EmptyModel, GeneratorRegistry, Step, Wording, verify_template
 
-from flashtap import snapshots
+from flashtap import etchmaps, snapshots
 from flashtap.mechanics import Mode
 from flashtap.templates.families.maps_cycles import (
     GENERATORS,
@@ -253,24 +254,48 @@ def test_a_hotspot_kind_named_like_a_built_in_one_reaches_the_learner() -> None:
     assert out.interaction == "hotspot_tap"
 
 
-@pytest.mark.parametrize(("map_id", "sea"), [("oceans", "the Pacific Ocean"), ("uk-seas", "the North Sea")])
-def test_a_map_of_seas_draws_the_land_and_says_the_sea(map_id: str, sea: str) -> None:
+@pytest.mark.parametrize(("map_id", "sea"), [("oceans", "Pacific Ocean"), ("uk-seas", "North Sea")])
+def test_a_map_of_seas_comes_from_etch_and_says_the_sea(monkeypatch: pytest.MonkeyPatch, map_id: str, sea: str) -> None:
+    asked: list[str] = []
+
+    def meta(client: EtchClient, name: str, *, look: str | None = None) -> PictureMeta:
+        asked.append(name)
+        square = [[0.1, 0.1], [0.4, 0.1], [0.4, 0.4]]
+        region = {"id": "sea_a", "label": sea, "shape": "polygon", "points": square, "more": [square]}
+        other = {"id": "sea_b", "label": "Irish Sea", "shape": "polygon", "points": square}
+        return PictureMeta.from_json(
+            {"picture_id": 0, "name": name, "look": "educational", "svg_sha256": "a", "width": 800, "height": 400}
+            | {"regions": [region, other]}
+        )
+
+    monkeypatch.setenv("FLASHTAP_ETCH_URL", "http://etch.test")
+    monkeypatch.setattr(EtchClient, "meta", meta)
+    etchmaps._held.clear()
     gen = HotspotMapGenerator()
     ctx = build_verification_context()
-    params = HotspotMapParams(map_id=map_id)
+    step = Step(label="x", scaffolding="supported")
     built = [
-        gen.generate(
-            ctx, params, EmptyModel(), Wording(), Step(label="x", scaffolding="supported"), random.Random(seed)
-        )
-        for seed in range(40)
+        gen.generate(ctx, HotspotMapParams(map_id=map_id), EmptyModel(), Wording(), step, random.Random(seed))
+        for seed in range(20)
     ]
-    assert f"Find {sea} on the map." in {b.prompt for b in built}
-    assert built[0].stimulus["map"]["backdrop"]
-    assert {o.id for o in built[0].options} == {g["id"] for g in built[0].stimulus["map"]["regions"]}
+    assert f"Find the {sea} on the map." in {b.prompt for b in built}
+    drawn = built[0].stimulus["map"]
+    assert (drawn["aspect"], drawn["image"]) == (2.0, etchmaps.MAPS[map_id][0])
+    assert len(drawn["regions"][0]["points"]) == 3 + 1 + 3 + 2  # the further part walked from the first corner and back
+    assert len(asked) == 1
+    params = HotspotMapParams(map_id=map_id, variant="which", noun="a sea")
     with pytest.raises(ValueError, match="countries or continents"):
-        gen.generate(
-            ctx,
-            HotspotMapParams(map_id=map_id, variant="which", noun="a sea"),
+        gen.generate(ctx, params, EmptyModel(), Wording(), step, random.Random(1))
+    etchmaps._held.clear()
+
+
+def test_a_sea_map_needs_etch(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("FLASHTAP_ETCH_URL", raising=False)
+    etchmaps._held.clear()
+    with pytest.raises(ValueError, match="strata-etch"):
+        HotspotMapGenerator().generate(
+            build_verification_context(),
+            HotspotMapParams(map_id="oceans"),
             EmptyModel(),
             Wording(),
             Step(label="x", scaffolding="supported"),

@@ -2581,17 +2581,17 @@ export interface components {
         /**
          * MapPicture
          * @description A map drawn from its regions (0.98.0: Find the country, Find the continent), so a tap is the answer: the region
-         *     tapped is the option chosen. `aspect` is its width over its height. `backdrop` is land drawn but never tapped, so
-         *     a map of seas still shows where the seas are.
+         *     tapped is the option chosen. `aspect` is its width over its height. `image` names strata-etch's picture of it
+         *     ("map:uk"), which the board shows under the regions; where it is "", the board draws the regions themselves.
          */
         MapPicture: {
             /** Aspect */
             aspect: number;
-            /** Backdrop */
-            backdrop: [
-                number,
-                number
-            ][][];
+            /**
+             * Image
+             * @default
+             */
+            image: string;
             /** Regions */
             regions: components["schemas"]["MapRegion"][];
             /** Title */

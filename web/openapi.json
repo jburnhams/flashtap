@@ -3697,31 +3697,16 @@
     "type": "object"
    },
    "MapPicture": {
-    "description": "A map drawn from its regions (0.98.0: Find the country, Find the continent), so a tap is the answer: the region\ntapped is the option chosen. `aspect` is its width over its height. `backdrop` is land drawn but never tapped, so\na map of seas still shows where the seas are.",
+    "description": "A map drawn from its regions (0.98.0: Find the country, Find the continent), so a tap is the answer: the region\ntapped is the option chosen. `aspect` is its width over its height. `image` names strata-etch's picture of it\n(\"map:uk\"), which the board shows under the regions; where it is \"\", the board draws the regions themselves.",
     "properties": {
      "aspect": {
       "title": "Aspect",
       "type": "number"
      },
-     "backdrop": {
-      "items": {
-       "items": {
-        "maxItems": 2,
-        "minItems": 2,
-        "prefixItems": [
-         {
-          "type": "number"
-         },
-         {
-          "type": "number"
-         }
-        ],
-        "type": "array"
-       },
-       "type": "array"
-      },
-      "title": "Backdrop",
-      "type": "array"
+     "image": {
+      "default": "",
+      "title": "Image",
+      "type": "string"
      },
      "regions": {
       "items": {
@@ -3739,7 +3724,7 @@
      "title",
      "aspect",
      "regions",
-     "backdrop"
+     "image"
     ],
     "title": "MapPicture",
     "type": "object"

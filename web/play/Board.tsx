@@ -43,7 +43,7 @@ import { Balance, BeatTap, ChartBuilder, ColourMixer, Experiment, GridWorld, Sin
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
-import { StoryPicture, SvgPicture } from './pictures'
+import { Addresses, StoryPicture, SvgPicture } from './pictures'
 import { useTalk } from './talk'
 import { arrangedRight, beatVerdict, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
 import { dropQueued, LANG, useVoice } from './voice'
@@ -341,9 +341,8 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
  * come apart, in the surface colour with a border between regions so a region is a shape, not just a colour.
  */
 function MapView({ map, label, state, marks, onChoose }: { map: NonNullable<Round['map']>; label: string; state: (id: string) => ChoiceState; marks: Record<string, string>; onChoose: (id: string) => void }) {
-  const land = map.backdrop ?? []
-  const sea = land.length > 0 // a map of seas: open water with no borders drawn in it, and the land on top
-  const corners = (points: number[][]) => points.map(([x, y]) => `${x},${y}`).join(' ')
+  const picture = useContext(Addresses).picture
+  const drawn = map.image ? picture(map.image) : null // strata-etch's own picture; else its regions are drawn
   return (
     <div className="mx-auto w-full" style={{ maxWidth: `min(100%, ${map.aspect * 28}rem)` }}>
       <Hotspots
@@ -354,15 +353,15 @@ function MapView({ map, label, state, marks, onChoose }: { map: NonNullable<Roun
         marks={marks}
         onChoose={onChoose}
       >
-        <svg viewBox="0 0 1 1" preserveAspectRatio="none" role="img" aria-label={map.title}>
-          {sea && <rect width={1} height={1} className="fill-muted" />}
-          {map.regions.map(g => (
-            <polygon key={g.id} points={corners(g.points)} className={sea ? 'fill-muted' : 'fill-muted stroke-border'} strokeWidth={2} vectorEffect="non-scaling-stroke" />
-          ))}
-          {land.map((ring, i) => (
-            <polygon key={`land-${i}`} points={corners(ring)} className="fill-border stroke-muted-foreground" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-          ))}
-        </svg>
+        {drawn ? (
+          <img src={drawn} alt={map.title} className="h-full w-full" />
+        ) : (
+          <svg viewBox="0 0 1 1" preserveAspectRatio="none" role="img" aria-label={map.title}>
+            {map.regions.map(g => (
+              <polygon key={g.id} points={g.points.map(([x, y]) => `${x},${y}`).join(' ')} className="fill-muted stroke-border" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            ))}
+          </svg>
+        )}
       </Hotspots>
     </div>
   )

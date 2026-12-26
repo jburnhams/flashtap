@@ -9,6 +9,10 @@ Added in 0.98.0 (utility@49). Maps are the first exercise outside maths and Engl
 - `kinds/maps.py` builds a choose round (`Mechanic.SELECT_ONE`) with one option per region and `Round.map` carrying the polygons. `mechanics.check` requires the map's regions and the options to match one for one. Judging, tries, the miss reveal and attempt reports are the tiles' own.
 - The web board (`web/play/Board.tsx` `MapView`) draws the polygons as one picture and lays `Hotspots` over them: each region is a real button named for a screen reader and the name is never drawn on the map, which would give the answer away. The wrong tap says which place it was.
 
+## Maps from strata-etch
+
+Templates (`flashtap.hotspot_map`) read their maps from strata-etch when `FLASHTAP_ETCH_URL` is set (`etchmaps.py`): `uk`, `world`, `oceans`, `uk-seas`. Etch gives the size and tap regions, and the board shows its picture, asked through `FLASHTAP_ETCH_BROWSER_URL`. To add one, add its Etch name to `etchmaps.MAPS`.
+
 ## Kinds
 
 | Kind | Skill | What |

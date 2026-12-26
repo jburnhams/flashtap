@@ -26,7 +26,7 @@ from strata_python.templates import (
     Wording,
 )
 
-from flashtap import content, rounds, snapshots
+from flashtap import content, etchmaps, rounds, snapshots
 from flashtap.content.model import PackCycle, card_id
 from flashtap.mechanics import MapPicture, MapRegion, Piece, Place, RingPicture, unsolved
 from flashtap.templates.registry import picture_or_none
@@ -116,8 +116,9 @@ def _parse_region_dicts(regions: Any) -> list[MapRegion] | None:
 def _resolve_map(ctx: VerificationContext, map_id: str) -> MapPicture:
     """Resolve map geometry from pinned `ctx.etch_assets` first, falling back to packaged Etch snapshots."""
     map_name = f"map:{map_id}"
+    if live := etchmaps.load(map_id):
+        return live
     packaged = snapshots.load_etch_map(map_name)
-    land = [[(x, y) for x, y in ring] for ring in packaged.backdrop] if packaged is not None else []
     asset = ctx.etch_assets.get(map_name) if ctx.etch_assets is not None else None
     regions = _parse_region_dicts(asset.regions) if asset is not None else None
     if regions is not None and asset is not None:
@@ -125,7 +126,6 @@ def _resolve_map(ctx: VerificationContext, map_id: str) -> MapPicture:
             title=packaged.title if packaged is not None else asset.name,
             aspect=packaged.aspect if packaged is not None else 1.0,
             regions=regions,
-            backdrop=land,
         )
     if packaged is not None:
         packaged_regions = _parse_region_dicts(packaged.regions)
@@ -134,9 +134,8 @@ def _resolve_map(ctx: VerificationContext, map_id: str) -> MapPicture:
                 title=packaged.title,
                 aspect=packaged.aspect,
                 regions=packaged_regions,
-                backdrop=land,
             )
-    raise ValueError(f"Unknown map {map_id!r}.")
+    raise ValueError(f"Unknown map {map_id!r}, or strata-etch, which draws it, is not answering.")
 
 
 class HotspotMapParams(BaseModel):

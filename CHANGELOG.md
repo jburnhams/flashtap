@@ -1,13 +1,12 @@
 # Changelog
 
-## 2026-12-26: maps of the oceans and the UK seas
+## 2026-12-26: maps straight from Etch, with the oceans and UK seas
 
-Asked: Etch should have maps; the ocean and UK sea lessons had none to tap.
+Asked: Flashtap should use Etch directly, with Etch supplying what is needed; the ocean and UK sea lessons had no map.
 
-- `snapshots/etch-maps.json`, `manifest.json`: `map:oceans` and `map:uk-seas` from strata-etch.
-- `mechanics.py`, `web/play/Board.tsx`: a map may draw land that is not tapped.
-- `templates/families/maps_cycles.py`: seas are "the ...", and `map_id` says which maps there are.
-
+- **new** `etchmaps.py`: a map's size and tap regions are read from strata-etch by name; the board shows Etch's picture under them. The packaged countries and continents maps are used only without Etch.
+- `mechanics.py`, `web/play/Board.tsx`, `web/src/pictures.tsx`: a map may name its picture.
+- `templates/families/maps_cycles.py`: `oceans` and `uk-seas` maps; seas are "the ...".
 
 ## 2026-12-26: pictures on authored answer tiles
 
