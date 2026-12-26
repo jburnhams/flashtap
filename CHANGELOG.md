@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26: sound words find their pictures
+
+Live `lick` and `lip` asked for `/pictures/noto/concept-….svg`, a file that does not exist: the list of pictures strata-etch holds left out the sound words.
+
+- `pictures/library.py`: sound words are listed with their concepts.
+- `tests/unit/test_soundwords.py`.
+
 ## 2026-12-26: make, mend and follow a robot's plan
 
 Asked: three rounds on planning, for the computing skills nothing covered: make a plan, mend one, and predict where it ends.

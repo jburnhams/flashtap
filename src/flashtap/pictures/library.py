@@ -45,7 +45,10 @@ def library() -> PictureLibrary:
         library_picture(row["concept"], row.get("tags", "")): PictureConcept(
             concept_id=int(row["concept"]), tags=row.get("tags", "").split()
         )
-        for row in (wordsource.kept().values() if wordsource.drawn_by_etch() else ())
+        # Sound words too: theirs have no bundled file either, so one left out here is asked for where it is not.
+        for row in (
+            [*wordsource.kept().values(), *wordsource.kept_sounds().values()] if wordsource.drawn_by_etch() else ()
+        )
         if row.get("concept", "").isdigit()
     }
     return PictureLibrary(url=url.rstrip("/") + "/", pictures=_concepts() | live)
