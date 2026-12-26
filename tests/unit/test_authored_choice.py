@@ -94,8 +94,8 @@ def test_a_hint_teaches_after_a_wrong_tap_and_sentence_tiles_keep_one_stop() -> 
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
     said = {o.correct: o.feedback for o in built.options}
-    assert said[True] == "Yes, I am Sam."
-    assert said[False] == "Not i am sam. Names start big."
+    assert said[True] == "Yes: I am Sam."
+    assert said[False] == "Not: i am sam. Names start big."
 
 
 def test_a_wrong_tile_may_have_its_own_hint() -> None:
