@@ -267,6 +267,8 @@ def round_lines(r: rounds.Round) -> Iterable[str]:
         )
     if r.done_feedback:
         yield from _cut(r.done_feedback)
+    if r.miss:
+        yield from _cut(r.miss)
     if r.run:  # read a part at a time after the question, the gap as "missing" (0.32.0)
         yield from (RUN_GAP_SAID if p == "?" else p for p in r.run)
     if r.read_aloud or r.say_on_hover:  # each tile's word, said as Play reads the tiles in turn and on hover (0.32.0)
@@ -397,6 +399,7 @@ def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
             right.reveal or f"The right one was {right.word if right.word.isdigit() else f'the {right.word}'}."
         )
     yield from _cut(r.done_feedback)
+    yield from _cut(str(r.stimulus.get("miss") or ""))
     yield from (RUN_GAP_SAID if p == "?" else p for p in r.stimulus.get("run") or ())
     if step.aids.read_aloud or step.aids.say_on_hover:
         yield from (t.word for t in (*r.options, *r.pieces, *r.places) if t.word)

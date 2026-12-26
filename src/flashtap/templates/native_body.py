@@ -766,6 +766,7 @@ def _built_to_round(
         pieces=pieces,
         places=places,
         done_feedback=built.done_feedback,
+        miss=str(stim.get("miss") or ""),
         read_aloud=read_aloud,
         say_on_hover=say_on_hover,
     )

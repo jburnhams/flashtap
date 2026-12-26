@@ -86,7 +86,7 @@ export function placeOutcome(round: Pick<Round, 'tries'>, checks: number, right:
 export function placeFeedback(round: Round, placement: Placement, checks: number, words: Words = PLAIN): string {
   if (arrangedRight(round, placement)) return cheer(round.done_feedback, words)
   const missed = placeOutcome(round, checks, false) === 'missed'
-  let said = 'Not yet.'
+  let said = round.miss ? join('Not yet.', round.miss) : 'Not yet.'
   if (round.mechanic === 'give_n') {
     const basket = round.places[0]
     const given = inside(placement, basket.id).length

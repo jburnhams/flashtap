@@ -78,3 +78,10 @@ def test_a_template_line_is_kept_only_when_it_carries_the_rounds_own_words() -> 
         random.Random(1),
     )
     assert (own.prompt, own.done_feedback) == ("Spell the pet. Go.", "cat! It purrs.")
+
+
+def test_a_hint_is_said_after_a_miss_and_an_own_clue_keeps_the_word_unsaid() -> None:
+    plain = _build({"answer": "cat"})[1]
+    assert (plain.hear, "miss" in plain.stimulus) == ("cat", False)
+    clued = _build({"answer": "cat", "say": "The pet that purrs.", "hint": "It starts like cup."})[1]
+    assert (clued.hear, clued.stimulus["miss"]) == ("", "It starts like cup.")

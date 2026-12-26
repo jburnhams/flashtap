@@ -136,6 +136,7 @@ export function templateRoundToRound(r: TemplateRoundOut, still = false): Round 
       holds: p.holds,
     })),
     done_feedback: r.done_feedback,
+    miss: stimField<string>(stim, 'miss') ?? '',
     tries: r.tries ?? null,
     read_aloud: still ? false : r.read_aloud,
     say_on_hover: r.say_on_hover,
