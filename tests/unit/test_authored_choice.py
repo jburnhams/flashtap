@@ -94,8 +94,8 @@ def test_a_hint_teaches_after_a_wrong_tap_and_sentence_tiles_keep_one_stop() -> 
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
     said = {o.correct: o.feedback for o in built.options}
-    assert said[True] == "Yes, I am Sam."
-    assert said[False] == "Not i am sam. Names start big."
+    assert said[True] == "Yes: I am Sam."
+    assert said[False] == "Not: i am sam. Names start big."
 
 
 def test_a_wrong_tile_may_have_its_own_hint() -> None:
@@ -121,3 +121,12 @@ def test_one_template_line_does_not_hide_a_questions_own_why_and_hint() -> None:
         None, params, generator.DataModel(), Wording(success="Well done.", wrong="Not that."), step, random.Random(1)
     )
     assert {o.feedback for o in built.options} == {"Yes, fig. A fig grows.", "Not cup. Eat it."}
+
+
+@pytest.mark.parametrize(("answer", "said"), [("Is it?", "Yes: Is it?"), ("a, b,", "Yes, a, b,.")])
+def test_a_right_tile_is_named_by_its_own_stop(answer: str, said: str) -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    params = generator.ParamsModel.model_validate({"question": "Q?", "answer": answer, "others": ["x"]})
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    assert next(o.feedback for o in built.options if o.correct) == said

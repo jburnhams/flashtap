@@ -68,6 +68,18 @@ class AuthoredChoiceParams(PooledParams):
         return self
 
 
+def _quoted(tile: str, *, right: bool) -> str:
+    """The spoken line naming `tile` as right or wrong. A tile with its own end stop is a sentence or a question, so it
+    follows a colon rather than running on from the first word."""
+    lead = "Yes" if right else "Not"
+    if tile.endswith((".", "!", "?")):
+        return f"{lead}: {tile}"
+    if right:
+        return f"{lead}, {tile}."
+    # A wrong tile that trails off in a comma already pauses before the hint.
+    return f"{lead} {tile}{'' if tile.endswith((',', ';', ':')) else '.'}"
+
+
 def _names_tiles(line: object) -> bool:
     return "{answer}" in str(line) or "{tapped}" in str(line)
 
@@ -116,12 +128,12 @@ class AuthoredChoiceGenerator:
         tiles = [p.answer, *rng.sample(p.others, min(choices - 1, len(p.others)))]
         rng.shuffle(tiles)
         # A tile that is a sentence brings its own stop.
-        right = f"Yes, {p.answer}" + ("" if p.answer.endswith((".", "!", "?")) else ".")
+        right = _quoted(p.answer, right=True)
         right += f" {p.why}" if p.why else ""
 
         def wrong(text: str) -> str:
             # A tile may be a sentence or a capitalised phrase, so it is quoted by its own stop and not run on.
-            said = f"Not {text}{'' if text.endswith(('.', '!', '?', ',', ';', ':')) else '.'}"
+            said = _quoted(text, right=False)
             # A hint is enough to go on with: the whole question again after it is too long to listen to.
             return f"{said} {p.hints.get(text) or p.hint or f'Have another go. {p.question}'}"
 
