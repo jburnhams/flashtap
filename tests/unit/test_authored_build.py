@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import json
 import random
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 from strata_python.templates import Step, Wording
 
+from flashtap import reviewkit, voice
 from flashtap.templates.registry import default_registry
+from tests._synthetic import synthetic_template
 
 
 def _build(params: dict, seed: int = 1, **aids: bool):
@@ -86,3 +90,24 @@ def test_a_hint_is_said_after_a_miss_and_an_own_clue_keeps_the_word_unsaid() -> 
     assert (plain.hear, "miss" in plain.stimulus) == ("cat", False)
     clued = _build({"answer": "cat", "say": "The pet that purrs.", "hint": "It starts like cup."})[1]
     assert (clued.hear, clued.stimulus["miss"]) == ("", "It starts like cup.")
+
+
+def test_chunk_tiles_are_spelt_out_by_letter() -> None:
+    built = _build({"answer": "catch", "parts": ["c", "a", "tch"]})[1]
+    assert built.done_feedback == "Yes! catch is spelt c-a-t-c-h."
+    assert built.say == "Spell catch. Tap its parts in order."
+
+
+def test_a_review_kit_keeps_the_hint_out_of_the_blind_view(tmp_path: Path) -> None:
+    tpl = synthetic_template(
+        "syn_hinted",
+        "flashtap.authored_build",
+        params={"answer": "catch", "hint": "Listen for the end."},
+        mechanic="sequence",
+        scoring="arrangement_match",
+        area="literacy",
+    )
+    folder = reviewkit.make_template(tpl, tmp_path / "kit", levels=[0], seeds=1, store=voice.Store(tmp_path / "voice"))
+    round_ = json.loads((folder / "kit.json").read_text(encoding="utf-8"))["rounds"][0]
+    assert "miss" not in round_["blind"]["stimulus"]
+    assert round_["key"]["miss"] == "Listen for the end."
