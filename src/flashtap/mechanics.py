@@ -941,6 +941,7 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     pieces: list[Piece] = Field(default_factory=list[Piece])
     places: list[Place] = Field(default_factory=list[Place])
     done_feedback: str = ""  # a place round: said when the arrangement is right
+    miss: str = ""  # a place round: said after "Not yet." when the arrangement is wrong, such as the rule to check
     tries: int | None = None  # taps (or checks) allowed before the round counts as missed; None: no limit
     # The tiles are words a learner may not be able to read yet, or pictures whose names matter (0.32.0: the day and
     # month kinds, the first-sound pictures at their first steps): Play reads them aloud once in turn after the prompt,

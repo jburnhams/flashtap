@@ -7244,6 +7244,11 @@
      "mechanic": {
       "$ref": "#/components/schemas/Mechanic"
      },
+     "miss": {
+      "default": "",
+      "title": "Miss",
+      "type": "string"
+     },
      "mixer": {
       "anyOf": [
        {
@@ -7421,6 +7426,7 @@
      "pieces",
      "places",
      "done_feedback",
+     "miss",
      "tries",
      "read_aloud",
      "say_on_hover"

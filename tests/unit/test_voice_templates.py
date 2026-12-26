@@ -1,5 +1,8 @@
 """The voice build's lines for a round that exists only as a template: no built-in kind, so no sweep of the kinds."""
 
+import random
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 from strata_python.templates import RoundTemplate, Step, StepAids, Wording
@@ -8,6 +11,7 @@ from flashtap import jobs, picturecolours, voice
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app, database, job_queue
 from flashtap.templates import native_body
+from flashtap.templates.registry import default_registry
 from tests import _synthetic as syn
 
 
@@ -92,3 +96,16 @@ def test_going_to_learners_changes_the_lines_and_queues_a_build(how: str) -> Non
             assert "Which one is green?" in voice.sweep_templates(600)[made.id]
         assert any(j.kind == jobs.VOICE_BUILD for j in job_queue(app).page().items)
     database(app).close()
+
+
+def test_the_hint_said_after_a_wrong_arrangement_is_voiced() -> None:
+    generator = default_registry().get("flashtap.authored_build", 1)
+    params = generator.ParamsModel.model_validate({"answer": "cat", "hint": "It starts like cup."})
+    step = Step(label="s", scaffolding="supported")
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    lines = set(
+        voice.template_lines(
+            SimpleNamespace(built=built, spec=SimpleNamespace(mechanics=SimpleNamespace(interaction="sequence"))), step
+        )
+    )
+    assert "It starts like cup." in lines

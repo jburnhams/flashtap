@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26: a hint after a wrong arrangement
+
+Asked: fix what the authoring runs found in `flashtap.authored_build`.
+
+- A round may carry `miss`, said after "Not yet." (`mechanics.py`, `templates/native_body.py`, `voice.py`, `reviewkit.py`, `web/play/turns.ts`, `web/play/TemplateBoard.tsx`, mocks, OpenAPI and API types).
+- `authored_build` takes `hint`, and does not replay the word when the template asks for it with its own `say`.
+
 ## 2026-12-26 (0.125.0): split digraph words in the listening sound kinds
 
 Asked: add split digraphs, so words like cake and bike can be used.

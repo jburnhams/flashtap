@@ -128,6 +128,7 @@ def _key(r: Round) -> dict[str, Any]:
         "kind": "place",
         "places": [{"id": p.id, "word": p.word, "takes": list(p.takes), "holds": p.holds} for p in r.places],
         "done_feedback": r.done_feedback,
+        "miss": r.miss,
     }
 
 
@@ -627,6 +628,7 @@ def make_template(
                 *(t.word for t in (*built.options, *built.pieces, *built.places) if t.word),
                 *(o.feedback for o in built.options if o.feedback),
                 *([built.done_feedback] if built.done_feedback else []),
+                *([str(built.stimulus["miss"])] if built.stimulus.get("miss") else []),
             ]
             blind, key = blind_built_round(built), built_round_to_key(b)
             if spec.mechanics.scoring == "verifier_check":

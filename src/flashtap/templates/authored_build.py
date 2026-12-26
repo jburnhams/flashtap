@@ -53,6 +53,11 @@ class AuthoredBuildParams(PooledParams):
     question: str = Field(default="", max_length=200, description="The line printed; never name the answer.")
     picture: str = Field(default="", description="A picture above, such as `noto:cat` or `picture:kite`.")
     why: str = Field(default="", max_length=200, description="Said after the word is built.")
+    hint: str = Field(
+        default="",
+        max_length=200,
+        description="Said after a wrong arrangement: the rule or clue to check, without spelling the answer.",
+    )
 
     @property
     def tiles(self) -> tuple[str, ...]:
@@ -64,8 +69,11 @@ class AuthoredBuildParams(PooledParams):
             raise ValueError("`spare` tiles stay out: none empty, and none the same as a tile the word needs.")
         if "".join(self.tiles) != self.answer or not 2 <= len(self.tiles) <= len(_ORDINALS) or "" in self.tiles:
             raise ValueError(f"`parts` must join to `answer`, in 2 to {len(_ORDINALS)} tiles.")
-        if re.search(rf"(?<!\w){re.escape(self.answer)}(?!\w)", self.question, re.IGNORECASE):
-            raise ValueError("`question` is printed, so it may not name the answer.")
+        if any(
+            re.search(rf"(?<!\w){re.escape(self.answer)}(?!\w)", line, re.IGNORECASE)
+            for line in (self.question, self.hint)
+        ):
+            raise ValueError("Neither `question` nor `hint` may name the answer.")
         if self.picture and picture_or_none(self.picture) is None:
             raise ValueError("`picture` is one name with its set, such as `noto:cat` or `picture:kite`.")
         return self
@@ -138,12 +146,15 @@ class AuthoredBuildGenerator:
             "mechanic": Mechanic.SEQUENCE.value,
             "place_pictures": {plc.id: "" for plc in places},
         }
+        if p.hint:
+            stimulus["miss"] = p.hint
         if picture:
             stimulus["show"] = normalize_show(picture)
         built = BuiltRound(
             prompt=prompt,
             say=p.say or f"Spell {p.answer}. Tap its letters in order.",
-            hear=p.answer,
+            # Dictation says the word. A template's own `say` asks for it another way, so replaying it would answer.
+            hear="" if p.say else p.answer,
             pictures=(shown,) if shown else (),
             pieces=tuple(BuiltPiece(id=k, label=texts[k], word=texts[k]) for k in pile),
             places=places,

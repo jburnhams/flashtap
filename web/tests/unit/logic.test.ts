@@ -84,6 +84,8 @@ describe('an arrangement in play', () => {
     expect(placeOutcome(sort, 9, false)).toBe('playing')
     expect(placeFeedback(once, {}, 1)).toBe('Not yet. Here is the answer.')
     expect(placeFeedback(sort, {}, 1)).toBe('Not yet. Try again.')
+    expect(placeFeedback({ ...sort, miss: 'It starts like cup.' }, {}, 1)).toBe('Not yet. It starts like cup. Try again.')
+    expect(placeFeedback({ ...once, miss: 'It starts like cup.' }, {}, 1)).toBe('Not yet. It starts like cup. Here is the answer.')
     expect(solution(sort)).toEqual({ bus: 'sound_b', bell: 'sound_b', dog: 'sound_d', duck: 'sound_d' })
   })
 })

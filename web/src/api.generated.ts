@@ -3702,6 +3702,11 @@ export interface components {
             level: number | null;
             map: components["schemas"]["MapPicture"] | null;
             mechanic: components["schemas"]["Mechanic"];
+            /**
+             * Miss
+             * @default
+             */
+            miss: string;
             mixer: components["schemas"]["MixerPicture"] | null;
             mode: components["schemas"]["Mode"];
             /** Options */
