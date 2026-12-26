@@ -212,7 +212,7 @@ class ClockReadParams(BaseModel):
     own_minutes: bool = Field(
         default=False,
         description="Wrong times use only the minutes this step asks, so a time said another way ('twenty to one' "
-        "among o’clocks) cannot give the answer away. Loses the swapped-hands slip where its time is not one of them.",
+        "among o’clocks) cannot give the answer away. Loses the swapped-hands and past-for-to slips where their times are not among them.",
     )
 
 
