@@ -1,6 +1,8 @@
 """Clock rounds (kinds/clocks.py, 0.33.0): the words a time is said in, the slips the wrong clocks show, and the
 numbers a step leaves on the face."""
 
+import random
+
 import pytest
 
 from flashtap import distractors as dx
@@ -94,3 +96,10 @@ def _synthetic_specs():
         )
     ):
         yield
+
+
+def test_wrong_times_may_keep_to_the_minutes_the_step_asks():
+    for seed in range(50):
+        wrong = clocks.wrong_times(random.Random(seed), (8, 0), 3, (0,), own_minutes=True)
+        assert len(wrong) == 2
+        assert {t[1] for t, _ in wrong} == {0}

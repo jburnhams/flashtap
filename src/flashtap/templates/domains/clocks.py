@@ -89,7 +89,9 @@ def past_to(t: Time) -> Time | None:
     return (_wrap(h - 1), 60 - m) if m < 30 else (_wrap(h + 1), 60 - m)
 
 
-def wrong_times(rng: random.Random, answer: Time, choices: int, minutes: Sequence[int]) -> list[tuple[Time, str]]:
+def wrong_times(
+    rng: random.Random, answer: Time, choices: int, minutes: Sequence[int], *, own_minutes: bool = False
+) -> list[tuple[Time, str]]:
     """`choices - 1` wrong times: the hands swapped, past for to, the next or last hour, other minutes on the hour,
     then any; each named for its slip."""
     h, m = answer
@@ -104,6 +106,8 @@ def wrong_times(rng: random.Random, answer: Time, choices: int, minutes: Sequenc
         *((t, dx.NEAR_HOUR) for t in near_hours),
         *((t, dx.NEAR_MINUTES) for t in near_minutes),
     ]
+    if own_minutes:
+        preferred = [(t, why) for t, why in preferred if t[1] in minutes]
     pool = [(hh, mm) for hh in HOURS for mm in minutes]
     return dx.fill(rng, choices - 1, preferred, pool, {answer})
 
