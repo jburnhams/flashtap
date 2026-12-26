@@ -28,3 +28,4 @@ player/.dev.vars
 
 # Review kits (voice clips and screenshots): never committed, docs/round-review.md
 kits/
+*.tsbuildinfo

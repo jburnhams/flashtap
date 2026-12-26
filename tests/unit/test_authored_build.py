@@ -52,6 +52,7 @@ def test_chunks_a_hidden_picture_and_the_order_form() -> None:
         {"answer": "cat", "picture": "cat"},
         {"answer": "cat", "question": "Spell the word CAT."},
         {"answer": "cat", "spare": [""]},
+        {"answer": "cat", "hint": "Starts like CAT."},
         {"answer": "cat", "spare": ["t"]},
     ],
 )
