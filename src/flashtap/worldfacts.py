@@ -1,8 +1,9 @@
-"""Live concept-level world facts from `strata-taxonomy` and a bridge onto `strata_python.scene_questions`.
+"""Live concept-level world facts from `strata-taxonomy` and groundwork helpers for `strata_python.scene_questions`.
 
 Mirrors `wordsource.py`: disabled unless `FLASHTAP_LIVE_WORDS == "1"`, cached under `<home>/wordlists/world-facts.json`,
 and cleared automatically by `wordsource.forget()`. Preserves unknowns: a concept without a recorded dimension, mass,
-or unique typical material is left out rather than guessed.
+or unique typical material is left out rather than guessed. No production round or scene-question caller consumes
+these helpers yet; `wordsource.refresh()` keeps the cache warm using the single concept book already fetched.
 """
 
 from __future__ import annotations
@@ -62,7 +63,11 @@ def _concept_to_json(c: Concept) -> dict[str, Any]:
 
 def _concept_from_json(raw: Mapping[str, Any]) -> Concept:
     raw_world = raw.get("world")
-    raw_variants = cast("Mapping[str, Any]", raw.get("world_variants") or {})
+    raw_variants = raw.get("world_variants")
+    if raw_variants is None:
+        raw_variants = {}
+    if not isinstance(raw_variants, Mapping):
+        raise TypeError("world_variants must be a mapping")
     raw_names = cast("Sequence[Mapping[str, Any]]", raw.get("names") or ())
     raw_merged = cast("Mapping[str, str]", raw.get("merged") or {})
     return Concept(
@@ -83,7 +88,10 @@ def _concept_from_json(raw: Mapping[str, Any]) -> Concept:
         world=None
         if not isinstance(raw_world, Mapping)
         else WorldFacts.from_json(dict(cast("Mapping[str, Any]", raw_world))),
-        world_variants={str(k): WorldFacts.from_json(dict(v)) for k, v in raw_variants.items()},
+        world_variants={
+            str(k): WorldFacts.from_json(dict(cast("Mapping[str, Any]", v)))
+            for k, v in cast("Mapping[Any, Any]", raw_variants).items()
+        },
     )
 
 
@@ -93,28 +101,32 @@ def kept() -> dict[str, Concept]:
     if not wordsource.enabled() or not _path().is_file():
         return {}
     try:
-        payload = cast("Mapping[str, Any]", json.loads(_path().read_text(encoding="utf-8")))
-        return {str(k): _concept_from_json(v) for k, v in payload.items()}
-    except (ValueError, KeyError, TypeError):
+        payload: Any = json.loads(_path().read_text(encoding="utf-8"))
+        if not isinstance(payload, Mapping):
+            raise TypeError("world facts payload must be an object")
+        out: dict[str, Concept] = {}
+        for k, v in cast("Mapping[Any, Any]", payload).items():
+            if not isinstance(v, Mapping):
+                raise TypeError("world facts entry must be an object")
+            out[str(k)] = _concept_from_json(cast("Mapping[str, Any]", v))
+        return out
+    except (ValueError, KeyError, TypeError, AttributeError):
         log.warning("The kept world facts at %s cannot be read; ignoring them.", _path())
         return {}
 
 
-def fetch(client: TaxonomyClient) -> dict[str, Concept]:
+def fetch(client: TaxonomyClient, *, concepts: Iterable[Concept] | None = None) -> dict[str, Concept]:
     """Fetch concepts carrying a WordNet meaning or world facts from `strata-taxonomy`."""
-    return {
-        c.name: c
-        for c in client.concepts().concepts
-        if getattr(c, "meaning", "") or getattr(c, "world", None) is not None or getattr(c, "world_variants", None)
-    }
+    items = client.concepts().concepts if concepts is None else concepts
+    return {c.name: c for c in items if c.meaning or c.world is not None or c.world_variants}
 
 
-def refresh(client: TaxonomyClient | None = None) -> bool:
+def refresh(client: TaxonomyClient | None = None, *, concepts: Iterable[Concept] | None = None) -> bool:
     """Refresh the cached world facts when live words are enabled; True if the cache changed."""
     if not wordsource.enabled():
         return False
     try:
-        found = fetch(client or TaxonomyClient(app="flashtap"))
+        found = fetch(client or TaxonomyClient(app="flashtap"), concepts=concepts)
     except (Rejected, Unavailable) as e:
         log.warning("strata-taxonomy did not give world facts, so the ones held are kept: %s", e)
         return False
@@ -160,6 +172,8 @@ def size_comparisons(concepts: Iterable[Concept], *, min_ratio: float = 2.0) -> 
     pairs: list[ComparisonPair] = []
     for i, (name_a, size_a, measure_a) in enumerate(sized):
         for name_b, size_b, measure_b in sized[i + 1 :]:
+            if measure_a != measure_b:
+                continue
             if size_a >= size_b:
                 ratio = size_a / size_b
                 if ratio >= min_ratio:

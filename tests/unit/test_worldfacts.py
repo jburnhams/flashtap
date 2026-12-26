@@ -101,17 +101,31 @@ def test_fetch_refresh_cache_errors_and_corrupt_json():
     assert not worldfacts.refresh(FakeTaxonomy((blank,)))
     assert "table" in worldfacts.kept()
 
-    # Corrupt JSON returns empty dict safely.
-    worldfacts._path().write_text("{not json", encoding="utf-8")
+    # Corrupt JSON and wrong-shaped JSON return empty dict safely; null world_variants defaults to {}.
+    worldfacts._path().write_text(
+        '{"table": {"id": 1, "name": "table", "world_variants": null}}',
+        encoding="utf-8",
+    )
     wordsource.forget()
-    assert worldfacts.kept() == {}
+    assert worldfacts.kept()["table"].world_variants == {}
+
+    for bad in ("{not json", "[]", "null", '{"table": []}', '{"table": {"id": 1, "name": "t", "world_variants": []}}'):
+        worldfacts._path().write_text(bad, encoding="utf-8")
+        wordsource.forget()
+        assert worldfacts.kept() == {}
 
 
 @pytest.mark.usefixtures("live")
 def test_wordsource_refresh_invokes_worldfacts_refresh(monkeypatch: pytest.MonkeyPatch):
     table = _concept(1, "table", meaning="oewn-04386330-n", world=WorldFacts(measure="h", size_m=0.75, mass_kg=18.0))
+    calls = 0
 
     class Combined(FakeTaxonomy):
+        def concepts(self) -> ConceptBook:
+            nonlocal calls
+            calls += 1
+            return super().concepts()
+
         def lists(self) -> Any:
             return ()
 
@@ -120,7 +134,21 @@ def test_wordsource_refresh_invokes_worldfacts_refresh(monkeypatch: pytest.Monke
 
             return WordList(name, "1", (), {}, {})
 
-    assert wordsource.refresh(Combined((table,)))
+    import io
+
+    class _EmptyResp(io.BytesIO):
+        def __enter__(self) -> _EmptyResp:
+            return self
+
+        def __exit__(self, *_a: object) -> None:
+            pass
+
+    monkeypatch.setattr(
+        wordsource.urllib.request, "urlopen", lambda *_a, **_kw: _EmptyResp(b'{"items": [], "next": null}')
+    )
+    # World-facts-only updates keep wordsource.refresh() returning False (words-only bool) and fetch concepts once.
+    assert not wordsource.refresh(Combined((table,)))
+    assert calls == 1
     assert "table" in worldfacts.kept()
 
 
@@ -177,12 +205,15 @@ def test_scene_questions_bridge_and_comparisons():
     )
     assert telling_ok.problem(Question(ask="which", kind="table", about="material", value="wood")) is None
 
-    # Size and mass comparisons skip unknowns and immovable (mass_kg == 0), and cover both pair orderings and thresholds.
+    # Size comparisons pair only concepts sharing a measure; both skip unknowns and immovable (mass_kg == 0).
     stool = _concept(6, "stool", world=WorldFacts(measure="h", size_m=0.6, mass_kg=4.0))
     mug = _concept(7, "mug", world=WorldFacts(measure="h", size_m=0.10, mass_kg=0.35))
-    ordered = [chair, stool, table, mug, ball, house, unknown]
+    marble = _concept(8, "marble", world=WorldFacts(measure="d", size_m=0.02, mass_kg=0.01))
+    ordered = [chair, stool, table, mug, ball, marble, house, unknown]
     sizes = worldfacts.size_comparisons(ordered, min_ratio=2.0)
-    assert any(p.larger == "house" and p.smaller == "ball" for p in sizes)
+    assert any(p.larger == "house" and p.smaller == "mug" and p.measure == "h" for p in sizes)
+    assert any(p.larger == "ball" and p.smaller == "marble" and p.measure == "d" for p in sizes)
+    assert all({p.larger, p.smaller} != {"house", "ball"} for p in sizes)
     assert all(p.smaller != "cloud" and p.larger != "cloud" for p in sizes)
     assert all(p.ratio >= 2.0 for p in sizes)
 
