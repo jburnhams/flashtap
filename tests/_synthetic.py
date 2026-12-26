@@ -672,6 +672,15 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             area="music",
         ),
         synthetic_template(
+            "syn_robot_plan",
+            "flashtap.robot_plan",
+            params={"variant": "make", "width": 4, "height": 4, "cards": 4, "turns": 1},
+            mechanic="sequence",
+            scoring="verifier_check",
+            steps=(_step(3),),
+            area="computing",
+        ),
+        synthetic_template(
             "syn_authored_build",
             "flashtap.authored_build",
             params={
