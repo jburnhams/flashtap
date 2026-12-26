@@ -58,8 +58,8 @@ true, the target is a word or number and its picture was swapped for a speaker.
 Roles: the PRIMARY skill is what a right answer is credited to; a SECONDARY skill is also used; a CONFOUND is a skill the
 round leans on that a miss may be caused by instead of the primary one.
 
-A kind's `band` is how far up the whole game it sits, across every subject; a band's title is only a label (often from
-the numbers programme), so an English or science kind in a band titled after numbers is not misplaced.
+A kind's `band` is how far up the whole game it sits, across every subject; a band's title is only a label for what most
+of it holds, so an English or science kind in a band titled after numbers is not misplaced.
 
 A good round: has exactly one right answer a learner who has the skill reaches, and that no learner without it reaches by
 a trick (the picture or the speech gives the answer away, the same option is always right or always first, the wrong
