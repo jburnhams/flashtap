@@ -234,11 +234,15 @@ def refresh(client: TaxonomyClient | None = None, has: Has = _etch_has) -> bool:
         log.warning("strata-taxonomy did not give the words, so the ones held are kept: %s", e)
         return False
     before = kept()
-    sounding = _refresh_sounds(client or TaxonomyClient(app="flashtap"), has)
+    tx = client or TaxonomyClient(app="flashtap")
+    sounding = _refresh_sounds(tx, has)
+    from flashtap import worldfacts
+
+    world_changed = worldfacts.refresh(tx)
     if not rows or rows == before:
-        if sounding:
+        if sounding or world_changed:
             forget()
-        return sounding
+        return sounding or world_changed
     path = _path()
     path.parent.mkdir(parents=True, exist_ok=True)
     write_bytes_atomic(path, json.dumps(rows, ensure_ascii=False).encode("utf-8"))
