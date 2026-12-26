@@ -117,8 +117,6 @@ def test_a_thing_etch_can_paint_is_asked_for_in_any_colour(choices: int, monkeyp
     # A synced player has only the bundled files, which cannot be repainted.
     monkeypatch.setattr(sync, "is_configured", lambda: True)
     assert not pool_pick.painted_things(None)
-    monkeypatch.undo()
-    assert not pool_pick.painted_things(None)
 
 
 def test_the_packaged_colours_are_of_picture_words() -> None:

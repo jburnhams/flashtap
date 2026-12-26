@@ -44,6 +44,12 @@ class AuthoredChoiceParams(PooledParams):
         description="Wrong tiles. A step's own `choices` (not a param) says how many tiles show; without it, all.",
     )
     picture: str = Field(default="", description="A picture above the question, such as `noto:cat` or `picture:kite`.")
+    pictures: dict[str, str] = Field(
+        default_factory=dict,
+        description="A picture drawn on a tile in place of its text, by that text, for a learner who cannot read yet: give every tile one "
+        "or none, or the odd one out is a clue. Tiles are also read aloud where a step's aids `read_aloud` or "
+        "`say_on_hover` are on, so printed tiles need not be read.",
+    )
     why: str = Field(default="", max_length=200, description="Why the answer is right, said after it is tapped.")
     hint: str = Field(
         default="",
@@ -63,6 +69,10 @@ class AuthoredChoiceParams(PooledParams):
             raise ValueError("`answer` and `others` must all be different.")
         if self.picture and picture_or_none(self.picture) is None:
             raise ValueError("`picture` is one name with its set, such as `noto:cat` or `picture:kite`.")
+        if self.pictures and set(self.pictures) != set(tiles):
+            raise ValueError("`pictures` gives a picture for every tile, by its text, or for none.")
+        if any(picture_or_none(ref) is None for ref in self.pictures.values()):
+            raise ValueError("Each of `pictures` is one name with its set, such as `noto:cat` or `picture:kite`.")
         stray = sorted(set(self.hints) - set(self.others))
         if stray:
             raise ValueError(f"`hints` names tiles that are not in `others`: {', '.join(stray)}.")
@@ -146,6 +156,7 @@ class AuthoredChoiceGenerator:
                 id=f"o{i}",
                 label=text,
                 word=text,
+                picture=picture_or_none(p.pictures.get(text, "")),
                 correct=text == p.answer,
                 feedback=right if text == p.answer else wrong(text),
             )
