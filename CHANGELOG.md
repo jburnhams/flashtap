@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26
+
+**Newer boards and generators from the round reviews.** Asked: fix in components and generators what model reviews of the first MEP rounds found.
+- `uv.lock`: strata-python 1.6.3 (a take-away is drawn as one set, with the matching model answer; a comparison says which way it asks).
+- `web/package.json`, `web/package-lock.json`: strata-react 3.19.1 ("How many more" or "fewer", no never-right "Nobody", clearer arrow buttons, a leaf that does not look crossed out).
+
 ## 2026-12-26: ask strata-etch for a thing in any colour
 
 Asked: Flashtap should not have to rely on pictures already being the colour it needs.
