@@ -452,7 +452,7 @@ function PlanVerifier({ round, plan, onNext, onAnswered, onRated, onCheck }: Tem
   return (
     <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
       <PlanBoard
-        key={`${round.template_id}-${round.template_version}-${round.seed}-${round.level ?? 0}`}
+        key={`${round.template_id}-${round.template_version}-${round.seed}-${round.level}`}
         plan={plan}
         done={turn.over !== null}
         busy={turn.checking}
