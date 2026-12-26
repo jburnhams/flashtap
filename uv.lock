@@ -218,7 +218,7 @@ wheels = [
 
 [[package]]
 name = "flashtap"
-version = "0.123.2"
+version = "0.124.0"
 source = { editable = "." }
 dependencies = [
     { name = "strata-python", extra = ["db", "dev", "svg"] },

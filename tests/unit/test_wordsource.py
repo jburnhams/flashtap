@@ -6,6 +6,7 @@ from collections.abc import Collection, Iterator
 from contextlib import nullcontext
 from email.message import Message
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from strata_python.client import Unavailable
@@ -34,6 +35,9 @@ class Service(TaxonomyClient):
         assert not meaning
         hit = NAMES.get(request)
         return Understood(request, hit[0], hit[1], hit[2]) if hit else Understood(request)
+
+    def concepts(self) -> Any:
+        return SimpleNamespace(concepts=())  # no concepts: no sound words are asked for
 
     def lists(self) -> tuple[ListSummary, ...]:
         if self.down:

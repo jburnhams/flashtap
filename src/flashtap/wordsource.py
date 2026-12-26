@@ -18,7 +18,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from functools import cache
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from strata_python.client import Rejected, Unavailable
 from strata_python.clients.taxonomy import TaxonomyClient
@@ -26,6 +26,11 @@ from strata_python.files import write_bytes_atomic
 
 LIST = "picture-words"
 AMERICAN = "american-words"
+SOUNDS = "key-concepts"  # the list `soundwords` draws from: what a picture library should be able to show
+OLDEST = 8.0  # years: a word usually learnt later than this is not offered
+# Looked at picture by picture: these cannot be told apart from a picture of something else ("big", "silver", "son").
+UNCLEAR_GROUPS = frozenset({"describing", "materials"})
+UNCLEAR = frozenset({"son"})
 TIMEOUT = 2.0  # seconds to wait for strata-etch
 log = logging.getLogger(__name__)
 
@@ -37,10 +42,10 @@ def enabled() -> bool:
     return os.environ.get("FLASHTAP_LIVE_WORDS") == "1"
 
 
-def _path() -> Path:
+def _path(name: str = LIST) -> Path:
     from flashtap import settings  # here: settings imports the rounds, which read the words
 
-    return Path(settings.SETTINGS.home()) / "wordlists" / f"{LIST}.json"
+    return Path(settings.SETTINGS.home()) / "wordlists" / f"{name}.json"
 
 
 @cache
@@ -53,6 +58,65 @@ def kept() -> Rows:
     except ValueError:
         log.warning("The kept word list at %s is not JSON; using the packaged words.", _path())
         return {}
+
+
+@cache
+def kept_sounds() -> Rows:
+    """The sound words the service last gave, by word."""
+    path = _path("sound-words")
+    if not enabled() or not path.is_file():
+        return {}
+    try:
+        return cast("Rows", json.loads(path.read_text(encoding="utf-8")))
+    except ValueError:
+        log.warning("The kept word list at %s is not JSON; using the packaged words.", path)
+        return {}
+
+
+def _words_page(after: str) -> dict[str, Any]:
+    base = os.environ.get("STRATA_TAXONOMY_URL", "").strip().rstrip("/") or "http://127.0.0.1:8378"
+    if not base.startswith(("http://", "https://")):
+        raise OSError(f"STRATA_TAXONOMY_URL is not a web address: {base}")
+    query = urllib.parse.urlencode({"list": SOUNDS, "max_age": OLDEST, "limit": 500, "after": after or "0"})
+    # The first answer after the service starts builds its word table, which takes seconds.
+    with urllib.request.urlopen(f"{base}/api/v1/words?{query}", timeout=60) as r:  # noqa: S310 - scheme checked
+        return cast("dict[str, Any]", json.load(r))
+
+
+def fetch_sounds(
+    client: TaxonomyClient,
+    has: Has,
+    page: Callable[[str], dict[str, Any]] = _words_page,
+) -> Rows:
+    """Single words with sounds, an age and a picture that can be shown: a bundled one, or one strata-etch draws."""
+    ids = {c.name: c.id for c in client.concepts().concepts}
+    if not ids:
+        return {}
+    before = kept_sounds()
+    etch, silent = drawn_by_etch(), False
+    rows: Rows = {}
+    after: str | None = ""
+    while after is not None:
+        got = page(after)
+        after = got.get("next")
+        for w in got["items"]:
+            word = str(w["word"])
+            ages = [float(x["fields"]["aoa_years"]) for x in w["lists"] if x["fields"].get("aoa_years")]
+            unclear = word in UNCLEAR or any(x["fields"].get("group") in UNCLEAR_GROUPS for x in w["lists"])
+            if unclear or not (word.isalpha() and word.islower() and w["sounds"] and ages):
+                continue
+            concept = ids.get(word)
+            row = {"word": word, "sounds": " ".join(w["sounds"]), "age": str(min(ages))}
+            if not _bundled(word):
+                if not (etch and concept):
+                    continue
+                there = None if silent else has(concept, "")
+                silent = silent or there is None
+                if not (there or (there is None and before.get(word, {}).get("concept") == str(concept))):
+                    continue
+                row["concept"] = str(concept)
+            rows[word] = row
+    return rows
 
 
 def drawn_by_etch() -> bool:
@@ -139,6 +203,21 @@ def forget() -> None:
                     clear()
 
 
+def _refresh_sounds(client: TaxonomyClient, has: Has) -> bool:
+    """Keep the sound words; True when they changed. An older service without word search leaves the ones held."""
+    try:
+        rows = fetch_sounds(client, has)
+    except (Rejected, Unavailable, OSError, ValueError, KeyError) as e:
+        log.warning("strata-taxonomy did not give the sound words, so the ones held are kept: %s", e)
+        return False
+    if not rows or rows == kept_sounds():
+        return False
+    path = _path("sound-words")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_bytes_atomic(path, json.dumps(rows, ensure_ascii=False).encode("utf-8"))
+    return True
+
+
 def refresh(client: TaxonomyClient | None = None, has: Has = _etch_has) -> bool:
     """Ask the service again; True when the words changed. A service that is down, or a list the app cannot use, keeps
     the words it had."""
@@ -150,8 +229,11 @@ def refresh(client: TaxonomyClient | None = None, has: Has = _etch_has) -> bool:
         log.warning("strata-taxonomy did not give the words, so the ones held are kept: %s", e)
         return False
     before = kept()
+    sounding = _refresh_sounds(client or TaxonomyClient(app="flashtap"), has)
     if not rows or rows == before:
-        return False
+        if sounding:
+            forget()
+        return sounding
     path = _path()
     path.parent.mkdir(parents=True, exist_ok=True)
     write_bytes_atomic(path, json.dumps(rows, ensure_ascii=False).encode("utf-8"))

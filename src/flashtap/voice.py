@@ -35,6 +35,7 @@ clips (strata-react's `speak(parts)`) and the browser says only what has no clip
 """
 
 import hashlib
+import json
 import multiprocessing
 import os
 import re
@@ -53,7 +54,7 @@ from strata_python.clients.models import RoleSettings, Unavailable, role_setting
 from strata_python.contracts import ApiModel
 from strata_python.wav import read_wav
 
-from flashtap import blend, lexicon, rounds, settings, talk
+from flashtap import blend, lexicon, rounds, settings, talk, wordsource
 from flashtap.mechanics import Mechanic
 from flashtap.templates.domains import dates, timekeeping
 
@@ -479,6 +480,8 @@ def fingerprint() -> str:
     from flashtap.templates.families import overlays as ov_fam
 
     h = hashlib.sha256(_source_fingerprint())
+    for live in (wordsource.kept(), wordsource.kept_sounds()):  # words read live change what rounds say
+        h.update(json.dumps(live, sort_keys=True).encode())
     try:
         catalog = native_body.load_active_runtime_templates()
     except Exception:

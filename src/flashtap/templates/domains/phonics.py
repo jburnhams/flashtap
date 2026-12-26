@@ -138,8 +138,16 @@ def _phonemes(t: Thing) -> tuple[str, ...]:
     return tuple(g.phoneme for g in t.sounds)
 
 
-def _things() -> tuple[Thing, ...]:
-    return lexicon.words().decodable
+# The oldest age of a sound word at each step, easiest first: a learner further on meets later words.
+AGES = (5.0, 6.0, 7.0, 8.0)
+
+
+@cache
+def _things(step: int = 1) -> tuple[Thing, ...]:
+    """The words with sounds that a step may ask about. With no step (a kind without steps, and the wrong options of
+    every kind) it is age 6, on purpose: only the word asked about gets older as the steps do, never the words beside it."""
+    oldest = AGES[min(step, len(AGES) - 1)]
+    return tuple(t for t in lexicon.words().decodable if t.age <= oldest)
 
 
 def picture_options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> list[Option]:
@@ -159,7 +167,7 @@ def picture_options(shown: list[tuple[Thing, str]], answer: Thing, success: str)
 @cache
 def _word_pool(top: int) -> tuple[Thing, ...]:
     """The words Sound talk and Read the word ask about at a step."""
-    things = _things()
+    things = _things(top)
     plain = tuple(t for t in things if len(t.sounds) == 3 and not _two_letters(t))  # cat, dog, fox
     if top == APART:
         return plain
@@ -366,11 +374,11 @@ def which_word(rng: random.Random, choices: int, top: int | None = None) -> Body
 
 def rhyme(rng: random.Random, choices: int, top: int | None = None) -> Body:
     top = RHYME_VOWEL if top is None else top
-    things = _things()
+    things = _things(top)
     # A word that rhymes with another, and from the second step one that has a word starting like it that does not.
-    asked = _rhyme_words(top >= RHYME_START)
+    asked = tuple(t for t in _rhyme_words(top >= RHYME_START) if t in things and any(r in things for r in _rhymes(t)))
     word = rng.choice(asked)
-    answer = rng.choice(_rhymes(word))
+    answer = rng.choice([t for t in _rhymes(word) if t in things])
     rhymers = {o for o in things if rime(o) == rime(word)}  # never a second right answer, nor the word itself
     preferred: list[tuple[Thing, str]] = []
     if top >= RHYME_START:
@@ -413,7 +421,7 @@ def _start_traps(t: Thing) -> tuple[Thing, ...]:
 
 @cache
 def _countable(top: int) -> tuple[Thing, ...]:
-    things = tuple(t for t in _things() if not any(g.grapheme == "x" for g in t.sounds))  # x is two sounds
+    things = tuple(t for t in _things(top) if not any(g.grapheme == "x" for g in t.sounds))  # x is two sounds
     if top == ONE_LETTER_EACH:
         return tuple(t for t in things if len(t.sounds) <= 3 and (letters(t) == len(t.sounds) or len(t.sounds) == 2))
     if top == TWO_LETTER_SOUNDS:
