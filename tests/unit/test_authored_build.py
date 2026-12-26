@@ -50,9 +50,31 @@ def test_chunks_a_hidden_picture_and_the_order_form() -> None:
         {"answer": "catch", "parts": ["ca", "ch"]},
         {"answer": "cat", "question": "Spell cat now"},
         {"answer": "cat", "picture": "cat"},
+        {"answer": "cat", "question": "Spell the word CAT."},
+        {"answer": "cat", "spare": [""]},
+        {"answer": "cat", "spare": ["t"]},
     ],
 )
 def test_a_round_that_would_not_build_or_would_give_itself_away_is_refused(params: dict) -> None:
     generator = default_registry().get("flashtap.authored_build", 1)
     with pytest.raises(ValidationError):
         generator.ParamsModel.model_validate(params)
+
+
+def test_a_template_line_is_kept_only_when_it_carries_the_rounds_own_words() -> None:
+    generator = default_registry().get("flashtap.authored_build", 1)
+    params = generator.ParamsModel.model_validate({"answer": "cat", "why": "It purrs.", "question": "Spell the pet."})
+    step = Step.model_validate({"label": "s", "scaffolding": "supported"})
+    plain = generator.generate(
+        None, params, generator.DataModel(), Wording(prompt="Build it.", success="Done."), step, random.Random(1)
+    )
+    assert (plain.prompt, plain.done_feedback) == ("Spell the pet.", "Yes! cat is spelt c-a-t. It purrs.")
+    own = generator.generate(
+        None,
+        params,
+        generator.DataModel(),
+        Wording(prompt="{prompt} Go.", success="{answer}!"),
+        step,
+        random.Random(1),
+    )
+    assert (own.prompt, own.done_feedback) == ("Spell the pet. Go.", "cat! It purrs.")

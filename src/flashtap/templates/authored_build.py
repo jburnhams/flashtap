@@ -8,6 +8,7 @@ no other way to ask for it.
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Mapping
 from typing import Any, Self, cast
 
@@ -59,9 +60,11 @@ class AuthoredBuildParams(PooledParams):
 
     @model_validator(mode="after")
     def _builds_the_answer(self) -> Self:
+        if "" in self.spare or set(self.spare) & set(self.tiles):
+            raise ValueError("`spare` tiles stay out: none empty, and none the same as a tile the word needs.")
         if "".join(self.tiles) != self.answer or not 2 <= len(self.tiles) <= len(_ORDINALS) or "" in self.tiles:
             raise ValueError(f"`parts` must join to `answer`, in 2 to {len(_ORDINALS)} tiles.")
-        if self.answer.lower() in self.question.lower().split():
+        if re.search(rf"(?<!\w){re.escape(self.answer)}(?!\w)", self.question, re.IGNORECASE):
             raise ValueError("`question` is printed, so it may not name the answer.")
         if self.picture and picture_or_none(self.picture) is None:
             raise ValueError("`picture` is one name with its set, such as `noto:cat` or `picture:kite`.")
@@ -157,8 +160,11 @@ class AuthoredBuildGenerator:
         # One template line for every word would hide what each asks, unless it carries the round's own.
         if "{prompt}" not in str(wording.prompt):
             wording = wording.model_copy(update={"prompt": "", "say": ""})
-        if "{answer}" not in str(wording.success):
-            wording = wording.model_copy(update={"success": ""})
+        success = str(wording.success) if "{answer}" in str(wording.success) else ""
+        # A kept success line replaces the whole finished line, so the word's own reason goes after it. A built word
+        # has no right tile for `worded` to read `{answer}` from, so it is filled here.
+        success = success.replace("{answer}", p.answer)
+        wording = wording.model_copy(update={"success": f"{success} {p.why}" if success and p.why else success})
         return worded(built, wording)
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
