@@ -469,6 +469,11 @@ def add_template_routes(app: FastAPI, voice_store: voice.Store) -> None:
         del s
         return templates_api.capabilities(database(app).engine())
 
+    @app.get("/api/v1/templates/pictures")
+    def get_template_pictures(s: Db) -> dict[str, list[str]]:  # pyright: ignore[reportUnusedFunction]
+        del s
+        return {"pictures": templates_api.picture_names(database(app).engine())}
+
     @app.post("/api/v1/templates/verify", response_model=templates_api.VerificationReport)
     def post_template_verify(body: templates_api.VerifyIn, s: Db) -> templates_api.VerificationReport:  # pyright: ignore[reportUnusedFunction]
         del s

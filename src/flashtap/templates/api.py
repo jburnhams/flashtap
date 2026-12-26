@@ -119,6 +119,11 @@ def capabilities(engine: Engine) -> CapabilitiesOut:
     return _service(engine).capabilities()
 
 
+def picture_names(engine: Engine) -> list[str]:
+    """Every picture a template may name, as the verifier knows them."""
+    return sorted(build_verification_context(engine).etch_assets or ())
+
+
 def list_templates(engine: Engine, *, status: TemplateStatus | None = None) -> list[TemplateSummary]:
     return _service(engine).list_templates(status=status)
 
