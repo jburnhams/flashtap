@@ -85,7 +85,7 @@ def test_answers_land_as_player_attempts_and_moves_as_path_events(db_session: Se
     assert row is not None
     assert (row.asked, row.first_correct, row.decision_id) == ("player", False, None)
     saved = store.export(db_session, fox, [])
-    assert saved.format == "flashtap-learner@8"
+    assert saved.format == "flashtap-learner@9"
     assert [e.event_id for e in saved.events] == [a.event_id, b.event_id]
     assert [(p.kind, p.attempt_id, p.rule, p.step_to) for p in saved.path] == [(Move.STEP_UP, a.event_id, RULE, 2)]
     assert saved.path[0].received_at == T0 + timedelta(hours=1)

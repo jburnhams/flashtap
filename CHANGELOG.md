@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27: Post Island, a game beside the rounds
+
+Asked: games as longer activities, in place of two rounds; Flashtap gives a level and a player and takes back a score from 0 to 1, and it decides on harder, the same or easier.
+
+- **New** `src/flashtap/games.py`: once in a session, some way in, a learner past the first band is offered a game and can say no. The level goes up after 0.85 or more, stays from 0.5 and drops below that; someone new goes up by twos until a score is under 0.85, and fewer than three puzzles tried says nothing. The game's own server makes the run and gives the score, so the browser is not believed. A game is never evidence of a skill, and the engine's decisions replay as they did.
+- **New** table `game_plays` (a migration), in the learner's export, which is now `flashtap-learner@9`. The game knows a learner only by an id made up for it. `engine/policy.py`, `engine/template_policy.py`: a started game counts as its rounds towards the end of the session.
+- **New** `web/src/games.tsx`, `web/src/screens/GamesView.tsx`: the offer, asked aloud, on devices with WebGPU and not on the Break page; the game in a frame over the page, always with Back to rounds; and a Games tab on the learner's page with the level, the last score and a button to play now. A game that does not open leads on to the rounds.
+- `settings.py`, `SettingsScreen.tsx`: `games_every`, sessions between offers (1), 0 for never. Off without `FLASHTAP_GAMES_URL` ([deploying.md](docs/deploying.md)). 0.126.0.
+
 ## 2026-12-27: fixes from the MEP round reviews
 
 Asked: fix what the reviews of the eight MEP rounds found.

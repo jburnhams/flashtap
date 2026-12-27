@@ -136,7 +136,7 @@ def test_an_attempt_at_a_step_is_judged_on_the_round_at_that_step(client):
     assert client.post("/api/attempts", json=attempt).json()["first_correct"] is True
     assert client.post("/api/attempts", json={**attempt, "level": 1}).status_code == 409  # the same event, changed
     log = client.get(f"/api/learners/{fox}/export").json()
-    assert log["format"] == "flashtap-learner@8"
+    assert log["format"] == "flashtap-learner@9"
     assert [e["level"] for e in log["events"]] == [2]
 
 
@@ -187,6 +187,7 @@ def test_settings_refuse_a_bad_value(client):
         "session_minutes": 15,
         "break_every": 10,
         "choice_every": 5,
+        "games_every": 1,
         "rate_every": 4,
         "next_after": 3,
         "trial_max_active": 4,
@@ -331,6 +332,7 @@ def test_engine_sessions_next_and_replay(client):
         "trial_max_active": 4,
         "trial_max_per_band": 2,
         "trial_candidates": [],
+        "games": [],
     }
     n = client.post(f"/api/v1/sessions/{s['id']}/next", json={"seq": 0}).json()
     assert n["action"] == "round"
@@ -422,7 +424,7 @@ def test_choices_picks_ratings_and_overrides_over_http(client):
     out = client.post("/api/v1/evaluations/replay", json={"learner_id": fox}).json()
     assert (out["reproduced"], out["differences"]) == (out["decisions"], [])
     export = client.get(f"/api/learners/{fox}/export").json()
-    assert export["format"] == "flashtap-learner@8"
+    assert export["format"] == "flashtap-learner@9"
     assert len(export["ratings"]) == 1
     assert len(export["overrides"]) == 1
 

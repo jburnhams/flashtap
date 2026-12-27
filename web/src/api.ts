@@ -77,6 +77,10 @@ export type OfferOut = Omit<Schema<'OfferOut'>, 'round' | 'template_round'> & { 
 /** `POST /api/v1/sessions/{id}/next`: a round, a choice of two, an offered break or the end, with why
  * (src/flashtap/engine/policy.py). A choice's `round` is the picked offer's once it is picked. */
 export type Next = Omit<Schema<'Next'>, 'round' | 'offers' | 'template_round'> & { round: Round | null; offers: OfferOut[] | null; template_round?: TemplateRoundOut | null }
+/** A game offered before a decision's round, and where it is up to (src/flashtap/games.py). */
+export type GameOut = Schema<'GameOut'>
+/** `GET /api/v1/learners/{id}/games`: where a learner is in one game. */
+export type GameStanding = Schema<'GameStanding'>
 /** The three faces after a round: liked it, all right, did not. */
 /** A grown-up's observation of one skill, labelled with who said it (src/flashtap/learners/evidence.py `Told`). */
 export type Told = Schema<'Told'>
@@ -152,6 +156,7 @@ export const paths = {
   kinds: '/api/v1/kinds',
   templates: '/api/v1/templates',
   stories: '/api/v1/stories',
+  games: '/api/v1/games',
 } as const
 
 /** The query keys the screens share, so a write can invalidate every read it changes. */
@@ -183,6 +188,7 @@ export const keys = {
   overlay: (ids: string[]) => ['pathway', 'learners', ids],
   // Under ['learners'], so every answer sent refreshes it with the other reports.
   appraisal: (id: string) => ['learners', id, 'appraisal'],
+  games: (id: string) => ['learners', id, 'games'],
   talk: (id: string) => ['learners', id, 'talk'],
   stories: ['stories'],
   story: (id: string) => ['stories', id],
@@ -273,7 +279,13 @@ export const api = {
   evidence: (id: string, skill: string) => http.get('/api/learners/{learner_id}/skills/{skill}/evidence', { path: { learner_id: id, skill } }),
   startSession: (learnerId: string) => http.post('/api/v1/sessions', { json: { learner_id: learnerId } }),
   // The server answers a round's played kind (never Mixed), as for `round` above.
-  next: (sessionId: string, seq: number) => http.post('/api/v1/sessions/{session_id}/next', { path: { session_id: sessionId }, json: { seq } }) as Promise<Next>,
+  // `games`: this device can draw one, so the server may offer one before the round.
+  next: (sessionId: string, seq: number, games = false) => http.post('/api/v1/sessions/{session_id}/next', { path: { session_id: sessionId }, json: { seq, games } }) as Promise<Next>,
+  games: (learnerId: string) => http.get('/api/v1/learners/{learner_id}/games', { path: { learner_id: learnerId } }),
+  openGame: (learnerId: string, slug: string) => http.post('/api/v1/learners/{learner_id}/games/{slug}', { path: { learner_id: learnerId, slug } }),
+  startGame: (id: string) => http.post('/api/v1/games/{play_id}/start', { path: { play_id: id } }),
+  declineGame: (id: string) => http.post('/api/v1/games/{play_id}/decline', { path: { play_id: id } }),
+  endGame: (id: string) => http.post('/api/v1/games/{play_id}/end', { path: { play_id: id } }),
   pick: (sessionId: string, seq: number, offer: number) => http.post('/api/v1/sessions/{session_id}/decisions/{seq}/pick', { path: { session_id: sessionId, seq }, json: { offer } }) as Promise<Next>,
   tell: (learnerId: string, body: OverrideIn) => http.post('/api/v1/learners/{learner_id}/overrides', { path: { learner_id: learnerId }, json: body }),
   withdraw: (learnerId: string, overrideId: string) => http.post('/api/v1/learners/{learner_id}/overrides/{override_id}/withdraw', { path: { learner_id: learnerId, override_id: overrideId } }),

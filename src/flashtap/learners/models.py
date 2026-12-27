@@ -1,6 +1,6 @@
 """The learner records (plan PR 4; the spec's §14 event store): who plays, when, and every round they answered.
 
-Eight tables in the app's schema (strata_python.db; migrations in `src/flashtap/migrations/`):
+Nine tables in the app's schema (strata_python.db; migrations in `src/flashtap/migrations/`):
 
 - `learners`: a pseudonymous id (random, means nothing outside this database) and a nickname chosen by the grown-up.
   Nothing else: no age, birth date, year group, school or photo (AGENTS.md rule 8, spec §17). What comes next is
@@ -20,6 +20,7 @@ Eight tables in the app's schema (strata_python.db; migrations in `src/flashtap/
 - `overrides`: a grown-up's observation of one skill ("can do it", "not yet"; §13 "manual teacher/parent overrides
   with source-labelled evidence", §15 `POST /v1/learners/{id}/overrides`), labelled with who said it. Append-only but
   for `withdrawn_at`, set once: a withdrawn override counts for nothing from then on, as a struck attempt does.
+- `game_plays`: a stand-alone game offered, played and how it went (`games.py`). Never evidence of a skill.
 - `player_events`: the Flashtap player's moves along a learner's journey (step up, skip, restart ...; 0.38.0).
 - `tombstones`: an attempt struck out by a grown-up ("someone else was playing") and why. The attempt stays, so the
   log is still append-only; every estimate skips struck attempts.
@@ -177,6 +178,37 @@ class Decision(Base):
     level: Mapped[int | None] = mapped_column(default=None)  # a round's step of difficulty (policy utility@4 on)
     probe: Mapped[str | None] = mapped_column(String(80), default=None)  # a misconception its round checks (utility@5)
     snapshots: Mapped[dict[str, str] | None] = mapped_column(JSON, default=None)
+
+
+class GamePlay(Base):
+    """A stand-alone game (strata-game) offered to a learner, and what came of it (`games.py`). Not an attempt: a game
+    touches several skills loosely, so it is evidence of none. `score` is the game's own, from 0 to 1, how much of the
+    level they did by themselves, and moves only the level the game is next played at.
+    The names of the levels, what was missed and what each map was stay with the game, under `player`: an id made up for
+    this learner in this game, which says nothing about them."""
+
+    __tablename__ = "game_plays"
+
+    id: Mapped[str] = mapped_column(String(ID_LENGTH), primary_key=True)
+    learner_id: Mapped[str] = mapped_column(ForeignKey("learners.id", ondelete="CASCADE"), index=True)
+    game: Mapped[str] = mapped_column(String(60))
+    player: Mapped[str] = mapped_column(String(64))
+    offered_at: Mapped[datetime]
+    # Where in a session it was offered: before the round of decision `seq`. None: a grown-up opened it.
+    session_id: Mapped[str | None] = mapped_column(
+        ForeignKey("sessions.id", ondelete="CASCADE"), unique=True, default=None
+    )
+    seq: Mapped[int | None] = mapped_column(default=None)
+    declined_at: Mapped[datetime | None] = mapped_column(default=None)
+    started_at: Mapped[datetime | None] = mapped_column(default=None)
+    run_id: Mapped[int | None] = mapped_column(default=None)  # the game's own number for it
+    ladder_version: Mapped[int | None] = mapped_column(default=None)  # of its levels, which can change
+    level: Mapped[int | None] = mapped_column(default=None)
+    levels: Mapped[int | None] = mapped_column(default=None)
+    ended_at: Mapped[datetime | None] = mapped_column(default=None)
+    tried: Mapped[int | None] = mapped_column(default=None)  # puzzles
+    finished: Mapped[bool | None] = mapped_column(default=None)  # every puzzle done, not left early
+    score: Mapped[float | None] = mapped_column(default=None)  # None: nothing was tried
 
 
 class Rating(Base):

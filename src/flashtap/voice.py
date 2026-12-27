@@ -224,6 +224,7 @@ APP_LINES = (
     "Which one next?",
     "How was that one?",
     "Time for a break?",
+    "Shall we play Post Island, or do more of these?",
 )
 
 SWEEP_SEEDS = (
