@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any, Literal, Self, cast
 
-from pydantic import AwareDatetime, BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import Engine, delete, func, select, update
 from sqlalchemy.orm import Session
 from strata_python.tasks.flight import Conflict as FlightConflict
@@ -31,6 +31,7 @@ from flashtap.learners.models import (
     NICKNAME_LENGTH,
     Attempt,
     Decision,
+    GamePlay,
     Learner,
     Override,
     PlayerEvent,
@@ -903,6 +904,36 @@ class SessionOut(BaseModel):
     config: Config | None = None
 
 
+class GameRow(BaseModel):
+    """A game offered to a learner, as it is kept (models.GamePlay)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    game: str
+    player: str
+    offered_at: datetime
+    session_id: str | None
+    seq: int | None
+    declined_at: datetime | None
+    started_at: datetime | None
+    run_id: int | None
+    ladder_version: int | None
+    level: int | None
+    levels: int | None
+    ended_at: datetime | None
+    tried: int | None
+    finished: bool | None
+    score: float | None
+
+
+def games_of(db: Session, learner_id: str) -> list[GameRow]:
+    rows = db.scalars(
+        select(GamePlay).where(GamePlay.learner_id == learner_id).order_by(GamePlay.offered_at, GamePlay.id)
+    )
+    return [GameRow.model_validate(x) for x in rows]
+
+
 class Export(BaseModel):
     """Everything held about one learner (§17), and the estimates made from it, so a rebuild can be checked."""
 
@@ -910,7 +941,8 @@ class Export(BaseModel):
     # content packs; @4 (0.8.0) ratings, a grown-up's overrides, and choices with their picks; @5 (0.11.0) each
     # attempt's and decision's step of difficulty; @6 (0.12.0) each attempt's distractor and traps, each decision's
     # probe, and each skill's fluency and suspected misconceptions; @7 (0.13.0) each skill's transfer evidence, and
-    # generalised read from it; @8 (0.38.0) the Flashtap player's moves. Older files still read, with none of what
+    # generalised read from it; @8 (0.38.0) the Flashtap player's moves; @9
+    # (0.126.0) the games offered and played. Older files still read, with none of what
     # they lack.
     format: Literal[
         "flashtap-learner@1",
@@ -921,7 +953,8 @@ class Export(BaseModel):
         "flashtap-learner@6",
         "flashtap-learner@7",
         "flashtap-learner@8",
-    ] = "flashtap-learner@8"
+        "flashtap-learner@9",
+    ] = "flashtap-learner@9"
     exported_at: datetime
     app_version: str
     learner: LearnerRow
@@ -931,6 +964,7 @@ class Export(BaseModel):
     ratings: list[Rated] = Field(default_factory=list[Rated])
     overrides: list[Told] = Field(default_factory=list[Told])
     path: list[PathRow] = Field(default_factory=list[PathRow])  # the player's moves (@8)
+    games: list[GameRow] = Field(default_factory=list[GameRow])  # (@9)
     models: list[ModelInfo]
     skills: list[SkillReport]
 
@@ -1035,6 +1069,7 @@ def export(db: Session, learner_id: str, skills: list[SkillInfo], at: datetime |
         ratings=rated,
         overrides=said,
         path=path_of(db, learner_id),
+        games=games_of(db, learner_id),
         models=p.models,
         skills=p.skills,
     )

@@ -328,6 +328,14 @@ class TrialSlotSnapshot(BaseModel):
     revoked_at_seq: int | None = None
 
 
+class GameSlot(BaseModel):
+    """A game played in the session (`games.py`), before the round of decision `seq`, in place of `rounds` rounds. Only
+    the decisions after it count it, so a replay of an earlier one still sees the session as it was."""
+
+    seq: int = Field(ge=0)
+    rounds: int = Field(ge=1)
+
+
 class Config(BaseModel):
     """A session's settings, snapshotted when it starts (§15 "consent/config snapshot"), so a replay uses the same."""
 
@@ -356,6 +364,11 @@ class Config(BaseModel):
     trial_max_active: int = Field(default=4, ge=0, le=20)
     trial_max_per_band: int = Field(default=2, ge=0, le=20)
     trial_candidates: list[TrialSlotSnapshot] | None = None
+    games: list[GameSlot] = Field(default_factory=list[GameSlot])
+
+    def game_rounds(self, seq: int) -> int:
+        """The rounds that games had taken the place of when decision `seq` was made."""
+        return sum(g.rounds for g in self.games if g.seq < seq)
 
 
 class Candidate(BaseModel):

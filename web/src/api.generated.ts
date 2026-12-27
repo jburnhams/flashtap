@@ -397,6 +397,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/games/{play_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Game Decline */
+        post: operations["post_game_decline_api_v1_games__play_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{play_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Game End */
+        post: operations["post_game_end_api_v1_games__play_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/games/{play_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Game Start */
+        post: operations["post_game_start_api_v1_games__play_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kinds/status": {
         parameters: {
             query?: never;
@@ -452,6 +503,40 @@ export interface paths {
         get: operations["get_appraisal_api_v1_learners__learner_id__appraisal_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learners/{learner_id}/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Games */
+        get: operations["get_games_api_v1_learners__learner_id__games_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learners/{learner_id}/games/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Game */
+        post: operations["post_game_api_v1_learners__learner_id__games__slug__post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1759,6 +1844,8 @@ export interface components {
             /** Choices */
             choices: number;
             fit?: components["schemas"]["Learned"] | null;
+            /** Games */
+            games?: components["schemas"]["GameSlot"][];
             /** Live */
             live?: string[] | null;
             /**
@@ -1998,10 +2085,12 @@ export interface components {
             exported_at: string;
             /**
              * Format
-             * @default flashtap-learner@8
+             * @default flashtap-learner@9
              * @enum {string}
              */
-            format: "flashtap-learner@1" | "flashtap-learner@2" | "flashtap-learner@3" | "flashtap-learner@4" | "flashtap-learner@5" | "flashtap-learner@6" | "flashtap-learner@7" | "flashtap-learner@8";
+            format: "flashtap-learner@1" | "flashtap-learner@2" | "flashtap-learner@3" | "flashtap-learner@4" | "flashtap-learner@5" | "flashtap-learner@6" | "flashtap-learner@7" | "flashtap-learner@8" | "flashtap-learner@9";
+            /** Games */
+            games?: components["schemas"]["GameRow"][];
             learner: components["schemas"]["LearnerRow"];
             /** Models */
             models: components["schemas"]["ModelInfo"][];
@@ -2053,6 +2142,8 @@ export interface components {
             choice_every: number;
             /** Choices */
             choices: number;
+            /** Games Every */
+            games_every: number;
             /**
              * Mode
              * @enum {string}
@@ -2126,6 +2217,109 @@ export interface components {
             known_before: number;
             /** Policy */
             policy: string;
+        };
+        /**
+         * GameOut
+         * @description A game offered to a learner, and where it is up to.
+         */
+        GameOut: {
+            /** Game */
+            game: string;
+            /** Id */
+            id: string;
+            /** Level */
+            level: number | null;
+            /** Levels */
+            levels: number | null;
+            /** Picture */
+            picture: string;
+            /** Run */
+            run: number | null;
+            /** Score */
+            score: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "offered" | "declined" | "playing" | "over";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string | null;
+        };
+        /**
+         * GameRow
+         * @description A game offered to a learner, as it is kept (models.GamePlay).
+         */
+        GameRow: {
+            /** Declined At */
+            declined_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Finished */
+            finished: boolean | null;
+            /** Game */
+            game: string;
+            /** Id */
+            id: string;
+            /** Ladder Version */
+            ladder_version: number | null;
+            /** Level */
+            level: number | null;
+            /** Levels */
+            levels: number | null;
+            /**
+             * Offered At
+             * Format: date-time
+             */
+            offered_at: string;
+            /** Player */
+            player: string;
+            /** Run Id */
+            run_id: number | null;
+            /** Score */
+            score: number | null;
+            /** Seq */
+            seq: number | null;
+            /** Session Id */
+            session_id: string | null;
+            /** Started At */
+            started_at: string | null;
+            /** Tried */
+            tried: number | null;
+        };
+        /**
+         * GameSlot
+         * @description A game played in the session (`games.py`), before the round of decision `seq`, in place of `rounds` rounds. Only
+         *     the decisions after it count it, so a replay of an earlier one still sees the session as it was.
+         */
+        GameSlot: {
+            /** Rounds */
+            rounds: number;
+            /** Seq */
+            seq: number;
+        };
+        /**
+         * GameStanding
+         * @description Where a learner is in one game, for the grown-up.
+         */
+        GameStanding: {
+            /** Game */
+            game: string;
+            /** Last Played */
+            last_played: string | null;
+            /** Last Score */
+            last_score: number | null;
+            /** Level */
+            level: number;
+            /** Levels */
+            levels: number | null;
+            /** Picture */
+            picture: string;
+            /** Plays */
+            plays: number;
+            /** Title */
+            title: string;
         };
         /**
          * GridPicture
@@ -2750,6 +2944,7 @@ export interface components {
             at: string;
             /** Candidates */
             candidates: components["schemas"]["Candidate"][];
+            game?: components["schemas"]["GameOut"] | null;
             /** Id */
             id: string;
             /** Offers */
@@ -2784,6 +2979,11 @@ export interface components {
         };
         /** NextIn */
         NextIn: {
+            /**
+             * Games
+             * @default false
+             */
+            games: boolean;
             /** Seq */
             seq: number;
         };
@@ -5981,6 +6181,99 @@ export interface operations {
             };
         };
     };
+    post_game_decline_api_v1_games__play_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                play_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_game_end_api_v1_games__play_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                play_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_game_start_api_v1_games__play_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                play_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_kind_status_api_v1_kinds_status_get: {
         parameters: {
             query?: never;
@@ -6083,6 +6376,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Appraisal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_games_api_v1_learners__learner_id__games_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameStanding"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_game_api_v1_learners__learner_id__games__slug__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                learner_id: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"];
                 };
             };
             /** @description Validation Error */

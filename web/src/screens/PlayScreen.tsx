@@ -37,11 +37,14 @@
 // finished round: optional (Next works without a face), never counted as an answer, never about right or wrong. A
 // tile is a picture tile like any other (strata-react's ChoiceGrid), left open: neither a pick nor a face is right
 // or wrong. With the grown-up choosing the kind, the faces still come every few rounds for a learner who is recorded.
+//
+// Some way into a session a longer game may be offered before a round (../games.tsx), which the learner can turn down.
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
 import { Board, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
 import { hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { canDraw, GameOffer } from '../games'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
 import { RunningScore, ScoreRead, Scored, useTally, type Tally } from '../score'
@@ -486,8 +489,8 @@ type Away = { action: 'away' }
 const AWAY: Away = { action: 'away' }
 
 /** Decision `seq`, or Away when the server cannot be reached (a refusal is still an error). */
-function nextOrAway(session: string, seq: number): Promise<Next | Away> {
-  return api.next(session, seq).catch((e: unknown) => {
+function nextOrAway(session: string, seq: number, games: boolean): Promise<Next | Away> {
+  return api.next(session, seq, games).catch((e: unknown) => {
     if (isRefusal(e)) throw e
     return AWAY
   })
@@ -497,7 +500,9 @@ function nextOrAway(session: string, seq: number): Promise<Next | Away> {
 function Decisions({ session, learner, embedded }: { session: SessionInfo; learner: LearnerRow; embedded?: Embedded }) {
   const [seq, setSeq] = useState(0)
   const queryClient = useQueryClient()
-  const decision = useLoad({ queryKey: keys.next(session.id, seq), queryFn: () => nextOrAway(session.id, seq), staleTime: Infinity })
+  // A game may go before a round, on a device that can draw one. Not inside another app: a sitting there is a few rounds.
+  const [games] = useState(() => (embedded ? Promise.resolve(false) : canDraw()))
+  const decision = useLoad({ queryKey: keys.next(session.id, seq), queryFn: async () => nextOrAway(session.id, seq, await games), staleTime: Infinity })
   // The kinds the engine chose this visit, newest first: what Play falls back on while the server is away.
   const [chosen, setChosen] = useState<Mode[]>([])
   // The answer and face being sent, if any: the next decision is asked for only once their first try is over, so the
@@ -511,7 +516,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
   // Next has it already. One that fails leaves nothing kept, and Next asks again.
   const ahead = (delivered: Promise<Delivery>) => {
     void delivered.then(d => {
-      if (d === 'sent') return queryClient.prefetchQuery({ queryKey: keys.next(session.id, seq + 1), queryFn: () => api.next(session.id, seq + 1), staleTime: Infinity, retry: false })
+      if (d === 'sent') return queryClient.prefetchQuery({ queryKey: keys.next(session.id, seq + 1), queryFn: async () => api.next(session.id, seq + 1, await games), staleTime: Infinity, retry: false })
     })
   }
   const record = (d: Next, r: Round, a: Answered, right: boolean) => {
@@ -540,6 +545,8 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
       {d =>
         d.action === 'away' ? (
           <AwayRounds key={seq} session={session} seq={seq} learner={learner} kinds={chosen} onBack={back} onPlayed={embedded?.onPlayed} />
+        ) : d.game ? (
+          <GameOffer key={d.game.id} game={d.game} onDone={() => back({ ...d, game: null })} />
         ) : (d.action === 'round' || d.action === 'choice') && d.round ? (
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />

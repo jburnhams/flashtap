@@ -42,6 +42,7 @@ from flashtap.engine.policy import (
     is_trial_rationale,
 )
 from flashtap.engine.replay import as_of, likes_from, past_of, replay
+from flashtap.games import GameOut
 from flashtap.learners import store
 from flashtap.learners.evidence import told_as_of
 from flashtap.learners.models import Decision, Sitting, utc
@@ -77,6 +78,7 @@ class SessionInfo(BaseModel):
 
 class NextIn(BaseModel):
     seq: int = Field(ge=0, le=10_000)
+    games: bool = False  # whether a stand-alone game can be drawn here (it needs WebGPU), so may be offered
 
 
 class OfferOut(BaseModel):
@@ -118,6 +120,7 @@ class Next(BaseModel):
     offers: list[OfferOut] | None = None  # a choice's two rounds; `round` is the picked one's once picked
     picked: int | None = None
     rate: bool = False  # ask how the round was (three faces) once it is over
+    game: GameOut | None = None  # a stand-alone game offered before the round (`games.py`)
 
 
 log_ = logging.getLogger(__name__)

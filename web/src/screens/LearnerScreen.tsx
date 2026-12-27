@@ -27,6 +27,8 @@
 // with how it went, the faces and the picks, and the patterns worth a look, each worded as what it
 // could be and what to try, never as a label about the learner.
 //
+// The Games tab is the longer games: the level each is on, and opening one now (./GamesView.tsx).
+//
 // Export saves everything held about the learner as one JSON file (§17); `flashtap learners
 // rebuild` checks the estimates in it against its own events. Delete removes the learner and every
 // round for good, so it is the one action behind a confirm.
@@ -37,6 +39,7 @@ import { useNavigate, useParams } from 'react-router'
 import { AlertDialog, AsyncButton, Button, ButtonLink, ChoiceGroup, DataTable, DataView, Dialog, EmptyState, Field, format, Input, Metric, MetricStrip, PageHeader, Picture, RowAction, Skeleton, Status, TableSkeleton, Tabs, TextLink, UndoBar, useAsyncAction, useExpanded, useLoad, useUndoable, type Column, type Tone, type Undoable } from 'strata-react'
 import { api, exportUrl, keys, SKILL_STATES, type Engagement, type EvidenceRow, type Fluency, type KindRow, type MisconceptionReport, type MisconceptionStatus, type OverrideIn, type Profile, type SkillReport, type SkillState, type Told } from '../api'
 import { AppraisalView, RecentView } from './AppraisalViews'
+import { GamesView } from './GamesView'
 import { modeLabel } from './PlayScreen'
 import { transferNote } from '../transfer'
 
@@ -56,6 +59,7 @@ const tabs = [
   { value: 'all', label: 'All skills' },
   { value: 'mixups', label: 'Mix-ups' },
   { value: 'engagement', label: 'Engagement' },
+  { value: 'games', label: 'Games' },
 ]
 
 export const mixupWords: Record<MisconceptionStatus, { word: string; tone: Tone }> = {
@@ -144,6 +148,8 @@ function Learner({ p }: { p: Profile }) {
             <RecentView id={p.learner.id} name={name} />
           ) : tab === 'engagement' ? (
             <EngagementView e={p.engagement} name={name} />
+          ) : tab === 'games' ? (
+            <GamesView id={p.learner.id} name={name} />
           ) : tab === 'mixups' ? (
             <Mixups rows={p.misconceptions} name={name} />
           ) : (

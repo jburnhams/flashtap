@@ -19,6 +19,10 @@ The app is one process: `uv run flashtap serve` (FastAPI plus the built React ap
 - Change the unit in the same change as any rename of the package, the command or the port.
 - After a restart, a port that answers is not proof the right app is running: compare `/api/health`'s `version` and `commit` with the checkout.
 
+## Games from strata-game
+
+Set `FLASHTAP_GAMES_URL` in the service to strata-game's address as this server reaches it, and learners are offered its games (`games.py`). Set `FLASHTAP_GAMES_PAGE` too when a browser reaches it elsewhere, such as `/game/` behind the same proxy. Update strata-game first: Flashtap needs its `/api/games/{game}/ladder` and `player`. A browser gives a page WebGPU only over https or on localhost, so elsewhere no game is offered.
+
 ## Pictures from strata-etch
 
 Set `FLASHTAP_ETCH_BROWSER_URL` in the service to strata-etch as a browser reaches it (`/etch/` behind the same proxy) and pictures are fetched from it by concept, so a newer approved drawing shows with no release. Unset, or where it does not answer (opening Flashtap on its own port), the bundled files are drawn and a story shows the speaker.

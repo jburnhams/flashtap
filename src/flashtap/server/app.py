@@ -55,6 +55,7 @@ from strata_python.tasks.web import add_jobs
 from flashtap import (
     __version__,
     content,
+    games,
     jobs,
     kindstatus,
     rounds,
@@ -377,7 +378,36 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
 
     @app.post("/api/v1/sessions/{session_id}/next", response_model=sessions.Next)
     def post_next(session_id: str, body: sessions.NextIn, s: Db) -> sessions.Next:  # pyright: ignore[reportUnusedFunction]
-        return sessions.next_decision(s, session_id, body.seq, g, titles)
+        out = sessions.next_decision(s, session_id, body.seq, g, titles)
+        if body.games and out.picked is None:
+            out.game = games.invite(s, session_id, out.seq, out.action, out.rounds_played, g)
+        return out
+
+    def at_games[T](ask: Callable[[], T]) -> T:
+        try:
+            return ask()
+        except games.Unreachable as e:
+            raise HTTPException(503, str(e)) from e
+
+    @app.get("/api/v1/learners/{learner_id}/games", response_model=list[games.GameStanding])
+    def get_games(learner_id: str, s: Db) -> list[games.GameStanding]:  # pyright: ignore[reportUnusedFunction]
+        return games.standings(s, learner_id)
+
+    @app.post("/api/v1/learners/{learner_id}/games/{slug}", response_model=games.GameOut, status_code=201)
+    def post_game(learner_id: str, slug: str, s: Db) -> games.GameOut:  # pyright: ignore[reportUnusedFunction]
+        return games.open_for(s, learner_id, slug)
+
+    @app.post("/api/v1/games/{play_id}/start", response_model=games.GameOut)
+    def post_game_start(play_id: str, s: Db) -> games.GameOut:  # pyright: ignore[reportUnusedFunction]
+        return at_games(lambda: games.start(s, play_id))
+
+    @app.post("/api/v1/games/{play_id}/decline", response_model=games.GameOut)
+    def post_game_decline(play_id: str, s: Db) -> games.GameOut:  # pyright: ignore[reportUnusedFunction]
+        return games.decline(s, play_id)
+
+    @app.post("/api/v1/games/{play_id}/end", response_model=games.GameOut)
+    def post_game_end(play_id: str, s: Db) -> games.GameOut:  # pyright: ignore[reportUnusedFunction]
+        return at_games(lambda: games.end(s, play_id))
 
     @app.post("/api/v1/sessions/{session_id}/decisions/{seq}/pick", response_model=sessions.Next)
     def post_pick(session_id: str, seq: int, body: sessions.PickIn, s: Db) -> sessions.Next:  # pyright: ignore[reportUnusedFunction]

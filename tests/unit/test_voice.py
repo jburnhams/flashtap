@@ -15,7 +15,7 @@ from strata_python.clients.models import RoleSettings
 from strata_python.testing import sine_wav
 from strata_python.wav import WavError
 
-from flashtap import blend, rounds, voice
+from flashtap import blend, games, rounds, voice
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import choose
 
@@ -211,6 +211,9 @@ def test_the_app_lines_are_the_web_apps_own_wording():
     web = "".join(f.read_text(encoding="utf-8") for f in files)
     for line in voice.APP_LINES:
         assert line in web, f"{line!r} is no longer said by the web app: update voice.APP_LINES"
+    offer = (ROOT / "web/src/games.tsx").read_text(encoding="utf-8")
+    assert "`Shall we play ${game.title}, or do more of these?`" in offer
+    assert {f"Shall we play {g.title}, or do more of these?" for g in games.GAMES.values()} == set(voice.GAME_LINES)
     assert "The right one was" in web
     assert "You put" in web
 
