@@ -9,6 +9,13 @@ Asked: games as longer activities, in place of two rounds; Flashtap gives a leve
 - **New** `web/src/games.tsx`, `web/src/screens/GamesView.tsx`: the offer, asked aloud, on devices with WebGPU and not on the Break page; the game in a frame over the page, always with Back to rounds; and a Games tab on the learner's page with the level, the last score and a button to play now. A game that does not open leads on to the rounds.
 - `settings.py`, `SettingsScreen.tsx`: `games_every`, sessions between offers (1), 0 for never. Off without `FLASHTAP_GAMES_URL` ([deploying.md](docs/deploying.md)). 0.126.0.
 
+## 2026-12-27: the naming lessons' false stops
+
+Asked: fix what the naming lessons found.
+
+- `web/scripts/review-shots.mjs`: waits for pictures before calling one failed.
+- `hotspot_map`'s `variant` says what the coloured map is and how the names can be read aloud.
+
 ## 2026-12-27: fixes from the MEP round reviews
 
 Asked: fix what the reviews of the eight MEP rounds found.
