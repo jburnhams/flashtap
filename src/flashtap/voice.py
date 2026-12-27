@@ -224,8 +224,11 @@ APP_LINES = (
     "Which one next?",
     "How was that one?",
     "Time for a break?",
-    "Shall we play Post Island, or do more of these?",
 )
+
+# What the web app asks when it offers a game between rounds, one for each of `games.GAMES` (web/src/games.tsx). Apart
+# from `APP_LINES` because a journey (player/journey.py) carries those, and nothing offers a game there.
+GAME_LINES = ("Shall we play Post Island, or do more of these?",)
 
 SWEEP_SEEDS = (
     1200  # seeds per template and number of choices: at 1,000 the rounds already said everything (test_voice.py)
@@ -526,6 +529,7 @@ def swept(seeds: int = SWEEP_SEEDS, step_seeds: int = STEP_SEEDS) -> Swept:
     said = (
         set[str]().union(*kinds.values())
         | set(APP_LINES)
+        | set(GAME_LINES)
         | choices_of_two([*(m for m in rounds.PLAYABLE if m not in rounds.DISABLED), *template_only()])
     )
     sounds: list[str] = []
@@ -563,7 +567,12 @@ def lines_for(modes: Iterable[str]) -> list[str]:
     clips "made on an as needed basis - ie within a suitable distance of current learners only")."""
     chosen = list(modes)
     k = kept()
-    need = set(APP_LINES) | choices_of_two(chosen) | set[str]().union(*(k.kinds.get(str(m), []) for m in chosen))
+    need = (
+        set(APP_LINES)
+        | set(GAME_LINES)
+        | choices_of_two(chosen)
+        | set[str]().union(*(k.kinds.get(str(m), []) for m in chosen))
+    )
     return [line for line in k.lines if line in need or _is_sound(line)]
 
 

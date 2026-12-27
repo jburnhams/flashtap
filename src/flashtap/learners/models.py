@@ -208,7 +208,7 @@ class GamePlay(Base):
     ended_at: Mapped[datetime | None] = mapped_column(default=None)
     tried: Mapped[int | None] = mapped_column(default=None)  # puzzles
     finished: Mapped[bool | None] = mapped_column(default=None)  # every puzzle done, not left early
-    score: Mapped[float | None] = mapped_column(default=None)  # None: nothing was tried
+    score: Mapped[float | None] = mapped_column(Float, default=None)  # None: nothing was tried
 
 
 class Rating(Base):
