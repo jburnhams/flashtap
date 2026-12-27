@@ -358,6 +358,10 @@ def test_a_place_is_coloured_in_to_be_named(monkeypatch: pytest.MonkeyPatch, map
         Step(label="x", scaffolding="supported", choices=3),
         random.Random(1),
     )
+    missed = next(o for o in built.options if not o.correct)
+    assert missed.feedback.startswith("No. ")
+    assert (missed.label in missed.feedback, " is " in missed.feedback) == (True, True)
+    assert missed.reveal.startswith("It was the " if "Sea" in missed.reveal or "Ocean" in missed.reveal else "It was ")
     target = next(o for o in built.options if o.correct)
     assert built.prompt == f"Which {noun} is coloured in?"
     assert built.pictures == (f"map:uk+highlight={target.label.lower().replace(' ', '+')}",)
@@ -397,19 +401,21 @@ def test_a_wrong_tap_on_a_map_says_where_the_place_is() -> None:
     gen = HotspotMapGenerator()
     step = Step(label="x", scaffolding="supported")
     ctx = build_verification_context()
-    find = gen.generate(
-        ctx,
-        HotspotMapParams(map_id="uk", hints={"wales": "next to the Irish Sea."}),
-        EmptyModel(),
-        Wording(),
-        step,
-        random.Random(0),
+    own = HotspotMapParams(map_id="uk", hints={"wales": "next to the Irish Sea."})
+    # A seed whose target is the place overridden.
+    find = next(
+        r
+        for seed in range(50)
+        if (r := gen.generate(ctx, own, EmptyModel(), Wording(), step, random.Random(seed))).options
+        and next(o.label for o in r.options if o.correct) == "Wales"
     )
-    target = next(o for o in find.options if o.correct)
     wrong = next(o for o in find.options if not o.correct)
-    where = "next to the Irish Sea" if target.label == "Wales" else None
-    assert wrong.feedback.startswith(f"No, that is {wrong.label}. {target.label} is {where or ''}")
-    assert wrong.reveal == f"It was {target.label}."
+    assert wrong.feedback.startswith(f"No, that is {wrong.label}. Wales is next to the Irish Sea.")
+    assert wrong.reveal == "It was Wales."
+    with pytest.raises(ValueError, match="empty for Wales"):
+        gen.generate(
+            ctx, HotspotMapParams(map_id="uk", hints={"Wales": " "}), EmptyModel(), Wording(), step, random.Random(0)
+        )
     with pytest.raises(ValueError, match="not on the 'uk' map: France"):
         gen.generate(
             ctx,

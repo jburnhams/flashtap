@@ -103,7 +103,9 @@ def _hints(map_id: str, said: Mapping[str, str], labels: list[str]) -> dict[str,
         raise ValueError(
             f"`hints` names places not on the {map_id!r} map: {', '.join(stray)}. It has {', '.join(labels)}."
         )
-    own = {by_name[k.casefold()]: v.strip().rstrip(".") for k, v in said.items() if v.strip()}
+    own = {by_name[k.casefold()]: v.strip().rstrip(".") for k, v in said.items()}
+    if blank := sorted(k for k, v in own.items() if not v):
+        raise ValueError(f"`hints` is empty for {', '.join(blank)}: say where it is, or leave the name out.")
     return {**_WHERE.get(map_id, {}), **own}
 
 
