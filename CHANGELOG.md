@@ -9,6 +9,12 @@ Asked: games as longer activities, in place of two rounds; Flashtap gives a leve
 - **New** `web/src/games.tsx`, `web/src/screens/GamesView.tsx`: the offer, asked aloud, on devices with WebGPU and not on the Break page; the game in a frame over the page, always with Back to rounds; and a Games tab on the learner's page with the level, the last score and a button to play now. A game that does not open leads on to the rounds.
 - `settings.py`, `SettingsScreen.tsx`: `games_every`, sessions between offers (1), 0 for never. Off without `FLASHTAP_GAMES_URL` ([deploying.md](docs/deploying.md)). 0.126.0.
 
+## 2026-12-27: minor findings stop holding a fixed round back
+
+Asked: after several review rounds with only minors left, let a round into trial, with minors fixed at least once.
+
+- `templates/reviews.py`: on a revised kind that an earlier review found something in, minor findings are kept as `review_minors` and a solver's disagreement does not count, unless the reviewer found worse or doubts the keyed answer.
+
 ## 2026-12-27: the naming lessons' false stops
 
 Asked: fix what the naming lessons found.

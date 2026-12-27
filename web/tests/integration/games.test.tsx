@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { canDraw } from '../../src/games'
 import { gameOffered, gameStarted } from '../../src/mocks/fixtures'
 import { gameFails, gamesError } from '../../src/mocks/handlers'
-import { act, openApp, screen, waitFor, within } from '../utils/render'
+import { act, fireEvent, openApp, screen, waitFor, within } from '../utils/render'
 import { mock, server } from '../utils/server'
 
 const FOX = 'a'.repeat(32)
@@ -32,12 +32,17 @@ describe('A game offered before a round', () => {
     await user.click(screen.getByRole('row', { name: 'Post Island' }))
     const game = await frame()
     expect(game).toHaveAttribute('src', gameStarted.url)
+    fireEvent.load(game)
+    expect(game).toHaveFocus() // so the keyboard plays the game
     say({ type: 'strata-game:finished', run: gameStarted.run }, window) // from another window
     say({ type: 'strata-game:finished', run: 99 }, game.contentWindow) // of another run
     say(null, game.contentWindow)
     expect(game).toBeInTheDocument()
     expect(mock.gameCalls).toEqual(['start'])
-    say({ type: 'strata-game:finished', run: gameStarted.run }, game.contentWindow)
+    const { contentWindow } = game
+    act(() => { // said twice at once: over once
+      for (let i = 0; i < 2; i++) window.dispatchEvent(new MessageEvent('message', { data: { type: 'strata-game:finished', run: gameStarted.run }, source: contentWindow }))
+    })
     expect(await firstRound()).toBeInTheDocument()
     await waitFor(() => expect(mock.gameCalls).toEqual(['start', 'end']))
   })
@@ -60,7 +65,7 @@ describe('A game offered before a round', () => {
   })
 
   it('says so when the game does not open, and carries on with rounds', async () => {
-    server.use(gameFails)
+    server.use(gameFails, http.post('*/api/v1/games/:id/decline', () => HttpResponse.json({ detail: 'away' }, { status: 503 })))
     const { user } = openApp(PLAY)
     await user.click(await screen.findByRole('row', { name: 'Post Island' }))
     await user.click(await screen.findByRole('button', { name: 'More rounds' }))

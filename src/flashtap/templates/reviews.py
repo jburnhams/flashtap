@@ -3,6 +3,11 @@
 `strata-agent round-review --json` writes one object per kind. A version is credited only if it is the one the run saw
 (saved before the run began) and it verifies again. A review is clean when it finished, found nothing but nits, the solver agreed
 with every key and two model families took part (`strata_python.templates.trial.is_perfect_review`).
+
+Once a kind has been revised after a review that found something, a later review's minor findings are kept
+(`review_minors`) without holding it back, and so is a solver's disagreement where the reviewer found nothing worse:
+each run finds other small points, so waiting for none would never end. A blocker, a major, a doubt about the keyed
+answer or a run note still holds it.
 """
 
 from __future__ import annotations
@@ -49,6 +54,25 @@ def _render_defects(kits: Path, kind: str) -> list[str] | None:
     return bad if bad or report["ok"] else ["render report not ok"]
 
 
+def _holds_back(finding: Mapping[str, Any]) -> bool:
+    """Whether a finding is one no amount of earlier fixing excuses."""
+    return finding.get("severity") not in ("nit", "minor") or finding.get("category") == "wrong_answer"
+
+
+def _fixed_once(store: TemplateStore, kind: str, latest: int, run_id: object) -> bool:
+    """Whether this version is a revision and some earlier review of the kind found something.
+
+    A fix can be to the generator or the board, so the earlier review may be of this same version.
+    """
+    if latest <= 1:
+        return False
+    for version in store.list_versions(kind):
+        summary = version.review_summary or {}
+        if summary.get("review_run_id") != run_id and (summary.get("review_findings") or summary.get("review_minors")):
+            return True
+    return False
+
+
 def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: str, kits: Path) -> str:
     """Save `review` on its kind's latest version and say what happened: `clean`, `findings` or why it was skipped."""
     kind = str(review["kind"])
@@ -67,9 +91,14 @@ def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: st
     if report is None or not report.ok:
         return "skipped: does not verify"
     checked = verification_summary(report)
-    # A nit is polish a learner is not harmed by: kept to be read, and it holds nothing back.
-    nits = [f for f in review.get("findings", []) if f.get("severity") == "nit"]
-    findings = [*(f for f in review.get("findings", []) if f.get("severity") != "nit"), *review.get("notes", [])]
+    found = list(review.get("findings", []))
+    fixed = _fixed_once(store, kind, row.latest_version, run["id"])
+    # A nit is polish a learner is not harmed by: kept to be read, and it holds nothing back. A minor joins it once the
+    # kind has had a fix.
+    nits = [f for f in found if f.get("severity") == "nit"]
+    minors = [f for f in found if fixed and f.get("severity") == "minor" and not _holds_back(f)]
+    findings = [*(f for f in found if f not in nits and f not in minors), *review.get("notes", [])]
+    disagreed = list(review.get("solver_disagreed") or [])
     defects = _render_defects(kits, kind)
     if defects is None:
         return "skipped: the screenshot checks did not run"
@@ -80,8 +109,10 @@ def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: st
         "verify_warnings": checked["warnings"],
         "review_findings": findings,
         "review_nits": nits,
+        "review_minors": minors,
+        "solver_disagreed": disagreed,
         "render_defects": defects,
-        "sanity_ok": not review.get("solver_disagreed"),
+        "sanity_ok": not disagreed or (fixed and not any(_holds_back(f) for f in found)),
         "model_families": sorted({str(run["resolved_model"]), solver_model}),
         "review_run_id": run["id"],
     }

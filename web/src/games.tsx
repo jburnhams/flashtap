@@ -47,7 +47,7 @@ export function GameFrame({ play, onOver }: { play: GameOut; onOver: () => void 
         <p className="type-heading">{play.title}</p>
         <Button onClick={end}>Back to rounds</Button>
       </div>
-      <iframe ref={frame} title={play.title} src={play.url ?? undefined} allow="autoplay; fullscreen" onLoad={() => frame.current?.focus()} className="block min-h-0 w-full flex-1" />
+      <iframe ref={frame} title={play.title} src={play.url!} allow="autoplay; fullscreen" onLoad={() => frame.current?.focus()} className="block min-h-0 w-full flex-1" />
     </section>
   )
 }
