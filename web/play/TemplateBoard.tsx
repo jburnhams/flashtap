@@ -90,6 +90,7 @@ export function templateRoundToRound(r: TemplateRoundOut, still = false): Round 
     lead: r.lead ?? [],
     hear: r.hear,
     show,
+    mark: stimField<string>(stim, 'mark') ?? undefined,
     display: stimField<Round['display']>(stim, 'display'),
     clock: stimField<Round['clock']>(stim, 'clock'),
     until: stimField<Round['until']>(stim, 'until'),

@@ -6,6 +6,12 @@ Asked: review more drafts and fix what is found.
 
 - `uv.lock`: strata-python 1.8.3; `web/`: strata-react 3.21.1 (arrow sums within 20, one answer for crossing and number-block questions, first signs only, clearer coin and rule wording).
 
+## 2026-12-27: hear one tile on a touch screen, and mark the letters a question is about
+
+- On a step with `say_on_hover`, each open tile has a speaker button that says it without choosing it.
+- `authored_choice` takes `highlight`, such as `u[s]ual`, and the heading marks those letters.
+- strata-react 3.21.0.
+
 ## 2026-12-27: a built word no longer claims a tap on the picture says it
 
 A built word has no tappable big picture, so a review kit no longer says one says the answer. Dictation is

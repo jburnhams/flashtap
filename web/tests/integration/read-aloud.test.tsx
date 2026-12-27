@@ -52,6 +52,17 @@ describe('Reading the tiles aloud', () => {
     expect(speech.texts().at(-1)).toBe('Friday')
   })
 
+  it('says a tile from its speaker without choosing it, for a touch screen', async () => {
+    speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+    const { user } = openApp('/?mode=tomorrow')
+    await screen.findByRole('heading', { level: 1, name: 'Pretend today is Sunday. What day was yesterday?' })
+    await waitFor(() => expect(speech.texts().at(-1)).toBe('Pretend today is Sunday. What day was yesterday?'))
+    speech.finish()
+    await user.click(await screen.findByRole('button', { name: 'Hear Friday' }))
+    expect(speech.texts().at(-1)).toBe('Friday')
+    expect(tile('Friday')).toHaveAttribute('data-choice', 'open')
+  })
+
   it('draws a day’s number under it and a month’s season with its number and name', async () => {
     speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
     openApp('/?mode=tomorrow')
