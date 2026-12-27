@@ -513,6 +513,12 @@ function TakeAwayView({ items }: { items: TakeAwayItem[] }) {
 const SPEAKER = 'noto:speaker-high-volume'
 
 /** A round's `show` as pictures: names are drawn with `Picture` one line tall, anything else is text as it was (0.56.0). */
+function ShownMap({ name }: { name: string }) {
+  const src = useContext(Addresses).picture(name)
+  if (!src) return null
+  return <img src={src} alt="Map with one place coloured in" className="max-h-[45vh] w-auto max-w-full justify-self-center rounded-control" />
+}
+
 function showNode(show: string) {
   // A listening story's picture (`story:<id>`, flashtap.storypictures), large where the speaker would be.
   if (show.startsWith('story:')) return <StoryPicture id={show.slice(6)} fallback={SPEAKER} />
@@ -1178,6 +1184,8 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
     )
   }
   if (round.display) return <DisplayView display={round.display} />
+  // A map with one place coloured in, to be named (`hotspot_map`'s `name`): Etch's picture, never its name as text.
+  if (round.show.startsWith('map:')) return <ShownMap name={round.show} />
   const row = round.show.split(' ').filter(Boolean)
   if (row.includes('?') && PICTURE_NAME.test(row[0]!)) return <SequenceRow items={row} />
   const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{showNode(round.show)}</div>

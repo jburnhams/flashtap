@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: the board draws the coloured-in map
+
+Asked: ask which sea or ocean is highlighted. The board printed the map's name, answer and all.
+
+- `web/play/Board.tsx`: a `map:` picture above the tiles is drawn from strata-etch.
+
 ## 2026-12-27: the checker knows the coloured-in maps
 
 Asked: fix what the naming lessons found.

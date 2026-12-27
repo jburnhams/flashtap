@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { StrataQueryProvider } from 'strata-react'
 import { Board } from '../../play/Board'
 import { Addresses } from '../../play/pictures'
@@ -81,4 +81,19 @@ describe('Find the continent', () => {
     const map = screen.getByRole('group', { name: /^Find .* on the map\.$/ })
     expect(within(map).getAllByRole('button')).toHaveLength(7)
   })
+})
+
+it('draws a coloured-in map above the names, never its name as text', () => {
+  const round = { ...roundFor('find_country'), map: null, mechanic: 'select_one' as const, show: 'map:uk+highlight=irish+sea' }
+  const { container } = render(
+    <Addresses.Provider value={addresses({ url: '/etch/', pictures: {} })}>
+      <Board round={round} onNext={() => {}} />
+    </Addresses.Provider>,
+    { wrapper: StrataQueryProvider },
+  )
+  expect(screen.getByRole('img', { name: 'Map with one place coloured in' })).toHaveAttribute('src', '/etch/api/v1/picture?name=map%3Auk%2Bhighlight%3Dirish%2Bsea&look=educational')
+  expect(container.textContent).not.toContain('irish')
+  cleanup()
+  render(<Board round={round} onNext={() => {}} />, { wrapper: StrataQueryProvider })
+  expect(screen.queryByRole('img', { name: 'Map with one place coloured in' })).toBeNull()
 })
