@@ -43,6 +43,25 @@ def test_fetch_keeps_only_recorded_colours(live_app, tmp_path: Path) -> None:
     assert json.loads(path.read_text(encoding="utf-8"))["colours"] == {"noto:frog": "green"}
 
 
+def test_fetch_invalidates_askable_cache(live_app, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    path = tmp_path / "colours.json"
+    path.write_text(json.dumps({"colours": {"noto:apple": "red"}}), encoding="utf-8")
+    monkeypatch.setattr(picturecolours, "PATH", path)
+    monkeypatch.setattr(picturecolours, "_canonical_path", lambda: tmp_path / "canonical.json")
+    picturecolours.colours.cache_clear()
+    picturecolours.kept_canonical.cache_clear()
+    picturecolours.askable.cache_clear()
+    try:
+        assert "teal" not in picturecolours.askable()
+        with live_app(etch_app({"noto:frog": {"colour": "teal"}})) as base:
+            assert picturecolours.fetch(EtchClient(base), ["noto:frog"], path) == {"noto:frog": "teal"}
+        assert "teal" in picturecolours.askable()
+    finally:
+        picturecolours.colours.cache_clear()
+        picturecolours.kept_canonical.cache_clear()
+        picturecolours.askable.cache_clear()
+
+
 def test_a_failed_fetch_leaves_the_file_as_it_was(live_app, tmp_path: Path) -> None:
     path = tmp_path / "colours.json"
     path.write_text("as it was", encoding="utf-8")
@@ -170,3 +189,64 @@ def test_a_template_over_it_passes_the_verifier() -> None:
     )
     report = verify_template(made, default_registry(), build_verification_context(), mode="draft", seeds=60)
     assert report.ok, [i.model_dump() for i in report.issues]
+
+
+def test_canonical_colours_from_taxonomy_refresh_cache_and_askable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from strata_python.client import Rejected as TxRejected
+    from strata_python.client import Unavailable as TxUnavailable
+    from strata_python.clients.taxonomy import ColourEntry, TaxonomyClient
+
+    from flashtap import wordsource
+
+    class FakeTx(TaxonomyClient):
+        def __init__(self, entries: tuple[ColourEntry, ...] = (), *, fail: Exception | None = None) -> None:
+            self._entries = entries
+            self._fail = fail
+
+        def colours(self) -> tuple[ColourEntry, ...]:
+            if self._fail is not None:
+                raise self._fail
+            return self._entries
+
+    monkeypatch.setenv("FLASHTAP_HOME", str(tmp_path))
+    monkeypatch.setenv("FLASHTAP_LIVE_WORDS", "0")
+    wordsource.forget()
+    assert picturecolours.kept_canonical() == ()
+    assert not picturecolours.refresh_canonical(FakeTx((ColourEntry("red", "#d32f2f", (), True),)))
+
+    monkeypatch.setenv("FLASHTAP_LIVE_WORDS", "1")
+    wordsource.forget()
+    assert picturecolours.kept_canonical() == ()
+    assert not picturecolours.refresh_canonical(FakeTx(fail=TxUnavailable("down")))
+    assert not picturecolours.refresh_canonical(FakeTx(fail=TxRejected(503, "err")))
+    assert not picturecolours.refresh_canonical(FakeTx(()))
+
+    initial = (
+        ColourEntry("red", "#d32f2f", (), True),
+        ColourEntry("grey", "#9e9e9e", ("gray",), True),
+    )
+    assert picturecolours.refresh_canonical(FakeTx(initial))
+    assert picturecolours.kept_canonical() == ("grey", "red")
+    assert picturecolours.askable() == ("grey", "red")
+    assert not picturecolours.refresh_canonical(FakeTx(initial))  # unchanged payload
+
+    # Updated hex/alias refreshes cleanly.
+    updated = (
+        ColourEntry("red", "#cc0000", ("crimson",), True),
+        ColourEntry("grey", "#9e9e9e", ("gray",), True),
+    )
+    assert picturecolours.refresh_canonical(FakeTx(updated))
+
+    # Corrupt / non-list files are ignored on read and rewritten on refresh.
+    path = picturecolours._canonical_path()
+    path.write_text("{not json", encoding="utf-8")
+    wordsource.forget()
+    assert picturecolours.kept_canonical() == ()
+    assert picturecolours.refresh_canonical(FakeTx(updated))
+    path.write_text('{"not": "a list"}', encoding="utf-8")
+    wordsource.forget()
+    assert picturecolours.kept_canonical() == ()
+    monkeypatch.setenv("FLASHTAP_LIVE_WORDS", "0")
+    wordsource.forget()

@@ -1,6 +1,5 @@
 """Words chosen by sound: the spelling split into the inventory's correspondences, and what is kept from the service."""
 
-import io
 import json
 import os
 from collections.abc import Iterator
@@ -9,6 +8,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from strata_python.client import Unavailable
+from strata_python.clients.taxonomy import WordListEntry, WordPage, WordRecord
 
 from flashtap import content, lexicon, snapshots, soundwords, wordsource
 from flashtap.pictures import library
@@ -76,25 +77,45 @@ def live(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
 
 
 class _Service(_Client):
+    def __init__(self, *words: dict[str, Any], down: bool = False) -> None:
+        self._words = words
+        self._down = down
+
     def lists(self) -> tuple[()]:
         return ()
 
     def word_list(self, name: str) -> Any:
         return SimpleNamespace(items=())
 
+    def colours(self) -> tuple[()]:
+        return ()
 
-def _answer(monkeypatch: pytest.MonkeyPatch, *words: dict[str, Any]) -> None:
-    body = json.dumps({"items": list(words), "next": None}).encode()
-    monkeypatch.setattr(wordsource.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(body))
+    def words(
+        self,
+        *,
+        max_age: float | None = None,
+        limit: int = 500,
+        after: str = "0",
+    ) -> WordPage:
+        if self._down:
+            raise Unavailable("down")
+        hits = tuple(
+            WordRecord(
+                word=w["word"],
+                sounds=tuple(w["sounds"]),
+                lists=tuple(WordListEntry(list="", id="", fields=dict(x["fields"])) for x in w["lists"]),
+            )
+            for w in self._words
+        )
+        return WordPage(items=hits, next=None)
 
 
 @pytest.mark.usefixtures("live")
 def test_refreshed_sound_words_reach_the_sound_kinds_alone(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(wordsource, "drawn_by_etch", lambda: True)
     names = [{**_word("mop", "home"), "sounds": ["m", "ɒ", "p"]}, {**_word("rug", "home"), "sounds": ["ə"]}]
-    _answer(monkeypatch, *names)
-    client: Any = _Service()
-    assert wordsource.refresh(client, lambda concept, tags: True)
+    client = _Service(*names)
+    assert wordsource.refresh(client, lambda concept, tags: True)  # type: ignore[arg-type]
     words = lexicon.words()
     (mop,) = words.sounding
     assert (mop.word, mop.age, mop.picture) == ("mop", 4.0, f"{snapshots.LIBRARY_PICTURE}1")
@@ -105,14 +126,10 @@ def test_refreshed_sound_words_reach_the_sound_kinds_alone(monkeypatch: pytest.M
     # The browser is told the concept, or it asks for a bundled file that was never made.
     monkeypatch.setenv(library.ENV, "/etch")
     assert library.library().pictures[mop.picture].concept_id == 1
-    assert not wordsource.refresh(client, lambda concept, tags: True)  # nothing changed
-    monkeypatch.setattr(wordsource.urllib.request, "urlopen", _down)
-    assert not wordsource.refresh(client, lambda concept, tags: True)  # the ones held are kept
+    assert not wordsource.refresh(client, lambda concept, tags: True)  # type: ignore[arg-type]  # nothing changed
+    client._down = True
+    assert not wordsource.refresh(client, lambda concept, tags: True)  # type: ignore[arg-type]  # the ones held are kept
     assert list(wordsource.kept_sounds()) == ["mop", "rug"]
-
-
-def _down(url: str, timeout: float) -> Any:
-    raise OSError("down")
 
 
 def test_no_sound_words_without_live_words_or_from_a_bad_file(monkeypatch: pytest.MonkeyPatch, live: Path) -> None:
@@ -120,9 +137,10 @@ def test_no_sound_words_without_live_words_or_from_a_bad_file(monkeypatch: pytes
     path.parent.mkdir(parents=True)
     path.write_text("not json", encoding="utf-8")
     assert wordsource.kept_sounds() == {}
-    monkeypatch.setenv("STRATA_TAXONOMY_URL", "file:///etc")
-    with pytest.raises(OSError, match="not a web address"):
-        wordsource._words_page("")  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.delenv("FLASHTAP_LIVE_WORDS", raising=False)
+    assert wordsource.enabled() is True
+    monkeypatch.setenv("FLASHTAP_LIVE_WORDS", "0")
+    assert wordsource.enabled() is False
 
 
 @pytest.mark.parametrize(
@@ -155,10 +173,9 @@ def test_a_word_is_drawn_from_the_concept_its_name_means(monkeypatch: pytest.Mon
 @pytest.mark.usefixtures("live")
 def test_split_digraph_words_are_kept_for_listening_alone(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(wordsource, "drawn_by_etch", lambda: True)
-    _answer(monkeypatch, {**_word("mop", "home"), "sounds": ["m", "ɒ", "p"]})
     cake = {"word": "cake", "sounds": "k eɪ k", "age": "3.0", "concept": "4"}
-    client: Any = _Service()
-    assert wordsource.refresh(client, lambda concept, tags: True)
+    client = _Service({**_word("mop", "home"), "sounds": ["m", "ɒ", "p"]})
+    assert wordsource.refresh(client, lambda concept, tags: True)  # type: ignore[arg-type]
     path = Path(os.environ["FLASHTAP_HOME"]) / "wordlists" / "sound-words.json"
     path.write_text(json.dumps({"cake": cake}), encoding="utf-8")
     wordsource.forget()

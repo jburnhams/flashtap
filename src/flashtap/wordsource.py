@@ -1,9 +1,9 @@
 """The picture words read live from strata-taxonomy, so that Flashtap does not drift from the list it is written in.
 
-Off unless FLASHTAP_LIVE_WORDS is 1: a test, CI and a fresh clone use the packaged snapshot alone. On, the words are
-the snapshot with the service's rows laid over it by id (a word is deprecated there, never deleted), American words
-shown as their British ones (the `american-words` list). The last answer is kept in the app's home, so a start with the
-service down, and the job processes, use the same words as the server.
+On by default at runtime (set `FLASHTAP_LIVE_WORDS=0` to stay strictly on the packaged snapshot, as offline tests do).
+On, the words are the snapshot with the service's rows laid over it by id (a word is deprecated there, never deleted),
+American words shown as their British ones (the `american-words` list). The last answer is kept in the app's home, so
+a start with the service down, and the job processes, use the same words as the server.
 
 A change of words changes what a seed gives, so each round is kept as it was served (served.py) and judged against
 that, rather than rebuilt from today's words."""
@@ -16,6 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict
 from functools import cache
 from pathlib import Path
 from typing import Any, cast
@@ -39,7 +40,7 @@ Has = Callable[[int, str], bool | None]  # does strata-etch draw this concept wi
 
 
 def enabled() -> bool:
-    return os.environ.get("FLASHTAP_LIVE_WORDS") == "1"
+    return os.environ.get("FLASHTAP_LIVE_WORDS", "1") != "0"
 
 
 def _path(name: str = LIST) -> Path:
@@ -73,20 +74,10 @@ def kept_sounds() -> Rows:
         return {}
 
 
-def _words_page(after: str) -> dict[str, Any]:
-    base = os.environ.get("STRATA_TAXONOMY_URL", "").strip().rstrip("/") or "http://127.0.0.1:8378"
-    if not base.startswith(("http://", "https://")):
-        raise OSError(f"STRATA_TAXONOMY_URL is not a web address: {base}")
-    query = urllib.parse.urlencode({"max_age": OLDEST, "limit": 500, "after": after or "0"})
-    # The first answer after the service starts builds its word table, which takes seconds.
-    with urllib.request.urlopen(f"{base}/api/v1/words?{query}", timeout=60) as r:  # noqa: S310 - scheme checked
-        return cast("dict[str, Any]", json.load(r))
-
-
 def fetch_sounds(
     client: TaxonomyClient,
     has: Has,
-    page: Callable[[str], dict[str, Any]] = _words_page,
+    page: Callable[[str], dict[str, Any]] | None = None,
     *,
     concepts: Sequence[Concept] | None = None,
 ) -> Rows:
@@ -100,7 +91,12 @@ def fetch_sounds(
     rows: Rows = {}
     after: str | None = ""
     while after is not None:
-        got = page(after)
+        got: dict[str, Any]
+        if page is not None:
+            got = page(after)
+        else:
+            fetched_page = client.words(max_age=OLDEST, limit=500, after=after or "0")
+            got = {"items": [asdict(w) for w in fetched_page.items], "next": fetched_page.next}
         after = got.get("next")
         for w in got["items"]:
             word = str(w["word"])
@@ -244,9 +240,10 @@ def refresh(client: TaxonomyClient | None = None, has: Has = _etch_has) -> bool:
         log.warning("strata-taxonomy did not give the concepts, so sounds and world facts are kept: %s", e)
         concepts = None
     sounding = _refresh_sounds(tx, has, concepts=concepts) if concepts is not None else False
-    from flashtap import worldfacts
+    from flashtap import picturecolours, worldfacts
 
     world_changed = worldfacts.refresh(tx, concepts=concepts) if concepts is not None else False
+    picturecolours.refresh_canonical(tx)
     if not rows or rows == before:
         if sounding or world_changed:
             forget()

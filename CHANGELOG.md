@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-27: direct strata-taxonomy client, live default, world-facts rounds and canonical colours
+
+- `pyproject.toml`, `uv.lock`: upgraded `strata-python` (and `override-dependencies`) to `>=1.7.0,<2`.
+- `src/flashtap/wordsource.py`, `tests/conftest.py`: replaced raw `urllib` `/api/v1/words` calls with `TaxonomyClient.words()`, switched `FLASHTAP_LIVE_WORDS` default ON at runtime (tests set `FLASHTAP_LIVE_WORDS=0` in `tests/conftest.py`), and refreshed canonical colours during live sync.
+- `src/flashtap/worldfacts.py`: replaced hand-coded serialization dicts with `dataclasses.asdict` / `Concept.from_json` and skipped `"immovable"` records in `mass_comparisons`.
+- **new** `src/flashtap/templates/domains/world_facts.py`: domain round builders wiring live `worldfacts` and extended `strata_python.scene_questions` (size/mass comparisons, affordances, relations, occlusion).
+- `src/flashtap/picturecolours.py`: read canonical colour names from `strata-taxonomy` `GET /api/v1/colours` when live.
+- `tests/unit/test_worldfacts.py`: added dynamic `dataclasses.fields` round-trip assertions for `Concept` and `WorldFacts` and tests for `world_facts` domain builders.
+
 ## 2026-12-27: the screenshot check finds a hollow map region
 
 Asked: fix what the map authoring runs found.

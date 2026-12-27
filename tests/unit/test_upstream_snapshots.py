@@ -255,13 +255,14 @@ def test_snapshot_helper_error_and_fallback_branches(monkeypatch: pytest.MonkeyP
 
     bad_prov = tmp_path / "prov.json"
     bad_prov.write_text('{"schema_version": 1, "words": [{"id": "extra-only"}]}', encoding="utf-8")
-    monkeypatch.setattr(snapshots, "PICTURE_WORDS_PROVENANCE_PATH", bad_prov)
-    snapshots.load_picture_words.cache_clear()
-    try:
-        with pytest.raises(ValueError, match="snapshot IDs diverge"):
-            snapshots.load_picture_words()
-    finally:
+    with monkeypatch.context() as mp:
+        mp.setattr(snapshots, "PICTURE_WORDS_PROVENANCE_PATH", bad_prov)
         snapshots.load_picture_words.cache_clear()
+        try:
+            with pytest.raises(ValueError, match="snapshot IDs diverge"):
+                snapshots.load_picture_words()
+        finally:
+            snapshots.load_picture_words.cache_clear()
 
     reg = content.load()
     with pytest.raises(ValueError, match="no explicit onset GPC segment"):

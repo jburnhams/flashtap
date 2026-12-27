@@ -39,6 +39,9 @@ class Service(TaxonomyClient):
     def concepts(self) -> Any:
         return SimpleNamespace(concepts=())  # no concepts: no sound words are asked for
 
+    def colours(self) -> tuple[()]:
+        return ()
+
     def lists(self) -> tuple[ListSummary, ...]:
         if self.down:
             raise Unavailable("down")
@@ -72,9 +75,11 @@ def word(name: str) -> lexicon.Thing | None:
     return next((t for t in lexicon.words().all if t.word == name), None)
 
 
-def test_off_by_default():
+def test_off_when_disabled(monkeypatch: pytest.MonkeyPatch):
     assert not wordsource.refresh(Service(item("narwhal", **WHALE)))
     assert not wordsource.kept()
+    monkeypatch.delenv("FLASHTAP_LIVE_WORDS", raising=False)
+    assert wordsource.enabled() is True
 
 
 @pytest.mark.usefixtures("live")
