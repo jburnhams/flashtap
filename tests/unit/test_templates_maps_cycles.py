@@ -339,7 +339,7 @@ def test_a_map_etch_draws_is_a_known_picture(monkeypatch: pytest.MonkeyPatch) ->
     assert [r["id"] for r in build_verification_context().etch_assets["map:oceans"].regions] == ["a"]
 
 
-@pytest.mark.parametrize(("map_id", "noun"), [("uk", "country"), ("uk-seas", "sea")])
+@pytest.mark.parametrize(("map_id", "noun"), [("uk", "country"), ("oceans", "ocean"), ("uk-seas", "sea")])
 def test_a_place_is_coloured_in_to_be_named(monkeypatch: pytest.MonkeyPatch, map_id: str, noun: str) -> None:
     labels = ["Irish Sea", "North Sea", "English Channel", "Atlantic Ocean"]
     square = [(0.0, 0.0), (0.1, 0.0), (0.1, 0.1)]
@@ -363,6 +363,9 @@ def test_a_place_is_coloured_in_to_be_named(monkeypatch: pytest.MonkeyPatch, map
     assert built.pictures == (f"map:uk+highlight={target.label.lower().replace(' ', '+')}",)
     assert built.stimulus == {"show": built.pictures[0]}
     assert len(built.options) == 3
+    gen = HotspotMapGenerator()
+    assert gen.check(built.key, {"option": built.answer}).correct
+    assert not gen.check(built.key, {"option": next(o.id for o in built.options if not o.correct)}).correct
 
 
 def test_naming_needs_etch_and_a_map_it_can_colour(monkeypatch: pytest.MonkeyPatch) -> None:

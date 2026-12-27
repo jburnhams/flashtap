@@ -187,9 +187,9 @@ class HotspotMapGenerator:
     def picture_refs(self, params: BaseModel, data: BaseModel) -> tuple[str, ...]:
         del data
         p = cast("HotspotMapParams", params)
-        if p.variant == "find":
-            return (f"map:{p.map_id}",)
-        return ()
+        if p.variant == "which":
+            return ()
+        return (f"map:{p.map_id}",)
 
     def generate(
         self,
