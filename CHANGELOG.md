@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-27: a built word no longer claims a tap on the picture says it
+
+A built word has no tappable big picture, so a review kit no longer says one says the answer. Dictation is
+still in the round's spoken line, and tile names are still spoken only on steps that aid reading.
+
+## 2026-12-27: a wrong tap on a map says where the place is
+
+Asked: faults found by the authoring runs.
+
+- `hotspot_map` `find` and `name`: each place has a short locating hint (`params.hints` to write others), said on a wrong tap in two short sentences; the missed line is "It was the …".
+
 ## 2026-12-27: Post Island, a game beside the rounds
 
 Asked: games as longer activities, in place of two rounds; Flashtap gives a level and a player and takes back a score from 0 to 1, and it decides on harder, the same or easier.
