@@ -215,8 +215,6 @@ function useReading(round: Round, tiles: readonly { id: string; word: string }[]
 type RunReading = ReturnType<typeof useReading>['run']
 const RUN_KEY = 'run:'
 
-/** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
- * down to the next round by itself while `onward` (the faces, when asked, hold it until one is tapped). */
 /** The heading with the letters its question is about marked: `u[s]ual` marks the s where "usual" is printed. */
 function marked(title: string, highlight: string | null | undefined) {
   const word = highlight?.replace(/[[\]]/g, '')
@@ -228,6 +226,8 @@ function marked(title: string, highlight: string | null | undefined) {
   return <>{title.slice(0, from)}<mark className="rounded-sm bg-primary/20 text-inherit underline decoration-4 underline-offset-4">{title.slice(from, to)}</mark>{title.slice(to)}</>
 }
 
+/** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
+ * down to the next round by itself while `onward` (the faces, when asked, hold it until one is tapped). */
 function RoundHeader({ round, over, onNext, onward = true, title = round.prompt }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean; title?: string }) {
   // The count's end waits, on 1, for what is being said (the cheer, a letter's name and sound, the miss reveal) to
   // end: the next round's prompt would cut it off (the owner, 2026-11-29: "the delay should be greatest of countdown

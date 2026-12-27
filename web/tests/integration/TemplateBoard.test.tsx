@@ -65,11 +65,11 @@ describe('TemplateBoard', () => {
     expect(answered).toHaveBeenCalledWith(expect.objectContaining({ first_answer: { option: 'roots' }, outcome: 'right' }), true)
   })
 
-  it('marks the letters a question is about in its heading', async () => {
+  it.each([['u[s]ual', /^s$/], ['usual', /^usual$/]])('marks %s in the heading of a question about it', async (highlight, marked) => {
     const prompt = 'What sound is the s in usual?'
-    mount(<TemplateBoard round={{ ...sampleScienceRound, prompt, say: prompt, stimulus: { mark: 'u[s]ual' } }} onNext={() => undefined} />)
+    mount(<TemplateBoard round={{ ...sampleScienceRound, prompt, say: prompt, stimulus: { mark: highlight } }} onNext={() => undefined} />)
     const heading = await screen.findByRole('heading', { level: 1, name: prompt })
-    expect(heading.querySelector('mark')).toHaveTextContent(/^s$/)
+    expect(heading.querySelector('mark')).toHaveTextContent(marked)
   })
 
   it('draws tiles that have a drawing, though their picture names differ in length', async () => {
