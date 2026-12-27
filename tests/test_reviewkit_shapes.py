@@ -1,5 +1,8 @@
+from strata_python.templates import RoundTemplate
+
 from flashtap.reviewkit import _blank  # pyright: ignore[reportPrivateUsage]
-from flashtap.templates.helpers import restore_display_prefixes
+from flashtap.templates.runtime import build_template_round, built_round_to_api
+from tests import _synthetic as syn
 
 
 def test_a_sign_and_number_pair_shows_both() -> None:
@@ -18,5 +21,13 @@ def test_a_drawing_shows_the_words_the_marker_reads() -> None:
     assert len(event["points"]) == 2
 
 
-def test_a_board_display_word_is_left_alone() -> None:
-    assert restore_display_prefixes("list") is None  # pyright: ignore[reportArgumentType]
+def test_a_sequence_rule_round_is_sent_with_its_display_word() -> None:
+    spec = next(
+        t for t in syn.synthetic_templates_for_all_generators() if t.generator.ref.startswith("strata.maths.")
+    ).model_dump(mode="json")
+    spec["id"] = "sequence_rule"
+    spec["generator"] = {"ref": "strata.maths.sequence_rule", "version": 1}
+    spec["steps"] = [{**spec["steps"][0], "params": {"mode": "terms"}, "traps": []}]
+    template = RoundTemplate.model_validate(spec)
+    built = build_template_round(None, template.id, level=0, seed=11, spec_override=template)
+    assert built_round_to_api(built).stimulus["display"] == "list"
