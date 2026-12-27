@@ -156,7 +156,7 @@ async function runRenderChecks(page) {
         issues.push({
           code: 'UNCLICKABLE_HOTSPOT',
           severity: 'error',
-          message: `Hotspot region "${(btn.getAttribute('aria-label') || '').trim()}" is covered everywhere.`,
+          message: `Hotspot region "${(btn.getAttribute('aria-label') || '').trim()}" is covered everywhere (box at ${Math.round(rect.left)},${Math.round(rect.top)}).`,
         })
       }
     }
