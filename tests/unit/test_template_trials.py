@@ -1605,6 +1605,22 @@ def test_a_clean_round_review_is_saved_on_the_version_it_saw(
 
         opened = learner_db.open_engine
         monkeypatch.setattr(learner_db, "open_engine", lambda *a, **k: opened(f"sqlite:///{tmp_path / 'trials.db'}"))
+        # Unrevised, a minor and a solver's disagreement hold it back.
+        minor = {**clean, "findings": [{"severity": "minor"}]}
+        disputed = {**clean, "solver_disagreed": ["kind-L0-s1"]}
+        assert record(minor) == "findings"
+        assert record(disputed) == "findings"
+
+        # Revised after a review that found something: minors and disagreements no longer hold it, worse still does.
+        assert record(minor) == "findings"
+        store.save_version(_plant_spec("kind"), author="human", review_summary=None)
+        later = {**run, "id": 8}
+        assert record({**minor, "run": later}) == "clean"
+        assert record({**disputed, "run": later}) == "clean"
+        for worse in ({"severity": "major"}, {"severity": "minor", "category": "wrong_answer"}):
+            assert record({**clean, "run": later, "findings": [worse]}) == "findings"
+        assert record({**disputed, "run": later, "findings": [{"severity": "blocker"}]}) == "findings"
+
         out = tmp_path / "review.json"
         out.write_text(json.dumps({**clean, "kind": "absent"}), encoding="utf-8")
         args = ["templates", "record-review", str(out), "--solver-model", "solver", "--kits", str(tmp_path)]
