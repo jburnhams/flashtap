@@ -95,5 +95,6 @@ it('draws a coloured-in map above the names, never its name as text', () => {
   expect(container.textContent).not.toContain('irish')
   cleanup()
   render(<Board round={round} onNext={() => {}} />, { wrapper: StrataQueryProvider })
-  expect(screen.queryByRole('img', { name: 'Map with one place coloured in' })).toBeNull()
+  expect(screen.getByText('The map could not be shown.')).toBeInTheDocument()
+  expect(document.body.textContent).not.toContain('irish')
 })

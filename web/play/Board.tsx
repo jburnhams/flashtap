@@ -515,7 +515,8 @@ const SPEAKER = 'noto:speaker-high-volume'
 /** A round's `show` as pictures: names are drawn with `Picture` one line tall, anything else is text as it was (0.56.0). */
 function ShownMap({ name }: { name: string }) {
   const src = useContext(Addresses).picture(name)
-  if (!src) return null
+  // Never the name: it says the answer. Without the picture library there is nothing to show but that.
+  if (!src) return <p role="status" className="type-body justify-self-center text-muted-foreground">The map could not be shown.</p>
   return <img src={src} alt="Map with one place coloured in" className="max-h-[45vh] w-auto max-w-full justify-self-center rounded-control" />
 }
 
