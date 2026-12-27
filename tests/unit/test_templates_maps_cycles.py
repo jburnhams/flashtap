@@ -391,3 +391,31 @@ def test_the_checker_knows_each_map_with_a_place_coloured_in(monkeypatch: pytest
     assets = build_verification_context().etch_assets
     assert assets is not None
     assert "map:uk+highlight=irish+sea" in assets
+
+
+def test_a_wrong_tap_on_a_map_says_where_the_place_is() -> None:
+    gen = HotspotMapGenerator()
+    step = Step(label="x", scaffolding="supported")
+    ctx = build_verification_context()
+    find = gen.generate(
+        ctx,
+        HotspotMapParams(map_id="uk", hints={"wales": "next to the Irish Sea."}),
+        EmptyModel(),
+        Wording(),
+        step,
+        random.Random(0),
+    )
+    target = next(o for o in find.options if o.correct)
+    wrong = next(o for o in find.options if not o.correct)
+    where = "next to the Irish Sea" if target.label == "Wales" else None
+    assert wrong.feedback.startswith(f"No, that is {wrong.label}. {target.label} is {where or ''}")
+    assert wrong.reveal == f"It was {target.label}."
+    with pytest.raises(ValueError, match="not on the 'uk' map: France"):
+        gen.generate(
+            ctx,
+            HotspotMapParams(map_id="uk", hints={"France": "over there"}),
+            EmptyModel(),
+            Wording(),
+            step,
+            random.Random(0),
+        )

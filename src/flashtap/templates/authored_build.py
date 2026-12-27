@@ -156,8 +156,6 @@ class AuthoredBuildGenerator:
         built = BuiltRound(
             prompt=prompt,
             say=p.say or f"Spell {p.answer}. Tap its {'letters' if max(map(len, parts)) == 1 else 'parts'} in order.",
-            # Dictation says the word. A template's own `say` asks for it another way, so replaying it would answer.
-            hear="" if p.say else p.answer,
             pictures=(shown,) if shown else (),
             pieces=tuple(BuiltPiece(id=k, label=texts[k], word=texts[k]) for k in pile),
             places=places,

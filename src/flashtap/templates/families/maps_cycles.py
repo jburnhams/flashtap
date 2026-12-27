@@ -63,6 +63,56 @@ _ORDINALS: tuple[str, ...] = (
 _NAMED = {"uk": "country", "oceans": "ocean", "uk-seas": "sea"}
 
 
+# Where each place is, to finish "The North Sea is …": what a wrong tap is told, so the next one can be better.
+_WHERE: dict[str, dict[str, str]] = {
+    "uk": {
+        "England": "the biggest part, in the south and east",
+        "Scotland": "at the top",
+        "Wales": "on the west side, next to England",
+        "Northern Ireland": "across the sea, on the island of Ireland",
+    },
+    "uk-seas": {
+        "Atlantic Ocean": "the big ocean out to the west",
+        "English Channel": "between England and France",
+        "Irish Sea": "between Ireland and Great Britain",
+        "North Sea": "off the east coast",
+    },
+    "oceans": {
+        "Arctic Ocean": "at the very top of the world",
+        "Atlantic Ocean": "between America and Africa",
+        "Indian Ocean": "below India",
+        "Pacific Ocean": "the biggest, at both sides of this map",
+        "Southern Ocean": "at the bottom, round Antarctica",
+    },
+    "world": {
+        "Africa": "below Europe",
+        "Antarctica": "along the very bottom",
+        "Asia": "the biggest, to the right of Europe",
+        "Europe": "above Africa",
+        "North America": "at the top left",
+        "Oceania": "at the bottom right",
+        "South America": "below North America",
+    },
+}
+
+
+def _hints(map_id: str, said: Mapping[str, str], labels: list[str]) -> dict[str, str]:
+    """Each place's hint: the template's own (matched by name, however it is cased) over the ones held here."""
+    by_name = {label.casefold(): label for label in labels}
+    if stray := sorted(k for k in said if k.casefold() not in by_name):
+        raise ValueError(
+            f"`hints` names places not on the {map_id!r} map: {', '.join(stray)}. It has {', '.join(labels)}."
+        )
+    own = {by_name[k.casefold()]: v.strip().rstrip(".") for k, v in said.items() if v.strip()}
+    return {**_WHERE.get(map_id, {}), **own}
+
+
+def _is_at(label: str, hints: Mapping[str, str]) -> str:
+    """ "The North Sea is off the east coast.", or "" where the place has no hint."""
+    name = _named(label)
+    return f"{name[0].upper()}{name[1:]} is {hints[label]}." if label in hints else ""
+
+
 def _response_option(response: Mapping[str, Any]) -> str | None:
     """Accept both `strata_python.templates.verify` (`option_id`) and Flashtap attempt (`option`) payloads."""
     raw = response.get("option_id")
@@ -154,6 +204,11 @@ class HotspotMapParams(BaseModel):
         "`say_on_hover` reads each one and gives nothing away. `which`: which of these words is a country/continent.",
     )
     noun: str = ""
+    hints: dict[str, str] = Field(
+        default_factory=dict[str, str],
+        description='Where a place is, by its name, to finish "The North Sea is …" (`find` and `name`); '
+        "each place has one already.",
+    )
 
 
 class HotspotMapGenerator:
@@ -206,6 +261,7 @@ class HotspotMapGenerator:
         p = cast("HotspotMapParams", params)
         map_pic = _resolve_map(ctx, p.map_id)
         choices = step.choices or rounds.MIN_CHOICES
+        hints = _hints(p.map_id, p.hints, [g.label for g in map_pic.regions]) if p.variant != "which" else {}
         if p.variant == "find":
             target = rng.choice(map_pic.regions)
             if step.choices and step.choices < len(map_pic.regions):  # an easier step taps fewer places
@@ -220,9 +276,11 @@ class HotspotMapGenerator:
                     word=g.label,
                     picture=picture_or_none(g.label),
                     correct=g is target,
-                    feedback="Yes!" if g is target else f"No, that is {_named(g.label)}.",
+                    feedback="Yes!"
+                    if g is target
+                    else f"No, that is {_named(g.label)}. {_is_at(target.label, hints)}".rstrip(),
                     distractor=None if g is target else "other_place",
-                    reveal=target.label,
+                    reveal=f"It was {_named(target.label)}.",
                 )
                 for g in map_pic.regions
             )
@@ -264,9 +322,12 @@ class HotspotMapGenerator:
                         label=g.label,
                         word=g.label,
                         correct=g is target,
-                        feedback="Yes!" if g is target else f"No, {_named(g.label)} is somewhere else.",
+                        # Where the tapped place really is, so it can be told apart from the coloured one.
+                        feedback="Yes!"
+                        if g is target
+                        else f"No. {_is_at(g.label, hints) or f'{_named(g.label)} is somewhere else.'}",
                         distractor=None if g is target else "other_place",
-                        reveal=target.label,
+                        reveal=f"It was {_named(target.label)}.",
                     )
                     for g in shown_places
                 ),

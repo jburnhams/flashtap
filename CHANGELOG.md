@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-27: a built word no longer claims a tap on the picture says it
+
+A built word has no tappable big picture, so a review kit no longer says one says the answer. Dictation is
+still in the round's spoken line, and tile names are still spoken only on steps that aid reading.
+
+## 2026-12-27: a wrong tap on a map says where the place is
+
+Asked: faults found by the authoring runs.
+
+- `hotspot_map` `find` and `name`: each place has a short locating hint (`params.hints` to write others), said on a wrong tap in two short sentences; the missed line is "It was the …".
+
 ## 2026-12-27: minor findings stop holding a fixed round back
 
 Asked: after several review rounds with only minors left, let a round into trial, with minors fixed at least once.
