@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: fixes from the MEP round reviews
+
+Asked: fix what the reviews of the eight MEP rounds found.
+
+- `uv.lock`: strata-python 1.7.9; `web/`: strata-react 3.20.5 (counting pictures drawn larger, dots on part and whole, clearer arrow and position wording).
+
 ## 2026-12-27: the board draws the coloured-in map
 
 Asked: ask which sea or ocean is highlighted. The board printed the map's name, answer and all.
