@@ -218,4 +218,5 @@ def fetch(client: EtchClient, pictures: Iterable[str], path: Path = PATH) -> dic
             found[ref] = colour
     write_json_atomic(path, {"source": "strata-etch /api/v1/sources/{ref}/meta, shows.colour", "colours": found})
     colours.cache_clear()
+    askable.cache_clear()
     return found

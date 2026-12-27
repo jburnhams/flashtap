@@ -43,6 +43,25 @@ def test_fetch_keeps_only_recorded_colours(live_app, tmp_path: Path) -> None:
     assert json.loads(path.read_text(encoding="utf-8"))["colours"] == {"noto:frog": "green"}
 
 
+def test_fetch_invalidates_askable_cache(live_app, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    path = tmp_path / "colours.json"
+    path.write_text(json.dumps({"colours": {"noto:apple": "red"}}), encoding="utf-8")
+    monkeypatch.setattr(picturecolours, "PATH", path)
+    monkeypatch.setattr(picturecolours, "_canonical_path", lambda: tmp_path / "canonical.json")
+    picturecolours.colours.cache_clear()
+    picturecolours.kept_canonical.cache_clear()
+    picturecolours.askable.cache_clear()
+    try:
+        assert "teal" not in picturecolours.askable()
+        with live_app(etch_app({"noto:frog": {"colour": "teal"}})) as base:
+            assert picturecolours.fetch(EtchClient(base), ["noto:frog"], path) == {"noto:frog": "teal"}
+        assert "teal" in picturecolours.askable()
+    finally:
+        picturecolours.colours.cache_clear()
+        picturecolours.kept_canonical.cache_clear()
+        picturecolours.askable.cache_clear()
+
+
 def test_a_failed_fetch_leaves_the_file_as_it_was(live_app, tmp_path: Path) -> None:
     path = tmp_path / "colours.json"
     path.write_text("as it was", encoding="utf-8")

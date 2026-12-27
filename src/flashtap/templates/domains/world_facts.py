@@ -16,7 +16,7 @@ from flashtap.mechanics import Option
 
 
 def _world_map(concepts: Mapping[str, Concept]) -> dict[str, WorldFacts]:
-    return {name: c.world for name, c in concepts.items() if c.world is not None}
+    return {c.name: c.world for c in concepts.values() if c.world is not None}
 
 
 def compare_world_fact(
@@ -44,12 +44,10 @@ def compare_world_fact(
         )
     )
     world = _world_map(concepts)
-    meanings = {name: c.meaning or name for name, c in concepts.items() if name in (pair.larger, pair.smaller)}
+    meanings = {c.name: c.meaning or c.name for c in concepts.values() if c.name in (pair.larger, pair.smaller)}
     meanings.setdefault("whole", "whole")
     telling = Telling(moments=(Moment(scene=scene),), meanings=meanings, world=world, min_ratio=min_ratio)
     q = Question(ask="compare", about=about, value=value, things=("item-a", "item-b"))
-    if telling.problem(q) is not None:
-        return None
     winner_id = telling.answer(q)
     winner = pair.larger if winner_id == "item-a" else pair.smaller
     loser = pair.smaller if winner_id == "item-a" else pair.larger
@@ -84,7 +82,7 @@ def ask_scene_question(
 ) -> Body | None:
     """Validate and build a choice round for an affordance, spatial-relation, or occluded scene question."""
     world = _world_map(concepts)
-    meanings = {name: c.meaning or name for name, c in concepts.items()}
+    meanings = {c.name: c.meaning or c.name for c in concepts.values()}
     if extra_meanings:
         meanings |= extra_meanings
     # Ensure every word visible in the scene moments has an entry so Telling validates cleanly.
@@ -106,18 +104,28 @@ def ask_scene_question(
         return None
     right_id = telling.answer(question)
     idx = len(moments) - 1 if question.moment < 0 else question.moment
-    things = moments[idx].things()
-    options = [
-        Option(
-            id=ident,
-            picture=node.props["kind"],
-            word=node.props["kind"],
-            correct=(ident == right_id),
-            feedback="Yes!" if ident == right_id else "Look closely at the picture.",
+    moment = moments[idx]
+    things = moment.things()
+    options: list[Option] = []
+    for ident, node in things.items():
+        kind = node.props["kind"]
+        if question.kind is not None and kind != question.kind:
+            continue
+        shown = moment.shows.get(ident, {})
+        state = str(shown.get("state") or node.props.get("state") or "")
+        colour = str(shown.get("colour") or node.props.get("colour") or "")
+        desc = ", ".join(part for part in (state, colour) if part)
+        word = f"{desc} {kind}".strip()
+        options.append(
+            Option(
+                id=ident,
+                picture=str(node.props.get("art") or kind),
+                word=word,
+                caption=desc,
+                correct=(ident == right_id),
+                feedback="Yes!" if ident == right_id else "Look closely at the picture.",
+            )
         )
-        for ident, node in things.items()
-        if question.kind is None or node.props["kind"] == question.kind
-    ]
     return Body(prompt=telling.text(question), options=options)
 
 

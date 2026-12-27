@@ -222,9 +222,8 @@ def test_scene_questions_bridge_and_comparisons():
     assert all(p.ratio >= 2.0 for p in masses)
 
 
-def test_concept_json_round_trip_preserves_every_dataclass_field_and_domain_builders(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+@pytest.mark.usefixtures("live")
+def test_concept_json_round_trip_preserves_every_dataclass_field_and_domain_builders() -> None:
     import dataclasses
     import random
 
@@ -273,8 +272,9 @@ def test_concept_json_round_trip_preserves_every_dataclass_field_and_domain_buil
         pronunciation="/dɔː/",
         kind_of=("barrier",),
     )
-    encoded = worldfacts._concept_to_json(door)
-    decoded = worldfacts._concept_from_json(encoded)
+    assert worldfacts.refresh(FakeTaxonomy((door,)))
+    wordsource.forget()
+    decoded = worldfacts.kept()["door"]
     for f in dataclasses.fields(Concept):
         assert getattr(decoded, f.name) == getattr(door, f.name), f"Concept.{f.name} drifted"
     assert decoded.world is not None
@@ -316,17 +316,19 @@ def test_concept_json_round_trip_preserves_every_dataclass_field_and_domain_buil
     assert aff_body is not None
     assert [o.id for o in aff_body.options if o.correct] == ["b1"]
     assert aff_body.prompt == "Which box is openable?"
+    by_id = {o.id: o for o in aff_body.options}
+    assert by_id["b1"].picture == "box-closed"
+    assert by_id["b1"].caption == "closed"
+    assert by_id["b1"].word == "closed box"
+    assert by_id["b2"].picture == "box-locked"
+    assert by_id["b2"].caption == "locked"
+    assert by_id["b2"].word == "locked box"
 
-    # Cover remaining branches in world_facts domain builders.
+    # Cover remaining branches in world_facts domain builders using real concepts without monkeypatching.
     assert wf_domain.compare_world_fact(random.Random(0), {"apple": apple}, about="size", min_ratio=2.0) is None
     mass_body = wf_domain.compare_world_fact(random.Random(0), fetched, about="mass", min_ratio=2.0)
     assert mass_body is not None
     assert len(mass_body.options) == 2
-    monkeypatch.setattr(
-        worldfacts,
-        "size_comparisons",
-        lambda *_a, **_kw: [worldfacts.ComparisonPair("apple", "ball", 1.05, "d")],
-    )
     assert (
         wf_domain.compare_world_fact(
             random.Random(0),
