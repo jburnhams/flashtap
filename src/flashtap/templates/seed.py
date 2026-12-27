@@ -277,10 +277,15 @@ def build_verification_context(
     # Maps strata-etch draws when asked (`etchmaps`) are in no stored manifest, and a map template names one.
     for map_id in etchmaps.MAPS:
         name = f"map:{map_id}"
-        if name not in etch_assets and (live := etchmaps.load(map_id)):
+        if not (live := etchmaps.load(map_id)):
+            continue
+        if name not in etch_assets:
             etch_assets[name] = EtchAsset(
                 name=name, look="educational", regions=tuple(g.model_dump(mode="json") for g in live.regions)
             )
+        for region in live.regions if live.image else ():  # each place coloured in, to be named
+            picture = etchmaps.coloured(live, region.label)
+            etch_assets[picture] = EtchAsset(name=picture, look="educational")
     clips: frozenset[str] | None = None
     if voice_store is not None:
         manifest = voice_store.read()
