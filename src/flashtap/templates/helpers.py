@@ -161,7 +161,8 @@ def strip_display_prefixes(raw: dict[str, Any]) -> dict[str, Any]:
 
 def restore_display_prefixes(raw: dict[str, Any] | None) -> dict[str, Any] | None:
     """Restore ``noto:`` / ``lucide:`` prefixes inside a serialized typed ``Display`` dict."""
-    if raw is None:
+    # A board's stimulus may hold its own `display` word (sequence_rule's "list"), which is no Display to restore.
+    if not isinstance(raw, dict):
         return None
     kind = raw.get("kind")
     out: dict[str, Any] = dict(raw)

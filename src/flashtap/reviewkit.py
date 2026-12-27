@@ -533,17 +533,48 @@ def _blank(value: Any) -> Any:
     ids or cells (any key with a digit) is shown as one `<id>` entry, as which keys are there can be the answer."""
     if isinstance(value, Mapping):
         items = cast("Mapping[str, Any]", value)
+        if items.get("kind") == "canvas" and isinstance(items.get("events"), list):
+            return _canvas_shape(cast("Sequence[Mapping[str, Any]]", items["events"]))
         if items and all(any(c.isdigit() for c in str(k)) for k in items):
             return {"<id>": _blank(next(iter(items.values())))}
         return {k: _blank(v) for k, v in items.items()}
     if isinstance(value, list | tuple):
         seq = cast("Sequence[Any]", value)
-        return [_blank(seq[0])] if seq else []
+        if not seq:
+            return []
+        # A short mixed list is a pair such as a sign and its number: one entry would hide the number.
+        mixed = len(seq) <= 4 and len({isinstance(x, str) for x in seq}) > 1
+        return [_blank(x) for x in seq] if mixed else [_blank(seq[0])]
     if isinstance(value, bool):
         return "<true or false>"
     if isinstance(value, int | float):
         return "<number>"
+    if value in ("+", "\u2212"):
+        return "<+ or \u2212>"
     return None if value is None else "<text>"
+
+
+def _canvas_shape(events: "Sequence[Mapping[str, Any]]") -> dict[str, Any]:
+    """A drawing is a log of events only the board writes, so the words the marker reads are shown as they are, one
+    event of each type. A stroke needs no times or pressure: its corners are enough."""
+    shown: dict[str, Any] = {}
+    for event in events:
+        kind = str(event.get("type"))
+        if kind in shown:
+            continue
+        out = {k: _blank(v) for k, v in event.items() if k not in ("t", "points", "at")}
+        out |= {"seq": "<1, 2, 3...>", "type": kind}
+        if "pointer" in out:
+            out["pointer"] = "pen"
+        if "ink" in out:
+            out["ink"] = "<an ink on the board>"
+        point = ["<x, 0 to 1000>", "<y, 0 to 700>"]
+        if "points" in event:
+            out["points"] = [point, point]
+        if "at" in event:
+            out["at"] = point
+        shown[kind] = out
+    return {"kind": "canvas", "version": 1, "events": list(shown.values())}
 
 
 def _marking(spec: "RoundTemplate", built: Any) -> tuple[dict[str, Any], Any]:
