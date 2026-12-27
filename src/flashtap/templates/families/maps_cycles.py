@@ -250,9 +250,7 @@ class HotspotMapGenerator:
             others = [g for g in map_pic.regions if g is not target]
             shown_places = [target, *rng.sample(others, max(1, min(choices, len(map_pic.regions)) - 1))]
             rng.shuffle(shown_places)
-            # One word, so the board shows one picture: strata-etch reads "+" as a space.
-            base = map_pic.image.split(" tap_seas=")[0]
-            picture = f"{base} highlight={target.label.lower()}".replace(" ", "+")
+            picture = etchmaps.coloured(map_pic, target.label)
             prompt = f"Which {p.noun.strip() or _NAMED[p.map_id]} is coloured in?"
             return BuiltRound(
                 prompt=prompt,

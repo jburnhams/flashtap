@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: the checker knows the coloured-in maps
+
+Asked: fix what the naming lessons found.
+
+- `etchmaps.coloured` names a map with one place coloured in; `templates/seed.py` adds each to the pictures a template may use.
+
 ## 2026-12-27: name the sea that is coloured in
 
 Asked: ask which sea or ocean is highlighted.

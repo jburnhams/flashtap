@@ -380,3 +380,14 @@ def test_naming_needs_etch_and_a_map_it_can_colour(monkeypatch: pytest.MonkeyPat
                 Step(label="x", scaffolding="supported"),
                 random.Random(1),
             )
+
+
+def test_the_checker_knows_each_map_with_a_place_coloured_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    square = [(0.0, 0.0), (0.1, 0.0), (0.1, 0.1)]
+    etch = MapPicture(
+        title="Map", aspect=1.0, regions=[MapRegion(id="a", label="Irish Sea", points=square)], image="map:uk"
+    )
+    monkeypatch.setattr(etchmaps, "load", lambda _: etch)
+    assets = build_verification_context().etch_assets
+    assert assets is not None
+    assert "map:uk+highlight=irish+sea" in assets

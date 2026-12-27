@@ -56,6 +56,11 @@ def from_meta(meta: PictureMeta, name: str, title: str) -> MapPicture:
     return MapPicture(title=title, aspect=float(width) / float(height), regions=regions, image=name)
 
 
+def coloured(picture: MapPicture, label: str) -> str:
+    """The name of that map with one place coloured in, as one word (strata-etch reads "+" as a space)."""
+    return f"{picture.image.split(' tap_seas=')[0]} highlight={label.lower()}".replace(" ", "+")
+
+
 def load(map_id: str) -> MapPicture | None:
     """The map as Etch has it now, or None where there is no Etch to ask."""
     global _down_until
