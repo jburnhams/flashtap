@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { gameOffered, gameStarted } from '../src/mocks/fixtures'
-import { gameFails, mock } from '../src/mocks/handlers'
+import { mock } from '../src/mocks/handlers'
 import { FOX, OWL } from '../src/mocks/learners'
 import { AppAt } from './app-at'
 
@@ -18,7 +18,6 @@ export const Offered: Story = { render: play, beforeEach: () => { canDraw(); moc
 export const OfferedPhone: Story = { ...Offered, tags: ['visual-phone'] }
 /** The game's own page fills the frame; here it is empty. */
 export const Playing: Story = { render: play, beforeEach: () => { canDraw(); mock.game = { seq: 0, play: { ...gameOffered, ...gameStarted } } } }
-export const DoesNotOpen: Story = { render: play, beforeEach: ({ msw }) => { canDraw(); mock.game = { seq: 0, play: gameOffered }; msw.use(gameFails) } }
 /** The learner's page: the level each game is on, and opening one now. */
 export const Standings: Story = { render: () => <AppAt route={`/learners/${FOX}?show=games`} /> }
 export const NoGames: Story = { render: () => <AppAt route={`/learners/${OWL}?show=games`} />, beforeEach: () => { mock.games = [] } }
