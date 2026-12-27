@@ -191,6 +191,8 @@ for (const kit of kits) {
       await page.goto(new URL(r.url, base.endsWith('/') ? base : `${base}/`).toString(), { waitUntil: 'networkidle' })
       await page.getByTestId('review-round').waitFor({ timeout: 15000 })
       await page.waitForTimeout(400) // pictures and the board's own settling
+      // A map strata-etch draws when first asked can still be on its way; one that never comes is reported below.
+      await page.waitForFunction(() => [...document.images].every(i => i.complete), null, { timeout: 15000 }).catch(() => {})
       issues = [...runtimeErrors, ...(await runRenderChecks(page))]
     } catch (err) {
       loaded = false
