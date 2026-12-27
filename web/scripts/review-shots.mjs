@@ -132,32 +132,31 @@ async function runRenderChecks(page) {
       }
     }
 
-    // Check clickable Hotspots regions via elementFromPoint inside each region polygon/box.
-    const parsePolygonCenter = (clipPath, rect) => {
-      const match = clipPath && clipPath.match(/polygon\(([^)]+)\)/)
-      if (!match) return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-      const pts = match[1]
-        .split(',')
-        .map(pair => pair.trim().split(/\s+/))
-        .map(([px, py]) => [parseFloat(px), parseFloat(py)])
-        .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
-      if (pts.length < 3) return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length
-      const cy = pts.reduce((s, p) => s + p[1], 0) / pts.length
-      return { x: rect.left + (cx / 100) * rect.width, y: rect.top + (cy / 100) * rect.height }
+    // Check clickable Hotspots regions: some point of the box must reach the region. A sea or a country in parts
+    // is often hollow or bent, so the average of its corners can lie outside it; hit testing honours clip-path.
+    const STEPS = 48
+    const reaches = (btn, rect) => {
+      for (let i = 0; i < STEPS; i += 1) {
+        for (let j = 0; j < STEPS; j += 1) {
+          const hit = document.elementFromPoint(
+            rect.left + ((i + 0.5) / STEPS) * rect.width,
+            rect.top + ((j + 0.5) / STEPS) * rect.height,
+          )
+          if (hit && (hit === btn || btn.contains(hit))) return true
+        }
+      }
+      return false
     }
 
     for (const btn of root.querySelectorAll('[data-hotspot], button[style*="clip-path"]')) {
       if (btn.closest('[inert]') || btn.hasAttribute('disabled') || !isVisible(btn)) continue
       const rect = btn.getBoundingClientRect()
       if (rect.width <= 1 || rect.height <= 1) continue
-      const pt = parsePolygonCenter(window.getComputedStyle(btn).clipPath, rect)
-      const hit = document.elementFromPoint(pt.x, pt.y)
-      if (!hit || (!btn.contains(hit) && hit !== btn)) {
+      if (!reaches(btn, rect)) {
         issues.push({
           code: 'UNCLICKABLE_HOTSPOT',
           severity: 'error',
-          message: `Hotspot region "${(btn.getAttribute('aria-label') || '').trim()}" is occluded at (${Math.round(pt.x)}, ${Math.round(pt.y)}).`,
+          message: `Hotspot region "${(btn.getAttribute('aria-label') || '').trim()}" is covered everywhere (box at ${Math.round(rect.left)},${Math.round(rect.top)}).`,
         })
       }
     }
