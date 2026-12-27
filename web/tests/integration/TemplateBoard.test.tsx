@@ -65,6 +65,13 @@ describe('TemplateBoard', () => {
     expect(answered).toHaveBeenCalledWith(expect.objectContaining({ first_answer: { option: 'roots' }, outcome: 'right' }), true)
   })
 
+  it('marks the letters a question is about in its heading', async () => {
+    const prompt = 'What sound is the s in usual?'
+    mount(<TemplateBoard round={{ ...sampleScienceRound, prompt, say: prompt, stimulus: { mark: 'u[s]ual' } }} onNext={() => undefined} />)
+    const heading = await screen.findByRole('heading', { level: 1, name: prompt })
+    expect(heading.querySelector('mark')).toHaveTextContent(/^s$/)
+  })
+
   it('draws tiles that have a drawing, though their picture names differ in length', async () => {
     const tile = (id: string) => ({ ...sampleScienceRound.options![0], id, label: `a ${id}`, word: `a ${id}`, picture: id, correct: id === 'cone', feedback: '', drawing: { kind: 'solid' as const, shape: id as 'cone' } })
     mount(<TemplateBoard round={{ ...sampleScienceRound, prompt: 'Find the cone.', say: 'Find the cone.', stimulus: {}, options: ['cylinder', 'pyramid', 'cone'].map(tile) }} onNext={() => undefined} />)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: hear one tile on a touch screen, and mark the letters a question is about
+
+- On a step with `say_on_hover`, each open tile has a speaker button that says it without choosing it.
+- `authored_choice` takes `highlight`, such as `u[s]ual`, and the heading marks those letters.
+- strata-react 3.21.0.
+
 ## 2026-12-27: a built word no longer claims a tap on the picture says it
 
 A built word has no tappable big picture, so a review kit no longer says one says the answer. Dictation is

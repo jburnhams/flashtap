@@ -217,6 +217,17 @@ const RUN_KEY = 'run:'
 
 /** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
  * down to the next round by itself while `onward` (the faces, when asked, hold it until one is tapped). */
+/** The heading with the letters its question is about marked: `u[s]ual` marks the s where "usual" is printed. */
+function marked(title: string, highlight: string | null | undefined) {
+  const word = highlight?.replace(/[[\]]/g, '')
+  const at = word ? title.indexOf(word) : -1
+  if (!highlight || !word || at < 0) return title
+  const open = highlight.indexOf('[')
+  const from = at + Math.max(open, 0)
+  const to = open < 0 ? at + word.length : at + highlight.indexOf(']') - 1
+  return <>{title.slice(0, from)}<mark className="rounded-sm bg-primary/20 text-inherit underline decoration-4 underline-offset-4">{title.slice(from, to)}</mark>{title.slice(to)}</>
+}
+
 function RoundHeader({ round, over, onNext, onward = true, title = round.prompt }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean; title?: string }) {
   // The count's end waits, on 1, for what is being said (the cheer, a letter's name and sound, the miss reveal) to
   // end: the next round's prompt would cut it off (the owner, 2026-11-29: "the delay should be greatest of countdown
@@ -226,7 +237,7 @@ function RoundHeader({ round, over, onNext, onward = true, title = round.prompt 
   return (
     <div className="grid gap-4" data-prompt={promptSize(title)}>
       <PageHeader
-        title={title}
+        title={marked(title, round.mark)}
         actions={<Say text={round.say} verb="Say again" />}
         // The count is drawn, not spoken or named: the button stays "Next" to a screen reader and to a test.
         // The finding's room is held from the first tap (hidden, inert), so the board does not drop when "That’s right."
@@ -324,6 +335,8 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         beckon={seen && !waiting}
         renderCaption={round.options.some(o => o.caption) ? o => o.caption : undefined}
         onHover={reading.hover && (o => reading.hover?.(o.word))}
+        // A touch screen has no hover: each tile has a speaker of its own on a step that lets tiles be heard.
+        onHear={reading.hover && (o => reading.hover?.(o.word))}
         reading={reading.reading}
       />
       )}

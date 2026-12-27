@@ -50,6 +50,12 @@ class AuthoredChoiceParams(PooledParams):
         "or none, or the odd one out is a clue. Tiles are also read aloud where a step's aids `read_aloud` or "
         "`say_on_hover` are on, so printed tiles need not be read.",
     )
+    highlight: str = Field(
+        default="",
+        max_length=60,
+        description="Part of `question` to mark, for a question about some letters: the word with the letters in square "
+        "brackets, such as `u[s]ual`, or without brackets to mark all of it.",
+    )
     why: str = Field(default="", max_length=200, description="Why the answer is right, said after it is tapped.")
     hint: str = Field(
         default="",
@@ -76,6 +82,17 @@ class AuthoredChoiceParams(PooledParams):
         stray = sorted(set(self.hints) - set(self.others))
         if stray:
             raise ValueError(f"`hints` names tiles that are not in `others`: {', '.join(stray)}.")
+        if self.highlight:
+            word = self.highlight.replace("[", "").replace("]", "")
+            brackets = re.sub(r"[^\[\]]", "", self.highlight)
+            if not word or brackets not in ("", "[]") or "[]" in self.highlight:
+                raise ValueError(
+                    "`highlight` is a piece of `question` with at most one marked part, such as `u[s]ual`."
+                )
+            if self.question.count(word) != 1:
+                raise ValueError(
+                    f"`highlight` is in `question` exactly once; `{word}` is in it {self.question.count(word)} times."
+                )
         return self
 
 
@@ -173,6 +190,7 @@ class AuthoredChoiceGenerator:
             answer=answer,
             key={"option": answer, "word": p.answer},
             target_word=p.answer,
+            stimulus={"mark": p.highlight} if p.highlight else {},
         )
         # A template has one `wording` for every question in the pool: its heading would hide what is asked, so it
         # replaces the question only by carrying it in `{prompt}`.

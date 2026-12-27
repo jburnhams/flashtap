@@ -21,7 +21,8 @@ export type Place = Schema<'Place'>
 /** A checked round, rebuilt exactly from (mode, version, choices, seed, level). A one-tap round has `options` with
  * exactly one right; a placing round has `pieces` and `places`. `mode` is the kind actually played, never Mixed (the
  * server's type is the whole enum). */
-export type Round = Omit<Schema<'Round'>, 'mode'> & { mode: Exclude<Mode, 'mixed'> }
+/** `mark`: part of the prompt to mark, from a template round's stimulus (`authored_choice`'s `highlight`). */
+export type Round = Omit<Schema<'Round'>, 'mode'> & { mode: Exclude<Mode, 'mixed'>; mark?: string }
 /** A pen recording as far as this file needs it: the player type-checks it without strata-react installed, so the
  * full `InkRecording` cannot be named here. */
 export type Ink = { events: readonly unknown[] }
