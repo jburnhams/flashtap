@@ -1595,6 +1595,7 @@ def test_a_clean_round_review_is_saved_on_the_version_it_saw(
         checked(True)
         assert record({**clean, "findings": [{"severity": "minor"}]}) == "findings"
         assert record(clean, solver="reviewer") == "findings"  # one model family is not two
+        assert record({**clean, "findings": [{"severity": "nit"}]}) == "clean"  # a nit holds nothing back
         assert record(clean) == "clean"
         version = store.get_version("kind", 1)
         assert version is not None

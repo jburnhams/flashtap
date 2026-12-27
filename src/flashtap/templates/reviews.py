@@ -1,7 +1,7 @@
 """Keep what a round review found on the version it reviewed, so a clean one can start its own trial.
 
 `strata-agent round-review --json` writes one object per kind. A version is credited only if it is the one the run saw
-(saved before the run began) and it verifies again. A review is clean when it finished, found nothing, the solver agreed
+(saved before the run began) and it verifies again. A review is clean when it finished, found nothing but nits, the solver agreed
 with every key and two model families took part (`strata_python.templates.trial.is_perfect_review`).
 """
 
@@ -67,7 +67,9 @@ def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: st
     if report is None or not report.ok:
         return "skipped: does not verify"
     checked = verification_summary(report)
-    findings = [*review.get("findings", []), *review.get("notes", [])]
+    # A nit is polish a learner is not harmed by: kept to be read, and it holds nothing back.
+    nits = [f for f in review.get("findings", []) if f.get("severity") == "nit"]
+    findings = [*(f for f in review.get("findings", []) if f.get("severity") != "nit"), *review.get("notes", [])]
     defects = _render_defects(kits, kind)
     if defects is None:
         return "skipped: the screenshot checks did not run"
@@ -77,6 +79,7 @@ def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: st
         "verify_errors": checked["errors"],
         "verify_warnings": checked["warnings"],
         "review_findings": findings,
+        "review_nits": nits,
         "render_defects": defects,
         "sanity_ok": not review.get("solver_disagreed"),
         "model_families": sorted({str(run["resolved_model"]), solver_model}),
