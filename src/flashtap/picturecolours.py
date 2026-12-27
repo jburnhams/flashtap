@@ -8,19 +8,26 @@ offered as a wrong answer, because "not recorded" does not mean "not red"."""
 from __future__ import annotations
 
 import json
+import logging
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Iterable
 from functools import cache
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
+from strata_python.client import Rejected as TaxonomyRejected
+from strata_python.client import Unavailable as TaxonomyUnavailable
 from strata_python.clients.etch import EtchClient, Rejected
+from strata_python.clients.taxonomy import ColourEntry, TaxonomyClient
 from strata_python.files import write_json_atomic
 
+from flashtap import wordsource
 from flashtap.pictures import library
 from flashtap.snapshots import SNAPSHOTS_DIR
+
+log = logging.getLogger(__name__)
 
 PATH = SNAPSHOTS_DIR / "picture-colours.json"
 # Picture id to the colours strata-etch can give it on request (its drawing has parts that may be repainted).
@@ -93,8 +100,81 @@ def paints() -> dict[str, list[str]]:
     return cast("dict[str, list[str]]", json.loads(PAINTS_PATH.read_text(encoding="utf-8"))["paints"])
 
 
+def _canonical_path() -> Path:
+    from flashtap import settings
+
+    return Path(settings.SETTINGS.home()) / "wordlists" / "colours.json"
+
+
+@cache
+def kept_canonical() -> tuple[str, ...]:
+    """Canonical colour names last fetched from `strata-taxonomy` `GET /api/v1/colours`."""
+    path = _canonical_path()
+    if not wordsource.enabled() or not path.is_file():
+        return ()
+    try:
+        raw: Any = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(raw, list):
+            items = cast("list[Any]", raw)
+            return tuple(
+                sorted(
+                    {
+                        str(entry["name"])
+                        for x in items
+                        if isinstance(x, dict) and (entry := cast("dict[str, Any]", x)).get("name")
+                    }
+                )
+            )
+    except (ValueError, TypeError, KeyError):
+        log.warning("The kept canonical colours at %s cannot be read; ignoring them.", path)
+    return ()
+
+
+def fetch_canonical(client: TaxonomyClient) -> tuple[ColourEntry, ...]:
+    """Read canonical colour definitions directly from `strata-taxonomy`."""
+    return client.colours()
+
+
+def _canonical_payload(entries: tuple[ColourEntry, ...]) -> list[dict[str, object]]:
+    return [
+        {"name": e.name, "hex": e.hex, "aliases": list(e.aliases), "basic": e.basic}
+        for e in sorted(entries, key=lambda entry: entry.name)
+    ]
+
+
+def refresh_canonical(client: TaxonomyClient | None = None) -> bool:
+    """Persist canonical colours from `strata-taxonomy` when live mode is enabled."""
+    if not wordsource.enabled():
+        return False
+    try:
+        entries = fetch_canonical(client or TaxonomyClient(app="flashtap"))
+    except (TaxonomyRejected, TaxonomyUnavailable) as e:
+        log.warning("strata-taxonomy did not give canonical colours, so the ones held are kept: %s", e)
+        return False
+    if not entries:
+        return False
+    payload = _canonical_payload(entries)
+    path = _canonical_path()
+    if path.is_file():
+        try:
+            existing = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            existing = None
+        if existing == payload:
+            return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_json_atomic(path, payload)
+    kept_canonical.cache_clear()
+    askable.cache_clear()
+    return True
+
+
+@cache
 def askable() -> tuple[str, ...]:
-    """The colour names a learner is asked about."""
+    """The colour names a learner is asked about (live from `strata-taxonomy` when available)."""
+    live = kept_canonical()
+    if live:
+        return live
     return tuple(sorted({name for pair in CLOSE for name in pair} | set(colours().values())))
 
 

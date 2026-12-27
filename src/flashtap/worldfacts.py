@@ -1,9 +1,10 @@
 """Live concept-level world facts from `strata-taxonomy` and groundwork helpers for `strata_python.scene_questions`.
 
-Mirrors `wordsource.py`: disabled unless `FLASHTAP_LIVE_WORDS == "1"`, cached under `<home>/wordlists/world-facts.json`,
-and cleared automatically by `wordsource.forget()`. Preserves unknowns: a concept without a recorded dimension, mass,
-or unique typical material is left out rather than guessed. No production round or scene-question caller consumes
-these helpers yet; `wordsource.refresh()` keeps the cache warm using the single concept book already fetched.
+Mirrors `wordsource.py`: enabled by default (set `FLASHTAP_LIVE_WORDS=0` to disable, as offline tests do), cached under
+`<home>/wordlists/world-facts.json`, and cleared automatically by `wordsource.forget()`. Preserves unknowns: a concept
+without a recorded dimension, mass, or unique typical material is left out rather than guessed. No production round or
+scene-question caller consumes these helpers yet; `wordsource.refresh()` keeps the cache warm using the single concept
+book already fetched.
 """
 
 from __future__ import annotations
@@ -11,13 +12,13 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import cache
 from pathlib import Path
 from typing import Any, cast
 
 from strata_python.client import Rejected, Unavailable
-from strata_python.clients.taxonomy import Concept, ConceptName, TaxonomyClient, WorldFacts
+from strata_python.clients.taxonomy import Concept, TaxonomyClient
 from strata_python.files import write_bytes_atomic
 from strata_python.scene_questions import Moment, Telling, Told
 
@@ -43,56 +44,16 @@ def _path() -> Path:
 
 
 def _concept_to_json(c: Concept) -> dict[str, Any]:
-    return {
-        "id": c.id,
-        "name": c.name,
-        "heading": c.heading,
-        "plural": c.plural,
-        "kind": c.kind,
-        "category": c.category,
-        "subject_group": c.subject_group,
-        "meaning": c.meaning,
-        "description": c.description,
-        "variants": c.variants,
-        "names": [{"text": n.text, "tags": n.tags, "source": n.source} for n in c.names],
-        "merged": {str(k): v for k, v in c.merged.items()},
-        "world": None if c.world is None else c.world.to_json(),
-        "world_variants": {k: v.to_json() for k, v in c.world_variants.items()},
-    }
+    payload = asdict(c)
+    payload["merged"] = {str(k): v for k, v in c.merged.items()}
+    return payload
 
 
 def _concept_from_json(raw: Mapping[str, Any]) -> Concept:
-    raw_world = raw.get("world")
-    raw_variants = raw.get("world_variants")
-    if raw_variants is None:
-        raw_variants = {}
-    if not isinstance(raw_variants, Mapping):
-        raise TypeError("world_variants must be a mapping")
-    raw_names = cast("Sequence[Mapping[str, Any]]", raw.get("names") or ())
-    raw_merged = cast("Mapping[str, str]", raw.get("merged") or {})
-    return Concept(
-        id=int(raw["id"]),
-        name=str(raw["name"]),
-        heading=str(raw.get("heading") or ""),
-        plural=str(raw.get("plural") or ""),
-        kind=str(raw.get("kind") or "illustration"),
-        category=str(raw.get("category") or ""),
-        subject_group=str(raw.get("subject_group") or ""),
-        meaning=str(raw.get("meaning") or ""),
-        description=str(raw.get("description") or ""),
-        variants=str(raw.get("variants") or ""),
-        names=tuple(
-            ConceptName(str(n["text"]), str(n.get("tags") or ""), str(n.get("source") or "added")) for n in raw_names
-        ),
-        merged={int(k): str(v) for k, v in raw_merged.items()},
-        world=None
-        if not isinstance(raw_world, Mapping)
-        else WorldFacts.from_json(dict(cast("Mapping[str, Any]", raw_world))),
-        world_variants={
-            str(k): WorldFacts.from_json(dict(cast("Mapping[str, Any]", v)))
-            for k, v in cast("Mapping[Any, Any]", raw_variants).items()
-        },
-    )
+    variants = raw.get("world_variants")
+    if variants is not None and not isinstance(variants, Mapping):
+        raise TypeError("world_variants must be an object")
+    return Concept.from_json(dict(raw))
 
 
 @cache
@@ -190,7 +151,10 @@ def mass_comparisons(concepts: Iterable[Concept], *, min_ratio: float = 2.0) -> 
     weighed = [
         (c.name, c.world.mass_kg)
         for c in concepts
-        if c.world is not None and c.world.mass_kg is not None and c.world.mass_kg > 0
+        if c.world is not None
+        and c.world.mass_kg is not None
+        and c.world.mass_kg > 0
+        and "immovable" not in c.world.affordances
     ]
     pairs: list[ComparisonPair] = []
     for i, (name_a, mass_a) in enumerate(weighed):

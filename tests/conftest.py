@@ -11,13 +11,17 @@ from flashtap.mechanics import Mode
 
 
 @pytest.fixture(autouse=True)
-def _learner_records(db_env: str):
+def _learner_records(db_env: str, monkeypatch: pytest.MonkeyPatch):
     """Every test's app records into its own fresh, migrated database (strata_python.db's `db_env`: SQLite copied from
     a template migrated once per run; `pytest --pg` for a throwaway Postgres), never the owner's."""
+    from flashtap import wordsource
     from flashtap.templates import native_body
 
+    monkeypatch.setenv("FLASHTAP_LIVE_WORDS", "0")
+    wordsource.forget()
     native_body.clear_template_cache()
     yield db_env
+    wordsource.forget()
     native_body.clear_template_cache()
 
 

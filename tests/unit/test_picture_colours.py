@@ -170,3 +170,64 @@ def test_a_template_over_it_passes_the_verifier() -> None:
     )
     report = verify_template(made, default_registry(), build_verification_context(), mode="draft", seeds=60)
     assert report.ok, [i.model_dump() for i in report.issues]
+
+
+def test_canonical_colours_from_taxonomy_refresh_cache_and_askable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from strata_python.client import Rejected as TxRejected
+    from strata_python.client import Unavailable as TxUnavailable
+    from strata_python.clients.taxonomy import ColourEntry, TaxonomyClient
+
+    from flashtap import wordsource
+
+    class FakeTx(TaxonomyClient):
+        def __init__(self, entries: tuple[ColourEntry, ...] = (), *, fail: Exception | None = None) -> None:
+            self._entries = entries
+            self._fail = fail
+
+        def colours(self) -> tuple[ColourEntry, ...]:
+            if self._fail is not None:
+                raise self._fail
+            return self._entries
+
+    monkeypatch.setenv("FLASHTAP_HOME", str(tmp_path))
+    monkeypatch.setenv("FLASHTAP_LIVE_WORDS", "0")
+    wordsource.forget()
+    assert picturecolours.kept_canonical() == ()
+    assert not picturecolours.refresh_canonical(FakeTx((ColourEntry("red", "#d32f2f", (), True),)))
+
+    monkeypatch.setenv("FLASHTAP_LIVE_WORDS", "1")
+    wordsource.forget()
+    assert picturecolours.kept_canonical() == ()
+    assert not picturecolours.refresh_canonical(FakeTx(fail=TxUnavailable("down")))
+    assert not picturecolours.refresh_canonical(FakeTx(fail=TxRejected(503, "err")))
+    assert not picturecolours.refresh_canonical(FakeTx(()))
+
+    initial = (
+        ColourEntry("red", "#d32f2f", (), True),
+        ColourEntry("grey", "#9e9e9e", ("gray",), True),
+    )
+    assert picturecolours.refresh_canonical(FakeTx(initial))
+    assert picturecolours.kept_canonical() == ("grey", "red")
+    assert picturecolours.askable() == ("grey", "red")
+    assert not picturecolours.refresh_canonical(FakeTx(initial))  # unchanged payload
+
+    # Updated hex/alias refreshes cleanly.
+    updated = (
+        ColourEntry("red", "#cc0000", ("crimson",), True),
+        ColourEntry("grey", "#9e9e9e", ("gray",), True),
+    )
+    assert picturecolours.refresh_canonical(FakeTx(updated))
+
+    # Corrupt / non-list files are ignored on read and rewritten on refresh.
+    path = picturecolours._canonical_path()
+    path.write_text("{not json", encoding="utf-8")
+    wordsource.forget()
+    assert picturecolours.kept_canonical() == ()
+    assert picturecolours.refresh_canonical(FakeTx(updated))
+    path.write_text('{"not": "a list"}', encoding="utf-8")
+    wordsource.forget()
+    assert picturecolours.kept_canonical() == ()
+    monkeypatch.setenv("FLASHTAP_LIVE_WORDS", "0")
+    wordsource.forget()
