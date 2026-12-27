@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: fixes from the second batch of round reviews
+
+Asked: review more drafts and fix what is found.
+
+- `uv.lock`: strata-python 1.8.3; `web/`: strata-react 3.21.1 (arrow sums within 20, one answer for crossing and number-block questions, first signs only, clearer coin and rule wording).
+
 ## 2026-12-27: a built word no longer claims a tap on the picture says it
 
 A built word has no tappable big picture, so a review kit no longer says one says the answer. Dictation is
