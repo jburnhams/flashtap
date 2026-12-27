@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27: the reviewer can answer pattern-rule and drawing rounds
+
+- A review kit's answer shape shows both halves of a sign and number pair, and writes out a drawing's event words, so the reviewer no longer has every attempt refused.
+- A sequence-rule round no longer fails with a server error: its board's `display` word was read as a picture layout.
+
 ## 2026-12-27: fixes from the second batch of round reviews
 
 Asked: review more drafts and fix what is found.
