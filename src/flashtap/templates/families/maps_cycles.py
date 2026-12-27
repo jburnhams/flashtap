@@ -149,7 +149,9 @@ class HotspotMapParams(BaseModel):
     variant: Literal["find", "which", "name"] = Field(
         default="find",
         description="`find`: tap the named place. `name`: one place is coloured in, pick its name (`uk`, `oceans`, "
-        "`uk-seas`; needs strata-etch). `which`: which of these words is a country/continent.",
+        "`uk-seas`; needs strata-etch). Its picture is Etch's map with that one place coloured in (for `uk-seas`, the "
+        "map of the United Kingdom with the sea coloured: that is the sea map). Its tiles are printed names; "
+        "`say_on_hover` reads each one and gives nothing away. `which`: which of these words is a country/continent.",
     )
     noun: str = ""
 

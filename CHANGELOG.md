@@ -6,6 +6,13 @@ Asked: after several review rounds with only minors left, let a round into trial
 
 - `templates/reviews.py`: on a revised kind that an earlier review found something in, minor findings are kept as `review_minors` and a solver's disagreement does not count, unless the reviewer found worse or doubts the keyed answer.
 
+## 2026-12-27: the naming lessons' false stops
+
+Asked: fix what the naming lessons found.
+
+- `web/scripts/review-shots.mjs`: waits for pictures before calling one failed.
+- `hotspot_map`'s `variant` says what the coloured map is and how the names can be read aloud.
+
 ## 2026-12-27: fixes from the MEP round reviews
 
 Asked: fix what the reviews of the eight MEP rounds found.
