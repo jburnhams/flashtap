@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: a nit does not hold a round back
+
+Asked: a lower level for nitpicks that does not block a trial.
+- `templates/reviews.py`: a finding of severity `nit` is saved as `review_nits` and does not count against a clean review.
+- `tests/`: the same.
+
 ## 2026-12-27: direct strata-taxonomy client, live default, world-facts rounds and canonical colours
 
 - `pyproject.toml`, `uv.lock`: upgraded `strata-python` (and `override-dependencies`) to `>=1.7.0,<2`.
