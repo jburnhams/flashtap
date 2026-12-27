@@ -324,6 +324,27 @@ def test_concept_json_round_trip_preserves_every_dataclass_field_and_domain_buil
     assert by_id["b2"].caption == "locked"
     assert by_id["b2"].word == "locked box"
 
+    # When state/colour is itself the tested attribute, keep it out of the visible caption so it never gives away the answer.
+    m_two_states = Moment(
+        scene=Scene(
+            nodes=(
+                Node(id="b1", type="object", at=(10, 10), props={"kind": "box", "art": "box-closed"}),
+                Node(id="b2", type="object", at=(50, 10), props={"kind": "box", "art": "box-open"}),
+            )
+        ),
+        shows={"b1": {"state": "closed"}, "b2": {"state": "open"}},
+    )
+    state_body = wf_domain.ask_scene_question(
+        {"box": box},
+        (m_two_states,),
+        Question(ask="which", kind="box", about="state", value="closed"),
+        extra_meanings={"closed": "closed", "open": "open"},
+    )
+    assert state_body is not None
+    assert [o.id for o in state_body.options if o.correct] == ["b1"]
+    assert all(o.caption == "" for o in state_body.options)
+    assert {o.id: o.word for o in state_body.options} == {"b1": "closed box", "b2": "open box"}
+
     # Cover remaining branches in world_facts domain builders using real concepts without monkeypatching.
     assert wf_domain.compare_world_fact(random.Random(0), {"apple": apple}, about="size", min_ratio=2.0) is None
     mass_body = wf_domain.compare_world_fact(random.Random(0), fetched, about="mass", min_ratio=2.0)

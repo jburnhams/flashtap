@@ -115,13 +115,16 @@ def ask_scene_question(
         state = str(shown.get("state") or node.props.get("state") or "")
         colour = str(shown.get("colour") or node.props.get("colour") or "")
         desc = ", ".join(part for part in (state, colour) if part)
+        caption = ", ".join(
+            part for attr, part in (("state", state), ("colour", colour)) if part and question.about != attr
+        )
         word = f"{desc} {kind}".strip()
         options.append(
             Option(
                 id=ident,
                 picture=str(node.props.get("art") or kind),
                 word=word,
-                caption=desc,
+                caption=caption,
                 correct=(ident == right_id),
                 feedback="Yes!" if ident == right_id else "Look closely at the picture.",
             )
