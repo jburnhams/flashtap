@@ -271,14 +271,15 @@ def decide_from_templates(
 
     played = past.rounds()
     since = past.since_break()
+    filled = len(played) + config.game_rounds(len(past.decisions))  # a game takes the place of some rounds
     rounds_cap = config.max_rounds
-    if len(played) >= rounds_cap:
+    if filled >= rounds_cap:
         rounds_cap = length(rounds_cap, past.stretch())
     break_at = config.break_every
     if break_at and since >= break_at:
         break_at = length(break_at, past.stretch(since))
-    longer_now = len(played) >= config.max_rounds or bool(config.break_every and since >= config.break_every)
-    if len(played) >= rounds_cap:
+    longer_now = filled >= config.max_rounds or bool(config.break_every and since >= config.break_every)
+    if filled >= rounds_cap:
         why = [Why.CAP_ROUNDS, *([Why.LONGER] if rounds_cap > config.max_rounds else [])]
         return Choice(policy=policy.id, action=Action.END, rationale=why, probability=1.0)
     if (now - past.started).total_seconds() >= config.max_minutes * 60:

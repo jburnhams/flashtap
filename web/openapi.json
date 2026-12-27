@@ -1197,6 +1197,13 @@
        }
       ]
      },
+     "games": {
+      "items": {
+       "$ref": "#/components/schemas/GameSlot"
+      },
+      "title": "Games",
+      "type": "array"
+     },
      "live": {
       "anyOf": [
        {
@@ -1776,7 +1783,7 @@
       "type": "string"
      },
      "format": {
-      "default": "flashtap-learner@8",
+      "default": "flashtap-learner@9",
       "enum": [
        "flashtap-learner@1",
        "flashtap-learner@2",
@@ -1785,10 +1792,18 @@
        "flashtap-learner@5",
        "flashtap-learner@6",
        "flashtap-learner@7",
-       "flashtap-learner@8"
+       "flashtap-learner@8",
+       "flashtap-learner@9"
       ],
       "title": "Format",
       "type": "string"
+     },
+     "games": {
+      "items": {
+       "$ref": "#/components/schemas/GameRow"
+      },
+      "title": "Games",
+      "type": "array"
      },
      "learner": {
       "$ref": "#/components/schemas/LearnerRow"
@@ -1932,6 +1947,12 @@
       "maximum": 8.0,
       "minimum": 2.0,
       "title": "Choices",
+      "type": "integer"
+     },
+     "games_every": {
+      "maximum": 20.0,
+      "minimum": 0.0,
+      "title": "Games Every",
       "type": "integer"
      },
      "mode": {
@@ -2333,6 +2354,7 @@
      "session_minutes",
      "break_every",
      "choice_every",
+     "games_every",
      "rate_every",
      "trial_max_active",
      "trial_max_per_band"
@@ -2476,6 +2498,375 @@
      "known_after"
     ],
     "title": "Gain",
+    "type": "object"
+   },
+   "GameOut": {
+    "description": "A game offered to a learner, and where it is up to.",
+    "properties": {
+     "game": {
+      "title": "Game",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "levels": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Levels"
+     },
+     "picture": {
+      "title": "Picture",
+      "type": "string"
+     },
+     "run": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "state": {
+      "enum": [
+       "offered",
+       "declined",
+       "playing",
+       "over"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     }
+    },
+    "required": [
+     "id",
+     "game",
+     "title",
+     "picture",
+     "state",
+     "run",
+     "url",
+     "level",
+     "levels",
+     "score"
+    ],
+    "title": "GameOut",
+    "type": "object"
+   },
+   "GameRow": {
+    "description": "A game offered to a learner, as it is kept (models.GamePlay).",
+    "properties": {
+     "declined_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Declined At"
+     },
+     "ended_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended At"
+     },
+     "finished": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Finished"
+     },
+     "game": {
+      "title": "Game",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "ladder_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ladder Version"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Level"
+     },
+     "levels": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Levels"
+     },
+     "offered_at": {
+      "format": "date-time",
+      "title": "Offered At",
+      "type": "string"
+     },
+     "player": {
+      "title": "Player",
+      "type": "string"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "seq": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seq"
+     },
+     "session_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Session Id"
+     },
+     "started_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Started At"
+     },
+     "tried": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tried"
+     }
+    },
+    "required": [
+     "id",
+     "game",
+     "player",
+     "offered_at",
+     "session_id",
+     "seq",
+     "declined_at",
+     "started_at",
+     "run_id",
+     "ladder_version",
+     "level",
+     "levels",
+     "ended_at",
+     "tried",
+     "finished",
+     "score"
+    ],
+    "title": "GameRow",
+    "type": "object"
+   },
+   "GameSlot": {
+    "description": "A game played in the session (`games.py`), before the round of decision `seq`, in place of `rounds` rounds. Only\nthe decisions after it count it, so a replay of an earlier one still sees the session as it was.",
+    "properties": {
+     "rounds": {
+      "minimum": 1.0,
+      "title": "Rounds",
+      "type": "integer"
+     },
+     "seq": {
+      "minimum": 0.0,
+      "title": "Seq",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "seq",
+     "rounds"
+    ],
+    "title": "GameSlot",
+    "type": "object"
+   },
+   "GameStanding": {
+    "description": "Where a learner is in one game, for the grown-up.",
+    "properties": {
+     "game": {
+      "title": "Game",
+      "type": "string"
+     },
+     "last_played": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Played"
+     },
+     "last_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Score"
+     },
+     "level": {
+      "title": "Level",
+      "type": "integer"
+     },
+     "levels": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Levels"
+     },
+     "picture": {
+      "title": "Picture",
+      "type": "string"
+     },
+     "plays": {
+      "title": "Plays",
+      "type": "integer"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "game",
+     "title",
+     "picture",
+     "level",
+     "levels",
+     "plays",
+     "last_score",
+     "last_played"
+    ],
+    "title": "GameStanding",
     "type": "object"
    },
    "GridPicture": {
@@ -4424,6 +4815,16 @@
       "title": "Candidates",
       "type": "array"
      },
+     "game": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GameOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "id": {
       "title": "Id",
       "type": "string"
@@ -4553,6 +4954,11 @@
    },
    "NextIn": {
     "properties": {
+     "games": {
+      "default": false,
+      "title": "Games",
+      "type": "boolean"
+     },
      "seq": {
       "maximum": 10000.0,
       "minimum": 0.0,
@@ -12377,6 +12783,123 @@
     "summary": "Post Replay"
    }
   },
+  "/api/v1/games/{play_id}/decline": {
+   "post": {
+    "operationId": "post_game_decline_api_v1_games__play_id__decline_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "play_id",
+      "required": true,
+      "schema": {
+       "title": "Play Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GameOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Game Decline"
+   }
+  },
+  "/api/v1/games/{play_id}/end": {
+   "post": {
+    "operationId": "post_game_end_api_v1_games__play_id__end_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "play_id",
+      "required": true,
+      "schema": {
+       "title": "Play Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GameOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Game End"
+   }
+  },
+  "/api/v1/games/{play_id}/start": {
+   "post": {
+    "operationId": "post_game_start_api_v1_games__play_id__start_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "play_id",
+      "required": true,
+      "schema": {
+       "title": "Play Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GameOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Game Start"
+   }
+  },
   "/api/v1/kinds/status": {
    "get": {
     "description": "Every kind of round, draft or live, with the right answers it has had (a live kind is chosen for learners).",
@@ -12517,6 +13040,97 @@
      }
     },
     "summary": "Get Appraisal"
+   }
+  },
+  "/api/v1/learners/{learner_id}/games": {
+   "get": {
+    "operationId": "get_games_api_v1_learners__learner_id__games_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "learner_id",
+      "required": true,
+      "schema": {
+       "title": "Learner Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/GameStanding"
+         },
+         "title": "Response Get Games Api V1 Learners  Learner Id  Games Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Games"
+   }
+  },
+  "/api/v1/learners/{learner_id}/games/{slug}": {
+   "post": {
+    "operationId": "post_game_api_v1_learners__learner_id__games__slug__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "learner_id",
+      "required": true,
+      "schema": {
+       "title": "Learner Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "slug",
+      "required": true,
+      "schema": {
+       "title": "Slug",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GameOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Post Game"
    }
   },
   "/api/v1/learners/{learner_id}/journey": {

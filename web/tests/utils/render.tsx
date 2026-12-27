@@ -11,4 +11,4 @@ export function openApp(route = '/', options: Omit<RenderRoutesOptions, 'route'>
   return { user: userEvent.setup(userOptions), ...renderRoutes(routes, { route, ...rest }) }
 }
 
-export { screen, waitFor, within, act } from '@testing-library/react'
+export { screen, waitFor, within, act, fireEvent } from '@testing-library/react'

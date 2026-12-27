@@ -107,13 +107,13 @@ export function SettingsForm({ current, modes }: { current: Settings; modes: Mod
 function Sessions() {
   const settings = useLoad({ queryKey: keys.settings, queryFn: api.settings })
   return (
-    <DataView state={settings} isEmpty={() => false} skeleton={<FormSkeleton fields={5} />} empty={<EmptyState title="No settings">The server sent none.</EmptyState>}>
+    <DataView state={settings} isEmpty={() => false} skeleton={<FormSkeleton fields={6} />} empty={<EmptyState title="No settings">The server sent none.</EmptyState>}>
       {s => <SessionsForm current={s} />}
     </DataView>
   )
 }
 
-type SessionKey = 'session_rounds' | 'session_minutes' | 'break_every' | 'choice_every' | 'rate_every'
+type SessionKey = 'session_rounds' | 'session_minutes' | 'break_every' | 'choice_every' | 'rate_every' | 'games_every'
 
 /** Each field: its label, hint and range; 0 means never where it is allowed. */
 const sessionFields: { key: SessionKey; label: string; hint: string; min: number; max: number }[] = [
@@ -122,6 +122,7 @@ const sessionFields: { key: SessionKey; label: string; hint: string; min: number
   { key: 'break_every', label: 'Break every', hint: 'Rounds between offered breaks, up to twice as many while it is going better than usual. 0 for none: a break is still offered after three misses in a row.', min: 0, max: 100 },
   { key: 'choice_every', label: 'Their choice every', hint: 'Rounds between picking one of two activities themselves. 0 for never.', min: 0, max: 20 },
   { key: 'rate_every', label: 'Ask how it was every', hint: 'Rounds between the three faces after a round, which they can leave. 0 for never.', min: 0, max: 20 },
+  { key: 'games_every', label: 'Offer a game every', hint: 'Sessions between offers of a longer game, which takes the place of two rounds and which they can turn down. 1 for every session, 0 for never.', min: 0, max: 20 },
 ]
 
 export function SessionsForm({ current }: { current: Settings }) {
@@ -132,6 +133,7 @@ export function SessionsForm({ current }: { current: Settings }) {
     break_every: current.break_every,
     choice_every: current.choice_every,
     rate_every: current.rate_every,
+    games_every: current.games_every,
   }))
   const save = useAsyncAction(
     async () => {

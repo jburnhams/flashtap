@@ -17,6 +17,8 @@ change applies from the next session and a replay uses what the session ran with
                    session_rounds and break_every are set lengths: a run going better than the learner's usual
                    plays on, up to twice as long (engine/pace.py).
   choice_every     every this many rounds the learner picks between two activities, 0 for never (default: 5).
+  games_every      sessions between offers of a stand-alone game such as Post Island, 0 for never (default: 1, once in every
+                   session). Only where a games server is set (`games.py`).
   rate_every       every this many rounds the learner is asked how it was (three faces, optional), 0 for never
                    (default: 4). Also used when the grown-up picks the kind of round.
 
@@ -40,6 +42,7 @@ SETTINGS = Settings(
         Setting("session_minutes", default="15", normalise=whole_between(1, 120)),
         Setting("break_every", default="10", normalise=whole_between(0, 100)),
         Setting("choice_every", default="5", normalise=whole_between(0, 20)),
+        Setting("games_every", default="1", normalise=whole_between(0, 20)),
         Setting("rate_every", default="4", normalise=whole_between(0, 20)),
         Setting("trial_max_active", default="4", normalise=whole_between(0, 20)),
         Setting("trial_max_per_band", default="2", normalise=whole_between(0, 20)),
@@ -78,6 +81,10 @@ def break_every() -> int:
 
 def choice_every() -> int:
     return SETTINGS.get_int("choice_every")
+
+
+def games_every() -> int:
+    return SETTINGS.get_int("games_every")
 
 
 def rate_every() -> int:
