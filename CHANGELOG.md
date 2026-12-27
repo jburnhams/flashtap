@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: name the sea that is coloured in
+
+Asked: ask which sea or ocean is highlighted.
+
+- `flashtap.hotspot_map` gains `variant: "name"` (`uk`, `oceans`, `uk-seas`): strata-etch colours one place in and the learner picks its name.
+
 ## 2026-12-27: direct strata-taxonomy client, live default, world-facts rounds and canonical colours
 
 - `pyproject.toml`, `uv.lock`: upgraded `strata-python` (and `override-dependencies`) to `>=1.7.0,<2`.
