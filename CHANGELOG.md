@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27: the naming lessons' false stops
+
+Asked: fix what the naming lessons found.
+
+- `web/scripts/review-shots.mjs`: waits for pictures before calling one failed.
+- `hotspot_map`'s `variant` says what the coloured map is and how the names can be read aloud.
+
 ## 2026-12-27: the board draws the coloured-in map
 
 Asked: ask which sea or ocean is highlighted. The board printed the map's name, answer and all.
