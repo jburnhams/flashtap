@@ -151,3 +151,15 @@ def test_every_tile_may_carry_a_picture_or_none_do() -> None:
     for bad in ({"fish": "noto:fish"}, {"fish": "noto:fish", "cat": "cat"}):
         with pytest.raises(ValidationError, match="pictures"):
             generator.ParamsModel.model_validate({**base, "pictures": bad})
+
+
+def test_part_of_a_question_can_be_marked_and_the_mistakes_say_why() -> None:
+    generator = default_registry().get("flashtap.authored_choice", 1)
+    base = {"question": "What sound is the s in usual?", "answer": "zh", "others": ["s"]}
+    params = generator.ParamsModel.model_validate({**base, "highlight": "u[s]ual"})
+    step = Step.model_validate({"label": "s", "scaffolding": "supported"})
+    built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
+    assert built.stimulus == {"mark": "u[s]ual"}
+    for bad, why in (("z[o]o", "0 times"), ("u[]sual", "marked part"), ("[u][s]ual", "marked part"), ("s", "times")):
+        with pytest.raises(ValueError, match=why):
+            generator.ParamsModel.model_validate({**base, "highlight": bad})
