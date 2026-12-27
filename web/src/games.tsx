@@ -3,7 +3,7 @@
 // so nothing the frame says is a score. Whatever fails here, the rounds go on.
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Button, ChoiceGrid, Dialog, EmptyState, PageHeader, stopSpeaking } from 'strata-react'
+import { Button, ChoiceGrid, EmptyState, PageHeader, stopSpeaking } from 'strata-react'
 import { pickMarks, pictureNode, Say } from '../play'
 import { api, type GameOut } from './api'
 import { useVoice } from './voice'
@@ -41,9 +41,14 @@ export function GameFrame({ play, onOver }: { play: GameOut; onOver: () => void 
     return () => window.removeEventListener('message', hear)
   }, [play.run])
   return (
-    <Dialog title={play.title} hideTitle open closable={false} size="full" actions={<Button onClick={end}>Back to rounds</Button>}>
-      <iframe ref={frame} title={play.title} src={play.url ?? undefined} allow="autoplay; fullscreen" className="block size-full" />
-    </Dialog>
+    // Not a Dialog: its margins and rows cost a tablet a sixth of its height, and the game needs all of it.
+    <section role="dialog" aria-modal="true" aria-label={play.title} className="layer-overlay fixed inset-0 flex flex-col bg-background">
+      <div className="flex items-center justify-between gap-4 px-4 py-2">
+        <p className="type-heading">{play.title}</p>
+        <Button onClick={end}>Back to rounds</Button>
+      </div>
+      <iframe ref={frame} title={play.title} src={play.url ?? undefined} allow="autoplay; fullscreen" onLoad={() => frame.current?.focus()} className="block min-h-0 w-full flex-1" />
+    </section>
   )
 }
 
