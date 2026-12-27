@@ -59,6 +59,10 @@ _ORDINALS: tuple[str, ...] = (
 )
 
 
+# The maps one place of can be coloured in to be named, and what each place is.
+_NAMED = {"uk": "country", "oceans": "ocean", "uk-seas": "sea"}
+
+
 def _response_option(response: Mapping[str, Any]) -> str | None:
     """Accept both `strata_python.templates.verify` (`option_id`) and Flashtap attempt (`option`) payloads."""
     raw = response.get("option_id")
@@ -142,7 +146,11 @@ class HotspotMapParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     map_id: str = Field(description="`uk` (its four countries), `world` (continents), `oceans` or `uk-seas`.")
-    variant: Literal["find", "which"] = "find"
+    variant: Literal["find", "which", "name"] = Field(
+        default="find",
+        description="`find`: tap the named place. `name`: one place is coloured in, pick its name (`uk`, `oceans`, "
+        "`uk-seas`; needs strata-etch). `which`: which of these words is a country/continent.",
+    )
     noun: str = ""
 
 
@@ -179,9 +187,9 @@ class HotspotMapGenerator:
     def picture_refs(self, params: BaseModel, data: BaseModel) -> tuple[str, ...]:
         del data
         p = cast("HotspotMapParams", params)
-        if p.variant == "find":
-            return (f"map:{p.map_id}",)
-        return ()
+        if p.variant == "which":
+            return ()
+        return (f"map:{p.map_id}",)
 
     def generate(
         self,
@@ -232,6 +240,43 @@ class HotspotMapGenerator:
                     "distractors": {g.id: "other_place" for g in map_pic.regions if g is not target},
                 },
                 stimulus={"map": map_pic.model_dump(mode="json")},
+            )
+        if p.variant == "name":
+            if p.map_id not in _NAMED:
+                raise ValueError(f"variant='name' colours in one place of {', '.join(_NAMED)}, not {p.map_id!r}.")
+            if not map_pic.image:
+                raise ValueError("variant='name' needs strata-etch to colour the place in, and it is not answering.")
+            target = rng.choice(map_pic.regions)
+            others = [g for g in map_pic.regions if g is not target]
+            shown_places = [target, *rng.sample(others, max(1, min(choices, len(map_pic.regions)) - 1))]
+            rng.shuffle(shown_places)
+            # One word, so the board shows one picture: strata-etch reads "+" as a space.
+            base = map_pic.image.split(" tap_seas=")[0]
+            picture = f"{base} highlight={target.label.lower()}".replace(" ", "+")
+            prompt = f"Which {p.noun.strip() or _NAMED[p.map_id]} is coloured in?"
+            return BuiltRound(
+                prompt=prompt,
+                say=prompt,
+                pictures=(picture,),
+                options=tuple(
+                    BuiltOption(
+                        id=g.id,
+                        label=g.label,
+                        word=g.label,
+                        correct=g is target,
+                        feedback="Yes!" if g is target else f"No, {_named(g.label)} is somewhere else.",
+                        distractor=None if g is target else "other_place",
+                        reveal=target.label,
+                    )
+                    for g in shown_places
+                ),
+                answer=target.id,
+                key={
+                    "variant": "name",
+                    "option": target.id,
+                    "distractors": {g.id: "other_place" for g in shown_places if g is not target},
+                },
+                stimulus={"show": picture},
             )
         if any(_named(g.label) != g.label for g in map_pic.regions):
             raise ValueError("variant='which' is for maps of countries or continents: the wrong words are countries.")

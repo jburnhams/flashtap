@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: name the sea that is coloured in
+
+Asked: ask which sea or ocean is highlighted.
+
+- `flashtap.hotspot_map` gains `variant: "name"` (`uk`, `oceans`, `uk-seas`): strata-etch colours one place in and the learner picks its name.
+
 ## 2026-12-27: a nit does not hold a round back
 
 Asked: a lower level for nitpicks that does not block a trial.

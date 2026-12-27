@@ -337,3 +337,46 @@ def test_a_map_etch_draws_is_a_known_picture(monkeypatch: pytest.MonkeyPatch) ->
     drawn = MapPicture(title="t", aspect=2.0, regions=[MapRegion(id="a", label="A", points=square)])
     monkeypatch.setattr(etchmaps, "load", lambda map_id: drawn)
     assert [r["id"] for r in build_verification_context().etch_assets["map:oceans"].regions] == ["a"]
+
+
+@pytest.mark.parametrize(("map_id", "noun"), [("uk", "country"), ("oceans", "ocean"), ("uk-seas", "sea")])
+def test_a_place_is_coloured_in_to_be_named(monkeypatch: pytest.MonkeyPatch, map_id: str, noun: str) -> None:
+    labels = ["Irish Sea", "North Sea", "English Channel", "Atlantic Ocean"]
+    square = [(0.0, 0.0), (0.1, 0.0), (0.1, 0.1)]
+    etch = MapPicture(
+        title="Map",
+        aspect=1.0,
+        regions=[MapRegion(id=n.lower().replace(" ", "_"), label=n, points=square) for n in labels],
+        image="map:uk tap_seas=irish sea,north sea" if map_id == "uk-seas" else "map:uk",
+    )
+    monkeypatch.setattr(etchmaps, "load", lambda _: etch)
+    built = HotspotMapGenerator().generate(
+        build_verification_context(),
+        HotspotMapParams(map_id=map_id, variant="name"),
+        EmptyModel(),
+        Wording(),
+        Step(label="x", scaffolding="supported", choices=3),
+        random.Random(1),
+    )
+    target = next(o for o in built.options if o.correct)
+    assert built.prompt == f"Which {noun} is coloured in?"
+    assert built.pictures == (f"map:uk+highlight={target.label.lower().replace(' ', '+')}",)
+    assert built.stimulus == {"show": built.pictures[0]}
+    assert len(built.options) == 3
+    gen = HotspotMapGenerator()
+    assert gen.check(built.key, {"option": built.answer}).correct
+    assert not gen.check(built.key, {"option": next(o.id for o in built.options if not o.correct)}).correct
+
+
+def test_naming_needs_etch_and_a_map_it_can_colour(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(etchmaps, "load", lambda _: None)
+    for map_id, said in (("uk", "needs strata-etch"), ("world", "colours in one place")):
+        with pytest.raises(ValueError, match=said):
+            HotspotMapGenerator().generate(
+                build_verification_context(),
+                HotspotMapParams(map_id=map_id, variant="name"),
+                EmptyModel(),
+                Wording(),
+                Step(label="x", scaffolding="supported"),
+                random.Random(1),
+            )
