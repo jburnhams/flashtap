@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27: the screenshot check finds a hollow map region
+
+Asked: fix what the map authoring runs found.
+
+- `web/scripts/review-shots.mjs`: `UNCLICKABLE_HOTSPOT` only when no point of a region's box reaches it; the average of its corners can fall outside a sea in parts.
+
 ## 2026-12-26: sorting a lesson's own things
 
 Asked: create a sorting game.
