@@ -4094,10 +4094,22 @@
       "title": "Aspect",
       "type": "number"
      },
+     "compass": {
+      "default": false,
+      "title": "Compass",
+      "type": "boolean"
+     },
      "image": {
       "default": "",
       "title": "Image",
       "type": "string"
+     },
+     "places": {
+      "items": {
+       "$ref": "#/components/schemas/MapPlace"
+      },
+      "title": "Places",
+      "type": "array"
      },
      "regions": {
       "items": {
@@ -4115,9 +4127,40 @@
      "title",
      "aspect",
      "regions",
-     "image"
+     "image",
+     "places",
+     "compass"
     ],
     "title": "MapPicture",
+    "type": "object"
+   },
+   "MapPlace": {
+    "description": "A place drawn on a map and not tapped: its picture, at a point in fractions of the map.",
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "picture": {
+      "title": "Picture",
+      "type": "string"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     }
+    },
+    "required": [
+     "label",
+     "picture",
+     "x",
+     "y"
+    ],
+    "title": "MapPlace",
     "type": "object"
    },
    "MapRegion": {

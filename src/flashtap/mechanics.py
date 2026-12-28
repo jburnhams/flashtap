@@ -732,6 +732,15 @@ class MapRegion(ApiModel):
     points: list[tuple[float, float]]  # a polygon's corners, each 0 to 1 across and down
 
 
+class MapPlace(ApiModel):
+    """A place drawn on a map and not tapped: its picture, at a point in fractions of the map."""
+
+    label: str
+    picture: str
+    x: float
+    y: float
+
+
 class MapPicture(ApiModel):
     """A map drawn from its regions (0.98.0: Find the country, Find the continent), so a tap is the answer: the region
     tapped is the option chosen. `aspect` is its width over its height. `image` names strata-etch's picture of it
@@ -741,6 +750,8 @@ class MapPicture(ApiModel):
     aspect: float
     regions: list[MapRegion]
     image: str = ""
+    places: list[MapPlace] = Field(default_factory=list[MapPlace])
+    compass: bool = False  # north is up, and a compass says so
 
 
 class RingPicture(ApiModel):
