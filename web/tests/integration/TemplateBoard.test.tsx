@@ -58,6 +58,10 @@ describe('TemplateBoard', () => {
     expect(arranged.pieces.map(p => p.picture)).toEqual(['noto:duck', 'ball'])
     expect(arranged.places.map(p => p.picture)).toEqual(['noto:basket', ''])
 
+    // a one-to-one counting round shows each item
+    const counted = templateRoundToRound({ ...bare, pictures: ['noto:carrot'], stimulus: { kind: 'one_to_one_tags', count: 3 } })
+    expect(counted.show).toBe('noto:carrot noto:carrot noto:carrot')
+
     const answered = vi.fn()
     const { user } = mount(<TemplateBoard round={sampleScienceRound} onNext={() => undefined} onAnswered={answered} />)
     expect(await screen.findByRole('heading', { level: 1, name: sampleScienceRound.prompt })).toBeInTheDocument()
