@@ -16,6 +16,7 @@
 - `src/flashtap/templates/families/builds_mirrors_rhythm.py`: the param, the kind and its marking.
 - `tests/unit/test_compare_guess.py` (**new**): its tests.
 - `web/play/TemplateBoard.tsx`: a compare round is played on tiles, not in a text box.
+- `src/flashtap/learners/store.py`: its answer is logged from the tile picked.
 
 ## 2026-12-28: missing day with `outside` says when it has too few names
 

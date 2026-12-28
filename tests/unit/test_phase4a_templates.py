@@ -1387,7 +1387,16 @@ def test_store_record_template_attempts_and_error_paths(tmp_path: Path) -> None:
             "flashtap.arrangement_maths",
             params={"variant": "give", "choices": 3},
         ).model_copy(update={"id": "give_tpl"})
-        syn.seed_synthetic_db(eng, templates=[opt_tpl, ver_tpl, arr_tpl], include_overlays=False)
+        cmp_tpl = syn.synthetic_template(
+            "compare_tpl",
+            "flashtap.chart_build",
+            params={"kind": "compare"},
+            mechanic="select_one",
+            scoring="verifier_check",
+            steps=(Step(label="compare", scaffolding="supported", choices=None),),
+            skills=(SkillLink(skill="maths.number.cardinality.count_objects", role="primary"),),
+        )
+        syn.seed_synthetic_db(eng, templates=[opt_tpl, ver_tpl, arr_tpl, cmp_tpl], include_overlays=False)
 
         with Session(eng) as s:
             fox = lstore.add_learner(s, "Fox", at=t0).id
@@ -1497,6 +1506,19 @@ def test_store_record_template_attempts_and_error_paths(tmp_path: Path) -> None:
                 ),
             )
             assert ack_ver.first_correct is True
+
+            # Tiles picked on the choice board are taken as they are, though the round is verifier-checked.
+            b_cmp = build_template_round(eng, "compare_tpl", level=0, seed=7)
+            ack_cmp = lstore.record(
+                s,
+                _attempt(
+                    "compare_tpl",
+                    event_id="f" * 32,
+                    first={"option": b_cmp.built.answer},
+                    choices=b_cmp.choices,
+                ),
+            )
+            assert ack_cmp.first_correct is True
 
             # Decision linking: missing, unpicked choice, wrong round, valid, duplicate decision
             s.add(Sitting(id="6" * 32, learner_id=fox, started_at=t0, last_at=t0))
