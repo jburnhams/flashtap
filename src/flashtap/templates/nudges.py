@@ -15,6 +15,8 @@ from typing import Any, Protocol, TypeVar, cast
 
 from pydantic import BaseModel
 
+from flashtap import distractors as dx
+
 DEFAULT = "Look at each one again, then have another go."
 
 _GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -83,11 +85,48 @@ _HEARD: dict[str, str] = {
 NUDGES: dict[str, str] = {kind: nudge for nudge, kinds in _GROUPS for kind in kinds} | _HEARD
 
 
+# For the variants of the family generators, which are no kind of round of their own.
+VARIANT_NUDGES: dict[str, str] = {
+    "tally_count": "Count the bundles in fives, then the ones left over.",
+    "pictogram": "Look at what each picture stands for, then count along the row.",
+    "tens_ones": "Count the tens first, then the ones.",
+    "number_line": "Count the tens first, then the ones.",
+    "sign": "Work out each side, then see which is more.",
+    "which_true": "Work out each side, then see which is more.",
+    "ten_more": "Think about which digit changes when you add or take ten.",
+    "add": "Count them all, one at a time.",
+    "take_away": "Start with them all, then take some away.",
+    "odd_even": "Put them into pairs and see if one is left over.",
+    "count_groups": "Count every thing in every group.",
+    "missing_month": "Say the months in order and listen for where you are.",
+}
+# What the tapped tile says about the slip: said instead of the kind's nudge, and true of every round that offers it.
+SLIPS: dict[str, str] = {
+    dx.WRONG_WAY: "Check which way the numbers are going.",
+    dx.IN_ONES: "Look at how big each jump is.",
+    dx.GROUPS_COUNTED: "Count every thing, not only the groups.",
+    dx.GROUP_SIZE: "Count all the groups, not only one.",
+    dx.PICTURES_COUNTED: "Look at what each picture stands for.",
+    dx.GATES_COUNTED: "Each bundle stands for five.",
+    dx.COINS_COUNTED: "Add up what each coin is worth.",
+    dx.LETTERS_COUNTED: "Count the sounds, not the letters.",
+    dx.ONES_DROPPED: "Count the tens and then the ones.",
+    dx.WRONG_OPERATION: "Check whether to add or to take away.",
+    dx.TEEN_TY: "Listen for teen or ty at the end.",
+    dx.LEFT_FOR_RIGHT: "Check which is left and which is right.",
+    dx.MIRROR_COPIED: "A mirror turns the picture the other way round.",
+    dx.SAME_RIME: "Listen to the first sound.",
+    dx.SAME_START: "Listen to the end of the word.",
+}
+
+
 class _Option(Protocol):
     @property
     def correct(self) -> bool: ...
     @property
     def feedback(self) -> str: ...
+    @property
+    def distractor(self) -> str | None: ...
 
 
 class _Round(Protocol):
@@ -126,13 +165,22 @@ def _with(value: Any, **changes: Any) -> Any:
     return value.model_copy(update=changes) if isinstance(value, BaseModel) else replace(value, **changes)
 
 
-def nudged[R: _Round](template_id: str, built: R) -> R:
-    """`built` with every wrong option's "No …" line followed by the question and a nudge."""
+def _wrong_line(option: _Option, question: str, nudge: str) -> str:
+    feedback = option.feedback or "Not that one."  # a generator with no line would leave the tap unanswered
+    hint = SLIPS.get(option.distractor or "", nudge)
+    if hint == DEFAULT and "again" in feedback:  # "count them again. … have another go … again"
+        hint = "Look carefully, then have another go."
+    return _nudged_feedback(feedback, question, hint)
+
+
+def nudged[R: _Round](template_id: str, built: R, variant: str = "") -> R:
+    """`built` with every wrong option's "No …" line followed by the question and a nudge: the slip's own where the tile
+    says one, else the template's kind's, else its generator variant's."""
     question = _restated(built.say or built.prompt)
-    nudge = NUDGES.get(template_id, DEFAULT)
+    nudge = NUDGES.get(template_id) or VARIANT_NUDGES.get(variant) or NUDGES.get(variant, DEFAULT)
     options = tuple(
-        _with(o, feedback=_nudged_feedback(o.feedback, question, nudge))
-        if not o.correct and _is_bare(o.feedback)
+        _with(o, feedback=_wrong_line(o, question, nudge))
+        if not o.correct and (not o.feedback or _is_bare(o.feedback))
         else o
         for o in built.options
     )

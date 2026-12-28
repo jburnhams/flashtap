@@ -112,7 +112,7 @@ def pictogram_most(rng: random.Random, choices: int, top: int | None = None) -> 
             feedback=(
                 f"Yes! {_row(p)} has the {'fewest' if fewest else 'most'}."
                 if p.id == answer.id
-                else f"No, {_row(p)} does not."
+                else f"No, {_row(p)[0].lower()}{_row(p)[1:]} does not."
             ),
             distractor="" if p.id == answer.id else (dx.OTHER_END if p.id == opposite.id else dx.OTHER_ROW),
             reveal=f"{_row(p)} had the {'fewest' if fewest else 'most'}." if p.id == answer.id else "",

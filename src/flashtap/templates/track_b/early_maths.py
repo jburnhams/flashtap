@@ -346,7 +346,9 @@ class VerbalDirectionGenerator:
                     label=oid,
                     word=oid,
                     correct=False,
-                    feedback=f"Check the direction: we are counting {direction}.",
+                    feedback=f"Check the direction: we are counting {direction}."
+                    if reason == "wrong_direction"
+                    else f"No, not {val}. Count {direction} one number at a time.",
                     distractor=reason,
                 )
             )

@@ -359,6 +359,13 @@ def resolve_template_spec(
     )
 
 
+def _variant(spec: RoundTemplate, level: int) -> str:
+    """Which kind of its generator a template is (`variant`, `mode` or `kind` in its params): what picks its nudge."""
+    base = spec.steps[level] if 0 <= level < len(spec.steps) else None
+    params = base.params if base is not None else {}
+    return next((str(params[k]) for k in ("variant", "mode", "kind") if isinstance(params.get(k), str)), "")
+
+
 def build_template_round(
     engine: Engine | None,
     template_id: str,
@@ -468,7 +475,7 @@ def build_template_round(
         template_version=built_shared.template_version,
         content_hash=digest,
         spec=spec,
-        built=nudges.nudged(built_shared.template_id, built_shared.built),
+        built=nudges.nudged(built_shared.template_id, built_shared.built, _variant(spec, built_shared.level or 0)),
         level=built_shared.level,
         choices=built_shared.choices,
         seed=built_shared.seed,

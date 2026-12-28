@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28: wrong taps that teach something
+
+- Asked: fix the wrong-tap lines the authoring and review agents said teach nothing.
+- A tile that names its slip (counted the groups, the letters not the sounds, the wrong direction and so on) now says what to check; a family generator's variant picks its own nudge instead of "Look at each one again" (`templates/nudges.py`, `runtime.py`); a tile with no line gets one; "again" is not said twice.
+- A pictogram row is no longer "No, The … row does not."; counting back no longer tells every wrong tile it went the wrong way. `tests/unit/test_nudges.py`.
+
 ## 2026-12-28: generator faults the authoring and review agents reported
 
 - Sentence reading with `max_words` 4, and tricky words with `top` over 3, no longer crash.
