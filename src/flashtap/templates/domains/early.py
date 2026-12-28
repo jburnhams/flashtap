@@ -250,7 +250,7 @@ def same_or_more(rng: random.Random, choices: int) -> Body:
     the same: the number is judged across two kinds of picture, not across one group moved."""
     a, b = rng.sample(lexicon.words().countable, 2)
     n = rng.randint(2, SAME_TO_8)
-    other = n if rng.random() < 0.65 else n + rng.choice((-1, 1))
+    other = n if rng.random() < 1 / 3 else n + rng.choice((-1, 1))
     right = "same" if other == n else "top" if n > other else "bottom"
     tiles = [
         ("top", "\u2191", "more in the top row"),
