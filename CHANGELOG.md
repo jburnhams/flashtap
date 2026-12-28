@@ -5,6 +5,8 @@
 - "Same or more?" now has the same number on each side one time in three; it was two in three, so the middle choice was usually right.
 - "Which is spelt right?" draws another word when a short one has too few wrong spellings, where it failed.
 - The th sound round no longer offers a word twice.
+- "Read the word" marks the cluster at its first step, and a wrong tap names the cluster the tapped word really has.
+- The robot in "Does this word have these letters?" now says which word it means.
 
 ## 2026-12-28: story sum rounds back, and plural "how many"
 

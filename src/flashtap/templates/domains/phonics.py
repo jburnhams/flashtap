@@ -1589,7 +1589,7 @@ def robot_word_with(rng: random.Random, choices: int) -> Body:
     return Body(
         names={"word": shown.word, "letters": letters_},
         prompt=f"Does this word have {letters_} in it?",
-        say="The robot says this word has these letters in it. Is the robot right?",
+        say=f"The robot says {shown.word} has these letters in it. Is the robot right?",
         show=shown.picture,
         options=[yes, no],
         answer="yes" if right else "no",
