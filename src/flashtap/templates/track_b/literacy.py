@@ -202,7 +202,11 @@ class ClusterDecodeGenerator:
                     word=w.word,
                     picture=w.picture,
                     correct=False,
-                    feedback=f"That is {w.word}, which has {w.cluster}. Listen for {answer.cluster} in {answer.word}.",
+                    feedback=(
+                        f"That is {w.word}. It has {w.cluster} too, so read the whole word: {answer.word}."
+                        if w.cluster == answer.cluster
+                        else f"That is {w.word}, which has {w.cluster}. Listen for {answer.cluster} in {answer.word}."
+                    ),
                     distractor=reason,
                 )
             )
