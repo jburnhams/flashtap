@@ -346,13 +346,15 @@ class VerbalDirectionGenerator:
                     label=oid,
                     word=oid,
                     correct=False,
-                    feedback=f"Check the direction: we are counting {direction}.",
+                    feedback=f"Check the direction: we are counting {direction}."
+                    if reason == "wrong_direction"
+                    else f"No, not {val}. Count {direction} one number at a time.",
                     distractor=reason,
                 )
             )
         rng.shuffle(opts)
         return BuiltRound(
-            prompt=f"Count {direction}. What comes next: {', '.join(shown)}?",
+            prompt=f"Count {direction}. What comes next: {', '.join(shown)}",
             say=f"Counting {direction}: {seq[0]}, {seq[1]}, {seq[2]}. What comes next?",
             options=tuple(opts),
             answer=str(ans),

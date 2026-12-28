@@ -178,7 +178,7 @@ def which_balance(rng: random.Random, choices: int) -> Body:
     right = tile("left", "the left side down", "")
     wrong = [tile(d, said, w) for d, said, w in wrong_sides]
     return Body(
-        prompt=f"{heavy.word.capitalize()} is heavier than {light.word}. Which balance shows it?",
+        prompt=f"{heavy.word.capitalize()} {'are' if heavy.word.endswith('s') else 'is'} heavier than {light.word}. Which balance shows it?",
         options=_deal(rng, right, wrong, choices),
         answer="balance_left",
     )
