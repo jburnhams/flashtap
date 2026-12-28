@@ -1,11 +1,14 @@
 """Spelling a word from its sounds (0.70.0, kinds/spelling.py): Spell the word and its held-out Spelled right."""
 
+import random
+
 import pytest
 
 from flashtap import distractors as dx
 from flashtap import lexicon, rounds
 from flashtap.mechanics import Mode
 from flashtap.templates.domains import spelling
+from flashtap.templates.domains.spelling import InvalidRound, Thing
 
 
 def _graphemes(word: str) -> list[str]:
@@ -116,3 +119,25 @@ def _synthetic_specs():
 
     with native_body.use_template_specs(syn.synthetic_templates_for_modes([Mode.SPELLED_RIGHT, Mode.SPELL_WORD])):
         yield
+
+
+def test_spelled_right_draws_another_word_when_one_has_too_few_wrong_spellings(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[str] = []
+
+    def wrong(rng: random.Random, answer: Thing, known: set[str]) -> list[tuple[str, str]]:
+        asked.append(answer.word)
+        return [] if len(asked) == 1 else [(f"{answer.word}x", "why"), (f"{answer.word}y", "why")]
+
+    monkeypatch.setattr(spelling, "_wrong_spellings", wrong)
+    body = spelling.spelled_right(random.Random(0), 3)
+
+    assert len(asked) == 2
+    assert body.hear == asked[-1]
+    assert asked[-1] in {o.word for o in body.options}
+
+
+def test_spelled_right_says_so_when_no_word_has_enough_wrong_spellings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(spelling, "_wrong_spellings", lambda *a: [])
+
+    with pytest.raises(InvalidRound, match="wrong spellings"):
+        spelling.spelled_right(random.Random(0), 3)
