@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28: story sum rounds back, and plural "how many"
+
+- strata-python 1.9.1: "altogether" rounds are built again when the story states the total, and a "how many" question names the thing in the plural.
+
 ## 2026-12-28: five more boards, and story keys
 
 - strata-react 3.23.2: rounds with branching arrows, sorting into groups, fold lines, a number grid and a prime list now draw their boards.
