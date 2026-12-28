@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28: fixes from the round reviews
+
+- strata-python 1.8.5 and strata-react 3.23.1: comparing two piles no longer accepts their total, a count-between question says its ends are left out, and a "which can reach the flag" question numbers its starts.
+
 ## 2026-12-27: the reviewer can answer pattern-rule and drawing rounds
 
 - A review kit's answer shape shows both halves of a sign and number pair, and writes out a drawing's event words, so the reviewer no longer has every attempt refused.
