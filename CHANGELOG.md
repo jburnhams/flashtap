@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-28: read one sound spelt different ways
+
+The authoring agents asked for rounds that read, not spell, the alternative spellings of a sound.
+
+- `src/flashtap/templates/families/sound_reading.py` (**new**): `flashtap.sound_reading@1`, with `same_sound` (tap the
+  word with the same sound as the marked letters) and `hear_word` (tap the word said) over the pinned spelling words.
+- `src/flashtap/templates/families/spelling_patterns.py`: `spellings` asks only some of a group's spellings; "appal" is
+  no longer offered as a wrong spelling of "apple".
+- `src/flashtap/templates/families/__init__.py`, `src/flashtap/templates/nudges.py`: register it, and its nudges.
+- `tests/unit/test_sound_reading.py` (**new**), `tests/unit/test_spelling_patterns.py`, `tests/unit/test_templates.py`,
+  `tests/_synthetic.py`: tests and the generator count.
+
 ## 2026-12-28: a path tracing skill
 
 - Asked: a skill for tracing paths, so path counting is credited to the right thing.
