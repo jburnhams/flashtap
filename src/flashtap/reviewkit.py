@@ -601,7 +601,8 @@ def mark(folder: Path, round_id: str, response: Mapping[str, Any]) -> dict[str, 
         raise ValueError(f"round {round_id!r} is not one its generator marks")
     gen = default_registry().get(key["generator"]["ref"], key["generator"]["version"])
     verdict = gen.check(key["key"], response)
-    stimulus = cast("dict[str, Any]", (r.get("blind") or {}).get("stimulus") or {})
+    blind = cast("dict[str, Any]", r.get("blind") or {})
+    stimulus = cast("dict[str, Any]", blind.get("stimulus") or {})
     shown = board_feedback(gen, key["key"], stimulus, response, verdict)  # what the board says after a first answer
     return {"correct": verdict.correct, "score": verdict.score, "reason": verdict.reason, "feedback": shown}
 
