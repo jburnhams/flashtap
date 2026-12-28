@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28: five more boards, and story keys
+
+- strata-react 3.23.2: rounds with branching arrows, sorting into groups, fold lines, a number grid and a prime list now draw their boards.
+- strata-python 1.8.6: a story round only asks "how many" of a thing counted once, so it no longer marks the wrong total right.
+
 ## 2026-12-28: pictures in odd and even, and look-alike letter feedback
 
 - A round whose picture is set out in groups (odd or even, a double) draws the pictures; it printed their library names.
