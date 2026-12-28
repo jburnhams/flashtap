@@ -12,10 +12,11 @@ import random
 from collections.abc import Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 from strata_python.exercises import Verdict, check_counts, check_symmetry
 from strata_python.exercises import mirror as reflect_grid
 from strata_python.templates import (
+    BuiltOption,
     BuiltRound,
     EmptyModel,
     Generator,
@@ -28,7 +29,7 @@ from strata_python.templates import (
 from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
-from flashtap.mechanics import ChartCategory, ChartPicture, Mechanic, Mode, SequencerPicture, StampPicture
+from flashtap.mechanics import ChartCategory, ChartPicture, Mechanic, Mode, SequencerPicture, StampPicture, TallyDrawing
 from flashtap.templates import helpers
 from flashtap.templates.domains import charts
 from flashtap.templates.domains.counting import word
@@ -113,8 +114,58 @@ def _differs_by_one_move(a: str, b: str) -> bool:
 class ChartBuildParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    kind: Literal["tally", "pictogram"]
+    kind: Literal["tally", "pictogram", "compare"]
+    """`compare` shows a tally already made beside a guess, and asks how the two compare."""
     top: int | None = None
+    predicted: bool = False
+    """`tally` only: the guess is said before the count, for a later `compare` step to have meant something."""
+
+    @model_validator(mode="after")
+    def _guess_is_for_a_tally(self) -> ChartBuildParams:
+        if self.predicted and self.kind != "tally":
+            raise ValueError("predicted needs kind 'tally'")
+        return self
+
+
+_COMPARED = {"more": "More than we guessed", "fewer": "Fewer than we guessed", "same": "As many as we guessed"}
+
+
+def _compare(p: ChartBuildParams, wording: Wording, rng: random.Random) -> BuiltRound:
+    seen = rng.randint(1, 10 if p.top is None else min(p.top, 50))
+    answer = rng.choice([a for a in _COMPARED if a != "more" or seen > 1])
+    guess = seen
+    if answer == "more":
+        guess = rng.randint(max(1, seen - 3), seen - 1)
+    elif answer == "fewer":
+        guess = rng.randint(seen + 1, seen + 3)
+    prompt = _pick_text(wording.prompt, "compare") or "Did we count more, fewer or as many as we guessed?"
+    said = _pick_text(wording.say, "compare") or f"We guessed {word(guess)}. Count the tally. {prompt}"
+    fields = {"n": str(guess), "word_n": word(guess), "counts_said": ""}
+    options = tuple(
+        BuiltOption(
+            id=oid,
+            label=label,
+            word=label,
+            correct=oid == answer,
+            feedback=f"Yes! We guessed {guess} and counted {seen}."
+            if oid == answer
+            else f"Count again: the tally shows {seen} and we guessed {guess}.",
+            distractor=None if oid == answer else dx.RANDOM,
+        )
+        for oid, label in _COMPARED.items()
+    )
+    return BuiltRound(
+        prompt=f"We guessed {guess}. {prompt.format(**fields)}",
+        say=said.format(**fields),
+        options=options,
+        answer=answer,
+        key={"kind": "compare", "option": answer},
+        stimulus={
+            "mode": Mode.MAKE_TALLY.value,
+            "mechanic": "select_one",
+            "display": TallyDrawing(count=seen).model_dump(mode="json"),
+        },
+    )
 
 
 class ChartBuildGenerator:
@@ -137,7 +188,7 @@ class ChartBuildGenerator:
 
     @property
     def allowed_mechanics(self) -> frozenset[str]:
-        return frozenset({Mechanic.BUILD_CHART.value})
+        return frozenset({Mechanic.BUILD_CHART.value, "select_one"})
 
     @property
     def allowed_scoring(self) -> frozenset[str]:
@@ -158,6 +209,8 @@ class ChartBuildGenerator:
     ) -> BuiltRound:
         del ctx, data, step
         p = cast("ChartBuildParams", params)
+        if p.kind == "compare":
+            return _compare(p, wording, rng)
         things: list[tuple[str, str]] | None = None
         if p.kind == "tally":
             high = helpers.TALLY_TO_30 if p.top is None else p.top
@@ -191,6 +244,10 @@ class ChartBuildGenerator:
             target_counts = list(target)
         prompt_text = _pick_text(wording.prompt, p.kind).format(**fields)
         say_text = _pick_text(wording.say, p.kind).format(**fields)
+        if p.predicted:
+            guess = max(1, target_counts[0] + rng.randint(-2, 2))
+            prompt_text = f"We guessed {guess}. {prompt_text}"
+            say_text = f"We guessed {word(guess)}. {say_text}"
         key: dict[str, Any] = {
             "kind": p.kind,
             "answer": answer,
@@ -212,6 +269,10 @@ class ChartBuildGenerator:
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
+        if key.get("kind") == "compare":
+            chosen = _response_option(response)
+            right = chosen == key["option"]
+            return Verdict(right, 1.0 if right else 0.0, reason=None if right else dx.RANDOM)
         counts = _parse_counts(response)
         if counts is None:
             return Verdict(False, 0.0, reason="invalid_counts")
@@ -237,6 +298,8 @@ class ChartBuildGenerator:
 
     def sample_responses(self, built: BuiltRound, key: Mapping[str, Any]) -> SampleResponses:
         del built
+        if key.get("kind") == "compare":
+            return SampleResponses(valid=({"option_id": str(key["option"])},), invalid=({"option_id": "invalid"},))
         answer = str(key["answer"])
         target = [int(x) for x in cast("list[Any]", key["target_counts"])]
         off = [target[0] + 1 if target[0] < int(key["max"]) else target[0] - 1, *target[1:]]

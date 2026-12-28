@@ -105,7 +105,7 @@ def test_chart_build_generator_contracts():
     tpl_tally = BUILDERS[Mode.MAKE_TALLY](Mode.MAKE_TALLY)
     tpl_pic = BUILDERS[Mode.MAKE_PICTOGRAM](Mode.MAKE_PICTOGRAM)
 
-    assert gen.allowed_mechanics == frozenset({"build_chart"})
+    assert gen.allowed_mechanics == frozenset({"build_chart", "select_one"})
     assert gen.placeholders(ChartBuildParams(kind="tally"), EmptyModel()) == frozenset({"n", "word_n", "counts_said"})
 
     # top=None matches legacy default range (tally to 30, random pictogram shape).

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-28: sound cards for digraphs
+
+**The authoring agents could only draw single-letter sound cards.** `flashtap.grapheme_sound` now takes `graphemes`.
+
+- `src/flashtap/templates/track_b/literacy.py`: with `graphemes`, the card shows those letters and each numbered tile
+  says a sound (a sound spelt out on a tile would give a digraph away). Without it, rounds are as before.
+- `tests/unit/test_sound_cards.py` (**new**): its tests.
+
+## 2026-12-28: guess, tally, compare
+
+**No generator compared what was seen with a prediction.** `flashtap.chart_build` now says a guess before a tally
+(`predicted`) and has a `compare` kind: a made tally, a guess, and whether there were more, fewer or as many.
+
+- `src/flashtap/templates/families/builds_mirrors_rhythm.py`: the param, the kind and its marking.
+- `tests/unit/test_compare_guess.py` (**new**): its tests.
+
 ## 2026-12-28: missing day with `outside` says when it has too few names
 
 **A step asking for more wrong tiles than there are names outside the run now fails.** A late review of #353 asked for it:
