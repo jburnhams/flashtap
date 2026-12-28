@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28: lesson rounds show the speaker, not its name
+
+- Asked: fix the lesson board printing "speaker-high-volume", which the round reviewer reported.
+- A new template's `show` that is one of its pictures now gets its icon set back. Files: `templates/runtime.py`, `tests/unit/test_template_pictures.py`.
+
 ## 2026-12-28: a path tracing skill
 
 - Asked: a skill for tracing paths, so path counting is credited to the right thing.

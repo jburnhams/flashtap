@@ -576,6 +576,9 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         pieces = [drawn_as(p, piece_pictures) for p in pieces]
         places = [drawn_as(p, place_pictures) for p in places]
         shown = [drawn for p in shared_out.pictures if (drawn := drawable(p))]
+        # A `show` that is one of the round's pictures (a lesson's speaker) is drawn too: the board prints a bare name.
+        if (show := stimulus.get("show")) in b.built.pictures and (drawn := drawable(str(show))):
+            stimulus["show"] = drawn
         if display := restore_display_prefixes(stimulus.get("display")):
             stimulus["display"] = display
     else:
