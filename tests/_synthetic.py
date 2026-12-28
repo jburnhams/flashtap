@@ -664,6 +664,11 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             steps=(_step(3),),
         ),
         synthetic_template(
+            "syn_sound_reading",
+            "flashtap.sound_reading",
+            params={"group": "gpc_alt_oa"},
+        ),
+        synthetic_template(
             "syn_authored_sort",
             "flashtap.authored_sort",
             params={"groups": {"flat shapes": ["circle", "square"], "solid shapes": ["ball", "box"]}},

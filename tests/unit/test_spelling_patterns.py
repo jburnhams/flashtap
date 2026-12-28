@@ -103,10 +103,26 @@ def test_the_wrong_tiles_have_all_been_read() -> None:
     """Homophones are excluded by eye, so any change to the candidates must be read again before this moves."""
     tiles = "\n".join(f"{w.id}:{','.join(wrong_spellings(w))}" for w in spelling_words())
     assert (
-        hashlib.sha256(tiles.encode()).hexdigest() == "a94009fd0da199dcc0a2bbf8a50fca88d593a42669743e1ae5b826de658c576b"
+        hashlib.sha256(tiles.encode()).hexdigest() == "f46c4d787ed1bbbbbb422b62d2f25d2f32bc8b607b77d28b202e9642e9aea7a2"
     )
 
 
 def test_no_wrong_tile_is_a_word_a_learner_could_rightly_hear_or_read() -> None:
     offered = {w.lower() for word in spelling_words() for w in wrong_spellings(word)}
     assert not offered & {"rode", "cote", "tern", "nee", "toon"}
+
+
+def test_a_step_can_ask_only_some_spellings() -> None:
+    gen = SpellingPatternGenerator()
+    for seed in range(20):
+        built = gen.generate(
+            build_verification_context(),
+            SpellingPatternParams(group="gpc_alt_igh", spellings=("igh",)),
+            EmptyModel(),
+            Wording(),
+            Step(label="s", scaffolding="supported", choices=2),
+            random.Random(seed),
+        )
+        assert "igh" in built.answer
+    with pytest.raises(ValidationError):
+        SpellingPatternParams(group="gpc_alt_igh", spellings=("oa",))

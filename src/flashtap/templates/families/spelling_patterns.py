@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Any, cast
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from strata_python.exercises import Verdict
 from strata_python.templates import (
     BuiltOption,
@@ -73,6 +73,7 @@ _AR_SPELLINGS = ("ar", "or", "aw")
 # `domains.spelling.REAL_WORDS` and the pack and list words are left out too.
 _OTHER_WORDS = frozenset(
     [
+        "appal",
         "are",
         "ate",
         "awl",
@@ -232,6 +233,16 @@ class SpellingPatternParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     group: str
+    spellings: tuple[str, ...] = ()
+    """The spellings the answer word is written with, for a step that asks only some of them; empty is all."""
+
+    @model_validator(mode="after")
+    def _spelt(self) -> SpellingPatternParams:
+        if self.spellings:
+            has = sorted({w.spelling for w in _pool(self.group, 2)})
+            if unknown := [s for s in self.spellings if s not in has]:
+                raise ValueError(f"spelling_pattern: {self.group} asks no {unknown[0]!r}; it asks {', '.join(has)}")
+        return self
 
     @field_validator("group")
     @classmethod
@@ -294,9 +305,10 @@ class SpellingPatternGenerator:
         rng: random.Random,
     ) -> BuiltRound:
         del ctx, data, wording
-        group = cast("SpellingPatternParams", params).group
+        p = cast("SpellingPatternParams", params)
+        group = p.group
         choices = step.choices or 2
-        pool = _pool(group, choices)
+        pool = [w for w in _pool(group, choices) if not p.spellings or w.spelling in p.spellings]
         if not pool:
             raise ValueError(f"spelling_pattern: no word in {group!r} has {choices - 1} wrong spellings")
         answer = rng.choice(pool)

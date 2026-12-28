@@ -550,9 +550,10 @@ def tricky_words(rng: random.Random, choices: int, top: int | None = None) -> Bo
 # Transfer kinds (held out of practice): each the same skill in another form.
 
 
-def robot_talk(rng: random.Random, choices: int) -> Body:
+def robot_talk(rng: random.Random, choices: int, unseen: bool = False) -> Body:
     """Sound talk the other way round: the word is known from its picture and the sounds are to be checked. Half the
-    time the robot changes one sound (d-o-t for dog), so "yes" is right only when the sounds blend to the word."""
+    time the robot changes one sound (d-o-t for dog), so "yes" is right only when the sounds blend to the word. `unseen`
+    keeps the word off the screen, printed and pictured: it is only said, so the sounds have to be blended."""
     words = lexicon.words()
     answer = rng.choice(_things())
     right = rng.random() < 0.5
@@ -586,10 +587,10 @@ def robot_talk(rng: random.Random, choices: int) -> Body:
     del choices  # always two: yes and no
     return Body(
         names={"word": answer.word},
-        prompt=f"Is the robot right? Is it {answer.a}?",
+        prompt="Is the robot right? Listen." if unseen else f"Is the robot right? Is it {answer.a}?",
         say=f"The robot says {robot}. Is that {answer.a}?",
         hear=robot,
-        show=answer.picture,
+        show="\U0001f50a" if unseen else answer.picture,
         options=[yes, no],
         answer="yes" if right else "no",
     )
@@ -1425,16 +1426,24 @@ def _phase3_gpcs() -> tuple[GPC, ...]:
     return tuple(g for g in lexicon.words().gpcs if g.grapheme in PHASE3_GRAPHEMES)
 
 
-def group_sound(group: str, rng: random.Random, choices: int, top: int | None = None) -> Body:
+def askable(group: str) -> list[GPC]:
+    """The group's letters a round can ask for: "oo" is long in moon and short in book, and only the long one belongs
+    to the long vowels."""
+    return [
+        g for g in _phase3_gpcs() if g.grapheme in GROUPS[group] and not (group == "long_vowel" and g.phoneme == "ʊ")
+    ]
+
+
+def group_sound(
+    group: str, rng: random.Random, choices: int, top: int | None = None, only: tuple[str, ...] = ()
+) -> Body:
     """Hear a sound and tap the letters that make it, over one group's graphemes (the group names the skill). Wrong
     answers are other Phase 3 letters: from the other groups, and from step 1 the group's own first, the letters
-    nearest in sound (ow for oi), never ones that make the same sound."""
+    nearest in sound (ow for oi), never ones that make the same sound. `only` asks just those letters of the
+    group."""
     top = GROUP_APART if top is None else top
     mine = GROUPS[group]
-    # "oo" is a long sound in moon and a short one in book; only the long one belongs to the long vowels.
-    answer = rng.choice(
-        [g for g in _phase3_gpcs() if g.grapheme in mine and not (group == "long_vowel" and g.phoneme == "ʊ")]
-    )
+    answer = rng.choice([g for g in askable(group) if not only or g.grapheme in only])
     same_sound = {g.grapheme for g in _phase3_gpcs() if g.phoneme == answer.phoneme} | {answer.grapheme}
     own = [g for g in mine if g not in same_sound]
     others = [g for g in PHASE3_GRAPHEMES if g not in mine and g not in same_sound]

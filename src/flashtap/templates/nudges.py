@@ -99,6 +99,8 @@ VARIANT_NUDGES: dict[str, str] = {
     "odd_even": "Put them into pairs and see if one is left over.",
     "count_groups": "Count every thing in every group.",
     "missing_month": "Say the months in order and listen for where you are.",
+    "same_sound": "Read each word aloud and listen for the same sound.",
+    "hear_word": "Say the word slowly, then look at each letter.",
 }
 # What the tapped tile says about the slip: said instead of the kind's nudge, and true of every round that offers it.
 SLIPS: dict[str, str] = {
