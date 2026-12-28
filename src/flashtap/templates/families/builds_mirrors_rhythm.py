@@ -118,7 +118,7 @@ class ChartBuildParams(BaseModel):
     """`compare` shows a tally already made beside a guess, and asks how the two compare."""
     top: int | None = None
     predicted: bool = False
-    """`tally` only: the guess is said before the count, for a later `compare` step to have meant something."""
+    """`tally` only: the guess is said before the count. A `compare` round is its own, with a tally and guess of its own."""
 
     @model_validator(mode="after")
     def _guess_is_for_a_tally(self) -> ChartBuildParams:

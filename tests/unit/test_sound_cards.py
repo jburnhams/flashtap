@@ -40,7 +40,9 @@ def test_the_card_shows_the_letters_and_one_tile_says_their_sound() -> None:
     assert seen == set(CARDS)
 
 
-@pytest.mark.parametrize(("graphemes", "choices", "match"), [(["sh", "qq"], 2, "qq"), (["sh", "ch"], 3, "allow")])
+@pytest.mark.parametrize(
+    ("graphemes", "choices", "match"), [(["sh", "qq"], 2, "qq"), (["sh", "ch"], 3, "allow"), (["sh", "th"], 3, "allow")]
+)
 def test_graphemes_that_cannot_make_a_round_are_refused(graphemes: list[str], choices: int, match: str) -> None:
     generator = default_registry().get("flashtap.grapheme_sound", 1)
     params = generator.ParamsModel.model_validate({"graphemes": graphemes})
@@ -53,3 +55,10 @@ def test_graphemes_that_cannot_make_a_round_are_refused(graphemes: list[str], ch
             Step(label="cards", scaffolding="independent", choices=choices),
             random.Random(0),
         )
+
+
+def test_two_spellings_of_one_sound_count_as_one_answer() -> None:
+    generator = default_registry().get("flashtap.grapheme_sound", 1)
+    params = generator.ParamsModel.model_validate({"graphemes": ["c", "k", "sh"]})
+    step = Step(label="cards", scaffolding="independent", choices=2)
+    assert generator.expected_cardinality(params, generator.DataModel(), step) == 2  # type: ignore[attr-defined]

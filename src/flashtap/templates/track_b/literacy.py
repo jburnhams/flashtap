@@ -496,12 +496,15 @@ def _sound_cards(graphemes: tuple[str, ...], n: int, rng: random.Random) -> Buil
         sounds.setdefault(g.grapheme, []).append(g.phoneme)
     if unknown := sorted(set(graphemes) - set(sounds)):
         raise ValueError(f"`graphemes` not in the phonics packs: {', '.join(unknown)}.")
+    # Every configured card must have enough wrong tiles, or the same template would fail on some seeds only.
+    every = {p for g in graphemes for p in sounds[g]}
+    most = min(min(len(every - set(sounds[g])) for g in graphemes) + 1, len(_NUMBERS))
+    if n > most:
+        raise ValueError(f"choices ({n}) is more than these graphemes' sounds allow ({most}).")
     grapheme = rng.choice(sorted(set(graphemes)))
     answer = rng.choice(sounds[grapheme])
     # Another sound of the same letters (`th`, `oo`) would be right too, so it is never a wrong tile.
     wrong = sorted({p for g in graphemes for p in sounds[g]} - set(sounds[grapheme]))
-    if n > min(len(wrong) + 1, len(_NUMBERS)):
-        raise ValueError(f"choices ({n}) is more than these graphemes' sounds allow ({min(len(wrong) + 1, 6)}).")
     shown = [answer, *rng.sample(wrong, n - 1)]
     rng.shuffle(shown)
     opts: list[BuiltOption] = []
@@ -514,6 +517,7 @@ def _sound_cards(graphemes: tuple[str, ...], n: int, rng: random.Random) -> Buil
             BuiltOption(
                 id=oid,
                 label=str(number),
+                picture=str(number),  # or a built-in drawing of the round would print the sound on the tile
                 word=f"/{phoneme}/",
                 correct=phoneme == answer,
                 feedback=f"Yes! {grapheme} says /{answer}/."
@@ -566,7 +570,10 @@ class GraphemeSoundGenerator:
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
         del data, step
         p = cast("GraphemeSoundParams", params)
-        return len(_SOUND_PROBES) if p.graphemes is None else len(set(p.graphemes))
+        if p.graphemes is None:
+            return len(_SOUND_PROBES)
+        # The answers are sounds, and two graphemes may share one (`c`, `k`).
+        return len({g.phoneme for g in lexicon.words().gpcs if g.grapheme in p.graphemes})
 
     def generate(
         self,
