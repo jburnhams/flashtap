@@ -15,6 +15,7 @@ from sqlalchemy import Engine
 from flashtap import rounds
 from flashtap.learners import db as learner_db
 from flashtap.mechanics import Mode
+from flashtap.templates.families.overlays import use_overlay_pool
 from flashtap.templates.runtime import build_template_round, built_round_to_api
 from tests import _synthetic as syn
 
@@ -59,3 +60,10 @@ def test_a_new_template_with_word_tiles_keeps_its_words(engine: Engine) -> None:
     bare = tuple(replace(o, picture=None) for o in built.built.options)
     out = built_round_to_api(replace(built, built=replace(built.built, options=bare)))
     assert not any((o.picture or "").startswith("noto:") for o in out.options)
+
+
+def test_a_lesson_rounds_speaker_is_drawn_not_printed(engine: Engine) -> None:
+    spec = syn.synthetic_lesson_templates_all_kinds()["lesson_detail"]
+    with use_overlay_pool(stories=syn.synthetic_story_overlays(), lessons=syn.synthetic_lesson_overlays()):
+        out = built_round_to_api(build_template_round(engine, spec.id, spec_override=spec, level=0, seed=11))
+    assert (out.stimulus or {})["show"] == "noto:speaker-high-volume"
