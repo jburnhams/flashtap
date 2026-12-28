@@ -65,4 +65,6 @@ def test_a_param_that_does_not_fit_is_refused(ref: str, params: dict[str, object
 def test_more_tiles_than_there_are_names_outside_the_run_is_an_error() -> None:
     with pytest.raises(ValueError, match="4 choices or fewer"):
         _build("flashtap.dates", {"mode": "missing_day", "outside": True}, 0, 5)
-    assert len(_build("flashtap.dates", {"mode": "missing_month", "outside": True}, 0, 8).options) == 8
+    assert len(_build("flashtap.dates", {"mode": "missing_month", "outside": True}, 0, 9).options) == 9
+    with pytest.raises(ValueError, match="9 choices or fewer"):
+        _build("flashtap.dates", {"mode": "missing_month", "outside": True}, 0, 10)

@@ -2,7 +2,7 @@
 
 ## 2026-12-28: missing day with `outside` says when it has too few names
 
-**A step asking for more tiles than there are names outside the run now fails.** A late review of #353 asked for it:
+**A step asking for more wrong tiles than there are names outside the run now fails.** A late review of #353 asked for it:
 `flashtap.dates` showed fewer than the step asked for, silently.
 
 - `src/flashtap/templates/families/charts_dates_timekeeping.py`: raises, naming how many choices fit.
