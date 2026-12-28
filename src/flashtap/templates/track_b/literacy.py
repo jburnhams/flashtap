@@ -421,7 +421,7 @@ class MirrorLettersGenerator:
                     label=w,
                     word=w,
                     correct=False,
-                    feedback=f"That is {w}, a mirror of {target}. Look at which way it faces.",
+                    feedback=f"That is {w}, not {target}. They look alike: check the shape and which way it faces.",
                     distractor="misc.english.mirror_letters",
                 )
             )

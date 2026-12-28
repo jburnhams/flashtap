@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28: pictures in odd and even, and look-alike letter feedback
+
+- A round whose picture is set out in groups (odd or even, a double) draws the pictures; it printed their library names.
+- A wrong look-alike letter is no longer called a mirror of the one asked for, which was untrue of n, u, m and w.
+
 ## 2026-12-28: fixes from the round reviews
 
 - strata-python 1.8.5 and strata-react 3.23.1: comparing two piles no longer accepts their total, a count-between question says its ends are left out, and a "which can reach the flag" question numbers its starts.
