@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-28: missing day with `outside` says when it has too few names
+
+**A step asking for more wrong tiles than there are names outside the run now fails.** A late review of #353 asked for it:
+`flashtap.dates` showed fewer than the step asked for, silently.
+
+- `src/flashtap/templates/families/charts_dates_timekeeping.py`: raises, naming how many choices fit.
+- `tests/unit/test_requested_params.py`: the missing-day refusal and the missing-month case that still fits.
+- `CHANGELOG.md`: this entry.
+
 ## 2026-12-28: read one sound spelt different ways
 
 The authoring agents asked for rounds that read, not spell, the alternative spellings of a sound.
