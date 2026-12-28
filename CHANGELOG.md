@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28: word rounds with library pictures verify again
+
+- A picture that only strata-etch draws, sent with a word by the word service, is now known to verification. Eight word kinds were refused for it.
+
 ## 2026-12-28: story sum rounds back, and plural "how many"
 
 - strata-python 1.9.1: "altogether" rounds are built again when the story states the total, and a "how many" question names the thing in the plural.

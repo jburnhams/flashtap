@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from functools import cache
 from pathlib import Path
 from typing import Any, cast
@@ -21,9 +21,10 @@ from strata_python.templates import (
 )
 from strata_python.templates.store import TemplateStore
 
-from flashtap import etchmaps, lexicon, rounds, snapshots, voice
+from flashtap import etchmaps, lexicon, rounds, snapshots, voice, wordsource
 from flashtap.content import bundle
 from flashtap.learners import models
+from flashtap.snapshots import library_picture
 from flashtap.templates.domains import dates
 from flashtap.templates.registry import strip_icon_prefix
 
@@ -190,6 +191,16 @@ def _restore_etch(raw_payload: Any) -> dict[str, EtchAsset]:
     return restored
 
 
+def library_assets(rows: Iterable[Mapping[str, str]]) -> dict[str, EtchAsset]:
+    """The pictures of the word service's `rows` that only strata-etch draws, which no stored manifest lists."""
+    out: dict[str, EtchAsset] = {}
+    for row in rows:
+        if (concept := row.get("concept", "")).isdigit():
+            name = library_picture(concept, row.get("tags", "")).removeprefix("noto:")
+            out[name] = EtchAsset(name=name, look="educational")
+    return out
+
+
 def build_verification_context(
     engine: Engine | None = None,
     *,
@@ -286,6 +297,8 @@ def build_verification_context(
         for region in live.regions if live.image else ():  # each place coloured in, to be named
             picture = etchmaps.coloured(live, region.label)
             etch_assets[picture] = EtchAsset(name=picture, look="educational")
+    for name, asset in library_assets((*wordsource.kept().values(), *wordsource.kept_sounds().values())).items():
+        etch_assets.setdefault(name, asset)
     clips: frozenset[str] | None = None
     if voice_store is not None:
         manifest = voice_store.read()
