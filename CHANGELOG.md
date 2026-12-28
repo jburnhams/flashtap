@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28: "how many altogether" never says the answer first
+
+- A sum round is no longer built from a story that states the total, which a learner could repeat without adding.
+
 ## 2026-12-28: wrong taps that teach something
 
 - Asked: fix the wrong-tap lines the authoring and review agents said teach nothing.
