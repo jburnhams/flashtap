@@ -106,6 +106,15 @@ describe('A north-up plan', () => {
   ]
   const plan = { title: 'A plan of a village', aspect: 1, image: '', compass: true, places, regions: [] }
 
+  it('draws the places and the compass over regions that are tapped', () => {
+    const round = roundFor('find_country')
+    render(<Board round={{ ...round, map: { ...round.map!, places, compass: true } }} onNext={() => {}} />, { wrapper: StrataQueryProvider })
+    const drawn = screen.getByRole('group', { name: round.prompt })
+    expect(within(drawn).getByRole('img', { name: 'Compass: north is up, east is right', hidden: true })).toBeInTheDocument()
+    expect(within(drawn).getByRole('img', { name: 'church', hidden: true })).toBeInTheDocument()
+    expect(within(drawn).getAllByRole('button')).toHaveLength(4)
+  })
+
   it('is read and not tapped, with a compass, and its answers are tiles', () => {
     render(<Board round={{ ...roundFor('find_country'), map: plan }} onNext={() => {}} />, { wrapper: StrataQueryProvider })
     const drawn = screen.getByRole('group', { name: 'A plan of a village' })
