@@ -52,7 +52,7 @@ _ALSO_HOLDS: Mapping[str, tuple[str, ...]] = {
 }
 _VOWEL_GROUPS = "gpc_alt_"
 # Listed words that sound alike: a heard word can never be told apart from its partner in print.
-_HOMOPHONES = (frozenset({"see", "sea"}),)
+_HOMOPHONES = tuple(frozenset(p) for p in (("see", "sea"), ("bare", "bear"), ("pair", "pear"), ("dear", "deer")))
 
 
 def _sound(sound: str) -> str:

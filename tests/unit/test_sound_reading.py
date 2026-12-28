@@ -104,11 +104,20 @@ def test_the_right_tile_is_written_as_the_step_asks() -> None:
         assert SPELLINGS[built.answer.removeprefix("w_")] == "ow"
 
 
-def test_a_heard_word_is_never_beside_one_that_sounds_the_same() -> None:
-    for seed in range(200):
-        _, built = _build({"group": "gpc_alt_ee", "variant": "hear_word"}, seed, 4)
-        if built.target_word in {"see", "sea"}:  # both as wrong tiles of another word are fair
-            assert len({"see", "sea"} & {o.word for o in built.options}) == 1
+@pytest.mark.parametrize(
+    ("group", "pair"),
+    [
+        ("gpc_alt_ee", ("see", "sea")),
+        ("gpc_alt_air_ear", ("bare", "bear")),
+        ("gpc_alt_air_ear", ("pair", "pear")),
+        ("gpc_alt_air_ear", ("dear", "deer")),
+    ],
+)
+def test_a_heard_word_is_never_beside_one_that_sounds_the_same(group: str, pair: tuple[str, str]) -> None:
+    for seed in range(300):
+        _, built = _build({"group": group, "variant": "hear_word"}, seed, 4)
+        if built.target_word in pair:  # both as wrong tiles of another word are fair
+            assert len(set(pair) & {o.word for o in built.options}) == 1
 
 
 def test_only_words_with_enough_tiles_are_asked() -> None:
