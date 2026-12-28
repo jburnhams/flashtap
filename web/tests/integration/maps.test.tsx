@@ -111,7 +111,8 @@ describe('A north-up plan', () => {
     render(<Board round={{ ...round, map: { ...round.map!, places, compass: true } }} onNext={() => {}} />, { wrapper: StrataQueryProvider })
     const drawn = screen.getByRole('group', { name: round.prompt })
     expect(within(drawn).getByRole('img', { name: 'Compass: north is up, east is right', hidden: true })).toBeInTheDocument()
-    expect(within(drawn).getByRole('img', { name: 'church', hidden: true })).toBeInTheDocument()
+    const church = within(drawn).getByRole('img', { name: 'church', hidden: true }).closest('span[style]')
+    expect(church).toHaveStyle({ left: '50%', top: '17%' })
     expect(within(drawn).getAllByRole('button')).toHaveLength(4)
   })
 
