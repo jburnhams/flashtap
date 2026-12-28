@@ -123,6 +123,13 @@ class ClusterDecodeParams(BaseModel):
     highlight_cluster: bool = False
 
 
+def _marked(word: str, cluster: str, position: str) -> str:
+    """`word` with its starting or ending `cluster` in brackets: `[st]op`, `me[lt]`."""
+    if position == "initial":
+        return f"[{cluster}]{word[len(cluster) :]}"
+    return f"{word[: -len(cluster)]}[{cluster}]"
+
+
 class ClusterDecodeGenerator:
     """Native generator for initial/final consonant cluster reading (`flashtap.cluster_decode@1`)."""
 
@@ -195,7 +202,11 @@ class ClusterDecodeGenerator:
                     word=w.word,
                     picture=w.picture,
                     correct=False,
-                    feedback=f"That is {w.word}. Blend both consonants in {answer.cluster}.",
+                    feedback=(
+                        f"That is {w.word}. It has {w.cluster} too, so read the whole word: {answer.word}."
+                        if w.cluster == answer.cluster
+                        else f"That is {w.word}, which has {w.cluster}. Listen for {answer.cluster} in {answer.word}."
+                    ),
                     distractor=reason,
                 )
             )
@@ -214,6 +225,8 @@ class ClusterDecodeGenerator:
                 "cluster": answer.cluster,
                 "position": p.position,
                 "highlight_cluster": p.highlight_cluster,
+                # The board marks the bracketed letters where the word is printed in the heading.
+                **({"mark": _marked(answer.word, answer.cluster, p.position)} if p.highlight_cluster else {}),
             },
             key={"option": answer.word, "distractors": distractors},
         )

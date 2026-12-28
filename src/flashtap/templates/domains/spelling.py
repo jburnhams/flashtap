@@ -112,19 +112,28 @@ def _misspellings(word: str, graphemes: list[str]) -> list[tuple[str, str]]:
     return out
 
 
-def spelled_right(rng: random.Random, choices: int) -> Body:
-    answer = rng.choice([t for top in (SOUNDS_3, SOUNDS_4, SOUNDS_5) for t in _with_sounds(top)])
-    words = lexicon.words()
-    known = {t.word for t in (*words.everything, *words.later)} | REAL_WORDS  # a real word is not a spelling slip
+def _wrong_spellings(rng: random.Random, answer: Thing, known: set[str]) -> list[tuple[str, str]]:
+    """The slips in `answer`'s spelling that are not words, each once, in a random order."""
     wrong = [(w, why) for w, why in _misspellings(answer.word, [g.grapheme for g in answer.sounds]) if w not in known]
     rng.shuffle(wrong)
-    seen: set[str] = set()
-    picked: list[tuple[str, str]] = []
+    picked: dict[str, str] = {}
     for w, why in wrong:
-        if w not in seen:
-            seen.add(w)
-            picked.append((w, why))
+        picked.setdefault(w, why)
+    return list(picked.items())
+
+
+def spelled_right(rng: random.Random, choices: int) -> Body:
     n = min(choices, MOST) - 1
+    pool = [t for top in (SOUNDS_3, SOUNDS_4, SOUNDS_5) for t in _with_sounds(top)]
+    words = lexicon.words()
+    known = {t.word for t in (*words.everything, *words.later)} | REAL_WORDS  # a real word is not a spelling slip
+    answer = rng.choice(pool)
+    picked = _wrong_spellings(rng, answer, known)
+    for _ in range(20):  # a short word may have too few slips that are not words: draw another
+        if len(picked) >= n:
+            break
+        answer = rng.choice(pool)
+        picked = _wrong_spellings(rng, answer, known)
     if len(picked) < n:
         raise InvalidRound(f"only {len(picked)} wrong spellings of {answer.word}, need {n}")
     shown = [(answer.word, ""), *picked[:n]]

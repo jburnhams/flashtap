@@ -14,6 +14,14 @@
 - The long vowel sounds no longer ask for the short "oo" of "book".
 - Files: `templates/track_b/literacy.py`, `templates/track_b/early_maths.py`, `templates/track_b/authored_build.py`, `templates/domains/phonics.py`, `templates/domains/measures.py`, **new** `tests/unit/test_agent_reported_faults.py`.
 
+## 2026-12-28: three word and number rounds that failed verification
+
+- "Same or more?" now has the same number on each side one time in three; it was two in three, so the middle choice was usually right.
+- "Which is spelt right?" draws another word when a short one has too few wrong spellings, where it failed.
+- The th sound round no longer offers a word twice.
+- "Read the word" marks the cluster at its first step, and a wrong tap names the cluster the tapped word really has.
+- The robot in "Does this word have these letters?" now says which word it means.
+
 ## 2026-12-28: word rounds with library pictures verify again
 
 - A picture that only strata-etch draws, sent with a word by the word service, is now known to verification. Eight word kinds were refused for it.
