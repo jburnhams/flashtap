@@ -695,6 +695,10 @@ class DatesGenerator:
                 sides = [side for side in sides if side[0] not in run]
                 others = [i for i in range(n) if i not in run and i not in {s[0] for s in sides}]
                 wrong = [*sides, *((i, dx.RANDOM) for i in rng.sample(others, len(others)))][: choices - 1]
+                if len(wrong) < choices - 1:  # a week has only three days outside a run of four
+                    raise ValueError(
+                        f"dates: {p.mode} with outside has {len(wrong)} wrong names; use {len(wrong) + 1} choices or fewer"
+                    )
                 shown = [(answer, ""), *wrong]
                 rng.shuffle(shown)
             else:
