@@ -543,7 +543,7 @@ function showNode(show: string) {
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-x-10">
       {groups.map((group, g) => (
-        <span key={g} className="inline-flex items-center gap-x-3">
+        <span key={g} className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-3">
           {group.map((token, i) => (PICTURE_NAME.test(token)
             ? <Picture key={i} name={token} label="" className="size-[1em]" />
             : <span key={i}>{token}</span>))}
