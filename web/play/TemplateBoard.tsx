@@ -492,6 +492,8 @@ export function TemplateBoard(props: TemplateBoardProps) {
   if (round.scoring === 'verifier_check') {
     const exercise = asExerciseStimulus(round.stimulus)
     if (exercise) return <ExerciseBoardView {...props} stimulus={exercise} />
+    // A drawing to read and tiles to pick from (Compare with the guess): the tiles are a board's, not a text box's.
+    if (mapped.mechanic === 'select_one' && mapped.display && mapped.options.length) return <Board round={mapped} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
     if (mapped.mechanic === 'set_clock' && mapped.clock) return <SetClockVerifier {...props} clock={mapped.clock} />
     if (mapped.mechanic === 'build_chart' && mapped.chart) return <ChartBuilderVerifier {...props} chart={mapped.chart} />
     if (mapped.mechanic === 'stamp_grid' && mapped.stamps) return <StampGridVerifier {...props} stamps={mapped.stamps} />

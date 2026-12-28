@@ -278,7 +278,8 @@ def _judge_template(db: Session, a: AttemptIn) -> tuple[Any, bool]:
         if ans.placement is None:
             raise ValueError("a placing round is answered with a placement")
         response = {"placement": ans.placement}
-    elif scoring == "option_match":
+    elif scoring == "option_match" or (ans.option is not None and built.built.options):
+        # A round of tiles answered on the choice board, whoever marks it (Compare with the guess).
         if ans.option is None or ans.option not in {o.id for o in built.built.options}:
             raise ValueError("the first answer is not one of this round's options")
         response = {"option_id": ans.option}

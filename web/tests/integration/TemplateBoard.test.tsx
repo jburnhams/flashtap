@@ -65,6 +65,23 @@ describe('TemplateBoard', () => {
     expect(answered).toHaveBeenCalledWith(expect.objectContaining({ first_answer: { option: 'roots' }, outcome: 'right' }), true)
   })
 
+  it('gives a tally to read its tiles to pick from, not a box to type in', async () => {
+    const tile = (id: string, correct: boolean) => ({ id, label: id, word: id, correct, feedback: id })
+    const round = {
+      ...sampleScienceRound,
+      scoring: 'verifier_check',
+      interaction: 'select_one',
+      stimulus: { display: { kind: 'tally', count: 3 } },
+      options: [tile('more', false), tile('same', true)],
+      answer: 'same',
+    } as unknown as TemplateRoundOut
+    const answered = vi.fn()
+    const { user } = mount(<TemplateBoard round={round} onNext={() => undefined} onAnswered={answered} />)
+    await user.click(await screen.findByRole('row', { name: /^same/ }))
+    expect(answered).toHaveBeenCalledWith(expect.objectContaining({ first_answer: { option: 'same' } }), true)
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
   it.each([['u[s]ual', /^s$/], ['usual', /^usual$/]])('marks %s in the heading of a question about it', async (highlight, marked) => {
     const prompt = 'What sound is the s in usual?'
     mount(<TemplateBoard round={{ ...sampleScienceRound, prompt, say: prompt, stimulus: { mark: highlight } }} onNext={() => undefined} />)

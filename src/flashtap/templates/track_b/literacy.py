@@ -481,6 +481,60 @@ _SOUND_PROBES: tuple[_SoundProbe, ...] = (
 class GraphemeSoundParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     include_schwa_trap: bool = True
+    graphemes: tuple[str, ...] | None = Field(default=None, min_length=2)
+    """The letters on the card, from the phonics packs (`sh`, `ai`, `igh`): the choices are then sounds heard, one per
+    numbered tile, since a sound spelt out on a tile would give a digraph away."""
+
+
+_NUMBERS = ("one", "two", "three", "four", "five", "six")
+
+
+def _sound_cards(graphemes: tuple[str, ...], n: int, rng: random.Random) -> BuiltRound:
+    gpcs = lexicon.words().gpcs
+    sounds: dict[str, list[str]] = {}
+    for g in gpcs:
+        sounds.setdefault(g.grapheme, []).append(g.phoneme)
+    if unknown := sorted(set(graphemes) - set(sounds)):
+        raise ValueError(f"`graphemes` not in the phonics packs: {', '.join(unknown)}.")
+    # Every configured card must have enough wrong tiles, or the same template would fail on some seeds only.
+    every = {p for g in graphemes for p in sounds[g]}
+    most = min(min(len(every - set(sounds[g])) for g in graphemes) + 1, len(_NUMBERS))
+    if n > most:
+        raise ValueError(f"choices ({n}) is more than these graphemes' sounds allow ({most}).")
+    grapheme = rng.choice(sorted(set(graphemes)))
+    answer = rng.choice(sounds[grapheme])
+    # Another sound of the same letters (`th`, `oo`) would be right too, so it is never a wrong tile.
+    wrong = sorted({p for g in graphemes for p in sounds[g]} - set(sounds[grapheme]))
+    shown = [answer, *rng.sample(wrong, n - 1)]
+    rng.shuffle(shown)
+    opts: list[BuiltOption] = []
+    distractors: dict[str, str] = {}
+    for number, phoneme in enumerate(shown, start=1):
+        oid = f"s_{number}"
+        if phoneme != answer:
+            distractors[oid] = "wrong_grapheme"
+        opts.append(
+            BuiltOption(
+                id=oid,
+                label=str(number),
+                picture=str(number),  # or a built-in drawing of the round would print the sound on the tile
+                word=f"/{phoneme}/",
+                correct=phoneme == answer,
+                feedback=f"Yes! {grapheme} says /{answer}/."
+                if phoneme == answer
+                else f"Not that one. {grapheme} says /{answer}/.",
+                distractor=None if phoneme == answer else "wrong_grapheme",
+            )
+        )
+    heard = " ".join(f"{_NUMBERS[i].title()}. /{p}/." for i, p in enumerate(shown))
+    return BuiltRound(
+        prompt=f"Say the sound for '{grapheme}', then tap its number.",
+        say=f"Say the sound, then find it. {heard}",
+        options=tuple(opts),
+        answer=next(o.id for o in opts if o.correct),
+        stimulus={"kind": "grapheme_card", "grapheme": grapheme, "show": grapheme},
+        key={"option": next(o.id for o in opts if o.correct), "distractors": distractors},
+    )
 
 
 class GraphemeSoundGenerator:
@@ -514,8 +568,12 @@ class GraphemeSoundGenerator:
         return frozenset({"grapheme"})
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
-        del params, data, step
-        return len(_SOUND_PROBES)
+        del data, step
+        p = cast("GraphemeSoundParams", params)
+        if p.graphemes is None:
+            return len(_SOUND_PROBES)
+        # The answers are sounds, and two graphemes may share one (`c`, `k`).
+        return len({g.phoneme for g in lexicon.words().gpcs if g.grapheme in p.graphemes})
 
     def generate(
         self,
@@ -528,6 +586,8 @@ class GraphemeSoundGenerator:
     ) -> BuiltRound:
         del ctx, data, wording
         p = cast("GraphemeSoundParams", params)
+        if p.graphemes is not None:
+            return _sound_cards(p.graphemes, step.choices or 3, rng)
         probe = rng.choice(_SOUND_PROBES)
         n = step.choices or 3
         opts: list[BuiltOption] = [
