@@ -34,6 +34,7 @@ from strata_python.stories.rounds import (
     CannotBuild,
     Card,
     Item,
+    _sum_pair,  # pyright: ignore[reportPrivateUsage]
     cause_item,
     change_item,
     clue_item,
@@ -440,7 +441,8 @@ def _sum(story: Story, rng: random.Random, n: int) -> Item:
     item = sum_item(story, seed=rng.randrange(1 << 30))
     if any(e.kind == "character" and re.search(rf"\b{re.escape(e.name)}s?\b", item.prompt) for e in story.entities):
         raise CannotBuild("people are not added up by name")
-    if any(q.kind == "count" and q.value == item.key for q in story.quantities):
+    pair = _sum_pair(story)  # the thing added up: another thing's count of the same number gives nothing away
+    if pair and any(q.entity == pair[0].entity and q.value == item.key for q in story.quantities):
         raise CannotBuild("the story says the total before it is asked for")
     return item
 

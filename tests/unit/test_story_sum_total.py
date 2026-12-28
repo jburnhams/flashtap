@@ -10,13 +10,19 @@ from strata_python.stories.rounds import CannotBuild
 from flashtap.templates.families import overlays
 
 
-@pytest.mark.parametrize(("counts", "asked"), [((3, 4), True), ((3, 4, 7), False)])
-def test_a_stated_total_is_not_asked_for(monkeypatch: pytest.MonkeyPatch, counts: tuple[int, ...], asked: bool) -> None:
-    story: Any = SimpleNamespace(
-        entities=(), quantities=[SimpleNamespace(kind="count", value=float(v)) for v in counts]
-    )
+def _count(entity: str, value: int) -> SimpleNamespace:
+    return SimpleNamespace(kind="count", entity=entity, value=float(value))
+
+
+@pytest.mark.parametrize(("third", "asked"), [(None, True), (_count("leaf", 7), True), (_count("acorn", 7), False)])
+def test_a_stated_total_of_the_thing_added_is_not_asked_for(
+    monkeypatch: pytest.MonkeyPatch, third: SimpleNamespace | None, asked: bool
+) -> None:
+    parts = [_count("acorn", 3), _count("acorn", 4)]
+    story: Any = SimpleNamespace(entities=(), quantities=[*parts, *([third] if third else [])])
     item = SimpleNamespace(prompt="How many acorns altogether?", key=7)
     monkeypatch.setattr(overlays, "sum_item", lambda story, *, seed: item)
+    monkeypatch.setattr(overlays, "_sum_pair", lambda story: (parts[0], parts[1]))
 
     if asked:
         assert overlays._sum(story, random.Random(0), 3) is item  # pyright: ignore[reportPrivateUsage]
