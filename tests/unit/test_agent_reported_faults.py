@@ -30,7 +30,8 @@ def test_no_generator_crashes_on_a_bound_its_params_allow(seed: int) -> None:
 @pytest.mark.parametrize("seed", range(40))
 def test_a_wrong_tile_is_never_something_the_board_shows(seed: int) -> None:
     built = _build("flashtap.phonics_letters", {"variant": "next_letter"}, seed, 4)
-    shown = set(str(built.stimulus or {}).split()) | set(str(built.pictures).split())
+    shown = set(str((built.stimulus or {}).get("show", "")).split())
+    assert shown
     words = {o.word for o in built.options if not o.correct}
     assert not words & shown
     changed = _build("flashtap.phonics_blend", {"variant": "change_sound"}, seed, 2)

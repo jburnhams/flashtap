@@ -4,7 +4,7 @@
 
 - Asked: fix the wrong-tap lines the authoring and review agents said teach nothing.
 - A tile that names its slip (counted the groups, the letters not the sounds, the wrong direction and so on) now says what to check; a family generator's variant picks its own nudge instead of "Look at each one again" (`templates/nudges.py`, `runtime.py`); a tile with no line gets one; "again" is not said twice.
-- A pictogram row is no longer "No, The … row does not."; counting back no longer tells every wrong tile it went the wrong way. `tests/unit/test_nudges.py`.
+- A pictogram row is no longer "No, The … row does not."; counting back no longer tells every wrong tile it went the wrong way. Files: `templates/nudges.py`, `templates/runtime.py`, `templates/domains/charts.py`, `templates/track_b/early_maths.py`, `tests/unit/test_nudges.py`, `tests/fixtures/player-journey.json`.
 
 ## 2026-12-28: generator faults the authoring and review agents reported
 
@@ -12,7 +12,11 @@
 - A wrong tile is no longer a letter the alphabet run shows, or the word "change the sound" starts from when there are two pictures.
 - "The books are heavier"; a counting-on heading ends with one question mark; a word spelt the same backwards no longer lists its right order as a mistake.
 - The long vowel sounds no longer ask for the short "oo" of "book".
-- **new** `tests/unit/test_agent_reported_faults.py`.
+- Files: `templates/track_b/literacy.py`, `templates/track_b/early_maths.py`, `templates/track_b/authored_build.py`, `templates/domains/phonics.py`, `templates/domains/measures.py`, **new** `tests/unit/test_agent_reported_faults.py`.
+
+## 2026-12-28: story sum rounds back, and plural "how many"
+
+- strata-python 1.9.1: "altogether" rounds are built again when the story states the total, and a "how many" question names the thing in the plural.
 
 ## 2026-12-28: five more boards, and story keys
 
