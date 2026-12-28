@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28: generator faults the authoring and review agents reported
+
+- Sentence reading with `max_words` 4, and tricky words with `top` over 3, no longer crash.
+- A wrong tile is no longer a letter the alphabet run shows, or the word "change the sound" starts from when there are two pictures.
+- "The books are heavier"; a counting-on heading ends with one question mark; a word spelt the same backwards no longer lists its right order as a mistake.
+- The long vowel sounds no longer ask for the short "oo" of "book".
+- **new** `tests/unit/test_agent_reported_faults.py`.
+
 ## 2026-12-28: five more boards, and story keys
 
 - strata-react 3.23.2: rounds with branching arrows, sorting into groups, fold lines, a number grid and a prime list now draw their boards.

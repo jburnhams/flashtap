@@ -352,7 +352,7 @@ class VerbalDirectionGenerator:
             )
         rng.shuffle(opts)
         return BuiltRound(
-            prompt=f"Count {direction}. What comes next: {', '.join(shown)}?",
+            prompt=f"Count {direction}. What comes next: {', '.join(shown)}",
             say=f"Counting {direction}: {seq[0]}, {seq[1]}, {seq[2]}. What comes next?",
             options=tuple(opts),
             answer=str(ans),

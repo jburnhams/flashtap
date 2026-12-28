@@ -198,7 +198,10 @@ class AuthoredBuildGenerator:
         return SampleResponses(
             valid=({"placement": {k: _ORDINALS[i] for i, k in enumerate(expected)}}, {"order": expected}),
             invalid=({"placement": {}},),
-            traps=(TrapResponse(response={"order": list(reversed(expected))}, misconception="reversed"),),
+            # A word whose parts read the same backwards ("t", "igh", "t") has no reversed mistake to make.
+            traps=()
+            if [str(p) for p in cast("list[Any]", key["parts"])][::-1] == list(key["parts"])
+            else (TrapResponse(response={"order": list(reversed(expected))}, misconception="reversed"),),
         )
 
     def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
