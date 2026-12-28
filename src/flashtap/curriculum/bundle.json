@@ -1,8 +1,8 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "1ba521ed0d42",
-    "content_hash": "a8772213844d7019",
+    "source_commit": "1ba20f828b5f",
+    "content_hash": "78d3d1450e5bd165",
     "implementation": "flashtap"
   },
   "bands": [
@@ -1098,6 +1098,19 @@
       "description": "Say or choose where an object is in relation to another or to themselves in a familiar space, using position words, and place an object when told.",
       "aliases": {
         "flashtap": "maths.geometry.position_words"
+      }
+    },
+    {
+      "id": "maths.geometry.position.trace_paths",
+      "title": "Follow drawn paths and compare routes",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L0",
+      "band": "L0.3",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Trace a drawn line by eye or finger, rather than move by direction words: follow it through turns and crossings to see where it leads, count where two paths cross, find the ways from one place to another and say which is longer or shorter.",
+      "aliases": {
+        "flashtap": "maths.geometry.position.trace_paths"
       }
     },
     {
@@ -8750,6 +8763,12 @@
       "to": "maths.geometry.position.right_angle_turns",
       "relation": "facilitates",
       "confidence": "medium"
+    },
+    {
+      "from": "maths.geometry.position.trace_paths",
+      "to": "maths.geometry.position.directed_movement",
+      "relation": "facilitates",
+      "confidence": "low"
     },
     {
       "from": "maths.geometry.position.turns_and_direction",
