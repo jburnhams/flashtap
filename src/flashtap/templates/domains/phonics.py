@@ -1689,7 +1689,7 @@ def next_letter(rng: random.Random, choices: int, top: int | None = None) -> Bod
     ask = {ALPHA_AFTER: "Which letter comes next?", ALPHA_BEFORE: "Which letter comes first?",
            ALPHA_BETWEEN: "Which letter is in the middle?"}[kind]  # fmt: skip
     k = ALPHABET.index(answer)
-    taken = {answer, *run.split()}  # a letter already shown is no answer to "which comes next"
+    taken: set[str] = {answer, *run.split()}  # a letter already shown is no answer to "which comes next"
     near = [ALPHABET[j] for d in (1, 2, 3) for j in (k - d, k + d) if 0 <= j < 26 and ALPHABET[j] not in taken]
     wrong = dx.fill(rng, min(choices, MOST) - 1, [(c, dx.NEAR_IN_ORDER) for c in near[:4]], sorted(ALPHABET), taken)
     chosen = [(answer, ""), *wrong]
