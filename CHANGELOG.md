@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28: place names, counted items and named pictures draw properly
+
+- Asked: fix what round reviews find.
+- `web/play/TemplateBoard.tsx`: the places of a template round ("first", "second") were drawn as giant pictures that overlapped; they are words again. A one-to-one counting round shows every item, not one.
+- `templates/runtime.py`: a picture asked for by name is drawn, never printed as `picture:treasure-chest`.
+
 ## 2026-12-28: sound cards for digraphs
 
 **The authoring agents could only draw single-letter sound cards.** `flashtap.grapheme_sound` now takes `graphemes`.

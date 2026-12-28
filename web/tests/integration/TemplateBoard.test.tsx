@@ -56,7 +56,7 @@ describe('TemplateBoard', () => {
       ],
     })
     expect(arranged.pieces.map(p => p.picture)).toEqual(['noto:duck', 'ball'])
-    expect(arranged.places.map(p => p.picture)).toEqual(['noto:basket', 'box'])
+    expect(arranged.places.map(p => p.picture)).toEqual(['noto:basket', ''])
 
     const answered = vi.fn()
     const { user } = mount(<TemplateBoard round={sampleScienceRound} onNext={() => undefined} onAnswered={answered} />)
