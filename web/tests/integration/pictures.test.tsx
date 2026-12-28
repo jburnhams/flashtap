@@ -39,6 +39,16 @@ describe('Pictures by name on a tile', () => {
     expect(document.body.textContent).toContain('+')
   })
 
+  it('draws pictures set out in groups, an em space or several between them', async () => {
+    const round = rounds.add
+    server.use(http.get(`*${paths.round}`, () => HttpResponse.json({ ...round, show: 'noto:cat noto:cat\u2003noto:dog noto:dog\u2003\u2003noto:frog' })))
+    openApp('/')
+    await screen.findByRole('heading', { level: 1, name: round.prompt })
+    const icon = (name: string) => document.querySelectorAll(`img[src$="pictures/noto/${name}.svg"]`)
+    expect([icon('cat').length, icon('dog').length, icon('frog').length]).toEqual([2, 2, 1])
+    expect(document.body.textContent).not.toContain('noto:')
+  })
+
   it("keeps the speaker for a story when there is no picture library", async () => {
     const round = rounds.add
     server.use(http.get(`*${paths.round}`, () => HttpResponse.json({ ...round, show: 'story:bear-cave' })))

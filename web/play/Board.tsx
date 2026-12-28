@@ -536,12 +536,19 @@ function ShownMap({ name }: { name: string }) {
 function showNode(show: string) {
   // A listening story's picture (`story:<id>`, flashtap.storypictures), large where the speaker would be.
   if (show.startsWith('story:')) return <StoryPicture id={show.slice(6)} fallback={SPEAKER} />
-  if (!PICTURE_NAME.test(show.split(' ')[0]!)) return show
+  // An em space sets groups apart (the pairs of an odd or even set, the two halves of a double); each group stays whole.
+  if (!PICTURE_NAME.test(show.split(/[ \u2003]/)[0]!)) return show
+  // A run of em spaces is one separator.
+  const groups = show.split(/\u2003+/).map(group => group.split(' ').filter(Boolean))
   return (
-    <span className="inline-flex flex-wrap items-center justify-center gap-x-3">
-      {show.split(' ').filter(Boolean).map((token, i) => (PICTURE_NAME.test(token)
-        ? <Picture key={i} name={token} label="" className="size-[1em]" />
-        : <span key={i}>{token}</span>))}
+    <span className="inline-flex flex-wrap items-center justify-center gap-x-10">
+      {groups.map((group, g) => (
+        <span key={g} className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-3">
+          {group.map((token, i) => (PICTURE_NAME.test(token)
+            ? <Picture key={i} name={token} label="" className="size-[1em]" />
+            : <span key={i}>{token}</span>))}
+        </span>
+      ))}
     </span>
   )
 }
