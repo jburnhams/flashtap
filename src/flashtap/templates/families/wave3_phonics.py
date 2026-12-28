@@ -496,6 +496,19 @@ class PhonicsGroupParams(BaseModel):
     group: GraphemeGroup
     robot: bool = False
     top: int | None = None
+    graphemes: tuple[str, ...] = ()
+    """The letters of the group a sound-pick round asks for; empty is all of them."""
+
+    @model_validator(mode="after")
+    def _graphemes_fit(self) -> PhonicsGroupParams:
+        if not self.graphemes:
+            return self
+        if self.robot:
+            raise ValueError("graphemes is for sound-pick rounds, not robot ones")
+        has = sorted({g.grapheme for g in phonics.askable(self.group)})
+        if unknown := [g for g in self.graphemes if g not in has]:
+            raise ValueError(f"phonics_group: {self.group} asks no {unknown[0]!r}; it asks {', '.join(has)}")
+        return self
 
 
 class PhonicsGroupGenerator(_OptionMatchGeneratorBase):
@@ -529,7 +542,7 @@ class PhonicsGroupGenerator(_OptionMatchGeneratorBase):
         body = (
             phonics.robot_group((p.group,), rng, choices)
             if p.robot
-            else phonics.group_sound(p.group, rng, choices, p.top)
+            else phonics.group_sound(p.group, rng, choices, p.top, p.graphemes)
         )
         return worded(_build_option_round(mode, body), wording)
 
@@ -544,11 +557,14 @@ class PhonicsRobotParams(BaseModel):
 
     variant: RobotVariant
     position: Literal["last", "middle", "both"] = "last"  # robot_end: which sound of the word the robot claims
+    unseen: bool = False  # robot_talk: the word is said but neither printed nor pictured
 
     @model_validator(mode="after")
     def _position_fits(self) -> PhonicsRobotParams:
         if self.position != "last" and self.variant != "robot_end":
             raise ValueError("position needs variant 'robot_end'")
+        if self.unseen and self.variant != "robot_talk":
+            raise ValueError("unseen needs variant 'robot_talk'")
         return self
 
 
@@ -581,6 +597,8 @@ class PhonicsRobotGenerator(_OptionMatchGeneratorBase):
         choices = step.choices or rounds.MIN_CHOICES
         if p.variant == "robot_end":
             body = phonics.robot_end(rng, choices, p.position)
+        elif p.variant == "robot_talk":
+            body = phonics.robot_talk(rng, choices, p.unseen)
         else:
             body = _ROBOT_BUILDERS[p.variant](rng, choices)
         return worded(_build_option_round(Mode(p.variant), body), wording, body.names)

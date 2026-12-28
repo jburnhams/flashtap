@@ -11,6 +11,10 @@ The authoring agents asked for rounds that read, not spell, the alternative spel
 - `src/flashtap/templates/families/__init__.py`, `src/flashtap/templates/nudges.py`: register it, and its nudges.
 - `tests/unit/test_sound_reading.py` (**new**), `tests/unit/test_spelling_patterns.py`, `tests/unit/test_templates.py`,
   `tests/_synthetic.py`: tests and the generator count.
+- `domains/phonics.py`, `families/wave3_phonics.py`: `phonics_group` takes `graphemes`; `phonics_robot` takes `unseen`
+  so robot talk never prints or pictures the word.
+- `families/charts_dates_timekeeping.py`: `dates` takes `outside`, so wrong tiles are names not printed in the run.
+- `tests/unit/test_requested_params.py` (**new**).
 
 ## 2026-12-28: a path tracing skill
 

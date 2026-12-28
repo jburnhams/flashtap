@@ -4,7 +4,8 @@
 all read as long o; ow read two ways) had no round, so authoring runs kept ending blocked. The words, their sounds and
 their spellings are the same pinned `spelling-words.csv` snapshot.
 
-- `same_sound`: one word is printed with a spelling marked, and the learner taps the word with the same sound. A wrong
+- `same_sound`: one word is printed with its spelling marked (a split one is not: the vowel sound is asked), and the
+  learner taps the word with the same sound. A wrong
   tile has another sound, and where the list has one it is written with the same letters (snow: cow), so matching the
   letters by eye is not enough.
 - `hear_word`: a word is said and the learner taps it in print, among the words of the group that look most like it.
@@ -50,6 +51,8 @@ _ALSO_HOLDS: Mapping[str, tuple[str, ...]] = {
     "/r/": ("crumb",),
 }
 _VOWEL_GROUPS = "gpc_alt_"
+# Listed words that sound alike: a heard word can never be told apart from its partner in print.
+_HOMOPHONES = (frozenset({"see", "sea"}),)
 
 
 def _sound(sound: str) -> str:
@@ -77,13 +80,13 @@ class SoundReadingParams(BaseModel):
         sounds = sorted({w.sound for w in listed})
         if self.sound and self.sound not in sounds:
             raise ValueError(f"sound_reading: {self.group} has no sound {self.sound!r}; it has {', '.join(sounds)}")
-        if not _targets(self):
-            raise ValueError("sound_reading: these spellings and this sound leave no word to ask")
-        if self.variant == "same_sound" and not any(_wrong_words(t) for t in _targets(self)):
+        if self.variant == "same_sound" and _asked(self) and not any(_wrong_words(t) for t in _asked(self)):
             raise ValueError(
                 f"sound_reading: every word in {self.group} has one sound, so same_sound has no wrong answer;"
                 " use variant 'hear_word'"
             )
+        if not _targets(self):
+            raise ValueError("sound_reading: these spellings and this sound leave no word to ask")
         return self
 
 
@@ -119,29 +122,32 @@ def _wrong_words(target: SpellingWord) -> list[SpellingWord]:
     )
 
 
-def _partners(target: SpellingWord) -> list[SpellingWord]:
-    """Words of the same group with the target's sound, another spelling first."""
-    same = [
-        w
-        for w in spelling_words()
-        if w.skill == target.skill and w.sound == target.sound and w.id != target.id and w.word not in _HETERONYMS
-    ]
+def _partners(target: SpellingWord, params: SoundReadingParams) -> list[SpellingWord]:
+    """The right tiles for `target`: its sound, in the spellings asked for, another spelling than its own first."""
+    same = [w for w in _asked(params) if w.sound == target.sound and w.id != target.id]
     other = [w for w in same if w.spelling != target.spelling]
-    return sorted(other or same, key=lambda w: w.id)
+    return other or same
 
 
-def _targets(params: SoundReadingParams) -> list[SpellingWord]:
+def _near(target: SpellingWord, params: SoundReadingParams) -> list[SpellingWord]:
+    """The words a heard `target` can be told apart from, the most alike in print first."""
+    alike = next((pair for pair in _HOMOPHONES if target.word in pair), frozenset[str]())
+    rest = [w for w in _asked(params) if w.id != target.id and w.word not in alike]
+    return sorted(rest, key=lambda w: (-_likeness(w.word, target.word), w.id))
+
+
+def _targets(params: SoundReadingParams, choices: int = 2) -> list[SpellingWord]:
+    """The words that can be asked with `choices` tiles."""
     asked = _asked(params)
     if params.variant == "hear_word":
-        return asked if len(asked) > 1 else []
-    return [w for w in asked if _partners(w)]
+        return [w for w in asked if len(_near(w, params)) >= choices - 1]
+    return [w for w in asked if _partners(w, params) and len(_wrong_words(w)) >= choices - 1]
 
 
 def _marked(word: SpellingWord) -> str:
-    """The word with the letters that make the sound in brackets: `sn[ow]`; a split spelling marks its vowel."""
-    letters = "or" if word.spelling == "wor" else word.spelling.split("-")[0]
-    low = word.word.lower()
-    at = low.rfind(letters, 0, len(low) - 1) if "-" in word.spelling else low.rfind(letters)
+    """The word with the letters that make the sound in brackets: `sn[ow]`."""
+    letters = "or" if word.spelling == "wor" else word.spelling
+    at = word.word.lower().rfind(letters)
     return f"{word.word[:at]}[{word.word[at : at + len(letters)]}]{word.word[at + len(letters) :]}"
 
 
@@ -190,24 +196,22 @@ class SoundReadingGenerator:
         p = cast("SoundReadingParams", params)
         choices = step.choices or 2
         same = p.variant == "same_sound"
-        target = rng.choice(_targets(p))
+        targets = _targets(p, choices)
+        if not targets:
+            raise ValueError(f"sound_reading: not enough words for {choices} choices; use fewer or more spellings")
+        target = rng.choice(targets)
         if same:
-            answer = rng.choice(_partners(target))
+            answer = rng.choice(_partners(target, p))
             pool = _wrong_words(target)
             # Same letters, other sound, first: it is the tile that shows whether the word was read or only matched.
             lookalike = [w for w in pool if w.spelling == target.spelling]
             wrong = rng.sample(lookalike, 1) if lookalike else []
             rest = [w for w in pool if w.word not in {x.word for x in wrong}]
-            wrong += rng.sample(rest, min(choices - 1 - len(wrong), len(rest)))
+            wrong += rng.sample(rest, choices - 1 - len(wrong))
         else:
             answer = target
-            rest = [w for w in _asked(p) if w.id != target.id]
-            rest.sort(key=lambda w: (-_likeness(w.word, target.word), w.id))
             # A few more than are needed, so the same word does not bring the same tiles every time.
-            near = rest[: choices + 1]
-            wrong = rng.sample(near, min(choices - 1, len(near)))
-        if len(wrong) < choices - 1:
-            raise ValueError(f"sound_reading: not enough words for {choices} choices; use fewer or more spellings")
+            wrong = rng.sample(_near(target, p)[: choices + 1], choices - 1)
         shown = [answer, *wrong]
         rng.shuffle(shown)
         trap = OTHER_SOUND if same else OTHER_WORD
@@ -225,11 +229,17 @@ class SoundReadingGenerator:
             )
             for w in shown
         )
-        prompt = (
-            f"Which word has the same sound as the marked part of {target.word}?" if same else "Which word do you hear?"
-        )
+        # A split spelling (a-e) is two letters apart, which one mark cannot show: it is asked by its vowel sound.
+        split = "-" in target.spelling
+        if not same:
+            prompt = "Which word do you hear?"
+        elif split:
+            prompt = f"{target.word}: tap a word with the same vowel sound."
+        else:
+            # The word comes first, so the mark lands in it and not in a word of the instruction ("word", "sound").
+            prompt = f"{target.word}: tap a word with the same sound as the marked letters."
         stimulus: dict[str, Any] = {"mechanic": Mechanic.SELECT_ONE.value}
-        if same:
+        if same and not split:
             stimulus["mark"] = _marked(target)
         return BuiltRound(
             prompt=prompt,

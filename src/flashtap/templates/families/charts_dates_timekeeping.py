@@ -565,6 +565,14 @@ class DatesParams(BaseModel):
     mode: DateMode
     top: int | None = None
     cue: int | None = None
+    outside: bool = False
+    """Missing day or month: every wrong tile is a name not already printed in the run."""
+
+    @model_validator(mode="after")
+    def _outside_fits(self) -> DatesParams:
+        if self.outside and self.mode not in ("missing_day", "missing_month"):
+            raise ValueError("outside needs mode 'missing_day' or 'missing_month'")
+        return self
 
 
 class DatesGenerator:
@@ -682,7 +690,15 @@ class DatesGenerator:
             sides = [(i, dx.NEAR_IN_ORDER) for i in ((answer - 1) % n, (answer + 1) % n)]
             rng.shuffle(sides)
             parts = ["?" if j == gap else names[i] for j, i in enumerate(run)]
-            shown = _date_with(rng, names, answer, choices, sides)
+            if p.outside:
+                # A name printed in the run can be ruled out without knowing the order, so none of them is offered.
+                sides = [side for side in sides if side[0] not in run]
+                others = [i for i in range(n) if i not in run and i not in {s[0] for s in sides}]
+                wrong = [*sides, *((i, dx.RANDOM) for i in rng.sample(others, len(others)))][: choices - 1]
+                shown = [(answer, ""), *wrong]
+                rng.shuffle(shown)
+            else:
+                shown = _date_with(rng, names, answer, choices, sides)
             word_noun = "day" if names is dates.DAYS else "month"
             success = f"Yes! {names[answer]} is missing."
             built_opts, distractors, captions = self._build_options(names, prefix, shown, answer, success, p.cue)

@@ -54,7 +54,10 @@ def test_every_group_builds_a_round_with_one_right_tile(group: str, variant: str
             assert SOUNDS[answer] == SOUNDS[target]
             assert all(SOUNDS[o.word] != SOUNDS[target] for o in wrong)
             assert built.stimulus is not None
-            assert built.stimulus["mark"].replace("[", "").replace("]", "") == target
+            assert built.prompt.startswith(target)
+            mark = built.stimulus.get("mark")
+            assert (mark is None) == ("-" in SPELLINGS[target])
+            assert mark is None or mark.replace("[", "").replace("]", "") == target
 
 
 def test_the_same_letters_with_another_sound_are_offered() -> None:
@@ -93,3 +96,22 @@ def test_a_template_of_it_passes_the_sweep(variant: str) -> None:
     )
     report = verify_template(template, default_registry(), build_verification_context(), seeds=200)
     assert not [i for i in report.issues if i.severity == "error"], report.issues
+
+
+def test_the_right_tile_is_written_as_the_step_asks() -> None:
+    for seed in range(30):
+        _, built = _build({"group": "gpc_alt_oa", "spellings": ["ow"]}, seed)
+        assert SPELLINGS[built.answer.removeprefix("w_")] == "ow"
+
+
+def test_a_heard_word_is_never_beside_one_that_sounds_the_same() -> None:
+    for seed in range(200):
+        _, built = _build({"group": "gpc_alt_ee", "variant": "hear_word"}, seed, 4)
+        if built.target_word in {"see", "sea"}:  # both as wrong tiles of another word are fair
+            assert len({"see", "sea"} & {o.word for o in built.options}) == 1
+
+
+def test_only_words_with_enough_tiles_are_asked() -> None:
+    for seed in range(40):
+        _, built = _build({"group": "read_tch_dge_ge"}, seed, 7)
+        assert len(built.options) == 7
