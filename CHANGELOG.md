@@ -14,6 +14,10 @@
 - The long vowel sounds no longer ask for the short "oo" of "book".
 - Files: `templates/track_b/literacy.py`, `templates/track_b/early_maths.py`, `templates/track_b/authored_build.py`, `templates/domains/phonics.py`, `templates/domains/measures.py`, **new** `tests/unit/test_agent_reported_faults.py`.
 
+## 2026-12-28: word rounds with library pictures verify again
+
+- A picture that only strata-etch draws, sent with a word by the word service, is now known to verification. Eight word kinds were refused for it.
+
 ## 2026-12-28: story sum rounds back, and plural "how many"
 
 - strata-python 1.9.1: "altogether" rounds are built again when the story states the total, and a "how many" question names the thing in the plural.
