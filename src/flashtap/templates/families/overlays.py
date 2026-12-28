@@ -440,6 +440,8 @@ def _sum(story: Story, rng: random.Random, n: int) -> Item:
     item = sum_item(story, seed=rng.randrange(1 << 30))
     if any(e.kind == "character" and re.search(rf"\b{re.escape(e.name)}s?\b", item.prompt) for e in story.entities):
         raise CannotBuild("people are not added up by name")
+    if any(q.kind == "count" and q.value == item.key for q in story.quantities):
+        raise CannotBuild("the story says the total before it is asked for")
     return item
 
 
