@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28: a path tracing skill
+
+- Asked: a skill for tracing paths, so path counting is credited to the right thing.
+- The curriculum bundle now has `maths.geometry.position.trace_paths` (learning-research #148). Files: `curriculum/bundle.json`.
+
 ## 2026-12-28: "how many altogether" never says the answer first
 
 - A sum round is no longer built from a story that states the total, which a learner could repeat without adding.
