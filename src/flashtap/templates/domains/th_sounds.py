@@ -31,7 +31,11 @@ def _th_words() -> tuple[tuple[Thing, ...], tuple[Thing, ...]]:
     """The words with a th, breathy (thumb) and voiced (feather)."""
     breathy: list[Thing] = []
     voiced: list[Thing] = []
+    seen: set[str] = set()
     for t in lexicon.words().all:
+        if t.word in seen:  # a word held both as a picture word and as a sound word is one choice
+            continue
+        seen.add(t.word)
         sounds = t.sounds or ((t.onset,) if t.onset else ())
         for g in sounds:
             if g.grapheme == "th":
@@ -50,8 +54,8 @@ def th_sound(rng: random.Random, choices: int, top: int | None = None) -> Body:
     wrong: list[tuple[Thing, str]] = []
     if way >= ONE:
         wrong += [(t, dx.OTHER_TH) for t in rng.sample(other_pool, min(wanted if way == ALL else 1, len(other_pool)))]
-    taken = {t.id for t in (*breathy, *voiced)}
-    plain = sorted((t for t in lexicon.words().decodable if t.id not in taken), key=lambda t: t.id)
+    taken = {t.word for t in (*breathy, *voiced)}
+    plain = sorted((t for t in lexicon.words().decodable if t.word not in taken), key=lambda t: t.id)
     wrong += [(t, dx.RANDOM) for t in rng.sample(plain, wanted - len(wrong))]
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)

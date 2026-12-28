@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28: three word and number rounds that failed verification
+
+- "Same or more?" now has the same number on each side one time in three; it was two in three, so the middle choice was usually right.
+- "Which is spelt right?" draws another word when a short one has too few wrong spellings, where it failed.
+- The th sound round no longer offers a word twice.
+
 ## 2026-12-28: story sum rounds back, and plural "how many"
 
 - strata-python 1.9.1: "altogether" rounds are built again when the story states the total, and a "how many" question names the thing in the plural.
