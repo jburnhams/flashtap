@@ -532,7 +532,7 @@ def _word_options(shown: list[tuple[str, str]], word: str, success: str, capital
 
 
 def tricky_words(rng: random.Random, choices: int, top: int | None = None) -> Body:
-    top = YEAR_1 if top is None else top
+    top = YEAR_1 if top is None else min(top, len(TRICKY) - 1)  # a stored step may ask past the last list
     pool = tuple(w for ws in TRICKY[: top + 1] for w in ws)
     # The newest list first, half the time: a step's own words are what it adds, and the earlier ones are met often.
     word = rng.choice(TRICKY[top] if rng.random() < 0.5 else pool)
@@ -1131,8 +1131,10 @@ def change_sound(rng: random.Random, choices: int, top: int | None = None) -> Bo
     rng.shuffle(others)
     given, neighbours = [(start, dx.GIVEN)], [(o, dx.PHONOLOGICAL_NEIGHBOUR) for o in others]
     # With two pictures the other one is never the word as it was: the picture that differs would be found unheard.
-    preferred = neighbours + given if choices == 2 else given + neighbours
+    preferred = neighbours if choices == 2 else given + neighbours
     same = {o for o in _things() if _phonemes(o) == _phonemes(answer)}
+    if choices == 2:  # nor may it be drawn to make up the number
+        same.add(start)
     wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, list(_things()), same)
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)
@@ -1429,7 +1431,10 @@ def group_sound(group: str, rng: random.Random, choices: int, top: int | None = 
     nearest in sound (ow for oi), never ones that make the same sound."""
     top = GROUP_APART if top is None else top
     mine = GROUPS[group]
-    answer = rng.choice([g for g in _phase3_gpcs() if g.grapheme in mine])
+    # "oo" is a long sound in moon and a short one in book; only the long one belongs to the long vowels.
+    answer = rng.choice(
+        [g for g in _phase3_gpcs() if g.grapheme in mine and not (group == "long_vowel" and g.phoneme == "ʊ")]
+    )
     same_sound = {g.grapheme for g in _phase3_gpcs() if g.phoneme == answer.phoneme} | {answer.grapheme}
     own = [g for g in mine if g not in same_sound]
     others = [g for g in PHASE3_GRAPHEMES if g not in mine and g not in same_sound]
@@ -1684,8 +1689,9 @@ def next_letter(rng: random.Random, choices: int, top: int | None = None) -> Bod
     ask = {ALPHA_AFTER: "Which letter comes next?", ALPHA_BEFORE: "Which letter comes first?",
            ALPHA_BETWEEN: "Which letter is in the middle?"}[kind]  # fmt: skip
     k = ALPHABET.index(answer)
-    near = [ALPHABET[j] for d in (1, 2) for j in (k - d, k + d) if 0 <= j < 26 and ALPHABET[j] != answer]
-    wrong = dx.fill(rng, min(choices, MOST) - 1, [(c, dx.NEAR_IN_ORDER) for c in near], sorted(ALPHABET), {answer})
+    taken: set[str] = {answer, *run.split()}  # a letter already shown is no answer to "which comes next"
+    near = [ALPHABET[j] for d in (1, 2, 3) for j in (k - d, k + d) if 0 <= j < 26 and ALPHABET[j] not in taken]
+    wrong = dx.fill(rng, min(choices, MOST) - 1, [(c, dx.NEAR_IN_ORDER) for c in near[:4]], sorted(ALPHABET), taken)
     chosen = [(answer, ""), *wrong]
     rng.shuffle(chosen)
     return Body(

@@ -300,6 +300,9 @@ class SentenceReadGenerator:
         del ctx, data, wording
         p = cast("SentenceReadParams", params)
         pool = [row for row in _sentence_entries() if len(row[3].split()) <= p.max_words]
+        if not pool:  # the pack's shortest sentences are longer than a stored template may ask for
+            shortest = min(len(row[3].split()) for row in _sentence_entries())
+            pool = [row for row in _sentence_entries() if len(row[3].split()) == shortest]
         n = step.choices or 3
         _sid, target_word, target_pic, sentence = rng.choice(pool)
         all_pics = {w: pic for _i, w, pic, _s in _sentence_entries() if w != target_word}
