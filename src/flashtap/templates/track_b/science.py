@@ -11,7 +11,7 @@ import random
 from collections.abc import Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from strata_python.exercises import Verdict
 from strata_python.templates import (
     BuiltOption,
@@ -40,6 +40,12 @@ class ScienceCategoryPrompt(BaseModel):
     category: str = Field(min_length=1)
     prompt: str = Field(min_length=1)
     say: str = ""
+    near: tuple[str, ...] = Field(
+        default=(),
+        max_length=12,
+        description="Item ids that are close wrong answers to this question, picked before any other (tiles are then "
+        "shuffled): a second piece of clothing beside the coat, so the answer is not the only one of its sort.",
+    )
 
 
 class ScienceClassifyData(BaseModel):
@@ -47,6 +53,16 @@ class ScienceClassifyData(BaseModel):
 
     items: tuple[ScienceItem, ...] = Field(min_length=4, max_length=200)
     prompts: tuple[ScienceCategoryPrompt, ...] = Field(min_length=2, max_length=50)
+
+    @model_validator(mode="after")
+    def _near_items_exist(self) -> ScienceClassifyData:
+        known = {it.id for it in self.items}
+        if stray := sorted({i for pr in self.prompts for i in pr.near} - known):
+            raise ValueError(f"`near` names items that are not in `items`: {', '.join(stray)}.")
+        category = {it.id: it.category for it in self.items}
+        if own := sorted(f"{i} in {pr.category}" for pr in self.prompts for i in pr.near if category[i] == pr.category):
+            raise ValueError(f"`near` names right answers of its own question: {', '.join(own)}.")
+        return self
 
 
 class ScienceClassifyParams(BaseModel):
@@ -156,6 +172,11 @@ class ScienceClassifyGenerator:
             pool = list(ordered_wrongs)
             rng.shuffle(pool)
             wrongs = pool[: n - 1]
+        # The question's own close wrong answers come first, whatever categories the step asks about.
+        near = [it for it in d.items if it.id in chosen_prompt.near and (p.include_traps or it.trap is None)]
+        if near:
+            rng.shuffle(near)
+            wrongs = [*near, *(w for w in wrongs if w not in near)][: n - 1]
         opts: list[BuiltOption] = [
             BuiltOption(
                 id=answer.id,
