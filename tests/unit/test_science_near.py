@@ -56,7 +56,8 @@ def test_near_items_are_picked_first_even_from_outside_the_steps_categories():
 
 def test_the_other_places_are_still_filled():
     for ids in _rounds(_data(["socks"]), 3)["Cold?"]:
-        assert len(ids) == 3 and {"coat", "socks"} < ids
+        assert len(ids) == 3
+        assert {"coat", "socks"} < ids
 
 
 def test_a_step_without_traps_skips_a_near_trap():
