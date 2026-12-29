@@ -27,7 +27,7 @@ FLASHTAP_<KEY> (FLASHTAP_MODE, FLASHTAP_SESSION_ROUNDS ...) overrides the file. 
 
 from strata_python.settings import Setting, Settings, whole_between
 
-from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, Mode
+from flashtap.rounds import DISABLED, MAX_CHOICES, MIN_CHOICES, Mode
 
 SETTINGS = Settings(
     "flashtap",
@@ -52,7 +52,9 @@ SETTINGS = Settings(
 
 
 def mode() -> Mode:
-    return Mode(SETTINGS.get("mode"))
+    """The kind played when none is asked for. A saved default that has since been retired plays the mix instead."""
+    saved = Mode(SETTINGS.get("mode"))
+    return Mode.MIXED if saved in DISABLED else saved
 
 
 def choices() -> int:

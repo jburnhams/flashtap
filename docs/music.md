@@ -2,7 +2,7 @@
 
 Added in 0.102.0 (utility@54). **Tap the beat (`tap_beat`, `BeatTap`) was retired on 2026-12-29**: it needed exact timing (AGENTS.md, What a round may ask). `music.pulse.keep` has no practice round now, so it does not count towards opening a band; logged attempts still read.
 
-The uses of the strata-react components `PitchLadder` and `StepSequencer`, each for a skill of the research graph's music strands: keeping a beat, hearing high and low and loud and quiet, and making a rhythm.
+The uses of the strata-react components `PitchLadder` and `StepSequencer`, each for a skill of the research graph's music strands: hearing high and low and loud and quiet, and making a rhythm.
 
 ## The skills
 

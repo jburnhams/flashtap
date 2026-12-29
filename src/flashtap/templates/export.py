@@ -21,6 +21,7 @@ from flashtap import __version__, voice
 from flashtap.learners import models
 from flashtap.templates.overlays import load_db_overlays
 from flashtap.templates.registry import default_registry
+from flashtap.templates.runtime import retired
 from flashtap.templates.seed import build_verification_context, catalogue_assets
 
 
@@ -123,9 +124,20 @@ def import_release_bundle(
                 overlays=(*ov_stories, *ov_lessons),
             )
 
-    return shared_export.import_release_bundle(
+    # An older bundle may still hold retired templates: leave them out and name them, rather than store them again.
+    entries: list[Mapping[str, Any]] = list(bundle_data.get("templates", []))
+    kept: list[Mapping[str, Any]] = []
+    left: list[str] = []
+    for entry in entries:
+        specs = [entry["spec"], *(d["spec"] for d in entry.get("draft_versions", []))]
+        if any(retired(RoundTemplate.model_validate(s)) for s in specs):
+            left.append(str(entry["spec"]["id"]))
+        else:
+            kept.append(entry)
+
+    out = shared_export.import_release_bundle(
         store,
-        bundle_data,
+        {**bundle_data, "templates": kept},
         registry=default_registry(),
         context_factory=lambda: build_verification_context(engine, voice_store=voice_store),
         seeds=seeds,
@@ -135,3 +147,4 @@ def import_release_bundle(
         overlay_store=ov_store,
         verify_fn=_verify_with_overlays,
     )
+    return {**out, "retired": left}

@@ -7,14 +7,17 @@ from typing import cast
 
 import pytest
 from strata_python.templates import RoundTemplate
+from strata_python.templates.store import TemplateStore
 
-from flashtap import rounds
+from flashtap import rounds, settings
 from flashtap.engine import model, pathway, policy
+from flashtap.learners import models
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
 from flashtap.server.app import create_app, database
 from flashtap.templates import api, helpers
+from flashtap.templates.export import export_release_bundle, import_release_bundle
 from flashtap.templates.families import robot_audio_mirror_rhythm as ramr
-from flashtap.templates.runtime import RETIRED_GENERATORS, retired
+from flashtap.templates.runtime import RETIRED_GENERATORS, load_runtime_templates, retired
 
 SKILLS = {
     Mode.TAP_BEAT: ("music.pulse.keep", Mode.WHICH_STEADY),
@@ -197,3 +200,45 @@ def test_no_author_is_offered_a_retired_generator() -> None:
     refs = {g["ref"] for g in api.capabilities(engine).generators}
     assert "flashtap.pool_pick" in refs
     assert not refs & RETIRED_GENERATORS
+
+
+# A retired template as it was stored before the rule (learning-research `nonflashtap-rounds/`).
+_TYPED = {
+    "schema_version": 1,
+    "id": "type_number_words",
+    "role": "practice",
+    "title": "Write it in words",
+    "description": "Type a number to 100 in words.",
+    "icon": {"picture": "abacus", "look": "early"},
+    "area": "number",
+    "curriculum": {"skills": [{"skill": "maths.number.numerals.words_to_100", "role": "primary"}]},
+    "mechanics": {
+        "stimulus": {"stage": "value_entry", "prompt_modality": "spoken_and_text"},
+        "interaction": "encode_compose",
+        "scoring": "verifier_check",
+    },
+    "inputs": {"items": {"source": "procedural"}},
+    "generator": {"ref": "strata.maths.value_entry", "version": 1, "params": {"kind": "number_words"}},
+    "wording": {"prompt": "", "say": "", "success": "", "wrong": "", "reveal": ""},
+    "steps": [{"label": "numbers to 98", "scaffolding": "independent", "aids": {}}],
+}
+
+
+def test_a_stored_retired_template_is_not_served_saved_or_imported() -> None:
+    engine = database(create_app()).engine()
+    spec = RoundTemplate.model_validate(_TYPED)
+    TemplateStore(engine, models.TEMPLATES).save_version(spec, author="migration")
+    assert "type_number_words" not in load_runtime_templates(engine, include_drafts=True)
+    with pytest.raises(ValueError, match="plays no round"):
+        api.template_round(engine, "type_number_words")
+    with pytest.raises(ValueError, match="plays no round"):
+        api.save_version(engine, "type_number_words", api.SaveVersionIn(spec=_TYPED))
+    out = import_release_bundle(
+        engine, {**export_release_bundle(engine, include_drafts=True), "templates": [{"spec": _TYPED}]}
+    )
+    assert (out["retired"], out["templates"]) == (["type_number_words"], 0)
+
+
+def test_a_saved_default_that_was_retired_plays_the_mix(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FLASHTAP_MODE", "tap_beat")
+    assert settings.mode() is Mode.MIXED

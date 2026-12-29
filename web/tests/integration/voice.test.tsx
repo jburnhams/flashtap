@@ -72,11 +72,12 @@ describe('useVoice outside the app', () => {
       voice = useVoice()
       return null
     }
-    renderWithStrata(<ProvideVoice clips={undefined} ready><Grab /></ProvideVoice>)
+    renderWithStrata(<ProvideVoice clips={{ clips: { 'Try again.': 'voice/clips/a.wav' }, sounds: [] }} ready><Grab /></ProvideVoice>)
     const ended = vi.fn()
     voice.sayAfter('Nothing to say it with.', ended)
     expect(ended).toHaveBeenCalledOnce()
     expect(voice.printed('Listen. /ʃ/')).toBe('Listen. /ʃ/')
+    expect(voice.parts('Try again.')[0]?.clip).toContain('voice/clips/a.wav') // the line's own clip is what plays
     expect(voice.words('Try again.')).toBe('Try again.')
   })
 })

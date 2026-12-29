@@ -60,7 +60,9 @@ from flashtap.templates.runtime import (
     build_template_round,
     built_round_to_api,
     check_template_response,
+    resolve_template_spec,
     retired,
+    split_candidate_key,
 )
 from flashtap.templates.seed import DEFAULT_INPUT_SOURCES, build_verification_context
 
@@ -162,6 +164,10 @@ def template_round(
         seed=seed,
         include_draft=include_draft,
     )
+    # The catalogue leaves retired templates out, but a kind's page asks for a stored one by id.
+    base_id, _skill = split_candidate_key(template_id)
+    if retired(resolve_template_spec(engine, base_id, version, include_draft=include_draft)[0]):
+        raise ValueError(f"{base_id}: Flashtap plays no round that needs exact timing, drawing, speaking or typing")
     return built_round_to_api(built, tries=tries or None)
 
 
