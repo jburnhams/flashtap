@@ -21,6 +21,13 @@ Templates (`flashtap.hotspot_map`) read their maps from strata-etch when `FLASHT
 | `find_continent` | `geography.location.continents` | Find a continent on a map of the world |
 | `which_country`, `which_continent` | the same | Held out: the same knowledge as a word sort with no map (a transfer check) |
 
+## A plan with a compass
+
+`flashtap.hotspot_map` with `variant="compass"` needs no map: it draws a north-up plan, a school in the middle and a
+place in each direction from it, chosen from the seed. `ask="place"` ("Which place is north of the school?") is
+answered by tapping the place; `ask="direction"` ("Which way is the church from the school?") by picking the word.
+It has no built-in kind, so it is played once a template using it is published.
+
 ## Adding a map
 
 Add the skill to a pack under its research id (after a fresh `flashtap content sync` if it is new), a `[[maps]]` entry, a template pair (practice and held-out) and the usual new-policy-version steps in `docs/progress.md`.
