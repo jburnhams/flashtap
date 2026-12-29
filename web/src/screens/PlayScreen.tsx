@@ -555,6 +555,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
     sending.current = [...sending.current, p]
     return p
   }
+  const next = () => { if (onward()) embedded?.onPlayed() }
   const back = (n: Next) => queryClient.setQueryData(keys.next(session.id, n.seq), n)
   return (
     <DataView state={decision} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="Nothing chosen">The server chose nothing.</EmptyState>}>
@@ -566,7 +567,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
         ) : (d.action === 'round' || d.action === 'choice') && d.round ? (
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />
-            <Board key={d.id} round={d.round} onNext={() => { if (onward()) embedded?.onPlayed() }} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
+            <Board key={d.id} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
             <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
           </div>
         ) : (d.action === 'round' || d.action === 'choice') && d.template_round ? (
@@ -577,7 +578,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
               onCheck={(response, attempt) => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response, attempt })}
               onPlay={playStep(d.template_round!)}
               onHear={hearTake(d.template_round!)}
-              onNext={() => { if (onward()) embedded?.onPlayed() }}
+              onNext={next}
               onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
               onRated={d.rate ? rated : undefined}
             />
