@@ -10,6 +10,11 @@
 - Review fixes: a saved default of a retired kind plays the mix (`settings.py`); a retired template is refused by id (`templates/api.py`) and left out of a release import, named under `retired` (`templates/export.py`).
 - `AGENTS.md` (**new** section "What a round may ask"), `docs/music.md`.
 
+## 2026-12-29: a two-tile bond round no longer favours the number in its own question
+
+- Asked: fix what round reviews find. In "3 and how many make 5?" the other tile was nearly always 3.
+- `templates/domains/calculation.py`, `tests/unit/test_no_giveaways.py`.
+
 ## 2026-12-29: a sorting question can name its close wrong answers
 
 - Asked: fix what round reviews find. Many science and PSED rounds were answered by spotting the only food or the
