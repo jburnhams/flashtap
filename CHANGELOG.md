@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: browser faults are logged
+
+- Takes strata-react 3.24.4 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.
+
 ## 2026-12-29: Next no longer waits on a slow reply
 
 - Asked: a learner answered right, the count on Next stopped at 1 and it had to be pressed.
