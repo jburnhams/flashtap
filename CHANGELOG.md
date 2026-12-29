@@ -10,6 +10,13 @@
 - Review fixes: a saved default of a retired kind plays the mix (`settings.py`); a retired template is refused by id (`templates/api.py`) and left out of a release import, named under `retired` (`templates/export.py`).
 - `AGENTS.md` (**new** section "What a round may ask"), `docs/music.md`.
 
+## 2026-12-29: a sorting question can name its close wrong answers
+
+- Asked: fix what round reviews find. Many science and PSED rounds were answered by spotting the only food or the
+  only piece of clothing, because wrong tiles were drawn from the other questions.
+- `templates/track_b/science.py`: a prompt's `near` lists item ids picked as its wrong answers before any other.
+- Files: also `tests/unit/test_science_near.py`.
+
 ## 2026-12-29: browser faults are logged
 
 - Takes strata-react 3.24.4 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.
