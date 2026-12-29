@@ -37,7 +37,6 @@ from strata_python.templates.store import TemplateStore
 from flashtap import distractors as dx
 from flashtap import storypictures
 from flashtap.mechanics import (
-    BeatPicture,
     ChartPicture,
     Clock,
     Drawing,
@@ -715,7 +714,6 @@ def _built_to_round(
     raw_stamps = stim.get("stamps")
     raw_mixer = stim.get("mixer")
     raw_exp = stim.get("experiment")
-    raw_beat = stim.get("beat")
     raw_ladder = stim.get("ladder")
     raw_seq = stim.get("sequencer")
     raw_display = stim.get("display")
@@ -750,7 +748,6 @@ def _built_to_round(
         stamps=StampPicture.model_validate(raw_stamps) if raw_stamps is not None else None,
         mixer=_parse_mixer(cast("Mapping[str, Any] | None", raw_mixer), data_model),
         experiment=ExperimentPicture.model_validate(raw_exp) if raw_exp is not None else None,
-        beat=BeatPicture.model_validate(raw_beat) if raw_beat is not None else None,
         ladder=LadderPicture.model_validate(raw_ladder) if raw_ladder is not None else None,
         sequencer=SequencerPicture.model_validate(raw_seq) if raw_seq is not None else None,
         run=list(cast("list[str]", stim.get("run") or [])),

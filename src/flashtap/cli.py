@@ -1219,6 +1219,8 @@ def cmd_templates_import(args: argparse.Namespace) -> int:
     finally:
         eng.dispose()
     failed_overlays = counts.get("overlays_failed", [])
+    if not args.json and counts.get("retired"):
+        print(f"left out, no longer played: {', '.join(counts['retired'])}")
     if args.json:
         print(json.dumps(counts, indent=2, sort_keys=True))
     else:

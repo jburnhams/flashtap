@@ -1870,7 +1870,8 @@ def band_skills(*bands: int) -> list[str]:
 def test_the_pathway_places_every_practice_kind_once_after_everything_it_waits_on() -> None:
     placed = [m for _, modes in pathway.BANDS for m in modes]
     assert sorted(placed) == sorted(rounds.PRACTICE)  # every practice kind, once, and no transfer kind
-    first = {s: min(b for b, skills in enumerate(pathway.SKILLS) if s in skills) for s in policy.TAUGHT}
+    taught = policy.TAUGHT - {"music.pulse.keep"}  # only the retired Tap the beat practised it
+    first = {s: min(b for b, skills in enumerate(pathway.SKILLS) if s in skills) for s in taught}
     for m, b in pathway.BAND_OF.items():
         assert all(first[q] <= b for q in policy.needs(model.SHAPE[m], G)), m  # nothing it needs comes later
     assert not any(w in title.lower() for title, _ in pathway.BANDS for w in ("year", "age", "reception", "stage"))
@@ -2012,9 +2013,8 @@ def test_disabled_spoken_phonics_kinds_are_set_aside_and_never_opened() -> None:
     known = band_skills(0, 1, 2)
     k = fold([], G, told=started(*known))
     c = {x.mode: x for x in decide(k, past(), CONFIG, "s:0", T0).candidates}
-    for m in rounds.DISABLED:
-        assert c[m].set_aside is SetAside.DISABLED
-        assert c[m].probability == 0.0
+    for m in rounds.DISABLED:  # a retired kind has no template left to be a candidate at all
+        assert m not in c or (c[m].set_aside is SetAside.DISABLED and c[m].probability == 0.0)
     for m in (Mode.LETTERS, Mode.LISTEN, Mode.SORT_SOUNDS):
         assert c[m].set_aside is None
         assert c[m].probability > 0.0
