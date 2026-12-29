@@ -62,9 +62,9 @@ def _thing(rng: random.Random) -> lexicon.Thing:
 
 
 def _picture_thing(rng: random.Random) -> lexicon.Thing:
-    """A picture from the catalogue, for a kind whose prompts never say the plural: "3 + 2", "part and how many
+    """A picture of a thing to count (`lexicon.counting_pool`), for a kind whose prompts never say the plural: "3 + 2", "part and how many
     make 5". More or fewer keeps `_thing`, since "more cats" needs a plural a teacher has read."""
-    return rng.choice(lexicon.picture_pool())
+    return rng.choice(lexicon.counting_pool())
 
 
 def _numerals(

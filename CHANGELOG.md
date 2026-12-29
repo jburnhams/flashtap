@@ -6,6 +6,14 @@
 - `huj` is now `huje`; after a short vowel (`badge`) the tile is dropped instead. The review kit guide says wrong spellings are not words by design.
 - Files: `templates/families/spelling_patterns.py`, `reviewkit.py`, `tests/unit/test_spelling_wrongs.py`.
 
+## 2026-12-29: sums no longer show clock faces
+
+- Asked (the owner, 2026-12-29): a "1 and how many make 2?" round showed a clock.
+- The bonds, doubles, add, take away and pattern rounds drew from every Noto picture, clock faces and scenery included.
+  They now draw from `lexicon.counting_pool()` (**new**): animals, plants and food.
+- Files: `lexicon.py`, `templates/domains/{calculation,everyday}.py`, `templates/families/fractions_measures_space.py`,
+  `tests/unit/test_counting_pool.py` (**new**), `pyproject.toml`, `uv.lock`.
+
 ## 2026-12-29: upper steps can be harder, and a ladder that only adds tiles is warned about
 
 - Asked: improve round difficulty.

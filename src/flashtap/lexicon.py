@@ -186,6 +186,17 @@ def picture_pool() -> tuple[Thing, ...]:
     )
 
 
+# The catalogue's groups that are all single things to count. The others also hold clock faces, moons, weather, scenes
+# and signs: a clock face under "1 and how many make 2?" reads as a question about the time.
+_COUNTING_CATEGORIES = frozenset({"animals-nature", "food-drink"})
+
+
+@cache
+def counting_pool() -> tuple[Thing, ...]:
+    """The part of `picture_pool` a learner counts or lines up in a sum or a pattern: animals, plants and food."""
+    return tuple(t for t in picture_pool() if t.category in _COUNTING_CATEGORIES)
+
+
 # Upstream `picture-words.csv` and `picture-words-provenance.json` do not yet carry per-alias onset GPC segments;
 # keep them explicit here rather than guessing by bare grapheme prefix (which can pick the wrong phoneme for digraphs).
 _ALIAS_ONSETS: dict[str, str] = {
