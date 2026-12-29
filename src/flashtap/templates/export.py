@@ -129,11 +129,13 @@ def import_release_bundle(
     kept: list[Mapping[str, Any]] = []
     left: list[str] = []
     for entry in entries:
-        specs = [entry["spec"], *(d["spec"] for d in entry.get("draft_versions", []))]
-        if any(retired(RoundTemplate.model_validate(s)) for s in specs):
+        if retired(RoundTemplate.model_validate(entry["spec"])):
             left.append(str(entry["spec"]["id"]))
-        else:
-            kept.append(entry)
+            continue
+        drafts = entry.get("draft_versions", [])
+        wanted_drafts = [d for d in drafts if not retired(RoundTemplate.model_validate(d["spec"]))]
+        # A retired draft of a template that is still played leaves only the draft behind.
+        kept.append(entry if len(wanted_drafts) == len(drafts) else {**entry, "draft_versions": wanted_drafts})
 
     out = shared_export.import_release_bundle(
         store,

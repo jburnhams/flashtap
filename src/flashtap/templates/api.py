@@ -419,6 +419,13 @@ def sync_legacy_status(
         raise
 
 
+def _refuse_retired(engine: Engine, template_id: str, version: int) -> None:
+    """A stored version from before the rule may not be published or put on trial."""
+    row = TemplateStore(engine, models.TEMPLATES).get_version(template_id, version)
+    if row is not None and retired(row.spec):
+        raise ValueError(f"{template_id}: Flashtap plays no round that needs exact timing, drawing or speaking")
+
+
 def publish_version(
     engine: Engine,
     template_id: str,
@@ -434,6 +441,7 @@ def publish_version(
     retains the draft summary recorded when the version was saved (per `TemplateStore.publish`); the publish-mode
     verification report is returned in `PublishOut.report`.
     """
+    _refuse_retired(engine, template_id, body.version)
     report = verify_version(
         engine,
         template_id,
@@ -550,6 +558,7 @@ def start_trial(
         return None
     from flashtap.templates import trials
 
+    _refuse_retired(engine, template_id, body.version)
     if trials.teaches_a_new_skill(engine, template_id, body.version):
         body = body.model_copy(update={"meta": {**(body.meta or {}), "stage": "ramp"}})
     return _service(engine).start_trial(template_id, body)
