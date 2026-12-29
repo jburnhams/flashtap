@@ -8,7 +8,10 @@
     <script>(function(){var p="system";try{var s=localStorage.getItem("strata-color-scheme");if(s==="system"||s==="light"||s==="dark")p=s}catch(e){}var d=p==="dark"||(p==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",!!d)})()</script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- React replaces this line when it draws; until then the page is not just an empty (in dark mode, black) screen. -->
+    <div id="root"><p data-starting style="font-family:sans-serif;text-align:center;margin-top:40vh;opacity:.6">Flashtap is starting. If this stays, reload the page.</p></div>
+    <!-- The collector (strata-react startClientLog) is in the bundle, so it cannot report a bundle that never loads or never draws. This does. -->
+    <script>(function(){var sent=false,failed="",t0=Date.now();function send(why){if(sent||!document.querySelector("[data-starting]"))return;sent=true;var now=new Date().toISOString(),m="page never drew ("+why+failed+") at "+innerWidth+"x"+innerHeight+" @"+devicePixelRatio,id="";while(id.length<24)id+=Math.floor(Math.random()*16).toString(16);try{navigator.sendBeacon("/_events",new Blob([JSON.stringify({id:id,app:"flashtap",agent:navigator.userAgent,sentAt:now,events:[{fingerprint:"blank:"+m.slice(0,600),kind:"error",message:m.slice(0,600),count:1,first:now,last:now,sample:{page:location.pathname,ms:Date.now()-t0,trail:[]}}]})],{type:"application/json"}))}catch(e){}}addEventListener("error",function(e){var u=e.target&&(e.target.src||e.target.href);failed=(u?", failed to load "+String(u).split("/").pop():", "+e.message).slice(0,200)},true);setTimeout(function(){send("after 15 s")},15000);addEventListener("pagehide",function(){if(Date.now()-t0>3000)send("left while waiting")})})()</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
