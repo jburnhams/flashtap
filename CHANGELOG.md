@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29: coverage data files out of the repo
+
+Three per-process coverage files had been committed by mistake.
+
+- `.coverage.vm.*`: removed.
+- `.gitignore`: ignores `.coverage.*`.
+
 ## 2026-12-29: compass directions on a plan
 
 **The authoring agents had no map with north on it.** `flashtap.hotspot_map` now has `variant="compass"`: a north-up
