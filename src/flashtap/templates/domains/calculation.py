@@ -207,7 +207,9 @@ def _bond(rng: random.Random, choices: int, top: int | None, wholes: Sequence[in
     thing = _picture_thing(rng)
     slots = top == WITH_SLOTS
     show = " ".join([thing.picture] * part) + ((" " + " ".join([SLOT] * n)) if slots else "")
-    shown = _numerals(rng, n, choices, [(part, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)], 0, whole + 2)
+    # At two tiles the nearest number: the part in the heading as the only other tile is ruled out on sight.
+    preferred = [(part, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)] if choices > 2 else []
+    shown = _numerals(rng, n, choices, preferred, 0, whole + 2)
     return _pick_number(
         f"{part} and how many make {whole}?",
         f"{part} and how many make {whole}?",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: a two-tile bond round doesn't offer the number in its own question
+
+- Asked: fix what round reviews find. In "3 and how many make 5?" the other tile was nearly always 3.
+- `templates/domains/calculation.py`, `tests/unit/test_no_giveaways.py`.
+
 ## 2026-12-29: two-tile number rounds can't be won by a size rule
 
 - Asked: fix what round reviews find.
