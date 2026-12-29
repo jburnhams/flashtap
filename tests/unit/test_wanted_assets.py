@@ -15,8 +15,8 @@ from tests._synthetic import synthetic_templates_for_all_generators
 
 
 def _spec(extensions: dict[str, Any]) -> dict[str, Any]:
-    (ruler,) = [t for t in synthetic_templates_for_all_generators() if t.generator.ref == "strata.maths.ruler"]
-    spec = ruler.model_dump(mode="json")
+    (base,) = [t for t in synthetic_templates_for_all_generators() if t.generator.ref == "strata.maths.value_entry"]
+    spec = base.model_dump(mode="json")
     spec["icon"] = {"picture": "picture:tadpole"}
     spec["extensions"] = extensions
     return spec

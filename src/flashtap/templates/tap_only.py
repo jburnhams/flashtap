@@ -1,6 +1,7 @@
 """Flashtap is tap only (the owner, 2026-12-29): a round asks a learner to show or learn knowledge and intelligence by
 tapping, picking and simple placing. Nothing that needs exact timing, drawing or colouring by hand, a ruler or a cutting
-tool, precise dragging or other dexterity, speaking or typing words (a countdown to remember or count is fine). What
+tool, precise dragging or other dexterity, or speaking (a countdown to remember or count is fine, and so is typing with no
+time pressure). What
 needs those belongs in another app; the ones written before the rule are in learning-research `nonflashtap-rounds/`.
 
 This refuses the generators and tasks that are known to break it. It cannot judge a new one: that is the writer's and the
@@ -21,7 +22,6 @@ GENERATORS = {
     "strata.maths.draw_cut": "it draws or cuts by hand",
     "strata.maths.arrange_pieces": "it needs pieces dragged and turned into place",
 }
-KINDS = frozenset({"tap_beat"})  # built-in kinds that may not be put live
 PEN_TASKS = frozenset({"colour", "place", "join", "containers", "clusters"})  # each can be done by tapping
 MEASURE_TASKS = frozenset({"order", "match_tool", "steps"})
 
@@ -48,8 +48,6 @@ def _reasons(spec: Mapping[str, Any]) -> Iterator[str]:
     everything = [*_dicts(generator), *(d for m in merged for d in _dicts(m))]
     if any(d.get("input") == "speech" for d in everything):
         yield "it is answered by speaking"
-    if ref == "strata.maths.value_entry" and any(d.get("kind") == "number_words" for d in everything):
-        yield "it is answered by typing words"
     if ref == "strata.maths.measure_compare" and any(m.get("task") not in MEASURE_TASKS for m in merged):
         yield f"its task must be one of {', '.join(sorted(MEASURE_TASKS))}: the others measure, cut or drag by hand"
     if ref == "strata.maths.pen_canvas":

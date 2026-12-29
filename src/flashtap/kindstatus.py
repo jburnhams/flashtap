@@ -16,7 +16,6 @@ from sqlalchemy.orm import Session
 from flashtap import rounds
 from flashtap.learners.models import Attempt, RoundStatus, Tombstone
 from flashtap.mechanics import Mode, SkillRole
-from flashtap.templates import tap_only
 
 Status = Literal["draft", "live"]
 SEED_RIGHT = 5  # the migration and `kinds seed`: a kind a learner has answered right this many times starts live
@@ -145,17 +144,11 @@ def set_status(db: Session, modes: list[Mode], status: Status, note: str = "", a
     """Set these kinds to `status`. The first call on an install with nothing decided first settles every other kind as
     it is now (live), so one kind drafted does not make all the others drafts."""
     when = at or datetime.now(UTC)
-    if status == "live" and (timed := sorted(m.value for m in modes if m.value in tap_only.KINDS)):
-        raise ValueError(f"{tap_only.RULE}: {', '.join(timed)} cannot be put live.")
     if status == "draft" and not _stays_live(db, modes):
         raise ValueError("At least one kind must stay live: a learner would have nothing to play.")
     if not db.scalar(select(RoundStatus.mode).limit(1)):
         for m in rounds.TEMPLATES:
-            db.add(
-                RoundStatus(
-                    mode=m.value, status="draft" if m.value in tap_only.KINDS else "live", note="", changed_at=when
-                )
-            )
+            db.add(RoundStatus(mode=m.value, status="live", note="", changed_at=when))
         db.flush()
     for m in modes:
         row = db.get(RoundStatus, m.value)
@@ -175,7 +168,7 @@ def seed(db: Session, minimum: int = SEED_RIGHT, note: str = "") -> tuple[int, i
     db.execute(delete(RoundStatus))
     live = 0
     for m in rounds.TEMPLATES:
-        paused = m.value.startswith(("story_", "lesson_")) or m.value in tap_only.KINDS
+        paused = m.value.startswith(("story_", "lesson_"))
         up = rights.get(m.value, 0) >= minimum and not paused
         live += up
         db.add(

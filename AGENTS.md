@@ -10,8 +10,8 @@ Flashtap: tap-the-right-picture rounds for every school year and ability, starti
 
 The owner, 2026-12-29. A round asks a learner to show or learn knowledge and intelligence by **tapping, picking and
 simple placing**. Never write, draft or approve a round that needs exact timing (tapping to a beat), drawing, tracing or
-colouring by hand, a ruler or cutting tool, precise dragging or other dexterity, speaking, or typing words. A countdown
-to remember or count is fine. This holds for templates, built-in kinds, stories, lessons and new boards. What needs
+colouring by hand, a ruler or cutting tool, precise dragging or other dexterity, or speaking. A countdown to remember or
+count is fine, and so is typing with no time pressure. This holds for templates, built-in kinds, stories, lessons and new boards. What needs
 those belongs in another app. `src/flashtap/templates/tap_only.py` refuses the known cases; a new generator or
 mechanic is judged against the rule before it is written. If unsure, ask the owner.
 

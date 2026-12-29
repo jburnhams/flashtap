@@ -32,7 +32,7 @@ Findings name a round (or the kind) and are one of: a wrong keyed answer, an amb
 
 Nothing in a kit or a finding may name or describe a person: say "a learner".
 
-**Tap only** (AGENTS.md). A kind that needs exact timing, drawing by hand, a ruler or tool, precise dragging or other dexterity, speaking or typing words is a fault of the whole kind, whatever else is right.
+**Tap only** (AGENTS.md). A kind that needs exact timing, drawing by hand, a ruler or tool, precise dragging or other dexterity, speaking, or typing against the clock, is a fault of the whole kind, whatever else is right.
 
 ## The word list in the kit
 

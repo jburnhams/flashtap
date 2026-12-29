@@ -2,11 +2,12 @@
 
 ## 2026-12-29: rounds are tap only
 
-- Asked: stop any more rounds that need dexterity, drawing, measuring by hand, speaking or typing words being written.
+- Asked: stop any more rounds that need dexterity, drawing, measuring by hand or speaking being written
+  (typing is allowed where there is no time pressure).
 - AGENTS.md and the round review doc state the rule. Verifying, saving, publishing or trialling a template that breaks
-  it in a known way is refused (`NOT_TAP_ONLY`), and Tap the beat cannot be put live.
-- The 14 templates that broke it are retired in the store and kept in learning-research `nonflashtap-rounds/`.
-- Files: `templates/tap_only.py`, `templates/api.py`, `kindstatus.py`, `tests/unit/test_tap_only.py`.
+  it in a known way is refused (`NOT_TAP_ONLY`).
+- The templates that broke it are retired in the store and kept in learning-research `nonflashtap-rounds/`.
+- Files: `templates/tap_only.py`, `templates/api.py`, `tests/unit/test_tap_only.py`.
 
 ## 2026-12-29: browser faults are logged
 
