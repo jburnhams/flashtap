@@ -99,11 +99,7 @@ _DATE_TRANSFER_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
 _TIMEKEEPING_EXTRA_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] = {
     "clock_minutes": tk.clock_minutes,
     "day_parts": tk.day_parts,
-    "digits_for_clock": tk.digits_for_clock,
     "read_minutes": tk.read_minutes,
-    "earlier": tk.earlier,
-    "how_long_digits": tk.how_long_digits,
-    "facts_back": tk.facts_back,
     "day_doing": tk.day_doing,
     "day_first": tk.day_first,
     "twenty_four_words": tk.twenty_four_words,
@@ -939,7 +935,7 @@ class TimekeepingGenerator:
         p = cast("TimekeepingParams", params)
         choices = step.choices or rounds.MIN_CHOICES
 
-        if p.mode in _TIMEKEEPING_EXTRA_BUILDERS:
+        if p.mode in _TIMEKEEPING_EXTRA_BUILDERS or p.mode in _TIMEKEEPING_LADDERS:
             if p.mode == "twenty_four_words":
                 body = tk.twenty_four_words(rng, choices, p.am_pm)
             elif p.mode in _TIMEKEEPING_LADDERS:

@@ -26,7 +26,6 @@ from sqlalchemy import case, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from strata_python.contracts import ApiModel
-from strata_python.templates.api import verification_summary
 from strata_python.templates.model import TemplateStatus
 from strata_python.templates.store import StoredTemplate, StoredVersion, TemplateStore
 from strata_python.templates.trial import (
@@ -870,7 +869,7 @@ def _apply_decision(
             existing_ver = store.get_version(row.id, version)
             merged_summary = {
                 **(existing_ver.review_summary if existing_ver is not None and existing_ver.review_summary else {}),
-                **verification_summary(report),
+                **templates_api.summary_of(report),
             }
             prior = store.get_template(row.id)
             try:

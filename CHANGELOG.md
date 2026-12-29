@@ -6,7 +6,8 @@
 - Save and verify warn `STEPS_ONLY_ADD_TILES` when steps differ in nothing but how many tiles there are.
 - Spelling pattern rounds: a step may ask only the group's shorter or longer words (`length`).
 - Time rounds (earlier, how long, time facts, digital clock for a clock): a step's `top` narrows what is asked.
-- Files: `templates/api.py`, `templates/families/`, `templates/domains/timekeeping.py`, `tests/unit/test_step_climb.py`.
+- Files: `cli.py`, `templates/{api,reviews,trials}.py`,
+  `templates/families/{charts_dates_timekeeping,spelling_patterns}.py`, `templates/domains/timekeeping.py`, `tests/unit/test_step_climb.py`.
 
 ## 2026-12-29: compass directions on a plan
 

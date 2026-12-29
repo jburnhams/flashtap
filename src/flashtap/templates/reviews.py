@@ -20,7 +20,6 @@ from typing import Any, cast
 
 from sqlalchemy import update
 from sqlalchemy.engine import Engine
-from strata_python.templates.api import verification_summary
 from strata_python.templates.store import TemplateStore
 from strata_python.templates.trial import is_perfect_review
 
@@ -90,7 +89,7 @@ def record_review(engine: Engine, review: Mapping[str, Any], *, solver_model: st
     report = templates_api.verify_version(engine, kind, row.latest_version, mode="draft")
     if report is None or not report.ok:
         return "skipped: does not verify"
-    checked = verification_summary(report)
+    checked = templates_api.summary_of(report)
     found = list(review.get("findings", []))
     fixed = _fixed_once(store, kind, row.latest_version, run["id"])
     # A nit is polish a learner is not harmed by: kept to be read, and it holds nothing back. A minor joins it once the
