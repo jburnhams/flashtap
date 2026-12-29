@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: take the fixed boards and libraries
+
+- strata-react 3.24.3: missing-digit and factor-list rounds have a board, and a tile's speaker no longer covers its words.
+- strata-python 1.10.0: path-count "which can get to the flag" maps can't be read off the layout.
+- Files: `uv.lock`, `web/package.json`, `web/package-lock.json`.
+
 ## 2026-12-28: place names, counted items and named pictures draw properly
 
 - Asked: fix what round reviews find.
