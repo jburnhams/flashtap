@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: a page that never draws is reported, and is no longer blank
+
+- Asked: a black screen on opening Flashtap, with nothing in the client log. The log's collector is in the app's bundle, so it cannot see the bundle failing to load or to draw. The cause of the black screen is still not known.
+- `web/index.html`: a starting line until the app draws; a small inline script reports to `/_events` a page still not drawn after 15 s (or left after 3 s), with the window's size, pixel ratio and any file that failed to load.
+- Files: `web/index.html`, `web/tests/unit/logic.test.ts`.
+
 ## 2026-12-29: upper steps can be harder, and a ladder that only adds tiles is warned about
 
 - Asked: improve round difficulty.

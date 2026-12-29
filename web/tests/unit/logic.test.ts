@@ -133,3 +133,12 @@ describe('isWordRun', () => {
     expect(isWordRun('4 5 ? 7 8')).toBe(false)
   })
 })
+
+describe('index.html before the app draws', () => {
+  it('says it is starting, and reports a page that never draws', () => {
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+    expect(html).toContain('data-starting')
+    expect(html).toContain('sendBeacon("/_events"')
+    expect(html.indexOf('sendBeacon')).toBeLessThan(html.indexOf('/src/main.tsx'))   // listening before the bundle loads
+  })
+})
