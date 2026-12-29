@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-28: compass directions on a plan
+## 2026-12-29: compass directions on a plan
 
 **The authoring agents had no map with north on it.** `flashtap.hotspot_map` now has `variant="compass"`: a north-up
 plan with a school in the middle and a place in each direction. `ask="place"` is tapped on the plan, `ask="direction"`
