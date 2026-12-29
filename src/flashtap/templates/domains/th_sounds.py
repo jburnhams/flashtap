@@ -55,7 +55,13 @@ def th_sound(rng: random.Random, choices: int, top: int | None = None) -> Body:
     if way >= ONE:
         wrong += [(t, dx.OTHER_TH) for t in rng.sample(other_pool, min(wanted if way == ALL else 1, len(other_pool)))]
     taken = {t.word for t in (*breathy, *voiced)}
-    plain = sorted((t for t in lexicon.words().decodable if t.word not in taken), key=lambda t: t.id)
+    # Two words can share a picture ("man" and "father"): a plain word never brings a th word's picture, or another's.
+    used = {t.picture for t in (*breathy, *voiced)}
+    by_picture: dict[str, Thing] = {}
+    for t in sorted(lexicon.words().decodable, key=lambda t: t.id):
+        if t.word not in taken and t.picture not in used:
+            by_picture.setdefault(t.picture, t)
+    plain = list(by_picture.values())
     wrong += [(t, dx.RANDOM) for t in rng.sample(plain, wanted - len(wrong))]
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)
