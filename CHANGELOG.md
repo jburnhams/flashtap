@@ -5,6 +5,12 @@
 - Asked (the owner, 2026-12-29): untimed tapping rounds stay. The retirement rule wrongly dropped two stored pen canvas drafts that stamp counters into boxes and tap groups of dots.
 - `templates/runtime.py`: `containers` and `clusters` tasks are tapped tasks; `tests/unit/test_music.py` covers both.
 
+## 2026-12-29: take the newest curriculum
+
+- Asked: fix which skill each round is credited with. Some had no skill to move to, e.g. parallel lines.
+- `curriculum/bundle.json` synced from learning-research (562 skills).
+- Review kit guide: a kind that asks only part of its skill is a minor finding; testing another skill stays major.
+
 ## 2026-12-29
 
 **Flashtap asks for taps: no timing, drawing, ruler or speaking rounds.** Asked (the owner, 2026-12-29): remove the tap-to-a-beat round, find any other that needs exact timing or dexterity, keep drawing and measuring by hand out of Flashtap, drop speaking too (typing stays while untimed), export what does not fit (learning-research `nonflashtap-rounds/`) and retire it.
