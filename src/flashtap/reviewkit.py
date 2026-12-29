@@ -55,6 +55,8 @@ with the skill that is LEFT once its aids are taken away: every round's aids mus
 heard: `heard` is false there because there is no picture to take away, not because the target is shown. Where `heard` is
 true, the target is a word or number and its picture was swapped for a speaker.
 `names` (in a spec kind): `told` the word is said, so only that word is the answer and no wrong tile may go by its name; `inferred` the learner names the pictures, so any name a picture goes by is fair (an alias is not a fault); `unnamed` matched by look.
+A kind need not cover every part of its skill, which several kinds share: a part it never asks (only halves of
+'half and quarter') is minor at most. It is major when what a right answer shows is some OTHER skill.
 Roles: the PRIMARY skill is what a right answer is credited to; a SECONDARY skill is also used; a CONFOUND is a skill the
 round leans on that a miss may be caused by instead of the primary one.
 
