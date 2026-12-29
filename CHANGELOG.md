@@ -4,6 +4,12 @@
 
 - Takes strata-react 3.24.6, so each start of the app, and requests made with plain `fetch`, reach the site's collector.
 
+## 2026-12-29: take the newest curriculum
+
+- Asked: fix which skill each round is credited with. Some had no skill to move to, e.g. parallel lines.
+- `curriculum/bundle.json` synced from learning-research (562 skills).
+- Review kit guide: a kind that asks only part of its skill is a minor finding; testing another skill stays major.
+
 ## 2026-12-29
 
 **Flashtap asks for taps: no timing, drawing, ruler or speaking rounds.** Asked (the owner, 2026-12-29): remove the tap-to-a-beat round, find any other that needs exact timing or dexterity, keep drawing and measuring by hand out of Flashtap, drop speaking too (typing stays while untimed), export what does not fit (learning-research `nonflashtap-rounds/`) and retire it.
