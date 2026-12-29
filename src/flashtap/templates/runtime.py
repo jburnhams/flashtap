@@ -167,7 +167,8 @@ RETIRED_GENERATORS = frozenset(
 
 # The pen canvas and the rubric marker hold both kinds of round, so they are judged by what a template asks of them:
 # these canvas tasks are taps and simple placing; every other one (trace, shade, shapes, portion, copy...) draws.
-_TAPPED_TASKS = frozenset({"colour", "place", "select", "join", "linesum"})
+# `containers` and `clusters` count stamped counters or dots, and a tap makes one.
+_TAPPED_TASKS = frozenset({"clusters", "colour", "containers", "join", "linesum", "place", "select"})
 _BY_HAND_OR_VOICE = frozenset({"pen", "drawing", "speech"})
 
 

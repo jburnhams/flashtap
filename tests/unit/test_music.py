@@ -203,6 +203,8 @@ def test_tap_the_beat_is_retired_and_its_skill_holds_no_band_back() -> None:
         ("strata.maths.pen_canvas@1", {"task": "place", "one_of": ["bad"]}, True),
         ("strata.maths.pen_canvas@1", {"authored": {"tasks": [{"type": "place", "axis": "flat"}]}}, True),
         ("strata.maths.pen_canvas@1", {"authored": {"tasks": []}}, True),
+        ("strata.maths.pen_canvas@1", {"one_of": [{"authored": {"tasks": [{"type": "containers"}]}}]}, False),
+        ("strata.maths.pen_canvas@1", {"one_of": [{"authored": {"tasks": [{"type": "clusters"}]}}]}, False),
         ("strata.maths.pen_canvas@1", {"authored": {"tasks": ["trace"]}}, True),
     ],
 )

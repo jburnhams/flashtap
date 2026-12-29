@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29: counting out counters and dots is tapping
+
+- Asked (the owner, 2026-12-29): untimed tapping rounds stay. The retirement rule wrongly dropped two stored pen canvas drafts that stamp counters into boxes and tap groups of dots.
+- `templates/runtime.py`: `containers` and `clusters` tasks are tapped tasks; `tests/unit/test_music.py` covers both.
+
 ## 2026-12-29: compass directions on a plan
 
 **The authoring agents had no map with north on it.** `flashtap.hotspot_map` now has `variant="compass"`: a north-up
