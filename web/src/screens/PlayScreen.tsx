@@ -520,7 +520,10 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
     if (leaving.current === seq) return false
     leaving.current = seq
     const waited = new Promise(resolve => { setTimeout(resolve, REPLY_AT_MOST) })
-    void Promise.race([Promise.allSettled(sending.current), waited]).then(() => setSeq(seq + 1))
+    // Waited on once: a later step (Keep playing on a break) must not wait on the same reply again.
+    const held = sending.current
+    sending.current = []
+    void Promise.race([Promise.allSettled(held), waited]).then(() => setSeq(seq + 1))
     return true
   }
   const last = useRef('') // the last answer kept: a face is offered only after one

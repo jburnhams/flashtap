@@ -550,11 +550,14 @@ describe('Play, chosen for them', () => {
     }))
     const { user } = openApp(`/?mode=next&learner=${FOX}`)
     await user.click(await screen.findByRole('row', { name: tile('3') }))
-    await user.click(screen.getByRole('button', { name: 'Next' }))
-    await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' }, { timeout: 4000 })).toBeInTheDocument()
-    expect(mock.nextRequests).toEqual([0, 1])
-    land()
+    try {
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' }, { timeout: 4000 })).toBeInTheDocument()
+      expect(mock.nextRequests).toEqual([0, 1])
+    } finally {
+      land() // the teardown waits for the queue to empty
+    }
   })
 
   it('asks who is playing before choosing for them', async () => {
