@@ -53,12 +53,14 @@ from flashtap.mechanics import Mode
 from flashtap.templates import wanted
 from flashtap.templates.registry import default_registry
 from flashtap.templates.runtime import (
+    RETIRED_GENERATORS,
     TemplateCheckIn,
     TemplateCheckOut,
     TemplateRoundOut,
     build_template_round,
     built_round_to_api,
     check_template_response,
+    retired,
 )
 from flashtap.templates.seed import DEFAULT_INPUT_SOURCES, build_verification_context
 
@@ -116,7 +118,10 @@ def _summary(row: StoredTemplate) -> TemplateSummary:
 
 
 def capabilities(engine: Engine) -> CapabilitiesOut:
-    return _service(engine).capabilities()
+    """What a template may be built from: retired generators are left out, so no author is offered one."""
+    out = _service(engine).capabilities()
+    out.generators = [g for g in out.generators if str(g.get("ref", "")).split("@")[0] not in RETIRED_GENERATORS]
+    return out
 
 
 def picture_names(engine: Engine) -> list[str]:
@@ -298,6 +303,8 @@ def save_version(
     spec = RoundTemplate.model_validate(body.spec)
     if spec.id != template_id:
         raise ValueError(f"spec id {spec.id!r} does not match path template id {template_id!r}")
+    if retired(spec):
+        raise ValueError(f"{template_id}: Flashtap plays no round that needs exact timing, drawing, speaking or typing")
     from sqlalchemy.exc import IntegrityError
 
     store = TemplateStore(engine, models.TEMPLATES)

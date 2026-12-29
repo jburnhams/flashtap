@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { installFakeSpeech, renderWithStrata } from 'strata-react/testing'
 import { screen, waitFor } from '@testing-library/react'
-import { dropQueued } from '../../play/voice'
+import { dropQueued, ProvideVoice } from '../../play/voice'
 import { useVoice } from '../../src/voice'
 
 // Outside the app's VoiceProvider (a story of one part, a screen rendered alone) the voice is the browser's: no clips
@@ -64,5 +64,19 @@ describe('useVoice outside the app', () => {
     const ended = vi.fn()
     voice.sayAfter('Nothing to say it with.', ended)
     expect(ended).toHaveBeenCalledOnce()
+  })
+
+  it('does the same over the app’s clips', () => {
+    let voice!: ReturnType<typeof useVoice>
+    function Grab() {
+      voice = useVoice()
+      return null
+    }
+    renderWithStrata(<ProvideVoice clips={undefined} ready><Grab /></ProvideVoice>)
+    const ended = vi.fn()
+    voice.sayAfter('Nothing to say it with.', ended)
+    expect(ended).toHaveBeenCalledOnce()
+    expect(voice.printed('Listen. /ʃ/')).toBe('Listen. /ʃ/')
+    expect(voice.words('Try again.')).toBe('Try again.')
   })
 })

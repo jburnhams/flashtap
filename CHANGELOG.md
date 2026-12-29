@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29
+
+**Flashtap asks for taps: no timing, drawing, ruler, speaking or typing rounds.** Asked (the owner, 2026-12-29): remove the tap-to-a-beat round, find any other that needs exact timing or dexterity, keep drawing and measuring by hand out of Flashtap, drop speaking and typing too, export what does not fit (learning-research `nonflashtap-rounds/`) and retire it.
+
+- `rounds.DISABLED` holds `tap_beat`; `server/app.py` refuses it by name; `engine/pathway.py` no longer counts a skill only a retired kind practised towards a band.
+- `templates/runtime.py`: **new** `retired`: templates on `flashtap.beat_tap`, `strata.maths.pen_canvas`, `ruler`, `draw_cut`, `mirror_fold`, `spoken_answer` or `rubric_marker`, asking for pen input, or typing words (`value_entry` kinds `number_words`, `text`), are left out of the catalogue; `templates/api.py` refuses to save one and no longer lists the generators in `capabilities`. Typing numbers stays. Stored templates stay in the database.
+- Removed the beat board and generator: `templates/families/robot_audio_mirror_rhythm.py`, `mechanics.py` (`BeatPicture`, `Round.beat`), `kinds/__init__.py`, `templates/native_body.py`, `templates/registry.py`, `web/play/Board.tsx`, `TemplateBoard.tsx`, `turns.ts`, `web/src/api.ts`, mocks, stories, tests, two visual baselines, `web/openapi.json`, `api.generated.ts`, `tests/fixtures/player-journey.json`.
+- `AGENTS.md` (**new** section "What a round may ask"), `docs/music.md`.
+
 ## 2026-12-29: Next no longer waits on a slow reply
 
 - Asked: a learner answered right, the count on Next stopped at 1 and it had to be pressed.

@@ -45,9 +45,6 @@ def test_a_thousand_seeds_of_every_template_give_one_unmistakable_answer(mode):
         if r.mechanic is Mechanic.SET_CLOCK:  # every time on the hand's grid is an option: the clock is set, not picked
             assert [o.id for o in r.options if o.correct] == [r.answer]
             assert len({o.picture for o in r.options}) == len(r.options) == 12 * 60 // (r.clock.step or 1)
-        elif r.beat is not None:  # a beat to tap: the board sends steady, early or late
-            assert [o.id for o in r.options if o.correct] == [r.answer] == ["steady"]
-            assert len(r.options) == 3
         elif r.chart is not None:  # every set of counts the chart holds is an option: the chart is built, not picked
             assert [o.id for o in r.options if o.correct] == [r.answer]
             assert len({o.picture for o in r.options}) == len(r.options) == (r.chart.max + 1) ** len(r.chart.categories)

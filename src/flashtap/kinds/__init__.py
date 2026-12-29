@@ -5,7 +5,6 @@
 from dataclasses import dataclass, field, replace
 
 from flashtap.mechanics import (
-    BeatPicture,
     ChartPicture,
     Clock,
     Drawing,
@@ -45,7 +44,6 @@ class Body:
     stamps: StampPicture | None = None  # a picture to stamp in place of the tiles (kinds/mirror.py)
     mixer: MixerPicture | None = None  # paints to mix in place of the tiles (kinds/paints.py)
     experiment: ExperimentPicture | None = None  # a tank to predict in place of the tiles (kinds/floating.py)
-    beat: BeatPicture | None = None  # a pulse to tap along to (kinds/beats.py)
     ladder: LadderPicture | None = None  # sounds to compare (kinds/tones.py)
     sequencer: SequencerPicture | None = None  # a row of beats to switch on (kinds/rhythm.py)
     run: list[str] = field(default_factory=list[str])  # `show`'s parts, read one at a time ("?" the gap)

@@ -1,15 +1,20 @@
-"""Music (0.102.0, kinds/beats.py, tones.py, rhythm.py): a beat to tap, sounds to compare and a rhythm to switch on, each
+"""Music (0.102.0, kinds/beats.py, tones.py, rhythm.py): sounds to compare and a rhythm to switch on, each
 with a held-out form in words."""
 
 import itertools
+from types import SimpleNamespace
+from typing import cast
 
 import pytest
+from strata_python.templates import RoundTemplate
 
 from flashtap import rounds
 from flashtap.engine import model, pathway, policy
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
-from flashtap.templates import helpers
+from flashtap.server.app import create_app, database
+from flashtap.templates import api, helpers
 from flashtap.templates.families import robot_audio_mirror_rhythm as ramr
+from flashtap.templates.runtime import RETIRED_GENERATORS, retired
 
 SKILLS = {
     Mode.TAP_BEAT: ("music.pulse.keep", Mode.WHICH_STEADY),
@@ -32,19 +37,6 @@ def test_each_practice_kind_has_a_held_out_form_of_its_skill_and_the_policy_know
     assert not pathway.MUSIC_MODES & {m for _, ms in pathway.bands_for(52) for m in ms}
     assert {m for _, ms in pathway.bands_for(54) for m in ms} >= pathway.MUSIC_MODES
     assert policy.SKILLS_SINCE[54] == {s for s, _ in SKILLS.values()}  # a replay before 54 remakes without them
-
-
-def test_a_beat_has_three_verdicts_and_only_steady_is_right() -> None:
-    for level in range(3):
-        for seed in range(30):
-            r = rounds.at_level(Mode.TAP_BEAT, level, seed)
-            assert r.beat is not None
-            assert (r.beat.pulse, r.beat.beats) == ramr._BEAT_STEPS[level][:2]
-            assert {o.id: o.correct for o in r.options} == {"steady": True, "early": False, "late": False}
-            assert {o.id: o.distractor for o in r.options if not o.correct} == {
-                "early": "tapped_early",
-                "late": "tapped_late",
-            }
 
 
 def test_the_steady_beat_is_the_one_with_equal_gaps() -> None:
@@ -78,15 +70,12 @@ def test_the_right_sound_is_the_higher_or_the_louder_and_the_rest_differ_in_only
             assert r.answer == max(values, key=lambda k: values[k])
 
 
-def test_a_ladder_or_beat_round_that_does_not_match_its_options_is_refused() -> None:
+def test_a_ladder_round_that_does_not_match_its_options_is_refused() -> None:
     r = rounds.at_level(Mode.HEAR_HIGHER, 0, 1)
     assert r.ladder is not None
     bad = r.model_copy(update={"ladder": r.ladder.model_copy(update={"tones": r.ladder.tones[:1]})})
     with pytest.raises(InvalidRound, match="a choose round with an option for each sound"):
         check(bad)
-    beat = rounds.at_level(Mode.TAP_BEAT, 0, 1)
-    with pytest.raises(InvalidRound, match="steady, early and late"):
-        check(beat.model_copy(update={"options": beat.options[:2]}))
 
 
 def test_the_words_name_a_higher_or_louder_thing_and_the_wrong_ones_are_the_other_way() -> None:
@@ -135,7 +124,7 @@ def test_a_sequencer_that_is_not_every_pattern_is_refused() -> None:
         check(r.model_copy(update={"mechanic": Mechanic.SELECT_ONE}))
 
 
-def test_the_guess_chance_counts_every_pattern_and_the_tap_beat_its_three_verdicts() -> None:
+def test_the_guess_chance_counts_every_pattern() -> None:
     shape = model.RoundShape(
         Mode.COPY_RHYTHM, 1, Mechanic.STEP_PATTERN, "music.rhythm.make", ("music.rhythm.make",), ()
     )
@@ -155,12 +144,10 @@ def test_the_loudness_steps_close_up_in_the_order_they_promise() -> None:
     assert gaps[0] > gaps[1] > gaps[2] > 0
 
 
-def test_a_hand_made_beat_or_sound_round_is_guessed_among_the_options_it_really_has() -> None:
-    assert model.SHAPE[Mode.TAP_BEAT].options(4) == 3
+def test_a_hand_made_sound_round_is_guessed_among_the_options_it_really_has() -> None:
     assert model.SHAPE[Mode.HEAR_HIGHER].options(4) == 3
     assert model.SHAPE[Mode.HEAR_LOUDER].options(2) == 2
     assert model.SHAPE[Mode.HEAR_LOUDER].options(4, 2) == 3
-    assert model.SHAPE[Mode.TAP_BEAT].options(4, 0) == 3
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -174,7 +161,6 @@ def _synthetic_specs():
                 Mode.COPY_RHYTHM,
                 Mode.HEAR_HIGHER,
                 Mode.HEAR_LOUDER,
-                Mode.TAP_BEAT,
                 Mode.WHICH_HIGHER,
                 Mode.WHICH_LOUDER,
                 Mode.WHICH_RHYTHM,
@@ -183,3 +169,31 @@ def _synthetic_specs():
         )
     ):
         yield
+
+
+def test_tap_the_beat_is_retired_and_its_skill_holds_no_band_back() -> None:
+    assert Mode.TAP_BEAT in rounds.DISABLED
+    assert not any("music.pulse.keep" in skills for skills in pathway.skills_of())
+
+
+@pytest.mark.parametrize(
+    ("ref", "params", "gone"),
+    [
+        ("strata.maths.spoken_answer@1", {}, True),
+        ("strata.maths.rubric_marker@1", {}, True),
+        ("strata.maths.value_entry@1", {"kind": "number_words"}, True),
+        ("strata.maths.value_entry@1", {"parts": [{"kind": "text"}]}, True),
+        ("strata.maths.value_entry@1", {"kind": "number"}, False),
+        ("flashtap.pool_pick@1", {"cells": [{"input": "pen"}]}, True),
+    ],
+)
+def test_speaking_typing_and_drawing_rounds_are_retired(ref: str, params: dict[str, object], gone: bool) -> None:
+    spec = SimpleNamespace(generator=SimpleNamespace(ref=ref.split("@")[0], params=params, data={}), steps=())
+    assert retired(cast("RoundTemplate", spec)) is gone
+
+
+def test_no_author_is_offered_a_retired_generator() -> None:
+    engine = database(create_app()).engine()
+    refs = {g["ref"] for g in api.capabilities(engine).generators}
+    assert "flashtap.pool_pick" in refs
+    assert not refs & RETIRED_GENERATORS

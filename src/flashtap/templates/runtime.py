@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, cast
 from weakref import WeakKeyDictionary
 
 from pydantic import BaseModel, Field
@@ -150,6 +150,46 @@ def templates_from_specs(
     return {k: _to_flashtap_runtime(v) for k, v in raw.items()}
 
 
+# Flashtap shows knowledge by tapping, placing and picking (the owner, 2026-12-29): no round rests on exact timing, a
+# steady hand, speaking or typing words; drawing, cutting and ruler work belong to other apps. A template on one of these
+# generators, or asking for pen input or words, is left out of the catalogue (never chosen, trialled or served) and cannot
+# be saved anew. The exported specs are in learning-research `nonflashtap-rounds/`.
+RETIRED_GENERATORS = frozenset(
+    {
+        "flashtap.beat_tap",
+        "strata.maths.draw_cut",
+        "strata.maths.mirror_fold",
+        "strata.maths.pen_canvas",
+        "strata.maths.rubric_marker",
+        "strata.maths.ruler",
+        "strata.maths.spoken_answer",
+    }
+)
+
+
+def _asks_for_a_pen(value: object) -> bool:
+    if isinstance(value, Mapping):
+        items = cast("Mapping[str, object]", value)
+        return items.get("input") == "pen" or any(_asks_for_a_pen(v) for v in items.values())
+    return isinstance(value, list | tuple) and any(_asks_for_a_pen(v) for v in cast("list[object]", value))
+
+
+def _asks_for_words(value: object) -> bool:
+    """A `value_entry` part whose answer is typed out in words; its number and fraction parts are keypad taps."""
+    if isinstance(value, Mapping):
+        items = cast("Mapping[str, object]", value)
+        return items.get("kind") in ("number_words", "text") or any(_asks_for_words(v) for v in items.values())
+    return isinstance(value, list | tuple) and any(_asks_for_words(v) for v in cast("list[object]", value))
+
+
+def retired(spec: RoundTemplate) -> bool:
+    """Whether `spec` asks for timing, drawing, speaking or typing, which Flashtap no longer plays."""
+    asked = [spec.generator.params, spec.generator.data, *(step.params for step in spec.steps)]
+    if spec.generator.ref == "strata.maths.value_entry" and _asks_for_words(asked):
+        return True
+    return spec.generator.ref in RETIRED_GENERATORS or _asks_for_a_pen(asked)
+
+
 # The last catalog built for each engine and pair of flags, with what it was built from. Building it reads and
 # validates one row per template (0.6 s for 350), and every decision asks for it.
 _LOADED: WeakKeyDictionary[Engine, dict[tuple[bool, bool], tuple[object, dict[str, RuntimeTemplate]]]] = (
@@ -207,6 +247,7 @@ def load_runtime_templates(
             trial_meta=meta_by_id.get(v.id, (None, None))[1],
         )
         for k, v in raw.items()
+        if not retired(v.spec)
     }
     _LOADED[engine][(include_drafts, include_retired)] = (state, out)
     return dict(out)

@@ -39,13 +39,13 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Balance, BeatTap, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, scoreTaps, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
 import { Addresses, StoryPicture, SvgPicture } from './pictures'
 import { useTalk } from './talk'
-import { arrangedRight, beatVerdict, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
+import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
 import { dropQueued, LANG, useVoice } from './voice'
 
 /** Play's own column: the whole width the shell gives it up to a large screen's, centred, with room at the sides
@@ -165,7 +165,6 @@ export function Board({ round, onNext, onAnswered, onRated }: { round: Round; on
   const said = prompted === round
   if (round.mechanic === 'stamp_grid') return <StampTheGrid round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   if (round.mechanic === 'step_pattern') return <StepTheRhythm round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
-  if (round.beat) return <TapTheBeat round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   if (round.mechanic === 'mix_paints') return <MixThePaints round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   if (round.mechanic === 'build_chart') return <BuildTheChart round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
   if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
@@ -1063,44 +1062,6 @@ function MixThePaints({ round, prompted = false, onNext, onAnswered, onRated }: 
           className="w-full max-w-lg"
         />
         {!done && <Button variant="default" onClick={check} disabled={showing === undefined || checked}>Check</Button>}
-      </div>
-      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
-    </section>
-  )
-}
-
-/**
- * A pulse to tap along to (0.102.0: Tap the beat), strata-react's `BeatTap`. The board times the taps against the pulse
- * (`scoreTaps`) and `beatVerdict` turns them into the one of three options the taps make: steady, early or late, so the
- * round is judged like any pick and a miss says which way the taps went. Start can be pressed again after a verdict
- * while the round is still playing (the tries the settings allow).
- */
-function TapTheBeat({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
-  const beat = round.beat as NonNullable<Round['beat']> // a beat round always has its beat (mechanics.check)
-  const [turn, setTurn] = useState<Turn>({ tapped: [] })
-  const attempt = useAttempt(onAnswered)
-  const rated = useRated(onRated)
-  const voice = useVoice()
-  const talk = useTalk()
-  const state = outcome(round, turn)
-  const done = state !== 'playing'
-  const finish = (taps: number[]) => {
-    const verdict = beatVerdict(scoreTaps(taps, beat.pulse, beat.beats, beat.tolerance), taps, beat.pulse)
-    const next = { tapped: [...turn.tapped, verdict] }
-    setTurn(next)
-    const after = outcome(round, next)
-    if (after === 'playing') voice.say(feedback(round, next, talk))
-    else voice.sayAfter(feedback(round, next, talk))
-    attempt.answered({ option: verdict }, verdict === round.answer)
-    if (after !== 'playing') attempt.ended(after)
-  }
-  const last = round.options.find(o => o.id === turn.tapped.at(-1))
-  return (
-    <section aria-labelledby="prompt" className="grid gap-6">
-      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
-      <div className="grid justify-items-center gap-4" inert={!prompted || done} data-waiting={!prompted && !done || undefined}>
-        <BeatTap key={turn.tapped.length} label={beat.title} pulse={beat.pulse} beats={beat.beats} onFinish={finish} startLabel="Start" tapLabel="Tap" className="items-center" />
-        {last && <p role="status" className="type-body text-center">{voice.printed(last.feedback)}</p>}
       </div>
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
