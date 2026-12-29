@@ -249,8 +249,13 @@ class SpellingPatternParams(BaseModel):
 
     @model_validator(mode="after")
     def _spelt(self) -> SpellingPatternParams:
+        # The gap is shown only in the generated prompt, which a template's own wording would replace.
+        if self.gap and getattr(self, "use_wording", False):
+            raise ValueError("spelling_pattern: a gap step cannot use_wording, which would hide the gap")
         if self.spellings:
-            has = sorted({w.spelling for w in _pool(self.group, 2)})
+            pool = _pool(self.group, 1 if self.gap else 2)
+            # A split spelling (`a-e`) has no one place to leave out, so a gap step never asks it.
+            has = sorted({w.spelling for w in pool if not self.gap or "-" not in w.spelling})
             if unknown := [s for s in self.spellings if s not in has]:
                 raise ValueError(f"spelling_pattern: {self.group} asks no {unknown[0]!r}; it asks {', '.join(has)}")
         return self
@@ -319,10 +324,12 @@ def _gap_round(answer: SpellingWord, choices: int, rng: random.Random) -> BuiltR
     wrong += rng.sample(others, choices - 1 - len(wrong))
     shown = [right, *wrong]
     rng.shuffle(shown)
+    # "__gust" is filled with "Au", not "au".
+    capital = shown_word.startswith(GAP) and answer.word[0].isupper()
     options = tuple(
         BuiltOption(
             id=f"g_{s}",
-            label=s,
+            label=s.capitalize() if capital else s,
             word=s,
             correct=s == right,
             feedback=f"Yes! {answer.word}." if s == right else f"No, {answer.word} is not spelt like that.",
