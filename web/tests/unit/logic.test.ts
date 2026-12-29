@@ -142,13 +142,14 @@ describe('index.html before the app draws', () => {
     const script = html.slice(0, html.indexOf('/src/main.tsx')).match(/<script>(\(function\(\)\{var sent[\s\S]*?)<\/script>/)![1]!
     const sent: Blob[] = []
     const on: Record<string, (e?: unknown) => void> = {}
+    const capture: Record<string, unknown> = {}
     new Function('document', 'navigator', 'addEventListener', 'innerWidth', 'innerHeight', 'devicePixelRatio', 'location', script)(
-      { querySelector: () => (drawn() ? null : {}) },
+      { querySelector: (s: string) => (s === '[data-starting]' && !drawn() ? {} : null) },
       { userAgent: 'test', sendBeacon: (url: string, body: Blob) => url === '/_events' && sent.push(body) },
-      (type: string, fn: (e?: unknown) => void) => { on[type] = fn }, 3840, 2160, 1, { pathname: '/flashtap/' },
+      (type: string, fn: (e?: unknown) => void, c?: boolean) => { on[type] = fn; capture[type] = c }, 3840, 2160, 1, { pathname: '/flashtap/' },
     )
     const messages = () => Promise.all(sent.map(async b => JSON.parse(await b.text()).events[0].message as string))
-    return { on, messages }
+    return { on, capture, messages }
   }
 
   beforeEach(() => vi.useFakeTimers())
@@ -158,6 +159,7 @@ describe('index.html before the app draws', () => {
 
   it('reports once, with the file that failed, a page not drawn after 15 s', async () => {
     const page = run(() => false)
+    expect(page.capture.error).toBe(true)   // a script's load error does not bubble
     page.on.error!({ target: { src: 'http://x/assets/index-abc.js' } })
     vi.advanceTimersByTime(15000)
     page.on.pagehide!()
