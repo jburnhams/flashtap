@@ -51,9 +51,8 @@ answer away.
 
 Aids: `heard` means the target is only said, never shown, so a right tap is the word understood and not a picture copied;
 `unaided` means no tile is read out or said on hover, so a tile read is a tile the learner can read. A kind is credited
-with the skill that is LEFT once its aids are taken away: every round's aids must match the skill level it is credited to. A round asking which of several is spelt right says the word, so its wrong tiles are respellings that are not words
-(a real word sounding the same would also be right): report a tile no child would ever write, not that only one tile
-is a real word. A round with a `hear` sound (the big speaker plays it again on every tap) asks for a sound, which is only ever
+with the skill that is LEFT once its aids are taken away: every round's aids must match the skill level it is credited to. Where only the spoken word says which spelling is meant, the wrong tiles are deliberately respellings that are not
+words, since a real word sounding the same would also be right; a tile no child would ever write is still a fault. A round with a `hear` sound (the big speaker plays it again on every tap) asks for a sound, which is only ever
 heard: `heard` is false there because there is no picture to take away, not because the target is shown. Where `heard` is
 true, the target is a word or number and its picture was swapped for a speaker.
 `names` (in a spec kind): `told` the word is said, so only that word is the answer and no wrong tile may go by its name; `inferred` the learner names the pictures, so any name a picture goes by is fair (an alias is not a fault); `unnamed` matched by look.

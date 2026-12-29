@@ -224,8 +224,10 @@ def wrong_spellings(word: SpellingWord) -> tuple[str, ...]:
         if new == old:
             continue
         spelt = respell(word.word, old, new)
-        if spelt.endswith("j"):
-            spelt += "e"  # "huje", not "huj": no child ends a word in j, so that tile is wrong on sight
+        if spelt.endswith("j") and spelt.lower() not in _real_words():
+            # No child ends a word in j, so "huj" is wrong on sight: "huje". After a short vowel (badge) the added e
+            # would read as a long one ("baje"), a different word to the ear, so there the tile is dropped.
+            spelt = f"{spelt}e" if old == "ge" else ""
         if spelt and spelt.lower() != word.word.lower() and spelt.lower() not in _real_words() and spelt not in out:
             out.append(spelt)
     return tuple(out)

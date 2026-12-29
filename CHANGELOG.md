@@ -3,7 +3,7 @@
 ## 2026-12-29: spelling rounds offer no wrong word ending in j
 
 - Asked: fix weak wrong answers in spelling rounds.
-- `huj` is now `huje`. The review kit guide says wrong spellings are not words by design.
+- `huj` is now `huje`; after a short vowel (`badge`) the tile is dropped instead. The review kit guide says wrong spellings are not words by design.
 - Files: `templates/families/spelling_patterns.py`, `reviewkit.py`, `tests/unit/test_spelling_wrongs.py`.
 
 ## 2026-12-29: upper steps can be harder, and a ladder that only adds tiles is warned about
