@@ -184,7 +184,12 @@ def test_tap_the_beat_is_retired_and_its_skill_holds_no_band_back() -> None:
     ("ref", "params", "gone"),
     [
         ("strata.maths.spoken_answer@1", {}, True),
-        ("strata.maths.rubric_marker@1", {}, True),
+        ("strata.maths.rubric_marker@1", {}, False),
+        ("strata.maths.rubric_marker@1", {"rubric": {"input": "drawing"}}, True),
+        ("strata.maths.pen_canvas@1", {"task": "place"}, False),
+        ("strata.maths.pen_canvas@1", {"one_of": [{"authored": {"tasks": [{"type": "select"}]}}]}, False),
+        ("strata.maths.pen_canvas@1", {"one_of": [{"authored": {"tasks": [{"type": "trace"}]}}]}, True),
+        ("strata.maths.pen_canvas@1", {}, True),
         ("strata.maths.value_entry@1", {"kind": "number_words"}, False),
         ("strata.maths.value_entry@1", {"kind": "number"}, False),
         ("flashtap.pool_pick@1", {"cells": [{"input": "pen"}]}, True),
@@ -216,10 +221,24 @@ _SPOKEN = syn.synthetic_template(
 ).model_dump(mode="json")
 
 
+# A review good enough for the trial queue, so only the retirement keeps the template out of it.
+_PASSED = {
+    "ok": True,
+    "perfect_review": True,
+    "triage_bucket": "perfect_review",
+    "verify_errors": 0,
+    "verify_warnings": 0,
+    "render_defects": 0,
+    "review_findings": [],
+    "sanity_ok": True,
+    "model_families": ["anthropic", "google"],
+}
+
+
 def test_a_stored_retired_template_is_not_served_saved_or_imported() -> None:
     engine = database(create_app()).engine()
     spec = RoundTemplate.model_validate(_SPOKEN)
-    TemplateStore(engine, models.TEMPLATES).save_version(spec, author="migration", review_summary={"ok": True})
+    TemplateStore(engine, models.TEMPLATES).save_version(spec, author="migration", review_summary=_PASSED)
     assert "say_it" not in load_runtime_templates(engine, include_drafts=True)
     with pytest.raises(ValueError, match="plays no round"):
         api.template_round(engine, "say_it")

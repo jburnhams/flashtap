@@ -7,7 +7,7 @@ typed `BuiltOption.clock` serialization.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any, cast
 from weakref import WeakKeyDictionary
@@ -159,25 +159,48 @@ RETIRED_GENERATORS = frozenset(
         "flashtap.beat_tap",
         "strata.maths.draw_cut",
         "strata.maths.mirror_fold",
-        "strata.maths.pen_canvas",
-        "strata.maths.rubric_marker",
         "strata.maths.ruler",
         "strata.maths.spoken_answer",
     }
 )
 
 
-def _asks_for_a_pen(value: object) -> bool:
+# The pen canvas and the rubric marker hold both kinds of round, so they are judged by what a template asks of them:
+# these canvas tasks are taps and simple placing; every other one (trace, shade, shapes, portion, copy...) draws.
+_TAPPED_TASKS = frozenset({"colour", "place", "select", "join", "linesum"})
+_BY_HAND_OR_VOICE = frozenset({"pen", "drawing", "speech"})
+
+
+def _mappings(value: object) -> Iterator[Mapping[str, object]]:
     if isinstance(value, Mapping):
         items = cast("Mapping[str, object]", value)
-        return items.get("input") == "pen" or any(_asks_for_a_pen(v) for v in items.values())
-    return isinstance(value, list | tuple) and any(_asks_for_a_pen(v) for v in cast("list[object]", value))
+        yield items
+        for v in items.values():
+            yield from _mappings(v)
+    elif isinstance(value, list | tuple):
+        for v in cast("list[object]", value):
+            yield from _mappings(v)
+
+
+def _draws_on_the_canvas(asked: list[object]) -> bool:
+    """Whether a pen canvas template has a drawing task, or names no task at all (the generator then picks any)."""
+    tasks: set[object] = set()
+    for item in _mappings(asked):
+        if isinstance(task := item.get("task"), str):
+            tasks.add(task)
+        if isinstance(listed := item.get("tasks"), list):
+            tasks.update(t.get("type") for t in _mappings(cast("list[object]", listed)) if "type" in t)
+    return not tasks or not tasks <= _TAPPED_TASKS
 
 
 def retired(spec: RoundTemplate) -> bool:
     """Whether `spec` asks for timing, drawing or speaking, which Flashtap no longer plays."""
-    asked = [spec.generator.params, spec.generator.data, *(step.params for step in spec.steps)]
-    return spec.generator.ref in RETIRED_GENERATORS or _asks_for_a_pen(asked)
+    asked: list[object] = [spec.generator.params, spec.generator.data, *(step.params for step in spec.steps)]
+    if spec.generator.ref in RETIRED_GENERATORS:
+        return True
+    if any(item.get("input") in _BY_HAND_OR_VOICE for item in _mappings(asked)):
+        return True
+    return spec.generator.ref == "strata.maths.pen_canvas" and _draws_on_the_canvas(asked)
 
 
 # The last catalog built for each engine and pair of flags, with what it was built from. Building it reads and
