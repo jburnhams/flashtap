@@ -219,9 +219,7 @@ _SPOKEN = syn.synthetic_template(
 def test_a_stored_retired_template_is_not_served_saved_or_imported() -> None:
     engine = database(create_app()).engine()
     spec = RoundTemplate.model_validate(_SPOKEN)
-    TemplateStore(engine, models.TEMPLATES).save_version(
-        spec, author="migration", review_summary={"ok": True}
-    )
+    TemplateStore(engine, models.TEMPLATES).save_version(spec, author="migration", review_summary={"ok": True})
     assert "say_it" not in load_runtime_templates(engine, include_drafts=True)
     with pytest.raises(ValueError, match="plays no round"):
         api.template_round(engine, "say_it")
@@ -235,9 +233,8 @@ def test_a_stored_retired_template_is_not_served_saved_or_imported() -> None:
         api.publish_version(engine, "say_it", api.PublishIn(version=1))
     with pytest.raises(ValueError, match="plays no round"):
         api.start_trial(engine, "say_it", api.StartTrialIn(version=1))
-    assert "say_it" not in [
-        c.template_id for _, c, _ in trials._collect_queue_state(TemplateStore(engine, models.TEMPLATES))[1]
-    ]  # pyright: ignore[reportPrivateUsage]
+    queue = trials._collect_queue_state(TemplateStore(engine, models.TEMPLATES))[1]  # pyright: ignore[reportPrivateUsage]
+    assert "say_it" not in [candidate.template_id for candidate, _, _ in queue]
 
 
 def test_a_saved_default_that_was_retired_plays_the_mix(monkeypatch: pytest.MonkeyPatch) -> None:
