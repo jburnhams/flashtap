@@ -145,6 +145,8 @@ def frame_needs(rng: random.Random, choices: int) -> Body:
     gap = rng.randint(1, 9)
     n = 10 - gap
     wrong = [(gap, dx.WHOLE_FOR_PART), *((k, dx.NEAR_NUMBER) for k in (n - 1, n + 1) if 1 <= k <= 9 and k != gap)]
+    if choices <= 2:  # with the number-matching frame always the other tile, "not that one" would win
+        rng.shuffle(wrong)
     return Body(
         prompt=f"Which frame needs {word(gap)} more to make ten?",
         options=frame_tiles(
