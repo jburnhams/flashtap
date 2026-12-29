@@ -182,25 +182,50 @@ def _mappings(value: object) -> Iterator[Mapping[str, object]]:
             yield from _mappings(v)
 
 
-def _draws_on_the_canvas(asked: list[object]) -> bool:
-    """Whether a pen canvas template has a drawing task, or names no task at all (the generator then picks any)."""
-    tasks: set[object] = set()
-    for item in _mappings(asked):
-        if isinstance(task := item.get("task"), str):
-            tasks.add(task)
-        if isinstance(listed := item.get("tasks"), list):
-            tasks.update(t.get("type") for t in _mappings(cast("list[object]", listed)) if "type" in t)
-    return not tasks or not tasks <= _TAPPED_TASKS
+def _variants(spec: RoundTemplate) -> Iterator[Mapping[str, object]]:
+    """The params a round can really be built from: each step over the base, and each pool entry over that."""
+    for over in [step.params for step in spec.steps] or [{}]:
+        params: dict[str, object] = {**spec.generator.params, **over}
+        pool = params.pop("one_of", None)
+        if isinstance(pool, list | tuple) and pool:
+            # An empty entry is valid and takes every default, so it is a variant like any other.
+            for entry in cast("list[object]", pool):
+                if isinstance(entry, Mapping):
+                    yield {**params, **cast("Mapping[str, object]", entry)}
+        else:
+            yield params
+
+
+def _draws_on_the_canvas(params: Mapping[str, object]) -> bool:
+    """Whether a pen canvas round built from `params` can ask for more than a tap or a placing."""
+    authored = params.get("authored")
+    if not isinstance(authored, Mapping):
+        # A generated round: "any" (the default) includes tracing.
+        return params.get("task", "any") not in _TAPPED_TASKS
+    tasks = cast("Mapping[str, object]", authored).get("tasks")
+    if not isinstance(tasks, list) or not tasks:
+        return True
+    for task in cast("list[object]", tasks):
+        if not isinstance(task, Mapping):
+            return True
+        asked = cast("Mapping[str, object]", task)
+        if asked.get("type") not in _TAPPED_TASKS:
+            return True
+        # A tap picks a thing only under the "any" mark: a ring, tick, cross or underline has to be drawn.
+        if asked.get("type") == "select" and (asked.get("mark", "any") != "any" or asked.get("marks")):
+            return True
+    return False
 
 
 def retired(spec: RoundTemplate) -> bool:
     """Whether `spec` asks for timing, drawing or speaking, which Flashtap no longer plays."""
-    asked: list[object] = [spec.generator.params, spec.generator.data, *(step.params for step in spec.steps)]
     if spec.generator.ref in RETIRED_GENERATORS:
         return True
-    if any(item.get("input") in _BY_HAND_OR_VOICE for item in _mappings(asked)):
+    asked: list[object] = [spec.generator.params, spec.generator.data, *(step.params for step in spec.steps)]
+    # A draft's params are not yet checked, so `input` may hold anything.
+    if any(isinstance(how := m.get("input"), str) and how in _BY_HAND_OR_VOICE for m in _mappings(asked)):
         return True
-    return spec.generator.ref == "strata.maths.pen_canvas" and _draws_on_the_canvas(asked)
+    return spec.generator.ref == "strata.maths.pen_canvas" and any(map(_draws_on_the_canvas, _variants(spec)))
 
 
 # The last catalog built for each engine and pair of flags, with what it was built from. Building it reads and

@@ -193,6 +193,10 @@ def test_tap_the_beat_is_retired_and_its_skill_holds_no_band_back() -> None:
         ("strata.maths.value_entry@1", {"kind": "number_words"}, False),
         ("strata.maths.value_entry@1", {"kind": "number"}, False),
         ("flashtap.pool_pick@1", {"cells": [{"input": "pen"}]}, True),
+        ("flashtap.pool_pick@1", {"input": []}, False),
+        ("strata.maths.pen_canvas@1", {"authored": {"tasks": [{"type": "select", "mark": "ring"}]}}, True),
+        ("strata.maths.pen_canvas@1", {"authored": {"tasks": [{"type": "select", "marks": {"a": "tick"}}]}}, True),
+        ("strata.maths.pen_canvas@1", {"one_of": [{"task": "place"}, {}]}, True),
     ],
 )
 def test_speaking_and_drawing_rounds_are_retired_and_typing_is_not(
@@ -200,6 +204,12 @@ def test_speaking_and_drawing_rounds_are_retired_and_typing_is_not(
 ) -> None:
     spec = SimpleNamespace(generator=SimpleNamespace(ref=ref.split("@")[0], params=params, data={}), steps=())
     assert retired(cast("RoundTemplate", spec)) is gone
+
+
+def test_a_step_override_replaces_the_canvas_default() -> None:
+    step = SimpleNamespace(params={"task": "place"})
+    generator = SimpleNamespace(ref="strata.maths.pen_canvas", params={"task": "any"}, data={})
+    assert not retired(cast("RoundTemplate", SimpleNamespace(generator=generator, steps=(step,))))
 
 
 def test_no_author_is_offered_a_retired_generator() -> None:
