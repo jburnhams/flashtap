@@ -8,7 +8,7 @@ export type Mode = Schema<'Mode'>
  * are named by their pattern and share a label, a picture and a mock. */
 export type Listed = Exclude<Mode, `lesson_${string}`>
 /** The kinds a round can be of by hand: not Mixed, which only a setting names. */
-export type Made = Exclude<Listed, 'mixed'>
+export type Made = Exclude<Listed, 'mixed' | 'tap_beat'> // tap_beat is retired: no round of it is made
 export const isLesson = (m: Mode): boolean => m.startsWith('lesson_')
 export type Mechanic = Schema<'Mechanic'>
 /** The mechanics answered by an arrangement (two taps or a drag, then Check); every other one is a tap. */

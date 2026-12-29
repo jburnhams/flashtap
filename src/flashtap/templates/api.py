@@ -53,12 +53,16 @@ from flashtap.mechanics import Mode
 from flashtap.templates import wanted
 from flashtap.templates.registry import default_registry
 from flashtap.templates.runtime import (
+    RETIRED_GENERATORS,
     TemplateCheckIn,
     TemplateCheckOut,
     TemplateRoundOut,
     build_template_round,
     built_round_to_api,
     check_template_response,
+    resolve_template_spec,
+    retired,
+    split_candidate_key,
 )
 from flashtap.templates.seed import DEFAULT_INPUT_SOURCES, build_verification_context
 
@@ -116,7 +120,10 @@ def _summary(row: StoredTemplate) -> TemplateSummary:
 
 
 def capabilities(engine: Engine) -> CapabilitiesOut:
-    return _service(engine).capabilities()
+    """What a template may be built from: retired generators are left out, so no author is offered one."""
+    out = _service(engine).capabilities()
+    out.generators = [g for g in out.generators if str(g.get("ref", "")).split("@")[0] not in RETIRED_GENERATORS]
+    return out
 
 
 def picture_names(engine: Engine) -> list[str]:
@@ -148,6 +155,10 @@ def template_round(
     tries: int | None = None,
     include_draft: bool = True,
 ) -> TemplateRoundOut:
+    # The catalogue leaves retired templates out, but a kind's page asks for a stored one by id.
+    base_id, _skill = split_candidate_key(template_id)
+    if retired(resolve_template_spec(engine, base_id, version, include_draft=include_draft)[0]):
+        raise ValueError(f"{base_id}: Flashtap plays no round that needs exact timing, drawing or speaking")
     built = build_template_round(
         engine,
         template_id,
@@ -298,6 +309,8 @@ def save_version(
     spec = RoundTemplate.model_validate(body.spec)
     if spec.id != template_id:
         raise ValueError(f"spec id {spec.id!r} does not match path template id {template_id!r}")
+    if retired(spec):
+        raise ValueError(f"{template_id}: Flashtap plays no round that needs exact timing, drawing or speaking")
     from sqlalchemy.exc import IntegrityError
 
     store = TemplateStore(engine, models.TEMPLATES)
@@ -406,6 +419,13 @@ def sync_legacy_status(
         raise
 
 
+def _refuse_retired(engine: Engine, template_id: str, version: int) -> None:
+    """A stored version from before the rule may not be published or put on trial."""
+    row = TemplateStore(engine, models.TEMPLATES).get_version(template_id, version)
+    if row is not None and retired(row.spec):
+        raise ValueError(f"{template_id}: Flashtap plays no round that needs exact timing, drawing or speaking")
+
+
 def publish_version(
     engine: Engine,
     template_id: str,
@@ -421,6 +441,7 @@ def publish_version(
     retains the draft summary recorded when the version was saved (per `TemplateStore.publish`); the publish-mode
     verification report is returned in `PublishOut.report`.
     """
+    _refuse_retired(engine, template_id, body.version)
     report = verify_version(
         engine,
         template_id,
@@ -537,6 +558,7 @@ def start_trial(
         return None
     from flashtap.templates import trials
 
+    _refuse_retired(engine, template_id, body.version)
     if trials.teaches_a_new_skill(engine, template_id, body.version):
         body = body.model_copy(update={"meta": {**(body.meta or {}), "stage": "ramp"}})
     return _service(engine).start_trial(template_id, body)

@@ -7,9 +7,9 @@ typed `BuiltOption.clock` serialization.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, cast
 from weakref import WeakKeyDictionary
 
 from pydantic import BaseModel, Field
@@ -150,6 +150,87 @@ def templates_from_specs(
     return {k: _to_flashtap_runtime(v) for k, v in raw.items()}
 
 
+# Flashtap shows knowledge by tapping, placing, picking and typing (the owner, 2026-12-29): no round rests on exact
+# timing, a steady hand or speaking; drawing, cutting and ruler work belong to other apps. Typing is fine while nothing
+# times it. A template on one of these generators, or asking for pen input, is left out of the catalogue (never chosen,
+# trialled or served) and cannot be saved anew. The exported specs are in learning-research `nonflashtap-rounds/`.
+RETIRED_GENERATORS = frozenset(
+    {
+        "flashtap.beat_tap",
+        "strata.maths.draw_cut",
+        "strata.maths.mirror_fold",
+        "strata.maths.ruler",
+        "strata.maths.spoken_answer",
+    }
+)
+
+
+# The pen canvas and the rubric marker hold both kinds of round, so they are judged by what a template asks of them:
+# these canvas tasks are taps and simple placing; every other one (trace, shade, shapes, portion, copy...) draws.
+_TAPPED_TASKS = frozenset({"colour", "place", "select", "join", "linesum"})
+_BY_HAND_OR_VOICE = frozenset({"pen", "drawing", "speech"})
+
+
+def _mappings(value: object) -> Iterator[Mapping[str, object]]:
+    if isinstance(value, Mapping):
+        items = cast("Mapping[str, object]", value)
+        yield items
+        for v in items.values():
+            yield from _mappings(v)
+    elif isinstance(value, list | tuple):
+        for v in cast("list[object]", value):
+            yield from _mappings(v)
+
+
+def _variants(spec: RoundTemplate) -> Iterator[Mapping[str, object]]:
+    """The params a round can really be built from: each step over the base, and each pool entry over that."""
+    for over in [step.params for step in spec.steps] or [{}]:
+        params: dict[str, object] = {**spec.generator.params, **over}
+        pool = params.pop("one_of", None)
+        if isinstance(pool, list | tuple) and pool:
+            # An empty entry is valid and takes every default, so it is a variant like any other.
+            for entry in cast("list[object]", pool):
+                # A draft's entry that is no object is judged as asking for anything, so it fails closed.
+                yield {**params, **cast("Mapping[str, object]", entry)} if isinstance(entry, Mapping) else {}
+        else:
+            yield params
+
+
+def _draws_on_the_canvas(params: Mapping[str, object]) -> bool:
+    """Whether a pen canvas round built from `params` can ask for more than a tap or a placing."""
+    authored = params.get("authored")
+    if not isinstance(authored, Mapping):
+        # A generated round: "any" (the default) includes tracing.
+        return params.get("task", "any") not in _TAPPED_TASKS
+    tasks = cast("Mapping[str, object]", authored).get("tasks")
+    if not isinstance(tasks, list) or not tasks:
+        return True
+    for task in cast("list[object]", tasks):
+        if not isinstance(task, Mapping):
+            return True
+        asked = cast("Mapping[str, object]", task)
+        if asked.get("type") not in _TAPPED_TASKS:
+            return True
+        # A tap picks a thing only under the "any" mark: a ring, tick, cross or underline has to be drawn.
+        if asked.get("type") == "select" and (asked.get("mark", "any") != "any" or asked.get("marks")):
+            return True
+        # `axis` asks which way each drawn stick lies.
+        if asked.get("type") == "place" and asked.get("axis"):
+            return True
+    return False
+
+
+def retired(spec: RoundTemplate) -> bool:
+    """Whether `spec` asks for timing, drawing or speaking, which Flashtap no longer plays."""
+    if spec.generator.ref in RETIRED_GENERATORS:
+        return True
+    asked: list[object] = [spec.generator.params, spec.generator.data, *(step.params for step in spec.steps)]
+    # A draft's params are not yet checked, so `input` may hold anything.
+    if any(isinstance(how := m.get("input"), str) and how in _BY_HAND_OR_VOICE for m in _mappings(asked)):
+        return True
+    return spec.generator.ref == "strata.maths.pen_canvas" and any(map(_draws_on_the_canvas, _variants(spec)))
+
+
 # The last catalog built for each engine and pair of flags, with what it was built from. Building it reads and
 # validates one row per template (0.6 s for 350), and every decision asks for it.
 _LOADED: WeakKeyDictionary[Engine, dict[tuple[bool, bool], tuple[object, dict[str, RuntimeTemplate]]]] = (
@@ -207,6 +288,7 @@ def load_runtime_templates(
             trial_meta=meta_by_id.get(v.id, (None, None))[1],
         )
         for k, v in raw.items()
+        if not retired(v.spec)
     }
     _LOADED[engine][(include_drafts, include_retired)] = (state, out)
     return dict(out)

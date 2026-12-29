@@ -90,7 +90,7 @@ def paints_answer_set(top: int | None) -> int:
 # Floating experiment steps (`rounds.TEMPLATES[predict_float / which_floats]`).
 FLOAT_PLAIN, FLOAT_TRICKY = 0, 1
 
-# Beat-tap steps (`flashtap.beat_tap@1`).
+# Steps of the retired Tap the beat (`rounds.DISABLED`), kept so a logged level still reads.
 BEAT_SLOW_4, BEAT_SLOW_6, BEAT_QUICK_8 = 0, 1, 2
 
 # Tone comparison steps (`flashtap.tone_compare@1`).

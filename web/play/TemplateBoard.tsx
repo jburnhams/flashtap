@@ -2,7 +2,7 @@
 // `option_match` and `arrangement_match` map directly onto `Board`; `verifier_check` dispatches to the matching
 // interactive strata-react widget and grades responses via `onCheck` (POST /api/v1/templates/{id}/check).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BeatTap, BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, createInkRecorder, type InkRecorder } from 'strata-react'
+import { BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, createInkRecorder, type InkRecorder } from 'strata-react'
 import { Picture } from './Picture'
 import { Board, HowWasIt, Say } from './Board'
 import { PlanBoard, type PlanFrame, type PlanStimulus } from './PlanBoard'
@@ -106,7 +106,6 @@ export function templateRoundToRound(r: TemplateRoundOut, still = false): Round 
     stamps: stimField<Round['stamps']>(stim, 'stamps'),
     mixer: stimField<Round['mixer']>(stim, 'mixer'),
     experiment: stimField<Round['experiment']>(stim, 'experiment'),
-    beat: stimField<Round['beat']>(stim, 'beat'),
     ladder: stimField<Round['ladder']>(stim, 'ladder'),
     sequencer: stimField<Round['sequencer']>(stim, 'sequencer'),
     run: stimField<string[]>(stim, 'run') ?? [],
@@ -424,33 +423,6 @@ function ColourMixerVerifier({ round, mixer, onNext, onAnswered, onRated, onChec
   )
 }
 
-function BeatTapVerifier({ round, beat, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { beat: NonNullable<Round['beat']> }) {
-  const turn = useVerifierTurn(round, onAnswered)
-  const [run, setRun] = useState(0)
-  const done = turn.over !== null
-  return (
-    <VerifierShell round={round} turn={turn} onNext={onNext} onRated={onRated}>
-      {!done && (
-        <div className="grid justify-items-center gap-4" inert={turn.checking}>
-          <BeatTap
-            key={run}
-            label={beat.title}
-            pulse={beat.pulse}
-            beats={beat.beats}
-            onFinish={taps => {
-              setRun(n => n + 1)
-              if (onCheck) void turn.submit({ onsets_ms: taps, start_ms: 0 }, onCheck)
-            }}
-            startLabel="Start"
-            tapLabel="Tap"
-            className="items-center"
-          />
-        </div>
-      )}
-    </VerifierShell>
-  )
-}
-
 function PlanVerifier({ round, plan, onNext, onAnswered, onRated, onCheck }: TemplateBoardProps & { plan: PlanStimulus }) {
   const turn = useVerifierTurn(round, onAnswered)
   return (
@@ -504,7 +476,6 @@ export function TemplateBoard(props: TemplateBoardProps) {
     if (mapped.mechanic === 'mix_paints' && mapped.mixer) return <ColourMixerVerifier {...props} mixer={mapped.mixer} />
     const plan = stimField<PlanStimulus>(stimObj(round), 'plan')
     if (plan) return <PlanVerifier {...props} plan={plan} />
-    if (mapped.beat) return <BeatTapVerifier {...props} beat={mapped.beat} />
     return <VerifierFallback {...props} />
   }
   return <Board round={mapped} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
