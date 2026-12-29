@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-29: a correction to the chance of a right answer, logged but not used
+
+- Asked (the owner, 2026-12-29): improve the predictions. On the answers so far the engine's `p_right` is little better
+  than the learner's average, and rates skills not yet seen far too low.
+- `engine/correction.py` (**new**): a small logistic regression over `p_right`, recent form (on the kind and on any) and
+  whether the kind is new, fitted by the `engine_fit` job and kept only while it predicts the latest answers better.
+- `engine/shared.py`: each candidate in the shared log carries `p_corrected` and the correction's id beside `p_right`.
+  Nothing is chosen by it.
+- Files: `engine/correction.py`, `engine/shared.py`, `jobs.py`, `docs/learned-policy.md`,
+  `tests/unit/test_correction.py` (**new**), `tests/unit/test_engine.py`.
+
 ## 2026-12-29: a page that never draws is reported, and is no longer blank
 
 - Asked: a black screen on opening Flashtap, with nothing in the client log. The log's collector is in the app's bundle, so it cannot see the bundle failing to load or to draw. The cause of the black screen is still not known.

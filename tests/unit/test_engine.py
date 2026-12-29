@@ -2154,6 +2154,30 @@ def test_each_round_is_copied_to_the_shared_log_with_its_answer_and_replays_ther
     assert all(e.value in (0.0, 1.0) for e in events)
 
 
+def test_a_kept_correction_is_logged_beside_each_chance_and_changes_no_pick(
+    db_session: Session, fox: str, tmp_path, monkeypatch
+) -> None:
+    from strata_python.recommend.store import DecisionLog
+
+    from flashtap import settings
+    from flashtap.engine import correction
+    from flashtap.learners.models import RECOMMEND
+
+    monkeypatch.setattr(settings.SETTINGS, "home", lambda: str(tmp_path))
+    kept = correction.Correction(id="c1", base=0.8, weights=[1, 1, 0, 0, 0], rows=1, loss=0.1, engine_loss=0.2)
+    correction.write(kept, tmp_path)
+    made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=5, break_every=0), T0)
+    for d in DecisionLog(db_session.get_bind(), RECOMMEND).decisions(person=fox):  # type: ignore[arg-type]
+        for c in d.candidates:
+            assert c.features["correction"] == "c1" and c.features["p_corrected"] > c.features["p_right"]
+    assert made[0].action is Action.ROUND
+    logs = {fox: store.events(db_session, fox)}
+    answered = correction.answers(logs[fox])
+    assert len(answered) == len([n for n in made if n.action is Action.ROUND])
+    assert answered[-1].every == tuple(a.right for a in answered[:-1])
+    assert correction.refit(logs, tmp_path, T0).startswith("kept as before")
+
+
 def test_deleting_a_learner_clears_the_shared_log_of_them(db_session: Session, fox: str) -> None:
     from strata_python.recommend.store import DecisionLog
 
