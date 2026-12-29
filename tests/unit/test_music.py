@@ -219,7 +219,9 @@ _SPOKEN = syn.synthetic_template(
 def test_a_stored_retired_template_is_not_served_saved_or_imported() -> None:
     engine = database(create_app()).engine()
     spec = RoundTemplate.model_validate(_SPOKEN)
-    TemplateStore(engine, models.TEMPLATES).save_version(spec, author="migration")
+    TemplateStore(engine, models.TEMPLATES).save_version(
+        spec, author="migration", review_summary={"ok": True}
+    )
     assert "say_it" not in load_runtime_templates(engine, include_drafts=True)
     with pytest.raises(ValueError, match="plays no round"):
         api.template_round(engine, "say_it")
