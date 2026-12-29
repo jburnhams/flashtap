@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28: place names, counted items and named pictures draw properly
+
+- Asked: fix what round reviews find.
+- `web/play/TemplateBoard.tsx`: the places of a template round ("first", "second") were drawn as giant pictures that overlapped; they are words again. A one-to-one counting round shows every item, not one.
+- `templates/runtime.py`: a picture asked for by name is drawn, never printed as `picture:treasure-chest`.
+
 ## 2026-12-28: a review kit's marker says what the board says
 
 - Asked: fix what round reviews find. The round reviewer was shown the marker's private code, or a bare "Not yet", where the real board explains the mistake, and reported both as faults.

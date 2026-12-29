@@ -75,7 +75,10 @@ function asExerciseStimulus(stimulus: Record<string, unknown> | undefined): Exer
 /** Map a DB-backed `TemplateRoundOut` into `Round` so `option_match` and `arrangement_match` reuse `Board`. */
 export function templateRoundToRound(r: TemplateRoundOut, still = false): Round {
   const stim = stimObj(r)
-  const show = typeof stim.show === 'string' ? stim.show : (r.pictures ?? []).join(' ')
+  // A round about counting shows every item, not the one picture it is made of.
+  const show = stim.kind === 'one_to_one_tags' && typeof stim.count === 'number'
+    ? Array<string>(stim.count).fill(String(r.pictures?.[0])).join(' ')
+    : typeof stim.show === 'string' ? stim.show : (r.pictures ?? []).join(' ')
   return {
     mode: r.template_id as Round['mode'],
     version: r.template_version,
@@ -134,7 +137,7 @@ export function templateRoundToRound(r: TemplateRoundOut, still = false): Round 
     })),
     places: (r.places ?? []).map(p => ({
       id: p.id,
-      picture: p.picture ?? p.label,
+      picture: p.picture ?? '', // a place with none is drawn as its word, at a word's size
       word: p.word,
       takes: p.takes,
       holds: p.holds,

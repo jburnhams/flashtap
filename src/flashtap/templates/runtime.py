@@ -579,6 +579,8 @@ def built_round_to_api(b: BuiltTemplateRound, *, tries: int | None = None) -> Te
         # A `show` that is one of the round's pictures (a lesson's speaker) is drawn too: the board prints a bare name.
         if (show := stimulus.get("show")) in b.built.pictures and (drawn := drawable(str(show))):
             stimulus["show"] = drawn
+        elif str(show).startswith("picture:"):  # asked for by name: never printed, and gone when there is no art yet
+            stimulus["show"] = drawable(str(show)) or ""
         if display := restore_display_prefixes(stimulus.get("display")):
             stimulus["display"] = display
     else:
