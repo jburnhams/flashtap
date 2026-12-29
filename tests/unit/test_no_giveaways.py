@@ -23,6 +23,15 @@ def test_two_tiles_put_the_wrong_number_on_both_sides():
         assert _sides(build) == {True, False}, build.__name__
 
 
+def test_the_first_step_of_five_and_and_how_many_more_is_not_won_by_picking_smaller():
+    for top, build in ((early.FIVE_TO_8, early.five_and), (quantity.MAKE_FIVE, quantity.how_many_more)):
+        larger = []
+        for seed in range(600):
+            right, wrong = _numbers(build(random.Random(seed), 2, top))
+            larger.append(wrong[0] > right)
+        assert 0.3 < sum(larger) / len(larger) < 0.7, build.__name__
+
+
 def test_frame_needs_does_not_always_offer_the_named_number():
     named = set()
     for seed in range(300):

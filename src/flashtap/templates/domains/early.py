@@ -187,7 +187,7 @@ def five_and(rng: random.Random, choices: int, top: int | None = None) -> Body:
     return Body(
         prompt="The top row is full, that is five. How many more are on the second row?",
         drawing=TenFrameDrawing(count=n),
-        options=numeral_tiles(more, 1, 5, choices, rng, right, anywhere=whole),
+        options=numeral_tiles(more, 1 if choices > 2 else 0, 5, choices, rng, right, anywhere=whole),
         answer=str(more),
     )
 
