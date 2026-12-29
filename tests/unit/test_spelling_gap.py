@@ -7,6 +7,7 @@ import pytest
 from strata_python.templates import Step, VerificationContext, Wording
 
 from flashtap.templates.families.spelling_patterns import (
+    _AR_SPELLINGS,
     _SPELLINGS,
     SpellingPatternGenerator,
     SpellingPatternParams,
@@ -42,6 +43,14 @@ def test_no_wrong_letters_for_the_same_sound_spell_a_real_word():
         for letters in (*own, *others):
             if letters in _SPELLINGS.get(word.sound, ()):
                 assert gapped.replace("__", letters).lower() not in _real_words()
+
+
+def test_wrong_letters_say_the_same_sound_except_in_a_group_set_by_its_letters():
+    for word in spelling_words():
+        gapped, own, others = _gap_word(word)
+        if gapped and word.skill != "read_tion_ture":
+            said = _AR_SPELLINGS if word.spelling == "ar" else _SPELLINGS[word.sound]
+            assert set(own) | set(others) <= set(said)
 
 
 def test_every_group_asked_with_gaps_has_rounds_at_two_tiles():

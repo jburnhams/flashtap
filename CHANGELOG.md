@@ -18,6 +18,12 @@
   "No voice clip: <line>" (the collector replaces numbers with `#` and counts repeats).
 - Files: `web/play/voice.ts`, `web/tests/integration/voice-missing.test.tsx` (**new**), `pyproject.toml`, `uv.lock`.
 
+## 2026-12-29: a missing-letters tile can no longer be ruled out by ear
+
+- Asked: a review of the new rounds found "ch" spellings offered for a "j" sound.
+- Wrong tiles now say the same sound as the gap (fudge: `ge`; match: `ch`), except `tion` against `ture`.
+- Files: `templates/families/spelling_patterns.py`, `tests/unit/test_spelling_gap.py`.
+
 ## 2026-12-29: one bad round no longer stops the voice clips
 
 - Asked (the owner, 2026-12-29): some rounds had no recorded voice clips.
