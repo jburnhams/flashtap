@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29: a line with no voice clip is logged
+
+- Asked (the owner, 2026-12-29): log an error to the central reporter each time there is no voice clip.
+- A line said, or offered on a hear button, with no recorded clip is sent to `/_events` as the error
+  "No voice clip: <line>" (the collector replaces numbers with `#` and counts repeats).
+- Files: `web/play/voice.ts`, `web/tests/integration/voice-missing.test.tsx` (**new**), `pyproject.toml`, `uv.lock`.
+
 ## 2026-12-29: one bad round no longer stops the voice clips
 
 - Asked (the owner, 2026-12-29): some rounds had no recorded voice clips.
