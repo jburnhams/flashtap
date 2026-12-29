@@ -13,6 +13,10 @@ picks the word below it. Keys and symbols and drawing a map are still not covere
 - `tests/unit/test_compass_plan.py` (**new**), `web/tests/integration/maps.test.tsx`: tests.
 - `docs/maps.md`: the plan.
 
+## 2026-12-29: app starts are logged
+
+- Takes strata-react 3.24.6, so each start of the app, and requests made with plain `fetch`, reach the site's collector.
+
 ## 2026-12-29: take the newest curriculum
 
 - Asked: fix which skill each round is credited with. Some had no skill to move to, e.g. parallel lines.
