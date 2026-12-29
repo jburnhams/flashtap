@@ -2,7 +2,6 @@
 
 Migrates 12 modes off `flashtap.legacy`:
 - `steer_robot`, `robot_commands`, `robot_ends`, `robot_where` -> `flashtap.robot_grid@1` (`select_one`, `option_match`)
-- `tap_beat` -> `flashtap.beat_tap@1` (`select_one`, `verifier_check`, reusing `strata_python.exercises.check_beat`)
 - `which_steady` -> `flashtap.steady_beat@1` (`select_one`, `option_match`)
 - `hear_higher`, `hear_louder` -> `flashtap.tone_compare@1` (`select_one`, `option_match`)
 - `which_higher`, `which_louder` -> `flashtap.tone_words@1` (`select_one`, `option_match`)
@@ -10,9 +9,6 @@ Migrates 12 modes off `flashtap.legacy`:
 - `which_rhythm` -> `flashtap.which_rhythm@1` (`select_one`, `option_match`)
 
 Notes on `strata_python.exercises`:
-- `tap_beat` reuses `check_beat` directly for timed `onsets_ms` responses (mapping `rushing`/`early` -> `tapped_early`
-  and `dragging`/`late` -> `tapped_late`) while still accepting verdict `option_id`/`option` payloads sent by the
-  existing `BeatTap` widget and `check_parity`.
 - `robot_*` use cardinal grid moves (`up`/`down`/`left`/`right`) rather than turtle heading commands
   (`forward`/`left`/`right`), so they reuse `flashtap.kinds.robot` directly instead of `exercises.run` /
   `check_prediction` / `check_route`.
@@ -22,7 +18,6 @@ Notes on `strata_python.exercises`:
 
 from __future__ import annotations
 
-import math
 import random
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -30,15 +25,13 @@ from itertools import product
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
-from strata_python.exercises import Verdict, check_beat
+from strata_python.exercises import Verdict
 from strata_python.templates import (
     BuiltOption,
     BuiltRound,
     EmptyModel,
     Generator,
-    SampleResponses,
     Step,
-    TrapResponse,
     VerificationContext,
     Wording,
 )
@@ -46,7 +39,7 @@ from strata_python.templates.model import Text
 
 from flashtap import distractors as dx
 from flashtap import rounds
-from flashtap.mechanics import BeatPicture, Cell, GridPicture, LadderPicture, LadderTone, Mode
+from flashtap.mechanics import Cell, GridPicture, LadderPicture, LadderTone, Mode
 from flashtap.templates import helpers
 
 _ROBOT_MOVES = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}
@@ -85,12 +78,6 @@ def _robot_square(cell: Cell) -> str:
     return f"column {cell[0] + 1}, row {cell[1] + 1}"
 
 
-_BEAT_STEPS: dict[int, tuple[int, int, int]] = {
-    helpers.BEAT_SLOW_4: (1000, 4, 350),
-    helpers.BEAT_SLOW_6: (900, 6, 330),
-    helpers.BEAT_QUICK_8: (700, 8, 280),
-}
-_BEAT_VERDICTS = ("steady", "early", "late")
 _TONE_HOW_MANY: dict[int, int] = {helpers.TONE_TWO_FAR: 2, helpers.TONE_TWO_NEAR: 2, helpers.TONE_THREE_NEAR: 3}
 _TONE_PITCH_STEP: dict[int, float] = {
     helpers.TONE_TWO_FAR: 2.0,
@@ -126,17 +113,6 @@ _TONE_COMPARE_PLACEHOLDERS = frozenset({"word", "answer"})
 _TONE_WORDS_PLACEHOLDERS = frozenset({"word", "option_cap"})
 _MIRROR_SIDE_PLACEHOLDERS = frozenset({"width", "column", "answer"})
 _RHYTHM_PLACEHOLDERS = frozenset({"steps", "listed", "said_right"})
-_BEAT_REASON_MAP: Mapping[str, str] = {
-    "early": dx.TAPPED_EARLY,
-    "rushing": dx.TAPPED_EARLY,
-    "late": dx.TAPPED_LATE,
-    "dragging": dx.TAPPED_LATE,
-}
-_BEAT_FEEDBACK: Mapping[str, tuple[str, str]] = {
-    "steady": ("Yes! Your taps kept the beat.", ""),
-    "early": ("Not yet. Your taps came a little early. Wait for the light.", dx.TAPPED_EARLY),
-    "late": ("Not yet. Your taps came a little late. Tap as the light comes on.", dx.TAPPED_LATE),
-}
 
 
 def _plain_text(text: Text) -> str:
@@ -240,31 +216,6 @@ def _move_beat(pattern: str, src: int, dst: int) -> str:
     cells = list(pattern)
     cells[src], cells[dst] = ".", "#"
     return "".join(cells)
-
-
-def _parse_number(raw: Any) -> float | None:
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        return None
-    val = float(raw)
-    return val if math.isfinite(val) else None
-
-
-def _parse_onsets(response: Mapping[str, Any]) -> tuple[list[float], float | None] | None:
-    raw_onsets = response.get("onsets_ms")
-    if not isinstance(raw_onsets, (list, tuple)):
-        return None
-    onsets: list[float] = []
-    for item in cast("list[Any] | tuple[Any, ...]", raw_onsets):
-        num = _parse_number(item)
-        if num is None:
-            return None
-        onsets.append(num)
-    start_ms: float | None = None
-    if "start_ms" in response and response["start_ms"] is not None:
-        start_ms = _parse_number(response["start_ms"])
-        if start_ms is None:
-            return None
-    return onsets, start_ms
 
 
 class RobotGridParams(BaseModel):
@@ -406,136 +357,6 @@ class RobotGridGenerator:
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
         return _option_verdict(key, response)
-
-
-class BeatTapParams(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    top: int | None = None
-
-
-class BeatTapGenerator:
-    """Native generator for `tap_beat`, reusing `strata_python.exercises.check_beat` for timed tap checks."""
-
-    ref = "flashtap.beat_tap"
-    version = 1
-
-    @property
-    def ParamsModel(self) -> type[BaseModel]:
-        return BeatTapParams
-
-    @property
-    def DataModel(self) -> type[BaseModel]:
-        return EmptyModel
-
-    @property
-    def ExtensionsModel(self) -> type[BaseModel]:
-        return EmptyModel
-
-    @property
-    def allowed_mechanics(self) -> frozenset[str]:
-        return frozenset({"select_one"})
-
-    @property
-    def allowed_scoring(self) -> frozenset[str]:
-        return frozenset({"verifier_check"})
-
-    def placeholders(self, params: BaseModel, data: BaseModel) -> frozenset[str]:
-        del params, data
-        return frozenset()
-
-    def expected_cardinality(self, params: BaseModel, data: BaseModel, step: Step) -> int | None:
-        del params, data, step
-        return 1
-
-    def generate(
-        self,
-        ctx: VerificationContext,
-        params: BaseModel,
-        data: BaseModel,
-        wording: Wording,
-        step: Step,
-        rng: random.Random,
-    ) -> BuiltRound:
-        del ctx, data, step
-        p = cast("BeatTapParams", params)
-        pulse, beat_count, tolerance = _BEAT_STEPS[rng.choice(list(_BEAT_STEPS)) if p.top is None else p.top]
-        prompt_text = _plain_text(wording.prompt)
-        say_text = _plain_text(wording.say)
-        reveal_text = _plain_text(wording.reveal)
-        options = tuple(
-            BuiltOption(
-                id=verdict,
-                label=verdict,
-                word=verdict,
-                picture=None,
-                correct=verdict == "steady",
-                feedback=_BEAT_FEEDBACK[verdict][0],
-                distractor=_BEAT_FEEDBACK[verdict][1] or None,
-                reveal=reveal_text if verdict == "steady" else None,
-            )
-            for verdict in _BEAT_VERDICTS
-        )
-        beat = BeatPicture(title="Tap with the beat", pulse=pulse, beats=beat_count, tolerance=tolerance)
-        return BuiltRound(
-            prompt=prompt_text,
-            say=say_text,
-            options=options,
-            answer="steady",
-            key={
-                "option": "steady",
-                "pulse": pulse,
-                "beats": beat_count,
-                "tolerance": tolerance,
-                "distractors": {"early": dx.TAPPED_EARLY, "late": dx.TAPPED_LATE},
-            },
-            stimulus={"mode": Mode.TAP_BEAT.value, "mechanic": "select_one", "beat": beat.model_dump(mode="json")},
-        )
-
-    def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
-        if "onsets_ms" in response:
-            parsed = _parse_onsets(response)
-            if parsed is None:
-                return Verdict(False, 0.0, reason="invalid_onsets")
-            onsets, start_ms = parsed
-            pulse = int(key["pulse"])
-            beat_count = int(key["beats"])
-            tolerance = int(key["tolerance"])
-            verdict = check_beat(onsets, 60000.0 / pulse, beat_count, float(tolerance), start_ms=start_ms)
-            if verdict.correct:
-                return Verdict(True, 1.0)
-            mapped = _BEAT_REASON_MAP.get(verdict.reason or "", verdict.reason)
-            return Verdict(False, verdict.score, reason=mapped)
-        return _option_verdict(key, response)
-
-    def sample_responses(self, built: BuiltRound, key: Mapping[str, Any]) -> SampleResponses:
-        del built
-        pulse = int(key["pulse"])
-        beat_count = int(key["beats"])
-        tolerance = int(key["tolerance"])
-        shift = float(tolerance + 50)
-        steady_onsets = [float(i * pulse) for i in range(beat_count)]
-        early_onsets = [t - shift for t in steady_onsets]
-        late_onsets = [t + shift for t in steady_onsets]
-        return SampleResponses(
-            valid=(
-                {"onsets_ms": steady_onsets, "start_ms": 0.0},
-                {"option_id": "steady"},
-                {"option": "steady"},
-            ),
-            invalid=(
-                {"onsets_ms": steady_onsets[:-1], "start_ms": 0.0},
-                {"option_id": "early"},
-                {"option_id": "late"},
-                {"option_id": "unknown"},
-            ),
-            traps=(
-                TrapResponse(response={"onsets_ms": early_onsets, "start_ms": 0.0}, misconception=dx.TAPPED_EARLY),
-                TrapResponse(response={"onsets_ms": late_onsets, "start_ms": 0.0}, misconception=dx.TAPPED_LATE),
-                TrapResponse(response={"option_id": "early"}, misconception=dx.TAPPED_EARLY),
-                TrapResponse(response={"option_id": "late"}, misconception=dx.TAPPED_LATE),
-            ),
-        )
 
 
 class SteadyBeatParams(BaseModel):
@@ -1060,7 +881,6 @@ class WhichRhythmGenerator:
 
 GENERATORS: tuple[Generator, ...] = (
     RobotGridGenerator(),
-    BeatTapGenerator(),
     SteadyBeatGenerator(),
     ToneCompareGenerator(),
     ToneWordsGenerator(),

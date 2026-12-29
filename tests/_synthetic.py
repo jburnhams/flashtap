@@ -676,14 +676,6 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             scoring="arrangement_match",
         ),
         synthetic_template(
-            "syn_beat_tap",
-            "flashtap.beat_tap",
-            mechanic="select_one",
-            scoring="verifier_check",
-            steps=(_step(3),),
-            area="music",
-        ),
-        synthetic_template(
             "syn_robot_plan",
             "flashtap.robot_plan",
             params={"variant": "make", "width": 4, "height": 4, "cards": 4, "turns": 1},
@@ -2251,7 +2243,6 @@ def _synthetic_spec_for_mode(mode: Mode) -> RoundTemplate:
             ),
             None,
         ),
-        "tap_beat": ("flashtap.beat_tap", {}, None, None),
         "which_steady": ("flashtap.steady_beat", {}, None, None),
         "hear_higher": ("flashtap.tone_compare", {"kind": "high"}, None, None),
         "which_higher": ("flashtap.tone_words", {"kind": "high"}, None, None),
@@ -2283,7 +2274,6 @@ def _synthetic_spec_for_mode(mode: Mode) -> RoundTemplate:
             params=params,
             data=data,
             wording=wording,
-            scoring="verifier_check" if val == "tap_beat" else None,
         )
 
     # Auto-match by Literal variant/mode/kind field across registered flashtap.* generators.
@@ -2356,7 +2346,9 @@ def scoped_legacy_modes() -> list[Mode]:
 
 def synthetic_templates_for_modes(modes: Iterable[Mode]) -> dict[str, RoundTemplate]:
     """Return synthetic `RoundTemplate`s keyed by `Mode.value` for the requested modes."""
-    return {m.value: _synthetic_spec_for_mode(m) for m in modes if m is not Mode.MIXED}
+    return {
+        m.value: _synthetic_spec_for_mode(m) for m in modes if m is not Mode.MIXED and m is not Mode.TAP_BEAT
+    }  # retired: no generator
 
 
 __all__ = [

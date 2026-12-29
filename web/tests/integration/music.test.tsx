@@ -1,64 +1,9 @@
-import { act } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { mock, server } from '../utils/server'
-import { quickBeat } from '../../src/mocks/handlers'
 import { openApp, screen } from '../utils/render'
 
-// Music (0.102.0): a pulse on strata-react's `BeatTap`, sounds on its `PitchLadder` and a row of beats on its
-// `StepSequencer`. A pulse's taps are timed and sent as the verdict they make (steady, early or late); a sound is the
-// option whose id is its number; a pattern is the option whose id is the steps switched on.
-
-// The taps are timed with the clock, so a test steps a fake one between them instead of waiting on the real one.
-const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
-afterEach(() => { vi.useRealTimers() })
-
-describe('Tap the beat', () => {
-  it('sends "steady" when the taps keep with the beat, and says so', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    server.use(quickBeat)
-    const { user } = openApp('/?mode=tap_beat', { user: { advanceTimers: vi.advanceTimersByTime } })
-    await screen.findByRole('heading', { level: 1, name: /^Tap along with the beat/ })
-    expect(screen.getByRole('button', { name: 'Tap' })).toBeDisabled() // nothing to tap along with yet
-    await user.click(screen.getByRole('button', { name: 'Start' }))
-    await user.click(screen.getByRole('button', { name: 'Tap' }))
-    await wait(200)
-    await user.click(screen.getByRole('button', { name: 'Tap' }))
-    expect(await screen.findByRole('button', { name: /^Next/ })).toBeVisible()
-    expect(screen.getByRole('status')).toHaveTextContent('Your taps kept the beat')
-  })
-
-  it('says the taps came late when there are none, and lets the learner start again while the round allows', async () => {
-    server.use(quickBeat)
-    const { user } = openApp('/?mode=tap_beat')
-    await screen.findByRole('heading', { level: 1, name: /^Tap along with the beat/ })
-    await user.click(screen.getByRole('button', { name: 'Start' }))
-    expect(await screen.findByText(/Your taps came a little late/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Next/ })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled() // another go
-  })
-
-  it('stops after the tries the settings allow', async () => {
-    mock.tries = 1
-    server.use(quickBeat)
-    const { user } = openApp('/?mode=tap_beat')
-    await screen.findByRole('heading', { level: 1, name: /^Tap along with the beat/ })
-    await user.click(screen.getByRole('button', { name: 'Start' }))
-    expect(await screen.findByRole('button', { name: /^Next/ })).toBeVisible()
-  })
-
-  it('asks how it was once it is right, for a learner whose faces are asked', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    mock.settings = { ...mock.settings, rate_every: 1 }
-    server.use(quickBeat)
-    const { user } = openApp(`/?mode=tap_beat&learner=${'a'.repeat(32)}`, { user: { advanceTimers: vi.advanceTimersByTime } })
-    await screen.findByRole('heading', { level: 1, name: /^Tap along with the beat/ })
-    await user.click(screen.getByRole('button', { name: 'Start' }))
-    await user.click(screen.getByRole('button', { name: 'Tap' }))
-    await wait(200)
-    await user.click(screen.getByRole('button', { name: 'Tap' }))
-    expect(await screen.findByRole('heading', { name: 'How was that one?' })).toBeInTheDocument()
-  })
-})
+// Music (0.102.0): sounds on strata-react's `PitchLadder` and a row of beats on its `StepSequencer`. A sound is the option
+// whose id is its number; a pattern is the option whose id is the steps switched on.
 
 describe('Which sound is higher and louder', () => {
   it('takes the higher sound, after a wrong pick that is marked and can be tried again', async () => {

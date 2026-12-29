@@ -405,7 +405,7 @@ describe('TemplateBoard', () => {
     expect(answeredMs).toBeLessThan(beforeResolve)
   })
 
-  it('renders interactive verifier_check widgets for set_clock, build_chart, stamp_grid, step_pattern, mix_paints, and tap_beat', async () => {
+  it('renders interactive verifier_check widgets for set_clock, build_chart, stamp_grid, step_pattern, and mix_paints', async () => {
     const ok = vi.fn().mockResolvedValue({ correct: true, score: 1, reason: null })
     const base: TemplateRoundOut = { ...samplePyramidRound, tries: 2 }
 
@@ -460,21 +460,6 @@ describe('TemplateBoard', () => {
     await waitFor(() => expect(ok).toHaveBeenCalledWith({ paints: ['r', 'b'] }, 1))
     await mx.user.click(red) // no-op when done
     mx.unmount()
-
-    // tap_beat (with and without onCheck)
-    const bt = mount(<TemplateBoard round={{ ...base, interaction: 'select_one', stimulus: { beat: { title: 'Beat', pulse: 80, beats: 2, tolerance: 150 } } }} onNext={() => undefined} onCheck={ok} />)
-    await bt.user.click(screen.getByRole('button', { name: 'Start' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Tap' })).toBeInTheDocument(), { timeout: 2000 })
-    await bt.user.click(screen.getByRole('button', { name: 'Tap' }))
-    await waitFor(() => expect(ok).toHaveBeenCalledWith(expect.objectContaining({ start_ms: 0, onsets_ms: expect.any(Array) }), expect.any(Number)), { timeout: 2000 })
-    bt.unmount()
-
-    const btNoCheck = mount(<TemplateBoard round={{ ...base, interaction: 'select_one', stimulus: { beat: { title: 'Beat', pulse: 80, beats: 2, tolerance: 150 } } }} onNext={() => undefined} />)
-    await btNoCheck.user.click(screen.getByRole('button', { name: 'Start' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Tap' })).toBeInTheDocument(), { timeout: 2000 })
-    await btNoCheck.user.click(screen.getByRole('button', { name: 'Tap' }))
-    await new Promise(r => setTimeout(r, 250))
-    btNoCheck.unmount()
   })
 
   it('dispatches all built-in Wave 1 MEP maths stimulus kinds through ExerciseBoard and guards malformed payloads', () => {
