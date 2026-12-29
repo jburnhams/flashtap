@@ -61,3 +61,20 @@ def test_a_file_that_cannot_be_used_reads_as_none(tmp_path: Path) -> None:
     assert correction.read(tmp_path) is None
     (tmp_path / correction.PATH).write_text(old.model_dump_json().replace("[1.0]", "[NaN,1,0,0,0]"))
     assert correction.read(tmp_path) is None
+
+
+def test_refit_drops_a_kept_correction_the_engine_beats(tmp_path: Path, monkeypatch) -> None:
+    good = [Answer(AT + timedelta(minutes=i), 0.999999 if i % 2 else 0.000001, (), (), bool(i % 2)) for i in range(300)]
+    monkeypatch.setattr(correction, "answers", lambda db: good)
+    assert correction.refit(None, tmp_path, AT).startswith("kept as before")  # pyright: ignore[reportArgumentType]
+    kept = Correction(id="old", at=AT, base=0.5, weights=[3, 0, 0, 0, 0], rows=1, loss=0.1, engine_loss=0.2)
+    correction.write(kept, tmp_path)
+    assert correction.refit(None, tmp_path, AT).startswith("dropped")  # pyright: ignore[reportArgumentType]
+    assert correction.read(tmp_path) is None
+
+
+def test_a_new_fit_that_does_not_beat_the_kept_one_is_not_taken() -> None:
+    fitted, _, _ = correction.make(rows(300), AT)
+    assert fitted is not None
+    sharper = fitted.model_copy(update={"weights": [2.197, 0, 0, 0, 0]})  # nine in ten, as the learner is
+    assert correction.make(rows(300), AT, sharper)[0] is None

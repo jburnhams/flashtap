@@ -2198,6 +2198,15 @@ def test_a_kept_correction_is_logged_beside_each_chance_and_changes_no_pick(
     correction.write(kept.model_copy(update={"at": T0 + timedelta(days=9)}), tmp_path)
     assert shared._form(db_session, fox, T0) is None
 
+    # A correction that cannot be worked out costs only itself: the decision is still copied.
+    def broken(*a: object) -> None:
+        raise RuntimeError("no correction")
+
+    monkeypatch.setattr(shared, "_form", broken)
+    play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=2, break_every=0), T0 + timedelta(days=2))
+    after = DecisionLog(db_session.get_bind(), RECOMMEND).decisions(person=fox)  # type: ignore[arg-type]
+    assert len(after) > len(copied)
+
 
 def test_deleting_a_learner_clears_the_shared_log_of_them(db_session: Session, fox: str) -> None:
     from strata_python.recommend.store import DecisionLog

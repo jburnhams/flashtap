@@ -10,7 +10,7 @@
 // browser speaks, which is what the app did before there were clips. `ready` lets a screen wait for it before saying a
 // round's prompt on its own, so the first prompt is not in a different voice from the rest.
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react'
-import { isSpeaking, speak, textOf, withBase, type SpeechPart } from 'strata-react'
+import { isSpeaking, logClientEvent, speak, textOf, withBase, type SpeechPart } from 'strata-react'
 
 /** The clips a player has: each line's clip (a path under the app's base), and how to describe each sound with none.
  * Flashtap's `GET /api/voice`; the player's journey carries the same for its own lines. */
@@ -69,6 +69,17 @@ export function partsOf(text: string, voice: Clips | undefined): SpeechPart[] {
     const words = IS_SOUND.test(line) ? `${voice?.sounds.find(s => s.line === line)?.describe ?? 'a sound'}.` : line
     return [{ text: words, clip: clip ? withBase(clip) : null }]
   })
+}
+
+/** Tells the site's error collector of each line of `text` that has no recorded clip. Nothing while there is no
+ * clips list (not arrived, or failed: that request is logged already). */
+function reportMissing(text: string, voice: Clips | undefined, seen?: Set<string>): void {
+  if (!voice) return
+  for (const line of segments(text).flatMap(l => joined(l, voice.clips))) {
+    if (voice.clips[line] || seen?.has(line)) continue
+    seen?.add(line)
+    logClientEvent('error', `No voice clip: ${line}`)
+  }
 }
 
 /** A sentence as it is printed: a `/IPA/` sound is where it is heard ("the first sound in ship"), never the symbol,
@@ -144,14 +155,24 @@ const VoiceContext = createContext<Voice>(fallback)
 
 /** Gives every round under it the voice over `clips`; `ready` once they have arrived, or failed (then the browser speaks). */
 export function ProvideVoice({ clips, ready, children }: { clips: Clips | undefined; ready: boolean; children: ReactNode }) {
-  const voice = useMemo<Voice>(() => ({
-    ready,
-    parts: text => partsOf(text, clips),
-    say: (text, onEnd) => now(() => speak(partsOf(text, clips), { lang: LANG, onEnd })),
-    sayAfter: (text, onEnd) => queued(() => { if (!speak(partsOf(text, clips), { lang: LANG, onEnd })) onEnd?.() }),
-    words: text => textOf(partsOf(text, clips)),
-    printed: text => printed(text, clips),
-  }), [clips, ready])
+  const voice = useMemo<Voice>(() => {
+    const drawn = new Set<string>() // a hear button asks for its parts on every draw: once is enough
+    const said = (text: string, onEnd?: () => void) => {
+      reportMissing(text, clips)
+      return speak(partsOf(text, clips), { lang: LANG, onEnd })
+    }
+    return {
+      ready,
+      parts: text => {
+        reportMissing(text, clips, drawn)
+        return partsOf(text, clips)
+      },
+      say: (text, onEnd) => now(() => said(text, onEnd)),
+      sayAfter: (text, onEnd) => queued(() => { if (!said(text, onEnd)) onEnd?.() }),
+      words: text => textOf(partsOf(text, clips)),
+      printed: text => printed(text, clips),
+    }
+  }, [clips, ready])
   return createElement(VoiceContext.Provider, { value: voice }, children)
 }
 
