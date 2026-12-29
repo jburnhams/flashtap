@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29: upper steps can be harder, and a ladder that only adds tiles is warned about
+
+- Asked: improve round difficulty.
+- Save and verify warn `STEPS_ONLY_ADD_TILES` when steps differ in nothing but how many tiles there are.
+- Spelling pattern rounds: a step may ask only the group's shorter or longer words (`length`).
+- Time rounds (earlier, how long, time facts, digital clock for a clock): a step's `top` narrows what is asked.
+- Files: `cli.py`, `templates/{api,reviews,trials}.py`,
+  `templates/families/{charts_dates_timekeeping,spelling_patterns}.py`, `templates/domains/timekeeping.py`, `tests/unit/test_step_climb.py`.
+
 ## 2026-12-29: counting out counters and dots is tapping
 
 - Asked (the owner, 2026-12-29): untimed tapping rounds stay. The retirement rule wrongly dropped two stored pen canvas drafts that stamp counters into boxes and tap groups of dots.

@@ -6,6 +6,7 @@ adding Flashtap's `sync_legacy` `kindstatus` sync, `status` endpoint, and `Templ
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -15,7 +16,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from strata_python.games import engine as games
 from strata_python.maths.spoken_answer import SpokenAnswerParams, strata_models_hear
-from strata_python.templates import RoundTemplate, VerificationReport, verify_template
+from strata_python.templates import RoundTemplate, VerificationIssue, VerificationReport, verify_template
 from strata_python.templates.api import (
     SAVE_RETRY_ATTEMPTS,
     CapabilitiesOut,
@@ -292,9 +293,43 @@ def verify_spec(
 
 
 def _with_undescribed(report: VerificationReport, spec: dict[str, Any]) -> VerificationReport:
+    if climb := only_adds_tiles(spec):
+        report = report.model_copy(update={"issues": [*report.issues, climb]})
     if undescribed := wanted.underspecified(spec):
         return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
     return report
+
+
+CLIMB_WARNING = "STEPS_ONLY_ADD_TILES"
+
+
+def summary_of(report: VerificationReport) -> dict[str, Any]:
+    """`verification_summary` with the ladder advice left out of the warning count, which a clean review needs at
+    zero: it is advice to the author, not a fault that holds a kind back from a trial."""
+    summary = verification_summary(report)
+    summary["warnings"] -= sum(1 for i in report.issues if i.code == CLIMB_WARNING)
+    return summary
+
+
+def only_adds_tiles(spec: dict[str, Any]) -> VerificationIssue | None:
+    """A warning for a kind whose steps differ in nothing but how many tiles there are: rounds reviews find such a
+    ladder no harder at the top, since the learner is asked the same thing with the same help."""
+    steps: Any = spec.get("steps")
+    if not isinstance(steps, list) or not all(isinstance(s, dict) for s in cast("list[Any]", steps)):
+        return None  # the schema check says what is wrong
+    steps = cast("list[dict[str, Any]]", steps)
+    asked = {json.dumps([s.get("params"), s.get("aids"), s.get("traps")], sort_keys=True) for s in steps}
+    if len({s.get("choices") for s in steps}) < 2 or len(asked) > 1:
+        return None
+    return VerificationIssue(
+        code=CLIMB_WARNING,
+        severity="warning",
+        stage="distribution",
+        path="/steps",
+        message="The steps differ only in how many tiles there are, so the top step is hardly harder.",
+        hint="At upper steps ask with closer wrong answers or a wider range (the generator's params), or take a help "
+        "away (`aids`).",
+    )
 
 
 def save_version(
@@ -321,7 +356,7 @@ def save_version(
                 spec,
                 author=body.author,
                 author_run_id=body.author_run_id,
-                review_summary=verification_summary(report),
+                review_summary=summary_of(report),
                 note=body.note,
             )
             ver_out = TemplateVersionOut(
@@ -461,7 +496,7 @@ def publish_version(
     updated = store.publish(
         template_id,
         body.version,
-        review_summary=verification_summary(report),
+        review_summary=summary_of(report),
         note=body.note,
     )
     if body.sync_legacy and db is not None and template_id in _MODE_VALUES:
@@ -599,7 +634,7 @@ def promote_trial(
     existing_ver = store.get_version(template_id, target_version)
     merged_summary = {
         **(existing_ver.review_summary if existing_ver is not None and existing_ver.review_summary else {}),
-        **verification_summary(report),
+        **summary_of(report),
     }
     updated = store.promote_trial(
         template_id,
