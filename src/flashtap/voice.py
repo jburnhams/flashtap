@@ -36,6 +36,7 @@ clips (strata-react's `speak(parts)`) and the browser says only what has no clip
 
 import hashlib
 import json
+import logging
 import multiprocessing
 import os
 import re
@@ -43,7 +44,7 @@ from collections.abc import Callable, Container, Iterable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from functools import cache
+from functools import cache, partial
 from itertools import repeat
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
@@ -55,7 +56,7 @@ from strata_python.contracts import ApiModel
 from strata_python.wav import read_wav
 
 from flashtap import blend, lexicon, rounds, settings, talk, wordsource
-from flashtap.mechanics import Mechanic
+from flashtap.mechanics import InvalidRound, Mechanic
 from flashtap.templates.domains import dates, timekeeping
 
 if TYPE_CHECKING:
@@ -283,6 +284,19 @@ def round_lines(r: rounds.Round) -> Iterable[str]:
             yield f"You put {n} in {basket.word}."
 
 
+log = logging.getLogger(__name__)
+
+
+def _lines_of(made: Callable[[], Iterable[str]], round_of: str) -> list[str]:
+    """One swept round's lines, or none for a round that cannot be made: it is logged, and every other line is still
+    voiced (one such round had stopped the whole build)."""
+    try:
+        return list(made())
+    except InvalidRound as why:
+        log.error("left out of the voice sweep: %s: %s", round_of, why)
+        return []
+
+
 def sweep(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> set[str]:
     """Every line the rounds of these seeds say (`sweep_kinds`, joined)."""
     return set[str]().union(*sweep_kinds(seeds, step_seeds).values())
@@ -341,6 +355,16 @@ def sweep_kinds(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -
         return dict(zip(kinds, pool.map(_sweep_kind, kinds, repeat(every), repeat(stepped)), strict=True))
 
 
+def _swept_round(mode: rounds.Mode, choices: int, seed: int) -> list[str]:
+    return _lines_of(
+        lambda: round_lines(rounds.generate(mode, choices, seed)), f"{mode.value} choices {choices} seed {seed}"
+    )
+
+
+def _swept_step(mode: rounds.Mode, level: int, seed: int) -> list[str]:
+    return _lines_of(lambda: round_lines(rounds.at_level(mode, level, seed)), f"{mode.value} step {level} seed {seed}")
+
+
 def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[str]:
     """`sweep` for one kind of round."""
     seen: set[str] = set()
@@ -350,17 +374,17 @@ def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[
     if rounds.TEMPLATES[mode].mechanic in BUILT:
         sets = stepped[:SET_SEEDS]  # all 1,500 in the real sweep, which steps through 6,000; fewer in a small one
         for seed in sets:
-            seen.update(round_lines(rounds.generate(mode, rounds.MIN_CHOICES, seed)))
+            seen.update(_swept_round(mode, rounds.MIN_CHOICES, seed))
         tops: dict[int | None, int] = {}  # a step's cue changes what is drawn, never said: one step per `top`
         for level, step in enumerate(rounds.TEMPLATES[mode].levels):
             tops.setdefault(step.top, level)
         for level in tops.values():
             for seed in sets:
-                seen.update(round_lines(rounds.at_level(mode, level, seed)))
+                seen.update(_swept_step(mode, level, seed))
         return seen
     for choices in [rounds.MAX_CHOICES] if widest else range(rounds.MIN_CHOICES, rounds.MAX_CHOICES + 1):
         for seed in every[:DATE_SEEDS] if dated else every:
-            seen.update(round_lines(rounds.generate(mode, choices, seed)))
+            seen.update(_swept_round(mode, choices, seed))
     # A step's rounds are a function of its seed, its number of choices and its `top`: the rest of a step (its cue,
     # how long a quick look shows) changes what is drawn or when, never what is said, so steps that share those two
     # are swept once (the day and month kinds' cue steps had made the sweep run past CI's timeout on Windows).
@@ -370,7 +394,7 @@ def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[
             continue
         swept.add((step.choices, step.top))
         for seed in stepped[:DATE_SEEDS] if dated else stepped:
-            seen.update(round_lines(rounds.at_level(mode, level, seed)))
+            seen.update(_swept_step(mode, level, seed))
     return seen
 
 
@@ -411,6 +435,10 @@ def template_lines(b: "BuiltTemplateRound", step: "Step") -> Iterable[str]:
         yield from (f"You put {n} in {r.places[0].word}." for n in range(len(r.pieces) + 1))
 
 
+def _built_lines(made: Callable[[], "BuiltTemplateRound"], step: "Step") -> Iterable[str]:
+    return template_lines(made(), step)
+
+
 def sweep_templates(step_seeds: int = STEP_SEEDS) -> dict[str, set[str]]:
     """Every line the rounds of each `template_only` template say, at every step, the version on trial included."""
     from flashtap.templates import native_body
@@ -429,7 +457,8 @@ def sweep_templates(step_seeds: int = STEP_SEEDS) -> dict[str, set[str]]:
                 for block in range(0, step_seeds, TEMPLATE_BLOCK):
                     before = len(seen)
                     for seed in range(block, min(block + TEMPLATE_BLOCK, step_seeds)):
-                        b = build_template_round(
+                        made = partial(
+                            build_template_round,
                             engine,
                             t.id,
                             version=version,
@@ -438,7 +467,8 @@ def sweep_templates(step_seeds: int = STEP_SEEDS) -> dict[str, set[str]]:
                             spec_override=spec,
                             target_skill=t.target_skill,
                         )
-                        seen.update(template_lines(b, step))
+                        where = f"{t.id} v{version} step {level} seed {seed}"
+                        seen.update(_lines_of(partial(_built_lines, made, step), where))
                     if len(seen) == before:
                         break
     return out

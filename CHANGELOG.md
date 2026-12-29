@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-29: one bad round no longer stops the voice clips
+
+- Asked (the owner, 2026-12-29): some rounds had no recorded voice clips.
+- Breathy or voiced th could show "man" beside "father" (one picture), an invalid round that failed the whole voice
+  build. Plain words now never share a picture.
+- The voice sweep logs and leaves out a round that cannot be made, and voices every other line.
+- Files: `voice.py`, `templates/domains/th_sounds.py`, `tests/unit/test_voice_bad_round.py` (**new**),
+  `pyproject.toml`, `uv.lock`.
+
 ## 2026-12-29: sums no longer show clock faces
 
 - Asked (the owner, 2026-12-29): a "1 and how many make 2?" round showed a clock.
