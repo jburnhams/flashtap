@@ -5,6 +5,10 @@
 - Asked (the owner, 2026-12-29): untimed tapping rounds stay. The retirement rule wrongly dropped two stored pen canvas drafts that stamp counters into boxes and tap groups of dots.
 - `templates/runtime.py`: `containers` and `clusters` tasks are tapped tasks; `tests/unit/test_music.py` covers both.
 
+## 2026-12-29: app starts are logged
+
+- Takes strata-react 3.24.6, so each start of the app, and requests made with plain `fetch`, reach the site's collector.
+
 ## 2026-12-29: take the newest curriculum
 
 - Asked: fix which skill each round is credited with. Some had no skill to move to, e.g. parallel lines.
