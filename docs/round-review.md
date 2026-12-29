@@ -32,6 +32,8 @@ Findings name a round (or the kind) and are one of: a wrong keyed answer, an amb
 
 Nothing in a kit or a finding may name or describe a person: say "a learner".
 
+**Tap only** (AGENTS.md). A kind that needs exact timing, drawing by hand, a ruler or tool, precise dragging or other dexterity, speaking or typing words is a fault of the whole kind, whatever else is right.
+
 ## The word list in the kit
 
 A kit of a kind that draws picture words holds `words` in `kit.json`: `table` (every word the kind can draw, up to the highest level of its steps, with picture, category, level, source and other names) and `how`. strata-agent's reviewer reads it with `ShowWords` and reports a fault in the list as a finding of category `words` carrying a `word_change` (word, change, detail). A person adopts it in `packs/words.toml` (docs/words.md "Adding more", "Other names", with the pack version raised).

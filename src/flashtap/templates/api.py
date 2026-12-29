@@ -50,7 +50,7 @@ from strata_python.templates.store import StoredTemplate, TemplateStore
 from flashtap import kindstatus, verdicts, voice
 from flashtap.learners import models
 from flashtap.mechanics import Mode
-from flashtap.templates import wanted
+from flashtap.templates import tap_only, wanted
 from flashtap.templates.registry import default_registry
 from flashtap.templates.runtime import (
     TemplateCheckIn,
@@ -281,8 +281,8 @@ def verify_spec(
 
 
 def _with_undescribed(report: VerificationReport, spec: dict[str, Any]) -> VerificationReport:
-    if undescribed := wanted.underspecified(spec):
-        return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
+    if refused := [*wanted.underspecified(spec), *tap_only.issues(spec)]:
+        return report.model_copy(update={"ok": False, "issues": [*report.issues, *refused]})
     return report
 
 
@@ -537,6 +537,9 @@ def start_trial(
         return None
     from flashtap.templates import trials
 
+    version = store.get_version(template_id, body.version)
+    if version is not None and (refused := tap_only.issues(version.spec.model_dump(mode="json"))):
+        raise ValueError(refused[0].message)
     if trials.teaches_a_new_skill(engine, template_id, body.version):
         body = body.model_copy(update={"meta": {**(body.meta or {}), "stage": "ramp"}})
     return _service(engine).start_trial(template_id, body)
