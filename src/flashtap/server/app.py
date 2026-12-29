@@ -102,6 +102,12 @@ class StrikeIn(BaseModel):
     reason: str = ""
 
 
+def _offered(mode: Mode) -> None:
+    """A retired kind (`rounds.DISABLED`) is not served, even when asked for by name."""
+    if mode in rounds.DISABLED:
+        raise ValueError(f"{mode.value} is no longer played")
+
+
 def create_app() -> FastAPI:
     # health, settings and (last) the web app's page routes come from the shared library; the routes between are this app's own
     app = web.base_app("flashtap", __version__, settings.SETTINGS, commit=web.source_commit(__file__))
@@ -124,6 +130,7 @@ def create_app() -> FastAPI:
         level: Annotated[int | None, Query(ge=0)] = None,
     ) -> Round:
         played = mode or settings.mode()
+        _offered(played)
         with native_body.use_engine_if_unscoped(lambda: database(app).engine()):
             if level is not None:  # a step of difficulty lays out its own number of choices (rounds.Level)
                 if choices is not None:
@@ -146,6 +153,7 @@ def create_app() -> FastAPI:
         # fresh seeds, judged here like any other once answered. One request for the lot, so keeping a reserve costs
         # one request every few rounds rather than one per round.
         played = mode or settings.mode()
+        _offered(played)
         n = choices or settings.choices()
         with native_body.use_engine_if_unscoped(lambda: database(app).engine()):
             out = [rounds.generate(played, n) for _ in range(count)]

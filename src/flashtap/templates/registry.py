@@ -263,7 +263,6 @@ _STIMULUS_FIELDS = (
     "grid",
     "stamps",
     "experiment",
-    "beat",
     "ladder",
     "sequencer",
 )

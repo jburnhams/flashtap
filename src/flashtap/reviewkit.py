@@ -55,6 +55,8 @@ with the skill that is LEFT once its aids are taken away: every round's aids mus
 heard: `heard` is false there because there is no picture to take away, not because the target is shown. Where `heard` is
 true, the target is a word or number and its picture was swapped for a speaker.
 `names` (in a spec kind): `told` the word is said, so only that word is the answer and no wrong tile may go by its name; `inferred` the learner names the pictures, so any name a picture goes by is fair (an alias is not a fault); `unnamed` matched by look.
+A kind need not cover every part of its skill, which several kinds share: a part it never asks (only halves of
+'half and quarter') is minor at most. It is major when what a right answer shows is some OTHER skill.
 Roles: the PRIMARY skill is what a right answer is credited to; a SECONDARY skill is also used; a CONFOUND is a skill the
 round leans on that a miss may be caused by instead of the primary one.
 
@@ -69,7 +71,8 @@ a trick (the picture or the speech gives the answer away, the same option is alw
 options are silly, or one wrong option is also arguably right); asks what its skill asks and nothing else; is at the level
 of its step (not harder because of an unfamiliar word, an unclear picture, a too-long sentence or too much to hold); is
 said clearly (every said line reads naturally aloud, with numbers, letters, sounds and punctuation spoken as a person would,
-a sound shown as /IPA/ said as the sound); looks right (nothing cut off, overlapping or unreadable, the picture the right
+a sound shown as /IPA/ said as the sound; `/ɑ.t@60/` is a blend played from recorded sounds, and the
+number after @ sets the overlap and is never spoken); looks right (nothing cut off, overlapping or unreadable, the picture the right
 picture for the word, enough contrast, tiles big enough, no text that gives the answer away); and is kind (no feedback that
 blames, no unsafe content, nothing that names or ages a learner).
 
@@ -589,6 +592,7 @@ def _marking(spec: "RoundTemplate", built: Any) -> tuple[dict[str, Any], Any]:
 
 def mark(folder: Path, round_id: str, response: Mapping[str, Any]) -> dict[str, Any]:
     """Mark `response` to a round of a template kit with the generator's own `check`, as Play would."""
+    from flashtap.templates.feedback import board_feedback
     from flashtap.templates.registry import default_registry
 
     doc = cast("dict[str, Any]", json.loads((folder / "kit.json").read_text(encoding="utf-8")))
@@ -600,7 +604,10 @@ def mark(folder: Path, round_id: str, response: Mapping[str, Any]) -> dict[str, 
         raise ValueError(f"round {round_id!r} is not one its generator marks")
     gen = default_registry().get(key["generator"]["ref"], key["generator"]["version"])
     verdict = gen.check(key["key"], response)
-    return {"correct": verdict.correct, "score": verdict.score, "reason": verdict.reason}
+    blind = cast("dict[str, Any]", r.get("blind") or {})
+    stimulus = cast("dict[str, Any]", blind.get("stimulus") or {})
+    shown = board_feedback(gen, key["key"], stimulus, response, verdict)  # what the board says after a first answer
+    return {"correct": verdict.correct, "score": verdict.score, "reason": verdict.reason, "feedback": shown}
 
 
 def make_template(

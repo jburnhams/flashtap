@@ -1,8 +1,8 @@
 {
   "meta": {
     "schema_version": "2.0.0",
-    "source_commit": "1ba20f828b5f",
-    "content_hash": "78d3d1450e5bd165",
+    "source_commit": "26b86e0b62d7",
+    "content_hash": "0072f03b73f280f1",
     "implementation": "flashtap"
   },
   "bands": [
@@ -3417,6 +3417,32 @@
       }
     },
     {
+      "id": "maths.number.multiplication.left_over",
+      "title": "Make equal groups and say how many are left over",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Put things into groups of a given size, or share them out equally, and say how many are left over when no more full groups can be made. The number left over is always smaller than a group. No division sign is needed.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.left_over"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.make_squares",
+      "title": "Make square arrangements and say which numbers make one",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Arrange objects in a grid with as many rows as there are in each row, and tell which totals can be arranged that way (1, 4, 9, 16, 25) and which cannot. No multiplication facts or signs are needed.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.make_squares"
+      }
+    },
+    {
       "id": "maths.number.numerals.words",
       "title": "Read and write numbers in words",
       "strand": "maths.number",
@@ -4587,6 +4613,19 @@
       }
     },
     {
+      "id": "maths.geometry.position.grid_reference",
+      "title": "Find a square by grid reference",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Give or find the place of a square from its row and column labels.",
+      "aliases": {
+        "flashtap": "maths.geometry.position.grid_reference"
+      }
+    },
+    {
       "id": "maths.geometry.position.shape_patterns",
       "title": "Make, order and complete patterns with 2D shapes and mathematical objects",
       "strand": "maths.geometry",
@@ -4936,6 +4975,19 @@
       }
     },
     {
+      "id": "maths.measurement.time.write_dates",
+      "title": "Write a date in figures",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Write a date as day, month and year numbers and read the month back.",
+      "aliases": {
+        "flashtap": "maths.measurement.time.write_dates"
+      }
+    },
+    {
       "id": "maths.number.add_sub.properties_inverse",
       "title": "Use commutativity and inverse relationships in addition and subtraction",
       "strand": "maths.number",
@@ -5055,6 +5107,19 @@
       }
     },
     {
+      "id": "maths.number.patterns.function_rules",
+      "title": "Find the rule that links a table of numbers",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Find the rule connecting two rows or columns, state it in words or letters and use it to fill gaps.",
+      "aliases": {
+        "flashtap": "maths.number.patterns.function_rules"
+      }
+    },
+    {
       "id": "maths.number.patterns.number_sequences",
       "title": "Continue and describe a pattern in a number sequence",
       "strand": "maths.number",
@@ -5105,6 +5170,32 @@
       },
       "aliases": {
         "flashtap": "maths.place_value.tens_ones"
+      }
+    },
+    {
+      "id": "maths.number.reasoning.clue_puzzles",
+      "title": "Solve a puzzle from clues",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Combine clues or yes and no answers to find the one answer that fits, recording what each rules out.",
+      "aliases": {
+        "flashtap": "maths.number.reasoning.clue_puzzles"
+      }
+    },
+    {
+      "id": "maths.number.reasoning.systematic_listing",
+      "title": "List every possibility",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.2",
+      "inclusion_role": "breadth-enrichment",
+      "description": "List every arrangement or choice in a logical order so none is missed or repeated.",
+      "aliases": {
+        "flashtap": "maths.number.reasoning.systematic_listing"
       }
     },
     {
@@ -5902,6 +5993,19 @@
       }
     },
     {
+      "id": "maths.number.algebra.equations",
+      "title": "Solve equations with letters",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.3",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Solve and check equations, test which values make them true, and find two unknowns.",
+      "aliases": {
+        "flashtap": "maths.number.algebra.equations"
+      }
+    },
+    {
       "id": "maths.number.fractions.equivalence_half_quarters",
       "title": "Know that two quarters make a half",
       "strand": "maths.number",
@@ -5937,6 +6041,19 @@
       }
     },
     {
+      "id": "maths.number.multiplication.divide_with_remainder",
+      "title": "Divide with a remainder",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.3",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Use known multiplication facts to divide when it does not come out exactly, write the answer with its remainder (13 ÷ 3 = 4 remainder 1), and check it by multiplying and adding.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.divide_with_remainder"
+      }
+    },
+    {
       "id": "maths.number.multiplication.factors",
       "title": "Find all positive factor pairs of a whole number",
       "strand": "maths.number",
@@ -5947,6 +6064,19 @@
       "description": "Find all positive factor pairs of a whole number.",
       "aliases": {
         "flashtap": "maths.number.multiplication.factors"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.one_more_group",
+      "title": "Use one more or one fewer equal group to find the next fact",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.3",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Know that one more group adds the size of the group and one fewer takes it away, so that 6 fives follow from 5 fives by adding 5.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.one_more_group"
       }
     },
     {
@@ -6018,6 +6148,19 @@
       },
       "aliases": {
         "flashtap": "maths.groups.times_2_5_10"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.times_as_many",
+      "title": "Compare amounts by how many times as many",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L1",
+      "band": "L1.3",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Find an amount that is a number of times as many, as long or as heavy as another, say how many times as many one is than the other, and tell this from so many more: 3 times as many as 8 is 24, and 3 more than 8 is 11.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.times_as_many"
       }
     },
     {
@@ -6281,6 +6424,32 @@
       }
     },
     {
+      "id": "maths.geometry.angles.compare",
+      "title": "Compare angles with a right angle",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Say whether an angle is smaller than, equal to or bigger than a right angle, and which of two angles is greater.",
+      "aliases": {
+        "flashtap": "maths.geometry.angles.compare"
+      }
+    },
+    {
+      "id": "maths.geometry.lines.parallel_perpendicular_identify",
+      "title": "Recognise parallel and perpendicular lines",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Tell parallel lines from lines that cross, and pick out lines that meet at right angles.",
+      "aliases": {
+        "flashtap": "maths.geometry.lines.parallel_perpendicular_identify"
+      }
+    },
+    {
       "id": "maths.geometry.position.coordinates",
       "title": "Plot polygons from ordered pairs",
       "strand": "maths.geometry",
@@ -6320,6 +6489,19 @@
       }
     },
     {
+      "id": "maths.geometry.shapes.cube_nets",
+      "title": "Tell which nets fold into a solid",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Say which flat nets fold up into a cube or other solid and which faces end up opposite.",
+      "aliases": {
+        "flashtap": "maths.geometry.shapes.cube_nets"
+      }
+    },
+    {
       "id": "maths.geometry.shapes.enlarge",
       "title": "Enlarge a figure by a whole-number scale factor",
       "strand": "maths.geometry",
@@ -6330,6 +6512,32 @@
       "description": "Enlarge a figure by a whole-number scale factor.",
       "aliases": {
         "flashtap": "maths.geometry.shapes.enlarge"
+      }
+    },
+    {
+      "id": "maths.geometry.shapes.enlarge_area_volume",
+      "title": "Say how area and volume grow when a shape is enlarged",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Enlarge a shape or solid and compare: twice as long every way is 4 times the area and 8 times the volume, not twice. Three times as long is 9 times and 27 times.",
+      "aliases": {
+        "flashtap": "maths.geometry.shapes.enlarge_area_volume"
+      }
+    },
+    {
+      "id": "maths.geometry.shapes.plan_views",
+      "title": "Draw views of a solid",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Draw the top, front and side views of a model or solid.",
+      "aliases": {
+        "flashtap": "maths.geometry.shapes.plan_views"
       }
     },
     {
@@ -6369,6 +6577,19 @@
       "description": "Calculate the perimeter of a rectangle.",
       "aliases": {
         "flashtap": "maths.measurement.measures.perimeter"
+      }
+    },
+    {
+      "id": "maths.measurement.measures.scale_drawing",
+      "title": "Use a scale drawing",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Measure on a scale drawing or map and work out the real length.",
+      "aliases": {
+        "flashtap": "maths.measurement.measures.scale_drawing"
       }
     },
     {
@@ -6471,6 +6692,19 @@
       }
     },
     {
+      "id": "maths.measurement.time.twenty_four_hour",
+      "title": "Use the 24-hour clock",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Change between 12-hour times with am or pm and 24-hour times.",
+      "aliases": {
+        "flashtap": "maths.measurement.time.twenty_four_hour"
+      }
+    },
+    {
       "id": "maths.number.add_sub.brackets",
       "title": "Group operations",
       "strand": "maths.number",
@@ -6544,6 +6778,32 @@
       }
     },
     {
+      "id": "maths.number.decimals.order",
+      "title": "Compare and order decimals",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Say which decimal is greater and order decimals, fractions and negative numbers on a number line.",
+      "aliases": {
+        "flashtap": "maths.number.decimals.order"
+      }
+    },
+    {
+      "id": "maths.number.fractions.add_like",
+      "title": "Add and subtract fractions with the same denominator",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Add fractions with one denominator and take a fraction from a whole.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.add_like"
+      }
+    },
+    {
       "id": "maths.number.fractions.add_sub_like_within_whole",
       "title": "Add and subtract fractions with the same denominator within one whole",
       "strand": "maths.number",
@@ -6562,6 +6822,19 @@
       }
     },
     {
+      "id": "maths.number.fractions.add_unlike",
+      "title": "Add and subtract fractions with different denominators",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Add and subtract fractions and mixed numbers whose denominators differ.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.add_unlike"
+      }
+    },
+    {
       "id": "maths.number.fractions.compare_to_12",
       "title": "Compare and order unit and like fractions with denominators up to 12",
       "strand": "maths.number",
@@ -6576,6 +6849,32 @@
       },
       "aliases": {
         "flashtap": "maths.number.fractions.compare_to_12"
+      }
+    },
+    {
+      "id": "maths.number.fractions.compare_unit",
+      "title": "Compare unit fractions",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Order unit fractions by their denominators using diagrams.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.compare_unit"
+      }
+    },
+    {
+      "id": "maths.number.fractions.compare_unlike",
+      "title": "Compare and order unlike fractions",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Compare fractions with different denominators and find fractions lying between two others.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.compare_unlike"
       }
     },
     {
@@ -6605,6 +6904,19 @@
       }
     },
     {
+      "id": "maths.number.fractions.multiply",
+      "title": "Multiply fractions",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Find a fraction of a fraction and multiply fractions, whole numbers and mixed numbers.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.multiply"
+      }
+    },
+    {
       "id": "maths.number.fractions.of_quantity",
       "title": "Find a fraction of a quantity by sharing then combining parts",
       "strand": "maths.number",
@@ -6615,6 +6927,32 @@
       "description": "Find a fraction of a quantity by sharing then combining parts.",
       "aliases": {
         "flashtap": "maths.number.fractions.of_quantity"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.distributive",
+      "title": "Split a multiplication into two easier ones",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Break one of the numbers into parts, multiply each part and add: 7 x 6 is 5 x 6 and 2 x 6, and 14 x 6 is 10 x 6 and 4 x 6. Take away instead when that is easier: 9 x 6 is 10 x 6 less 6.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.distributive"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.divisibility",
+      "title": "Test divisibility",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Decide from its digits whether a number divides exactly, and judge statements about divisibility.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.divisibility"
       }
     },
     {
@@ -6631,6 +6969,32 @@
       }
     },
     {
+      "id": "maths.number.multiplication.interpret_remainder",
+      "title": "Decide what a remainder means in a problem",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Decide from the story whether to leave the remainder, use one more group or share it out: 35 people in cars of 4 need 9 cars, but 35 flowers in bunches of 4 make 8 bunches.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.interpret_remainder"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.make_cubes",
+      "title": "Make cubes from unit cubes and say how many are in them",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Build a cube that is the same number wide, deep and tall, and find how many unit cubes are in it by layers, counting the ones that cannot be seen (1, 8, 27).",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.make_cubes"
+      }
+    },
+    {
       "id": "maths.number.multiplication.multiples",
       "title": "Generate and recognise multiples of a given number",
       "strand": "maths.number",
@@ -6644,6 +7008,19 @@
       }
     },
     {
+      "id": "maths.number.multiplication.order_of_operations",
+      "title": "Apply the order of operations",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Work out calculations mixing multiplication, division, addition and subtraction in the right order.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.order_of_operations"
+      }
+    },
+    {
       "id": "maths.number.multiplication.primes",
       "title": "Decompose into prime factors",
       "strand": "maths.number",
@@ -6654,6 +7031,32 @@
       "description": "Decompose into prime factors.",
       "aliases": {
         "flashtap": "maths.number.multiplication.primes"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.square_numbers",
+      "title": "Recognise and recall square numbers",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Know that a square number is a whole number multiplied by itself, recall the squares up to 10 x 10 (later 12 x 12), and tell whether a number is one.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.square_numbers"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.squared_cubed_notation",
+      "title": "Read and write the notation for squared and cubed",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Read, write and work out a whole number with a small 2 or 3: 5² is 5 x 5 and not 5 x 2, and 2³ is 2 x 2 x 2 and not 2 x 3.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.squared_cubed_notation"
       }
     },
     {
@@ -6719,6 +7122,19 @@
       }
     },
     {
+      "id": "maths.number.multiplication.written_short",
+      "title": "Multiply and divide with a written method by one digit",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Multiply or divide a two or three digit number by a one digit number in a written layout and check it.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.written_short"
+      }
+    },
+    {
       "id": "maths.number.numerals.roman_extended",
       "title": "Read and write Roman numerals beyond XII",
       "strand": "maths.number",
@@ -6771,6 +7187,19 @@
       }
     },
     {
+      "id": "maths.number.place_value.times_10_100",
+      "title": "Multiply and divide whole numbers by 10 and 100",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Make a whole number 10 or 100 times the size, or undo it with a whole-number answer, knowing that each digit moves to a place worth 10 or 100 times as much.",
+      "aliases": {
+        "flashtap": "maths.number.place_value.times_10_100"
+      }
+    },
+    {
       "id": "maths.number.place_value.to_1000",
       "title": "Recognise hundreds, tens and ones in three-digit numbers to 1000",
       "strand": "maths.number",
@@ -6788,6 +7217,45 @@
       },
       "aliases": {
         "flashtap": "maths.number.place_value.to_1000"
+      }
+    },
+    {
+      "id": "maths.number.ratio.share",
+      "title": "Share in a ratio",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Split an amount into parts in a given ratio.",
+      "aliases": {
+        "flashtap": "maths.number.ratio.share"
+      }
+    },
+    {
+      "id": "maths.number.reasoning.letter_digits",
+      "title": "Find missing digits in written calculations",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Work out hidden digits or letters in a written sum or product using place value.",
+      "aliases": {
+        "flashtap": "maths.number.reasoning.letter_digits"
+      }
+    },
+    {
+      "id": "maths.number.reasoning.statements",
+      "title": "Judge statements with all, some and none",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Say whether statements using all, some, none, at least and at most are true.",
+      "aliases": {
+        "flashtap": "maths.number.reasoning.statements"
       }
     },
     {
@@ -6814,6 +7282,19 @@
       "description": "Represent frequencies on a scaled bar chart.",
       "aliases": {
         "flashtap": "maths.statistics.data.bar_chart"
+      }
+    },
+    {
+      "id": "maths.statistics.data.line_graph",
+      "title": "Read a line graph",
+      "strand": "maths.statistics",
+      "subject": "maths",
+      "level": "L2",
+      "band": "L2.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Read values, rises, falls and durations from a line or distance-time graph.",
+      "aliases": {
+        "flashtap": "maths.statistics.data.line_graph"
       }
     },
     {
@@ -6879,6 +7360,487 @@
       "description": "Decide which variable to change, which to measure and which to keep the same when testing a scientific question with physical apparatus.",
       "aliases": {
         "flashtap": "science.working_scientifically.fair_test"
+      }
+    },
+    {
+      "id": "maths.geometry.angles.draw",
+      "title": "Draw and construct angles",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Draw an angle of a given size with a protractor or set square, and build angles from 60 degree constructions.",
+      "aliases": {
+        "flashtap": "maths.geometry.angles.draw"
+      }
+    },
+    {
+      "id": "maths.geometry.angles.measure_degrees",
+      "title": "Measure angles in degrees",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Estimate an angle against 90, 180 and 360 degrees and measure it with a protractor, reflex angles included.",
+      "aliases": {
+        "flashtap": "maths.geometry.angles.measure_degrees"
+      }
+    },
+    {
+      "id": "maths.geometry.angles.missing",
+      "title": "Calculate missing angles",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Find unknown angles on a straight line, round a point, in triangles and where a line crosses parallel lines.",
+      "aliases": {
+        "flashtap": "maths.geometry.angles.missing"
+      }
+    },
+    {
+      "id": "maths.geometry.angles.name_types",
+      "title": "Name types of angle",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Make and name acute, right, obtuse, straight, reflex and whole-turn angles.",
+      "aliases": {
+        "flashtap": "maths.geometry.angles.name_types"
+      }
+    },
+    {
+      "id": "maths.geometry.angles.turns_in_degrees",
+      "title": "Turn and use compass directions in degrees",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Turn a given number of degrees from a compass direction, and give the angle between two directions.",
+      "aliases": {
+        "flashtap": "maths.geometry.angles.turns_in_degrees"
+      }
+    },
+    {
+      "id": "maths.geometry.lines.draw_parallel_perpendicular",
+      "title": "Draw parallel and perpendicular lines",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Draw a line through a given point that is parallel or perpendicular to another, with a ruler and set square.",
+      "aliases": {
+        "flashtap": "maths.geometry.lines.draw_parallel_perpendicular"
+      }
+    },
+    {
+      "id": "maths.geometry.shapes.identify_transformation",
+      "title": "Name a transformation",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Say whether an image is a reflection, rotation or translation of a shape.",
+      "aliases": {
+        "flashtap": "maths.geometry.shapes.identify_transformation"
+      }
+    },
+    {
+      "id": "maths.geometry.shapes.rotate",
+      "title": "Rotate a shape about a point",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Rotate a shape about a point and find the centre and angle of a rotation.",
+      "aliases": {
+        "flashtap": "maths.geometry.shapes.rotate"
+      }
+    },
+    {
+      "id": "maths.geometry.shapes.translate",
+      "title": "Translate a shape",
+      "strand": "maths.geometry",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Slide a shape by a given amount and draw its image.",
+      "aliases": {
+        "flashtap": "maths.geometry.shapes.translate"
+      }
+    },
+    {
+      "id": "maths.measurement.time.mixed_unit_arithmetic",
+      "title": "Calculate with hours, minutes and seconds",
+      "strand": "maths.measurement",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Add, subtract, multiply and divide times, and angles, written in mixed sexagesimal units.",
+      "aliases": {
+        "flashtap": "maths.measurement.time.mixed_unit_arithmetic"
+      }
+    },
+    {
+      "id": "maths.number.algebra.laws",
+      "title": "Use the laws of arithmetic with letters",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Complete and test the commutative, associative and distributive laws written with letters.",
+      "aliases": {
+        "flashtap": "maths.number.algebra.laws"
+      }
+    },
+    {
+      "id": "maths.number.decimals.between",
+      "title": "Place decimals between decimals",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Find decimals between two others and count along a line in decimal or fraction steps.",
+      "aliases": {
+        "flashtap": "maths.number.decimals.between"
+      }
+    },
+    {
+      "id": "maths.number.decimals.multiply_divide",
+      "title": "Multiply and divide decimals",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Multiply and divide decimals by whole numbers and by decimals.",
+      "aliases": {
+        "flashtap": "maths.number.decimals.multiply_divide"
+      }
+    },
+    {
+      "id": "maths.number.decimals.place_value",
+      "title": "Read decimals by place value",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Write a decimal from its tenths, hundredths and thousandths and larger parts.",
+      "aliases": {
+        "flashtap": "maths.number.decimals.place_value"
+      }
+    },
+    {
+      "id": "maths.number.decimals.round",
+      "title": "Round decimals",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Round a decimal to the nearest whole number, tenth or hundredth.",
+      "aliases": {
+        "flashtap": "maths.number.decimals.round"
+      }
+    },
+    {
+      "id": "maths.number.fractions.divide",
+      "title": "Divide with fractions",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Divide a fraction by a whole number, and divide whole and mixed numbers by fractions.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.divide"
+      }
+    },
+    {
+      "id": "maths.number.fractions.find_whole",
+      "title": "Find the whole from a part",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Find the whole number or amount when a fraction, decimal or percentage of it is known.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.find_whole"
+      }
+    },
+    {
+      "id": "maths.number.fractions.mixed_calculation",
+      "title": "Calculate with fractions in the right order",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Work out calculations mixing the four operations and brackets with fractions and decimals.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.mixed_calculation"
+      }
+    },
+    {
+      "id": "maths.number.fractions.shares",
+      "title": "Give each share as a fraction",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Share a few wholes among more people and write each share as a fraction.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.shares"
+      }
+    },
+    {
+      "id": "maths.number.fractions.simplify",
+      "title": "Simplify fractions",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Reduce a fraction to its lowest terms.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.simplify"
+      }
+    },
+    {
+      "id": "maths.number.fractions.to_decimal",
+      "title": "Convert between fractions and decimals",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Write any fraction as a decimal, including recurring ones, and a decimal as a fraction in lowest terms.",
+      "aliases": {
+        "flashtap": "maths.number.fractions.to_decimal"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.cube_numbers",
+      "title": "Recognise and recall cube numbers",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Know that a cube number is a whole number multiplied by itself and by itself again, recall the cubes up to 5 x 5 x 5, and tell whether a number is one.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.cube_numbers"
+      }
+    },
+    {
+      "id": "maths.number.multiplication.written_long",
+      "title": "Multiply and divide with long written methods",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Use long multiplication and long division with larger numbers.",
+      "aliases": {
+        "flashtap": "maths.number.multiplication.written_long"
+      }
+    },
+    {
+      "id": "maths.number.percentages.change",
+      "title": "Calculate percentage change",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Increase or decrease by a percentage and say by what percentage one amount differs from another.",
+      "aliases": {
+        "flashtap": "maths.number.percentages.change"
+      }
+    },
+    {
+      "id": "maths.number.percentages.equivalents",
+      "title": "Link percentages, fractions and decimals",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Write a part of a whole as a fraction, decimal and percentage, and one amount as a percentage of another.",
+      "aliases": {
+        "flashtap": "maths.number.percentages.equivalents"
+      }
+    },
+    {
+      "id": "maths.number.percentages.of_quantity",
+      "title": "Find a percentage of a quantity",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Work out a percentage of an amount.",
+      "aliases": {
+        "flashtap": "maths.number.percentages.of_quantity"
+      }
+    },
+    {
+      "id": "maths.number.place_value.times_10_100_1000",
+      "title": "Multiply and divide by 10, 100 and 1,000, with decimals",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Multiply and divide whole numbers and decimals by 10, 100 and 1,000, moving each digit to its new place value.",
+      "aliases": {
+        "flashtap": "maths.number.place_value.times_10_100_1000"
+      }
+    },
+    {
+      "id": "maths.number.powers.compare_roots",
+      "title": "Compare powers and find square roots",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Find the square root of a square number and compare large powers.",
+      "aliases": {
+        "flashtap": "maths.number.powers.compare_roots"
+      }
+    },
+    {
+      "id": "maths.number.proportion.scale_quantities",
+      "title": "Scale quantities in proportion",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Use the value of one unit or a scale factor to scale a set of quantities, and tell direct from inverse proportion.",
+      "aliases": {
+        "flashtap": "maths.number.proportion.scale_quantities"
+      }
+    },
+    {
+      "id": "maths.number.ratio.write_simplify",
+      "title": "Write and simplify ratios",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Write two amounts as a ratio, convert units first and simplify.",
+      "aliases": {
+        "flashtap": "maths.number.ratio.write_simplify"
+      }
+    },
+    {
+      "id": "maths.number.reasoning.general_argument",
+      "title": "Give a general argument about numbers",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Explain why something must always be true using place value, parity or counting.",
+      "aliases": {
+        "flashtap": "maths.number.reasoning.general_argument"
+      }
+    },
+    {
+      "id": "maths.number.reasoning.winning_strategy",
+      "title": "Find a winning strategy",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Plan moves in a number game by working back from the target.",
+      "aliases": {
+        "flashtap": "maths.number.reasoning.winning_strategy"
+      }
+    },
+    {
+      "id": "maths.number.signed.multiply_divide",
+      "title": "Multiply and divide negative numbers",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Find the sign and size of a product or quotient with negative numbers.",
+      "aliases": {
+        "flashtap": "maths.number.signed.multiply_divide"
+      }
+    },
+    {
+      "id": "maths.number.signed.sets_of_numbers",
+      "title": "Classify numbers as natural, whole or integer",
+      "strand": "maths.number",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Say which set a number belongs to and why.",
+      "aliases": {
+        "flashtap": "maths.number.signed.sets_of_numbers"
+      }
+    },
+    {
+      "id": "maths.statistics.chance.list_outcomes",
+      "title": "List the outcomes of chance events",
+      "strand": "maths.statistics",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "List every outcome of two or more events, with and without order.",
+      "aliases": {
+        "flashtap": "maths.statistics.chance.list_outcomes"
+      }
+    },
+    {
+      "id": "maths.statistics.data.mean",
+      "title": "Find the mean",
+      "strand": "maths.statistics",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Share the total of a set of values equally and compare it with the values.",
+      "aliases": {
+        "flashtap": "maths.statistics.data.mean"
+      }
+    },
+    {
+      "id": "maths.statistics.data.mode",
+      "title": "Find the mode",
+      "strand": "maths.statistics",
+      "subject": "maths",
+      "level": "L3",
+      "band": "L3.1",
+      "inclusion_role": "breadth-enrichment",
+      "description": "Find the most common value in a set of data.",
+      "aliases": {
+        "flashtap": "maths.statistics.data.mode"
       }
     },
     {
@@ -8723,6 +9685,48 @@
       "confidence": "medium"
     },
     {
+      "from": "maths.geometry.angles.compare",
+      "to": "maths.geometry.angles.name_types",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.geometry.angles.measure_degrees",
+      "to": "maths.geometry.angles.draw",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.geometry.angles.measure_degrees",
+      "to": "maths.geometry.angles.missing",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.geometry.angles.name_types",
+      "to": "maths.geometry.angles.measure_degrees",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.geometry.angles.turns_in_degrees",
+      "to": "maths.geometry.shapes.rotate",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.geometry.lines.parallel_perpendicular_identify",
+      "to": "maths.geometry.lines.draw_parallel_perpendicular",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
       "from": "maths.geometry.position.directed_movement",
       "to": "maths.geometry.position.quarter_half_turns",
       "relation": "facilitates",
@@ -8765,6 +9769,13 @@
       "confidence": "medium"
     },
     {
+      "from": "maths.geometry.position.right_angle_turns",
+      "to": "maths.geometry.angles.turns_in_degrees",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
       "from": "maths.geometry.position.trace_paths",
       "to": "maths.geometry.position.directed_movement",
       "relation": "facilitates",
@@ -8790,6 +9801,27 @@
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "Grid intersections can be named by ordered pairs."
+    },
+    {
+      "from": "maths.geometry.shapes.enlarge",
+      "to": "maths.geometry.shapes.enlarge_area_volume",
+      "relation": "prerequisite-strong",
+      "confidence": "medium",
+      "rationale": "The shape is enlarged first, then its area or volume is compared."
+    },
+    {
+      "from": "maths.geometry.shapes.faces_are_2d_shapes",
+      "to": "maths.geometry.shapes.cube_nets",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.geometry.shapes.faces_are_2d_shapes",
+      "to": "maths.geometry.shapes.plan_views",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
     },
     {
       "from": "maths.geometry.shapes.line_symmetry",
@@ -8892,6 +9924,13 @@
       "confidence": "high"
     },
     {
+      "from": "maths.geometry.shapes.rotate",
+      "to": "maths.geometry.shapes.identify_transformation",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
       "from": "maths.geometry.shapes.same_shape",
       "to": "maths.geometry.shapes.name_2d",
       "relation": "prerequisite-strong",
@@ -8903,6 +9942,13 @@
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "Corresponding lengths determine a common scale factor."
+    },
+    {
+      "from": "maths.geometry.shapes.translate",
+      "to": "maths.geometry.shapes.identify_transformation",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
     },
     {
       "from": "maths.measurement.measures.area",
@@ -9027,6 +10073,13 @@
       "relation": "facilitates",
       "confidence": "low",
       "rationale": "Am and pm are the morning and the rest of the day."
+    },
+    {
+      "from": "maths.measurement.time.days_and_months",
+      "to": "maths.measurement.time.write_dates",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
     },
     {
       "from": "maths.measurement.time.days_order",
@@ -9466,6 +10519,27 @@
       "confidence": "medium"
     },
     {
+      "from": "maths.number.decimals.order",
+      "to": "maths.number.decimals.between",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.decimals.place_value",
+      "to": "maths.number.decimals.multiply_divide",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.decimals.place_value",
+      "to": "maths.number.decimals.round",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
       "from": "maths.number.equality.equals_balance",
       "to": "maths.number.equality.unknown_in_equation",
       "relation": "prerequisite-strong",
@@ -9478,11 +10552,32 @@
       "confidence": "medium"
     },
     {
+      "from": "maths.number.fractions.add_like",
+      "to": "maths.number.fractions.add_unlike",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.add_unlike",
+      "to": "maths.number.fractions.mixed_calculation",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
       "from": "maths.number.fractions.compare_to_12",
       "to": "maths.number.fractions.add_sub_like_within_whole",
       "relation": "prerequisite-strong",
       "confidence": "high",
       "rationale": "Understanding unit and like fraction magnitude is required before adding/subtracting like fractions within one whole."
+    },
+    {
+      "from": "maths.number.fractions.compare_unit",
+      "to": "maths.number.fractions.compare_unlike",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
     },
     {
       "from": "maths.number.fractions.decimals",
@@ -9492,11 +10587,60 @@
       "rationale": "Expressing tenths as hundredths helps align decimal columns."
     },
     {
+      "from": "maths.number.fractions.decimals",
+      "to": "maths.number.decimals.order",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.decimals",
+      "to": "maths.number.decimals.place_value",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.decimals",
+      "to": "maths.number.fractions.to_decimal",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.decimals",
+      "to": "maths.number.percentages.equivalents",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.equivalent",
+      "to": "maths.number.fractions.add_unlike",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.equivalent",
+      "to": "maths.number.fractions.compare_unlike",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
       "from": "maths.number.fractions.equivalent",
       "to": "maths.number.fractions.decimals",
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "Equivalent tenths and hundredths connect a fraction to its decimal form."
+    },
+    {
+      "from": "maths.number.fractions.equivalent",
+      "to": "maths.number.fractions.simplify",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
     },
     {
       "from": "maths.number.fractions.half_amount",
@@ -9540,6 +10684,34 @@
       "rationale": "A quarter is half of a half, and equal parts are first met in two."
     },
     {
+      "from": "maths.number.fractions.multiply",
+      "to": "maths.number.fractions.divide",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.multiply",
+      "to": "maths.number.fractions.mixed_calculation",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.of_quantity",
+      "to": "maths.number.fractions.find_whole",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.of_quantity",
+      "to": "maths.number.fractions.multiply",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
       "from": "maths.number.fractions.quarter_shape",
       "to": "maths.geometry.position.turns_and_direction",
       "relation": "prerequisite-strong",
@@ -9576,10 +10748,52 @@
     },
     {
       "from": "maths.number.fractions.unit_and_non_unit",
+      "to": "maths.number.fractions.add_like",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.unit_and_non_unit",
+      "to": "maths.number.fractions.compare_unit",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.fractions.unit_and_non_unit",
       "to": "maths.number.fractions.of_quantity",
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "A unit share can be repeated to build a non-unit fraction."
+    },
+    {
+      "from": "maths.number.fractions.unit_and_non_unit",
+      "to": "maths.number.fractions.shares",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.multiplication.distributive",
+      "to": "maths.number.algebra.laws",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.multiplication.distributive",
+      "to": "maths.number.multiplication.written_short",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.multiplication.divide_with_remainder",
+      "to": "maths.number.multiplication.interpret_remainder",
+      "relation": "prerequisite-strong",
+      "confidence": "medium",
+      "rationale": "There has to be a remainder before its meaning in the story can be decided."
     },
     {
       "from": "maths.number.multiplication.equal_groups_sharing",
@@ -9604,9 +10818,30 @@
     },
     {
       "from": "maths.number.multiplication.equal_groups_sharing",
+      "to": "maths.number.multiplication.left_over",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "Making equal groups comes out exactly first, then with some left over."
+    },
+    {
+      "from": "maths.number.multiplication.equal_groups_sharing",
+      "to": "maths.number.multiplication.make_squares",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "A square arrangement is an array whose rows and columns match; it can be made before any multiplication is taught."
+    },
+    {
+      "from": "maths.number.multiplication.equal_groups_sharing",
       "to": "maths.number.multiplication.odd_even",
       "relation": "cross-link",
       "confidence": "medium"
+    },
+    {
+      "from": "maths.number.multiplication.equal_groups_sharing",
+      "to": "maths.number.multiplication.one_more_group",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "One more group is added to groups already made."
     },
     {
       "from": "maths.number.multiplication.equal_groups_sharing",
@@ -9620,6 +10855,13 @@
       "relation": "prerequisite-strong",
       "confidence": "high",
       "rationale": "Understanding equal groups and arrays grounds multiplication table facts."
+    },
+    {
+      "from": "maths.number.multiplication.equal_groups_sharing",
+      "to": "maths.number.multiplication.times_as_many",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "3 times as many is 3 groups, each the size of the first amount."
     },
     {
       "from": "maths.number.multiplication.factors",
@@ -9636,11 +10878,88 @@
       "rationale": "A factor tree repeats the search for a factor pair until all leaves are prime."
     },
     {
+      "from": "maths.number.multiplication.left_over",
+      "to": "maths.number.multiplication.divide_with_remainder",
+      "relation": "prerequisite-strong",
+      "confidence": "medium",
+      "rationale": "The remainder is the number left over when no more full groups can be made."
+    },
+    {
+      "from": "maths.number.multiplication.make_cubes",
+      "to": "maths.number.multiplication.cube_numbers",
+      "relation": "prerequisite-strong",
+      "confidence": "medium",
+      "rationale": "The cube built from unit cubes is what gives the numbers their name."
+    },
+    {
+      "from": "maths.number.multiplication.make_squares",
+      "to": "maths.number.multiplication.make_cubes",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "Each layer of a cube is a square."
+    },
+    {
+      "from": "maths.number.multiplication.make_squares",
+      "to": "maths.number.multiplication.square_numbers",
+      "relation": "prerequisite-strong",
+      "confidence": "medium",
+      "rationale": "The square arrangement is what gives the numbers their name."
+    },
+    {
+      "from": "maths.number.multiplication.one_more_group",
+      "to": "maths.number.multiplication.distributive",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "One more group is the simplest split: 6 fives are 5 fives and 1 five."
+    },
+    {
+      "from": "maths.number.multiplication.square_numbers",
+      "to": "maths.number.multiplication.cube_numbers",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "A cube number is a square number multiplied by the same number again."
+    },
+    {
+      "from": "maths.number.multiplication.square_numbers",
+      "to": "maths.number.multiplication.squared_cubed_notation",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "The notation shortens a product already met."
+    },
+    {
+      "from": "maths.number.multiplication.square_numbers",
+      "to": "maths.number.powers.compare_roots",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.multiplication.tables",
+      "to": "maths.number.multiplication.distributive",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "The split is chosen so that both parts are known facts."
+    },
+    {
+      "from": "maths.number.multiplication.tables",
+      "to": "maths.number.multiplication.divide_with_remainder",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "The nearest table fact below the number gives the answer, and the difference is the remainder."
+    },
+    {
       "from": "maths.number.multiplication.tables",
       "to": "maths.number.multiplication.multiples",
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "Products in a fixed row give successive multiples."
+    },
+    {
+      "from": "maths.number.multiplication.tables",
+      "to": "maths.number.multiplication.square_numbers",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "The squares are the facts on the diagonal of the tables."
     },
     {
       "from": "maths.number.multiplication.tables",
@@ -9661,6 +10980,41 @@
       "relation": "facilitates",
       "confidence": "high",
       "rationale": "The 8 times table derives cleanly by doubling the 4 times table."
+    },
+    {
+      "from": "maths.number.multiplication.times_as_many",
+      "to": "maths.measurement.measures.scale_drawing",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.multiplication.times_as_many",
+      "to": "maths.number.place_value.times_10_100",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "Multiplying by 10 makes a number 10 times the size."
+    },
+    {
+      "from": "maths.number.multiplication.times_as_many",
+      "to": "maths.number.proportion.scale_quantities",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.multiplication.times_as_many",
+      "to": "maths.number.ratio.write_simplify",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.multiplication.written_short",
+      "to": "maths.number.multiplication.written_long",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
     },
     {
       "from": "maths.number.numerals.read_write",
@@ -9709,11 +11063,39 @@
       "confidence": "medium"
     },
     {
+      "from": "maths.number.patterns.function_rules",
+      "to": "maths.number.algebra.equations",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.percentages.equivalents",
+      "to": "maths.number.percentages.of_quantity",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.percentages.of_quantity",
+      "to": "maths.number.percentages.change",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
       "from": "maths.number.place_value.negatives",
       "to": "maths.number.comparison.signed",
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "Locations relative to zero support comparing signed values."
+    },
+    {
+      "from": "maths.number.place_value.times_10_100",
+      "to": "maths.number.place_value.times_10_100_1000",
+      "relation": "prerequisite-strong",
+      "confidence": "medium",
+      "rationale": "The same move, carried on to thousands and to decimals."
     },
     {
       "from": "maths.number.place_value.to_100",
@@ -9747,6 +11129,27 @@
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "Place value identifies neighbouring hundreds and tens."
+    },
+    {
+      "from": "maths.number.place_value.to_1000",
+      "to": "maths.number.place_value.times_10_100",
+      "relation": "facilitates",
+      "confidence": "medium",
+      "rationale": "Digits move to a new place, so the places have to be known."
+    },
+    {
+      "from": "maths.number.ratio.write_simplify",
+      "to": "maths.number.ratio.share",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
+    },
+    {
+      "from": "maths.number.reasoning.clue_puzzles",
+      "to": "maths.number.reasoning.general_argument",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
     },
     {
       "from": "maths.number.subitising.conceptual",
@@ -9859,6 +11262,13 @@
       "relation": "facilitates",
       "confidence": "medium",
       "rationale": "Impossible and certain events anchor the ends of the probability scale."
+    },
+    {
+      "from": "maths.statistics.chance.probability",
+      "to": "maths.statistics.chance.list_outcomes",
+      "relation": "facilitates",
+      "confidence": "low",
+      "rationale": "Teaching judgement from the form of the two tasks; not tested."
     },
     {
       "from": "maths.statistics.one_to_one_pictogram",
@@ -12386,6 +13796,17 @@
       ]
     },
     {
+      "id": "uk_lks2.y3.multiplication.scaling",
+      "framework": "england-nc-2013-lks2",
+      "stage": "LKS2",
+      "area": "Mathematics — Multiplication and division",
+      "text": "Solve problems, including missing number problems, involving multiplication and division, including positive integer scaling problems and correspondence problems in which n objects are connected to m objects.",
+      "skills": [
+        "maths.number.multiplication.solve_problems",
+        "maths.number.multiplication.times_as_many"
+      ]
+    },
+    {
       "id": "uk_lks2.y3.multiplication.tables_3_4_8",
       "framework": "england-nc-2013-lks2",
       "stage": "LKS2",
@@ -12455,6 +13876,17 @@
       "text": "Convert between different units of measure (for example, hour to minute); solve problems involving converting from hours to minutes.",
       "skills": [
         "maths.measurement.time.convert_hours_minutes"
+      ]
+    },
+    {
+      "id": "uk_lks2.y4.multiplication.distributive",
+      "framework": "england-nc-2013-lks2",
+      "stage": "LKS2",
+      "area": "Mathematics — Multiplication and division",
+      "text": "Solve problems involving multiplying and adding, including using the distributive law to multiply two-digit numbers by one digit, integer scaling problems and harder correspondence problems such as n objects are connected to m objects.",
+      "skills": [
+        "maths.number.multiplication.distributive",
+        "maths.number.multiplication.times_as_many"
       ]
     },
     {
@@ -12913,6 +14345,17 @@
       ]
     },
     {
+      "id": "MONT.M.303_310",
+      "framework": "montessori-foundation",
+      "stage": "Lower to Upper Elementary (3rd–5th grade)",
+      "area": "Mathematics — Squaring and Cubing of Numbers 1 (IDs #303, 304, 309, 310)",
+      "text": "Recognise that any number to the second power makes a square and to the third power makes a cube, using the Bead Chains, Bead Bars and Cubing Material.",
+      "skills": [
+        "maths.number.multiplication.make_cubes",
+        "maths.number.multiplication.make_squares"
+      ]
+    },
+    {
       "id": "MONT.M.41_43",
       "framework": "montessori-foundation",
       "stage": "Primary to Lower Elementary (Ages 4–7)",
@@ -12962,6 +14405,16 @@
       "text": "Comparing the number of objects in two or more sets; comparing and ordering numbers; patterns in number sequences; ordinal numbers (first, second, up to tenth) and symbols (1st, 2nd, ..., 10th).",
       "skills": [
         "maths.number.patterns.number_sequences"
+      ]
+    },
+    {
+      "id": "sg.p3.division_with_remainder",
+      "framework": "singapore-maths-2021",
+      "stage": "Primary 3",
+      "area": "Number and Algebra — Whole Numbers 3.3",
+      "text": "Division with remainder.",
+      "skills": [
+        "maths.number.multiplication.divide_with_remainder"
       ]
     },
     {
@@ -13053,6 +14506,16 @@
       ]
     },
     {
+      "id": "CCSS.4.OA.3",
+      "framework": "us-common-core-maths",
+      "stage": "Grade 4",
+      "area": "Operations & Algebraic Thinking",
+      "text": "Solve multistep word problems posed with whole numbers and having whole-number answers using the four operations, including problems in which remainders must be interpreted.",
+      "skills": [
+        "maths.number.multiplication.interpret_remainder"
+      ]
+    },
+    {
       "id": "NGSS.K-LS1-1.animals",
       "framework": "us-ngss-science",
       "stage": "Kindergarten",
@@ -13070,6 +14533,16 @@
       "text": "Describe patterns of what plants need to survive (water and light).",
       "skills": [
         "science.biology.plants_need_water_light"
+      ]
+    },
+    {
+      "id": "jp2008.g3.times_10_100",
+      "framework": "japan-cos-2008-maths",
+      "stage": "Grade 3",
+      "area": "Numbers and Calculations — A(1)b",
+      "text": "To become aware of numbers that are 10 and 100 times as much/many as or 1/10 of another number, and to be able to represent those numbers.",
+      "skills": [
+        "maths.number.place_value.times_10_100"
       ]
     },
     {

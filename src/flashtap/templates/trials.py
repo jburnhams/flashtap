@@ -58,7 +58,13 @@ from flashtap.learners import store as learner_store
 from flashtap.learners.evidence import told_as_of
 from flashtap.learners.models import Attempt, Decision, Rating, Sitting
 from flashtap.mechanics import Mode
-from flashtap.templates.runtime import RuntimeTemplate, expand_candidates, load_runtime_templates, split_candidate_key
+from flashtap.templates.runtime import (
+    RuntimeTemplate,
+    expand_candidates,
+    load_runtime_templates,
+    retired,
+    split_candidate_key,
+)
 
 log_ = logging.getLogger(__name__)
 
@@ -499,7 +505,7 @@ def _collect_queue_state(
             if meta.get("quarantined_version") == row.latest_version or brief_ver == row.latest_version:
                 continue
         latest_ver = store.get_version(row.id, row.latest_version)
-        if latest_ver is None:
+        if latest_ver is None or retired(latest_ver.spec):  # never served, so it must not take a trial slot
             continue
         if not is_perfect_review(latest_ver.review_summary):
             continue

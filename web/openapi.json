@@ -500,41 +500,6 @@
     "title": "BaseTenDrawing",
     "type": "object"
    },
-   "BeatPicture": {
-    "description": "A pulse to tap along to (0.102.0: Tap the beat), drawn by strata-react's `BeatTap`. The board times the taps\n(`scoreTaps`, within `tolerance` ms of each beat) and sends the verdict as an option's id: \"steady\", \"early\" or \"late\".",
-    "properties": {
-     "beats": {
-      "maximum": 16.0,
-      "minimum": 2.0,
-      "title": "Beats",
-      "type": "integer"
-     },
-     "pulse": {
-      "maximum": 2000.0,
-      "minimum": 200.0,
-      "title": "Pulse",
-      "type": "integer"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "tolerance": {
-      "maximum": 500.0,
-      "minimum": 20.0,
-      "title": "Tolerance",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "title",
-     "pulse",
-     "beats",
-     "tolerance"
-    ],
-    "title": "BeatPicture",
-    "type": "object"
-   },
    "BondDrawing": {
     "description": "A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find.",
     "properties": {
@@ -7482,16 +7447,6 @@
       "title": "Answer",
       "type": "string"
      },
-     "beat": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/BeatPicture"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
      "chart": {
       "anyOf": [
        {
@@ -7903,7 +7858,6 @@
      "stamps",
      "mixer",
      "experiment",
-     "beat",
      "ladder",
      "sequencer",
      "run",

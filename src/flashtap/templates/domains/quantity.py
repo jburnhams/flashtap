@@ -114,12 +114,14 @@ def how_many_more(rng: random.Random, choices: int, top: int | None = None) -> B
     gap = whole - n
     row = "the top row" if whole == MAKE_FIVE else "the frame"
     right = f"{word(n).capitalize()} and {word(gap)} more make {word(whole)}."
+    # As in five_and: at two tiles the shown count would always be the wrong one.
+    shown = [(n, dx.WHOLE_FOR_PART)] if choices > 2 else []
     return Body(
         prompt=f"How many more counters fill {row}?"
         if whole == MAKE_TEN
         else f"The top row holds {word(whole)}. How many more fill it?",
         drawing=TenFrameDrawing(count=n),
-        options=numeral_tiles(gap, 1, whole - 1, choices, rng, right, anywhere=[(n, dx.WHOLE_FOR_PART)]),
+        options=numeral_tiles(gap, 1, whole - 1, choices, rng, right, anywhere=shown),
         answer=str(gap),
     )
 
@@ -145,6 +147,8 @@ def frame_needs(rng: random.Random, choices: int) -> Body:
     gap = rng.randint(1, 9)
     n = 10 - gap
     wrong = [(gap, dx.WHOLE_FOR_PART), *((k, dx.NEAR_NUMBER) for k in (n - 1, n + 1) if 1 <= k <= 9 and k != gap)]
+    if choices <= 2:  # with the number-matching frame always the other tile, "not that one" would win
+        rng.shuffle(wrong)
     return Body(
         prompt=f"Which frame needs {word(gap)} more to make ten?",
         options=frame_tiles(

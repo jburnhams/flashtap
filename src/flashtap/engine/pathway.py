@@ -19,7 +19,7 @@ the packs (docs/content.md).
 from collections.abc import Callable
 from functools import cache
 
-from flashtap import lessonmodes
+from flashtap import lessonmodes, rounds
 from flashtap.content import bundle
 from flashtap.engine.model import SHAPE
 from flashtap.mechanics import Mode
@@ -1165,7 +1165,10 @@ def band_of(version: int = LESSON_FROM) -> dict[Mode, int]:
 
 @cache
 def skills_of(version: int = LESSON_FROM) -> tuple[frozenset[str], ...]:
-    return tuple(frozenset(SHAPE[m].primary for m in modes) for _, modes in bands_for(version))
+    # A skill only a retired kind practised cannot be shown, so it must not count against its band.
+    return tuple(
+        frozenset(SHAPE[m].primary for m in modes if m not in rounds.DISABLED) for _, modes in bands_for(version)
+    )
 
 
 @cache

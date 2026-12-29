@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 
 import pytest
 from pydantic import ValidationError
@@ -230,3 +231,12 @@ def test_how_many_shows_the_counted_group_as_pictures() -> None:
     display = out.stimulus["display"]
     assert display["groups"] == [[out.pictures[0]] * int(out.answer or 0)]
     assert out.pictures[0].startswith("noto:")
+
+
+@pytest.mark.parametrize(("name", "drawn"), [("dog", "noto:dog"), ("no-such-art", "")])
+def test_a_picture_asked_for_by_name_is_drawn_or_left_out(name: str, drawn: str) -> None:
+    tpl = next(t for t in TRACK_B_TPLS if t.generator.ref.startswith("flashtap.last_number_check"))
+    b = build_template_round(None, tpl.id, level=0, seed=11, spec_override=tpl)
+    stimulus = {**b.built.stimulus, "show": f"picture:{name}"}
+    b = replace(b, built=replace(b.built, stimulus=stimulus))
+    assert built_round_to_api(b).stimulus["show"] == drawn

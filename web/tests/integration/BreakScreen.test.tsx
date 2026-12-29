@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
 import { learnersError, nextUnreachable } from '../../src/mocks/handlers'
 import { openApp, screen } from '../utils/render'
 import { mock, server } from '../utils/server'
@@ -19,6 +20,25 @@ describe('Break, Play inside another app', () => {
     expect(screen.getByText(/Back to what you were watching/)).toBeInTheDocument()
     await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
     expect(mock.attempts[0]).toMatchObject({ learner_id: FOX, asked: 'next' })
+  })
+
+  it('counts a round once when Next is pressed again while the reply to its answer is still out', async () => {
+    let land = () => {}
+    const landed = new Promise<void>(resolve => { land = resolve })
+    server.use(http.post('*/api/attempts', async () => {
+      await landed
+      return HttpResponse.json({ event_id: 'x', first_correct: true, duplicate: false })
+    }))
+    const { user } = openApp(`/break?learner=${FOX}&rounds=2`)
+    try {
+      await user.click(await screen.findByRole('row', { name: tile('3') }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' }, { timeout: 4000 })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: /^Played/ })).not.toBeInTheDocument()
+    } finally {
+      land()
+    }
   })
 
   it('ends when the engine offers a break or ends the session', async () => {

@@ -12,7 +12,6 @@ from strata_python.templates import (
     verify_template,
 )
 
-from flashtap import distractors as dx
 from flashtap.mechanics import Mode
 from flashtap.templates.families import robot_audio_mirror_rhythm as family
 from flashtap.templates.seed import build_verification_context
@@ -23,7 +22,6 @@ ALL_MODES: tuple[Mode, ...] = (
     Mode.ROBOT_COMMANDS,
     Mode.ROBOT_ENDS,
     Mode.ROBOT_WHERE,
-    Mode.TAP_BEAT,
     Mode.WHICH_STEADY,
     Mode.HEAR_HIGHER,
     Mode.WHICH_HIGHER,
@@ -43,8 +41,6 @@ def _ramr_builder(mode: Mode):
         return syn.synthetic_mode_template(mode, "flashtap.robot_grid", params={"variant": "ends", "drawn": True})
     if mode is Mode.ROBOT_WHERE:
         return syn.synthetic_mode_template(mode, "flashtap.robot_grid", params={"variant": "ends", "drawn": False})
-    if mode is Mode.TAP_BEAT:
-        return syn.synthetic_mode_template(mode, "flashtap.beat_tap", scoring="verifier_check")
     if mode is Mode.WHICH_STEADY:
         return syn.synthetic_mode_template(mode, "flashtap.steady_beat")
     if mode is Mode.HEAR_HIGHER:
@@ -61,7 +57,7 @@ def _ramr_builder(mode: Mode):
 
 
 BUILDERS = dict.fromkeys(ALL_MODES, _ramr_builder)
-OPTION_MATCH_MODES: tuple[Mode, ...] = tuple(m for m in ALL_MODES if m is not Mode.TAP_BEAT)
+OPTION_MATCH_MODES: tuple[Mode, ...] = ALL_MODES
 
 
 def _registry() -> GeneratorRegistry:
@@ -71,12 +67,11 @@ def _registry() -> GeneratorRegistry:
     return reg
 
 
-def test_exports_cover_all_twelve_modes_with_clean_asset_refs() -> None:
+def test_exports_cover_all_eleven_modes_with_clean_asset_refs() -> None:
     assert set(BUILDERS) == set(ALL_MODES)
     refs = {f"{gen.ref}@{gen.version}" for gen in family.GENERATORS}
     assert refs == {
         "flashtap.robot_grid@1",
-        "flashtap.beat_tap@1",
         "flashtap.steady_beat@1",
         "flashtap.tone_compare@1",
         "flashtap.tone_words@1",
@@ -146,44 +141,6 @@ def test_option_match_check_accepts_both_payload_keys_and_returns_distractor_rea
         assert missing.reason is None
 
 
-def test_tap_beat_verifier_check_onsets_verdicts_and_edge_cases() -> None:
-    reg = _registry()
-    ctx = build_verification_context()
-    tpl = BUILDERS[Mode.TAP_BEAT](Mode.TAP_BEAT)
-    gen = family.BeatTapGenerator()
-    data = gen.DataModel.model_validate({})
-    step = tpl.steps[0]
-    params = gen.ParamsModel.model_validate({"top": 0})
-    built = gen.generate(ctx, params, data, tpl.wording, step, random.Random(0))
-    assert built.answer == "steady"
-    assert gen.expected_cardinality(params, data, step) == 1
-    assert gen.check(built.key, {"onsets_ms": [0, 1000, 2000, 3000], "start_ms": 0}).correct is True
-    assert gen.check(built.key, {"onsets_ms": [0, 1000, 2000, 3000]}).correct is True
-    assert gen.check(built.key, {"onsets_ms": [-400, 600, 1600, 2600], "start_ms": 0}).reason == dx.TAPPED_EARLY
-    assert gen.check(built.key, {"onsets_ms": [400, 1400, 2400, 3400], "start_ms": 0}).reason == dx.TAPPED_LATE
-    assert gen.check(built.key, {"onsets_ms": [0, 700, 1400, 2100]}).reason == dx.TAPPED_EARLY
-    assert gen.check(built.key, {"onsets_ms": [0, 1300, 2600, 3900]}).reason == dx.TAPPED_LATE
-    assert gen.check(built.key, {"onsets_ms": [0, 1000], "start_ms": 0}).reason == "too_few"
-    assert gen.check(built.key, {"onsets_ms": [0, 1000, 2000, 3000, 4000], "start_ms": 0}).reason == "too_many"
-    assert gen.check(built.key, {"onsets_ms": "not-a-list"}).reason == "invalid_onsets"
-    assert gen.check(built.key, {"onsets_ms": [True, 1000]}).reason == "invalid_onsets"
-    assert gen.check(built.key, {"onsets_ms": [float("nan")]}).reason == "invalid_onsets"
-    assert gen.check(built.key, {"onsets_ms": [0, 1000, 2000, 3000], "start_ms": True}).reason == "invalid_onsets"
-    assert gen.check(built.key, {"option_id": "steady"}).correct is True
-    assert gen.check(built.key, {"option": "steady"}).correct is True
-    assert gen.check(built.key, {"option_id": "early"}).reason == dx.TAPPED_EARLY
-    assert gen.check(built.key, {"option": "late"}).reason == dx.TAPPED_LATE
-    assert gen.check(built.key, {"option_id": "unknown"}).reason is None
-    samples = gen.sample_responses(built, built.key)
-    assert all(gen.check(built.key, r).correct for r in samples.valid)
-    assert all(not gen.check(built.key, r).correct for r in samples.invalid)
-    assert all(
-        not gen.check(built.key, t.response).correct and gen.check(built.key, t.response).reason == t.misconception
-        for t in samples.traps
-    )
-    assert reg.get("flashtap.beat_tap", 1) is not None
-
-
 def test_expected_cardinality_and_unpinned_top_branches() -> None:
     ctx = build_verification_context()
     tone_cmp = family.ToneCompareGenerator()
@@ -216,15 +173,6 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
         random.Random(3),
     )
     assert len(robot_out.options) == 2
-    beat_out = family.BeatTapGenerator().generate(
-        ctx,
-        family.BeatTapParams(top=None),
-        empty,
-        BUILDERS[Mode.TAP_BEAT](Mode.TAP_BEAT).wording,
-        free_step,
-        random.Random(3),
-    )
-    assert beat_out.answer == "steady"
     tone_out = tone_cmp.generate(
         ctx,
         family.ToneCompareParams(kind="loud", top=None),

@@ -2038,7 +2038,11 @@ TEMPLATES: dict[Mode, Template] = {
 # Two bits, Robot talk, Robot bits, Same first sound, Count the sounds, Sounds to picture) were held back while the
 # phonics recordings were prepared, and the phoneme_audio clips (`soundclips.py`) are those recordings. A kind put
 # here again is set aside from utility@24 (`policy.DISABLED_FROM`).
-DISABLED: frozenset[Mode] = frozenset()
+#
+# Tap the beat (`tap_beat`) is retired (the owner, 2026-12-29: no round may rest on exact timing or fine dexterity). It
+# stays here so logged attempts still read, but it is never offered, and its stored templates are left out of the
+# catalogue (`templates/runtime.py`).
+DISABLED: frozenset[Mode] = frozenset({Mode.TAP_BEAT})
 # (0.104.0) Empty: every story kind can be built from the 69-story pack. The five held back through utility@55 (a scene, a
 # cause, a comparison, a sum, a difference) are set aside by those policy versions (`policy.STORY_HELD_KINDS`) and open
 # from utility@56. A kind no story can build belongs here again. A literal, not read from the
@@ -2529,7 +2533,6 @@ def generate(
             stamps=b.stamps,
             mixer=b.mixer,
             experiment=b.experiment,
-            beat=b.beat,
             ladder=b.ladder,
             sequencer=b.sequencer,
             run=b.run,

@@ -1537,21 +1537,6 @@ export interface components {
             tens: number;
         };
         /**
-         * BeatPicture
-         * @description A pulse to tap along to (0.102.0: Tap the beat), drawn by strata-react's `BeatTap`. The board times the taps
-         *     (`scoreTaps`, within `tolerance` ms of each beat) and sends the verdict as an option's id: "steady", "early" or "late".
-         */
-        BeatPicture: {
-            /** Beats */
-            beats: number;
-            /** Pulse */
-            pulse: number;
-            /** Title */
-            title: string;
-            /** Tolerance */
-            tolerance: number;
-        };
-        /**
          * BondDrawing
          * @description A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find.
          */
@@ -3907,7 +3892,6 @@ export interface components {
              * @default
              */
             answer: string;
-            beat: components["schemas"]["BeatPicture"] | null;
             chart: components["schemas"]["ChartPicture"] | null;
             /** Choices */
             choices: number;

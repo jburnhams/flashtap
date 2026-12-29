@@ -854,16 +854,6 @@ class ExperimentPicture(ApiModel):
     label: str  # "coin"
 
 
-class BeatPicture(ApiModel):
-    """A pulse to tap along to (0.102.0: Tap the beat), drawn by strata-react's `BeatTap`. The board times the taps
-    (`scoreTaps`, within `tolerance` ms of each beat) and sends the verdict as an option's id: "steady", "early" or "late"."""
-
-    title: str
-    pulse: int = Field(ge=200, le=2000)  # milliseconds between beats
-    beats: int = Field(ge=2, le=16)
-    tolerance: int = Field(ge=20, le=500)  # how far from a beat a tap may fall and still count
-
-
 class LadderTone(ApiModel):
     key: str  # the option's id
     frequency: float = Field(gt=20, lt=5000)  # Hz
@@ -936,7 +926,6 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     experiment: ExperimentPicture | None = None
     # A beat to tap, sounds to compare and a pattern of beats to switch on (0.102.0); the first two are choose rounds with
     # ordinary options, the last its own mechanic (mechanics.check).
-    beat: BeatPicture | None = None
     ladder: LadderPicture | None = None
     sequencer: SequencerPicture | None = None
     # `show` as parts said one at a time, each lit as it is said, with "?" (said "missing") the gap, left lit after
@@ -1001,10 +990,6 @@ def check(r: Round) -> Round:
         _check_mixer(r.mixer, r, where)
     if r.experiment is not None and (r.mechanic is not Mechanic.SELECT_ONE or len(r.options) != 2):
         raise InvalidRound(f"{where}: an experiment is a choose round of the two things it can do")
-    if r.beat is not None and (
-        r.mechanic is not Mechanic.SELECT_ONE or {o.id for o in r.options} != {"steady", "early", "late"}
-    ):
-        raise InvalidRound(f"{where}: a beat to tap is a choose round of steady, early and late")
     if r.ladder is not None:
         keys = [t.key for t in r.ladder.tones]
         if (

@@ -13,6 +13,70 @@ picks the word below it. Keys and symbols and drawing a map are still not covere
 - `tests/unit/test_compass_plan.py` (**new**), `web/tests/integration/maps.test.tsx`: tests.
 - `docs/maps.md`: the plan.
 
+## 2026-12-29: take the newest curriculum
+
+- Asked: fix which skill each round is credited with. Some had no skill to move to, e.g. parallel lines.
+- `curriculum/bundle.json` synced from learning-research (562 skills).
+- Review kit guide: a kind that asks only part of its skill is a minor finding; testing another skill stays major.
+
+## 2026-12-29
+
+**Flashtap asks for taps: no timing, drawing, ruler or speaking rounds.** Asked (the owner, 2026-12-29): remove the tap-to-a-beat round, find any other that needs exact timing or dexterity, keep drawing and measuring by hand out of Flashtap, drop speaking too (typing stays while untimed), export what does not fit (learning-research `nonflashtap-rounds/`) and retire it.
+
+- `rounds.DISABLED` holds `tap_beat`; `server/app.py` refuses it by name; `engine/pathway.py` no longer counts a skill only a retired kind practised towards a band.
+- `templates/runtime.py`: **new** `retired`: templates on `flashtap.beat_tap`, `strata.maths.ruler`, `draw_cut`, `mirror_fold` or `spoken_answer`, pen canvas templates with a drawing task, and any asking for pen, drawing or speech input, are left out of the catalogue; `templates/api.py` refuses to save one and no longer lists the generators in `capabilities`. Typing stays. Stored templates stay in the database.
+- Removed the beat board and generator: `templates/families/robot_audio_mirror_rhythm.py`, `mechanics.py` (`BeatPicture`, `Round.beat`), `kinds/__init__.py`, `templates/native_body.py`, `templates/registry.py`, `web/play/Board.tsx`, `TemplateBoard.tsx`, `turns.ts`, `web/src/api.ts`, mocks, stories, tests, two visual baselines, `web/openapi.json`, `api.generated.ts`, `tests/fixtures/player-journey.json`.
+- Review fixes: a saved default of a retired kind plays the mix (`settings.py`); a retired template is refused by id (`templates/api.py`) and left out of a release import, named under `retired` (`templates/export.py`).
+- Later review fixes (`templates/runtime.py`, `tests/unit/test_music.py`): a pen canvas is judged by each step and pool entry it can build; a select task needing a drawn ring or mark, and a place task asking which way sticks lie, are retired; a malformed pool entry fails closed; an `input` that is not text no longer aborts an import.
+- `AGENTS.md` (**new** section "What a round may ask"), `docs/music.md`.
+
+## 2026-12-29: a two-tile bond round no longer favours the number in its own question
+
+- Asked: fix what round reviews find. In "3 and how many make 5?" the other tile was nearly always 3.
+- `templates/domains/calculation.py`, `tests/unit/test_no_giveaways.py`.
+
+## 2026-12-29: a sorting question can name its close wrong answers
+
+- Asked: fix what round reviews find. Many science and PSED rounds were answered by spotting the only food or the
+  only piece of clothing, because wrong tiles were drawn from the other questions.
+- `templates/track_b/science.py`: a prompt's `near` lists item ids picked as its wrong answers before any other.
+- Files: also `tests/unit/test_science_near.py`.
+
+## 2026-12-29: browser faults are logged
+
+- Takes strata-react 3.24.4 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.
+
+## 2026-12-29: two-tile number rounds can't be won by a size rule
+
+- Asked: fix what round reviews find.
+- Five and some more, How many more?, missing-number add and take away: at two tiles the wrong tile is no longer
+  always the larger number or the one in the question, so "tap the smaller" or "not that one" no longer wins.
+- Review kit guide: says the number in a blend (`@60`) is not spoken, which reviewers reported as a fault.
+- Files: `templates/domains/{early,quantity,calculation}.py`, `reviewkit.py`, `tests/unit/test_no_giveaways.py`.
+
+## 2026-12-29: Next no longer waits on a slow reply
+
+- Asked: a learner answered right, the count on Next stopped at 1 and it had to be pressed.
+- `web/src/screens/PlayScreen.tsx`: a round the engine chose waits at most 2 s for the server to take the answer before moving on (it stays queued on the device). A press while waiting no longer steps a second time, which skipped a round unseen.
+- `web/tests/integration/PlayScreen.test.tsx`: the case above.
+
+## 2026-12-29: take the fixed boards and libraries
+
+- strata-react 3.24.3: missing-digit and factor-list rounds have a board, and a tile's speaker no longer covers its words.
+- strata-python 1.10.0: path-count "which can get to the flag" maps can't be read off the layout.
+- Files: `uv.lock`, `web/package.json`, `web/package-lock.json`.
+
+## 2026-12-28: place names, counted items and named pictures draw properly
+
+- Asked: fix what round reviews find.
+- `web/play/TemplateBoard.tsx`: the places of a template round ("first", "second") were drawn as giant pictures that overlapped; they are words again. A one-to-one counting round shows every item, not one.
+- `templates/runtime.py`: a picture asked for by name is drawn, never printed as `picture:treasure-chest`.
+
+## 2026-12-28: a review kit's marker says what the board says
+
+- Asked: fix what round reviews find. The round reviewer was shown the marker's private code, or a bare "Not yet", where the real board explains the mistake, and reported both as faults.
+- `reviewkit.py`: `mark` returns the board's `feedback` with the verdict.
+
 ## 2026-12-28: sound cards for digraphs
 
 **The authoring agents could only draw single-letter sound cards.** `flashtap.grapheme_sound` now takes `graphemes`.
