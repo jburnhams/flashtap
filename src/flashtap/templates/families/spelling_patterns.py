@@ -292,13 +292,17 @@ def _of_length(pool: list[SpellingWord], length: str | None) -> list[SpellingWor
 
 
 GAP = "__"
+# Endings taught against each other although they sound different.
+_BY_LETTERS = frozenset({"read_tion_ture"})
 
 
 @cache
 def _gap_word(word: SpellingWord) -> tuple[str, tuple[str, ...], tuple[str, ...]]:
-    """`word` with its spelling left out, then the other spellings that could be written there: the group's own first,
-    then others for the same sound. None for the same sound that would spell a real word (it would be right too when
-    only heard; "nature" for nation sounds different, so it is a fair wrong answer), and no split spelling (`a-e`)."""
+    """`word` with its spelling left out, then the wrong letters that could be written there, the group's own first.
+
+    They say the same sound, so the ear cannot rule one out (a "ch" tile is no choice for "fudge"), and none spells a
+    real word. A group set by its letters (`_BY_LETTERS`) instead offers its own endings whatever they sound like
+    ("na__": ture or tion, though "nation" is a word), then others for the sound. No split spelling (`a-e`)."""
     old = "or" if word.spelling == "wor" else word.spelling
     if "-" in old:
         return "", (), ()
@@ -312,7 +316,7 @@ def _gap_word(word: SpellingWord) -> tuple[str, tuple[str, ...], tuple[str, ...]
             return False
         return new not in said or f"{head}{new}{tail}".lower() not in _real_words()
 
-    first = tuple(sorted(s for s in own if fits(s)))
+    first = tuple(sorted(s for s in own if fits(s) and (word.skill in _BY_LETTERS or s in said)))
     then = tuple(s for s in said if s not in first and fits(s))
     return f"{head}{GAP}{tail}", first, then
 
