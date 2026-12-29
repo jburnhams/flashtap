@@ -8,6 +8,10 @@
 - The 14 templates that broke it are retired in the store and kept in learning-research `nonflashtap-rounds/`.
 - Files: `templates/tap_only.py`, `templates/api.py`, `kindstatus.py`, `tests/unit/test_tap_only.py`.
 
+## 2026-12-29: browser faults are logged
+
+- Takes strata-react 3.24.4 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.
+
 ## 2026-12-29: two-tile number rounds can't be won by a size rule
 
 - Asked: fix what round reviews find.
