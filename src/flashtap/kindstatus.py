@@ -175,7 +175,7 @@ def seed(db: Session, minimum: int = SEED_RIGHT, note: str = "") -> tuple[int, i
     db.execute(delete(RoundStatus))
     live = 0
     for m in rounds.TEMPLATES:
-        paused = m.value.startswith(("story_", "lesson_"))
+        paused = m.value.startswith(("story_", "lesson_")) or m.value in tap_only.KINDS
         up = rights.get(m.value, 0) >= minimum and not paused
         live += up
         db.add(
