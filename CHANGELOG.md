@@ -5,6 +5,19 @@
 - Asked (the owner, 2026-12-29): untimed tapping rounds stay. The retirement rule wrongly dropped two stored pen canvas drafts that stamp counters into boxes and tap groups of dots.
 - `templates/runtime.py`: `containers` and `clusters` tasks are tapped tasks; `tests/unit/test_music.py` covers both.
 
+## 2026-12-29: compass directions on a plan
+
+**The authoring agents had no map with north on it.** `flashtap.hotspot_map` now has `variant="compass"`: a north-up
+plan with a school in the middle and a place in each direction. `ask="place"` is tapped on the plan, `ask="direction"`
+picks the word below it. Keys and symbols and drawing a map are still not covered.
+
+- `src/flashtap/templates/families/maps_cycles.py`: the variant; `map_id` is now needed only by the other variants.
+- `src/flashtap/mechanics.py`: `MapPicture.places` and `compass`, `MapPlace`.
+- `web/play/Board.tsx`: places and compass drawn on a map; a map with no regions is shown above the tiles.
+- `web/openapi.json`, `web/src/api.generated.ts`, `web/src/mocks/fixtures.ts`: the new fields.
+- `tests/unit/test_compass_plan.py` (**new**), `web/tests/integration/maps.test.tsx`: tests.
+- `docs/maps.md`: the plan.
+
 ## 2026-12-29: app starts are logged
 
 - Takes strata-react 3.24.6, so each start of the app, and requests made with plain `fetch`, reach the site's collector.
