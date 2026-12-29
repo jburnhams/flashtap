@@ -22,6 +22,13 @@
 - `web/index.html`: a starting line until the app draws; a small inline script reports to `/_events` a page still not drawn after 15 s (or left after 3 s), with the window's size, pixel ratio and any file that failed to load.
 - Files: `web/index.html`, `web/tests/unit/logic.test.ts`.
 
+## 2026-12-29: spelling rounds can ask for the missing letters
+
+- Asked: "which is spelt right?" let a learner pick the only real word without knowing the rule.
+- A spelling pattern step may set `gap`: the word is heard and shown as `na__`, and the tiles are spellings
+  (`ture`, `tion`).
+- Files: `templates/families/spelling_patterns.py`, `tests/unit/test_spelling_gap.py`.
+
 ## 2026-12-29: sums no longer show clock faces
 
 - Asked (the owner, 2026-12-29): a "1 and how many make 2?" round showed a clock.
