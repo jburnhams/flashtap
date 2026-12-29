@@ -43,8 +43,8 @@ class ScienceCategoryPrompt(BaseModel):
     near: tuple[str, ...] = Field(
         default=(),
         max_length=12,
-        description="Item ids that are close wrong answers to this question, shown first: a second piece of clothing "
-        "beside the coat, so the answer is not the only one of its sort.",
+        description="Item ids that are close wrong answers to this question, picked before any other (tiles are then "
+        "shuffled): a second piece of clothing beside the coat, so the answer is not the only one of its sort.",
     )
 
 
@@ -59,6 +59,9 @@ class ScienceClassifyData(BaseModel):
         known = {it.id for it in self.items}
         if stray := sorted({i for pr in self.prompts for i in pr.near} - known):
             raise ValueError(f"`near` names items that are not in `items`: {', '.join(stray)}.")
+        category = {it.id: it.category for it in self.items}
+        if own := sorted(f"{i} in {pr.category}" for pr in self.prompts for i in pr.near if category[i] == pr.category):
+            raise ValueError(f"`near` names right answers of its own question: {', '.join(own)}.")
         return self
 
 
@@ -170,7 +173,7 @@ class ScienceClassifyGenerator:
             rng.shuffle(pool)
             wrongs = pool[: n - 1]
         # The question's own close wrong answers come first, whatever categories the step asks about.
-        near = [it for it in d.items if it.id in chosen_prompt.near and it.category != chosen_prompt.category]
+        near = [it for it in d.items if it.id in chosen_prompt.near and (p.include_traps or it.trap is None)]
         if near:
             rng.shuffle(near)
             wrongs = [*near, *(w for w in wrongs if w not in near)][: n - 1]

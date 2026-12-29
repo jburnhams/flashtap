@@ -4,8 +4,8 @@
 
 - Asked: fix what round reviews find. Many science and PSED rounds were answered by spotting the only food or the
   only piece of clothing, because wrong tiles were drawn from the other questions.
-- `templates/track_b/science.py`: a prompt's `near` lists item ids shown as its wrong answers first.
-- Files: also `tests/test_science_near.py`.
+- `templates/track_b/science.py`: a prompt's `near` lists item ids picked as its wrong answers before any other.
+- Files: also `tests/unit/test_science_near.py`.
 
 ## 2026-12-29: take the fixed boards and libraries
 
