@@ -98,3 +98,29 @@ it('draws a coloured-in map above the names, never its name as text', () => {
   expect(screen.getByText('The map could not be shown.')).toBeInTheDocument()
   expect(document.body.textContent).not.toContain('irish')
 })
+
+describe('A north-up plan', () => {
+  const places = [
+    { label: 'school', picture: 'noto:school', x: 0.5, y: 0.5 },
+    { label: 'church', picture: 'noto:church', x: 0.5, y: 0.17 },
+  ]
+  const plan = { title: 'A plan of a village', aspect: 1, image: '', compass: true, places, regions: [] }
+
+  it('draws the places and the compass over regions that are tapped', () => {
+    const round = roundFor('find_country')
+    render(<Board round={{ ...round, map: { ...round.map!, places, compass: true } }} onNext={() => {}} />, { wrapper: StrataQueryProvider })
+    const drawn = screen.getByRole('group', { name: round.prompt })
+    expect(within(drawn).getByRole('img', { name: 'Compass: north is up, east is right', hidden: true })).toBeInTheDocument()
+    const church = within(drawn).getByRole('img', { name: 'church', hidden: true }).closest('span[style]')
+    expect(church).toHaveStyle({ left: '50%', top: '17%' })
+    expect(within(drawn).getAllByRole('button')).toHaveLength(4)
+  })
+
+  it('is read and not tapped, with a compass, and its answers are tiles', () => {
+    render(<Board round={{ ...roundFor('find_country'), map: plan }} onNext={() => {}} />, { wrapper: StrataQueryProvider })
+    const drawn = screen.getByRole('group', { name: 'A plan of a village' })
+    expect(within(drawn).queryByRole('button')).toBeNull()
+    expect(within(drawn).getByRole('img', { name: 'Compass: north is up, east is right' })).toBeInTheDocument()
+    expect(screen.getByRole('grid', { name: 'Choices' })).toBeInTheDocument()
+  })
+})

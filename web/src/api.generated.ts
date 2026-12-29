@@ -2767,14 +2767,35 @@ export interface components {
             /** Aspect */
             aspect: number;
             /**
+             * Compass
+             * @default false
+             */
+            compass: boolean;
+            /**
              * Image
              * @default
              */
             image: string;
+            /** Places */
+            places: components["schemas"]["MapPlace"][];
             /** Regions */
             regions: components["schemas"]["MapRegion"][];
             /** Title */
             title: string;
+        };
+        /**
+         * MapPlace
+         * @description A place drawn on a map and not tapped: its picture, at a point in fractions of the map.
+         */
+        MapPlace: {
+            /** Label */
+            label: string;
+            /** Picture */
+            picture: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /**
          * MapRegion

@@ -11,7 +11,7 @@ import random
 from collections.abc import Mapping
 from typing import Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from strata_python.exercises import Polygon, Region, Verdict, check_cycle, check_hotspot
 from strata_python.templates import (
     BuiltOption,
@@ -28,7 +28,7 @@ from strata_python.templates import (
 
 from flashtap import content, etchmaps, rounds, snapshots
 from flashtap.content.model import PackCycle, card_id
-from flashtap.mechanics import MapPicture, MapRegion, Piece, Place, RingPicture, unsolved
+from flashtap.mechanics import MapPicture, MapPlace, MapRegion, Piece, Place, RingPicture, unsolved
 from flashtap.templates.registry import picture_or_none
 from flashtap.templates.worded import PLACEHOLDERS, worded
 
@@ -194,16 +194,85 @@ def _resolve_map(ctx: VerificationContext, map_id: str) -> MapPicture:
     raise ValueError(f"Unknown map {map_id!r}, or strata-etch, which draws it, is not answering.")
 
 
+# A north-up plan: one landmark in the middle and a place in each direction from it.
+_PLACES = {
+    "house": "noto:house",
+    "church": "noto:church",
+    "bank": "noto:bank",
+    "hospital": "noto:hospital",
+    "castle": "noto:castle",
+    "fountain": "noto:fountain",
+    "tree": "noto:deciduous-tree",
+    "duck pond": "noto:duck",
+}
+_WAYS = {"north": (1, 0), "east": (2, 1), "south": (1, 2), "west": (0, 1)}  # column and row of a 3 by 3 plan
+
+
+def _compass(ask: str, rng: random.Random) -> BuiltRound:
+    named = rng.sample(sorted(_PLACES), 4)
+    ways = dict(zip(_WAYS, named, strict=True))
+
+    def place(name: str, picture: str, column: int, row: int) -> MapPlace:
+        return MapPlace(label=name, picture=picture, x=(column + 0.5) / 3, y=(row + 0.5) / 3)
+
+    drawn = [place("school", "noto:school", 1, 1), *(place(n, _PLACES[n], *_WAYS[w]) for w, n in ways.items())]
+    way = rng.choice(list(ways))
+    if ask == "place":
+        prompt = f"Which place is {way} of the school?"
+        regions: list[MapRegion] = []
+        for w, name in ways.items():
+            column, row = _WAYS[w]
+            x0, y0, x1, y1 = column / 3, row / 3, (column + 1) / 3, (row + 1) / 3
+            regions.append(MapRegion(id=w, label=name, points=[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]))
+        labels = {w: ways[w] for w in ways}
+        said = {w: f"No, the {ways[w]} is {w} of the school." for w in ways}
+        right = f"It was the {ways[way]}."
+    else:
+        prompt = f"Which way is the {ways[way]} from the school?"
+        regions = []
+        labels = {w: w.title() for w in _WAYS}
+        said = {w: f"No. Look at the compass: the {ways[way]} is not {w}." for w in _WAYS}
+        right = f"It was {way}."
+    wrong = {w: "other_place" for w in labels if w != way}
+    picture = MapPicture(title="A plan of a village", aspect=1.0, regions=regions, places=drawn, compass=True)
+    return BuiltRound(
+        prompt=prompt,
+        say=prompt,
+        options=tuple(
+            BuiltOption(
+                id=w,
+                label=label,
+                word=label,
+                correct=w == way,
+                feedback="Yes!" if w == way else said[w],
+                distractor=wrong.get(w),
+                reveal=right,
+            )
+            for w, label in labels.items()
+        ),
+        answer=way,
+        key={"variant": "compass", "option": way, "distractors": wrong},
+        stimulus={"map": picture.model_dump(mode="json")},
+    )
+
+
 class HotspotMapParams(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    map_id: str = Field(description="`uk` (its four countries), `world` (continents), `oceans` or `uk-seas`.")
-    variant: Literal["find", "which", "name"] = Field(
+    map_id: str = Field(
+        default="", description="`uk` (its four countries), `world` (continents), `oceans` or `uk-seas`."
+    )
+    ask: Literal["place", "direction"] = Field(
+        default="place",
+        description="`compass` only: tap the place that is north (and so on) of the school, or say which way one is.",
+    )
+    variant: Literal["find", "which", "name", "compass"] = Field(
         default="find",
         description="`find`: tap the named place. `name`: one place is coloured in, pick its name (`uk`, `oceans`, "
         "`uk-seas`; needs strata-etch). Its picture is Etch's map with that one place coloured in (for `uk-seas`, the "
         "map of the United Kingdom with the sea coloured: that is the sea map). Its tiles are printed names; "
-        "`say_on_hover` reads each one and gives nothing away. `which`: which of these words is a country/continent.",
+        "`say_on_hover` reads each one and gives nothing away. `which`: which of these words is a country/continent. `compass`: a north-up plan with a school in the middle "
+        "(takes no `map_id`).",
     )
     noun: str = ""
     hints: dict[str, str] = Field(
@@ -211,6 +280,12 @@ class HotspotMapParams(BaseModel):
         description='Where a place is, by its name, to finish "The North Sea is …" (`find` and `name`); '
         "each place has one already.",
     )
+
+    @model_validator(mode="after")
+    def _map_named(self) -> HotspotMapParams:
+        if (self.variant == "compass") == bool(self.map_id):
+            raise ValueError("`compass` takes no `map_id`; every other variant needs one.")
+        return self
 
 
 class HotspotMapGenerator:
@@ -246,7 +321,7 @@ class HotspotMapGenerator:
     def picture_refs(self, params: BaseModel, data: BaseModel) -> tuple[str, ...]:
         del data
         p = cast("HotspotMapParams", params)
-        if p.variant == "which":
+        if p.variant in ("which", "compass"):
             return ()
         return (f"map:{p.map_id}",)
 
@@ -261,6 +336,8 @@ class HotspotMapGenerator:
     ) -> BuiltRound:
         del data, wording
         p = cast("HotspotMapParams", params)
+        if p.variant == "compass":
+            return _compass(p.ask, rng)
         map_pic = _resolve_map(ctx, p.map_id)
         choices = step.choices or rounds.MIN_CHOICES
         hints = _hints(p.map_id, p.hints, [g.label for g in map_pic.regions]) if p.variant != "which" else {}

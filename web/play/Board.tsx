@@ -317,9 +317,11 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         />
       ) : round.experiment ? (
         <ExperimentView round={round} picked={turn.tapped.at(-1) ?? null} onRun={tap} />
-      ) : round.map ? (
+      ) : round.map?.regions.length ? (
         <MapView map={round.map} label={round.prompt} state={id => tileState(round.options.find(o => o.id === id) as Option)} marks={marks} onChoose={tap} />
       ) : (
+      <>
+      {round.map && <PlanView map={round.map} />}
       <ChoiceGrid
         label="Choices"
         items={round.options}
@@ -338,6 +340,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
         onHear={reading.hover && (o => reading.hover?.(o.word))}
         reading={reading.reading}
       />
+      </>
       )}
       </div>
       {done && rated.rate && <HowWasIt onRated={rated.rate} />}
@@ -352,6 +355,36 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
  * report are the tiles'. The picture is drawn from the same polygons the buttons are clipped to, so the two cannot
  * come apart, in the surface colour with a border between regions so a region is a shape, not just a colour.
  */
+function MapPlaces({ map }: { map: NonNullable<Round['map']> }) {
+  return (
+    <>
+      {map.places?.map(p => (
+        <span key={p.label} className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}>
+          <Picture name={p.picture} label={p.label} className="size-12" />
+        </span>
+      ))}
+      {map.compass && (
+        <span role="img" aria-label="Compass: north is up, east is right" className="pointer-events-none absolute top-1 right-1 grid grid-cols-3 text-center type-label text-muted-foreground">
+          <span className="col-start-2">N</span>
+          <span className="col-start-1">W</span>
+          <span aria-hidden>+</span>
+          <span>E</span>
+          <span className="col-start-2">S</span>
+        </span>
+      )}
+    </>
+  )
+}
+
+/** A plan that is read and not tapped: its places, with the answer picked from the tiles below. */
+function PlanView({ map }: { map: NonNullable<Round['map']> }) {
+  return (
+    <div role="group" aria-label={map.title} className="relative mx-auto aspect-square w-full max-w-xs rounded-surface border border-border bg-muted">
+      <MapPlaces map={map} />
+    </div>
+  )
+}
+
 function MapView({ map, label, state, marks, onChoose }: { map: NonNullable<Round['map']>; label: string; state: (id: string) => ChoiceState; marks: Record<string, string>; onChoose: (id: string) => void }) {
   const picture = useContext(Addresses).picture
   const drawn = map.image ? picture(map.image) : null // strata-etch's own picture; else its regions are drawn
@@ -374,6 +407,7 @@ function MapView({ map, label, state, marks, onChoose }: { map: NonNullable<Roun
             ))}
           </svg>
         )}
+        <MapPlaces map={map} />
       </Hotspots>
     </div>
   )
