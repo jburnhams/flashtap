@@ -19,7 +19,13 @@ def _share_larger(build) -> float:
 
 
 def test_two_tiles_put_the_wrong_number_on_both_sides():
-    for build in (early.five_and, calculation.add_missing, calculation.take_missing):
+    for build in (
+        early.five_and,
+        calculation.add_missing,
+        calculation.take_missing,
+        calculation.bonds_5,
+        calculation.bonds_10,
+    ):
         assert 0.3 < _share_larger(build) < 0.7, build.__name__
 
 
