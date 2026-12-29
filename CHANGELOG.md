@@ -10,6 +10,18 @@
 - Review fixes: a saved default of a retired kind plays the mix (`settings.py`); a retired template is refused by id (`templates/api.py`) and left out of a release import, named under `retired` (`templates/export.py`).
 - `AGENTS.md` (**new** section "What a round may ask"), `docs/music.md`.
 
+## 2026-12-29: browser faults are logged
+
+- Takes strata-react 3.24.4 and starts its client log in the web app's `main.tsx`, so errors and slow or failed requests reach the site's collector.
+
+## 2026-12-29: two-tile number rounds can't be won by a size rule
+
+- Asked: fix what round reviews find.
+- Five and some more, How many more?, missing-number add and take away: at two tiles the wrong tile is no longer
+  always the larger number or the one in the question, so "tap the smaller" or "not that one" no longer wins.
+- Review kit guide: says the number in a blend (`@60`) is not spoken, which reviewers reported as a fault.
+- Files: `templates/domains/{early,quantity,calculation}.py`, `reviewkit.py`, `tests/unit/test_no_giveaways.py`.
+
 ## 2026-12-29: Next no longer waits on a slow reply
 
 - Asked: a learner answered right, the count on Next stopped at 1 and it had to be pressed.

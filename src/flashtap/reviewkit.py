@@ -69,7 +69,8 @@ a trick (the picture or the speech gives the answer away, the same option is alw
 options are silly, or one wrong option is also arguably right); asks what its skill asks and nothing else; is at the level
 of its step (not harder because of an unfamiliar word, an unclear picture, a too-long sentence or too much to hold); is
 said clearly (every said line reads naturally aloud, with numbers, letters, sounds and punctuation spoken as a person would,
-a sound shown as /IPA/ said as the sound); looks right (nothing cut off, overlapping or unreadable, the picture the right
+a sound shown as /IPA/ said as the sound; `/ɑ.t@60/` is a blend played from recorded sounds, and the
+number after @ sets the overlap and is never spoken); looks right (nothing cut off, overlapping or unreadable, the picture the right
 picture for the word, enough contrast, tiles big enough, no text that gives the answer away); and is kind (no feedback that
 blames, no unsafe content, nothing that names or ages a learner).
 
