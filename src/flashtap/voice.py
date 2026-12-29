@@ -287,14 +287,14 @@ def round_lines(r: rounds.Round) -> Iterable[str]:
 log = logging.getLogger(__name__)
 
 
-def _lines_of(made: Callable[[], Iterable[str]], round_of: str) -> list[str]:
-    """One swept round's lines, or none for a round that cannot be made: it is logged, and every other line is still
+def _lines_of(made: Callable[[], Iterable[str]], round_of: str) -> list[str] | None:
+    """One swept round's lines, or None for a round that cannot be made: it is logged, and every other line is still
     voiced (one such round had stopped the whole build)."""
     try:
         return list(made())
     except InvalidRound as why:
         log.error("left out of the voice sweep: %s: %s", round_of, why)
-        return []
+        return None
 
 
 def sweep(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> set[str]:
@@ -356,13 +356,15 @@ def sweep_kinds(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -
 
 
 def _swept_round(mode: rounds.Mode, choices: int, seed: int) -> list[str]:
-    return _lines_of(
+    made = _lines_of(
         lambda: round_lines(rounds.generate(mode, choices, seed)), f"{mode.value} choices {choices} seed {seed}"
     )
+    return made or []
 
 
 def _swept_step(mode: rounds.Mode, level: int, seed: int) -> list[str]:
-    return _lines_of(lambda: round_lines(rounds.at_level(mode, level, seed)), f"{mode.value} step {level} seed {seed}")
+    where = f"{mode.value} step {level} seed {seed}"
+    return _lines_of(lambda: round_lines(rounds.at_level(mode, level, seed)), where) or []
 
 
 def _sweep_kind(mode: rounds.Mode, every: list[int], stepped: list[int]) -> set[str]:
@@ -455,7 +457,7 @@ def sweep_templates(step_seeds: int = STEP_SEEDS) -> dict[str, set[str]]:
         for version, spec in specs:
             for level, step in enumerate(spec.steps):
                 for block in range(0, step_seeds, TEMPLATE_BLOCK):
-                    before = len(seen)
+                    before, left_out = len(seen), False
                     for seed in range(block, min(block + TEMPLATE_BLOCK, step_seeds)):
                         made = partial(
                             build_template_round,
@@ -468,8 +470,10 @@ def sweep_templates(step_seeds: int = STEP_SEEDS) -> dict[str, set[str]]:
                             target_skill=t.target_skill,
                         )
                         where = f"{t.id} v{version} step {level} seed {seed}"
-                        seen.update(_lines_of(partial(_built_lines, made, step), where))
-                    if len(seen) == before:
+                        said = _lines_of(partial(_built_lines, made, step), where)
+                        left_out = left_out or said is None
+                        seen.update(said or ())
+                    if len(seen) == before and not left_out:  # a left-out seed may have held a line: look further
                         break
     return out
 
