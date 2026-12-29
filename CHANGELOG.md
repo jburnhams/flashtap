@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29: take the newest curriculum
+
+- Asked: fix which skill each round is credited with. Some had no skill to move to, e.g. parallel lines.
+- `curriculum/bundle.json` synced from learning-research (562 skills).
+- Review kit guide: a kind that asks only part of its skill is a minor finding; testing another skill stays major.
+
 ## 2026-12-29: a two-tile bond round no longer favours the number in its own question
 
 - Asked: fix what round reviews find. In "3 and how many make 5?" the other tile was nearly always 3.
