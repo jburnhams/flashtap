@@ -109,6 +109,13 @@ _TIMEKEEPING_EXTRA_BUILDERS: Mapping[str, Callable[[random.Random, int], Body]] 
     "twenty_four_words": tk.twenty_four_words,
     "roman_number": tk.roman_number,
 }
+# The modes whose `top` narrows what is asked, for a ladder's lower steps.
+_TIMEKEEPING_LADDERS: Mapping[str, Callable[[random.Random, int, int | None], Body]] = {
+    "digits_for_clock": tk.digits_for_clock,
+    "earlier": tk.earlier,
+    "facts_back": tk.facts_back,
+    "how_long_digits": tk.how_long_digits,
+}
 _CLOCK_NUMBERS: Mapping[int, ClockNumbers] = {
     clocks.CUE_NO_NUMBERS: "none",
     clocks.CUE_QUARTERS: "quarters",
@@ -935,6 +942,8 @@ class TimekeepingGenerator:
         if p.mode in _TIMEKEEPING_EXTRA_BUILDERS:
             if p.mode == "twenty_four_words":
                 body = tk.twenty_four_words(rng, choices, p.am_pm)
+            elif p.mode in _TIMEKEEPING_LADDERS:
+                body = _TIMEKEEPING_LADDERS[p.mode](rng, choices, p.top)
             else:
                 body = _TIMEKEEPING_EXTRA_BUILDERS[p.mode](rng, choices)
             if p.mode == "clock_minutes":

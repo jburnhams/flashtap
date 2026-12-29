@@ -16,7 +16,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 from strata_python.exercises import Verdict
@@ -236,6 +236,9 @@ class SpellingPatternParams(BaseModel):
     spellings: tuple[str, ...] = ()
     """The spellings the answer word is written with, for a step that asks only some of them; empty is all."""
 
+    length: Literal["shorter", "longer"] | None = None
+    """For a step of a ladder: only the group's shorter words (its first steps), or only its longer ones (its last)."""
+
     @model_validator(mode="after")
     def _spelt(self) -> SpellingPatternParams:
         if self.spellings:
@@ -265,6 +268,14 @@ def _pool(group: str, choices: int) -> list[SpellingWord]:
         ),
         key=lambda w: w.id,
     )
+
+
+def _of_length(pool: list[SpellingWord], length: str | None) -> list[SpellingWord]:
+    """The shorter or longer half of `pool`; a word of the middle length is in both."""
+    if length is None or not pool:
+        return pool
+    middle = sorted(len(w.word) for w in pool)[len(pool) // 2]
+    return [w for w in pool if (len(w.word) <= middle if length == "shorter" else len(w.word) >= middle)]
 
 
 class SpellingPatternGenerator:
@@ -309,6 +320,7 @@ class SpellingPatternGenerator:
         group = p.group
         choices = step.choices or 2
         pool = [w for w in _pool(group, choices) if not p.spellings or w.spelling in p.spellings]
+        pool = _of_length(pool, p.length)
         if not pool:
             raise ValueError(f"spelling_pattern: no word in {group!r} has {choices - 1} wrong spellings")
         answer = rng.choice(pool)

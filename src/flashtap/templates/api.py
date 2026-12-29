@@ -6,6 +6,7 @@ adding Flashtap's `sync_legacy` `kindstatus` sync, `status` endpoint, and `Templ
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -15,7 +16,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 from strata_python.games import engine as games
 from strata_python.maths.spoken_answer import SpokenAnswerParams, strata_models_hear
-from strata_python.templates import RoundTemplate, VerificationReport, verify_template
+from strata_python.templates import RoundTemplate, VerificationIssue, VerificationReport, verify_template
 from strata_python.templates.api import (
     SAVE_RETRY_ATTEMPTS,
     CapabilitiesOut,
@@ -292,9 +293,29 @@ def verify_spec(
 
 
 def _with_undescribed(report: VerificationReport, spec: dict[str, Any]) -> VerificationReport:
+    if climb := only_adds_tiles(spec):
+        report = report.model_copy(update={"issues": [*report.issues, climb]})
     if undescribed := wanted.underspecified(spec):
         return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
     return report
+
+
+def only_adds_tiles(spec: dict[str, Any]) -> VerificationIssue | None:
+    """A warning for a kind whose steps differ in nothing but how many tiles there are: rounds reviews find such a
+    ladder no harder at the top, since the learner is asked the same thing with the same help."""
+    steps = cast("list[dict[str, Any]]", spec.get("steps") or [])
+    asked = {json.dumps([s.get("params"), s.get("aids"), s.get("traps")], sort_keys=True) for s in steps}
+    if len({s.get("choices") for s in steps}) < 2 or len(asked) > 1:
+        return None
+    return VerificationIssue(
+        code="STEPS_ONLY_ADD_TILES",
+        severity="warning",
+        stage="distribution",
+        path="/steps",
+        message="The steps differ only in how many tiles there are, so the top step is hardly harder.",
+        hint="At upper steps ask with closer wrong answers or a wider range (the generator's params), or take a help "
+        "away (`aids`).",
+    )
 
 
 def save_version(

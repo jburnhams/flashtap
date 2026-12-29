@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29: upper steps can be harder, and a ladder that only adds tiles is warned about
+
+- Asked: improve round difficulty.
+- Save and verify warn `STEPS_ONLY_ADD_TILES` when steps differ in nothing but how many tiles there are.
+- Spelling pattern rounds: a step may ask only the group's shorter or longer words (`length`).
+- Time rounds (earlier, how long, time facts, digital clock for a clock): a step's `top` narrows what is asked.
+- Files: `templates/api.py`, `templates/families/`, `templates/domains/timekeeping.py`, `tests/unit/test_step_climb.py`.
+
 ## 2026-12-29: take the newest curriculum
 
 - Asked: fix which skill each round is credited with. Some had no skill to move to, e.g. parallel lines.
