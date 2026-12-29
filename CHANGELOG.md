@@ -23,6 +23,12 @@
 - Files: `lexicon.py`, `templates/domains/{calculation,everyday}.py`, `templates/families/fractions_measures_space.py`,
   `tests/unit/test_counting_pool.py` (**new**), `pyproject.toml`, `uv.lock`.
 
+## 2026-12-29: spelling rounds offer no wrong word ending in j
+
+- Asked: fix weak wrong answers in spelling rounds.
+- `huj` is now `huje`; after a short vowel (`badge`) the tile is dropped instead. The review kit guide says wrong spellings are not words by design.
+- Files: `templates/families/spelling_patterns.py`, `reviewkit.py`, `tests/unit/test_spelling_wrongs.py`.
+
 ## 2026-12-29: upper steps can be harder, and a ladder that only adds tiles is warned about
 
 - Asked: improve round difficulty.
