@@ -194,6 +194,7 @@ export function roundFor(mode: string | null): Round {
 }
 
 export const handlers = [
+  http.post('/_events', () => new HttpResponse(null, { status: 204 })), // the client log's collector, at the site's root
   http.get(at(paths.pictureLibrary), () => HttpResponse.json({ url: '', pictures: {} })),
   http.get(at(paths.stories), ({ request }) => {
     const q = new URL(request.url).searchParams
