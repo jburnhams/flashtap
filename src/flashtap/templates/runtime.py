@@ -150,10 +150,10 @@ def templates_from_specs(
     return {k: _to_flashtap_runtime(v) for k, v in raw.items()}
 
 
-# Flashtap shows knowledge by tapping, placing and picking (the owner, 2026-12-29): no round rests on exact timing, a
-# steady hand, speaking or typing words; drawing, cutting and ruler work belong to other apps. A template on one of these
-# generators, or asking for pen input or words, is left out of the catalogue (never chosen, trialled or served) and cannot
-# be saved anew. The exported specs are in learning-research `nonflashtap-rounds/`.
+# Flashtap shows knowledge by tapping, placing, picking and typing (the owner, 2026-12-29): no round rests on exact
+# timing, a steady hand or speaking; drawing, cutting and ruler work belong to other apps. Typing is fine while nothing
+# times it. A template on one of these generators, or asking for pen input, is left out of the catalogue (never chosen,
+# trialled or served) and cannot be saved anew. The exported specs are in learning-research `nonflashtap-rounds/`.
 RETIRED_GENERATORS = frozenset(
     {
         "flashtap.beat_tap",
@@ -174,19 +174,9 @@ def _asks_for_a_pen(value: object) -> bool:
     return isinstance(value, list | tuple) and any(_asks_for_a_pen(v) for v in cast("list[object]", value))
 
 
-def _asks_for_words(value: object) -> bool:
-    """A `value_entry` part whose answer is typed out in words; its number and fraction parts are keypad taps."""
-    if isinstance(value, Mapping):
-        items = cast("Mapping[str, object]", value)
-        return items.get("kind") in ("number_words", "text") or any(_asks_for_words(v) for v in items.values())
-    return isinstance(value, list | tuple) and any(_asks_for_words(v) for v in cast("list[object]", value))
-
-
 def retired(spec: RoundTemplate) -> bool:
-    """Whether `spec` asks for timing, drawing, speaking or typing, which Flashtap no longer plays."""
+    """Whether `spec` asks for timing, drawing or speaking, which Flashtap no longer plays."""
     asked = [spec.generator.params, spec.generator.data, *(step.params for step in spec.steps)]
-    if spec.generator.ref == "strata.maths.value_entry" and _asks_for_words(asked):
-        return True
     return spec.generator.ref in RETIRED_GENERATORS or _asks_for_a_pen(asked)
 
 

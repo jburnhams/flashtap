@@ -19,7 +19,7 @@ Flashtap: tap-the-right-picture rounds for every school year and ability, starti
 
 ## What a round may ask
 
-Flashtap rounds let a learner show or learn knowledge and intelligence with basic mouse or touch actions: tap, pick, simple placing (the owner, 2026-12-29). No round may need exact timing (tapping to a beat, reaction speed, a time limit to answer), drawing by hand, ruler, cutting or measuring by hand, precise movement, speaking or typing words; those belong to other apps. A countdown that shows something to remember or count is fine. `templates/runtime.py` `retired` keeps the generators that break this out of the catalogue and refuses new ones; a new mechanic must pass this rule before it is built.
+Flashtap rounds let a learner show or learn knowledge and intelligence with basic mouse or touch actions: tap, pick, simple placing (the owner, 2026-12-29). No round may need exact timing (tapping to a beat, reaction speed, a time limit to answer), drawing by hand, ruler, cutting or measuring by hand, precise movement or speaking; those belong to other apps. Typing is fine while nothing times it. A countdown that shows something to remember or count is fine. `templates/runtime.py` `retired` keeps the generators that break this out of the catalogue and refuses new ones; a new mechanic must pass this rule before it is built.
 
 ## Layout and conventions
 

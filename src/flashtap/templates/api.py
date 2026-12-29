@@ -155,6 +155,10 @@ def template_round(
     tries: int | None = None,
     include_draft: bool = True,
 ) -> TemplateRoundOut:
+    # The catalogue leaves retired templates out, but a kind's page asks for a stored one by id.
+    base_id, _skill = split_candidate_key(template_id)
+    if retired(resolve_template_spec(engine, base_id, version, include_draft=include_draft)[0]):
+        raise ValueError(f"{base_id}: Flashtap plays no round that needs exact timing, drawing or speaking")
     built = build_template_round(
         engine,
         template_id,
@@ -164,10 +168,6 @@ def template_round(
         seed=seed,
         include_draft=include_draft,
     )
-    # The catalogue leaves retired templates out, but a kind's page asks for a stored one by id.
-    base_id, _skill = split_candidate_key(template_id)
-    if retired(resolve_template_spec(engine, base_id, version, include_draft=include_draft)[0]):
-        raise ValueError(f"{base_id}: Flashtap plays no round that needs exact timing, drawing, speaking or typing")
     return built_round_to_api(built, tries=tries or None)
 
 
@@ -310,7 +310,7 @@ def save_version(
     if spec.id != template_id:
         raise ValueError(f"spec id {spec.id!r} does not match path template id {template_id!r}")
     if retired(spec):
-        raise ValueError(f"{template_id}: Flashtap plays no round that needs exact timing, drawing, speaking or typing")
+        raise ValueError(f"{template_id}: Flashtap plays no round that needs exact timing, drawing or speaking")
     from sqlalchemy.exc import IntegrityError
 
     store = TemplateStore(engine, models.TEMPLATES)

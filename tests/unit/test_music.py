@@ -18,6 +18,7 @@ from flashtap.templates import api, helpers
 from flashtap.templates.export import export_release_bundle, import_release_bundle
 from flashtap.templates.families import robot_audio_mirror_rhythm as ramr
 from flashtap.templates.runtime import RETIRED_GENERATORS, load_runtime_templates, retired
+from tests import _synthetic as syn
 
 SKILLS = {
     Mode.TAP_BEAT: ("music.pulse.keep", Mode.WHICH_STEADY),
@@ -184,13 +185,14 @@ def test_tap_the_beat_is_retired_and_its_skill_holds_no_band_back() -> None:
     [
         ("strata.maths.spoken_answer@1", {}, True),
         ("strata.maths.rubric_marker@1", {}, True),
-        ("strata.maths.value_entry@1", {"kind": "number_words"}, True),
-        ("strata.maths.value_entry@1", {"parts": [{"kind": "text"}]}, True),
+        ("strata.maths.value_entry@1", {"kind": "number_words"}, False),
         ("strata.maths.value_entry@1", {"kind": "number"}, False),
         ("flashtap.pool_pick@1", {"cells": [{"input": "pen"}]}, True),
     ],
 )
-def test_speaking_typing_and_drawing_rounds_are_retired(ref: str, params: dict[str, object], gone: bool) -> None:
+def test_speaking_and_drawing_rounds_are_retired_and_typing_is_not(
+    ref: str, params: dict[str, object], gone: bool
+) -> None:
     spec = SimpleNamespace(generator=SimpleNamespace(ref=ref.split("@")[0], params=params, data={}), steps=())
     assert retired(cast("RoundTemplate", spec)) is gone
 
@@ -203,40 +205,24 @@ def test_no_author_is_offered_a_retired_generator() -> None:
 
 
 # A retired template as it was stored before the rule (learning-research `nonflashtap-rounds/`).
-_TYPED = {
-    "schema_version": 1,
-    "id": "type_number_words",
-    "role": "practice",
-    "title": "Write it in words",
-    "description": "Type a number to 100 in words.",
-    "icon": {"picture": "abacus", "look": "early"},
-    "area": "number",
-    "curriculum": {"skills": [{"skill": "maths.number.numerals.words_to_100", "role": "primary"}]},
-    "mechanics": {
-        "stimulus": {"stage": "value_entry", "prompt_modality": "spoken_and_text"},
-        "interaction": "encode_compose",
-        "scoring": "verifier_check",
-    },
-    "inputs": {"items": {"source": "procedural"}},
-    "generator": {"ref": "strata.maths.value_entry", "version": 1, "params": {"kind": "number_words"}},
-    "wording": {"prompt": "", "say": "", "success": "", "wrong": "", "reveal": ""},
-    "steps": [{"label": "numbers to 98", "scaffolding": "independent", "aids": {}}],
-}
+_SPOKEN = syn.synthetic_template(
+    "say_it", "strata.maths.spoken_answer", mechanic="encode_compose", scoring="verifier_check"
+).model_dump(mode="json")
 
 
 def test_a_stored_retired_template_is_not_served_saved_or_imported() -> None:
     engine = database(create_app()).engine()
-    spec = RoundTemplate.model_validate(_TYPED)
+    spec = RoundTemplate.model_validate(_SPOKEN)
     TemplateStore(engine, models.TEMPLATES).save_version(spec, author="migration")
-    assert "type_number_words" not in load_runtime_templates(engine, include_drafts=True)
+    assert "say_it" not in load_runtime_templates(engine, include_drafts=True)
     with pytest.raises(ValueError, match="plays no round"):
-        api.template_round(engine, "type_number_words")
+        api.template_round(engine, "say_it")
     with pytest.raises(ValueError, match="plays no round"):
-        api.save_version(engine, "type_number_words", api.SaveVersionIn(spec=_TYPED))
+        api.save_version(engine, "say_it", api.SaveVersionIn(spec=_SPOKEN))
     out = import_release_bundle(
-        engine, {**export_release_bundle(engine, include_drafts=True), "templates": [{"spec": _TYPED}]}
+        engine, {**export_release_bundle(engine, include_drafts=True), "templates": [{"spec": _SPOKEN}]}
     )
-    assert (out["retired"], out["templates"]) == (["type_number_words"], 0)
+    assert (out["retired"], out["templates"]) == (["say_it"], 0)
 
 
 def test_a_saved_default_that_was_retired_plays_the_mix(monkeypatch: pytest.MonkeyPatch) -> None:
