@@ -2169,7 +2169,8 @@ def test_a_kept_correction_is_logged_beside_each_chance_and_changes_no_pick(
     made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=5, break_every=0), T0)
     for d in DecisionLog(db_session.get_bind(), RECOMMEND).decisions(person=fox):  # type: ignore[arg-type]
         for c in d.candidates:
-            assert c.features["correction"] == "c1" and c.features["p_corrected"] > c.features["p_right"]
+            assert c.features["correction"] == "c1"
+            assert c.features["p_corrected"] > c.features["p_right"]
     assert made[0].action is Action.ROUND
     logs = {fox: store.events(db_session, fox)}
     answered = correction.answers(logs[fox])
