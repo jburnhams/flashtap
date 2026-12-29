@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { colorSchemeScript } from 'strata-react'
 import { exportUrl, isMode, PLACE_MECHANICS } from '../../src/api'
 import { rounds } from '../../src/mocks/fixtures'
@@ -131,5 +131,53 @@ describe('isWordRun', () => {
     expect(isWordRun('Sunday')).toBe(false)
     expect(isWordRun('YELLOW')).toBe(false)
     expect(isWordRun('4 5 ? 7 8')).toBe(false)
+  })
+})
+
+describe('index.html before the app draws', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+
+  /** Runs the inline reporter against a page that has or has not drawn, and gives what it sends. */
+  function run(drawn: () => boolean) {
+    const script = html.slice(0, html.indexOf('/src/main.tsx')).match(/<script>(\(function\(\)\{var sent[\s\S]*?)<\/script>/)![1]!
+    const sent: Blob[] = []
+    const on: Record<string, (e?: unknown) => void> = {}
+    const capture: Record<string, unknown> = {}
+    new Function('document', 'navigator', 'addEventListener', 'innerWidth', 'innerHeight', 'devicePixelRatio', 'location', script)(
+      { querySelector: (s: string) => (s === '[data-starting]' && !drawn() ? {} : null) },
+      { userAgent: 'test', sendBeacon: (url: string, body: Blob) => url === '/_events' && sent.push(body) },
+      (type: string, fn: (e?: unknown) => void, c?: boolean) => { on[type] = fn; capture[type] = c }, 3840, 2160, 1, { pathname: '/flashtap/' },
+    )
+    const messages = () => Promise.all(sent.map(async b => JSON.parse(await b.text()).events[0].message as string))
+    return { on, capture, messages }
+  }
+
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('says it is starting', () => expect(html).toContain('data-starting'))
+
+  it('reports once, with the file that failed, a page not drawn after 15 s', async () => {
+    const page = run(() => false)
+    expect(page.capture.error).toBe(true)   // a script's load error does not bubble
+    page.on.error!({ target: { src: 'http://x/assets/index-abc.js' } })
+    vi.advanceTimersByTime(15000)
+    page.on.pagehide!()
+    expect(await page.messages()).toEqual(['page never drew (after 15 s, failed to load index-abc.js) at 3840x2160 @1'])
+  })
+
+  it('reports a page left after 3 s of waiting, not sooner', async () => {
+    const page = run(() => false)
+    page.on.pagehide!()
+    expect(await page.messages()).toEqual([])
+    vi.advanceTimersByTime(4000)
+    page.on.pagehide!()
+    expect((await page.messages())[0]).toContain('left while waiting')
+  })
+
+  it('sends nothing for a page that drew', async () => {
+    const page = run(() => true)
+    vi.advanceTimersByTime(15000)
+    expect(await page.messages()).toEqual([])
   })
 })
