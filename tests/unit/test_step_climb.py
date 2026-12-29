@@ -74,3 +74,5 @@ def test_the_ladder_warning_does_not_hold_back_a_clean_review():
     report = VerificationReport(ok=True, mode="draft", issues=[issue])
     assert summary_of(report)["warnings"] == 0
     assert summary_of(report)["issue_codes"] == [CLIMB_WARNING]
+    other = VerificationIssue(code="OTHER", severity="warning", stage="distribution", path="/steps", message="m")
+    assert summary_of(report.model_copy(update={"issues": [issue, other]}))["warnings"] == 1
