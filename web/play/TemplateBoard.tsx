@@ -77,7 +77,7 @@ export function templateRoundToRound(r: TemplateRoundOut, still = false): Round 
   const stim = stimObj(r)
   // A round about counting shows every item, not the one picture it is made of.
   const show = stim.kind === 'one_to_one_tags' && typeof stim.count === 'number'
-    ? Array<string>(stim.count).fill((r.pictures ?? [])[0] ?? '').join(' ')
+    ? Array<string>(stim.count).fill(String(r.pictures?.[0])).join(' ')
     : typeof stim.show === 'string' ? stim.show : (r.pictures ?? []).join(' ')
   return {
     mode: r.template_id as Round['mode'],

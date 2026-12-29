@@ -6,6 +6,11 @@
 - `web/play/TemplateBoard.tsx`: the places of a template round ("first", "second") were drawn as giant pictures that overlapped; they are words again. A one-to-one counting round shows every item, not one.
 - `templates/runtime.py`: a picture asked for by name is drawn, never printed as `picture:treasure-chest`.
 
+## 2026-12-28: a review kit's marker says what the board says
+
+- Asked: fix what round reviews find. The round reviewer was shown the marker's private code, or a bare "Not yet", where the real board explains the mistake, and reported both as faults.
+- `reviewkit.py`: `mark` returns the board's `feedback` with the verdict.
+
 ## 2026-12-28: sound cards for digraphs
 
 **The authoring agents could only draw single-letter sound cards.** `flashtap.grapheme_sound` now takes `graphemes`.
