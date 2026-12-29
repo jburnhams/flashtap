@@ -7,6 +7,14 @@
 - `templates/track_b/science.py`: a prompt's `near` lists item ids picked as its wrong answers before any other.
 - Files: also `tests/unit/test_science_near.py`.
 
+## 2026-12-29: two-tile number rounds can't be won by a size rule
+
+- Asked: fix what round reviews find.
+- Five and some more, How many more?, missing-number add and take away: at two tiles the wrong tile is no longer
+  always the larger number or the one in the question, so "tap the smaller" or "not that one" no longer wins.
+- Review kit guide: says the number in a blend (`@60`) is not spoken, which reviewers reported as a fault.
+- Files: `templates/domains/{early,quantity,calculation}.py`, `reviewkit.py`, `tests/unit/test_no_giveaways.py`.
+
 ## 2026-12-29: Next no longer waits on a slow reply
 
 - Asked: a learner answered right, the count on Next stopped at 1 and it had to be pressed.

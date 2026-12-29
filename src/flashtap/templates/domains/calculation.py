@@ -415,9 +415,9 @@ def add_missing(rng: random.Random, choices: int) -> Body:
     whole = rng.randint(2, 20)
     a = rng.randint(1, min(whole - 1, 19))
     n = whole - a
-    shown = _numerals(
-        rng, n, choices, [(whole, dx.WHOLE_AMOUNT), (whole + a, dx.WRONG_OPERATION), (a, dx.GIVEN)], 0, whole + a
-    )
+    # At two tiles the nearest number, above or below: the whole is always larger, so "the smaller one" would win.
+    preferred = [(whole, dx.WHOLE_AMOUNT), (whole + a, dx.WRONG_OPERATION), (a, dx.GIVEN)] if choices > 2 else []
+    shown = _numerals(rng, n, choices, preferred, 0, whole + a)
     return _pick_number(
         f"{a} + ? = {whole}",
         f"{a} add what makes {whole}?",
@@ -433,7 +433,8 @@ def take_missing(rng: random.Random, choices: int) -> Body:
     whole = rng.randint(2, 20)
     left = rng.randint(0, whole - 1)
     n = whole - left
-    preferred = [(whole + left, dx.WRONG_OPERATION), (left, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)]
+    slips = [(whole + left, dx.WRONG_OPERATION), (left, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)]
+    preferred = slips if choices > 2 else []  # as in add_missing
     shown = _numerals(rng, n, choices, preferred, 0, max(whole + left, 5))
     return _pick_number(
         f"{whole} {MINUS} ? = {left}",
