@@ -2,14 +2,17 @@
 with a held-out form in words."""
 
 import itertools
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
 import pytest
+from fastapi.testclient import TestClient
 from strata_python.templates import RoundTemplate
 from strata_python.templates.store import TemplateStore
 
-from flashtap import rounds, settings
+from flashtap import cli, rounds, settings
 from flashtap.engine import model, pathway, policy
 from flashtap.learners import models
 from flashtap.mechanics import InvalidRound, Mechanic, Mode, check
@@ -199,6 +202,8 @@ def test_tap_the_beat_is_retired_and_its_skill_holds_no_band_back() -> None:
         ("strata.maths.pen_canvas@1", {"one_of": [{"task": "place"}, {}]}, True),
         ("strata.maths.pen_canvas@1", {"task": "place", "one_of": ["bad"]}, True),
         ("strata.maths.pen_canvas@1", {"authored": {"tasks": [{"type": "place", "axis": "flat"}]}}, True),
+        ("strata.maths.pen_canvas@1", {"authored": {"tasks": []}}, True),
+        ("strata.maths.pen_canvas@1", {"authored": {"tasks": ["trace"]}}, True),
     ],
 )
 def test_speaking_and_drawing_rounds_are_retired_and_typing_is_not(
@@ -206,6 +211,21 @@ def test_speaking_and_drawing_rounds_are_retired_and_typing_is_not(
 ) -> None:
     spec = SimpleNamespace(generator=SimpleNamespace(ref=ref.split("@")[0], params=params, data={}), steps=())
     assert retired(cast("RoundTemplate", spec)) is gone
+
+
+def test_a_retired_kind_is_refused_when_asked_for_by_name() -> None:
+    response = TestClient(create_app()).get("/api/round", params={"mode": "tap_beat"})
+    assert response.status_code == 400
+    assert response.json()["detail"] == "tap_beat is no longer played"
+
+
+def test_the_import_command_names_what_it_left_out(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    engine = database(create_app()).engine()
+    bundle = tmp_path / "bundle.json"
+    stored = {**export_release_bundle(engine, include_drafts=True), "templates": [{"spec": _SPOKEN}]}
+    bundle.write_text(json.dumps(stored))
+    assert cli.main(["templates", "import", str(bundle), "--skip-voice-check"]) == 0
+    assert "left out, no longer played: say_it" in capsys.readouterr().out
 
 
 def test_a_step_override_replaces_the_canvas_default() -> None:
