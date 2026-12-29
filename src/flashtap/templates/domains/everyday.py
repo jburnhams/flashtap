@@ -40,8 +40,8 @@ PAY_TO_5, PAY_TO_10, PAY_FOUR_COINS = 0, 1, 2
 
 
 def _pictures(rng: random.Random, k: int) -> list[str]:
-    """`k` different pictures from the catalogue, drawn by name (no word is said, though a screen reader reads it)."""
-    return [t.picture for t in rng.sample(lexicon.picture_pool(), k)]
+    """`k` different pictures of countable things (`lexicon.counting_pool`), drawn by name (no word is said, though a screen reader reads it)."""
+    return [t.picture for t in rng.sample(lexicon.counting_pool(), k)]
 
 
 def _name(picture: str) -> str:
