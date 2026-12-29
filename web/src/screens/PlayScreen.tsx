@@ -496,6 +496,9 @@ function nextOrAway(session: string, seq: number, games: boolean): Promise<Next 
   })
 }
 
+/** The longest Next waits for the server to take an answer before moving on: it stays queued on the device either way. */
+const REPLY_AT_MOST = 2000
+
 /** Decision `seq` of the session, asked for by number so a retry returns the same one; each Next asks for the one after. */
 function Decisions({ session, learner, embedded }: { session: SessionInfo; learner: LearnerRow; embedded?: Embedded }) {
   const [seq, setSeq] = useState(0)
@@ -507,9 +510,19 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
   const [chosen, setChosen] = useState<Mode[]>([])
   // The answer and face being sent, if any: the next decision is asked for only once their first try is over, so the
   // engine chooses knowing them; asked too soon, a third miss would not yet show and no break would be offered. A try
-  // that found the server away does not hold Play up: the next decision then finds it away too.
+  // that found the server away does not hold Play up: the next decision then finds it away too. Nor does one whose
+  // reply is slow to come: a request has no time limit of its own, and Next sat on "1" for 18 seconds on one.
   const sending = useRef<Promise<unknown>[]>([])
-  const onward = () => { void Promise.allSettled(sending.current).then(() => setSeq(n => n + 1)) }
+  // One step for each decision: the count running out and a tap, or two taps, while the reply is still out would
+  // otherwise step twice and skip a round nobody saw.
+  const leaving = useRef(-1)
+  const onward = () => {
+    if (leaving.current === seq) return false
+    leaving.current = seq
+    const waited = new Promise(resolve => { setTimeout(resolve, REPLY_AT_MOST) })
+    void Promise.race([Promise.allSettled(sending.current), waited]).then(() => setSeq(seq + 1))
+    return true
+  }
   const last = useRef('') // the last answer kept: a face is offered only after one
   const tally = useTally()
   // Once the server has the answer, the decision after it is asked for while the learner looks at how they did, so
@@ -550,7 +563,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
         ) : (d.action === 'round' || d.action === 'choice') && d.round ? (
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />
-            <Board key={d.id} round={d.round} onNext={() => { onward(); embedded?.onPlayed() }} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
+            <Board key={d.id} round={d.round} onNext={() => { if (onward()) embedded?.onPlayed() }} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
             <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
           </div>
         ) : (d.action === 'round' || d.action === 'choice') && d.template_round ? (
@@ -561,7 +574,7 @@ function Decisions({ session, learner, embedded }: { session: SessionInfo; learn
               onCheck={(response, attempt) => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response, attempt })}
               onPlay={playStep(d.template_round!)}
               onHear={hearTake(d.template_round!)}
-              onNext={() => { onward(); embedded?.onPlayed() }}
+              onNext={() => { if (onward()) embedded?.onPlayed() }}
               onAnswered={(a, right) => recordTemplate(d, d.template_round!, a, right)}
               onRated={d.rate ? rated : undefined}
             />

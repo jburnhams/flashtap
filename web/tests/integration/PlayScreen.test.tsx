@@ -541,6 +541,22 @@ describe('Play records rounds for the learner playing', () => {
 describe('Play, chosen for them', () => {
   const FOX = 'a'.repeat(32)
 
+  it('goes on one round, not two, when the reply to an answer never comes and Next is pressed again', async () => {
+    let land = () => {}
+    const landed = new Promise<void>(resolve => { land = resolve })
+    server.use(http.post('*/api/attempts', async () => {
+      await landed
+      return HttpResponse.json({ event_id: 'x', first_correct: true, duplicate: false })
+    }))
+    const { user } = openApp(`/?mode=next&learner=${FOX}`)
+    await user.click(await screen.findByRole('row', { name: tile('3') }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Put 3 ducks in the basket.' }, { timeout: 4000 })).toBeInTheDocument()
+    expect(mock.nextRequests).toEqual([0, 1])
+    land()
+  })
+
   it('asks who is playing before choosing for them', async () => {
     openApp('/?mode=next')
     expect(await screen.findByText('Choose who is playing')).toBeInTheDocument()
