@@ -197,6 +197,8 @@ def test_tap_the_beat_is_retired_and_its_skill_holds_no_band_back() -> None:
         ("strata.maths.pen_canvas@1", {"authored": {"tasks": [{"type": "select", "mark": "ring"}]}}, True),
         ("strata.maths.pen_canvas@1", {"authored": {"tasks": [{"type": "select", "marks": {"a": "tick"}}]}}, True),
         ("strata.maths.pen_canvas@1", {"one_of": [{"task": "place"}, {}]}, True),
+        ("strata.maths.pen_canvas@1", {"task": "place", "one_of": ["bad"]}, True),
+        ("strata.maths.pen_canvas@1", {"authored": {"tasks": [{"type": "place", "axis": "flat"}]}}, True),
     ],
 )
 def test_speaking_and_drawing_rounds_are_retired_and_typing_is_not(

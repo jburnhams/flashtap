@@ -190,8 +190,8 @@ def _variants(spec: RoundTemplate) -> Iterator[Mapping[str, object]]:
         if isinstance(pool, list | tuple) and pool:
             # An empty entry is valid and takes every default, so it is a variant like any other.
             for entry in cast("list[object]", pool):
-                if isinstance(entry, Mapping):
-                    yield {**params, **cast("Mapping[str, object]", entry)}
+                # A draft's entry that is no object is judged as asking for anything, so it fails closed.
+                yield {**params, **cast("Mapping[str, object]", entry)} if isinstance(entry, Mapping) else {}
         else:
             yield params
 
@@ -213,6 +213,9 @@ def _draws_on_the_canvas(params: Mapping[str, object]) -> bool:
             return True
         # A tap picks a thing only under the "any" mark: a ring, tick, cross or underline has to be drawn.
         if asked.get("type") == "select" and (asked.get("mark", "any") != "any" or asked.get("marks")):
+            return True
+        # `axis` asks which way each drawn stick lies.
+        if asked.get("type") == "place" and asked.get("axis"):
             return True
     return False
 
