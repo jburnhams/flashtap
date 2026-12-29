@@ -206,7 +206,13 @@ def test_no_author_is_offered_a_retired_generator() -> None:
 
 # A retired template as it was stored before the rule (learning-research `nonflashtap-rounds/`).
 _SPOKEN = syn.synthetic_template(
-    "say_it", "strata.maths.spoken_answer", mechanic="encode_compose", scoring="verifier_check"
+    "say_it",
+    "strata.maths.spoken_answer",
+    params={
+        "turns": [{"id": "t1", "say": "Say it.", "rubric": {"prompt": "Say it.", "mode": "private", "input": "speech"}}]
+    },
+    mechanic="encode_compose",
+    scoring="verifier_check",
 ).model_dump(mode="json")
 
 
