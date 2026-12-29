@@ -2,7 +2,8 @@
 
 ## 2026-12-29: coverage data files out of the repo
 
-Three per-process coverage files had been committed by mistake.
+**Coverage files had been committed.** Asked: build the generators the agents asked for; this tidies three
+per-process coverage files found on main while doing it.
 
 - `.coverage.vm.*`: removed.
 - `.gitignore`: ignores `.coverage.*`.
