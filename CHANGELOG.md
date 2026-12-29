@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-29: app starts are logged
+
+- Takes strata-react 3.24.6, so each start of the app, and requests made with plain `fetch`, reach the site's collector.
+
 ## 2026-12-29: a two-tile bond round no longer favours the number in its own question
 
 - Asked: fix what round reviews find. In "3 and how many make 5?" the other tile was nearly always 3.
