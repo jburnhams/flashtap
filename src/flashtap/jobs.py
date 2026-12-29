@@ -28,7 +28,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from strata_python import files
 from strata_python.tasks.progress import report_progress
@@ -38,7 +37,7 @@ from strata_python.tasks.retry import RetryLater
 from flashtap import soundclips, talk, verdicts, voice
 from flashtap.learners import db as learner_db
 from flashtap.learners import store
-from flashtap.learners.models import JOBS, Learner
+from flashtap.learners.models import JOBS
 
 ENGINE_FIT = "engine_fit"
 PLAYER_SYNC = "player_sync"
@@ -223,12 +222,11 @@ def engine_fit(job: Job) -> dict[str, Any]:
     engine = learner_db.open_engine()
     with Session(engine) as s:
         rows = learned.rows_from(s, model.graph())
-        logs = {x.id: store.events(s, x.id) for x in s.scalars(select(Learner))}
+        corrected = correction.refit(s, Path(settings.SETTINGS.home()), datetime.now(UTC))
     engine.dispose()
     f = simulate.guard(learned.make(rows, datetime.now(UTC)))
     home = Path(settings.SETTINGS.home())
     learned.write(f, home)
-    corrected = correction.refit(logs, home, datetime.now(UTC))
     return {"fit": f.id, "rows": f.rows, "served": f.passed, "reason": f.reason, "correction": corrected}
 
 

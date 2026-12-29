@@ -26,7 +26,7 @@ from strata_python.recommend.store import DecisionLog
 from flashtap import settings
 from flashtap.engine import correction
 from flashtap.engine.policy import _AREA_OF, ENGINE_FROM, Action, Choice, kept  # pyright: ignore[reportPrivateUsage]
-from flashtap.learners.models import RECOMMEND, Attempt, Decision, Tombstone, utc
+from flashtap.learners.models import RECOMMEND, Decision, utc
 from flashtap.learners.store import logged
 from flashtap.mechanics import Mode
 
@@ -47,21 +47,13 @@ def _corrected(form: Form | None, mode: str, p_right: float) -> dict[str, float 
 
 
 def _form(db: Session, learner_id: str, at: datetime) -> Form | None:
-    """The learner's form as it was at `at` (a copy made again later must not see later answers)."""
+    """The learner's form as it was at `at`. None with no correction, or one fitted since: a copy made again later must
+    not be shown a forecast that could have learned from its answer."""
     c = correction.read(Path(settings.SETTINGS.home()))
-    if c is None:
+    if c is None or c.at > at:
         return None
-    rows = db.execute(
-        select(Attempt.mode, Attempt.first_correct)
-        .outerjoin(Tombstone, Tombstone.event_id == Attempt.event_id)
-        .where(Attempt.learner_id == learner_id, Attempt.answered_at < at, Tombstone.event_id.is_(None))
-        .where(Attempt.trial.is_not(True))
-        .order_by(Attempt.presented_at, Attempt.event_id)
-    ).all()
-    kinds: dict[str, list[bool]] = {}
-    for mode, right in rows:
-        kinds.setdefault(mode, []).append(right)
-    return c, kinds, [right for _, right in rows]
+    kinds, every = correction.form(db, learner_id, at)
+    return c, kinds, every
 
 
 def mirror(
@@ -163,7 +155,7 @@ def log_decision(
 ) -> None:
     try:
         try:
-            form = _form(db, learner_id, at)
+            form = _form(db, learner_id, at) if c.action in (Action.ROUND, Action.CHOICE) else None
         except Exception:
             LOG.exception("Flashtap could not correct the chances of decision %s:%s", session_id, seq)
             form = None

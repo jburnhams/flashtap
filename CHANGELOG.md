@@ -4,12 +4,12 @@
 
 - Asked (the owner, 2026-12-29): improve the predictions. On the answers so far the engine's `p_right` is little better
   than the learner's average, and rates skills not yet seen far too low.
-- `engine/correction.py` (**new**): a small logistic regression over `p_right`, recent form (on the kind and on any) and
+- `engine/correction.py` (**new**): a small logistic regression over the `p_right` each decision recorded, recent form (on the kind and on any) and
   whether the kind is new, fitted by the `engine_fit` job and kept only while it predicts the latest answers better.
 - `engine/shared.py`: each candidate in the shared log carries `p_corrected` and the correction's id beside `p_right`.
   Nothing is chosen by it.
 - Files: `engine/correction.py`, `engine/shared.py`, `jobs.py`, `docs/learned-policy.md`,
-  `tests/unit/test_correction.py` (**new**), `tests/unit/test_engine.py`.
+  `tests/unit/test_correction.py` (**new**), `tests/unit/test_engine.py`, `tests/unit/test_learned.py`.
 
 ## 2026-12-29: one bad round no longer stops the voice clips
 

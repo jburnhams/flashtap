@@ -12,16 +12,18 @@ can be compared on answers still to come before the scheduler takes it up.
 
 import json
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy.orm import Session
 
 from flashtap.engine.learned import _solve  # pyright: ignore[reportPrivateUsage]
-from flashtap.engine.model import Knowledge, Params, graph
-from flashtap.learners.evidence import Event, ordered
+from flashtap.learners.models import Attempt, Decision, Tombstone, utc
 
 PATH = "p-right-correction.json"  # beside the settings
 KIND_LAST = 6  # answers on the kind that are recent form
@@ -58,8 +60,9 @@ def _apply(weights: Sequence[float], x: Sequence[float]) -> float:
 
 class Correction(BaseModel):
     id: str
-    base: float  # the usual share right, which short runs are padded with
-    weights: list[float]
+    at: datetime  # when it was fitted: it says nothing about decisions made before
+    base: float = Field(gt=0, lt=1, allow_inf_nan=False)  # the usual share right, which short runs are padded with
+    weights: list[Annotated[float, Field(allow_inf_nan=False)]]
     rows: int
     loss: float  # log loss on the latest answers, held out of the fit
     engine_loss: float  # the engine's own on the same answers
@@ -70,27 +73,66 @@ class Correction(BaseModel):
 
 @dataclass(frozen=True)
 class Answer:
-    at: datetime
-    p_right: float  # as the engine saw it before this answer
+    at: datetime  # when the round was decided
+    p_right: float  # what the engine recorded for the round it chose
     kind: tuple[bool, ...]
     every: tuple[bool, ...]
     right: bool
 
 
-def answers(log: Sequence[Event]) -> list[Answer]:
-    """One learner's answered rounds, each with what was known just before it. Struck and trial rounds are left out."""
-    k = Knowledge(graph(skills={s.skill for e in log for s in e.skills}), Params())
+def known(at: datetime, kind: str | None = None) -> tuple[ColumnElement[bool], ...]:
+    """The attempts that could be seen at `at`: received by then, not yet struck out, and no trials. The query joins
+    `Tombstone` outward."""
+    seen = (
+        Attempt.received_at < at,
+        or_(Tombstone.event_id.is_(None), Tombstone.at > at),
+        Attempt.trial.is_not(True),
+    )
+    return seen if kind is None else (*seen, Attempt.mode == kind)
+
+
+def form(db: Session, learner_id: str, at: datetime) -> tuple[dict[str, list[bool]], list[bool]]:
+    """The learner's last answers as they stood at `at`, oldest first: on each kind, and on any."""
+    base = (
+        select(
+            Attempt.mode,
+            Attempt.first_correct,
+            func.row_number()
+            .over(partition_by=Attempt.mode, order_by=(Attempt.presented_at.desc(), Attempt.event_id.desc()))
+            .label("of_kind"),
+            func.row_number().over(order_by=(Attempt.presented_at.desc(), Attempt.event_id.desc())).label("of_all"),
+        )
+        .outerjoin(Tombstone, Tombstone.event_id == Attempt.event_id)
+        .where(Attempt.learner_id == learner_id, *known(at))
+        .subquery()
+    )
+    rows = db.execute(
+        select(base).where(or_(base.c.of_kind <= KIND_LAST, base.c.of_all <= ALL_LAST)).order_by(base.c.of_all.desc())
+    ).all()
     kinds: dict[str, list[bool]] = {}
-    every: list[bool] = []
+    for r in rows:
+        if r.of_kind <= KIND_LAST:
+            kinds.setdefault(r.mode, []).append(r.first_correct)
+    return kinds, [r.first_correct for r in rows if r.of_all <= ALL_LAST]
+
+
+def answers(db: Session) -> list[Answer]:
+    """Every answered round the engine chose, with its recorded chance and the form known when it chose. Struck and
+    trial rounds are left out."""
+    q = (
+        select(Decision, Attempt.mode, Attempt.first_correct)
+        .join(Attempt, Attempt.decision_id == Decision.id)
+        .outerjoin(Tombstone, Tombstone.event_id == Attempt.event_id)
+        .where(Tombstone.event_id.is_(None), Attempt.trial.is_not(True))
+        .order_by(Decision.at, Decision.id)
+    )
     out: list[Answer] = []
-    for e in ordered(log):
-        if e.struck is None and not e.trial:
-            seen = kinds.setdefault(e.mode, [])
-            p = k.p_right([s.skill for s in e.skills], e.options)
-            out.append(Answer(e.presented_at, p, tuple(seen[-KIND_LAST:]), tuple(every[-ALL_LAST:]), e.first_correct))
-            seen.append(e.first_correct)
-            every.append(e.first_correct)
-        k.observe(e)
+    for d, mode, right in db.execute(q).all():
+        p = next((c.get("p_right") for c in d.candidates if c.get("mode") == mode), None)
+        if p is None:
+            continue
+        kinds, every = form(db, d.learner_id, utc(d.at))
+        out.append(Answer(utc(d.at), float(p), tuple(kinds.get(mode, [])), tuple(every), right))
     return out
 
 
@@ -98,8 +140,15 @@ def _loss(pairs: Sequence[tuple[float, bool]]) -> float:
     return -sum(math.log(max(p if y else 1 - p, 1e-6)) for p, y in pairs) / len(pairs)
 
 
+def _objective(w: Sequence[float], xs: Sequence[tuple[float, ...]], ys: Sequence[bool]) -> float:
+    pull = sum((a - b) ** 2 for a, b in zip(w, NONE, strict=True)) * LAMBDA / 2
+    return pull - sum(
+        math.log(max(_apply(w, x) if y else 1 - _apply(w, x), 1e-12)) for x, y in zip(xs, ys, strict=True)
+    )
+
+
 def _train(xs: Sequence[tuple[float, ...]], ys: Sequence[bool]) -> list[float]:
-    """Ridge logistic regression by Newton's method, pulled toward `NONE`."""
+    """Ridge logistic regression by Newton's method, pulled toward `NONE`; a step is halved until it helps."""
     w = list(NONE)
     n = len(w)
     for _ in range(STEPS):
@@ -111,34 +160,46 @@ def _train(xs: Sequence[tuple[float, ...]], ys: Sequence[bool]) -> list[float]:
                 grad[i] += (p - y) * x[i]
                 for j in range(n):
                     hess[i][j] += p * (1 - p) * x[i] * x[j]
-        w = [a - d for a, d in zip(w, _solve(hess, grad), strict=True)]
+        step = _solve(hess, grad)
+        now = _objective(w, xs, ys)
+        for halves in range(30):
+            tried = [a - d / 2**halves for a, d in zip(w, step, strict=True)]
+            if _objective(tried, xs, ys) < now:
+                w = tried
+                break
+        else:
+            break
     return w
 
 
-def make(rows: Sequence[Answer], at: datetime, kept: Correction | None = None) -> tuple[Correction | None, str]:
-    """Fit on the earlier answers and judge on the latest: the new correction, or None and why the kept one stays."""
+def make(rows: Sequence[Answer], at: datetime, kept: Correction | None = None) -> tuple[Correction | None, str, bool]:
+    """Fit on the earlier answers and judge on the latest. Returns the new correction or None, why, and whether the
+    kept one has stopped beating the engine and must go."""
     if len(rows) < MIN_ROWS:
-        return None, f"{len(rows)} answers, {MIN_ROWS} needed"
+        return None, f"{len(rows)} answers, {MIN_ROWS} needed", False
     rows = sorted(rows, key=lambda r: r.at)
     cut = int(len(rows) * (1 - HOLD_OUT))
     train, test = rows[:cut], rows[cut:]
-    base = sum(r.right for r in train) / len(train)
+    base = (sum(r.right for r in train) + 1) / (len(train) + 2)
     w = _train([features(r.p_right, r.kind, r.every, base) for r in train], [r.right for r in train])
     loss = _loss([(_apply(w, features(r.p_right, r.kind, r.every, base)), r.right) for r in test])
     engine = _loss([(r.p_right, r.right) for r in test])
+    old = None if kept is None else _loss([(kept.predict(r.p_right, r.kind, r.every), r.right) for r in test])
+    stale = old is not None and old >= engine
     if loss >= engine:
-        return None, f"no better than the engine ({loss:.4f} against {engine:.4f})"
-    if kept is not None and loss >= _loss([(kept.predict(r.p_right, r.kind, r.every), r.right) for r in test]):
-        return None, f"no better than {kept.id}"
+        return None, f"no better than the engine ({loss:.4f} against {engine:.4f})", stale
+    if kept is not None and old is not None and not stale and loss >= old:
+        return None, f"no better than {kept.id}", False
     fitted = Correction(
         id=f"correction-{at:%Y%m%dT%H%M%S}",
+        at=at,
         base=base,
         weights=w,
         rows=len(rows),
         loss=round(loss, 6),
         engine_loss=round(engine, 6),
     )
-    return fitted, f"better than the engine ({loss:.4f} against {engine:.4f})"
+    return fitted, f"better than the engine ({loss:.4f} against {engine:.4f})", stale
 
 
 def write(c: Correction, home: Path) -> Path:
@@ -158,10 +219,13 @@ def read(home: Path) -> Correction | None:
     return c if len(c.weights) == len(NONE) else None
 
 
-def refit(logs: Mapping[str, Sequence[Event]], home: Path, at: datetime) -> str:
-    """Fit from every learner's log, keep it if it earns its place, and say what happened."""
-    fitted, why = make([a for log in logs.values() for a in answers(log)], at, read(home))
-    if fitted is None:
-        return f"kept as before: {why}"
-    write(fitted, home)
-    return f"{fitted.id}: {why}"
+def refit(db: Session, home: Path, at: datetime) -> str:
+    """Fit from the decisions made and their answers, keep it if it earns its place, and say what happened."""
+    fitted, why, stale = make(answers(db), at, read(home))
+    if fitted is not None:
+        write(fitted, home)
+        return f"{fitted.id}: {why}"
+    if stale:
+        (home / PATH).unlink(missing_ok=True)
+        return f"dropped the kept correction, which the engine now beats: {why}"
+    return f"kept as before: {why}"

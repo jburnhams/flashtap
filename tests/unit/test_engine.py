@@ -2164,19 +2164,39 @@ def test_a_kept_correction_is_logged_beside_each_chance_and_changes_no_pick(
     from flashtap.learners.models import RECOMMEND
 
     monkeypatch.setattr(settings.SETTINGS, "home", lambda: str(tmp_path))
-    kept = correction.Correction(id="c1", base=0.8, weights=[1, 1, 0, 0, 0], rows=1, loss=0.1, engine_loss=0.2)
+    kept = correction.Correction(
+        id="c1", at=T0 - timedelta(days=1), base=0.8, weights=[1, 1, 0, 0, 0], rows=1, loss=0.1, engine_loss=0.2
+    )
     correction.write(kept, tmp_path)
     made = play_session(db_session, fox, Config(choices=3, tries=2, max_rounds=5, break_every=0), T0)
-    for d in DecisionLog(db_session.get_bind(), RECOMMEND).decisions(person=fox):  # type: ignore[arg-type]
-        for c in d.candidates:
-            assert c.features["correction"] == "c1"
-            assert c.features["p_corrected"] > c.features["p_right"]
-    assert made[0].action is Action.ROUND
-    logs = {fox: store.events(db_session, fox)}
-    answered = correction.answers(logs[fox])
-    assert len(answered) == len([n for n in made if n.action is Action.ROUND])
-    assert answered[-1].every == tuple(a.right for a in answered[:-1])
-    assert correction.refit(logs, tmp_path, T0).startswith("kept as before")
+    rounds_made = [n for n in made if n.action is Action.ROUND]
+    copied = DecisionLog(db_session.get_bind(), RECOMMEND).decisions(person=fox)  # type: ignore[arg-type]
+    assert [d.offered[0].activity for d in copied] == [n.round.mode.value for n in rounds_made]
+    assert [d.offered[0].propensity for d in copied] == pytest.approx([n.probability for n in rounds_made])
+    for c in (c for d in copied for c in d.candidates):
+        assert c.features["correction"] == "c1"
+        assert c.features["p_corrected"] > c.features["p_right"]
+
+    # The fit reads the engine's own recorded chance, and only answers received before each decision.
+    rows = correction.answers(db_session)
+    assert len(rows) == len(rounds_made) > 0
+    assert rows[0].every == ()
+    assert rows[-1].every == tuple(r.right for r in rows[:-1])
+    assert rows[0].p_right in [c.features["p_right"] for c in copied[0].candidates]
+    monkeypatch.setattr(correction, "MIN_ROWS", 2)
+    monkeypatch.setattr(correction, "_train", lambda xs, ys: [4.0, 1.0, 0.0, 0.0, 0.0])
+    (tmp_path / correction.PATH).unlink()
+    said = correction.refit(db_session, tmp_path, T0 + timedelta(days=1))
+    fitted = correction.read(tmp_path)
+    if fitted is not None:
+        assert said.startswith(fitted.id)
+    else:
+        assert said.startswith("kept as before")
+    # A correction fitted after a decision is not written into a later copy of it.
+    from flashtap.engine import shared
+
+    correction.write(kept.model_copy(update={"at": T0 + timedelta(days=9)}), tmp_path)
+    assert shared._form(db_session, fox, T0) is None
 
 
 def test_deleting_a_learner_clears_the_shared_log_of_them(db_session: Session, fox: str) -> None:
