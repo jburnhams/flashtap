@@ -159,10 +159,11 @@ class PoolPickGenerator:
         del data
         p = cast("PoolPickParams", params)
         if p.pool not in pool_pick.POOLS:
-            raise ValueError(f"Unknown pool {p.pool!r}.")
+            raise ValueError(f"Unknown pool {p.pool!r}. Pools: {', '.join(sorted(pool_pick.POOLS))}.")
         raw_why: Any = getattr(dx, p.distractor.upper(), None) if p.distractor else ""
         if p.distractor and not isinstance(raw_why, str):
-            raise ValueError(f"Unknown distractor {p.distractor!r}.")
+            known = sorted(n.lower() for n, v in vars(dx).items() if n.isupper() and isinstance(v, str))
+            raise ValueError(f"Unknown distractor {p.distractor!r}. Distractors: {', '.join(known)}.")
         why: str = raw_why if isinstance(raw_why, str) else ""
         if not p.distractor and p.pool in pool_pick.WITH_DISTRACTOR:
             raise ValueError(f"Pool {p.pool!r} requires a distractor.")

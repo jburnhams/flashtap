@@ -156,8 +156,8 @@ _CALCULATION_BUILDERS: Mapping[CalculationVariant, Callable[[random.Random, int,
     "pairs_10": _plain_body(calculation.pairs_10),
     "double_what": _plain_body(calculation.double_what),
     "find_even": _plain_body(calculation.find_even),
-    "add_missing": _plain_body(calculation.add_missing),
-    "take_missing": _plain_body(calculation.take_missing),
+    "add_missing": calculation.add_missing,
+    "take_missing": calculation.take_missing,
 }
 _EQUATION_BUILDERS: Mapping[EquationVariant, Callable[[random.Random, int, int | None], Body]] = {
     "sign": equations.sign,
@@ -175,7 +175,7 @@ _COUNTING_BUILDERS: Mapping[CountingVariant, Callable[[random.Random, int, int |
     "number_words": counting.number_words,
     "next_number": _plain_body(counting.next_number),
     "count_groups": _plain_body(counting.count_groups),
-    "word_to_number": _plain_body(counting.word_to_number),
+    "word_to_number": counting.word_to_number,
 }
 _EARLY_QUANTITY_BUILDERS: Mapping[EarlyQuantityVariant, Callable[[random.Random, int, int | None], Body]] = {
     "match_number": quantity.match_number,
@@ -432,6 +432,16 @@ class CalculationGenerator:
         del ctx, data, wording
         p = cast("CalculationParams", params)
         choices = step.choices or rounds.MIN_CHOICES
+        codes = range(calculation.NUMERALS_TO_20 + 1)
+        if (
+            p.variant in ("add", "take_away", "add_missing", "take_missing")
+            and p.top is not None
+            and p.top not in codes
+        ):
+            # `top` is a code here, not the largest number: 10 used to mean "to 20" without a word.
+            raise ValueError(
+                f"{p.variant}: `top` is 0 (pictures to 5), 1 (pictures to 10), 2 (numerals to 10) or 3 (numerals to 20), not {p.top}."
+            )
         body = _CALCULATION_BUILDERS[p.variant](rng, choices, p.top)
         return _build_option_round(p.variant, Mechanic.SELECT_ONE.value, body)
 

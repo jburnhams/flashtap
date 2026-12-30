@@ -57,8 +57,8 @@ def test_one_question_keeps_its_own_lines_and_marks_a_wrong_tile() -> None:
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
     assert (built.say, built.hear, built.pictures) == ("Find the name.", "name", ("cat",))
     wrong = next(o for o in built.options if not o.correct)
-    assert wrong.feedback == "Not sun. Have another go. Which is a name?"  # no hint: ask again
-    assert next(o for o in built.options if o.correct).feedback == "Yes, Sam. Names start with a capital."
+    assert wrong.feedback == "“sun” is not right. Have another go. Which is a name?"  # no hint: ask again
+    assert next(o for o in built.options if o.correct).feedback == "“Sam” is right. Names start with a capital."
     assert not generator.check(built.key, {"option_id": wrong.id}).correct
     assert generator.check(built.key, {"option": built.answer}).correct
     assert not generator.check({}, {}).correct
@@ -94,8 +94,8 @@ def test_a_hint_teaches_after_a_wrong_tap_and_sentence_tiles_keep_one_stop() -> 
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
     said = {o.correct: o.feedback for o in built.options}
-    assert said[True] == "Yes: I am Sam."
-    assert said[False] == "Not: i am sam. Names start big."
+    assert said[True] == "Yes, that is right: I am Sam."
+    assert said[False] == "Not this one: i am sam. Names start big."
 
 
 def test_a_wrong_tile_may_have_its_own_hint() -> None:
@@ -105,8 +105,8 @@ def test_a_wrong_tile_may_have_its_own_hint() -> None:
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
     built = generator.generate(None, params, generator.DataModel(), Wording(), step, random.Random(1))
     said = {o.label: o.feedback for o in built.options}
-    assert said["a b c"] == "Not a b c. Commas go between things."
-    assert said["a, b, c,"] == "Not a, b, c, Look."
+    assert said["a b c"] == "“a b c” is not right. Commas go between things."
+    assert said["a, b, c,"] == "“a, b, c” is not right. Look."
     with pytest.raises(ValidationError, match="hints"):
         generator.ParamsModel.model_validate({**base, "hints": {"zzz": "No."}})
 
@@ -120,10 +120,10 @@ def test_one_template_line_does_not_hide_a_questions_own_why_and_hint() -> None:
     built = generator.generate(
         None, params, generator.DataModel(), Wording(success="Well done.", wrong="Not that."), step, random.Random(1)
     )
-    assert {o.feedback for o in built.options} == {"Yes, fig. A fig grows.", "Not cup. Eat it."}
+    assert {o.feedback for o in built.options} == {"“fig” is right. A fig grows.", "“cup” is not right. Eat it."}
 
 
-@pytest.mark.parametrize(("answer", "said"), [("Is it?", "Yes: Is it?"), ("a, b,", "Yes, a, b,.")])
+@pytest.mark.parametrize(("answer", "said"), [("Is it?", "Yes, that is right: Is it?"), ("a, b,", "“a, b” is right.")])
 def test_a_right_tile_is_named_by_its_own_stop(answer: str, said: str) -> None:
     generator = default_registry().get("flashtap.authored_choice", 1)
     params = generator.ParamsModel.model_validate({"question": "Q?", "answer": answer, "others": ["x"]})

@@ -45,7 +45,12 @@ const preview: Preview = {
       return worker
     }),
   ],
-  beforeEach: () => { resetMock() },
+  beforeEach: () => {
+    resetMock()
+    // The mock learners have watched the worked examples, so a session's placing round shows its board.
+    for (const who of ['a'.repeat(32), 'b'.repeat(32)])
+      for (const mechanic of ['give_n', 'sequence', 'match_pairs', 'sort']) window.localStorage.setItem(`flashtap.watched.${who}.${mechanic}`, '1')
+  },
   globalTypes: {
     theme: {
       description: 'Light or dark',

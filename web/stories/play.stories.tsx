@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { storyAnswerRound, storyHeardRound, storyFirstRound, storyWhoRound, storyTrueFalseRound, storyGapRound, storyFixRound, storyClueRound, storyOrdinalRound, storyCountRound, storyOrderRound, storyRouteRound, thSoundRound, sameThRound, readErRound, erWordForPictureRound, whichGroupRound, oddStartRound, ooSoundRound, sameStartRound, sameOoRound, matchNumberRound, framesAndNumbersRound, howManyMoreRound, frameForNumberRound, frameNeedsRound, orderSizesRound, sortInTwoRound, nextLongerRound, longOrShortRound, nextBreak, nextChoice, nextEnd, nextError, quickLookGoes, quickLookStays, readClock, stationClock, howLongDigits, twentyFourWords, nameHalf, halfCount, moreOrSame, addMissing, countGroups, wordToNumber, robotTalk, oddRhyme, soundsPicture, wordForPicture, missingWord, sameSound, howManyCubes, whichBalance, howFull, nameCoin, morePence, nameShape3d, nameTurn, tallyCountRound, pictogramMostRound, pictogramReadRound, tensOnesRound, numberLineRound, groupsOfRound, arrayRound, blocksForNumberRound, lineForNumberRound, tallyForNumberRound, signRound, whichTrueRound, sumGapRound, tenMoreRound, signWordsRound, makeBalanceRound, gapFilledRound, tenApartRound, countNoneRound, twoPartsRound, fiveAndRound, sameNumberGroupRound, emptyFrameRound, whichBondRound, fiveFrameRound, sameOrMoreRound, whatNextRound, payExactlyRound, missingInPatternRound, coinsTotalRound, oppositeOfRound, oppositeHeardRound, roundError, roundFor, storyQuestionRound, roundLoading, roundUnreachable, addGameDie, scatteredCount, circleOfDots, oddEvenLightBulbs, matchingHeard } from '../src/mocks/handlers'
 import { FOX } from '../src/mocks/learners'
-import { LookCount } from '../play'
+import { LookCount, WatchFirst } from '../play'
 import { AppAt } from './app-at'
 
 /** Earlier stories in the same browser keep rounds (src/reserve.ts): a story of the server away starts with none. */
@@ -30,6 +30,8 @@ export const Letters: Story = { render: () => <AppAt route="/?mode=letters" /> }
 /** Play inside another app's frame (a video player's break): no nav, rounds chosen for the learner in the link. */
 export const Break: Story = { render: () => <AppAt route={`/break?learner=${FOX}`} /> }
 export const Counting: Story = { render: () => <AppAt route="/?mode=counting" /> }
+/** The worked example before a learner's first round of a placing kind, as it opens. */
+export const WatchFirstExample: Story = { render: () => <div className="p-4"><WatchFirst who="" mechanic="sort" onDone={() => {}} /></div> }
 export const Missing: Story = { render: () => <AppAt route="/?mode=missing" /> }
 export const CountingScattered: Story = { render: () => <AppAt route="/?mode=counting" />, beforeEach: ({ msw }) => msw.use(scatteredCount) }
 export const CountingScatteredPhone: Story = { render: () => <AppAt route="/?mode=counting" />, beforeEach: ({ msw }) => msw.use(scatteredCount), tags: ['visual-phone'] }

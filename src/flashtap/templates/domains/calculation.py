@@ -364,7 +364,7 @@ def _sum(rng: random.Random, top: int, take: bool) -> tuple[int, int]:
     picture steps (nothing to draw), and a one-digit second number to 20 (Year 1: "one-digit and two-digit numbers to
     20")."""
     most = {PICTURES_TO_5: 5, PICTURES_TO_10: 10, NUMERALS_TO_10: 10}.get(top, 20)
-    low = 1 if top <= PICTURES_TO_10 else 0
+    low = 1 if top <= PICTURES_TO_10 or not take else 0  # adding nothing has only the other number to find
     whole = rng.randint(max(2, low * 2), most)
     b = rng.randint(low, min(9, whole - low))
     return (whole, b) if take else (whole - b, b)
@@ -412,14 +412,21 @@ def take_away(rng: random.Random, choices: int, top: int | None = None) -> Body:
     )
 
 
-def add_missing(rng: random.Random, choices: int) -> Body:
+def _most(top: int | None) -> int:
+    """The largest number a missing-number sum may hold at a step, by the same codes as Add and Take away."""
+    return {PICTURES_TO_5: 5, PICTURES_TO_10: 10, NUMERALS_TO_10: 10}.get(NUMERALS_TO_20 if top is None else top, 20)
+
+
+def add_missing(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Transfer for Add: the missing number in a sum ("3 + ? = 5")."""
-    whole = rng.randint(2, 20)
-    a = rng.randint(1, min(whole - 1, 19))
+    most = _most(top)
+    whole = rng.randint(2, most)
+    a = rng.randint(1, whole - 1)
     n = whole - a
     # At two tiles the nearest number, above or below: the whole is always larger, so "the smaller one" would win.
     preferred = [(whole, dx.WHOLE_AMOUNT), (whole + a, dx.WRONG_OPERATION), (a, dx.GIVEN)] if choices > 2 else []
-    shown = _numerals(rng, n, choices, preferred, 0, whole + a)
+    preferred = [(k, why) for k, why in preferred if k <= most]
+    shown = _numerals(rng, n, choices, preferred, 0, min(whole + a, most))
     return _pick_number(
         f"{a} + ? = {whole}",
         f"{a} add what makes {whole}?",
@@ -430,14 +437,15 @@ def add_missing(rng: random.Random, choices: int) -> Body:
     )
 
 
-def take_missing(rng: random.Random, choices: int) -> Body:
+def take_missing(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Transfer for Take away: the missing number taken ("5 take away what leaves 3")."""
-    whole = rng.randint(2, 20)
+    most = _most(top)
+    whole = rng.randint(2, most)
     left = rng.randint(0, whole - 1)
     n = whole - left
-    slips = [(whole + left, dx.WRONG_OPERATION), (left, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)]
+    slips = [(left, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)]  # nothing above the whole can have been taken from it
     preferred = slips if choices > 2 else []  # as in add_missing
-    shown = _numerals(rng, n, choices, preferred, 0, max(whole + left, 5))
+    shown = _numerals(rng, n, choices, preferred, 0, max(whole, 5))
     return _pick_number(
         f"{whole} {MINUS} ? = {left}",
         f"{whole} take away what leaves {left}?",

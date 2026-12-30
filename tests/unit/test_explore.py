@@ -96,7 +96,7 @@ def test_only_the_right_run_reaches_the_star_and_every_wrong_run_ends_elsewhere(
             else:
                 assert "star is at column" in r.prompt
             why |= {o.distractor for o in r.options if not o.correct}
-    assert {dx.STOPS_SHORT, dx.GOES_PAST, dx.LEFT_FOR_RIGHT, dx.RANDOM} <= why
+    assert {dx.LEFT_FOR_RIGHT, dx.RANDOM} <= why  # every run is as long as the right one, so none stops short
 
 
 @pytest.mark.parametrize("mode", [Mode.ROBOT_ENDS, Mode.ROBOT_WHERE])

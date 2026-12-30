@@ -54,10 +54,9 @@ def match_number(rng: random.Random, choices: int, top: int | None = None) -> Bo
     top_tile = max(high, choices)  # never more tiles than different groups
     shown = [(n, ""), *_wrong_numbers(rng, n, 1, top_tile, min(choices, MOST) - 1)]
     rng.shuffle(shown)
-    many = thing.word if n == 1 else thing.many
     return Body(
         prompt="Which group has this many?",
-        say=f"Which group has {n} {many}?",
+        say=f"Which group has this many {thing.many}?",  # the numeral shown is the thing to read, so it is not said
         show=str(n),
         options=[
             Option(

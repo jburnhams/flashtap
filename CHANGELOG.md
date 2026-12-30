@@ -11,6 +11,36 @@
 - Files: `templates/array_count.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
   types, tests.
 
+## 2026-12-30: watch first
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its S1.
+- Before a learner's first round of a placing kind (give, order, match, sort) on a device, a small example moves by
+  itself and says what to do; My turn goes to the round. It is made in the browser, never from the round. Sessions and
+  the player only: choosing a kind by hand shows none. Tap-a-tile kinds have none.
+- Files: `web/play/WatchFirst.tsx` (**new**), `web/play/Board.tsx`, `web/play/index.ts`, `web/src/screens/PlayScreen.tsx`,
+  `web/player/PlayerScreen.tsx`, `src/flashtap/voice.py` (the four lines), `web/.storybook/preview.tsx`,
+  `web/stories/play.stories.tsx` and its baselines, `web/tests/integration/watch-first.test.tsx` (**new**),
+  `web/tests/utils/setup.ts`.
+
+## 2026-12-30: fixes for what authoring and review agents reported
+
+- Asked (the owner, 2026-12-30): group what the agents reported and fix what is worth fixing.
+- Numbers (`templates/domains/{calculation,choose,counting,early,equations,fractions,quantity,structured}.py`,
+  `families/maths_early_place.py`): tiles stay within a step's `top`, Add has no zero addend, headings and prompts no
+  longer give the answer, a two-tile round no longer offers only the whole.
+- Spoken lines (`authored_choice.py`): the answer is quoted ("x" is right), a `said` spoken form per tile; `api.py` warns when the
+  answer is in the question. Retry nudges of their own for six kinds (`nudges.py`, `runtime.py`, `domains/sizes.py`).
+- `registry.py`: unknown pool and distractor errors list the valid names. Maps (`families/maps_cycles.py`): Oceania is shown
+  as Australia, UK sea naming leaves out the Atlantic, and `find` with a hidden cue no longer prints the name.
+- Clocks and dates (`domains/{clocks,dates,timekeeping}.py`, `families/charts_dates_timekeeping.py`): no tile is the name in
+  the question, one picture style for events, no 90-minute span, clock kinds keep to the step's minutes.
+- Robot grid (`families/robot_audio_mirror_rhythm.py`): shortest routes with no doubling back, walls that matter, command
+  tiles of one length. Changed kinds have new versions in `rounds.py`.
+- Authoring dossiers (`content/bundle.py`, `reviewkit.py`, `kitsources.py`, `cli.py`, `docs/specs.md`): skill descriptions,
+  curriculum text and misconception ids; `flashtap kinds sources --skill ID` for a template not written yet.
+- Tests: **new** `tests/unit/{test_number_giveaways,test_spoken_lines_and_maps,test_skill_dossier}.py`, and updates to
+  the existing tests for the changed wording and versions.
+
 ## 2026-12-30: a repeated right answer counts for less
 
 - Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its E5. Answers on one

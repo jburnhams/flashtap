@@ -135,21 +135,47 @@ def _option_verdict(key: Mapping[str, Any], response: Mapping[str, Any]) -> Verd
     return Verdict(False, 0.0, reason=distractors.get(chosen or "") or None)
 
 
+_ROBOT_BACK = {"up": "down", "down": "up", "left": "right", "right": "left"}
+
+
+def _robot_programs(moves: int) -> list[_RobotProgram]:
+    """Every programme of `moves` commands that never takes a move straight back."""
+    out: list[_RobotProgram] = [()]
+    for _ in range(moves):
+        out = [(*p, m) for p in out for m in _ROBOT_MOVES if not p or _ROBOT_BACK[p[-1]] != m]
+    return out
+
+
+def _robot_distances(shape: _RobotShape, walls: frozenset[Cell], start: Cell) -> dict[Cell, int]:
+    """The fewest moves from `start` to each square the robot can reach (breadth first)."""
+    seen = {start: 0}
+    queue = [start]
+    for at in queue:
+        for move in _ROBOT_MOVES:
+            to = _robot_step(shape, walls, at, move)
+            if to not in seen:
+                seen[to] = seen[at] + 1
+                queue.append(to)
+    return seen
+
+
 def _robot_plan(rng: random.Random, shape: _RobotShape) -> tuple[Cell, frozenset[Cell], _RobotProgram, Cell]:
+    """A start, walls and a shortest route of exactly `shape.moves` commands. With walls the route is also longer than it
+    would be on an open grid, so they have to be read: walls placed beside a random walk changed nothing."""
     cells = [(c, r) for c in range(shape.width) for r in range(shape.height)]
     while True:
         start = rng.choice(cells)
         walls = frozenset(rng.sample([c for c in cells if c != start], shape.walls))
-        at = start
-        program: list[str] = []
-        for _ in range(shape.moves):
-            open_moves = [m for m in _ROBOT_MOVES if _robot_step(shape, walls, at, m) != at]
-            if not open_moves:
-                break
-            program.append(rng.choice(open_moves))
-            at = _robot_step(shape, walls, at, program[-1])
-        if len(program) == shape.moves and at != start:
-            return start, walls, tuple(program), at
+        ends = [
+            cell
+            for cell, far in _robot_distances(shape, walls, start).items()
+            if far == shape.moves and (not walls or abs(cell[0] - start[0]) + abs(cell[1] - start[1]) < far)
+        ]
+        if not ends:
+            continue
+        end = rng.choice(sorted(ends))
+        routes = [p for p in _robot_programs(shape.moves) if _robot_run(shape, walls, start, p) == end]
+        return start, walls, rng.choice(routes), end
 
 
 def _robot_wrong_runs(
@@ -160,26 +186,22 @@ def _robot_wrong_runs(
     right: _RobotProgram,
     want: int,
 ) -> list[tuple[_RobotProgram, str]]:
-    flip = rng.randrange(len(right))
-    slips = [
-        (right[:-1], dx.STOPS_SHORT),
-        ((*right, right[-1]), dx.GOES_PAST),
-        (tuple(_ROBOT_OTHER_WAY[m] if i == flip else m for i, m in enumerate(right)), dx.LEFT_FOR_RIGHT),
-    ]
+    """Wrong programmes as long as the right one, so length gives nothing away: with walls, the route that would work if
+    there were none; one command turned the other way; then others."""
     goal = _robot_run(shape, walls, start, right)
+    wrong = [p for p in _robot_programs(len(right)) if _robot_run(shape, walls, start, p) != goal]
+    rng.shuffle(wrong)
     kept: list[tuple[_RobotProgram, str]] = []
-    seen = {right}
-    for program, why in slips:
-        if program and program not in seen and _robot_run(shape, walls, start, program) != goal:
-            seen.add(program)
-            kept.append((program, why))
-    for _ in range(200):
-        if len(kept) >= want:
-            break
-        program = tuple(rng.choice(list(_ROBOT_MOVES)) for _ in range(len(right)))
-        if program not in seen and _robot_run(shape, walls, start, program) != goal:
-            seen.add(program)
-            kept.append((program, dx.RANDOM))
+    if walls:
+        naive = next((p for p in wrong if _robot_run(shape, frozenset(), start, p) == goal), None)
+        if naive is not None:
+            kept.append((naive, dx.RANDOM))
+    flips = [tuple(_ROBOT_OTHER_WAY[m] if i == n else m for i, m in enumerate(right)) for n in range(len(right))]
+    flipped = [p for p in flips if p in wrong and all(p != k for k, _ in kept)]
+    if flipped:
+        kept.append((rng.choice(flipped), dx.LEFT_FOR_RIGHT))
+    seen = {p for p, _ in kept}
+    kept += [(p, dx.RANDOM) for p in wrong if p not in seen]
     return kept[:want]
 
 
@@ -309,7 +331,7 @@ class RobotGridGenerator:
             one_fewer = _robot_run(shape, walls, start, program[:-1])
             why_by_cell: dict[Cell, str] = {}
             for cell in near:
-                why_by_cell.setdefault(cell, dx.NEXT_SQUARE)
+                why_by_cell.setdefault(cell, dx.RANDOM if cell == start else dx.NEXT_SQUARE)
             why_by_cell[one_fewer] = dx.STOPS_SHORT
             rest = [c for c in cells if c not in walls and c != end]
             rng.shuffle(rest)
@@ -353,6 +375,12 @@ class RobotGridGenerator:
             answer=answer_id,
             key={"option": answer_id, "distractors": distractors},
             stimulus=stimulus,
+            lead=tuple(
+                line.format(**fields)
+                for line in (
+                    wording.lead if isinstance(wording.lead, (list, tuple)) else next(iter(wording.lead.values()), ())
+                )
+            ),
         )
 
     def check(self, key: Mapping[str, Any], response: Mapping[str, Any]) -> Verdict:
