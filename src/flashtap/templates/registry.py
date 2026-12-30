@@ -260,6 +260,7 @@ _STIMULUS_FIELDS = (
     "drawing",
     "map",
     "ring",
+    "builder",
     "chart",
     "grid",
     "stamps",
@@ -302,6 +303,7 @@ def default_registry() -> GeneratorRegistry:
     from flashtap.templates.families import ALL_GENERATORS
     from flashtap.templates.own_wording import OwnWording
     from flashtap.templates.robot_plan import RobotPlanGenerator
+    from flashtap.templates.sentence_build import SentenceBuildGenerator
     from flashtap.templates.track_b import TRACK_B_GENERATORS
     from flashtap.templates.track_b_mep import register_mep_generators
 
@@ -312,6 +314,7 @@ def default_registry() -> GeneratorRegistry:
     reg.register(AuthoredSortGenerator())
     reg.register(AuthoredChoiceGenerator())
     reg.register(OwnWording(ArrayCountGenerator()))
+    reg.register(SentenceBuildGenerator())
     for gen in (*ALL_GENERATORS, *TRACK_B_GENERATORS):
         reg.register(OwnWording(gen))
     register_mep_generators(reg)  # strata-python's generators read `wording` themselves

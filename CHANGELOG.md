@@ -1,8 +1,6 @@
 # Changelog
 
-## 2026-12-30: the learner's next round is kept, and shows at once
-
-**Checked rounds move on by themselves, so a break ends without a tap**
+## 2026-12-30: the faces get their own screen, so a break ends by itself
 
 Asked: a break inside Tubes waited for Next to be tapped before going back.
 
@@ -10,6 +8,17 @@ Asked: a break inside Tubes waited for Next to be tapped before going back.
 - A round whose answer the server checks had a plain Next with no countdown at all. It now counts down like every other round.
 
 Files: `web/play/Board.tsx` (`HowWasIt` screen, `useFaces`, `useNextButton`, `FACE_WAIT`), `web/play/index.ts`, `src/flashtap/voice.py`, the face tests, `web/play/TemplateBoard.tsx`, `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/integration/PlayScreen.test.tsx`, `src/flashtap/settings.py`, `docs/implementation-plan.md`, `docs/progress.md`.
+
+## 2026-12-30: the sentence builder gets a round
+
+- Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, `SentenceBuilder`.
+- New generator `flashtap.sentence_build@1`: hear a sentence, then put its word tiles, a capital letter tile and a full
+  stop tile into numbered slots. New round field `builder`.
+- No learner gets these rounds until a round template using the generator is saved to the database and trialled.
+- Files: `templates/sentence_build.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`,
+  `web/play/TemplateBoard.tsx`, the API schema and types, a story, tests.
+
+## 2026-12-30: the learner's next round is kept, and shows at once
 
 - Asked (the owner, 2026-12-30): always store a learner's next round in the database so it loads instantly; replace
   it only when it has been answered, so refreshing shows it again; after five refreshes replace it anyway, as it is

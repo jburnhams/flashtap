@@ -7555,6 +7555,16 @@
       "title": "Answer",
       "type": "string"
      },
+     "builder": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SentenceTiles"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "chart": {
       "anyOf": [
        {
@@ -7969,6 +7979,7 @@
      "drawing",
      "map",
      "ring",
+     "builder",
      "chart",
      "grid",
      "stamps",
@@ -8522,6 +8533,27 @@
      "text"
     ],
     "title": "SentenceDisplay",
+    "type": "object"
+   },
+   "SentenceTiles": {
+    "description": "Words to build into a sentence (strata-react's `SentenceBuilder`): the round's `pieces` are the words, and the\ncapital letter and full stop, where on, are pieces the board draws itself. Its `places` are `slot-0` onwards.",
+    "properties": {
+     "capital": {
+      "default": false,
+      "title": "Capital",
+      "type": "boolean"
+     },
+     "stop": {
+      "default": false,
+      "title": "Stop",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "capital",
+     "stop"
+    ],
+    "title": "SentenceTiles",
     "type": "object"
    },
    "SequencerPicture": {

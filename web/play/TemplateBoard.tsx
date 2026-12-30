@@ -101,6 +101,7 @@ export function templateRoundToRound(r: TemplateRoundOut, still = false): Round 
     drawing: stimField<Round['drawing']>(stim, 'drawing'),
     map: stimField<Round['map']>(stim, 'map'),
     ring: stimField<Round['ring']>(stim, 'ring'),
+    builder: stimField<Round['builder']>(stim, 'builder'),
     chart: stimField<Round['chart']>(stim, 'chart'),
     grid: stimField<Round['grid']>(stim, 'grid'),
     stamps: stimField<Round['stamps']>(stim, 'stamps'),

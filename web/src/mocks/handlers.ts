@@ -697,6 +697,19 @@ export const pictogramReadRound = http.get(at(paths.round), () => HttpResponse.j
 export const tensOnesRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('tens_ones')))
 export const numberLineRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('number_line')))
 export const groupsOfRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('groups_of')))
+/** A sentence to build from word tiles (`flashtap.sentence_build`). */
+export const sentenceRound = http.get(at(paths.round), () => {
+  const order = ['capital', 't1', 't0', 't2', 'stop']
+  const texts: Record<string, string> = { t0: 'dog', t1: 'the', t2: 'ran', capital: 'Aa', stop: '.' }
+  const piece = rounds.order.pieces[0]!
+  return HttpResponse.json({
+    ...roundFor('order'), prompt: 'Build the sentence you hear.', say: 'Build this sentence. The dog ran.',
+    builder: { capital: true, stop: true }, ring: null, read_aloud: false, show: '',
+    pieces: ['t0', 't1', 't2', 'capital', 'stop'].map(id => ({ ...piece, id, word: texts[id]!, picture: '', caption: '', drawing: null })),
+    places: order.map((id, i) => ({ ...rounds.order.places[0]!, id: `slot-${i}`, word: `word ${i + 1}`, picture: '', takes: [id], holds: 1 })),
+    done_feedback: 'Yes! The dog ran.',
+  })
+})
 /** An array of dots (`flashtap.array_count`), four rows of six. */
 export const arrayRound = http.get(at(paths.round), () => HttpResponse.json({
   ...roundFor('groups_of'), prompt: 'How many dots are there?', say: 'How many dots are there?', answer: 'n24',

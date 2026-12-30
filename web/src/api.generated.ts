@@ -3942,6 +3942,7 @@ export interface components {
              * @default
              */
             answer: string;
+            builder: components["schemas"]["SentenceTiles"] | null;
             chart: components["schemas"]["ChartPicture"] | null;
             /** Choices */
             choices: number;
@@ -4252,6 +4253,23 @@ export interface components {
             kind: "sentence";
             /** Text */
             text: string;
+        };
+        /**
+         * SentenceTiles
+         * @description Words to build into a sentence (strata-react's `SentenceBuilder`): the round's `pieces` are the words, and the
+         *     capital letter and full stop, where on, are pieces the board draws itself. Its `places` are `slot-0` onwards.
+         */
+        SentenceTiles: {
+            /**
+             * Capital
+             * @default false
+             */
+            capital: boolean;
+            /**
+             * Stop
+             * @default false
+             */
+            stop: boolean;
         };
         /**
          * SequencerPicture
