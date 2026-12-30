@@ -27,6 +27,8 @@ for pictures to fit their container (0.126.5).
 - `web/play/WatchFirst.tsx`: the same for the example board's pictures.
 - `web/play/Board.tsx`, `web/src/styles/theme.css`: in a round of pictures the tiles and the picture to match are about
   one size, as large as the screen's width and height allow. Baselines rewritten.
+- `web/play/FitScreen.tsx` (**new**), `PlayScreen.tsx`, `BreakScreen.tsx`, `web/tests/unit/fit-screen.test.ts`
+  (**new**): the game screen never scrolls; where it is taller than the window it is all drawn smaller.
 - `web/tests/integration/library-pictures.test.tsx`: a library and a bundled tile picture are marked the same way.
 
 **Step settings that did nothing, and "some weather".** Asked to fix the reports that a step's params and tiles were
