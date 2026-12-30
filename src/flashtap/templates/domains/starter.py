@@ -167,12 +167,17 @@ def colour_twins(rng: random.Random, choices: int) -> Body:
 def shape_twins(rng: random.Random, choices: int) -> Body:
     shapes = shape_things()
     kinds = sorted({t.shape for t in shapes if t.shape})
+    # A kind with one colour (the diamond) could only be its own twin, matched as two identical pictures: left out
+    # while the others are enough.
+    two = [k for k in kinds if sum(t.shape == k for t in shapes) > 1]
+    if len(two) >= _pairs(choices):
+        kinds = two
     chosen = rng.sample(kinds, min(len(kinds), _pairs(choices)))  # three kinds of shape: three pairs at most
     pairs: list[tuple[Piece, Place]] = []
     for k in chosen:
         these = [t for t in shapes if t.shape == k]
         piece = rng.choice(these)
-        # The same shape in another colour where there is one (the diamond has one colour, so it is its own twin)
+        # The same shape in another colour where there is one
         place = rng.choice([t for t in these if t is not piece] or these)
         pairs.append(
             (

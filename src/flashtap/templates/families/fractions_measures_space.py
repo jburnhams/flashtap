@@ -949,11 +949,16 @@ class MeasurePickGenerator:
             if level != measures.MOST_WATER
             else f"The right one had {asked}."
         )
-        # Drawn glass tiles omit printed labels because `MOST_WATER` has distinct levels sharing words
-        # (e.g. "less than half full" for 0.2, 0.3, 0.4).
+
+        # Drawn glass tiles omit printed labels: the drawing is what is read.
+        def heard(x: float) -> str:
+            # 0.2, 0.3 and 0.4 are all "less than half full": a screen reader needs the tiles told apart
+            words = f"{round(x * 10)} tenths full" if level == measures.MOST_WATER else measures.fill_words(x)
+            return f"a glass, {words}"
+
         right = _opt(
             f"glass{round(want * 100)}",
-            f"a glass, {measures.fill_words(want)}",
+            heard(want),
             label="",
             correct=True,
             feedback=f"Yes! That glass has {asked}."
@@ -964,7 +969,7 @@ class MeasurePickGenerator:
         wrong = [
             _opt(
                 f"glass{round(x * 100)}",
-                f"a glass, {measures.fill_words(x)}",
+                heard(x),
                 label="",
                 correct=False,
                 feedback=(
@@ -1170,7 +1175,7 @@ class MoneyPickGenerator:
             best,
             correct=True,
             feedback=f"Yes! {measures.money_words(best)} is worth {'the most' if asked.endswith('most?') else 'more'}.",
-            reveal=f"{measures.money_words(best)} was worth the most.",
+            reveal=f"{measures.money_words(best)} was worth {'the most' if asked.endswith('most?') else 'more'}.",
         )
 
         def why(p: int) -> str:

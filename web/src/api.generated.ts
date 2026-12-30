@@ -1577,7 +1577,8 @@ export interface components {
         };
         /**
          * BondDrawing
-         * @description A number bond (`NumberBond`): the whole, and two parts, a `None` part left empty for the learner to find.
+         * @description A number bond (`NumberBond`): the whole, and two parts. A `None` part or whole is left empty for the learner to
+         *     find (a hidden whole needs both parts).
          */
         BondDrawing: {
             /**
@@ -1588,7 +1589,7 @@ export interface components {
             /** Parts */
             parts: (number | null)[];
             /** Whole */
-            whole: number;
+            whole: number | null;
         };
         /**
          * BookDrawing
