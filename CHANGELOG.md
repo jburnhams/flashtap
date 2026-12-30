@@ -13,6 +13,7 @@ the pinned copy.
 - `src/flashtap/voice.py`: a changed spelling list changes the voice fingerprint.
 - `src/flashtap/wordsource.py` also: a rejected picture list no longer hides that the spelling or sound words changed.
 - `docs/words.md`: how the spelling words are read live, and what is not read.
+- `tests/unit/test_soundwords.py`: a sound change beside a rejected picture list is still reported.
 - `tests/unit/test_wordsource.py`: the live list and its fingerprint, rows that are refused, the list's own spellings, and
   a spelling change beside a rejected picture list; also an unknown id left unread and an unchanged refresh.
 
