@@ -43,7 +43,7 @@ import { ArrayGrid, FoodWeb, ParticleBox, Balance, ChartBuilder, ColourMixer, Ex
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
-import { longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
+import { fitGrid, longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
 import { Addresses, StoryPicture, SvgPicture } from './pictures'
 import { useTalk } from './talk'
 import { arrangedRight, feedback, isWordRun, outcome, placeFeedback, placeOutcome, placeRight, runSaid, solution, type Placement, type Turn } from './turns'
@@ -337,7 +337,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
     <section
       aria-labelledby="prompt"
       className={cn('grid gap-6', fit && 'fit-board', fit && round.show !== '' && 'fit-lead')}
-      style={fit ? ({ '--wide': n <= 4 ? n : Math.ceil(n / 2), '--narrow': n <= 4 ? 2 : 3, '--deep': n <= 4 ? 1 : 2, '--tall': n <= 4 ? Math.ceil(n / 2) : Math.ceil(n / 3) } as CSSProperties) : undefined}
+      style={fit ? (fitGrid(n) as CSSProperties) : undefined}
     >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}

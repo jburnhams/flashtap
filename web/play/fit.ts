@@ -51,3 +51,14 @@ export function promptSize(prompt: string): PromptSize {
   if (n > 45) return 'long'
   return 'normal'
 }
+
+/** How `n` picture tiles are laid out so that all fit the screen (theme.css `fit-board`): across and down, wide and narrow. */
+export function fitGrid(n: number) {
+  const few = n <= 4
+  return {
+    '--wide': few ? n : Math.ceil(n / 2),
+    '--deep': few ? 1 : 2,
+    '--narrow': few ? 2 : 3,
+    '--tall': Math.ceil(n / (few ? 2 : 3)),
+  }
+}
