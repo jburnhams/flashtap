@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30: a voice build takes at most 4 processes
+
+- Asked (the owner, 2026-12-30): rounds were very slow to load; cap the voice build. A build set off by a deploy was
+  sweeping the rounds on one process per core beside the server.
+- `sweep_kinds` takes at most `SWEEP_WORKERS` (4) processes.
+- Files: `src/flashtap/voice.py`, `tests/unit/test_voice.py`.
+
 ## 2026-12-30: the faces get their own screen, so a break ends by itself
 
 Asked: a break inside Tubes waited for Next to be tapped before going back.
