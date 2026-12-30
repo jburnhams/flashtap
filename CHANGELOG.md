@@ -6,7 +6,7 @@
 the template where possible; authoring reports listed what they could not.
 
 - `src/flashtap/templates/own_wording.py`: new params `wrong_for` (a wrong-tap line per kind of mistake), `not_words`,
-  `not_mistakes` and `pictures`; `use_wording` and they are now described in the capabilities.
+  `not_mistakes` and `pictures`; they and `use_wording` are now described in the capabilities.
 - `src/flashtap/templates/worded.py`: an `{explain}` placeholder, the generator's own line for that tile.
 - `docs/template-controls.md` (**new**), `AGENTS.md`: what a template can change and where.
 - `tests/unit/test_authoring_params.py`: the new params.
