@@ -238,7 +238,7 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
   const voice = useVoice()
   const rated = useRated(onRated)
   // It moves on by itself as a built-in round does. An unmarked answer asks no face (below), so none is waited for.
-  const next = useNextButton(turn.over, onNext, turn.over === 'noted' || !rated.rate || rated.done)
+  const next = useNextButton(turn.over, onNext, turn.over !== 'noted' && !!rated.rate && !rated.done)
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
       <PageHeader

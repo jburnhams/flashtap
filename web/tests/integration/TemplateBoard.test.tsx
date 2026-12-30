@@ -557,7 +557,7 @@ describe('TemplateBoard', () => {
   })
 
 
-  it('counts down to the next round once a checked answer is in, waiting for the face', async () => {
+  it('counts down to the next round once a checked answer is in, slower while the faces ask', async () => {
     const onNext = vi.fn()
     const { user } = mount(
       <NextAfter.Provider value={1}>
@@ -567,8 +567,9 @@ describe('TemplateBoard', () => {
     await user.type(await screen.findByLabelText('Answer'), 'four')
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('That’s right.')).toBeInTheDocument()
-    expect(document.querySelector('[data-countdown]')).toBeNull()
+    expect(document.querySelector('[data-countdown]')).toHaveTextContent('6')
     await user.click(screen.getByRole('radio', { name: 'Liked it' }))
+    expect(document.querySelector('[data-countdown]')).toHaveTextContent('1')
     await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1), { timeout: 4000 })
   })
 

@@ -1183,13 +1183,13 @@ describe('Play, on to the next round by itself', () => {
     expect(mock.roundRequests).toBe(asked + 1)
   })
 
-  it('waits for a face when the faces are asked, then counts down', async () => {
+  it('counts longer while the faces are asked, and starts the usual count from a face', async () => {
     mock.settings = { ...mock.settings, next_after: 1, rate_every: 1 }
     const { user } = openApp(`/?mode=mixed&learner=${FOX}`)
     await user.click(await screen.findByRole('row', { name: tile('cow') }))
-    expect(countdown()).toBeUndefined()
+    expect(countdown()).toBe('6')
     await new Promise(r => setTimeout(r, 1200))
-    expect(screen.getByRole('heading', { name: 'How was that one?' })).toBeInTheDocument() // not taken away
+    expect(screen.getByRole('heading', { name: 'How was that one?' })).toBeInTheDocument() // not taken away yet
     const asked = mock.roundRequests
     await user.click(screen.getByRole('radio', { name: 'Liked it' }))
     expect(countdown()).toBe('1')
