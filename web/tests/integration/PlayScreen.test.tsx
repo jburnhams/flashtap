@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AttemptIn } from '../../src/api'
+import { answers, type AttemptIn, type Next } from '../../src/api'
 import { modeLabel } from '../../src/screens/PlayScreen'
 import { rounds } from '../../src/mocks/fixtures'
 import { storyQuestionRound, attemptRefused, attemptUnreachable, decisionFor, handlers, learnersError, nextChoice, nextError, nextUnreachable, pickFails, quickLookGoes, ratingRefused, roundError, roundUnreachable, scoreError, scoreLoading, SESSION, sessionError, talkError, talkWritten, voiceLoading } from '../../src/mocks/handlers'
@@ -653,29 +653,31 @@ describe('Play, chosen for them', () => {
     }
   }, 20_000)
 
+  // What a reload finds on the device: the answer still queued, and which decision it was for. Nothing in memory.
+  const leftBehind = (event: string) => {
+    localStorage.setItem('flashtap-answered', JSON.stringify([[decisionFor(1).id, event]]))
+    void answers.add({ method: 'POST', path: '/api/attempts', json: { event_id: event }, id: event })
+  }
+  const held = (next: Next) => HttpResponse.json({ id: SESSION, learner_id: FOX, policy: 'utility@4', config: {}, started_at: '2026-11-23T09:00:00Z', resume: { seq: 1, next, last: true } }, { status: 201 })
+
   it('still knows the round is answered after a reload, and asks nothing of the old session while its answer is unsent', async () => {
     let taking = false
     let starts = 0
+    mock.plan = ['counting', 'matching', 'end']
     server.use(
       http.post('*/api/attempts', () => taking
         ? HttpResponse.json({ event_id: 'x', first_correct: true, duplicate: false })
         : HttpResponse.json({ detail: 'busy' }, { status: 503 })),
       http.post('*/api/v1/sessions', () => {
         starts++
-        // A template round keeps no kind, so after the reload there is no kept round to play: the retry button shows.
-        const next = starts === 1 ? decisionFor(1) : { ...decisionFor(1), round: null }
-        const resume = taking ? null : { seq: 1, next, last: true }
-        return HttpResponse.json({ id: resume ? SESSION : 'b'.repeat(32), learner_id: FOX, policy: 'utility@4', config: {}, started_at: '2026-11-23T09:00:00Z', resume }, { status: 201 })
+        // A template round keeps no kind, so there is no kept round to play: the retry button shows.
+        if (!taking) return held({ ...decisionFor(1), round: null })
+        return HttpResponse.json({ id: 'b'.repeat(32), learner_id: FOX, policy: 'utility@4', config: {}, started_at: '2026-11-23T09:00:00Z', resume: null }, { status: 201 })
       }),
     )
-    mock.plan = ['counting', 'matching', 'end']
-    const first = openApp(`/?mode=next&learner=${FOX}`)
-    await first.user.click(await screen.findByRole('row', { name: tile('cow') }))
-    first.unmount()
-
+    leftBehind('e1')
     const { user } = openApp(`/?mode=next&learner=${FOX}`)
     const retry = await screen.findByRole('button', { name: 'Try the server again' }, { timeout: 10_000 })
-    expect(screen.queryByRole('row', { name: tile('cow') })).not.toBeInTheDocument()
     const before = starts
     await user.click(retry)
     await waitFor(() => expect(retry).toBeEnabled(), { timeout: 8000 })
@@ -687,23 +689,54 @@ describe('Play, chosen for them', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' }, { timeout: 10_000 })).toBeInTheDocument()
   }, 30_000)
 
+  it('is not held up by another write that is still waiting once the answer itself is sent', async () => {
+    mock.plan = ['counting', 'matching', 'end']
+    server.use(
+      http.post('*/api/attempts', () => HttpResponse.json({ event_id: 'x', first_correct: true, duplicate: false })),
+      http.post('*/api/attempts/:event/rating', () => HttpResponse.json({ detail: 'busy' }, { status: 503 })),
+      http.post('*/api/v1/sessions', () => held(decisionFor(1))),
+    )
+    leftBehind('e2')
+    void answers.add({ method: 'POST', path: '/api/attempts/e0/rating', json: {}, id: 'f0' })
+    openApp(`/?mode=next&learner=${FOX}`)
+    expect(await screen.findByRole('row', { name: tile('cow') }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(screen.queryByText(/this round is one kept on this device/)).not.toBeInTheDocument()
+  }, 20_000)
+
+  it('shows the round again when the server refused its answer', async () => {
+    mock.plan = ['counting', 'matching', 'end']
+    server.use(
+      http.post('*/api/attempts', () => HttpResponse.json({ detail: 'no' }, { status: 422 })),
+      http.post('*/api/attempts/:event/rating', () => HttpResponse.json({ detail: 'busy' }, { status: 503 })),
+      http.post('*/api/v1/sessions', () => held(decisionFor(1))),
+    )
+    leftBehind('e3')
+    void answers.add({ method: 'POST', path: '/api/attempts/e0/rating', json: {}, id: 'f1' })
+    openApp(`/?mode=next&learner=${FOX}`)
+    expect(await screen.findByRole('row', { name: tile('cow') }, { timeout: 10_000 })).toBeInTheDocument()
+  }, 20_000)
+
   it('remembers what was answered for as long as the page, when the device will not store it', async () => {
-    localStorage.setItem('flashtap-answered', 'not a list')
     const set = Storage.prototype.setItem
     const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
       if (key === 'flashtap-answered') throw new DOMException('full', 'QuotaExceededError')
       set.call(this, key, value)
     })
+    mock.plan = ['matching', 'counting', 'end']
+    server.use(
+      http.post('*/api/attempts', () => HttpResponse.json({ detail: 'busy' }, { status: 503 })),
+      http.post('*/api/v1/sessions', () => held(decisionFor(0))),
+    )
     try {
-      mock.plan = ['matching', 'counting', 'end']
-      const { user } = openApp(`/?mode=next&learner=${FOX}`)
-      await user.click(await screen.findByRole('row', { name: tile('cow') }))
-      await user.click(screen.getByRole('button', { name: 'Next' }))
-      await waitFor(() => expect(mock.nextRequests).toContain(1))
+      const first = openApp(`/?mode=next&learner=${FOX}`)
+      await first.user.click(await screen.findByRole('row', { name: tile('cow') }))
+      first.unmount()
+      openApp(`/?mode=next&learner=${FOX}`)
+      expect(await screen.findByText(/kept on this device/, {}, { timeout: 10_000 })).toBeInTheDocument()
     } finally {
       full.mockRestore()
     }
-  })
+  }, 20_000)
 
   it('asks who is playing before choosing for them', async () => {
     openApp('/?mode=next')

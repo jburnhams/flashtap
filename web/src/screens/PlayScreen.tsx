@@ -471,20 +471,23 @@ export function Game({ mode, learner, session, rateEvery, embedded }: { mode: Mo
   )
 }
 
-// The decisions answered on this device lately, kept beside the outbox so a reload still knows them.
+// Which answer each decision got lately, until the outbox sends it: kept beside the outbox so a reload still knows,
+// and in memory too for a device that will not store it.
 const ANSWERED = 'flashtap-answered'
-let answeredMemory: string[] = []
+let answeredMemory: [decision: string, event: string][] = []
 
-function answeredHere(): string[] {
+function answeredHere(): typeof answeredMemory {
+  let stored: typeof answeredMemory = []
   try {
-    return JSON.parse(localStorage.getItem(ANSWERED) ?? '[]') as string[]
+    stored = JSON.parse(localStorage.getItem(ANSWERED) ?? '[]') as typeof answeredMemory
   } catch {
-    return answeredMemory
+    // A list that cannot be read is passed over for the one in memory.
   }
+  return [...new Map([...stored, ...answeredMemory])]
 }
 
-function sent(decision: string): void {
-  answeredMemory = [...answeredHere(), decision].slice(-20)
+function keepAnswered(list: typeof answeredMemory): void {
+  answeredMemory = list.slice(-20)
   try {
     localStorage.setItem(ANSWERED, JSON.stringify(answeredMemory))
   } catch {
@@ -492,9 +495,19 @@ function sent(decision: string): void {
   }
 }
 
-/** Whether `decision` was answered here and the server may not have the answer yet: an answer it refuses or takes
- * leaves the outbox, and one it could not be given stays, however many tries that has had. */
-const unsent = (decision: string) => answers.snapshot().waiting > 0 && answeredHere().includes(decision)
+function sent(decision: string, event: string): void {
+  keepAnswered([...answeredHere(), [decision, event]])
+}
+
+answers.onSent(item => keepAnswered(answeredHere().filter(([, event]) => event !== item.id)))
+
+/** Whether `decision`'s own answer is still to be sent: one the server takes or refuses is not, whatever else (a face,
+ * a drawing, another learner's answer) is still waiting. */
+function unsent(decision: string): boolean {
+  const { waiting, refused } = answers.snapshot()
+  const event = new Map(answeredHere()).get(decision)
+  return waiting > 0 && event !== undefined && !refused.some(r => r.id === event)
+}
 
 /** Gives the answers waiting one more go, for no longer than Play waits. */
 const trySending = () => Promise.race([answers.flush(), new Promise<void>(resolve => { setTimeout(resolve, REPLY_AT_MOST) })])
@@ -596,7 +609,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
     const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
     last.current = kept.id
     sending.current = [kept.delivered]
-    sent(d.id)
+    sent(d.id, kept.id)
     ahead(kept.delivered)
   }
   const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
@@ -606,7 +619,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
     if (ink) keepInk(kept.id, ink, `${learner.nickname}, a drawing`)
     last.current = kept.id
     sending.current = [kept.delivered]
-    sent(d.id)
+    sent(d.id, kept.id)
     ahead(kept.delivered)
   }
   const rated = (v: Face) => {
