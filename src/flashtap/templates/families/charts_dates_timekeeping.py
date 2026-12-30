@@ -172,6 +172,10 @@ def _numeral_built_options(options: Sequence[Option]) -> tuple[tuple[BuiltOption
     return built, distractors
 
 
+def _time_step(top: int | None) -> int:
+    return 2 if top is None else min(top, 2)
+
+
 def _time_sets(top: int | None) -> Sequence[int]:
     if top == 0:
         return clocks.HOUR_MINUTES[1]
@@ -223,10 +227,17 @@ def _date_with(
     answer: int,
     choices: int,
     preferred: Sequence[tuple[int, str]],
+    asked: int | None = None,
 ) -> list[tuple[int, str]]:
     n = len(names)
     near = sorted(range(n), key=lambda i: (min((i - answer) % n, (answer - i) % n), rng.random()))
-    wrong = dx.fill(rng, choices - 1, [*preferred, *((i, dx.NEAR_IN_ORDER) for i in near)], [], {answer})
+    wrong = dx.fill(
+        rng,
+        choices - 1,
+        [*preferred, *((i, dx.NEAR_IN_ORDER) for i in near)],
+        [],
+        {answer} if asked is None else {answer, asked},
+    )
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)
     return shown
@@ -638,10 +649,11 @@ class DatesGenerator:
                 for ordinal, i in zip(dates.ORDINALS, run, strict=False)
             ]
             ordered_pieces = unsolved(rng, raw_pieces, raw_places)
+            level = dates.CUE_NONE if names is dates.DAYS and start + k > len(names) else p.cue
             built_pieces: list[BuiltPiece] = []
             captions: dict[str, str] = {}
             for pc in ordered_pieces:
-                pic, caption = _date_cue_for(names, pc.id, p.cue)
+                pic, caption = _date_cue_for(names, pc.id, level)
                 if caption:
                     captions[pc.id] = caption
                 built_pieces.append(BuiltPiece(id=pc.id, label=pc.word, word=pc.word, picture=pic))
@@ -708,7 +720,8 @@ class DatesGenerator:
                 shown = _date_with(rng, names, answer, choices, sides)
             word_noun = "day" if names is dates.DAYS else "month"
             success = f"Yes! {names[answer]} is missing."
-            built_opts, distractors, captions = self._build_options(names, prefix, shown, answer, success, p.cue)
+            level = dates.CUE_NONE if names is dates.DAYS and start + dates.RUN > n else p.cue
+            built_opts, distractors, captions = self._build_options(names, prefix, shown, answer, success, level)
             stimulus = {
                 "mode": p.mode,
                 "mechanic": "fill_missing",
@@ -734,7 +747,7 @@ class DatesGenerator:
         after = p.top == dates.TOMORROW_ONLY or rng.random() < 0.5
         answer = (today + (1 if after else -1)) % n
         other = (today + (-1 if after else 1)) % n
-        shown = _date_with(rng, dates.DAYS, answer, choices, [(other, dx.OTHER_SIDE), (today, dx.GIVEN)])
+        shown = _date_with(rng, dates.DAYS, answer, choices, [(other, dx.OTHER_SIDE)], today)
         if after:
             prompt = f"Pretend today is {dates.DAYS[today]}. What day is tomorrow?"
             success = f"Yes! Tomorrow would be {dates.DAYS[answer]}."
@@ -996,8 +1009,8 @@ class TimekeepingGenerator:
 
         if p.mode == "clock_digits":
             minutes = _time_sets(p.top)
-            answer: clocks.Time = (rng.choice(clocks.HOURS), rng.choice(minutes))
-            shown = [(answer, ""), *clocks.wrong_times(rng, answer, choices, minutes)]
+            answer: clocks.Time = (rng.choice(clocks.HOURS), rng.choice(clocks.new_minutes(_time_step(p.top))))
+            shown = [(answer, ""), *clocks.wrong_times(rng, answer, choices, minutes, own_minutes=True)]
             rng.shuffle(shown)
             numbers = _CLOCK_NUMBERS[clocks.CUE_ALL_NUMBERS if p.cue is None else p.cue]
             stim_clock = Clock(hours=answer[0], minutes=answer[1], face="segments", numbers=numbers)
@@ -1224,11 +1237,11 @@ class TimekeepingGenerator:
 
         # roman_clock
         minutes = _time_sets(p.top)
-        answer = (rng.choice(clocks.HOURS), rng.choice(minutes))
+        answer = (rng.choice(clocks.HOURS), rng.choice(clocks.new_minutes(_time_step(p.top))))
         h, m = answer
         roman_preferred: list[tuple[clocks.Time, str]] = [
             *([((_ROMAN_MIRROR[h], m), dx.ROMAN_MIRROR)] if h in _ROMAN_MIRROR else []),
-            *clocks.wrong_times(rng, answer, choices, minutes),
+            *clocks.wrong_times(rng, answer, choices, minutes, own_minutes=True),
         ]
         roman_pool = [(hh, mm) for hh in clocks.HOURS for mm in minutes]
         shown = [(answer, ""), *dx.fill(rng, choices - 1, roman_preferred, roman_pool, {answer})]

@@ -452,7 +452,7 @@ TEMPLATES: dict[Mode, Template] = {
         # is what a tile shows besides the name (the owner, 2026-11-29): a month's picture and number, then the number,
         # then the name alone; one lever at a time, the cues going before the run may start anywhere.
         Template(
-            Mode.DAYS, 2, Mechanic.SEQUENCE, "Days in order", "Put the days of the week in order",
+            Mode.DAYS, 3, Mechanic.SEQUENCE, "Days in order", "Put the days of the week in order",
             (("maths.time.days_order", P),), _native_build,
             _aided(_dates((3, "3 days from Monday", 0, N), (5, "Monday to Friday", 0, N), (5, "Monday to Friday", 0, X),
                    (7, "the whole week from Monday", 0, X), (4, "4 days from any day", 6, X),
@@ -460,7 +460,7 @@ TEMPLATES: dict[Mode, Template] = {
             cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.MISSING_DAY, 2, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
+            Mode.MISSING_DAY, 3, Mechanic.FILL_MISSING, "Missing day", "Find the day missing from a run",
             (("maths.time.day_before_after", P), ("maths.time.days_order", S)), _native_build,
             _aided(_dates((2, "from Monday, 2 to pick from", 0, N), (3, "from Monday, 3 to pick from", 0, N),
                    (3, "from Monday, 3 to pick from", 0, X), (3, "from any day, 3 to pick from", 6, X),
@@ -468,12 +468,12 @@ TEMPLATES: dict[Mode, Template] = {
             most=7, cue=dates.cue, read_aloud=True,
         ),
         Template(
-            Mode.TOMORROW, 3, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
+            Mode.TOMORROW, 4, Mechanic.SELECT_ONE, "Tomorrow", "Today is one day: find tomorrow or yesterday",
             (("maths.time.yesterday_tomorrow", P), ("maths.time.day_before_after", S)), _native_build,
             _aided(_dates((2, "tomorrow, 2 to pick from", 0, N), (3, "tomorrow, 3 to pick from", 0, N),
                    (3, "tomorrow, 3 to pick from", 0, X), (3, "yesterday or tomorrow, 3 to pick from", 1, X),
                    (4, "yesterday or tomorrow, 4 to pick from", 1, X)), until=4),
-            most=7, cue=dates.cue, read_aloud=True,
+            most=6, cue=dates.cue, read_aloud=True,
         ),
         Template(
             Mode.MONTHS, 2, Mechanic.SEQUENCE, "Months in order", "Put the months of the year in order",
@@ -544,7 +544,7 @@ TEMPLATES: dict[Mode, Template] = {
             cue=timekeeping.set_cue,
         ),
         Template(
-            Mode.CLOCK_DIGITS, 1, Mechanic.SELECT_ONE, "Digital clock", "See a digital clock and tap the clock with the same time",
+            Mode.CLOCK_DIGITS, 2, Mechanic.SELECT_ONE, "Digital clock", "See a digital clock and tap the clock with the same time",
             (("maths.time.digital", P), ("maths.time.hour_half", S)), _native_build,
             _timed((2, "o’clock and half past", 0, ALL), (3, "o’clock and half past", 0, ALL), (3, "every quarter", 1, ALL),
                    (4, "every quarter", 1, ALL), (4, "every five minutes", 2, ALL), (4, "every five minutes", 2, QTR)),
@@ -558,33 +558,33 @@ TEMPLATES: dict[Mode, Template] = {
             cue=clocks.cue,
         ),
         Template(
-            Mode.LATER, 1, Mechanic.SELECT_ONE, "Later", "See a clock and find the time it will be a while later",
+            Mode.LATER, 2, Mechanic.SELECT_ONE, "Later", "See a clock and find the time it will be a while later",
             (("maths.time.later_earlier", P), ("maths.time.quarter", S)), _native_build,
             _steps((2, "an hour or two later", 0), (3, "an hour or two later", 0), (3, "half an hour or an hour later", 1),
                    (3, "quarters of an hour later", 2), (4, "quarters of an hour later", 2), (4, "five minutes to an hour and a half later", 3)),
         ),
         Template(
-            Mode.HOW_LONG, 1, Mechanic.SELECT_ONE, "How long", "See two clocks and find how long it is from one to the other",
+            Mode.HOW_LONG, 2, Mechanic.SELECT_ONE, "How long", "See two clocks and find how long it is from one to the other",
             (("maths.time.durations", P), ("maths.time.later_earlier", S)), _native_build,
             _steps((2, "whole hours", 0), (3, "whole hours", 0), (3, "half hours", 1), (3, "quarters of an hour", 2),
                    (4, "quarters of an hour", 2), (4, "five minutes to an hour", 3)),
             read_aloud=True,
         ),
         Template(
-            Mode.TIME_FACTS, 1, Mechanic.SELECT_ONE, "Time facts", "How many minutes in an hour, days in a week, and more",
+            Mode.TIME_FACTS, 2, Mechanic.SELECT_ONE, "Time facts", "How many minutes in an hour, days in a week, and more",
             (("maths.time.facts", P),), _native_build,
             _steps((2, "the week, the year and the hour", 0), (3, "the week, the year and the hour", 0),
                    (3, "and the day and the minute", 1), (4, "and the day and the minute", 1),
                    (4, "and half and quarter hours", 2), (4, "and weeks and days in a year", 3)),
         ),
         Template(
-            Mode.DAY_PARTS, 2, Mechanic.SELECT_ONE, "Parts of the day", "See something we do and find the part of the day it happens in",
+            Mode.DAY_PARTS, 3, Mechanic.SELECT_ONE, "Parts of the day", "See something we do and find the part of the day it happens in",
             (("maths.time.day_parts", P),), _native_build,
             _steps((2, "morning or night", None), (3, "morning, evening or night", None), (4, "any part of the day", None)),
             most=4, read_aloud=True,
         ),
         Template(
-            Mode.DAY_ORDER, 2, Mechanic.SEQUENCE, "The day in order", "Put a day’s events in the order they happen",
+            Mode.DAY_ORDER, 3, Mechanic.SEQUENCE, "The day in order", "Put a day’s events in the order they happen",
             (("maths.time.sequence_events", P), ("maths.time.day_parts", S)), _native_build,
             _picks(3, 4, 5), read_aloud=True,
         ),
@@ -595,7 +595,7 @@ TEMPLATES: dict[Mode, Template] = {
                    (4, "any time of day", 2)),
         ),
         Template(
-            Mode.ROMAN_CLOCK, 1, Mechanic.SELECT_ONE, "Roman numerals", "Hear a time and tap the clock with Roman numerals that shows it",
+            Mode.ROMAN_CLOCK, 2, Mechanic.SELECT_ONE, "Roman numerals", "Hear a time and tap the clock with Roman numerals that shows it",
             (("maths.time.roman", P), ("maths.time.five_minutes", S)), _native_build,
             _timed((2, "o’clock and half past", 0, ALL), (3, "o’clock and half past", 0, ALL), (3, "every quarter", 1, ALL),
                    (4, "every quarter", 1, ALL), (4, "every five minutes", 2, ALL)),
@@ -704,14 +704,14 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True, most=7,
         ),
         Template(
-            Mode.DAY_AFTER, 1, Mechanic.SELECT_ONE, "Day after", "Find the day after or before another",
+            Mode.DAY_AFTER, 2, Mechanic.SELECT_ONE, "Day after", "Find the day after or before another",
             (("maths.time.day_before_after", P),), _native_build, _picks(2, 3, 4), held_out=True,
-            read_aloud=True, most=7,
+            read_aloud=True, most=6,
         ),
         Template(
-            Mode.TODAY, 2, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
+            Mode.TODAY, 3, Mechanic.SELECT_ONE, "Today", "Hear yesterday or tomorrow and find today",
             (("maths.time.yesterday_tomorrow", P),), _native_build, _picks(2, 3, 4), held_out=True,
-            read_aloud=True, most=7,
+            read_aloud=True, most=6,
         ),
         Template(
             Mode.FIRST_MONTH, 1, Mechanic.SELECT_ONE, "First month", "Tap which of the months shown comes first or last in the year",
@@ -719,7 +719,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True,
         ),
         Template(
-            Mode.MONTH_AFTER, 1, Mechanic.SELECT_ONE, "Month after", "Find the month after or before another",
+            Mode.MONTH_AFTER, 2, Mechanic.SELECT_ONE, "Month after", "Find the month after or before another",
             (("maths.time.month_before_after", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
@@ -756,7 +756,7 @@ TEMPLATES: dict[Mode, Template] = {
             held_out=True,
         ),
         Template(
-            Mode.DIGITS_FOR_CLOCK, 1, Mechanic.SELECT_ONE, "Clock to digits", "See a clock and tap the digital clock with the same time",
+            Mode.DIGITS_FOR_CLOCK, 2, Mechanic.SELECT_ONE, "Clock to digits", "See a clock and tap the digital clock with the same time",
             (("maths.time.digital", P),), _native_build, _picks(2, 3, 4), held_out=True,
         ),
         Template(
@@ -764,16 +764,16 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.time.minutes", P),), _native_build, _picks(2, 3, 4), held_out=True, read_aloud=True,
         ),
         Template(
-            Mode.EARLIER, 1, Mechanic.SELECT_ONE, "Earlier", "See a clock and find the time it was a while before",
+            Mode.EARLIER, 2, Mechanic.SELECT_ONE, "Earlier", "See a clock and find the time it was a while before",
             (("maths.time.later_earlier", P),), _native_build, _picks(2, 3, 4), held_out=True,
         ),
         Template(
-            Mode.HOW_LONG_DIGITS, 1, Mechanic.SELECT_ONE, "How long: digital", "See two digital clocks and find how long it is between them",
+            Mode.HOW_LONG_DIGITS, 2, Mechanic.SELECT_ONE, "How long: digital", "See two digital clocks and find how long it is between them",
             (("maths.time.durations", P),), _native_build, _picks(2, 3, 4), held_out=True,
             read_aloud=True,
         ),
         Template(
-            Mode.FACTS_BACK, 1, Mechanic.SELECT_ONE, "Time facts the other way", "There are 60 of these in an hour: what are they?",
+            Mode.FACTS_BACK, 2, Mechanic.SELECT_ONE, "Time facts the other way", "There are 60 of these in an hour: what are they?",
             (("maths.time.facts", P),), _native_build, _picks(2, 3, 4), held_out=True, most=6,
             read_aloud=True,
         ),
@@ -783,7 +783,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True,
         ),
         Template(
-            Mode.DAY_FIRST, 2, Mechanic.SELECT_ONE, "First in the day", "Find which of a day’s events happens first",
+            Mode.DAY_FIRST, 3, Mechanic.SELECT_ONE, "First in the day", "Find which of a day’s events happens first",
             (("maths.time.sequence_events", P),), _native_build, _picks(2, 3, 4), held_out=True, most=4,
             read_aloud=True,
         ),
@@ -793,7 +793,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True,
         ),
         Template(
-            Mode.ROMAN_NUMBER, 1, Mechanic.SELECT_ONE, "Roman numbers", "See a Roman numeral from a clock and find its number",
+            Mode.ROMAN_NUMBER, 2, Mechanic.SELECT_ONE, "Roman numbers", "See a Roman numeral from a clock and find its number",
             (("maths.time.roman", P),), _native_build, _picks(2, 3, 4), held_out=True,
         ),
         # Halves and quarters (0.35.0, packs/fractions.toml, kinds/fractions.py): of a shape, of an amount, and sharing
@@ -1822,21 +1822,21 @@ TEMPLATES: dict[Mode, Template] = {
         # Try it and see (0.101.0, kinds/robot.py, mirror.py, paints.py, floating.py): a robot on a grid, a picture to
         # mirror, paints to mix and a thing to predict in a tank, each with a held-out form in words or a pick.
         Template(
-            Mode.STEER_ROBOT, 1, Mechanic.SELECT_ONE, "Steer the robot", "Pick the commands that take the robot to the star",
+            Mode.STEER_ROBOT, 2, Mechanic.SELECT_ONE, "Steer the robot", "Pick the commands that take the robot to the star",
             (("computing.robot.commands", P),), _native_build,
             (Level(2, "a 3 by 3 grid, 2 commands, 2 to pick from", helpers.ROBOT_SMALL),
              Level(3, "a 4 by 4 grid, 3 commands, 3 to pick from", helpers.ROBOT_MIDDLE),
              Level(4, "a 5 by 5 grid with walls, 4 commands, 4 to pick from", helpers.ROBOT_LARGE)),
         ),
         Template(
-            Mode.ROBOT_COMMANDS, 1, Mechanic.SELECT_ONE, "Commands to the star", "Pick the commands that take a robot told about in words to the star",
+            Mode.ROBOT_COMMANDS, 2, Mechanic.SELECT_ONE, "Commands to the star", "Pick the commands that take a robot told about in words to the star",
             (("computing.robot.commands", P),), _native_build,
             (Level(2, "a 3 by 3 grid, 2 to pick from", helpers.ROBOT_SMALL), Level(3, "a 4 by 4 grid, 3 to pick from", helpers.ROBOT_MIDDLE),
              Level(4, "a 5 by 5 grid with walls, 4 to pick from", helpers.ROBOT_LARGE)),
             held_out=True,
         ),
         Template(
-            Mode.ROBOT_ENDS, 1, Mechanic.SELECT_ONE, "Where does the robot end up", "Follow a run of commands and pick the square the robot stops on",
+            Mode.ROBOT_ENDS, 2, Mechanic.SELECT_ONE, "Where does the robot end up", "Follow a run of commands and pick the square the robot stops on",
             (("computing.robot.predict", P),), _native_build,
             (Level(2, "a 3 by 3 grid, 2 commands, 2 to pick from", helpers.ROBOT_SMALL),
              Level(3, "a 4 by 4 grid, 3 commands, 3 to pick from", helpers.ROBOT_MIDDLE),
@@ -1844,7 +1844,7 @@ TEMPLATES: dict[Mode, Template] = {
             read_aloud=True,
         ),
         Template(
-            Mode.ROBOT_WHERE, 1, Mechanic.SELECT_ONE, "Where does the robot stop", "Follow commands told in words and pick the square the robot stops on",
+            Mode.ROBOT_WHERE, 2, Mechanic.SELECT_ONE, "Where does the robot stop", "Follow commands told in words and pick the square the robot stops on",
             (("computing.robot.predict", P),), _native_build,
             (Level(2, "a 3 by 3 grid, 2 to pick from", helpers.ROBOT_SMALL), Level(3, "a 4 by 4 grid, 3 to pick from", helpers.ROBOT_MIDDLE),
              Level(4, "a 5 by 5 grid with walls, 4 to pick from", helpers.ROBOT_LARGE)),

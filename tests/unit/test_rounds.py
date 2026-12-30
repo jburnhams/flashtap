@@ -1049,7 +1049,9 @@ def test_first_or_last_picks_one_end_of_the_week_or_year(mode):
 
 def test_a_day_round_lays_out_the_whole_week_at_most():
     r = rounds.generate(Mode.DAY_AFTER, MAX_CHOICES, 1)
-    assert sorted(o.word for o in r.options) == sorted(dates.DAYS)
+    words = [o.word for o in r.options]
+    assert len(words) == len(dates.DAYS) - 1  # every day but the one asked about
+    assert set(words) < set(dates.DAYS)
 
 
 @pytest.mark.parametrize("mode", [Mode.DAYS, Mode.MISSING_DAY, Mode.TOMORROW, Mode.MONTHS, Mode.MISSING_MONTH])
