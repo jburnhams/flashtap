@@ -465,7 +465,7 @@ function tilePicture(o: Option, over = false) {
  * emoji not yet switched, a numeral, a word) is drawn as it is. The tile is already named by its word, so the drawing
  * is hidden from a screen reader.
  */
-// `tile-picture` holds a library drawing to an emoji's size (src/styles/theme.css).
+// `tile-picture` fills the room its tile has (src/styles/theme.css).
 export const PICTURE = 'tile-picture mx-auto h-full w-full object-contain'
 
 /**

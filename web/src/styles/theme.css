@@ -42,11 +42,15 @@
   --type-title-leading: 1.35;
 }
 
-/* A tile's picture drawn by the library. Its file may be 512px against an emoji's 128px, and `h-full w-full` leaves
-   each at about its own size, so one tile of two dwarfed the other (the owner, 2026-12-30). Held to what an emoji
-   draws at, less in a small tile. */
-img.tile-picture[src*='api/v1/'] {
-  width: max(8rem, calc(4em / 3));
-  max-width: 100%;
-  height: auto;
+/* A picture on a tile fills the room the tile has left, under the speaker button and above any words, whatever its
+   file's own size (the owner, 2026-12-30: "it should fit the container"). It takes the room through its wrapper, which
+   is ChoiceGrid's or PlaceBoard's picture span; the picture to match (`picture-lead`) keeps the type step. */
+.type-picture:not(.picture-lead):has(> img.tile-picture) {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+}
+.type-picture:not(.picture-lead) > img.tile-picture {
+  width: 100%;
+  height: 100%;
 }

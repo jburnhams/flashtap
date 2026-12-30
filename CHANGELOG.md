@@ -19,14 +19,13 @@ First family: Spell the word and Spelled right.
 
 ## 2026-12-30
 
-**Two pictures side by side are drawn at one size.** The owner saw a round with one picture much smaller than the
-other (0.126.5).
+**A tile's picture fills its tile.** The owner saw a round with one picture much smaller than the other, and asked
+for pictures to fit their container (0.126.5).
 
-- `web/play/Board.tsx`, `web/src/styles/theme.css`: a tile's picture from the library is held to what an emoji draws
-  at, less in a small tile. `h-full w-full` had no height to fill, so each file drew at about its own size: 512px for
-  a library drawing, 128px for an emoji. Emoji are drawn as before.
+- `web/src/styles/theme.css`, `web/play/Board.tsx`: a picture on a tile takes the room the tile has left. Before, each
+  file drew at about its own size: 512px for a library drawing, 128px for an emoji.
 - `web/play/WatchFirst.tsx`: the same for the example board's pictures.
-- `web/tests/integration/library-pictures.test.tsx`: a library and a bundled tile picture are sized the same way.
+- `web/tests/integration/library-pictures.test.tsx`: a library and a bundled tile picture are marked the same way.
 
 **Step settings that did nothing, and "some weather".** Asked to fix the reports that a step's params and tiles were
 ignored and that lines misused articles.
