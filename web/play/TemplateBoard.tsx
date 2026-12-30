@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BUILT_IN_STIMULUS_KINDS, Button, ChartBuilder, ColourMixer, DigitalClock, ExerciseBoard, Field, Input, MEP_BOARD_KINDS, PageHeader, SetClock, StampGrid, StepSequencer, type ClockTime, type ExerciseStimulus, type ExerciseVerdict, type GameAction, type GameView, type GuessAction, createInkRecorder, type InkRecorder } from 'strata-react'
 import { Picture } from './Picture'
-import { Board, HowWasIt, Say } from './Board'
+import { Board, HowWasIt, Say, useNextButton, useRated } from './Board'
 import { PlanBoard, type PlanFrame, type PlanStimulus } from './PlanBoard'
 import { useVoice } from './voice'
 import type { Answered, Face, OnAnswered, Round, TemplateRoundOut } from './round'
@@ -236,6 +236,9 @@ type VerifierTurn = ReturnType<typeof useVerifierTurn>
 function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, children }: { round: TemplateRoundOut; turn: VerifierTurn; onNext: () => void; onRated?: (v: Face) => Promise<unknown>; hideFeedback?: boolean; children: ReactNode }) {
   const done = turn.over !== null
   const voice = useVoice()
+  const rated = useRated(onRated)
+  // It moves on by itself as a built-in round does. An unmarked answer asks no face (below), so none is waited for.
+  const next = useNextButton(turn.over, onNext, turn.over === 'noted' || !rated.rate || rated.done)
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
       <PageHeader
@@ -244,7 +247,7 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
         finding={{
           text: turn.over === 'missed' ? 'Out of tries for this one.' : turn.over === 'noted' ? voice.printed(turn.feedback!) : 'That’s right.',
           hidden: !done,
-          action: <Button variant="default" onClick={onNext}>Next</Button>,
+          action: next,
         }}
       />
       <p id="prompt" className="sr-only">{round.prompt}</p>
@@ -253,7 +256,7 @@ function VerifierShell({ round, turn, onNext, onRated, hideFeedback = false, chi
       {!hideFeedback && !done && turn.feedback && <p role="status" className="type-body text-center text-muted-foreground">{voice.printed(turn.feedback)}</p>}
       {!done && turn.stuck && <Button className="justify-self-center" variant="outline" onClick={onNext}>Skip this one</Button>}
       {/* An unmarked answer logs no attempt, so a rating would land on the round before. */}
-      {done && turn.over !== 'noted' && onRated && <HowWasIt onRated={onRated} />}
+      {done && turn.over !== 'noted' && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
   )
 }

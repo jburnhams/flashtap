@@ -2,6 +2,14 @@
 
 ## 2026-12-30: the learner's next round is kept, and shows at once
 
+**Checked rounds move on by themselves, so a break ends without a tap**
+
+Asked: a break inside Tubes waited for Next to be tapped before going back.
+
+- A round whose answer the server checks had a plain Next with no countdown. It now counts down like every other round, after the face when one is asked for.
+
+Files: `web/play/Board.tsx` (`useNextButton`, `useRated` exported), `web/play/TemplateBoard.tsx`, `web/tests/integration/TemplateBoard.test.tsx`.
+
 - Asked (the owner, 2026-12-30): always store a learner's next round in the database so it loads instantly; replace
   it only when it has been answered, so refreshing shows it again; after five refreshes replace it anyway, as it is
   probably broken.

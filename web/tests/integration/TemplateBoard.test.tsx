@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { renderRoutes } from 'strata-react/testing'
-import { TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
+import { NextAfter, TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, keepInk, MAX_INK_CHARS, paths, playStep, type Next } from '../../src/api'
 import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/templates'
 import game from '../utils/game-round.json'
@@ -556,6 +556,21 @@ describe('TemplateBoard', () => {
     expect(screen.queryByText('How was that one?')).not.toBeInTheDocument()
   })
 
+
+  it('counts down to the next round once a checked answer is in, waiting for the face', async () => {
+    const onNext = vi.fn()
+    const { user } = mount(
+      <NextAfter.Provider value={1}>
+        <TemplateBoard round={{ ...(game.round as unknown as TemplateRoundOut), stimulus: {} }} onNext={onNext} onRated={async () => undefined} onCheck={async () => ({ correct: true, score: 1, reason: null })} />
+      </NextAfter.Provider>,
+    )
+    await user.type(await screen.findByLabelText('Answer'), 'four')
+    await user.click(screen.getByRole('button', { name: 'Check' }))
+    expect(await screen.findByText('That’s right.')).toBeInTheDocument()
+    expect(document.querySelector('[data-countdown]')).toBeNull()
+    await user.click(screen.getByRole('radio', { name: 'Liked it' }))
+    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1), { timeout: 4000 })
+  })
 
   it('sends a game step to the play route', async () => {
     let sent: unknown = null

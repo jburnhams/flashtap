@@ -119,7 +119,7 @@ function useAttempt(report: OnAnswered | undefined) {
 }
 
 /** A face sent through `onRated`, noted so Next can count down once one is tapped. */
-function useRated(onRated: ((v: Face) => Promise<unknown>) | undefined) {
+export function useRated(onRated: ((v: Face) => Promise<unknown>) | undefined) {
   const [done, setDone] = useState(false)
   const rate = onRated && ((v: Face) => {
     setDone(true)
@@ -236,24 +236,31 @@ function marked(title: string, highlight: string | null | undefined) {
   return <>{title.slice(0, from)}<mark className="rounded-sm bg-primary/20 text-inherit underline decoration-4 underline-offset-4">{title.slice(from, to)}</mark>{title.slice(to)}</>
 }
 
-/** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
- * down to the next round by itself while `onward` (the faces, when asked, hold it until one is tapped). */
-function RoundHeader({ round, over, onNext, onward = true, title = round.prompt }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean; title?: string }) {
+/** A round's Next: once the round is `over` it counts down and moves on by itself while `onward` (the faces, when
+ * asked, hold it until one is tapped). */
+export function useNextButton(over: string | null, onNext: () => void, onward: boolean) {
   // The count's end waits, on 1, for what is being said (the cheer, a letter's name and sound, the miss reveal) to
   // end: the next round's prompt would cut it off (the owner, 2026-11-29: "the delay should be greatest of countdown
   // and time to say post question speech"). A tap on Next still moves on at once.
   const speaking = useSpeaking()
   const left = useCountdown(over !== null && onward, useContext(NextAfter), onNext, undefined, { hold: speaking })
+  // The count is drawn, not spoken or named: the button stays "Next" to a screen reader and to a test. Keyed by the
+  // outcome, so it mounts, and takes focus, only once the round is over.
+  return <Button key={over ?? 'playing'} variant="default" onClick={onNext} autoFocus={over !== null}>Next{left !== null && <span aria-hidden className="tabular-nums" data-countdown>{` ${left}`}</span>}</Button>
+}
+
+/** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
+ * down to the next round by itself while `onward` (the faces, when asked, hold it until one is tapped). */
+function RoundHeader({ round, over, onNext, onward = true, title = round.prompt }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean; title?: string }) {
+  const next = useNextButton(over, onNext, onward)
   return (
     <div className="grid gap-4" data-prompt={promptSize(title)}>
       <PageHeader
         title={marked(title, round.mark)}
         actions={<Say text={round.say} verb="Say again" />}
-        // The count is drawn, not spoken or named: the button stays "Next" to a screen reader and to a test.
         // The finding's room is held from the first tap (hidden, inert), so the board does not drop when "That’s right."
-        // and Next appear (the owner, 2026-11-28: "the board should stay constant, just pieces move"). Next is keyed
-        // by the outcome, so it mounts, and takes focus, only once the round is over.
-        finding={{ text: over === 'missed' ? 'The answer is shown below.' : 'That’s right.', hidden: over === null, action: <Button key={over ?? 'playing'} variant="default" onClick={onNext} autoFocus={over !== null}>Next{left !== null && <span aria-hidden className="tabular-nums" data-countdown>{` ${left}`}</span>}</Button> }}
+        // and Next appear (the owner, 2026-11-28: "the board should stay constant, just pieces move").
+        finding={{ text: over === 'missed' ? 'The answer is shown below.' : 'That’s right.', hidden: over === null, action: next }}
       />
       <p id="prompt" className="sr-only">{round.prompt}</p>
     </div>
