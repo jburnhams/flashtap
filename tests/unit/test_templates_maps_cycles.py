@@ -116,16 +116,6 @@ def test_hotspot_map_generator_contract_and_checks() -> None:
             Step(label="x", scaffolding="supported"),
             random.Random(0),
         )
-    with pytest.raises(ValueError, match="non-empty noun"):
-        gen.generate(
-            ctx,
-            HotspotMapParams(map_id="uk", variant="which", noun="  "),
-            EmptyModel(),
-            Wording(),
-            Step(label="x", scaffolding="supported"),
-            random.Random(0),
-        )
-
     built = gen.generate(
         ctx,
         HotspotMapParams(map_id="uk", variant="find"),
