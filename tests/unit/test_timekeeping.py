@@ -246,3 +246,45 @@ def _synthetic_specs():
         )
     ):
         yield
+
+
+@pytest.fixture
+def _specs():
+    from flashtap.templates import native_body
+    from tests import _synthetic as syn
+
+    with native_body.use_template_specs(
+        syn.synthetic_templates_for_modes(
+            (Mode.DAY_AFTER, Mode.MONTH_AFTER, Mode.TODAY, Mode.TOMORROW, Mode.DAYS, Mode.ROMAN_CLOCK)
+        )
+    ):
+        yield
+
+
+@pytest.mark.usefixtures("_specs")
+def test_the_name_a_date_question_gives_is_never_a_tile():
+    for mode in (Mode.DAY_AFTER, Mode.MONTH_AFTER, Mode.TODAY, Mode.TOMORROW):
+        for seed in range(300):
+            r = rounds.generate(mode, 3, seed)
+            assert not any(o.word in r.prompt for o in r.options), (mode, seed, r.prompt)
+
+
+@pytest.mark.usefixtures("_specs")
+def test_days_that_run_over_sunday_carry_no_numbers():
+    wrapped = 0
+    for seed in range(100):
+        r = rounds.at_level(Mode.DAYS, 4, seed)
+        words = {p.word for p in r.pieces}
+        if {"Sunday", "Monday"} <= words and len(words) < 7:
+            wrapped += 1
+            assert not any(p.caption for p in r.pieces)
+    assert wrapped
+
+
+@pytest.mark.usefixtures("_specs")
+def test_a_clock_step_asks_the_minutes_it_adds():
+    for level, new in ((2, {15, 45}), (4, set(range(5, 60, 5)) - {15, 30, 45})):
+        for seed in range(50):
+            r = rounds.at_level(Mode.ROMAN_CLOCK, level, seed)
+            right = next(o for o in r.options if o.correct)
+            assert int(right.id[-2:]) in new, r.prompt
