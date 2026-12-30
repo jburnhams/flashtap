@@ -694,6 +694,12 @@ export const pictogramReadRound = http.get(at(paths.round), () => HttpResponse.j
 export const tensOnesRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('tens_ones')))
 export const numberLineRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('number_line')))
 export const groupsOfRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('groups_of')))
+/** An array of dots (`flashtap.array_count`), four rows of six. */
+export const arrayRound = http.get(at(paths.round), () => HttpResponse.json({
+  ...roundFor('groups_of'), prompt: 'How many dots are there?', say: 'How many dots are there?', answer: 'n24',
+  drawing: { kind: 'array', rows: 4, columns: 6 },
+  options: [10, 18, 24, 25].map(k => ({ ...roundFor('groups_of').options[0]!, id: `n${k}`, picture: String(k), word: String(k), correct: k === 24, feedback: k === 24 ? 'Yes! 4 rows of 6 makes 24.' : `No, that's ${k}.` })),
+}))
 export const blocksForNumberRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('blocks_for_number')))
 export const lineForNumberRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('line_for_number')))
 export const groupsSumRound = http.get(at(paths.round), () => HttpResponse.json(roundFor('groups_sum')))

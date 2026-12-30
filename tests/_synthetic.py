@@ -663,6 +663,7 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             scoring="arrangement_match",
             steps=(_step(3),),
         ),
+        synthetic_template("syn_array_count", "flashtap.array_count"),
         synthetic_template(
             "syn_sound_reading",
             "flashtap.sound_reading",

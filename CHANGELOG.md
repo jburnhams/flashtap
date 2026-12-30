@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-30: the array grid gets a round
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists, which includes the
+  components strata-react has and no Flashtap round uses. First, `ArrayGrid`.
+- New generator `flashtap.array_count@1`: an array of dots up to 10 by 10, one tap on a numeral. The wrong numerals
+  are the sides added, a row missed or counted twice, and a near number. New drawing kind `array`.
+- The generator makes no rounds until a round template using it is in the database (saved as a draft, then trialled).
+- Files: `templates/array_count.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
+  types, tests.
+
 ## 2026-12-30: a repeated right answer counts for less
 
 - Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its E5. Answers on one
