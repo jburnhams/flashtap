@@ -6,6 +6,14 @@
 - `templates/domains/place.py`, `rounds.py`: one small letter more than there are capitals, new prompt, version 3.
 - `tests/unit/test_rounds.py`.
 
+## 2026-12-30: solid, liquid or gas from the particles
+
+- Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, the particle picture.
+- New generator `flashtap.particle_state@1`: particles moving in a box, one tap on solid, liquid or gas. New drawing
+  kind `particles`. No learner gets it until a template using it is saved and trialled.
+- Files: `templates/particle_state.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema
+  and types, a story, tests.
+
 ## 2026-12-30: the sentence builder gets a round
 
 - Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, `SentenceBuilder`.
