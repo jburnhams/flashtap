@@ -61,7 +61,7 @@ def test_which_is_true_has_exactly_one_balanced_sentence() -> None:
 
 
 def _fits(sentence: str, n: int) -> bool:
-    return _holds(sentence.replace("?", str(n)))
+    return _holds(sentence.replace("?", str(n)).replace("□", str(n)))
 
 
 def test_missing_in_a_sum_has_one_number_that_makes_it_true() -> None:
@@ -100,7 +100,7 @@ def test_the_held_out_forms_have_one_right_answer() -> None:
         left, right = balance.prompt.replace("?", "{}").split("=")
         assert [o for o in balance.options if _holds(f"{left}={right.format(int(o.word))}")] == [_right(balance)]
         gap = rounds.at_level(Mode.GAP_FILLED, 0, seed)
-        n = int(gap.prompt.removeprefix("? = "))
+        n = int(gap.prompt.removeprefix("Put ").removesuffix(" in the gap."))
         assert [o.picture for o in gap.options if _fits(o.picture, n)] == [_right(gap).picture]
         apart = rounds.at_level(Mode.TEN_APART, 0, seed)
         gaps = [abs(int(x) - int(y)) for x, y in (o.picture.split(" and ") for o in apart.options)]

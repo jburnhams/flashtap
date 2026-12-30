@@ -120,13 +120,18 @@ def _options(
 
 
 def _with(
-    rng: random.Random, names: Sequence[str], answer: int, choices: int, preferred: Sequence[tuple[int, str]]
+    rng: random.Random,
+    names: Sequence[str],
+    answer: int,
+    choices: int,
+    preferred: Sequence[tuple[int, str]],
+    asked: int,
 ) -> list[tuple[int, str]]:
     """The answer and `choices - 1` wrong names: `preferred` first, in order, then the nearest to the answer in the
-    cycle, then any; shuffled."""
+    cycle, then any; shuffled. The name the question gives (`asked`) is never offered: it is on screen already."""
     n = len(names)
     near = sorted(range(n), key=lambda i: (min((i - answer) % n, (answer - i) % n), rng.random()))
-    wrong = dx.fill(rng, choices - 1, [*preferred, *((i, dx.NEAR_IN_ORDER) for i in near)], [], {answer})
+    wrong = dx.fill(rng, choices - 1, [*preferred, *((i, dx.NEAR_IN_ORDER) for i in near)], [], {answer, asked})
     shown = [(answer, ""), *wrong]
     rng.shuffle(shown)
     return shown
@@ -173,7 +178,7 @@ def _after(rng: random.Random, names: Sequence[str], choices: int) -> Body:
     answer = (given + (1 if after else -1)) % n
     other = (given + (-1 if after else 1)) % n
     word = "after" if after else "before"
-    shown = _with(rng, names, answer, choices, [(other, dx.OTHER_SIDE), (given, dx.GIVEN)])
+    shown = _with(rng, names, answer, choices, [(other, dx.OTHER_SIDE)], given)
     return Body(
         prompt=f"What {_word(names)} comes {word} {names[given]}?",
         show=names[given],
@@ -197,7 +202,7 @@ def today(rng: random.Random, choices: int) -> Body:
     given = (answer + (-1 if from_yesterday else 1)) % n
     # counting the wrong way from the given day lands two away from today: the yesterday-tomorrow swap
     wrong_way = (given + (-1 if from_yesterday else 1)) % n
-    shown = _with(rng, DAYS, answer, choices, [(wrong_way, dx.OTHER_SIDE), (given, dx.GIVEN)])
+    shown = _with(rng, DAYS, answer, choices, [(wrong_way, dx.OTHER_SIDE)], given)
     clue = f"Pretend yesterday was {DAYS[given]}." if from_yesterday else f"Pretend tomorrow is {DAYS[given]}."
     return Body(
         prompt=f"{clue} What day is it today?",

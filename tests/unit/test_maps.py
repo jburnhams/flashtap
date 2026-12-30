@@ -60,11 +60,12 @@ def test_a_map_round_is_one_tap_on_the_named_region_and_every_region_is_an_optio
         assert r.map is not None
         assert [g.id for g in r.map.regions] == [o.id for o in r.options] == [reg["id"] for reg in smap.regions]
         target = next(reg for reg in smap.regions if reg["id"] == r.answer)
-        assert r.prompt == f"Find {target['label']} on the map."
+        said = "Australia" if target["label"] == "Oceania" else target["label"]  # what a young learner calls it
+        assert r.prompt == f"Find {said} on the map."
         assert [o.id for o in r.options if o.correct] == [r.answer]
         wrong = next(o for o in r.options if not o.correct)
-        assert wrong.feedback.startswith(f"No, that is {wrong.word}. {target['label']} is ")
-        assert wrong.reveal == f"It was {target['label']}."
+        assert wrong.feedback.startswith(f"No, that is {wrong.word}. {said} is ")
+        assert wrong.reveal == f"It was {said}."
         assert target["label"] not in r.map.title
         asked.add(r.answer)
     assert asked == {reg["id"] for reg in smap.regions}

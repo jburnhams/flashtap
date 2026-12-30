@@ -189,13 +189,15 @@ def sum_gap(rng: random.Random, choices: int, top: int | None = None) -> Body:
         # whole - ? = left (answer b) or ? - b = left (answer whole)
         if first_gap:
             n, text, spoken = whole, f"? {MINUS} {b} = {left}", f"What take away {b} leaves {left}?"
-            preferred = [(left, dx.GIVEN), (b, dx.GIVEN), (abs(left - b), dx.WRONG_OPERATION)]
+            # The whole is the largest number here, so at two tiles these would give it away.
+            preferred = [(left, dx.GIVEN), (b, dx.GIVEN), (abs(left - b), dx.WRONG_OPERATION)] if choices > 2 else []
             done = f"{whole} take away {b} leaves {left}."
         else:
             n, text, spoken = b, f"{whole} {MINUS} ? = {left}", f"{whole} take away what leaves {left}?"
-            preferred = [(whole + left, dx.WRONG_OPERATION), (left, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)]
+            # At two tiles the whole would always be the larger (as `calculation.take_missing`).
+            preferred = [(left, dx.GIVEN), (whole, dx.WHOLE_AMOUNT)] if choices > 2 else []
             done = f"{whole} take away {b} leaves {left}."
-        high = max(whole + left, 5)
+        high = whole if not first_gap else whole + left
     else:
         whole = rng.randint(2, most)
         a = rng.randint(1, whole - 1)
@@ -204,7 +206,8 @@ def sum_gap(rng: random.Random, choices: int, top: int | None = None) -> Body:
             text, spoken = f"? + {a} = {whole}", f"What add {a} makes {whole}?"
         else:
             text, spoken = f"{a} + ? = {whole}", f"{a} add what makes {whole}?"
-        preferred = [(whole, dx.WHOLE_AMOUNT), (whole + a, dx.WRONG_OPERATION), (a, dx.GIVEN)]
+        # At two tiles the total would always be the larger, so "the smaller one" would win (as `calculation.add_missing`).
+        preferred = [(whole, dx.WHOLE_AMOUNT), (whole + a, dx.WRONG_OPERATION), (a, dx.GIVEN)] if choices > 2 else []
         done = f"{a} add {n} makes {whole}."
         high = whole + a
     tiles, answer = _numeral_tiles(rng, n, choices, preferred, 0, max(high, 5), done)
@@ -279,10 +282,13 @@ def sign_words(rng: random.Random, choices: int) -> Body:
 
 def make_balance(rng: random.Random, choices: int) -> Body:
     """Transfer for Which is true: a sum on each side with one number missing ("3 + 2 = 4 + ?")."""
-    total = rng.randint(3, 20)
-    a = rng.randint(1, total - 1)
-    c = rng.randint(1, total - 1)
-    n = total - c
+    while True:  # the number to find must not be one already printed in the heading
+        total = rng.randint(4, 20)
+        a = rng.randint(1, total - 1)
+        c = rng.randint(1, total - 1)
+        n = total - c
+        if n not in (a, total - a, c):
+            break
     preferred = [(total, dx.WHOLE_AMOUNT), (a, dx.GIVEN), (total - a if total - a != n else total + 1, dx.NEAR_NUMBER)]
     tiles, answer = _numeral_tiles(rng, n, choices, preferred, 0, max(total + 1, 5), f"Both sides make {total}.")
     return Body(
@@ -297,14 +303,19 @@ def gap_filled(rng: random.Random, choices: int) -> Body:
     """Transfer for Missing in a sum: the number is given and the sentence is the answer ("put 4 in the gap")."""
     n = rng.randint(1, 9)
     a = rng.randint(1, 10)
-    right = f"{a} + ? = {a + n}"
+    right = f"{a} + □ = {a + n}"  # a box, so that "?" is not both the gap and the question
     wrong = [
-        (f"{a} + ? = {a + n + 1}", dx.NEAR_NUMBER),
-        (f"{a} + ? = {a + n - 1}", dx.NEAR_NUMBER),
-        (f"{a} + ? = {n}", dx.GIVEN),
+        (f"{a} + □ = {a + n + 1}", dx.NEAR_NUMBER),
+        (f"{a} + □ = {a + n - 1}", dx.NEAR_NUMBER),
+        (f"{a} + □ = {n}", dx.GIVEN),
     ]
     options, answer = _text_tiles(rng, right, wrong, max(2, min(choices, 3)), f"{a} add {n} makes {a + n}.")
-    return Body(prompt=f"? = {n}", say=f"Put {n} in the gap. Which sentence is true?", options=options, answer=answer)
+    return Body(
+        prompt=f"Put {n} in the gap.",
+        say=f"Put {n} in the gap. Which sentence is true?",
+        options=options,
+        answer=answer,
+    )
 
 
 def ten_apart(rng: random.Random, choices: int) -> Body:

@@ -68,3 +68,18 @@ def test_more_tiles_than_there_are_names_outside_the_run_is_an_error() -> None:
     assert len(_build("flashtap.dates", {"mode": "missing_month", "outside": True}, 0, 9).options) == 9
     with pytest.raises(ValueError, match="9 choices or fewer"):
         _build("flashtap.dates", {"mode": "missing_month", "outside": True}, 0, 10)
+
+
+def test_a_month_run_past_december_shows_no_numbers() -> None:
+    wrapped = 0
+    for mode in ("months", "missing_month"):
+        for seed in range(200):
+            built = _build("flashtap.dates", {"mode": mode, "cue": dates.CUE_NUMBER}, seed)
+            stimulus = built.stimulus or {}
+            named = [p.word for p in built.pieces] or [w for w in stimulus["run"] if w != "?"]
+            at = {dates.MONTHS.index(w) for w in named}
+            if {0, 11} <= at:
+                wrapped += 1
+                assert not stimulus.get("captions")  # where the month numbers go
+                assert not any(c.isdigit() for p in built.pieces for c in str(p.picture or ""))
+    assert wrapped

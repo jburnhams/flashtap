@@ -21,6 +21,8 @@ from flashtap.mechanics import Mode
 from flashtap.templates import native_body
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from strata_python.templates import RoundTemplate
 
 WORD_POOLS = ("one_category", "one_category_heard")
@@ -98,6 +100,18 @@ def sources(mode: Mode) -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+def sources_for_skills(skill_ids: Sequence[str]) -> list[dict[str, Any]]:
+    """Sources for a template that does not exist yet: what the curriculum says of the skills it is for."""
+    return [
+        {
+            "name": "kind-dossier",
+            "why": "The skills the new template is for: their description, band, curriculum text and the misconception ids a step's `traps` may name.",
+            "media_type": "application/json",
+            "text": json.dumps(reviewkit.skills_dossier(skill_ids), ensure_ascii=False, indent=1),
+        }
+    ]
 
 
 def sources_for_template(
