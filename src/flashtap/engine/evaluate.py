@@ -1,11 +1,13 @@
 """How well a learner model predicts the next first answer (spec §16, "Assessment: held-out predictive log loss, Brier,
 calibration"): each attempt is predicted from the attempts before it only, then scored.
 
-Three predictors:
+Four predictors:
 
 - `rule`: the share right among the last `window` counted answers for the round's primary skill, with one right and
   one wrong added so a first answer is never predicted as certain; the share right over all training answers when the
   skill has none yet. The baseline the plan's exit criterion names: what a grown-up would say from memory.
+- `average`: a moving average of the same answers that leans to the latest (`p += alpha (answer - p)`), from the
+  training share right. Simple baselines are hard to beat (learning-research E7).
 - `bkt`: the P2 estimator (each skill on its own, the round's primary skill only, guess 1 in the tiles).
 - `engine`: the adaptive engine's model (`model.Knowledge`: BKT with the skill graph placing unseen skills, and a round
   predicted from every skill it needs).
@@ -29,6 +31,7 @@ PRIORS = (0.1, 0.25, 0.4)
 LEARNS = (0.02, 0.05, 0.15, 0.3)
 SLIPS = (0.05, 0.12, 0.2)
 WINDOWS = (3, 5, 10, 20)
+ALPHAS = (0.1, 0.2, 0.35, 0.5)
 
 Log = Sequence[Event]
 
@@ -90,12 +93,27 @@ def rule_pairs(log: Log, window: int, base: float) -> list[tuple[float, bool]]:
     return out
 
 
+def average_pairs(log: Log, alpha: float, base: float) -> list[tuple[float, bool]]:
+    level: dict[str, float] = {}
+    shown: set[str] = set()
+    out: list[tuple[float, bool]] = []
+    for e in ordered(log):
+        if e.struck is None:
+            out.append((level.get(_primary(e), base), e.first_correct))
+        for u in judge(e, shown):
+            if u.counted:
+                was = level.get(u.skill, base)
+                level[u.skill] = was + alpha * (e.first_correct - was)
+    return out
+
+
 @dataclass(frozen=True)
 class Fitted:
     engine: Params
     bkt: Params
     window: int
     base: float
+    alpha: float = 0.2
 
 
 DEFAULT = Fitted(engine=Params(), bkt=Params(), window=5, base=0.5)
@@ -113,7 +131,8 @@ def fit(logs: Sequence[Log], g: Graph) -> Fitted:
     answers = [e.first_correct for log in logs for e in log if e.struck is None]
     base = sum(answers) / len(answers) if answers else 0.5
     window = min(WINDOWS, key=lambda w: _mean_ll([x for log in logs for x in rule_pairs(log, w, base)]))
-    return Fitted(engine=engine, bkt=bkt, window=window, base=round(base, 6))
+    alpha = min(ALPHAS, key=lambda a: _mean_ll([x for log in logs for x in average_pairs(log, a, base)]))
+    return Fitted(engine=engine, bkt=bkt, window=window, base=round(base, 6), alpha=alpha)
 
 
 def scores(logs: Sequence[Log], g: Graph, f: Fitted = DEFAULT) -> list[Score]:
@@ -129,6 +148,11 @@ def scores(logs: Sequence[Log], g: Graph, f: Fitted = DEFAULT) -> list[Score]:
             "rule",
             f"Share right of the last {f.window} for the skill (base {f.base:g})",
             (x for log in logs for x in rule_pairs(log, f.window, f.base)),
+        ),
+        score(
+            "average",
+            f"Moving average for the skill, alpha {f.alpha:g} (base {f.base:g})",
+            (x for log in logs for x in average_pairs(log, f.alpha, f.base)),
         ),
     ]
     return sorted(out, key=lambda s: (s.log_loss, s.model))

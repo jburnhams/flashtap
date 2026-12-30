@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30: a second simple baseline for predicting answers
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its E7.
+- `flashtap engine simulate` and a session's model scores now include `average`, a moving average of a skill's answers
+  with its weight fitted like the others. A unit test pins the BKT prediction formula.
+- Files: `engine/evaluate.py`, `engine/simulate.py`, `tests/unit/test_engine.py`.
+
 ## 2026-12-30: the array grid gets a round
 
 - Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists, which includes the
