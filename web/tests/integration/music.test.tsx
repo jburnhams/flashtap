@@ -87,6 +87,7 @@ describe('Copy the rhythm', () => {
     await user.click(screen.getByRole('button', beat(1)))
     await user.click(screen.getByRole('button', beat(2)))
     await user.click(screen.getByRole('button', { name: 'Check' }))
-    expect(await screen.findByRole('heading', { name: 'How was that one?' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /^Next/ }))
+    expect(await screen.findByRole('heading', { name: 'How was the last round?' })).toBeInTheDocument()
   })
 })

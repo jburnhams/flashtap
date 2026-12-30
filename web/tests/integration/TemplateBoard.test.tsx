@@ -1,9 +1,11 @@
-import { StrictMode } from 'react'
+import { act, StrictMode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { renderRoutes } from 'strata-react/testing'
-import { TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
+import { installFakeSpeech, renderRoutes } from 'strata-react/testing'
+import { HowWasIt } from '../../play/Board'
+import { ProvideVoice } from '../../play/voice'
+import { NextAfter, TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
 import { answers, hearTake, keepInk, MAX_INK_CHARS, paths, playStep, type Next } from '../../src/api'
 import { samplePyramidRound, sampleScienceRound } from '../../src/mocks/templates'
 import game from '../utils/game-round.json'
@@ -168,9 +170,9 @@ describe('TemplateBoard', () => {
       expect.objectContaining({ first_answer: { response: { values: [7, 3, 9] } }, tries: 2, outcome: 'right' }),
       false,
     )
+    await user.click(await screen.findByRole('button', { name: /^Next/ }))
     await user.click(screen.getByRole('radio', { name: 'Liked it' }))
     expect(onRated).toHaveBeenCalledWith(1)
-    await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(onNext).toHaveBeenCalled()
   })
 
@@ -234,7 +236,7 @@ describe('TemplateBoard', () => {
       tries: 2,
       stimulus: { kind: 'number_pyramid', rows: 'bad' },
     }
-    const { user: u2 } = mount(<TemplateBoard round={fallbackRound} onNext={() => undefined} onCheck={fbCheck} onRated={fbRated} />)
+    const { user: u2, unmount: closeFallback } = mount(<TemplateBoard round={fallbackRound} onNext={() => undefined} onCheck={fbCheck} onRated={fbRated} />)
     await u2.type(screen.getByLabelText('Answer'), 'wrong')
     await u2.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('No.')).toBeInTheDocument()
@@ -242,7 +244,9 @@ describe('TemplateBoard', () => {
     await u2.type(screen.getByLabelText('Answer'), 'ok')
     await u2.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('That’s right.')).toBeInTheDocument()
+    await u2.click(await screen.findByRole('button', { name: /^Next/ }))
     expect(screen.getByRole('radio', { name: 'Liked it' })).toBeInTheDocument()
+    closeFallback() // the faces are a modal dialog: nothing beside them can be reached
 
     // Fallback missed + missing onCheck disabled
     const noCheck = mount(<TemplateBoard round={{ ...samplePyramidRound, stimulus: { kind: 'number_pyramid', rows: [[3], [1, 2]], hidden: [] } }} onNext={() => undefined} />)
@@ -292,6 +296,7 @@ describe('TemplateBoard', () => {
     await first.user.type(screen.getByLabelText('Row 2, brick 2'), '4')
     await first.user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('That’s right.')).toBeInTheDocument()
+    await first.user.click(await screen.findByRole('button', { name: /^Next/ }))
     await first.user.click(screen.getByRole('radio', { name: 'Liked it' }))
     await waitFor(() => expect(mock.attempts).toHaveLength(1))
     expect(mock.attempts[0]).toMatchObject({
@@ -301,7 +306,6 @@ describe('TemplateBoard', () => {
       first_answer: { response: { values: [7, 3, 4] } },
       outcome: 'right',
     })
-    await first.user.click(screen.getByRole('button', { name: 'Next' }))
     first.unmount()
 
     // Also cover choice action carrying template_round with rate=false and dynamic candidate_key.
@@ -573,9 +577,51 @@ describe('TemplateBoard', () => {
     await user.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('Thank you. This one is not marked.')).toBeInTheDocument()
     expect(onAnswered).not.toHaveBeenCalled()
-    expect(screen.queryByText('How was that one?')).not.toBeInTheDocument()
+    expect(screen.queryByText('How was the last round?')).not.toBeInTheDocument()
   })
 
+
+  it('counts down to the next round once a checked answer is in, then on the faces screen', async () => {
+    const onNext = vi.fn()
+    const { user } = mount(
+      <NextAfter.Provider value={1}>
+        <TemplateBoard round={{ ...(game.round as unknown as TemplateRoundOut), stimulus: {} }} onNext={onNext} onRated={async () => undefined} onCheck={async () => ({ correct: true, score: 1, reason: null })} />
+      </NextAfter.Provider>,
+    )
+    await user.type(await screen.findByLabelText('Answer'), 'four')
+    await user.click(screen.getByRole('button', { name: 'Check' }))
+    expect(await screen.findByText('That’s right.')).toBeInTheDocument()
+    expect(document.querySelector('[data-countdown]')).toHaveTextContent('1')
+    await user.click(await screen.findByRole('button', { name: /^Next/ }))
+    expect(document.querySelector('[data-countdown]')).toHaveTextContent('6')
+    await user.click(screen.getByRole('radio', { name: 'Liked it' }))
+    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1), { timeout: 4000 })
+  })
+
+  it('takes one face, and says its question only once the voice is ready', async () => {
+    const speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+    try {
+      const onDone = vi.fn()
+      const onRated = vi.fn().mockRejectedValue(new Error('refused'))
+      const faces = (ready: boolean) => <ProvideVoice clips={undefined} ready={ready}><HowWasIt onRated={onRated} onDone={onDone} /></ProvideVoice>
+      let arrive = () => {}
+      function Later() {
+        const [ready, setReady] = useState(false)
+        arrive = () => setReady(true)
+        return faces(ready)
+      }
+      const { user } = mount(<Later />)
+      expect(speech.said).toEqual([])
+      act(() => arrive())
+      expect(speech.said.map(s => s.text)).toEqual(['How was the last round?'])
+      await user.click(screen.getByRole('radio', { name: 'Liked it' }))
+      await user.click(screen.getByRole('radio', { name: 'Did not like it' }))
+      expect(onRated).toHaveBeenCalledTimes(1)
+      expect(onDone).toHaveBeenCalledTimes(1)
+    } finally {
+      speech.uninstall()
+    }
+  })
 
   it('sends a game step to the play route', async () => {
     let sent: unknown = null

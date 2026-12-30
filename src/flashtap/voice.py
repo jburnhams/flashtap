@@ -228,7 +228,7 @@ APP_LINES = (
     "That’s too many.",
     "That’s not enough.",
     "Which one next?",
-    "How was that one?",
+    "How was the last round?",
     "Time for a break?",
 )
 
@@ -337,13 +337,24 @@ def _is_sweepable(mode: rounds.Mode) -> bool:
     return mode.value in native_body.available_template_ids()
 
 
+# The most processes a sweep takes, however many cores there are: it runs beside the game it is making clips for,
+# and one per core drove the machine to a load of 52 and rounds to 19 s to load (the owner, 2026-12-30).
+SWEEP_WORKERS = 4
+
+
+def sweep_workers(kinds: int) -> int:
+    """How many processes share out `kinds` kinds."""
+    return min(kinds, os.cpu_count() or 1, SWEEP_WORKERS)
+
+
 def sweep_kinds(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -> dict[rounds.Mode, set[str]]:
     """Every line the rounds of these seeds say, over every loaded template and number of choices, and every step of
     difficulty (the engine's steps reach numbers the rounds by hand never ask about: "Put 8 ducks in the basket.").
 
     One kind per process (0.34.0): the sweep builds about two million rounds, which took 270 s of the tests' 300 s
     limit under coverage once telling the time in full came in. A kind's lines depend only on the kind and the
-    seeds, so the kinds are shared out and their lines joined; spawned, not forked, so every OS runs it the same way."""
+    seeds, so the kinds are shared out (at most SWEEP_WORKERS at once) and their lines joined; spawned, not forked,
+    so every OS runs it the same way."""
     from flashtap.templates import native_body
 
     every = list(seeds)
@@ -351,7 +362,7 @@ def sweep_kinds(seeds: Iterable[int], step_seeds: Iterable[int] | None = None) -
     kinds = [m for m in rounds.PLAYABLE if m not in rounds.DISABLED and _is_sweepable(m)]
     if not kinds:
         return {}
-    workers = min(len(kinds), os.cpu_count() or 1)
+    workers = sweep_workers(len(kinds))
     if workers < 2 or len(kinds) < 2 or native_body.has_scoped_override():
         return {mode: _sweep_kind(mode, every, stepped) for mode in kinds}
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:

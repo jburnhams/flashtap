@@ -65,7 +65,8 @@ export default defineVisualConfig({
             handlers: [nextRated],
             setup: async page => {
               await page.getByRole('row', { name: 'cow', exact: true }).click()
-              await page.getByRole('heading', { name: 'How was that one?' }).waitFor()
+              await page.getByRole('button', { name: 'Next' }).click() // the faces have a screen of their own, after the round
+              await page.getByRole('heading', { name: 'How was the last round?' }).waitFor()
             },
           },
         },

@@ -93,7 +93,8 @@ describe('Make it match', () => {
     await user.click(cells[0])
     await user.click(cells[4])
     await user.click(screen.getByRole('button', { name: 'Check' }))
-    expect(await screen.findByRole('heading', { name: 'How was that one?' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /^Next/ }))
+    expect(await screen.findByRole('heading', { name: 'How was the last round?' })).toBeInTheDocument()
   })
 })
 
@@ -150,7 +151,8 @@ describe('Mix two paints', () => {
     await user.click(screen.getByRole('button', { name: 'Red' }))
     await user.click(screen.getByRole('button', { name: 'Blue' }))
     await user.click(screen.getByRole('button', { name: 'Check' }))
-    expect(await screen.findByRole('heading', { name: 'How was that one?' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /^Next/ }))
+    expect(await screen.findByRole('heading', { name: 'How was the last round?' })).toBeInTheDocument()
   })
 })
 
