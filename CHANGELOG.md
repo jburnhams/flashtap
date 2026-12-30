@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30: controls are 44px on a touch screen
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its S4 target size.
+- Measured: the speaker, Next, Check and the stepper buttons were 40px. On a touch screen every button and list is now
+  at least 44px each way; a mouse sees no change. The globe's thin edge strip (Antarctica) is the drawing's shape.
+- Files: `web/src/styles/app.css`.
+
 ## 2026-12-30: the array grid gets a round
 
 - Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists, which includes the

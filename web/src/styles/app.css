@@ -6,3 +6,9 @@
 @import "strata-react/strata.css";
 @import "./theme.generated.css";
 @import "./theme.css";
+
+/* A finger needs a target of 44px (learning-research flashtap-changes S4); Strata's controls are 40px. Touch screens
+   only, so a mouse keeps the tighter look. */
+@media (pointer: coarse) {
+  button, select, [role='button'] { min-height: 44px; min-width: 44px; }
+}
