@@ -286,6 +286,20 @@ _cases(
     hint="Who sat?",
 )
 _cases("flashtap.daylight", {}, positions=[90])
+_KEY = {
+    "ask": "Legs?",
+    "yes_says": "It has legs.",
+    "no_says": "It has no legs.",
+    "yes": {"name": "bee"},
+    "no": {
+        "ask": "Shell?",
+        "yes_says": "It has a shell.",
+        "no_says": "It has no shell.",
+        "yes": {"name": "snail"},
+        "no": {"name": "worm"},
+    },
+}
+_cases("flashtap.sorting_key", {"key": _KEY}, thing="creature", key={**_KEY, "yes": {"name": "ant"}})
 _WEB = [
     ["grass", "rabbit"],
     ["grass", "mouse"],
@@ -337,7 +351,7 @@ INERT = {
 
 
 # Params without which these cases' generators build nothing, though the model does not require them.
-_NEEDED = {"cycle_id", "noun", "arrows"}
+_NEEDED = {"cycle_id", "noun", "arrows", "key"}
 
 
 def _params() -> list[tuple[str, str]]:
