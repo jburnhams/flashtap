@@ -172,3 +172,33 @@ def test_a_kind_taken_back_is_not_shown_again(client: TestClient) -> None:
         assert sessions.playable(db, d["id"], config, None)
         live = config.model_copy(update={"live": [mode]})
         assert not sessions.playable(db, d["id"], live, [])
+
+
+def test_a_round_that_moves_on_while_being_checked_is_checked_again(client: TestClient, db_env: str) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    d = _next(client, session, 0)
+    checked: list[str] = []
+
+    def playable(decision_id: str, _config: Config) -> bool:
+        checked.append(decision_id)
+        if len(checked) == 1:  # another request answers it and holds the next one meanwhile
+            _answer(client, learner, d)
+            _next(client, session, 1)
+        return True
+
+    with Session(create_engine(db_env)) as db:
+        info, _ = held.resume(db, learner, playable)
+    assert info is not None
+    assert info.resume is not None
+    assert info.resume.seq == 1
+    assert checked == [d["id"], info.resume.next.id]
+
+
+def test_an_answer_is_kept_when_the_hold_cannot_move_on(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_: object) -> bool:
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(held, "settle", broken)
+    learner = _learner(client)
+    _answer(client, learner, _next(client, _start(client, learner)["id"], 0))

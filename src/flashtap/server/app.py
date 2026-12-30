@@ -378,7 +378,13 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> C
 
     def answered(s: Session, learner_id: str) -> None:
         """An answer is logged: the hold moves on if the session had moved on without it (engine/held.py)."""
-        if held.settle(s, learner_id, lambda session_id, seq: sessions.again(s, session_id, seq, titles)):
+        try:
+            ended = held.settle(s, learner_id, lambda session_id, seq: sessions.again(s, session_id, seq, titles))
+        except Exception:  # the answer is already logged: the next load sorts the hold out
+            s.rollback()
+            logging.getLogger(__name__).exception("could not move the held round on")
+            return
+        if ended:
             hold_next_session(s, learner_id)
 
     @app.post("/api/v1/sessions", response_model=sessions.SessionInfo, status_code=201)

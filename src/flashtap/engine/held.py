@@ -114,6 +114,7 @@ def resume(
     if row is None or _answered(db, row):
         db.rollback()
         return None, []
+    seen = dict(row.payload)
     try:
         out = Next.model_validate(row.payload)
     except ValueError:  # stored by a version of the app whose rounds had another shape
@@ -124,10 +125,13 @@ def resume(
     retired = any(m in {x.value for x in rounds.DISABLED} for m in modes)
     ok = out is not None and config is not None and not retired and playable(out.id, config)
     store.hold(db, learner_id)  # after the check, which reads on connections of its own
-    row = db.get(HeldRound, learner_id)
+    row = db.get(HeldRound, learner_id, populate_existing=True)  # as it is now, not as read before the check
     if row is None or _answered(db, row):
         db.rollback()
         return None, []
+    if row.payload != seen:  # it moved on while being checked: check what is held now
+        db.rollback()
+        return resume(db, learner_id, playable, at)
     if not ok or out is None or config is None or row.loads >= LOADS:
         broken = modes if row.loads >= LOADS else []
         db.delete(row)
