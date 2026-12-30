@@ -599,6 +599,14 @@ class ParticleDrawing(BaseModel):
     motion: Literal["vibrate", "slide", "fly"]
 
 
+class FoodWebDrawing(BaseModel):
+    """Who eats what (`FoodWeb`, read only): each arrow is `[food, eater]` among `organisms`."""
+
+    kind: Literal["food_web"] = "food_web"
+    organisms: list[str]
+    arrows: list[tuple[str, str]]
+
+
 class ArrayDrawing(BaseModel):
     """Dots in equal rows and columns (`ArrayGrid`): multiplication as a thing to see."""
 
@@ -648,6 +656,7 @@ Drawing = Annotated[
     | NumberLineDrawing
     | GroupsDrawing
     | ArrayDrawing
+    | FoodWebDrawing
     | ParticleDrawing
     | BookDrawing,
     Field(discriminator="kind"),

@@ -16,6 +16,14 @@ Asked: a break inside Tubes waited for Next to be tapped before going back.
 
 Files: `web/play/Board.tsx` (`HowWasIt` screen, `useFaces`, `useNextButton`, `FACE_WAIT`), `web/play/index.ts`, `src/flashtap/voice.py`, the face tests, `web/play/TemplateBoard.tsx`, `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/integration/PlayScreen.test.tsx`, `src/flashtap/settings.py`, `docs/implementation-plan.md`, `docs/progress.md`.
 
+## 2026-12-30: who eats what
+
+- Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, the food web.
+- New generator `flashtap.food_web@1`: a web drawn from the template's arrows, one tap on what eats something or what
+  something eats. New drawing kind `food_web`. No learner gets it until a template using it is saved and then trialled or published.
+- Files: `templates/food_web.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
+  types, a story, tests.
+
 ## 2026-12-30: Capitals has a spare letter
 
 - Asked (the owner, 2026-12-30): apply the recommendations on the agents' learnings; one said the last pair answers itself.
