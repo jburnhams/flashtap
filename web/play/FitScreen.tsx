@@ -19,6 +19,7 @@ export function FitScreen({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = ref.current
+    /* v8 ignore next -- the ref is set by now, and every browser that runs the app has ResizeObserver */
     if (!el || typeof ResizeObserver === 'undefined') return
     const fit = () => {
       el.style.transform = el.style.marginBottom = ''

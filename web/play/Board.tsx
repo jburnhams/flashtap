@@ -336,7 +336,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   return (
     <section
       aria-labelledby="prompt"
-      className={cn('grid gap-6', fit && 'fit-board', fit && (round.show ? 'fit-lead' : ''))}
+      className={cn('grid gap-6', fit && 'fit-board', fit && round.show !== '' && 'fit-lead')}
       style={fit ? ({ '--wide': n <= 4 ? n : Math.ceil(n / 2), '--narrow': n <= 4 ? 2 : 3, '--deep': n <= 4 ? 1 : 2, '--tall': n <= 4 ? Math.ceil(n / 2) : Math.ceil(n / 3) } as CSSProperties) : undefined}
     >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
