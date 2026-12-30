@@ -490,10 +490,16 @@ export function Planned({ learner, embedded }: { learner: LearnerRow; embedded?:
     await Promise.race([answers.flush(), new Promise(resolve => { setTimeout(resolve, REPLY_AT_MOST) })])
     let s = await api.startSession(learner.id)
     // Handed back a round whose answer is still on its way: wait for that, then ask again.
-    const pending = s.resume && undelivered.get(s.resume.next.id)
+    const held = s.resume
+    const pending = held && undelivered.get(held.next.id)
     if (pending) {
-      await pending
-      s = await api.startSession(learner.id)
+      const landed = await Promise.race([pending.then(() => true), new Promise<false>(resolve => { setTimeout(resolve, REPLY_AT_MOST, false) })])
+      if (landed) s = await api.startSession(learner.id)
+      // Still on its way: kept rounds meanwhile, as when the server is away, rather than the answered one again.
+      else {
+        queryClient.setQueryData(keys.next(s.id, held.seq + 1), AWAY)
+        return { ...s, waiting: held.next.round?.mode }
+      }
     }
     if (s.resume) queryClient.setQueryData(keys.next(s.id, s.resume.seq), s.resume.next)
     return s
@@ -528,14 +534,14 @@ function nextOrAway(session: string, seq: number, games: boolean): Promise<Next 
 const REPLY_AT_MOST = 2000
 
 /** Decision `seq` of the session, asked for by number so a retry returns the same one; each Next asks for the one after. */
-function Decisions({ session, learner, embedded, onOld }: { session: SessionInfo; learner: LearnerRow; embedded?: Embedded; onOld: () => void }) {
-  const [seq, setSeq] = useState(session.resume?.seq ?? 0)
+function Decisions({ session, learner, embedded, onOld }: { session: SessionInfo & { waiting?: Mode }; learner: LearnerRow; embedded?: Embedded; onOld: () => void }) {
+  const [seq, setSeq] = useState((session.resume?.seq ?? 0) + (session.waiting ? 1 : 0))
   const queryClient = useQueryClient()
   // A game may go before a round, on a device that can draw one. Not inside another app: a sitting there is a few rounds.
   const [games] = useState(() => (embedded ? Promise.resolve(false) : canDraw()))
   const decision = useLoad({ queryKey: keys.next(session.id, seq), queryFn: async () => nextOrAway(session.id, seq, await games), staleTime: Infinity })
   // The kinds the engine chose this visit, newest first: what Play falls back on while the server is away.
-  const [chosen, setChosen] = useState<Mode[]>([])
+  const [chosen, setChosen] = useState<Mode[]>(session.waiting ? [session.waiting] : [])
   // The answer and face being sent, if any: the next decision is asked for only once their first try is over, so the
   // engine chooses knowing them; asked too soon, a third miss would not yet show and no break would be offered. A try
   // that found the server away does not hold Play up: the next decision then finds it away too. Nor does one whose

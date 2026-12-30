@@ -607,6 +607,27 @@ describe('Play, chosen for them', () => {
     expect(starts).toBe(3)
   }, 20_000)
 
+  it('waits only so long for that answer, then plays on without showing the answered round', async () => {
+    let land = () => {}
+    const landed = new Promise<void>(resolve => { land = resolve })
+    server.use(
+      http.post('*/api/attempts', async () => {
+        await landed
+        return HttpResponse.json({ event_id: 'x', first_correct: true, duplicate: false })
+      }),
+      http.post('*/api/v1/sessions', () => HttpResponse.json({ id: SESSION, learner_id: FOX, policy: 'utility@4', config: {}, started_at: '2026-11-23T09:00:00Z', resume: { seq: 1, next: decisionFor(1), last: true } }, { status: 201 })),
+    )
+    mock.plan = ['counting', 'matching', 'end']
+    const { user } = openApp(`/?mode=next&learner=${FOX}`)
+    await user.click(await screen.findByRole('row', { name: tile('cow') }))
+    try {
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      expect(await screen.findByText(/this round is one kept on this device/, {}, { timeout: 10_000 })).toBeInTheDocument()
+    } finally {
+      land()
+    }
+  }, 20_000)
+
   it('asks who is playing before choosing for them', async () => {
     openApp('/?mode=next')
     expect(await screen.findByText('Choose who is playing')).toBeInTheDocument()
