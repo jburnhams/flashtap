@@ -60,7 +60,8 @@ describe('Set the clock', () => {
     screen.getByRole('slider', { name: 'Hour hand' }).focus()
     await user.keyboard('{ArrowRight}')
     await user.click(screen.getByRole('button', { name: 'Check' }))
-    expect(await screen.findByRole('heading', { name: 'How was that one?' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /^Next/ }))
+    expect(await screen.findByRole('heading', { name: 'How was the last round?' })).toBeInTheDocument()
     expectOneFilledButton()
   })
 

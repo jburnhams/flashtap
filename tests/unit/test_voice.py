@@ -179,6 +179,13 @@ def test_the_sweep_says_the_same_in_one_process_as_shared_out(monkeypatch):
     assert voice.sweep(range(3), range(2)) == shared
 
 
+def test_a_sweep_leaves_cores_for_the_game(monkeypatch):
+    """However many cores there are, the sweep takes no more than SWEEP_WORKERS of them."""
+    monkeypatch.setattr(voice.os, "cpu_count", lambda: 64)
+    assert voice.sweep_workers(100) == voice.SWEEP_WORKERS == 4
+    assert voice.sweep_workers(3) == 3
+
+
 @FULL_SWEEP
 @pytest.mark.timeout(600)
 def test_every_step_of_difficulty_is_in_the_lines(full_sweep: set[str]):

@@ -23,6 +23,22 @@ the template where possible; authoring reports listed what they could not.
 - `templates/track_b/literacy.py`: `dropped_cluster_letter` only when a cluster letter really is dropped.
 - **new** `tests/unit/test_report_wrong_lines.py`.
 
+## 2026-12-30: a voice build takes at most 4 processes
+
+- Asked (the owner, 2026-12-30): rounds were very slow to load; cap the voice build. A build set off by a deploy was
+  sweeping the rounds on one process per core beside the server.
+- `sweep_kinds` takes at most `SWEEP_WORKERS` (4) processes.
+- Files: `src/flashtap/voice.py`, `tests/unit/test_voice.py`.
+
+## 2026-12-30: the faces get their own screen, so a break ends by itself
+
+Asked: a break inside Tubes waited for Next to be tapped before going back.
+
+- The break that waited had asked how the last round was. The faces were under the board, out of sight, and held the count until one was tapped. They now have a screen of their own, after the round: "How was the last round?", three faces and Next, which counts 5 seconds longer than a round's and goes by itself. A face goes on at once. On Play too.
+- A round whose answer the server checks had a plain Next with no countdown at all. It now counts down like every other round.
+
+Files: `web/play/Board.tsx` (`HowWasIt` screen, `useFaces`, `useNextButton`, `FACE_WAIT`), `web/play/index.ts`, `src/flashtap/voice.py`, the face tests, `web/play/TemplateBoard.tsx`, `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/integration/PlayScreen.test.tsx`, `src/flashtap/settings.py`, `docs/implementation-plan.md`, `docs/progress.md`.
+
 ## 2026-12-30: who eats what
 
 - Asked (the owner, 2026-12-30): carry on with learning-research's `design/unbuilt.md`; next, the food web.
