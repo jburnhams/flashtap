@@ -1463,6 +1463,21 @@ export interface components {
             ][];
         };
         /**
+         * ArrayDrawing
+         * @description Dots in equal rows and columns (`ArrayGrid`): multiplication as a thing to see.
+         */
+        ArrayDrawing: {
+            /** Columns */
+            columns: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "array";
+            /** Rows */
+            rows: number;
+        };
+        /**
          * AttemptIn
          * @description `POST /api/attempts`: one round answered, sent once the round is over (or left).
          */
@@ -3129,7 +3144,7 @@ export interface components {
              */
             distractor: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["BookDrawing"]) | null;
             /** Feedback */
             feedback: string;
             fraction?: components["schemas"]["Fraction"] | null;
@@ -3475,7 +3490,7 @@ export interface components {
              */
             caption: string;
             /** Drawing */
-            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing?: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["BookDrawing"]) | null;
             /** Id */
             id: string;
             /** Picture */
@@ -3943,7 +3958,7 @@ export interface components {
              */
             done_feedback: string;
             /** Drawing */
-            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["BookDrawing"]) | null;
+            drawing: (components["schemas"]["MoneyDrawing"] | components["schemas"]["CoinsDrawing"] | components["schemas"]["SolidDrawing"] | components["schemas"]["FillDrawing"] | components["schemas"]["BalanceDrawing"] | components["schemas"]["LengthDrawing"] | components["schemas"]["TurnDrawing"] | components["schemas"]["TenFrameDrawing"] | components["schemas"]["RekenrekDrawing"] | components["schemas"]["BondDrawing"] | components["schemas"]["TallyDrawing"] | components["schemas"]["PictogramDrawing"] | components["schemas"]["BaseTenDrawing"] | components["schemas"]["NumberLineDrawing"] | components["schemas"]["GroupsDrawing"] | components["schemas"]["ArrayDrawing"] | components["schemas"]["BookDrawing"]) | null;
             experiment: components["schemas"]["ExperimentPicture"] | null;
             /** Exposure Ms */
             exposure_ms: number | null;

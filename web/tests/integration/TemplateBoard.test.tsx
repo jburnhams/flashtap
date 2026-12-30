@@ -69,6 +69,16 @@ describe('TemplateBoard', () => {
     expect(answered).toHaveBeenCalledWith(expect.objectContaining({ first_answer: { option: 'roots' }, outcome: 'right' }), true)
   })
 
+  it('draws the array of a template round from its stimulus, and says its rows without the total', async () => {
+    const round = {
+      ...sampleScienceRound, scoring: 'option_match', interaction: 'select_one', prompt: 'How many dots are there?',
+      stimulus: { mechanic: 'select_one', drawing: { kind: 'array', rows: 4, columns: 6 } },
+      options: [{ id: 'n24', label: '24', picture: null }, { id: 'n10', label: '10', picture: null }],
+    } as unknown as TemplateRoundOut
+    mount(<TemplateBoard round={round} onNext={() => undefined} />)
+    expect(await screen.findByRole('img', { name: '4 rows with 6 dots in each' })).toBeInTheDocument()
+  })
+
   it('gives a tally to read its tiles to pick from, not a box to type in', async () => {
     const tile = (id: string, correct: boolean) => ({ id, label: id, word: id, correct, feedback: id })
     const round = {

@@ -39,7 +39,7 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { ArrayGrid, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
@@ -714,12 +714,13 @@ const DRAWN: Record<RoundDrawing['kind'], string> = {
   base_ten: 'Blocks of tens and ones',
   number_line: 'A number line with a dot on it',
   groups: 'Equal groups of dots',
+  array: 'Dots in rows and columns',
   book: 'A book with a part highlighted',
 }
 
 const SHOWN_WIDTH: Record<RoundDrawing['kind'], string> = {
   money: 'w-48', coins: 'w-96', solid: 'w-48', fill: 'w-48', turn: 'w-48', balance: 'w-80', length: 'w-96', ten_frame: 'w-80', rekenrek: 'w-96', bond: 'w-80',
-  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', book: 'w-96',
+  tally: 'w-80', pictogram: 'w-96', base_ten: 'w-80', number_line: 'w-96', groups: 'w-96', array: 'w-80', book: 'w-96',
 }
 
 /**
@@ -802,6 +803,8 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
       return <NumberLine min={drawing.low} max={drawing.high} marks={[{ value: drawing.mark }]} labelEvery={drawing.label_every} label={label} className={className} />
     case 'groups':
       return <EqualGroups groups={drawing.groups} perGroup={drawing.per_group} label={label} className={className} />
+    case 'array':
+      return <ArrayGrid rows={drawing.rows} columns={drawing.columns} label={label && `${drawing.rows} rows with ${drawing.columns} dots in each`} className={className} />
     case 'book':
       // Only to look at: its parts are buttons for a round that taps them (strata-react 2.4.3 `BookScene`), here the
       // answer is a tile, so the scene is `inert` and out of the Tab path.

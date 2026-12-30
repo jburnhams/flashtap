@@ -590,6 +590,14 @@ class GroupsDrawing(BaseModel):
     per_group: int = Field(ge=1, le=10)
 
 
+class ArrayDrawing(BaseModel):
+    """Dots in equal rows and columns (`ArrayGrid`): multiplication as a thing to see."""
+
+    kind: Literal["array"] = "array"
+    rows: int = Field(ge=1, le=10)
+    columns: int = Field(ge=1, le=10)
+
+
 class TurnDrawing(BaseModel):
     """An arrow pointing one way (`TurnArrow`), with a turn of `quarters` drawn round it (0: none)."""
 
@@ -630,6 +638,7 @@ Drawing = Annotated[
     | BaseTenDrawing
     | NumberLineDrawing
     | GroupsDrawing
+    | ArrayDrawing
     | BookDrawing,
     Field(discriminator="kind"),
 ]

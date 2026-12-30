@@ -19,6 +19,17 @@
   **new** `tests/unit/test_held.py`, `tests/integration/test_server_api.py`,
   `web/tests/integration/PlayScreen.test.tsx`.
 
+## 2026-12-30: the array grid gets a round
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists, which includes the
+  components strata-react has and no Flashtap round uses. First, `ArrayGrid`.
+- New generator `flashtap.array_count@1`: an array of dots up to 10 by 10, one tap on a numeral. The wrong numerals
+  are the sides added, a row missed or counted twice, and a near number. New drawing kind `array`.
+- No learner gets these rounds until a round template using the generator is saved to the database and trialled (a
+  saved draft can be previewed).
+- Files: `templates/array_count.py`, `templates/registry.py`, `mechanics.py`, `web/play/Board.tsx`, the API schema and
+  types, tests.
+
 ## 2026-12-30: watch first
 
 - Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its S1.
