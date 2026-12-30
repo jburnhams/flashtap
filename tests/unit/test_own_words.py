@@ -41,6 +41,9 @@ def test_spelling_takes_the_templates_words_and_tiles() -> None:
     built = _rounds("flashtap.spelling_build", {"words": ENDINGS, "spare_tiles": 1})
     spelt = {"".join(str(p.word) for p in sorted(b.pieces, key=lambda p: p.id) if p.id.startswith("t")) for b in built}
     assert spelt == NAMES
+    for b in built:  # the scored order: each place takes the tile that spells that part of the word
+        by_id = {p.id: str(p.word) for p in b.pieces}
+        assert "".join(by_id[place.takes[0]] for place in b.places) in NAMES
     tiles = {p.word for b in built for p in b.pieces}
     assert {"tion", "ture", "ck"} <= tiles
 
@@ -126,3 +129,29 @@ def test_a_template_of_its_own_words_passes_the_checker(db_engine: Engine) -> No
         spec["generator"]["params"] = params | {"words": ENDINGS}
         report = api.verify_spec(db_engine, spec, mode="draft")
         assert report.ok, [(i.code, i.message) for i in report.issues]
+
+
+def test_spare_tiles_avoid_the_sounds_a_known_word_has() -> None:
+    built = _rounds("flashtap.spelling_build", {"words": ["mother"], "spare_tiles": 3})
+    assert "u" not in {p.word for b in built for p in b.pieces}
+
+
+@pytest.mark.parametrize(
+    ("ref", "params", "match"),
+    [
+        (
+            "flashtap.spelling_build",
+            {"words": [{"word": "question", "picture": "noto:chicken", "parts": list("question")}]},
+            "at most 7",
+        ),
+        (
+            "flashtap.phonics_words",
+            {"variant": "tricky_words", "words": ["said", "was", {"word": "one", "picture": "noto:no-such"}]},
+            "Not a picture",
+        ),
+        ("flashtap.spelling_build", {"words": [{"word": "cat", "picture": "NOTO:no-such"}]}, "Not a picture"),
+    ],
+)
+def test_more_bad_lists_are_refused(ref: str, params: dict[str, Any], match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        _rounds(ref, params, seeds=1)

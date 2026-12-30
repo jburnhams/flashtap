@@ -468,6 +468,9 @@ class PhonicsWordsParams(BaseModel):
             raise ValueError("words: missing_word asks its own sentences; write them with flashtap.authored_choice.")
         own_words.check_words(self.words)
         own_words.enough(len(self.words), rounds.MIN_CHOICES)
+        for word in self.words:
+            if word.picture:  # even where none is drawn (tricky words): a misspelt id is said, not kept
+                own_words.check_picture(word.picture)
         if self.variant != "tricky_words":  # a tricky word needs no picture
             own_words.things(self.words)
         return self

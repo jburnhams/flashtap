@@ -84,6 +84,8 @@ def spell_word(
         graphemes = list(tiles)
         sounds = {g.grapheme: g.phoneme for g in reversed(lexicon.words().gpcs)}
         heard_ = [(g, sounds.get(g, "")) for g in graphemes]  # "tion" is no one sound: nothing is near it
+        if [g.grapheme for g in answer.sounds] == graphemes:  # a known word: its own sounds ("o" in mother is /ʌ/)
+            heard_ = [(g.grapheme, g.phoneme) for g in answer.sounds]
     else:
         answer = rng.choice(words_to_spell(top, single_letters)) if word is None else word
         graphemes = [g.grapheme for g in answer.sounds]

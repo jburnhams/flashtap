@@ -58,6 +58,9 @@ HOMOPHONES = tuple(
 )  # fmt: skip
 
 
+MOST_TILES = 7  # one place each, named first to seventh
+
+
 class OwnWord(BaseModel):
     """One word of a template's own list; a bare string is the word alone."""
 
@@ -80,7 +83,12 @@ class OwnWord(BaseModel):
 def check_picture(ref: str) -> str:
     """`ref`, if it names a picture there is: a `noto:` or `lucide:` id must be in the catalogue or Etch's library."""
     bad = picture_or_none(ref) is None
-    if not bad and ref.startswith(("noto:", "lucide:")) and not ref.startswith(snapshots.LIBRARY_PICTURE):
+    # Told by the cleaned prefix, matched as written: "NOTO:x" or a padded id is in no catalogue.
+    if (
+        not bad
+        and ref.strip().lower().startswith(("noto:", "lucide:"))
+        and not ref.startswith(snapshots.LIBRARY_PICTURE)
+    ):
         bad = ref not in _catalogue()
     if bad:
         raise ValueError(
@@ -157,6 +165,8 @@ def parts(word: OwnWord) -> tuple[str, ...]:
     got = word.parts or tuple(g.grapheme for g in (known.sounds if known else ()))
     if not got or any("_" in p for p in got):
         raise ValueError(f"words: give {word.word!r} its letter tiles, {{word, parts}}.")
+    if len(got) > MOST_TILES:
+        raise ValueError(f"words: {word.word!r} has {len(got)} tiles; a word takes at most {MOST_TILES}.")
     if "".join(got) != word.word or len(got) < 2 or not all(got):
         raise ValueError(f"words: parts {list(got)} must be two or more that spell {word.word!r}.")
     if len(set(got)) != len(got):  # two equal tiles belong to two places and a tile may belong to one
