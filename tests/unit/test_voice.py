@@ -552,5 +552,11 @@ def test_a_kind_that_declares_nothing_or_rewords_after_is_swept() -> None:
     with native_body.use_template_specs(specs):
         assert native_body.every_native_round(Mode.COUNTING) is None
         assert native_body.every_native_round(Mode.SPELLED_RIGHT) is None
+    generator = spec.generator.model_copy(
+        update={"params": {**spec.generator.params, "wrong_for": {"letter_missing": "Listen again."}}}
+    )
+    reworded = {Mode.SPELLED_RIGHT.value: spec.model_copy(update={"generator": generator})}
+    with native_body.use_template_specs(reworded):
+        assert native_body.every_native_round(Mode.SPELLED_RIGHT) is None
     with native_body.use_template_specs({}):
         assert native_body.every_native_round(Mode.SPELL_WORD) is None

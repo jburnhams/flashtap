@@ -94,7 +94,7 @@ def long_or_short(rng: random.Random, choices: int) -> Body:
             picture=w,
             word=w,
             correct=w == said,
-            feedback=f"Yes! That one is {said}." if w == said else f"No, that one is {said}.",
+            feedback=f"Yes! That one is {said}." if w == said else f"No, not {w}.",
             distractor="" if w == said else dx.OTHER_END,
             reveal=f"That one is {said}." if w == said else "",
         )

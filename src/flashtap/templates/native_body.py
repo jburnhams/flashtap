@@ -890,9 +890,12 @@ def every_native_round(mode: Mode) -> Iterator[Round] | None:
         _prepared_spec(mode, hashed, level, rounds.MIN_CHOICES, template.read_aloud, template.hover, words_shown)
         for level in levels
     ]
-    # `use_wording` rewrites a round after its generator (`own_wording`), which `every` does not go through.
+    # `use_wording` and `wrong_for` rewrite a round after its generator (`own_wording`), which `every` does not go
+    # through. Its other controls only take lines away (`not_words`) or change pictures.
     if any(
-        not hasattr(gen, "every") or (getattr(params, "use_wording", False) and not getattr(gen, "words_itself", False))
+        not hasattr(gen, "every")
+        or getattr(params, "wrong_for", None)
+        or (getattr(params, "use_wording", False) and not getattr(gen, "words_itself", False))
         for _, gen, params, *_ in prepared
     ):
         return None
