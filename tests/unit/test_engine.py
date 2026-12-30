@@ -695,12 +695,34 @@ def test_scores_are_log_loss_and_brier_best_first() -> None:
     log = [event(Mode.MATCHING, right=i % 4 != 0, at=T0 + timedelta(minutes=i)) for i in range(20)]
     log.append(event(Mode.MATCHING, struck="someone else", at=LATER))
     out = evaluate.scores([log], G)
-    assert [x.attempts for x in out] == [20, 20, 20]  # the struck attempt is not predicted
+    assert [x.attempts for x in out] == [20, 20, 20, 20]  # the struck attempt is not predicted
     assert out == sorted(out, key=lambda x: x.log_loss)
     assert evaluate.rule_pairs(log[:1], 5, 0.6)[0] == (0.6, False)  # no answers yet: the base rate
     f = evaluate.fit([log], G)
     assert f.window in evaluate.WINDOWS
     assert f.base == 0.75
+
+
+def test_bkt_predicts_a_right_answer_as_knowing_without_slipping_or_guessing() -> None:
+    """learning-research E7: P(right) = P(known)(1 - slip) + (1 - P(known)) guess, with slip and guess that way round."""
+    params = Params(prior=0.25, learn=0.05, slip=0.12)
+    one = event()
+    [(p, _)] = evaluate.bkt_pairs([one], params)
+    assert one.options == 4
+    assert p == pytest.approx(0.25 * 0.88 + 0.75 * 0.25)
+
+
+def test_the_moving_average_leans_to_the_latest_answer() -> None:
+    log = [event(right=r, at=T0 + timedelta(hours=i), session=f"s{i}") for i, r in enumerate((True, False, True))]
+    assert [p for p, _ in evaluate.average_pairs(log, 0.5, 0.6)] == pytest.approx([0.6, 0.8, 0.4])
+
+
+def test_fit_chooses_the_moving_averages_weight_that_predicts_best() -> None:
+    log = [event(right=i < 10, at=T0 + timedelta(hours=i), session=f"s{i}") for i in range(30)]
+    f = evaluate.fit([log], Graph((), {}, {}))
+    loss = {a: evaluate.score("", "", evaluate.average_pairs(log, a, f.base)).log_loss for a in evaluate.ALPHAS}
+    assert f.alpha == min(loss, key=lambda a: loss[a])
+    assert f.alpha != evaluate.DEFAULT.alpha  # so this log tells a fitted weight from the default
 
 
 def test_simulated_learners_follow_the_graph_and_replay_from_their_seed() -> None:
@@ -937,7 +959,7 @@ def test_replay_remakes_every_logged_decision_even_after_a_strike(db_session: Se
     assert out.decisions == len(store.decisions(db_session, fox)) > 10
     assert (out.reproduced, out.differences) == (out.decisions, [])
     assert out.simulation is None
-    assert {s.model for s in out.scores} == {"engine", "bkt", "rule"}
+    assert {s.model for s in out.scores} == {"engine", "bkt", "rule", "average"}
     assert out.scores[0].attempts == len(store.events(db_session, fox)) - 1
 
     saved = store.export(db_session, fox, [])
