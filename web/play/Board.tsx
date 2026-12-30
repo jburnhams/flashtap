@@ -465,12 +465,16 @@ function tilePicture(o: Option, over = false) {
  * emoji not yet switched, a numeral, a word) is drawn as it is. The tile is already named by its word, so the drawing
  * is hidden from a screen reader.
  */
+// Sized by the type step it sits in (a ChoiceGrid tile's is capped to the tile), never by the file: a library drawing
+// is 512px and a bundled one 128px, and `h-full` in an inline span let each draw at its own size, side by side.
+const PICTURE = 'mx-auto size-[1em] object-contain'
+
 /**
  * What a tile's picture string is drawn as (`tileText`): a catalogue picture, a number sentence on one line (0.58.0, the owner:
  * "specify one line and auto size to fit"), a story's answer (text, sized by ChoiceGrid's `fitText`), or the text as it is. A number sentence's size is
  * CSS that reads the tile (ChoiceGrid's tile is a size container) and `--chars`: no measuring in script, so it renders the same twice.
  */
-export function pictureNode(picture: string, className = 'mx-auto h-full w-full object-contain') {
+export function pictureNode(picture: string, className = PICTURE) {
   const kind = tileText(picture)
   if (kind === 'sentence') return <span className="fit-line text-center" style={{ '--chars': picture.length } as CSSProperties}>{picture}</span>
   // A story's answer (`wrapped`) is words, not a numeral: it is drawn as text and ChoiceGrid's `fitText` sizes it (below).

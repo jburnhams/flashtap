@@ -81,7 +81,7 @@ export function WatchFirst({ who, mechanic, mode = mechanic, onDone }: { who: st
     watched(who, mode)
     onDone()
   }
-  const picture = (t: Thing) => (t.picture.includes(':') ? <Picture name={t.picture} label="" className="mx-auto h-full w-full object-contain" /> : t.picture)
+  const picture = (t: Thing) => (t.picture.includes(':') ? <Picture name={t.picture} label="" className="mx-auto size-[1em] object-contain" /> : t.picture)
   return (
     <section aria-label="Watch first" className="grid gap-6">
       <PageHeader title="Watch first" actions={<Button variant="default" onClick={done}>My turn</Button>} />
