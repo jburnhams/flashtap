@@ -63,7 +63,7 @@ function watched(who: string, mode: string) {
   }
 }
 
-export function WatchFirst({ who, mode = mechanic, mechanic, onDone }: { who: string; mode?: string; mechanic: Mechanic; onDone: () => void }) {
+export function WatchFirst({ who, mechanic, mode = mechanic, onDone }: { who: string; mode?: string; mechanic: Mechanic; onDone: () => void }) {
   const example = EXAMPLES[mechanic] as Example
   const moves = example.pieces.flatMap(p => {
     const place = example.places.find(x => x.takes.split(' ').includes(p.id))
