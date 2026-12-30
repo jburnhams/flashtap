@@ -989,20 +989,64 @@ describe('Play, chosen for them', () => {
       expect(mock.nextRequests).toEqual([0, 1])
     })
 
-    it('says so when a pick does not reach the server, and goes on past a face that is not saved', async () => {
+    it('plays the pick at once with the server away, and sends it ahead of the answer', async () => {
       server.use(nextChoice, pickFails)
       const { user } = openApp(`/?mode=next&learner=${FOX}`)
       await user.click(await screen.findByRole('row', { name: 'Counting' }))
-      expect(await screen.findByRole('status')).toHaveTextContent('That pick did not reach the server: tap one again.')
-      server.use(http.post('*/api/v1/sessions/:id/decisions/:seq/pick', async ({ params, request }) => {
-        mock.picks[Number(params.seq)] = ((await request.json()) as { offer: number }).offer
-        return HttpResponse.json(decisionFor(Number(params.seq)))
-      }), ratingRefused)
-      await user.click(screen.getByRole('row', { name: 'Counting' }))
-      await user.click(await screen.findByRole('row', { name: tile('3') }))
+      await user.click(await screen.findByRole('row', { name: tile('3') })) // on screen though no pick has landed
+      expect(mock.picks).toEqual({})
+      expect(mock.attempts).toHaveLength(0) // the answer waits behind the pick
+      server.resetHandlers()
+      server.use(nextChoice, ratingRefused)
+      await answers.flush()
+      await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
+      expect(mock.picks).toEqual({ 0: 0 })
       await user.click(await screen.findByRole('button', { name: /^Next/ }))
       await user.click(screen.getByRole('radio', { name: 'Did not like it' }))
       await vi.waitFor(() => expect(screen.queryByRole('heading', { name: 'How was the last round?' })).not.toBeInTheDocument())
+    })
+
+    it('puts the server’s own round on screen when it refuses a pick', async () => {
+      server.use(nextChoice)
+      const { user } = openApp(`/?mode=next&learner=${FOX}`)
+      await screen.findByRole('heading', { level: 1, name: 'Which one next?' })
+      mock.picks[0] = 1 // picked elsewhere meanwhile: Listen
+      await user.click(screen.getByRole('row', { name: 'Counting' }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'Listen, then tap the letter it starts with.' })).toBeInTheDocument()
+      await user.click(screen.getByRole('row', { name: tile('d') }))
+      await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
+      expect(mock.attempts[0]).toMatchObject({ mode: 'listen' })
+    })
+
+    it('asks for no later decision while the pick is unsent', async () => {
+      server.use(nextChoice, pickFails, http.get('*/api/rounds', () => HttpResponse.error())) // and no rounds to keep
+      const { user } = openApp(`/?mode=next&learner=${FOX}`)
+      await user.click(await screen.findByRole('row', { name: 'Counting' }))
+      await user.click(await screen.findByRole('row', { name: tile('3') }))
+      await user.click(await screen.findByRole('button', { name: /^Next/ }))
+      await screen.findByRole('heading', { name: 'How was the last round?' }) // a choice asks: its own Next moves on
+      await user.click(screen.getByRole('button', { name: /^Next/ }))
+      const again = await screen.findByRole('button', { name: 'Try the server again' }, { timeout: 8000 })
+      await user.click(again)
+      await vi.waitFor(() => expect(again).toBeEnabled(), { timeout: 8000 })
+      expect(mock.nextRequests).toEqual([0]) // decision 1 would make the server refuse the pick and its answer
+      server.resetHandlers()
+      server.use(nextChoice)
+      await answers.flush()
+      await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
+      expect(mock.picks).toEqual({ 0: 0 })
+    }, 20_000) // several waits of the two seconds Next gives a reply
+
+    it('restores the server’s round when a later try of the pick is refused', async () => {
+      server.use(nextChoice, pickFails)
+      const { user } = openApp(`/?mode=next&learner=${FOX}`)
+      await user.click(await screen.findByRole('row', { name: 'Counting' }))
+      await screen.findByRole('row', { name: tile('3') })
+      mock.picks[0] = 1 // picked elsewhere meanwhile: Listen
+      server.resetHandlers()
+      server.use(nextChoice)
+      await answers.flush()
+      expect(await screen.findByRole('heading', { level: 1, name: 'Listen, then tap the letter it starts with.' })).toBeInTheDocument()
     })
 
     it('stores the sad face as -1', async () => {

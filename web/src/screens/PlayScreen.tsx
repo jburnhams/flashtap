@@ -40,10 +40,10 @@
 //
 // Some way into a session a longer game may be offered before a round (../games.tsx), which the learner can turn down.
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
 import { Board, Demonstrate, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
-import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepPick, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -435,9 +435,9 @@ const KEPT = 'The server can’t be reached, so this round is one kept on this d
 /** Keeps a learner’s answer to send (the shell refreshes the learners’ records whenever one is sent), and counts it on
  * the running score at once, sent or waiting: `right` is the first answer as the round's own key says, which is what
  * the server will judge from the same round. */
-function keep(who: LearnerRow, attempt: Omit<AttemptIn, 'learner_id' | 'event_id'>, right: boolean, tally: Tally): { id: string; delivered: Promise<Delivery> } {
+function keep(who: LearnerRow, attempt: Omit<AttemptIn, 'learner_id' | 'event_id'>, right: boolean, tally: Tally, after?: string): { id: string; delivered: Promise<Delivery> } {
   const id = newId()
-  const delivered = keepAttempt({ ...attempt, event_id: id, learner_id: who.id }, `${who.nickname}, ${modeLabel(attempt.mode)}`)
+  const delivered = keepAttempt({ ...attempt, event_id: id, learner_id: who.id }, `${who.nickname}, ${modeLabel(attempt.mode)}`, after)
   tally(id, right)
   return { id, delivered }
 }
@@ -568,6 +568,14 @@ function nextOrAway(session: string, seq: number, games: boolean): Promise<Next 
   })
 }
 
+/** Gives a pick still on the device one more go. False while it is unsent: the server refuses a pick once the next
+ * decision has been asked for, and the answer with it, so that decision is not to be asked for yet. */
+async function pickSent(decision: string | null): Promise<boolean> {
+  if (!decision || !unsent(decision)) return true
+  await trySending()
+  return !unsent(decision)
+}
+
 /** The longest Next waits for the server to take an answer before moving on: it stays queued on the device either way. */
 const REPLY_AT_MOST = 2000
 
@@ -577,7 +585,21 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
   const queryClient = useQueryClient()
   // A game may go before a round, on a device that can draw one. Not inside another app: a sitting there is a few rounds.
   const [games] = useState(() => (embedded ? Promise.resolve(false) : canDraw()))
-  const decision = useLoad({ queryKey: keys.next(session.id, seq), queryFn: async () => nextOrAway(session.id, seq, await games), staleTime: Infinity })
+  // The pick from each choice of two, by its decision: its answer is sent after it, and no later decision is asked for
+  // while it is unsent. `picked` is the latest decision picked from.
+  const picks = useRef(new Map<string, { id: string; seq: number }>())
+  const picked = useRef<string | null>(null)
+  const decision = useLoad({ queryKey: keys.next(session.id, seq), queryFn: async () => ((await pickSent(picked.current)) ? nextOrAway(session.id, seq, await games) : AWAY), staleTime: Infinity })
+  // A pick the server refuses (the choice was answered elsewhere), on its first try or a later one, puts the server's own
+  // decision back on screen; what answers that is not to wait on the refused pick.
+  useEffect(() => answers.subscribe(() => {
+    const refused = new Set(answers.snapshot().refused.map(r => r.id))
+    for (const [d, p] of picks.current) {
+      if (!refused.has(p.id)) continue
+      picks.current.delete(d)
+      void queryClient.invalidateQueries({ queryKey: keys.next(session.id, p.seq) })
+    }
+  }), [queryClient, session.id])
   // The kinds the engine chose this visit, newest first: what Play falls back on while the server is away.
   const [chosen, setChosen] = useState<Mode[]>(session.waiting?.mode ? [session.waiting.mode] : [])
   // The answer and face being sent, if any: the next decision is asked for only once their first try is over, so the
@@ -607,8 +629,19 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
       if (d === 'sent') return queryClient.prefetchQuery({ queryKey: keys.next(session.id, seq + 1), queryFn: async () => api.next(session.id, seq + 1, await games), staleTime: Infinity, retry: false })
     })
   }
+  const back = (n: Next) => queryClient.setQueryData(keys.next(session.id, n.seq), n)
+  // The picked round is shown at once from the offer, which carries it, and the pick is sent behind it.
+  const pick = (d: Next, offers: OfferOut[], offer: number) => {
+    const o = offers[offer] as OfferOut // the tapped one of those shown
+    const id = newId()
+    picks.current.set(d.id, { id, seq: d.seq })
+    picked.current = d.id
+    sending.current = [keepPick(session.id, d.seq, offer, id, `${learner.nickname}, a pick`)]
+    sent(d.id, id)
+    back({ ...d, picked: offer, round: o.round, template_round: o.template_round, skill: o.skill, skill_title: o.skill_title, why: `${d.why} ${o.why}` })
+  }
   const record = (d: Next, r: Round, a: Answered, right: boolean) => {
-    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
+    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally, picks.current.get(d.id)?.id)
     last.current = kept.id
     sending.current = [kept.delivered]
     sent(d.id, kept.id)
@@ -617,7 +650,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
   const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
     const attemptMode = r.candidate_key || r.template_id
     const { ink, ...report } = a
-    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: attemptMode, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...report }, right, tally)
+    const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: attemptMode, version: r.template_version, content: {}, snapshots: r.snapshots, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...report }, right, tally, picks.current.get(d.id)?.id)
     if (ink) keepInk(kept.id, ink, `${learner.nickname}, a drawing`)
     last.current = kept.id
     sending.current = [kept.delivered]
@@ -630,7 +663,6 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
     return p
   }
   const next = () => { if (onward()) embedded?.onPlayed() }
-  const back = (n: Next) => queryClient.setQueryData(keys.next(session.id, n.seq), n)
   return (
     <DataView state={decision} isEmpty={() => false} skeleton={<RoundSkeleton />} empty={<EmptyState title="Nothing chosen">The server chose nothing.</EmptyState>}>
       {d =>
@@ -639,19 +671,19 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
         d.action === 'end' && session.resume?.last && seq > session.resume.seq ? (
           <Over onOver={onOld} />
         ) : d.action === 'away' ? (
-          <AwayRounds key={seq} session={session} seq={seq} learner={learner} kinds={chosen} onBack={back} onPlayed={embedded?.onPlayed} />
+          <AwayRounds key={seq} session={session} picked={picked} seq={seq} learner={learner} kinds={chosen} onBack={back} onPlayed={embedded?.onPlayed} />
         ) : d.game ? (
           <GameOffer key={d.game.id} game={d.game} onDone={() => back({ ...d, game: null })} />
         ) : (d.action === 'round' || d.action === 'choice') && d.round ? (
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />
-            <Board key={d.id} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
+            <Board key={`${d.id}-${d.picked}`} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
             <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
           </div>
         ) : (d.action === 'round' || d.action === 'choice') && d.template_round ? (
           <div className="grid gap-4">
             <TemplateBoard
-              key={d.id}
+              key={`${d.id}-${d.picked}`}
               round={d.template_round}
               onCheck={(response, attempt) => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response, attempt })}
               onPlay={playStep(d.template_round!)}
@@ -663,7 +695,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
             <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
           </div>
         ) : d.action === 'choice' && d.offers ? (
-          <PickOne decision={d} offers={d.offers} onPicked={back} />
+          <PickOne decision={d} offers={d.offers} onPick={offer => pick(d, d.offers as OfferOut[], offer)} />
         ) : embedded && (d.action === 'break' || d.action === 'end') ? (
           <Over onOver={embedded.onOver} />
         ) : d.action === 'break' ? (
@@ -711,7 +743,7 @@ function takeKept(kinds: readonly Mode[]): Round | null {
  * own as the device's choice (asked "offline", no decision), and after each Next the engine is asked again for the
  * decision Play was waiting for. Once it answers, `onBack` puts that decision on screen and the session goes on.
  */
-function AwayRounds({ session, seq, learner, kinds, onBack, onPlayed }: { session: Waiting; seq: number; learner: LearnerRow; kinds: readonly Mode[]; onBack: (n: Next) => void; onPlayed?: () => void }) {
+function AwayRounds({ session, picked, seq, learner, kinds, onBack, onPlayed }: { session: Waiting; picked: RefObject<string | null>; seq: number; learner: LearnerRow; kinds: readonly Mode[]; onBack: (n: Next) => void; onPlayed?: () => void }) {
   const [sitting] = useState(newId)
   const [round, setRound] = useState<Round | null>(() => takeKept(kinds))
   const [asking, setAsking] = useState(false)
@@ -722,6 +754,7 @@ function AwayRounds({ session, seq, learner, kinds, onBack, onPlayed }: { sessio
       await trySending()
       if (unsent(session.waiting.decision)) throw new Error('unsent')
     }
+    if (!(await pickSent(picked.current))) throw new Error('unsent')
     return api.next(session.id, seq)
   }
   const again = () => {
@@ -746,24 +779,18 @@ function AwayRounds({ session, seq, learner, kinds, onBack, onPlayed }: { sessio
   )
 }
 
-/** A choice of two: the learner taps the one they want to play next; the server keeps the pick, then it is played. */
-function PickOne({ decision, offers, onPicked }: { decision: Next; offers: OfferOut[]; onPicked: (n: Next) => void }) {
-  const [failed, setFailed] = useState(false)
+/** A choice of two: the learner taps the one they want to play next, and it is played at once. */
+function PickOne({ decision, offers, onPick }: { decision: Next; offers: OfferOut[]; onPick: (offer: number) => void }) {
   const voice = useVoice()
   const talk = useTalk()
   const [asked] = useState(() => talk.pick()) // one line per offer, kept across re-renders
   const question = `${asked} ${offers.map(o => o.title).join(' or ')}?`
   useEffect(() => { if (voice.ready) voice.say(question) }, [question, voice])
-  const choose = (o: OfferOut) => {
-    setFailed(false)
-    api.pick(decision.session_id, decision.seq, offers.indexOf(o)).then(onPicked, () => setFailed(true))
-  }
   return (
     <section aria-labelledby="pick" className="grid gap-6">
       <PageHeader title="Which one next?" actions={<Say text={question} verb="Say again" />} />
       <p id="pick" className="sr-only">{question}</p>
-      <ChoiceGrid label="Which one next?" items={offers} itemKey={o => o.mode} itemLabel={o => o.title} renderPicture={o => pictureNode(o.picture)} state={() => 'open'} marks={pickMarks} onChoose={choose} size="lg" stretch />
-      {failed && <p role="status" className="type-caption text-muted-foreground">That pick did not reach the server: tap one again.</p>}
+      <ChoiceGrid label="Which one next?" items={offers} itemKey={o => o.mode} itemLabel={o => o.title} renderPicture={o => pictureNode(o.picture)} state={() => 'open'} marks={pickMarks} onChoose={o => onPick(offers.indexOf(o))} size="lg" stretch />
       <p className="type-caption text-muted-foreground">Why two: {decision.why} {offers.map(o => `${o.title}: ${o.why}`).join(' ')}</p>
     </section>
   )
