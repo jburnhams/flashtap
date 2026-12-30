@@ -595,3 +595,21 @@ def test_sentence_build_takes_the_capital_first_and_the_stop_last() -> None:
     for bad in (("a dog", "ran"), ("ran.", "dog"), ("no", "no")):
         with pytest.raises(ValueError, match="word"):
             gen.ParamsModel(words=bad)
+
+
+def test_sentence_build_without_a_capital_or_stop_shows_its_picture_and_hint() -> None:
+    gen = default_registry().get("flashtap.sentence_build", 1)
+    params = gen.ParamsModel(words=("dogs", "run"), capital=False, stop=False, picture="noto:dog", hint="Who runs?")
+    ctx = build_verification_context()
+    step = Step(label="s", scaffolding="supported", choices=3)
+    wording = Wording(prompt="Now: {prompt}", say="{say}")
+    built = gen.generate(ctx, params, gen.DataModel(), wording, step, random.Random(1))
+    assert built.prompt == "Now: Build the sentence you hear."
+    assert built.say == "Build this sentence. dogs run"
+    assert built.stimulus["builder"] == {"capital": False, "stop": False}
+    assert built.stimulus["miss"] == "Who runs?"
+    assert built.stimulus["show"]
+    assert gen.check(built.key, {}).reason == "missing_placement"
+    assert gen.expected_cardinality(params, gen.DataModel(), step) is None
+    with pytest.raises(ValueError, match="picture"):
+        gen.ParamsModel(words=("dogs", "run"), picture="a dog")
