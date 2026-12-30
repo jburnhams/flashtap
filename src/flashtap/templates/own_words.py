@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from flashtap import lexicon, pictures, snapshots
 from flashtap.lexicon import Thing, enough_words
+from flashtap.templates.domains.spelling import ORDINALS
 from flashtap.templates.registry import picture_or_none
 
 _WORD = re.compile(r"I|[a-z]+(?:['-][a-z]+)?")
@@ -58,7 +59,7 @@ HOMOPHONES = tuple(
 )  # fmt: skip
 
 
-MOST_TILES = 7  # one place each, named first to seventh
+MOST_TILES = len(ORDINALS)  # one place each, each named
 
 
 class OwnWord(BaseModel):
@@ -165,10 +166,10 @@ def parts(word: OwnWord) -> tuple[str, ...]:
     got = word.parts or tuple(g.grapheme for g in (known.sounds if known else ()))
     if not got or any("_" in p for p in got):
         raise ValueError(f"words: give {word.word!r} its letter tiles, {{word, parts}}.")
-    if len(got) > MOST_TILES:
-        raise ValueError(f"words: {word.word!r} has {len(got)} tiles; a word takes at most {MOST_TILES}.")
     if "".join(got) != word.word or len(got) < 2 or not all(got):
         raise ValueError(f"words: parts {list(got)} must be two or more that spell {word.word!r}.")
+    if len(got) > MOST_TILES:
+        raise ValueError(f"words: {word.word!r} has {len(got)} tiles; a word takes at most {MOST_TILES}.")
     if len(set(got)) != len(got):  # two equal tiles belong to two places and a tile may belong to one
         raise ValueError(f"words: {word.word!r} repeats a tile ({'-'.join(got)}), so it cannot be spelt by placing.")
     return cast("tuple[str, ...]", got)

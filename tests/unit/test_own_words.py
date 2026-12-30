@@ -43,7 +43,7 @@ def test_spelling_takes_the_templates_words_and_tiles() -> None:
     assert spelt == NAMES
     for b in built:  # the scored order: each place takes the tile that spells that part of the word
         by_id = {p.id: str(p.word) for p in b.pieces}
-        assert "".join(by_id[place.takes[0]] for place in b.places) in NAMES
+        assert "".join(by_id[place.takes[0]] for place in b.places) == b.hear
     tiles = {p.word for b in built for p in b.pieces}
     assert {"tion", "ture", "ck"} <= tiles
 
