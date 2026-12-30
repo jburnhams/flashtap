@@ -270,7 +270,7 @@ def report(learners: int = 200, sessions: int = 6, seed: int = 1, g: Graph | Non
         trained_on=len(train),
         held_out=len(held),
         attempts=sum(len(x) for x in logs),
-        fitted=f"engine {f.engine.label()}; bkt {f.bkt.label()}; rule window {f.window}",
+        fitted=f"engine {f.engine.label()}; bkt {f.bkt.label()}; rule window {f.window}; average alpha {f.alpha:g}",
         scores=s,
         beats_rule=by["engine"].log_loss < by["rule"].log_loss,
         gains=gains,
