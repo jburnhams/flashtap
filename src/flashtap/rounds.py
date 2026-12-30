@@ -1608,7 +1608,7 @@ TEMPLATES: dict[Mode, Template] = {
             (("maths.numerals.zero", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         Template(
-            Mode.WHICH_BOND, 1, Mechanic.SELECT_ONE, "Which bond", "Find the number bond whose parts make the whole",
+            Mode.WHICH_BOND, 2, Mechanic.SELECT_ONE, "Which bond", "Find the number bond whose parts make the whole",
             (("maths.composition.part_whole", P),), _native_build, _picks(2, 3), held_out=True, most=3,
         ),
         Template(

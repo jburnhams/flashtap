@@ -16,7 +16,7 @@
 - `templates/domains/timekeeping.py`: "sleep" is not a wrong answer for the morning.
 - `templates/track_b/literacy.py`: sentence reading takes its wrong pictures from the same category first; cluster
   reading no longer says "cluster".
-- `rounds.py`: Shape twins and What might you be doing are version 3, as their rounds changed.
+- `rounds.py`: Shape twins, What might you be doing and Which bond have a new version, as their rounds changed.
 - `tests/unit/test_report_labels_and_answers.py` (**new**): a check for each of these.
 - `tests/unit/test_early.py`: Which bond has no printed whole.
 
