@@ -217,6 +217,7 @@ def test_expected_cardinality_and_unpinned_top_branches() -> None:
         ctx, family.RobotGridParams(variant="commands", drawn=False, top=0), empty, led, step2, random.Random(3)
     ).lead
     assert line.startswith("Told: ")
+    assert len(line) > len("Told: ")  # the robot and its goal are described
     assert "{told}" not in line
     assert (
         family._robot_told(family._RobotShape(3, 3, 2, 1), (0, 0), frozenset({(1, 1)}), (2, 2)).count("is a wall") == 1  # pyright: ignore[reportPrivateUsage]

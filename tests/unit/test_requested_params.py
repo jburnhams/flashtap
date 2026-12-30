@@ -80,6 +80,6 @@ def test_a_month_run_past_december_shows_no_numbers() -> None:
             at = {dates.MONTHS.index(w) for w in named}
             if {0, 11} <= at:
                 wrapped += 1
-                assert not stimulus.get("option_captions")
+                assert not stimulus.get("captions")  # where the month numbers go
                 assert not any(c.isdigit() for p in built.pieces for c in str(p.picture or ""))
     assert wrapped
