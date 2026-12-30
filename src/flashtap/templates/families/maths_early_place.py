@@ -165,7 +165,7 @@ _EQUATION_BUILDERS: Mapping[EquationVariant, Callable[[random.Random, int, int |
     "sum_gap": equations.sum_gap,
     "ten_more": equations.ten_more,
     "sign_words": _plain_body(equations.sign_words),
-    "make_balance": _plain_body(equations.make_balance),
+    "make_balance": equations.make_balance,
     "gap_filled": _plain_body(equations.gap_filled),
     "ten_apart": _plain_body(equations.ten_apart),
 }
@@ -173,7 +173,7 @@ _COUNTING_BUILDERS: Mapping[CountingVariant, Callable[[random.Random, int, int |
     "count_on": counting.count_on,
     "count_steps": counting.count_steps,
     "number_words": counting.number_words,
-    "next_number": _plain_body(counting.next_number),
+    "next_number": counting.next_number,
     "count_groups": _plain_body(counting.count_groups),
     "word_to_number": counting.word_to_number,
 }
@@ -186,10 +186,10 @@ _EARLY_QUANTITY_BUILDERS: Mapping[EarlyQuantityVariant, Callable[[random.Random,
     "same_number_group": early.same_number,
     "same_number": starter.same_number,
     "empty_frame": _plain_body(early.empty_frame),
-    "which_bond": _plain_body(early.which_bond),
+    "which_bond": early.which_bond,
     "five_frame": _plain_body(early.five_frame),
     "same_or_more": _plain_body(early.same_or_more),
-    "frame_for_number": _plain_body(quantity.frame_for_number),
+    "frame_for_number": quantity.frame_for_number,
     "frame_needs": _plain_body(quantity.frame_needs),
     "same_letter": _plain_body(starter.same_letter),
 }
@@ -655,7 +655,7 @@ class EarlyQuantityGenerator:
         if p.variant == "five_frame":
             return 5
         if p.variant == "which_bond":
-            return 6
+            return 6 if p.top is None else p.top - 2
         return None
 
 
@@ -709,9 +709,11 @@ class ArrangementMathsGenerator:
         step: Step,
         rng: random.Random,
     ) -> BuiltRound:
-        del ctx, data, wording, step
+        del ctx, data, wording
         p = cast("ArrangementMathsParams", params)
-        body = _ARRANGEMENT_BUILDERS[p.variant](rng, p.choices, p.top)
+        # A step's `choices` was ignored for the generator's: a step's own params still win over it.
+        choices = p.choices if "choices" in step.params else step.choices or p.choices
+        body = _ARRANGEMENT_BUILDERS[p.variant](rng, choices, p.top)
         if p.variant == "sort_sounds":
             body = kinds.words(body, p.cue)
         pieces = unsolved(rng, body.pieces, body.places)

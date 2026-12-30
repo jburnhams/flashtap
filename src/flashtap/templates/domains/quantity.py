@@ -128,9 +128,9 @@ def how_many_more(rng: random.Random, choices: int, top: int | None = None) -> B
 # Transfer kinds
 
 
-def frame_for_number(rng: random.Random, choices: int) -> Body:
+def frame_for_number(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Transfer for Match the number and Frames and numbers: a numeral, and frames to pick from."""
-    n = rng.randint(1, MATCH_TO_10)
+    n = rng.randint(1, MATCH_TO_10 if top is None else top)  # `top`: the largest number asked for
     wrong = [(k, dx.NEAR_NUMBER) for k in (n - 1, n + 1, n + 2, n - 2) if 1 <= k <= MATCH_TO_10]
     return Body(
         prompt="Which frame has this many?",

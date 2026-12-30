@@ -251,6 +251,8 @@ class ChooseGenerator:
         exposure_ms, peeks = body.exposure_ms, body.peeks
         if p.exposure_ms is not None:
             exposure_ms, peeks = p.exposure_ms, p.peeks or 0
+        elif p.peeks is not None:  # on its own it was dropped: a step may allow more looks at the usual time
+            peeks = p.peeks
         mechanic = rounds.TEMPLATES[Mode(p.variant)].mechanic.value
         return _build_option_round(p.variant, mechanic, body, exposure_ms=exposure_ms, peeks=peeks)
 

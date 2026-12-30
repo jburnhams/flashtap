@@ -153,17 +153,22 @@ def count_on(rng: random.Random, choices: int, top: int | None = None) -> Body:
     return _run(run, gap, f"{way}Which number is missing?", f"{way}Which number is missing?", n, shown)
 
 
-def next_number(rng: random.Random, choices: int) -> Body:
+def next_number(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Transfer for Count on: the number just after or just before another, to 100, most often across a ten."""
     after = rng.random() < 0.6
-    k = rng.randrange(19, 100, 10) if rng.random() < 0.6 else rng.randint(11, 98)
-    if not after:
-        k += 1  # before a ten: "What comes before 40?"
+    if top is None:
+        k = rng.randrange(19, 100, 10) if rng.random() < 0.6 else rng.randint(11, 98)
+        if not after:
+            k += 1  # before a ten: "What comes before 40?"
+    else:  # `top`: the largest number said or offered
+        k = rng.randint(1, top - 1) if after else rng.randint(2, top)
     n = k + 1 if after else k - 1
     preferred = [(k - 1 if after else k + 1, dx.WRONG_WAY)]
     if n % 10 == 0:
         preferred.insert(0, (n + 10 if after else n - 10, dx.WRONG_TEN))
-    shown = _numerals(rng, n, choices, preferred, 0, 100, frozenset({k}))
+    high = 100 if top is None else top
+    preferred = [(m, why) for m, why in preferred if m <= high]
+    shown = _numerals(rng, n, choices, preferred, 0, high, frozenset({k}))
     way = "after" if after else "before"
     return Body(
         prompt=f"What comes {way} {k}?",
