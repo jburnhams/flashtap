@@ -280,10 +280,10 @@ def sign_words(rng: random.Random, choices: int) -> Body:
     return Body(prompt=f"{a} is {words} {b}.", say=f"Which says {a} is {words} {b}?", options=options, answer=answer)
 
 
-def make_balance(rng: random.Random, choices: int) -> Body:
+def make_balance(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Transfer for Which is true: a sum on each side with one number missing ("3 + 2 = 4 + ?")."""
     while True:  # the number to find must not be one already printed in the heading
-        total = rng.randint(4, 20)
+        total = rng.randint(4, 20 if top is None else top)  # `top`: the largest total
         a = rng.randint(1, total - 1)
         c = rng.randint(1, total - 1)
         n = total - c

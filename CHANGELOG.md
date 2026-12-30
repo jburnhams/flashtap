@@ -2,6 +2,22 @@
 
 ## 2026-12-30
 
+**Step settings that did nothing, and "some weather".** Asked to fix the reports that a step's params and tiles were
+ignored and that lines misused articles.
+
+- `templates/domains/early.py`, `quantity.py`, `equations.py`, `counting.py`, `families/maths_early_place.py`: `top` is
+  now the largest number on `which_bond`, `frame_for_number`, `make_balance` and `next_number`; an arrangement round
+  takes a step's `choices`. Rounds with neither set are unchanged.
+- `families/wave3_choose_literacy.py`: `peeks` works without `exposure_ms`.
+- `templates/unused_params.py` (**new**), `templates/api.py`: a check warns `PARAM_CHANGES_NOTHING` (advice) for a step
+  param that leaves every round as it was.
+- `english.py` (**new**), `lexicon.py`, `cli.py`, `content/registry.py`, `domains/world_facts.py`: one place for
+  articles and plurals. Mass nouns are named bare ("No, that's weather."), plural-only ones keep "some", "teddies" not
+  "teddys", "An elephant is bigger than a cat" in the world-fact rounds.
+- `docs/template-controls.md`: which params and step aids do nothing.
+- `tests/unit/test_params_used.py`, `test_english.py` (**new**): every declared param of every Flashtap generator
+  changes its rounds or is listed with why not.
+
 **Templates can fix more of a generator's rounds themselves.** The owner asked for agents to be able to fix rounds in
 the template where possible; authoring reports listed what they could not.
 

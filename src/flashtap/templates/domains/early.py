@@ -44,9 +44,11 @@ FIVE_TO_8, FIVE_TO_10 = 8, 10
 SAME_TO_5, SAME_TO_8 = 5, 8
 
 
-def frame_tiles(rng: random.Random, right: int, wrong: list[tuple[int, str]], tiles: int, said: str) -> list[Option]:
-    """Ten frames to pick from: the one of `right` counters and `tiles - 1` of the `wrong` counts (named slips first)."""
-    shown = [(right, ""), *dx.fill(rng, tiles - 1, wrong, range(0, 11), {right})]
+def frame_tiles(
+    rng: random.Random, right: int, wrong: list[tuple[int, str]], tiles: int, said: str, most: int = 10
+) -> list[Option]:
+    """Ten frames to pick from: the one of `right` counters and `tiles - 1` of the `wrong` counts (named slips first), none above `most` unless that is too few to fill the tiles."""
+    shown = [(right, ""), *dx.fill(rng, tiles - 1, wrong, range(0, max(most + 1, tiles)), {right})]
     rng.shuffle(shown)
     return [
         Option(
@@ -144,11 +146,15 @@ def two_parts(rng: random.Random, choices: int, top: int | None = None) -> Body:
     )
 
 
-def which_bond(rng: random.Random, choices: int) -> Body:
+def which_bond(rng: random.Random, choices: int, top: int | None = None) -> Body:
     """Transfer for Two parts: a frame of counters and bonds drawn on the tiles, the one for that many (each bond is whole
     and adds up, as `NumberBond` needs; the wrong ones are the whole one more or one less)."""
-    n = rng.randint(3, PARTS_TO_10 - 1)
-    near = [w for w in (n - 1, n + 1, n - 2, n + 2) if 2 <= w <= PARTS_TO_10]
+    n = rng.randint(3, PARTS_TO_10 - 1 if top is None else top)  # `top`: the largest bond asked for
+    near = [
+        w
+        for w in (n - 1, n + 1, n - 2, n + 2)
+        if 2 <= w <= (PARTS_TO_10 if top is None else max(top, min(choices, 3) + 1))
+    ]  # enough to fill the tiles
     wholes = [n, *near[: max(1, min(choices, 3) - 1)]]
     tiles: list[Option] = []
     for w in wholes:

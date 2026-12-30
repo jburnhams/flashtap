@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, Field
@@ -67,6 +67,8 @@ from flashtap.templates.runtime import (
     split_candidate_key,
 )
 from flashtap.templates.seed import DEFAULT_INPUT_SOURCES, build_verification_context
+from flashtap.templates.unused_params import WARNING as UNUSED_WARNING
+from flashtap.templates.unused_params import unused_params
 
 if TYPE_CHECKING:
     from flashtap.templates.trials import TrialQueueOut
@@ -290,11 +292,14 @@ def verify_spec(
             seeds=seeds,
             overlays=(*ov_stories, *ov_lessons),
         )
-    return _with_undescribed(report, spec)
+        unused = unused_params(wanted.for_verifier(spec), ctx)
+    return _with_undescribed(report, spec, unused)
 
 
-def _with_undescribed(report: VerificationReport, spec: dict[str, Any]) -> VerificationReport:
-    if advice := [i for i in (only_adds_tiles(spec), answer_in_question(spec)) if i]:
+def _with_undescribed(
+    report: VerificationReport, spec: dict[str, Any], unused: Sequence[VerificationIssue] = ()
+) -> VerificationReport:
+    if advice := [*unused, *(i for i in (only_adds_tiles(spec), answer_in_question(spec)) if i)]:
         report = report.model_copy(update={"issues": [*report.issues, *advice]})
     if undescribed := wanted.underspecified(spec):
         return report.model_copy(update={"ok": False, "issues": [*report.issues, *undescribed]})
@@ -304,7 +309,7 @@ def _with_undescribed(report: VerificationReport, spec: dict[str, Any]) -> Verif
 CLIMB_WARNING = "STEPS_ONLY_ADD_TILES"
 ANSWER_WARNING = "ANSWER_IN_QUESTION"
 # Advice to the author: not a fault that holds a kind back from a trial.
-ADVICE = (CLIMB_WARNING, ANSWER_WARNING)
+ADVICE = (CLIMB_WARNING, ANSWER_WARNING, UNUSED_WARNING)
 
 
 def summary_of(report: VerificationReport) -> dict[str, Any]:
@@ -449,7 +454,8 @@ def verify_version(
             seeds=seeds,
             overlays=(*ov_stories, *ov_lessons),
         )
-    return _with_undescribed(report, spec)
+        unused = unused_params(wanted.for_verifier(spec), ctx)
+    return _with_undescribed(report, spec, unused)
 
 
 def _restore_template_row(engine: Engine, prior: StoredTemplate, promoted: StoredTemplate) -> None:

@@ -14,6 +14,7 @@ from functools import cache
 
 from flashtap import content, pictures, snapshots, soundwords, wordsource
 from flashtap.content.model import GPC
+from flashtap.english import plural_of, with_article
 
 
 @dataclass(frozen=True)
@@ -41,12 +42,12 @@ class Thing:
 
     @property
     def many(self) -> str:
-        return self.plural or f"{self.word}s"
+        return plural_of(self.word, self.plural)
 
     @property
     def a(self) -> str:
-        """The word with its indefinite article: "an elephant"."""
-        return f"{self.article or ('an' if self.word[0] in 'aeiou' else 'a')} {self.word}"
+        """The word as a line names it: "an elephant", "some grapes", "milk"."""
+        return with_article(self.word, self.article)
 
     @property
     def letter(self) -> str | None:

@@ -114,6 +114,9 @@ class _Controls(BaseModel):
         return pictures
 
 
+CONTROLS = frozenset(_Controls.model_fields)
+
+
 def _strings(value: object) -> Iterator[str]:
     if isinstance(value, str):
         yield value

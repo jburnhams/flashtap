@@ -10,7 +10,8 @@ from strata_python.clients.taxonomy import Concept, WorldFacts
 from strata_python.scene import Node, Scene
 from strata_python.scene_questions import Moment, Question, SpatialRelation, Telling
 
-from flashtap import worldfacts
+from flashtap import lexicon, worldfacts
+from flashtap.english import with_article
 from flashtap.kinds import Body
 from flashtap.mechanics import Option
 
@@ -52,21 +53,24 @@ def compare_world_fact(
     winner = pair.larger if winner_id == "item-a" else pair.smaller
     loser = pair.smaller if winner_id == "item-a" else pair.larger
     prompt = telling.text(q)
+    known = {t.word: t.a for t in lexicon.words().all}
+    a_winner, a_loser = (known.get(w) or with_article(w) for w in (winner, loser))
+    said = f"{a_winner[0].upper()}{a_winner[1:]} is {value} than {a_loser}."
     options = [
         Option(
             id=winner,
             picture=winner,
             word=winner,
             correct=True,
-            feedback=f"Yes! In real life, a {winner} is {value} than a {loser}.",
-            reveal=f"A {winner} is {value} than a {loser}.",
+            feedback=f"Yes! In real life, {a_winner} is {value} than {a_loser}.",
+            reveal=said,
         ),
         Option(
             id=loser,
             picture=loser,
             word=loser,
             correct=False,
-            feedback=f"Not quite: a {winner} is {value} than a {loser}.",
+            feedback=f"Not quite: {a_winner} is {value} than {a_loser}.",
         ),
     ]
     rng.shuffle(options)
