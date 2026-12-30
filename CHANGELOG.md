@@ -9,6 +9,14 @@
 - Files: `learners/evidence.py`, `learners/estimators.py`, `web/src/api.ts`, `web/src/mocks/learners.ts`,
   `tests/unit/test_learners.py`, `tests/unit/test_teacher.py`.
 
+## 2026-12-29: coverage data files out of the repo
+
+**Coverage files had been committed.** Asked: build the generators the agents asked for; this tidies three
+per-process coverage files found on main while doing it.
+
+- `.coverage.vm.*`: removed.
+- `.gitignore`: ignores `.coverage.*`.
+
 ## 2026-12-29: a correction to the chance of a right answer, logged but not used
 
 - Asked (the owner, 2026-12-29): improve the predictions. On the answers so far the engine's `p_right` is little better
