@@ -664,6 +664,7 @@ def synthetic_templates_for_all_generators() -> list[RoundTemplate]:
             steps=(_step(3),),
         ),
         synthetic_template("syn_array_count", "flashtap.array_count"),
+        synthetic_template("syn_particle_state", "flashtap.particle_state"),
         synthetic_template(
             "syn_sentence_build",
             "flashtap.sentence_build",
