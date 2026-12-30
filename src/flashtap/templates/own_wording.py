@@ -30,6 +30,12 @@ MISTAKES = frozenset(v for k, v in vars(dx).items() if k.isupper() and isinstanc
     "skipped_item",
     "wrong_grapheme",
     "wrong_sentence_match",
+    "other_place",
+    "dropped_cluster_letter",
+    "wrong_cluster",
+    "misc.english.mirror_letters",
+    "misc.english.letter_name_for_sound",
+    "misc.english.added_schwa",
 }
 _DRAWS = 40  # redraws before giving up: a word or mistake in 9 of 10 rounds still gets through 98 times in 100
 
@@ -75,6 +81,13 @@ class _Controls(BaseModel):
             "drawn as a clock, shape or other drawing is not a picture and keeps it."
         ),
     )
+
+    @field_validator("not_words")
+    @classmethod
+    def _words(cls, words: list[str]) -> list[str]:
+        if not all(w.strip() for w in words):  # a blank word is "in" every line, so no round would ever build
+            raise ValueError("not_words must not have an empty word.")
+        return words
 
     @field_validator("wrong_for")
     @classmethod

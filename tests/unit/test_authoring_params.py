@@ -139,8 +139,17 @@ def test_a_template_draws_a_word_with_another_picture() -> None:
         {"wrong_for": {"near_number": "{nonsense}"}},
         {"not_mistakes": ["no_such"]},
         {"pictures": {"cat": "a cat"}},
+        {"not_words": [" "]},
     ],
 )
 def test_a_control_that_would_do_nothing_is_refused(params: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
         _built(params)
+
+
+def test_every_mistake_the_generators_write_can_be_named() -> None:
+    from flashtap.templates.own_wording import MISTAKES
+
+    written = {"other_place", "dropped_cluster_letter", "wrong_cluster", "wrong_grapheme"}
+    written |= {f"misc.english.{n}" for n in ("mirror_letters", "letter_name_for_sound", "added_schwa")}
+    assert written <= MISTAKES
