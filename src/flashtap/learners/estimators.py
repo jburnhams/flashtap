@@ -21,7 +21,7 @@ from flashtap.learners.evidence import Observation
 
 
 class Estimate(BaseModel):
-    model: str  # "bkt@1": the estimator and its version, so a stored or exported number says what made it
+    model: str  # "bkt@2": the estimator and its version, so a stored or exported number says what made it
     p: float  # the chance the skill is known (BKT) or the recent share right (rule)
     used: int  # observations folded in
     told: int = 0  # grown-ups' overrides folded in (BKT only; the rule is the share of answers, so it takes none)
@@ -61,6 +61,7 @@ class RuleBaseline:
 
 
 PLACE_GUESS = 0.05  # an arrangement is rarely right by luck: far fewer than 1 in k ways are right
+REPEAT_WEIGHT = 0.5  # how far a repeated right answer (`Observation.repeat`) moves the estimate, of a fresh one's move
 
 
 @dataclass(frozen=True)
@@ -78,8 +79,11 @@ class BKT:
     learn: float = 0.1
     slip: float = 0.1
     name: str = "bkt"
-    version: int = 1
-    description: str = "Bayesian knowledge tracing: prior 0.2, learn 0.1, slip 0.1, guess 1 in the number of tiles"
+    version: int = 2  # 2: a repeated right answer counts for less
+    description: str = (
+        "Bayesian knowledge tracing: prior 0.2, learn 0.1, slip 0.1, guess 1 in the number of tiles; "
+        "a right answer repeated on one kind and step in a sitting counts half"
+    )
 
     def estimate(self, observations: Sequence[Observation], told: Sequence[tuple[datetime, float]] = ()) -> Estimate:
         known = self.prior
@@ -92,7 +96,8 @@ class BKT:
                 seen = known * (1 - self.slip) / (known * (1 - self.slip) + (1 - known) * guess)
             else:
                 seen = known * self.slip / (known * self.slip + (1 - known) * (1 - guess))
-            known = seen + (1 - seen) * self.learn
+            moved = seen + (1 - seen) * self.learn
+            known += (moved - known) * (REPEAT_WEIGHT if o.repeat else 1.0)
         if pending:
             known = pending[-1][1]
         return Estimate(model=model_id(self), p=known, used=len(observations), told=len(told))
