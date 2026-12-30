@@ -11,6 +11,12 @@
   `web/src/mocks/handlers.ts`, `web/stories/play.stories.tsx` and their baselines, `tests/unit/test_rounds.py`,
   `tests/fixtures/player-journey.json`.
 
+## 2026-12-30: a data protection note
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its S3.
+- Files: `docs/data-protection.md` (**new**: what is stored, why profiling is intrinsic, what a grown-up controls),
+  `AGENTS.md`.
+
 ## 2026-12-29: coverage data files out of the repo
 
 **Coverage files had been committed.** Asked: build the generators the agents asked for; this tidies three
