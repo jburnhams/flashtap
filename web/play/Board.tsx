@@ -848,7 +848,7 @@ export function DrawingView({ drawing, label, className }: { drawing: RoundDrawi
     case 'circuit':
       // Only to look at, and named by its wires: which lamp shines is the question, so it is not passed.
       return (
-        <div role="img" aria-label={`${label}: switch ${drawing.on ? 'on' : 'off'}, ${drawing.wires.length} wires`} className={className}>
+        <div role="img" aria-label={`${label}: switch ${drawing.on ? 'on' : 'off'}, ${drawing.wires.length} ${drawing.wires.length === 1 ? 'wire' : 'wires'}`} className={className}>
           <div inert>
             <CircuitBench label={label as string} parts={CIRCUIT_PARTS} wires={drawing.wires.map(([a, b]) => [a, b])} closed={drawing.on ? ['switch'] : []} />
           </div>
