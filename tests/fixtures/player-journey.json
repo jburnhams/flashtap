@@ -2736,7 +2736,7 @@
      "That’s too many.": "none",
      "That’s not enough.": "none",
      "Which one next?": "none",
-     "How was that one?": "none"
+     "How was the last round?": "none"
     }
    }
   },
@@ -8510,7 +8510,7 @@
      "That’s too many.": "none",
      "That’s not enough.": "none",
      "Which one next?": "none",
-     "How was that one?": "none"
+     "How was the last round?": "none"
     }
    }
   }
