@@ -1,8 +1,8 @@
-import { StrictMode } from 'react'
+import { act, StrictMode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { renderRoutes } from 'strata-react/testing'
+import { installFakeSpeech, renderRoutes } from 'strata-react/testing'
 import { HowWasIt } from '../../play/Board'
 import { ProvideVoice } from '../../play/voice'
 import { NextAfter, TemplateBoard, templateRoundToRound, type TemplateRoundOut } from '../../play'
@@ -216,7 +216,7 @@ describe('TemplateBoard', () => {
       tries: 2,
       stimulus: { kind: 'number_pyramid', rows: 'bad' },
     }
-    const { user: u2 } = mount(<TemplateBoard round={fallbackRound} onNext={() => undefined} onCheck={fbCheck} onRated={fbRated} />)
+    const { user: u2, unmount: closeFallback } = mount(<TemplateBoard round={fallbackRound} onNext={() => undefined} onCheck={fbCheck} onRated={fbRated} />)
     await u2.type(screen.getByLabelText('Answer'), 'wrong')
     await u2.click(screen.getByRole('button', { name: 'Check' }))
     expect(await screen.findByText('No.')).toBeInTheDocument()
@@ -226,6 +226,7 @@ describe('TemplateBoard', () => {
     expect(await screen.findByText('That’s right.')).toBeInTheDocument()
     await u2.click(await screen.findByRole('button', { name: /^Next/ }))
     expect(screen.getByRole('radio', { name: 'Liked it' })).toBeInTheDocument()
+    closeFallback() // the faces are a modal dialog: nothing beside them can be reached
 
     // Fallback missed + missing onCheck disabled
     const noCheck = mount(<TemplateBoard round={{ ...samplePyramidRound, stimulus: { kind: 'number_pyramid', rows: [[3], [1, 2]], hidden: [] } }} onNext={() => undefined} />)
@@ -578,13 +579,28 @@ describe('TemplateBoard', () => {
   })
 
   it('takes one face, and says its question only once the voice is ready', async () => {
-    const onDone = vi.fn()
-    const onRated = vi.fn().mockRejectedValue(new Error('refused'))
-    const { user } = mount(<ProvideVoice clips={undefined} ready={false}><HowWasIt onRated={onRated} onDone={onDone} /></ProvideVoice>)
-    await user.click(screen.getByRole('radio', { name: 'Liked it' }))
-    await user.click(screen.getByRole('radio', { name: 'Did not like it' }))
-    expect(onRated).toHaveBeenCalledTimes(1)
-    expect(onDone).toHaveBeenCalledTimes(1)
+    const speech = installFakeSpeech([{ lang: 'en-GB', name: 'Daniel' }])
+    try {
+      const onDone = vi.fn()
+      const onRated = vi.fn().mockRejectedValue(new Error('refused'))
+      const faces = (ready: boolean) => <ProvideVoice clips={undefined} ready={ready}><HowWasIt onRated={onRated} onDone={onDone} /></ProvideVoice>
+      let arrive = () => {}
+      function Later() {
+        const [ready, setReady] = useState(false)
+        arrive = () => setReady(true)
+        return faces(ready)
+      }
+      const { user } = mount(<Later />)
+      expect(speech.said).toEqual([])
+      act(() => arrive())
+      expect(speech.said.map(s => s.text)).toEqual(['How was the last round?'])
+      await user.click(screen.getByRole('radio', { name: 'Liked it' }))
+      await user.click(screen.getByRole('radio', { name: 'Did not like it' }))
+      expect(onRated).toHaveBeenCalledTimes(1)
+      expect(onDone).toHaveBeenCalledTimes(1)
+    } finally {
+      speech.uninstall()
+    }
   })
 
   it('sends a game step to the play route', async () => {

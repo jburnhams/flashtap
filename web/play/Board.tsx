@@ -39,7 +39,7 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrayGrid, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { ArrayGrid, Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, Dialog, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { Demonstrate, toWatch, WatchFirst } from './WatchFirst'
@@ -98,14 +98,13 @@ export function HowWasIt({ onRated, onDone }: { onRated: (v: Face) => Promise<un
     onDone()
   }
   return (
-    <section role="dialog" aria-modal="true" aria-labelledby="how" className="layer-overlay fixed inset-0 grid content-center justify-items-center gap-6 overflow-auto bg-background p-4">
-      <h1 id="how" className="type-title">{HOW}</h1>
-      <FaceScale label={HOW} steps={FACE_STEPS} value={null} onChange={v => rate(v as Face)} />
-      <div className="flex items-center gap-4">
-        <Say text={HOW} verb="Say again" />
-        {next}
+    // A Strata dialog, so the keyboard stays on this screen: what is behind it cannot be reached. Not closable: it
+    // goes by itself, and there is nothing to go back to.
+    <Dialog open title={HOW} size="full" closable={false} actions={<><Say text={HOW} verb="Say again" />{next}</>}>
+      <div className="grid justify-items-center gap-6">
+        <FaceScale label={HOW} steps={FACE_STEPS} value={null} onChange={v => rate(v as Face)} />
       </div>
-    </section>
+    </Dialog>
   )
 }
 
@@ -267,7 +266,7 @@ export function useNextButton(over: string | null, onNext: () => void, seconds?:
 }
 
 /** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
- * down to the next round by itself (longer while the faces wait to be tapped: not `onward`). */
+ * down to the next round by itself (or to the faces first, where they are asked: `useFaces`). */
 function RoundHeader({ round, over, onNext, title = round.prompt }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; title?: string }) {
   const next = useNextButton(over, onNext)
   return (
