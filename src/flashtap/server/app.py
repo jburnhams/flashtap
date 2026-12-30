@@ -38,6 +38,8 @@ import asyncio
 import logging
 import os
 import re
+import threading
+from collections import defaultdict
 from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -175,12 +177,13 @@ def create_app() -> FastAPI:
 
     add_database(app, learner_db.PROJECT, default=learner_db.default_url)
     voice_store = voice.Store(voice.home())
+    answered = add_engine_routes(app, model.graph(registry), {s.id: s.title for s in summary.skills})
     add_learner_routes(
         app,
         [SkillInfo(id=s.id, title=s.title, domain=s.domain, strand=s.strand) for s in summary.skills],
         voice_store=voice_store,
+        answered=answered,
     )
-    add_engine_routes(app, model.graph(registry), {s.id: s.title for s in summary.skills})
     add_teacher_routes(
         app,
         model.graph(registry),
@@ -209,7 +212,13 @@ def create_app() -> FastAPI:
 Db = DbSession
 
 
-def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: voice.Store | None = None) -> None:
+def add_learner_routes(
+    app: FastAPI,
+    skills: list[SkillInfo],
+    *,
+    voice_store: voice.Store | None = None,
+    answered: Callable[[Session, str], None] | None = None,
+) -> None:
     """The learner records' routes (src/flashtap/learners/)."""
     titles = {s.id: s.title for s in skills}
 
@@ -266,6 +275,8 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: vo
     @app.post("/api/attempts", response_model=store.Ack)
     def post_attempt(body: store.AttemptIn, s: Db) -> store.Ack:  # pyright: ignore[reportUnusedFunction]
         ack = store.record(s, body)
+        if body.decision_id is not None and answered is not None:
+            answered(s, body.learner_id)
         from flashtap.learners.models import Attempt, Decision
 
         attempt = s.get(Attempt, body.event_id)
@@ -310,7 +321,7 @@ def add_learner_routes(app: FastAPI, skills: list[SkillInfo], *, voice_store: vo
         return Response(status_code=204)
 
 
-def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> None:
+def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> Callable[[Session, str], None]:
     """The adaptive engine's routes (src/flashtap/engine/; spec §15's /v1 contracts under /api)."""
 
     def new_session(s: Session, learner_id: str, broken: list[str]) -> sessions.SessionInfo:
@@ -349,20 +360,41 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
         jobs.queue_learner_build(job_queue(app))
         return sessions.start(s, learner_id, config)
 
+    # Starting a session and making one ahead each look for a held round and then make one: one at a time for each
+    # learner, so two requests never both make it (this server is one process).
+    turns: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
+
     def hold_next_session(s: Session, learner_id: str) -> None:
         """A session has ended: make the next one's first round now, so the next load has it (engine/held.py)."""
         try:
-            if not held.waiting(s, learner_id):
-                sessions.next_decision(s, new_session(s, learner_id, []).id, 0, g, titles)
+            s.commit()  # nothing of this request's left open while it waits its turn
+            with turns[learner_id]:
+                if not held.waiting(s, learner_id):
+                    sessions.next_decision(s, new_session(s, learner_id, []).id, 0, g, titles)
+                    held.ahead(s, learner_id)
         except Exception:  # the next load makes it instead; this request has already been answered in full
             s.rollback()
             logging.getLogger(__name__).exception("could not make the next session's first round ahead")
 
+    def answered(s: Session, learner_id: str) -> None:
+        """An answer is logged: the hold moves on if the session had moved on without it (engine/held.py)."""
+        if held.settle(s, learner_id, lambda session_id, seq: sessions.again(s, session_id, seq, titles)):
+            hold_next_session(s, learner_id)
+
     @app.post("/api/v1/sessions", response_model=sessions.SessionInfo, status_code=201)
     def post_session(body: sessions.SessionIn, s: Db) -> sessions.SessionInfo:  # pyright: ignore[reportUnusedFunction]
         # A round still unanswered is played on from, from the database alone (engine/held.py).
-        resumed, broken = held.resume(s, body.learner_id)
-        return resumed or new_session(s, body.learner_id, broken)
+        def playable(decision_id: str, config: Config) -> bool:
+            ids = templates_api.live_ids(database(app).engine())
+            return sessions.playable(s, decision_id, config, ids if ids is not None else kindstatus.live_modes(s))
+
+        with turns[body.learner_id]:
+            resumed, broken = held.resume(s, body.learner_id, playable)
+            if resumed is None:
+                return new_session(s, body.learner_id, broken)
+        if resumed.resume is not None:  # a game offered before this round and not yet answered is still there
+            resumed.resume.next.game = games.open_at(s, resumed.id, resumed.resume.seq)
+        return resumed
 
     @app.get("/api/v1/kinds/status", response_model=list[kindstatus.KindStatus])
     def get_kind_status(s: Db) -> list[kindstatus.KindStatus]:  # pyright: ignore[reportUnusedFunction]
@@ -443,6 +475,8 @@ def add_engine_routes(app: FastAPI, g: model.Graph, titles: dict[str, str]) -> N
     @app.post("/api/v1/evaluations/replay", response_model=sessions.ReplayOut)
     def post_replay(body: sessions.ReplayIn, s: Db) -> sessions.ReplayOut:  # pyright: ignore[reportUnusedFunction]
         return sessions.evaluate(s, body, g)
+
+    return answered
 
 
 class RoundList(BaseModel):

@@ -217,6 +217,14 @@ def invite(
     return None
 
 
+def open_at(db: Session, session_id: str, seq: int) -> GameOut | None:
+    """The game already offered before decision `seq` and still to be played or turned down; never a new offer."""
+    here = db.scalar(select(GamePlay).where(GamePlay.session_id == session_id))
+    if here is None or here.seq != seq or here.declined_at or here.ended_at:
+        return None
+    return _out(here)
+
+
 def _band(db: Session, learner_id: str, g: Graph) -> int:
     k = fold(store.events(db, learner_id), g, told=store.told(db, learner_id))
     return pathway.reached(lambda s: k.state(s).seen and k.p(s) >= MASTERED)

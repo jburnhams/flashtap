@@ -9,10 +9,14 @@
   back (`resume`) from the database, without asking the engine. An answer (right, or out of tries) uses it up, and the
   round after, which the browser already asks for as the answer lands, takes its place. When a session ends, the next
   session's first round is made then. After 5 reloads unanswered, the next load starts a new session without that kind.
-- A held round from a session whose time is up is played, then a new session starts.
+- A held round from a session whose time is up is played, then a new session starts. A round made ahead starts its
+  session's time when it is first opened.
+- A held round is dropped if its template is withdrawn or it can no longer be built. An answer still on its way does
+  not let the next decision replace it; answers waiting on the device are sent before a session starts.
 - Files: **new** `engine/held.py`, **new** migration `migrations/20261230_fea5fa8870b0_*`, `learners/models.py`
   (`held_rounds`), `learners/store.py`, `engine/sessions.py`, `server/app.py`, `web/src/screens/PlayScreen.tsx`,
-  `web/src/api.ts`, `web/openapi.json`, `web/src/api.generated.ts`, `AGENTS.md`, **new** `tests/unit/test_held.py`,
+  `web/src/api.ts`, `web/openapi.json`, `web/src/api.generated.ts`, `AGENTS.md`, `games.py`, `engine/replay.py`,
+  **new** `tests/unit/test_held.py`, `tests/integration/test_server_api.py`,
   `web/tests/integration/PlayScreen.test.tsx`.
 
 ## 2026-12-30: fixes for what authoring and review agents reported

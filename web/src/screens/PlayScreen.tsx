@@ -43,7 +43,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, ButtonLink, ChoiceGrid, DataView, Done, EmptyState, Field, format, isRefusal, NativeSelect, PageHeader, useLoad, useSearchParam, type Delivery, type Load } from 'strata-react'
 import { Board, NextAfter, pickMarks, PLAY_AREA, pictureNode, RoundSkeleton, Rounds, Say, TemplateBoard, type Answered, type Played, type RoundSource, type TemplateRoundOut } from '../../play'
-import { hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
+import { answers, hearTake, playStep, activeMode, api, isLesson, isMode, isPlayChoice, keepAttempt, keepInk, keepRating, keys, newId, PLAYABLE_MODES, type AttemptIn, type Face, type LearnerRow, type Listed, type Mode, type Next, type OfferOut, type PlayChoice, type Round, type SessionInfo, type Settings } from '../api'
 import { canDraw, GameOffer } from '../games'
 import { useVoice } from '../voice'
 import { refresh, take } from '../reserve'
@@ -478,6 +478,8 @@ export function Planned({ learner, embedded }: { learner: LearnerRow; embedded?:
   // The server may hand back the round held from before (a refresh, or one made ahead): it is put where its decision
   // would be fetched, so it is on screen with this one request.
   const start = async () => {
+    // Answers still waiting go first, so the server does not hand back a round that has been answered here.
+    await Promise.race([answers.flush(), new Promise(resolve => { setTimeout(resolve, REPLY_AT_MOST) })])
     const s = await api.startSession(learner.id)
     if (s.resume) queryClient.setQueryData(keys.next(s.id, s.resume.seq), s.resume.next)
     return s

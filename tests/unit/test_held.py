@@ -8,10 +8,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
+from strata_python.db.web import database
 
-from flashtap.engine import held
+from flashtap.engine import held, sessions
+from flashtap.engine.policy import Config
 from flashtap.learners import store
-from flashtap.learners.models import HeldRound
+from flashtap.learners.models import HeldRound, Sitting
 from flashtap.mechanics import Mode
 from flashtap.server.app import create_app
 from flashtap.templates import native_body
@@ -45,7 +47,7 @@ def _next(client: TestClient, session: str, seq: int) -> dict[str, Any]:
 
 def _answer(client: TestClient, learner: str, d: dict[str, Any]) -> None:
     r = d["round"]
-    first = {"option": r["options"][0]["id"]} if r["options"] else {"placement": {}}
+    first = {"option": next(o["id"] for o in r["options"] if not o["correct"])}
     body = {k: r[k] for k in ("mode", "version", "content", "choices", "seed", "level")}
     now = store.now().isoformat()
     sent = client.post(
@@ -113,10 +115,8 @@ def test_a_held_round_from_an_old_session_is_its_last(client: TestClient, db_env
     learner = _learner(client)
     session = _start(client, learner)["id"]
     _next(client, session, 0)
-    from strata_python.db.web import database
-
     with Session(database(client.app).engine()) as db:  # pyright: ignore[reportArgumentType]
-        info, broken = held.resume(db, learner, at=store.now() + timedelta(days=1))
+        info, broken = held.resume(db, learner, lambda _d, _c: True, at=store.now() + timedelta(days=1))
         assert broken == []
         assert info is not None
         assert info.resume is not None
@@ -124,3 +124,51 @@ def test_a_held_round_from_an_old_session_is_its_last(client: TestClient, db_env
         client.delete(f"/api/learners/{learner}")
         db.expire_all()
         assert db.scalar(select(HeldRound)) is None
+
+
+def test_moving_on_before_the_answer_arrives_keeps_the_round_until_it_does(client: TestClient) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    first = _next(client, session, 0)
+    second = _next(client, session, 1)  # the browser went on: its answer is still on the way
+    assert _start(client, learner)["resume"]["next"]["id"] == first["id"]
+    _answer(client, learner, first)
+    assert _start(client, learner)["resume"]["next"]["id"] == second["id"]
+
+
+def test_the_first_showing_of_a_round_made_ahead_is_not_a_reload(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FLASHTAP_SESSION_ROUNDS", "1")
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    _answer(client, learner, _next(client, session, 0))
+    _next(client, session, 1)
+    ahead = _start(client, learner)
+    for _ in range(held.LOADS):
+        assert _start(client, learner)["id"] == ahead["id"]
+    assert _start(client, learner)["id"] != ahead["id"]
+
+
+def test_a_round_made_ahead_has_its_whole_session_when_first_opened(client: TestClient) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    _next(client, session, 0)
+    with Session(database(client.app).engine()) as db:  # pyright: ignore[reportArgumentType]
+        held.ahead(db, learner)
+        info, _ = held.resume(db, learner, lambda _d, _c: True, at=store.now() + timedelta(days=1))
+        assert info is not None
+        assert info.resume is not None
+        assert not info.resume.last
+
+
+def test_a_kind_taken_back_is_not_shown_again(client: TestClient) -> None:
+    learner = _learner(client)
+    session = _start(client, learner)["id"]
+    d = _next(client, session, 0)
+    with Session(database(client.app).engine()) as db:  # pyright: ignore[reportArgumentType]
+        config = Config.model_validate(db.get_one(Sitting, session).config)
+        mode = d["round"]["mode"]
+        assert sessions.playable(db, d["id"], config, None)
+        live = config.model_copy(update={"live": [mode]})
+        assert not sessions.playable(db, d["id"], live, [])
