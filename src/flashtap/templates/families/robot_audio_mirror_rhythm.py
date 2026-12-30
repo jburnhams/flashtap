@@ -376,7 +376,10 @@ class RobotGridGenerator:
             key={"option": answer_id, "distractors": distractors},
             stimulus=stimulus,
             lead=tuple(
-                wording.lead if isinstance(wording.lead, (list, tuple)) else next(iter(wording.lead.values()), ())
+                line.format(**fields)
+                for line in (
+                    wording.lead if isinstance(wording.lead, (list, tuple)) else next(iter(wording.lead.values()), ())
+                )
             ),
         )
 

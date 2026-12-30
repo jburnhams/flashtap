@@ -561,7 +561,7 @@ TEMPLATES: dict[Mode, Template] = {
             Mode.LATER, 2, Mechanic.SELECT_ONE, "Later", "See a clock and find the time it will be a while later",
             (("maths.time.later_earlier", P), ("maths.time.quarter", S)), _native_build,
             _steps((2, "an hour or two later", 0), (3, "an hour or two later", 0), (3, "half an hour or an hour later", 1),
-                   (3, "quarters of an hour later", 2), (4, "quarters of an hour later", 2), (4, "five minutes to an hour and a half later", 3)),
+                   (3, "quarters of an hour later", 2), (4, "quarters of an hour later", 2), (4, "five to twenty-five minutes later", 3)),
         ),
         Template(
             Mode.HOW_LONG, 2, Mechanic.SELECT_ONE, "How long", "See two clocks and find how long it is from one to the other",

@@ -649,7 +649,7 @@ class DatesGenerator:
                 for ordinal, i in zip(dates.ORDINALS, run, strict=False)
             ]
             ordered_pieces = unsolved(rng, raw_pieces, raw_places)
-            level = dates.CUE_NONE if names is dates.DAYS and start + k > len(names) else p.cue
+            level = dates.CUE_NONE if start + k > len(names) else p.cue
             built_pieces: list[BuiltPiece] = []
             captions: dict[str, str] = {}
             for pc in ordered_pieces:
@@ -720,7 +720,7 @@ class DatesGenerator:
                 shown = _date_with(rng, names, answer, choices, sides)
             word_noun = "day" if names is dates.DAYS else "month"
             success = f"Yes! {names[answer]} is missing."
-            level = dates.CUE_NONE if names is dates.DAYS and start + dates.RUN > n else p.cue
+            level = dates.CUE_NONE if start + dates.RUN > n else p.cue
             built_opts, distractors, captions = self._build_options(names, prefix, shown, answer, success, level)
             stimulus = {
                 "mode": p.mode,

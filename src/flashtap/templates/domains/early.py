@@ -218,7 +218,7 @@ def same_number(rng: random.Random, choices: int, top: int | None = None) -> Bod
     n = rng.randint(2, most)
     thing = rng.choice(lexicon.words().countable)
     tiles = [(n, True, "")]  # the same number, spread out so it looks bigger
-    for k in (n - 1, n + 1):
+    for k in rng.sample((n - 1, n + 1), 2):  # either side, or the larger group would win at two tiles
         if 1 <= k <= most + 1 and len(tiles) < min(choices, 3):
             # A different number, bunched up like the shown one; with few tiles one of the wrong ones is spread out too,
             # or "the spread one" is always the answer.

@@ -92,9 +92,22 @@ def test_two_tile_same_number_is_not_told_by_the_spread() -> None:
     for seed in SEEDS:
         body = early.same_number(random.Random(seed), 2)
         assert [o.group.spread for o in body.options if o.group] == [True, True]
+    counts = [
+        (len(right.group.items), len(other.group.items))
+        for body in (early.same_number(random.Random(s), 2) for s in SEEDS)
+        for right, other in [sorted(body.options, key=lambda o: not o.correct)]
+        if right.group and other.group
+    ]
+    assert {r > o for r, o in counts} == {True, False}
 
 
 def test_low_ceilings_still_fill_the_tiles() -> None:
     for seed in SEEDS:
         assert len(structured.blocks_for_number(random.Random(seed), 4, 12).options) == 4
         assert len(timekeeping.how_long_digits(random.Random(seed), 8, 0).options) == 8
+
+
+def test_two_tile_take_away_gap_answer_is_not_told_by_size() -> None:
+    bodies = [equations.sum_gap(random.Random(s), 2, equations.TAKE_AWAY_GAP) for s in SEEDS]
+    smaller = sum(int(b.answer.lstrip("n")) == min(_tiles(b)) for b in bodies)
+    assert 0 < smaller < len(SEEDS)
