@@ -197,7 +197,9 @@ def test_the_wrapper_passes_on_and_repictures_what_is_shown() -> None:
     assert wrapped.allowed_mechanics == ("select_one",)
     assert wrapped.allowed_scoring == ("all_or_nothing",)
     assert wrapped.check({"a": 1}, {}) == ({"a": 1}, {})
-    params = wrapped.ParamsModel.model_validate({"pictures": {"chicken": "noto:hen"}, "use_wording": True, "not_words": ["zzz"]})
+    params = wrapped.ParamsModel.model_validate(
+        {"pictures": {"chicken": "noto:hen"}, "use_wording": True, "not_words": ["zzz"]}
+    )
     assert "own" in wrapped.placeholders(params, _Params())
     assert "explain" in wrapped.placeholders(params, _Params())
     step = Step.model_construct(id="s", choices=None, params={}, level=0)
