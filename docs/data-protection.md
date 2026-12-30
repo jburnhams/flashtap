@@ -13,13 +13,19 @@ In the learner database (`src/flashtap/learners/models.py` is the whole list):
 - A learner: a random id, a nickname a grown-up chose, and when it was made. No age, birth date, year group, school,
   photo or contact details.
 - Sessions, and each answer: the round, the first answer, the number of tries and the times.
-- The engine's choices with their reasons, stand-alone games played, and a grown-up's "can do it" or "not yet".
+- The engine's choices with their reasons, stand-alone games played, and a grown-up's "can do it" or "not yet" with
+  any note written with it.
 - Face ratings and picks between two activities.
+- The player's journey moves (a step up, a skip, a missing clip), and the reason given when a round is struck out.
+- For a pen recording, its description; the strokes are a file (below).
 
 Estimates of what a learner knows are worked out from that log each time they are shown, and are not stored.
 
 Outside the database:
 
+- `captures/` in the data folder holds pen recordings, a learner's handwriting (`learners/ink.py`). They are never
+  scored or exported, and are deleted with the learner.
+- A spoken round sends each take to strata-models to be transcribed. Flashtap does not keep the audio.
 - The voice folder holds clips that say each nickname, and any sound a grown-up recorded (`docs/deploying.md`).
 - The browser keeps answers until the server has taken them, and a few rounds made ahead.
 - The optional player (`docs/player.md`) is a copy on the owner's Cloudflare account: nicknames, a salted hash of each
@@ -38,7 +44,7 @@ no streaks, and no label of a child in any report (reports name skills).
 - Play with nobody chosen records nothing.
 - Pick the kind of round by hand on Play, in place of the engine's choice.
 - Set how long a session is and how often a break is offered (Settings, Sessions).
-- Strike out a round, export everything held about a learner, or delete the learner and every round.
+- Strike out a round, export a learner's records (pen recordings and voice clips are not in the export), or delete the learner and every round.
 
 Not built: a setting that plays a fixed order for a learner. Choosing kinds by hand is the nearest thing.
 
