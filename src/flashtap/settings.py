@@ -5,7 +5,7 @@
             ("Chosen for them") sets each round's step of difficulty from the learner's answers (rounds.Level).
   tries     taps allowed before a round counts as missed, 0 for no limit (default: 0). Kept below the number of choices.
   next_after  seconds Next counts down once a round is over before the next round comes by itself, 0 to wait for a
-            tap on Next (default: 3). With the three faces asked, it counts 5 longer, or from a face tapped.
+            tap on Next (default: 3). The three faces' own screen counts 5 longer.
 
 Sessions the adaptive engine plans ("Chosen for them" on Play; snapshotted into each session when it starts, so a
 change applies from the next session and a replay uses what the session ran with):

@@ -228,7 +228,7 @@ APP_LINES = (
     "That’s too many.",
     "That’s not enough.",
     "Which one next?",
-    "How was that one?",
+    "How was the last round?",
     "Time for a break?",
 )
 

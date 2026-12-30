@@ -6,10 +6,10 @@
 
 Asked: a break inside Tubes waited for Next to be tapped before going back.
 
-- The break that waited had asked how the last round was, and the faces held the count until one was tapped. The count now runs anyway, 5 seconds longer, and starts again as usual from a face. This is so on Play too.
+- The break that waited had asked how the last round was. The faces were under the board, out of sight, and held the count until one was tapped. They now have a screen of their own, after the round: "How was the last round?", three faces and Next, which counts 5 seconds longer than a round's and goes by itself. A face goes on at once. On Play too.
 - A round whose answer the server checks had a plain Next with no countdown at all. It now counts down like every other round.
 
-Files: `web/play/Board.tsx` (`useNextButton`, `FACE_WAIT`, `useRated` exported), `web/play/TemplateBoard.tsx`, `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/integration/PlayScreen.test.tsx`, `src/flashtap/settings.py`, `docs/implementation-plan.md`, `docs/progress.md`.
+Files: `web/play/Board.tsx` (`HowWasIt` screen, `useFaces`, `useNextButton`, `FACE_WAIT`), `web/play/index.ts`, `src/flashtap/voice.py`, the face tests, `web/play/TemplateBoard.tsx`, `web/tests/integration/TemplateBoard.test.tsx`, `web/tests/integration/PlayScreen.test.tsx`, `src/flashtap/settings.py`, `docs/implementation-plan.md`, `docs/progress.md`.
 
 - Asked (the owner, 2026-12-30): always store a learner's next round in the database so it loads instantly; replace
   it only when it has been answered, so refreshing shows it again; after five refreshes replace it anyway, as it is

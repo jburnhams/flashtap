@@ -72,24 +72,47 @@ const FACE_STEPS = [
   { value: -1, word: 'Did not like it' },
 ] as const
 
-/** The three faces after a round. Optional: Next stays the filled button, and a face can be left untapped. */
-export function HowWasIt({ onRated }: { onRated: (v: Face) => Promise<unknown> }) {
-  const [said, setSaid] = useState<'no' | 'sent' | 'failed'>('no')
+/** What the faces' own screen asks, said aloud and drawn. */
+const HOW = 'How was the last round?'
+
+/** How much longer the faces' screen counts than a round's Next: time to hear the question and answer it. */
+export const FACE_WAIT = 5
+
+/**
+ * The three faces, on a screen of their own in place of the round just played, covering everything: under the board
+ * they were out of sight, and held Next for a tap nobody knew was wanted (the owner, 2026-12-30: "they need replace
+ * the last round so only thing on screen"). Optional: a face tapped goes on at once, and so does Next, by itself after
+ * the usual count and FACE_WAIT more (0 seconds in the settings waits for a tap).
+ */
+export function HowWasIt({ onRated, onDone }: { onRated: (v: Face) => Promise<unknown>; onDone: () => void }) {
+  const voice = useVoice()
+  useEffect(() => { if (voice.ready) voice.say(HOW) }, [voice])
+  const [said, setSaid] = useState(false)
+  const after = useContext(NextAfter)
+  const next = useNextButton('asking', onDone, after && after + FACE_WAIT)
   const rate = (v: Face) => {
-    setSaid('sent')
-    onRated(v).catch(() => setSaid('failed'))
+    if (said) return
+    setSaid(true)
+    // Not waited for: one that fails is left unsaved, as a face not tapped is.
+    void onRated(v).catch(() => undefined)
+    onDone()
   }
-  if (said === 'sent') return <p role="status" className="type-body text-muted-foreground">Thank you.</p>
   return (
-    <section aria-labelledby="how" className="grid gap-3">
-      <div className="flex items-center gap-2">
-        <h2 id="how" className="type-heading">How was that one?</h2>
-        <Say text="How was that one?" verb="Say" />
+    <section role="dialog" aria-modal="true" aria-labelledby="how" className="layer-overlay fixed inset-0 grid content-center justify-items-center gap-6 overflow-auto bg-background p-4">
+      <h1 id="how" className="type-title">{HOW}</h1>
+      <FaceScale label={HOW} steps={FACE_STEPS} value={null} onChange={v => rate(v as Face)} />
+      <div className="flex items-center gap-4">
+        <Say text={HOW} verb="Say again" />
+        {next}
       </div>
-      <FaceScale label="How was that one?" steps={FACE_STEPS} value={null} onChange={v => rate(v as Face)} />
-      {said === 'failed' && <p role="status" className="type-caption text-muted-foreground">That face was not saved.</p>}
     </section>
   )
+}
+
+/** Puts the faces between a round and the next one, where they are asked: `leave` is what the round's Next does. */
+export function useFaces(onRated: ((v: Face) => Promise<unknown>) | undefined, onNext: () => void) {
+  const [asking, setAsking] = useState(false)
+  return { screen: asking && onRated ? <HowWasIt onRated={onRated} onDone={onNext} /> : null, leave: onRated ? () => setAsking(true) : onNext }
 }
 
 /**
@@ -118,16 +141,6 @@ function useAttempt(report: OnAnswered | undefined) {
   return { answered, ended }
 }
 
-/** A face sent through `onRated`, noted so Next can count down once one is tapped. */
-export function useRated(onRated: ((v: Face) => Promise<unknown>) | undefined) {
-  const [done, setDone] = useState(false)
-  const rate = onRated && ((v: Face) => {
-    setDone(true)
-    return onRated(v)
-  })
-  return { done, rate }
-}
-
 /** Say it again, from the clips where they cover it: named by the words it says (a sound by its description). */
 export function Say({ text, verb }: { text: string; verb: string }) {
   const voice = useVoice()
@@ -137,15 +150,19 @@ export function Say({ text, verb }: { text: string; verb: string }) {
 /** A round, answered by a tap or by an arrangement as its mechanic says. */
 type BoardProps = { round: Round; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }
 
+type PlayedProps = Omit<BoardProps, 'onRated'>
+
 /** A round's board, after the worked example where this learner has yet to watch one (`WatchFirst`). */
 export function Board(props: BoardProps) {
   const who = useContext(Demonstrate)
   const [watched, setWatched] = useState(false)
+  const faces = useFaces(props.onRated, props.onNext)
+  if (faces.screen) return faces.screen
   if (!watched && toWatch(who, props.round.mode, props.round.mechanic)) return <WatchFirst who={who} mode={props.round.mode} mechanic={props.round.mechanic} onDone={() => setWatched(true)} />
-  return <Played {...props} />
+  return <Played {...props} onNext={faces.leave} />
 }
 
-function Played({ round, onNext, onAnswered, onRated }: BoardProps) {
+function Played({ round, onNext, onAnswered }: PlayedProps) {
   const voice = useVoice()
   // The talk is read through a ref: its pools arriving mid-round must not say the prompt again (they wait for the next).
   const latestTalk = useTalk()
@@ -174,12 +191,12 @@ function Played({ round, onNext, onAnswered, onRated }: BoardProps) {
   // A result still queued behind other speech is not said once the learner has left (Greptile on #103).
   useEffect(() => dropQueued, [])
   const said = prompted === round
-  if (round.mechanic === 'stamp_grid') return <StampTheGrid round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
-  if (round.mechanic === 'step_pattern') return <StepTheRhythm round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
-  if (round.mechanic === 'mix_paints') return <MixThePaints round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
-  if (round.mechanic === 'build_chart') return <BuildTheChart round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
-  if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
-  return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} /> : <Choose round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} onRated={onRated} />
+  if (round.mechanic === 'stamp_grid') return <StampTheGrid round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'step_pattern') return <StepTheRhythm round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'mix_paints') return <MixThePaints round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'build_chart') return <BuildTheChart round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
+  if (round.mechanic === 'set_clock') return <SetTheClock round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
+  return PLACE_MECHANICS.includes(round.mechanic) ? <Arrange round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} /> : <Choose round={round} prompted={said} onNext={onNext} onAnswered={onAnswered} />
 }
 
 /**
@@ -236,19 +253,14 @@ function marked(title: string, highlight: string | null | undefined) {
   return <>{title.slice(0, from)}<mark className="rounded-sm bg-primary/20 text-inherit underline decoration-4 underline-offset-4">{title.slice(from, to)}</mark>{title.slice(to)}</>
 }
 
-/** How much longer the count is while the faces are asking: time to answer, without holding the round for it. */
-export const FACE_WAIT = 5
-
-/** A round's Next: once the round is `over` it counts down and moves on by itself, FACE_WAIT seconds longer while the
- * faces are `asking`; a face tapped starts the usual count. 0 seconds in the settings always waits for a tap. */
-export function useNextButton(over: string | null, onNext: () => void, asking: boolean) {
+/** A Next: while `over` is set it counts `seconds` down (a round's usual count, unless told) and goes by itself. */
+export function useNextButton(over: string | null, onNext: () => void, seconds?: number) {
   // The count's end waits, on 1, for what is being said (the cheer, a letter's name and sound, the miss reveal) to
   // end: the next round's prompt would cut it off (the owner, 2026-11-29: "the delay should be greatest of countdown
   // and time to say post question speech"). A tap on Next still moves on at once.
   const speaking = useSpeaking()
   const after = useContext(NextAfter)
-  // `asking` is also the count's run, so a face tapped part way starts it again.
-  const left = useCountdown(over !== null, after && asking ? after + FACE_WAIT : after, onNext, asking, { hold: speaking })
+  const left = useCountdown(over !== null, seconds ?? after, onNext, undefined, { hold: speaking })
   // The count is drawn, not spoken or named: the button stays "Next" to a screen reader and to a test. Keyed by the
   // outcome, so it mounts, and takes focus, only once the round is over.
   return <Button key={over ?? 'playing'} variant="default" onClick={onNext} autoFocus={over !== null}>Next{left !== null && <span aria-hidden className="tabular-nums" data-countdown>{` ${left}`}</span>}</Button>
@@ -256,8 +268,8 @@ export function useNextButton(over: string | null, onNext: () => void, asking: b
 
 /** The heading every round shares: the prompt, Say it again, and once it is over what happened and Next, which counts
  * down to the next round by itself (longer while the faces wait to be tapped: not `onward`). */
-function RoundHeader({ round, over, onNext, onward = true, title = round.prompt }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; onward?: boolean; title?: string }) {
-  const next = useNextButton(over, onNext, !onward)
+function RoundHeader({ round, over, onNext, title = round.prompt }: { round: Round; over: 'right' | 'missed' | null; onNext: () => void; title?: string }) {
+  const next = useNextButton(over, onNext)
   return (
     <div className="grid gap-4" data-prompt={promptSize(title)}>
       <PageHeader
@@ -281,7 +293,6 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   // pictures not yet seen, counted as a first answer (Codex on #64).
   const [seen, setSeen] = useState(round.exposure_ms === null)
   const attempt = useAttempt(onAnswered)
-  const rated = useRated(onRated)
   const state = outcome(round, turn)
   const done = state !== 'playing'
   // A question set out in steps (`round.lead`, 0.44.0; the owner, 2026-11-30: "explain the premise in a couple of
@@ -322,7 +333,7 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
 
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
-      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} title={staged ? round.lead.join(' ') : round.prompt} />
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined}>
       {round.grid && <GridView grid={round.grid} />}
@@ -366,7 +377,6 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
       </>
       )}
       </div>
-      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
   )
 }
@@ -887,7 +897,6 @@ function SetTheClock({ round, prompted = false, onNext, onAnswered, onRated }: {
   const [time, setTime] = useState<ClockTime>({ hours: twelve(clock.hours), minutes: clock.minutes })
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
   const attempt = useAttempt(onAnswered)
-  const rated = useRated(onRated)
   const voice = useVoice()
   const talk = useTalk()
   const state = outcome(round, turn)
@@ -912,7 +921,7 @@ function SetTheClock({ round, prompted = false, onNext, onAnswered, onRated }: {
   }
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
-      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} />
       <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
         <SetClock
           value={time}
@@ -927,7 +936,6 @@ function SetTheClock({ round, prompted = false, onNext, onAnswered, onRated }: {
         {(clock.digits || done) && <DigitalClock face="plain" hours={time.hours} minutes={time.minutes} className="w-32" />}
         {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
       </div>
-      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
   )
 }
@@ -945,7 +953,6 @@ function BuildTheChart({ round, prompted = false, onNext, onAnswered, onRated }:
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
   const attempt = useAttempt(onAnswered)
-  const rated = useRated(onRated)
   const voice = useVoice()
   const talk = useTalk()
   const state = outcome(round, turn)
@@ -966,7 +973,7 @@ function BuildTheChart({ round, prompted = false, onNext, onAnswered, onRated }:
   }
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
-      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} />
       <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
         <ChartBuilder
           label={chart.title}
@@ -981,7 +988,6 @@ function BuildTheChart({ round, prompted = false, onNext, onAnswered, onRated }:
         />
         {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
       </div>
-      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
   )
 }
@@ -1051,7 +1057,6 @@ function StampTheGrid({ round, prompted = false, onNext, onAnswered, onRated }: 
   const [cells, setCells] = useState(() => cellsOf(stamps.start, stamps.stamp))
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
   const attempt = useAttempt(onAnswered)
-  const rated = useRated(onRated)
   const voice = useVoice()
   const talk = useTalk()
   const state = outcome(round, turn)
@@ -1074,7 +1079,7 @@ function StampTheGrid({ round, prompted = false, onNext, onAnswered, onRated }: 
   }
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
-      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} />
       <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
         <StampGrid
           label={stamps.title}
@@ -1088,7 +1093,6 @@ function StampTheGrid({ round, prompted = false, onNext, onAnswered, onRated }: 
         />
         {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
       </div>
-      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
   )
 }
@@ -1103,7 +1107,6 @@ function MixThePaints({ round, prompted = false, onNext, onAnswered, onRated }: 
   const [chosen, setChosen] = useState<string[]>([])
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
   const attempt = useAttempt(onAnswered)
-  const rated = useRated(onRated)
   const voice = useVoice()
   const talk = useTalk()
   const state = outcome(round, turn)
@@ -1125,7 +1128,7 @@ function MixThePaints({ round, prompted = false, onNext, onAnswered, onRated }: 
   const checked = showing !== undefined && turn.tapped.at(-1) === showing.id
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
-      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} />
       <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
         <ColourMixer
           label={mixer.title}
@@ -1139,7 +1142,6 @@ function MixThePaints({ round, prompted = false, onNext, onAnswered, onRated }: 
         />
         {!done && <Button variant="default" onClick={check} disabled={showing === undefined || checked}>Check</Button>}
       </div>
-      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
   )
 }
@@ -1159,7 +1161,6 @@ function StepTheRhythm({ round, prompted = false, onNext, onAnswered, onRated }:
   const [steps, setSteps] = useState(() => sequencer.target.map(() => Array.from({ length: sequencer.steps }, () => false)))
   const [turn, setTurn] = useState<Turn>({ tapped: [] })
   const attempt = useAttempt(onAnswered)
-  const rated = useRated(onRated)
   const voice = useVoice()
   const talk = useTalk()
   const state = outcome(round, turn)
@@ -1178,12 +1179,11 @@ function StepTheRhythm({ round, prompted = false, onNext, onAnswered, onRated }:
   }
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
-      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} />
       <div className="grid justify-items-center gap-4" inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
         <StepSequencer label={sequencer.title} rows={sequencer.rows} steps={steps} onChange={done ? () => undefined : setSteps} className="w-full max-w-lg" />
         {!done && <Button variant="default" onClick={check} disabled={checked}>Check</Button>}
       </div>
-      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
   )
 }
@@ -1259,7 +1259,6 @@ const placeMarks = { held: 'Picked up', right: 'Right', wrong: 'Not yet' }
 function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { round: Round; prompted?: boolean; onNext: () => void; onAnswered?: OnAnswered; onRated?: (v: Face) => Promise<unknown> }) {
   const [placement, setPlacement] = useState<Placement>({})
   const attempt = useAttempt(onAnswered)
-  const rated = useRated(onRated)
   const [checks, setChecks] = useState(0)
   // The arrangement at the last check: a place keeps its mark until what is in it changes.
   const [checked, setChecked] = useState<Placement | null>(null)
@@ -1301,7 +1300,7 @@ function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { rou
   const everyPiece = round.places.reduce((n, p) => n + p.holds, 0) === round.pieces.length
   return (
     <section aria-labelledby="prompt" className="grid gap-6">
-      <RoundHeader round={round} over={done ? state : null} onNext={onNext} onward={!rated.rate || rated.done} />
+      <RoundHeader round={round} over={done ? state : null} onNext={onNext} />
       {round.show && <Show round={round} />}
       <div inert={!prompted && !done} data-waiting={!prompted && !done || undefined}>
       {round.ring ? (
@@ -1336,7 +1335,6 @@ function Arrange({ round, prompted = false, onNext, onAnswered, onRated }: { rou
       />
       )}
       </div>
-      {done && rated.rate && <HowWasIt onRated={rated.rate} />}
     </section>
   )
 }
