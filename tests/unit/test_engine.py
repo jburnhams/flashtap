@@ -717,6 +717,12 @@ def test_the_moving_average_leans_to_the_latest_answer() -> None:
     assert [p for p, _ in evaluate.average_pairs(log, 0.5, 0.6)] == pytest.approx([0.6, 0.8, 0.4])
 
 
+def test_fit_chooses_the_moving_averages_weight_that_predicts_best() -> None:
+    log = [event(right=i < 10, at=T0 + timedelta(hours=i), session=f"s{i}") for i in range(30)]
+    f = evaluate.fit([log], Graph((), {}, {}))
+    assert f.alpha == max(evaluate.ALPHAS)  # all right then all wrong: the quickest to follow wins
+
+
 def test_simulated_learners_follow_the_graph_and_replay_from_their_seed() -> None:
     rng = random.Random(3)
     sims = [simulate.learner(i, G, rng) for i in range(30)]
