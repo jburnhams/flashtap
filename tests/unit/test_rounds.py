@@ -1,8 +1,10 @@
+import math
 import random
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from strata_python.arrange import MARGIN, Kind, arrange
 from strata_python.stories.rounds import CannotBuild
 
 from flashtap import distractors as dx
@@ -12,6 +14,7 @@ from flashtap.engine import policy
 from flashtap.mechanics import (
     CHOOSE,
     PLACE,
+    ArrangedDisplay,
     InvalidRound,
     Mechanic,
     Mode,
@@ -23,7 +26,7 @@ from flashtap.mechanics import (
     SkillRole,
 )
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, TEMPLATES
-from flashtap.templates.domains import clocks, dates
+from flashtap.templates.domains import choose, clocks, dates
 from flashtap.templates.families import overlays as story_overlays
 
 _SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
@@ -142,6 +145,36 @@ def test_counting_offers_a_near_number_and_says_one_and_many_properly():
     assert seen[1].startswith("Yes! There is 1 ")
     assert seen[3].startswith("Yes! There are 3 ")
     assert "sheeps" not in " ".join(rounds.generate(Mode.COUNTING, 4, s).prompt for s in range(400))
+
+
+@pytest.mark.parametrize(("top", "kind"), [(3, "line"), (5, "line"), (8, "array"), (10, "circle"), (20, "scattered")])
+def test_counting_is_laid_out_harder_as_the_numbers_grow(top: int, kind: Kind):
+    body = choose.counting(random.Random(3), 4, top)
+    assert isinstance(body.display, ArrangedDisplay)
+    n = len(body.display.items)
+    assert body.answer == f"n{n}"
+    points = body.display.points
+    if kind != "scattered":
+        assert points == arrange(kind, n)
+        return
+    assert len(points) == n
+    assert all(MARGIN <= v <= 1 - MARGIN for p in points for v in p)
+    gap = 0.7 / (math.sqrt(n) + 1)  # `arrange`'s own least distance between scattered things
+    assert all(math.dist(a, b) >= gap - 1e-3 for i, a in enumerate(points) for b in points[i + 1 :])
+    assert all(points != arrange(other, n) for other in ("line", "array", "circle") if n > 1)
+
+
+@pytest.mark.parametrize(("top", "kind"), [(3, "line"), (5, "scattered")])
+def test_a_quick_look_at_dots_is_a_line_to_three_and_scattered_past_it(top: int, kind: Kind):
+    for seed in range(20):
+        body = choose.quick_dots(random.Random(seed), 4, top)
+        assert isinstance(body.display, ArrangedDisplay)
+        assert body.display.dots
+        line = arrange("line", len(body.display.points))
+        if kind == "line":
+            assert body.display.points == line
+        elif len(line) > 1:
+            assert body.display.points != line
 
 
 def test_matching_stays_in_one_category_and_uses_articles():

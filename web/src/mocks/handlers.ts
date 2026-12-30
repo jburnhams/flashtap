@@ -746,6 +746,11 @@ export const storyQuestionRound = http.get(at(paths.round), () => {
 /** Matching at a step that only says the word (0.64.0): a select-one round whose target is a speaker, not the picture. */
 export const matchingHeard = http.get(at(paths.round), () =>
   HttpResponse.json({ ...roundFor('matching'), prompt: 'Listen, then tap the picture.', say: 'Find the cow.', show: 'noto:speaker-high-volume', level: 2 }))
+/** Counting with the pictures placed (0.127.0): scattered apples, and dots in a circle. */
+const arranged = (item: string, points: [number, number][], dots = false) => http.get(at(paths.round), () =>
+  HttpResponse.json({ ...roundFor('counting'), show: points.map(() => item).join(' '), display: { kind: 'arranged', items: points.map(() => item), points, dots } }))
+export const scatteredCount = arranged('noto:red-apple', [[0.2, 0.1], [0.65, 0.12], [0.92, 0.3], [0.4, 0.35], [0.1, 0.45], [0.7, 0.55], [0.25, 0.7], [0.9, 0.75], [0.5, 0.85], [0.08, 0.92]])
+export const circleOfDots = arranged('\u{1F535}', [[0.5, 0.1], [0.85, 0.3], [0.85, 0.7], [0.5, 0.9], [0.15, 0.7], [0.15, 0.3]], true)
 export const learnersLoading = http.get(at(paths.learners), async () => { await delay('infinite'); return HttpResponse.json(null) })
 export const learnersError = http.get(at(paths.learners), down)
 export const learnersNone = http.get(at(paths.learners), () => HttpResponse.json([]))
