@@ -560,10 +560,31 @@ def test_a_kind_that_declares_nothing_or_rewords_after_is_swept() -> None:
         assert native_body.every_native_round(Mode.SPELLED_RIGHT) is None
         swept = voice.sweep_kinds(range(100), range(100))[Mode.SPELLED_RIGHT]
         assert any("Listen again." in line for line in swept)
-    for control in ({"not_words": ["cat"]}, {"not_mistakes": ["letter_missing"]}):
-        generator = spec.generator.model_copy(update={"params": {**spec.generator.params, **control}})
-        filtered = {Mode.SPELLED_RIGHT.value: spec.model_copy(update={"generator": generator})}
-        with native_body.use_template_specs(filtered):
-            assert native_body.every_native_round(Mode.SPELLED_RIGHT) is None
     with native_body.use_template_specs({}):
         assert native_body.every_native_round(Mode.SPELL_WORD) is None
+
+
+def test_a_templates_filters_are_applied_to_what_it_declares() -> None:
+    specs = syn.synthetic_templates_for_modes(DECLARED)
+    filtered = {
+        kind: spec.model_copy(
+            update={
+                "generator": spec.generator.model_copy(
+                    update={
+                        "params": {**spec.generator.params, "not_words": ["cat"], "not_mistakes": ["letter_missing"]}
+                    }
+                )
+            }
+        )
+        for kind, spec in specs.items()
+    }
+    for mode in DECLARED:
+        with native_body.use_template_specs(filtered):
+            declared = native_body.every_native_round(mode)
+            assert declared is not None
+            made = list(declared)
+            assert not any(o.distractor == "letter_missing" for r in made for o in r.options)
+            lines = {line for r in made for line in voice.round_lines(r)}
+            assert not any(re.search(r"\bcat\b", line) for line in lines)
+            drawn = [rounds.at_level(mode, 0, seed) for seed in range(150)]
+            assert {line for r in drawn for line in voice.round_lines(r)} <= lines

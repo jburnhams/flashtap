@@ -67,6 +67,7 @@ from flashtap.templates.domains import clocks
 from flashtap.templates.domains import timekeeping as tk
 from flashtap.templates.domains.counting import word as number_word
 from flashtap.templates.helpers import restore_icon_prefix
+from flashtap.templates.own_wording import as_filtered
 
 _DRAWING_ADAPTER = TypeAdapter(Drawing)
 _DISPLAY_ADAPTER = TypeAdapter(RoundDisplay)
@@ -890,11 +891,11 @@ def every_native_round(mode: Mode) -> Iterator[Round] | None:
         _prepared_spec(mode, hashed, level, rounds.MIN_CHOICES, template.read_aloud, template.hover, words_shown)
         for level in levels
     ]
-    # A template's controls (`own_wording`) rewrite or filter a round after its generator, which `every` does not go
-    # through: only `pictures` leaves every line as it was.
+    # A template's controls (`own_wording`) work on a round after its generator, which `every` does not go through.
+    # Its filters are applied below and `pictures` says nothing, but its rewordings have to be swept.
     if any(
         not hasattr(gen, "every")
-        or any(getattr(params, control, None) for control in ("wrong_for", "not_words", "not_mistakes"))
+        or getattr(params, "wrong_for", None)
         or (getattr(params, "use_wording", False) and not getattr(gen, "words_itself", False))
         for _, gen, params, *_ in prepared
     ):
@@ -904,7 +905,10 @@ def every_native_round(mode: Mode) -> Iterator[Round] | None:
         for level, (_, gen, params, data, wording, step, read_aloud, say_on_hover) in zip(
             levels, prepared, strict=True
         ):
-            for built in gen.every(params, wording, step):
+            for declared in gen.every(params, wording, step):
+                built = as_filtered(declared, params)
+                if built is None:
+                    continue
                 r = _built_to_round(
                     mode,
                     template.version,
