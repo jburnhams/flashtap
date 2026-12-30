@@ -465,9 +465,9 @@ function tilePicture(o: Option, over = false) {
  * emoji not yet switched, a numeral, a word) is drawn as it is. The tile is already named by its word, so the drawing
  * is hidden from a screen reader.
  */
-// Sized by the type step it sits in (a ChoiceGrid tile's is capped to the tile), never by the file: a library drawing
-// is 512px and a bundled one 128px, and `h-full` in an inline span let each draw at its own size, side by side.
-const PICTURE = 'mx-auto size-[1em] object-contain'
+// An emoji's own 128px, less in a small tile, whatever the file: a library drawing is 512px, and `h-full w-full` in an
+// inline span (no size to fill) let each draw at its own, side by side.
+const PICTURE = 'mx-auto h-auto w-32 max-w-full object-contain'
 
 /**
  * What a tile's picture string is drawn as (`tileText`): a catalogue picture, a number sentence on one line (0.58.0, the owner:

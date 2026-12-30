@@ -5,8 +5,8 @@
 **Two pictures side by side are drawn at one size.** The owner saw a round with one picture much smaller than the
 other (0.126.5).
 
-- `web/play/Board.tsx`: a tile's picture is sized by the type step (`size-[1em]`). `h-full w-full` had no height to
-  fill, so each file drew at its own size: 512px for a library drawing, 128px for an emoji.
+- `web/play/Board.tsx`: a tile's picture is 128px wide (an emoji's own size), less in a small tile. `h-full w-full`
+  had no height to fill, so each file drew at its own size: 512px for a library drawing, 128px for an emoji.
 - `web/play/WatchFirst.tsx`: the same for the example board's pictures.
 - `web/tests/integration/library-pictures.test.tsx`: a library and a bundled tile picture are sized the same way.
 
