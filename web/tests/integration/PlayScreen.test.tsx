@@ -1006,6 +1006,18 @@ describe('Play, chosen for them', () => {
       await vi.waitFor(() => expect(screen.queryByRole('heading', { name: 'How was the last round?' })).not.toBeInTheDocument())
     })
 
+    it('puts the server’s own round on screen when it refuses a pick', async () => {
+      server.use(nextChoice)
+      const { user } = openApp(`/?mode=next&learner=${FOX}`)
+      await screen.findByRole('heading', { level: 1, name: 'Which one next?' })
+      mock.picks[0] = 1 // picked elsewhere meanwhile: Listen
+      await user.click(screen.getByRole('row', { name: 'Counting' }))
+      expect(await screen.findByRole('heading', { level: 1, name: 'Listen, then tap the letter it starts with.' })).toBeInTheDocument()
+      await user.click(screen.getByRole('row', { name: tile('d') }))
+      await vi.waitFor(() => expect(mock.attempts).toHaveLength(1))
+      expect(mock.attempts[0]).toMatchObject({ mode: 'listen' })
+    })
+
     it('stores the sad face as -1', async () => {
       mock.settings = { ...mock.settings, rate_every: 1 }
       const { user } = openApp(`/?mode=mixed&learner=${FOX}`)

@@ -611,7 +611,11 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
     picks.current.set(d.id, id)
     const delivered = keepPick(session.id, d.seq, offer, id, `${learner.nickname}, a pick`)
     sending.current = [delivered]
-    void delivered.then(how => (how === 'refused' ? queryClient.invalidateQueries({ queryKey: keys.next(session.id, d.seq) }) : undefined))
+    void delivered.then(how => {
+      if (how !== 'refused') return
+      picks.current.delete(d.id) // an answer to what the server says instead must not be dropped with the refused pick
+      return queryClient.invalidateQueries({ queryKey: keys.next(session.id, d.seq) })
+    })
     back({ ...d, picked: offer, round: o.round, template_round: o.template_round, skill: o.skill, skill_title: o.skill_title, why: `${d.why} ${o.why}` })
   }
   // Once the server has the answer, the decision after it is asked for while the learner looks at how they did, so
@@ -659,13 +663,13 @@ function Decisions({ session, learner, embedded, onOld }: { session: Waiting; le
         ) : (d.action === 'round' || d.action === 'choice') && d.round ? (
           <div className="grid gap-4">
             <Chosen round={d.round} onChosen={m => setChosen(k => [m, ...k.filter(x => x !== m)])} />
-            <Board key={d.id} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
+            <Board key={`${d.id}-${d.picked}`} round={d.round} onNext={next} onAnswered={(a, right) => record(d, d.round as Round, a, right)} onRated={d.rate ? rated : undefined} />
             <p className="type-caption text-muted-foreground">Why this round: {d.why}</p>
           </div>
         ) : (d.action === 'round' || d.action === 'choice') && d.template_round ? (
           <div className="grid gap-4">
             <TemplateBoard
-              key={d.id}
+              key={`${d.id}-${d.picked}`}
               round={d.template_round}
               onCheck={(response, attempt) => api.templateCheck(d.template_round!.template_id, { version: d.template_round!.template_version, level: d.template_round!.level, seed: d.template_round!.seed, response, attempt })}
               onPlay={playStep(d.template_round!)}
