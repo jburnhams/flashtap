@@ -329,9 +329,16 @@ function Choose({ round, prompted = false, onNext, onAnswered, onRated }: { roun
   // a tile with a drawing of its own shows that: its picture string ("cone") only names it
   const drawn = round.options.some(x => x.drawing != null || x.fraction != null || x.clock != null || x.plates != null)
   const sharedWord = drawn ? 0 : longestSharedWord(round.options.map(x => x.picture))
+  // A round of pictures sizes its tiles and the picture to match as one, to what the screen has (theme.css `fit-board`).
+  const fit = !drawn && round.options.every(x => x.group == null && tileText(x.picture) === 'picture')
+  const n = round.options.length
 
   return (
-    <section aria-labelledby="prompt" className="grid gap-6">
+    <section
+      aria-labelledby="prompt"
+      className={cn('grid gap-6', fit && 'fit-board', fit && (round.show ? 'fit-lead' : ''))}
+      style={fit ? ({ '--wide': n <= 4 ? n : Math.ceil(n / 2), '--narrow': n <= 4 ? 2 : 3, '--deep': n <= 4 ? 1 : 2, '--tall': n <= 4 ? Math.ceil(n / 2) : Math.ceil(n / 3) } as CSSProperties) : undefined}
+    >
       <RoundHeader round={round} over={done ? state : null} onNext={onNext} title={staged ? round.lead.join(' ') : round.prompt} />
       {(round.show || round.display || round.clock || round.fraction || round.drawing) && <Show round={round} again={again} peeks={done ? 0 : round.peeks} onLook={() => setSeen(true)} run={done ? undefined : reading.run} />}
       <div className={cn(staged && 'invisible')} inert={waiting} data-staged={staged || undefined} data-waiting={waiting || undefined}>

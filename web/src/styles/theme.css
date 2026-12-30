@@ -54,3 +54,29 @@
   width: 100%;
   height: 100%;
 }
+
+/* A round of pictures (play/Board.tsx `fit`): every tile and the picture to match are about one size, as large as the
+   width and the height left under the question allow (the owner, 2026-12-30: "similar sizes and auto adjust to fill
+   the available space"). `--side` is a tile's side: its share of the row, or of the height, never under 7rem. */
+.fit-board {
+  container-type: inline-size;
+  --cols: var(--wide);
+  --rows: var(--deep);
+  --taken: 23rem;
+  --side: max(7rem, min((100cqi - (var(--cols) - 1) * 1rem) / var(--cols), (100dvh - var(--taken)) / var(--rows)));
+}
+.fit-board:has(> div > [role='grid']) [role='grid'] {
+  grid-template-columns: repeat(var(--cols), var(--side)) !important;
+  justify-content: center;
+}
+@media (max-width: 40rem) {
+  .fit-board { --cols: var(--narrow); --rows: var(--tall); --taken: 30rem; }
+}
+.fit-board.fit-lead { --rows: calc(var(--deep) + 1); }
+@media (max-width: 40rem) {
+  .fit-board.fit-lead { --rows: calc(var(--tall) + 1); }
+}
+.fit-board .picture-lead img:only-child {
+  width: var(--side);
+  height: var(--side);
+}

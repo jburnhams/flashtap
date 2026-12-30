@@ -25,6 +25,8 @@ for pictures to fit their container (0.126.5).
 - `web/src/styles/theme.css`, `web/play/Board.tsx`: a picture on a tile takes the room the tile has left. Before, each
   file drew at about its own size: 512px for a library drawing, 128px for an emoji.
 - `web/play/WatchFirst.tsx`: the same for the example board's pictures.
+- `web/play/Board.tsx`, `web/src/styles/theme.css`: in a round of pictures the tiles and the picture to match are about
+  one size, as large as the screen's width and height allow. Baselines rewritten.
 - `web/tests/integration/library-pictures.test.tsx`: a library and a bundled tile picture are marked the same way.
 
 **Step settings that did nothing, and "some weather".** Asked to fix the reports that a step's params and tiles were
