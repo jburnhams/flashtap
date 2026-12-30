@@ -4,16 +4,18 @@ from __future__ import annotations
 
 import inspect
 import random
-from typing import Any
+from dataclasses import replace
+from typing import Any, cast
 
 import pytest
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from strata_python.templates import Step, Wording
 
 from flashtap.templates.families import ALL_GENERATORS
 from flashtap.templates.families.charts_dates_timekeeping import TimekeepingGenerator
 from flashtap.templates.families.maps_cycles import CycleWheelGenerator
 from flashtap.templates.families.wave3_phonics import PhonicsBlendGenerator, PhonicsRobotGenerator
+from flashtap.templates.own_wording import OwnWording
 from flashtap.templates.registry import default_registry
 from flashtap.templates.track_b import TRACK_B_GENERATORS
 
@@ -153,3 +155,76 @@ def test_every_mistake_the_generators_write_can_be_named() -> None:
     written = {"other_place", "dropped_cluster_letter", "wrong_cluster", "wrong_grapheme"}
     written |= {f"misc.english.{n}" for n in ("mirror_letters", "letter_name_for_sound", "added_schwa")}
     assert written <= MISTAKES
+
+
+class _Params(BaseModel):
+    pass
+
+
+class _Stub:
+    """A generator that hands back one round, to reach what no catalogue generator draws together: a picture shown
+    above word tiles, one in the stimulus, and a mistake that every one of its wrong tiles is."""
+
+    ref = "flashtap.stub"
+    version = 1
+    words_itself = False
+    ParamsModel = DataModel = ExtensionsModel = _Params
+    allowed_mechanics = ("select_one",)
+    allowed_scoring = ("all_or_nothing",)
+    extra = "kept"
+
+    def __init__(self, built: Any) -> None:
+        self.built = built
+
+    def check(self, key: Any, response: Any) -> Any:
+        return (key, response)
+
+    def placeholders(self, params: Any, data: Any) -> frozenset[str]:
+        return frozenset({"own"})
+
+    def generate(self, *_: Any) -> Any:
+        return self.built
+
+
+def test_the_wrapper_passes_on_and_repictures_what_is_shown() -> None:
+    base = _built({})
+    old = "star"
+    built = replace(base, target_word="chicken", pictures=(old,), stimulus={"show": old, "row": [{"label": "a"}]})
+    wrapped = OwnWording(cast(Any, _Stub(built)))
+    assert wrapped.extra == "kept"
+    assert wrapped.ExtensionsModel is _Params
+    assert wrapped.DataModel is _Params
+    assert wrapped.allowed_mechanics == ("select_one",)
+    assert wrapped.allowed_scoring == ("all_or_nothing",)
+    assert wrapped.check({"a": 1}, {}) == ({"a": 1}, {})
+    params = wrapped.ParamsModel.model_validate({"pictures": {"chicken": "noto:hen"}, "use_wording": True, "not_words": ["zzz"]})
+    assert "own" in wrapped.placeholders(params, _Params())
+    assert "explain" in wrapped.placeholders(params, _Params())
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    drawn = wrapped.generate(cast(Any, None), params, _Params(), Wording(), step, random.Random(1))
+    assert drawn.pictures == ("hen",)
+    assert drawn.stimulus["show"] == "hen"
+
+
+def test_a_picture_shared_by_a_tile_and_the_target_moves_together() -> None:
+    base = _built({})
+    first = replace(base.options[0], word="cat", picture="star")
+    built = replace(base, options=(first, *base.options[1:]), pictures=("star", "star"), stimulus={})
+    wrapped = OwnWording(cast(Any, _Stub(built)))
+    params = wrapped.ParamsModel.model_validate({"pictures": {"cat": "noto:hen"}})
+    step = Step.model_construct(id="s", choices=None, params={}, level=0)
+    drawn = wrapped.generate(cast(Any, None), params, _Params(), Wording(), step, random.Random(1))
+    assert drawn.pictures == ("hen", "hen")
+
+
+def test_a_round_with_no_tile_to_spare_for_a_banned_mistake_fails() -> None:
+    base = _built({})
+    wrong = next(o for o in base.options if not o.correct)
+    built = replace(
+        base, options=tuple(o if o.correct else replace(o, distractor=wrong.distractor) for o in base.options)
+    )
+    wrapped = OwnWording(cast(Any, _Stub(built)))
+    params = wrapped.ParamsModel.model_validate({"not_mistakes": [wrong.distractor]})
+    step = Step.model_construct(id="s", choices=3, params={}, level=0)
+    with pytest.raises(ValueError, match="draws"):
+        wrapped.generate(cast(Any, None), params, _Params(), Wording(), step, random.Random(1))
