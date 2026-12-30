@@ -39,7 +39,7 @@
 
 import { ArrowRight, Check } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
+import { Balance, ChartBuilder, ColourMixer, Experiment, GridWorld, SinkFloat, StampGrid, BaseTenBlocks, BookScene, ANGLES_SHOWING, EqualGroups, NumberLine, Pictogram, TallyMarks, Button, ChoiceGrid, CycleWheel, DotArrangement, ChoiceGridSkeleton, FaceScale, Clock, cn, DigitalClock, FillLevel, FractionShape, Glimpse, Hotspots, LengthBar, Money, NumberBond, PitchLadder, Rekenrek, Solid, TenFrame, TurnArrow, isDigitalStyle, PageHeader, PlaceBoard, ReadAlong, SayAgain, SayPicture, SetClock, Skeleton, StepSequencer, useCountdown, useReadAloud, useSpeaking, type ChoiceState, type ClockTime, type PlaceState } from 'strata-react'
 import { PLACE_MECHANICS, type Answered, type Face, type FirstAnswer, type OnAnswered, type Option, type Round, type RoundDisplay, type TakeAwayItem, type TileGroup } from './round'
 import { Picture } from './Picture'
 import { longestSharedWord, PICTURE_NAME, promptSize, sharedWordSize, tileText } from './fit'
@@ -656,11 +656,31 @@ function GroupsView({ groups }: { groups: string[][] }) {
   )
 }
 
+/** The dot `quick_dots` counts (`templates/domains/choose.py` `DOT`), drawn by strata-react's DotArrangement. */
+const DOT = '\u{1F535}'
+
+/** Things to count where the server placed them: the line, array, circle or scatter is part of the question. */
+function Arranged({ display }: { display: Extract<RoundDisplay, { kind: 'arranged' }> }) {
+  const box = 'w-96 max-w-full justify-self-center'
+  if (display.items.every(item => item === DOT)) return <DotArrangement dots={display.points} label="Some dots" className={box} />
+  return (
+    <div className={cn('relative aspect-square type-title', box)} aria-hidden>
+      {display.items.map((item, i) => (
+        // Placed by a transform of a full-size layer, in percentages of the box, so no size needs measuring.
+        <span key={i} className="pointer-events-none absolute inset-0" style={{ transform: `translate(${(display.points[i]![0] - 0.5) * 100}%, ${(display.points[i]![1] - 0.5) * 100}%)` }}>
+          <span className="flex size-full items-center justify-center">{pictureNode(item, 'aspect-square w-1/8 object-contain')}</span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
 /** Typed round display payload, replacing hardcoded `round.mode` branches and magic string separators. */
 function DisplayView({ display }: { display: RoundDisplay }) {
   switch (display.kind) {
     case 'take_away': return <TakeAwayView items={display.items} />
     case 'rows': return <RowsView rows={display.rows} />
+    case 'arranged': return <Arranged display={display} />
     case 'picture_row': return <PictureRow items={display.items} />
     case 'groups': return <GroupsView groups={display.groups} />
     case 'sentence': return <div className="type-title justify-self-center text-center py-6" aria-hidden>{display.text}</div>
@@ -1199,12 +1219,15 @@ function Show({ round, again = 0, peeks = 0, onLook, run }: { round: Round; agai
       />
     )
   }
-  if (round.display) return <DisplayView display={round.display} />
+  // Things to count stay a picture, so that a quick look hides them as it does any other.
+  if (round.display && round.display.kind !== 'arranged') return <DisplayView display={round.display} />
   // A map with one place coloured in, to be named (`hotspot_map`'s `name`): Etch's picture, never its name as text.
   if (round.show.startsWith('map:')) return <ShownMap name={round.show} />
   const row = round.show.split(' ').filter(Boolean)
   if (row.includes('?') && PICTURE_NAME.test(row[0]!)) return <SequenceRow items={row} />
-  const picture = <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{showNode(round.show)}</div>
+  const picture = round.display?.kind === 'arranged'
+    ? <Arranged display={round.display} />
+    : <div className="type-picture picture-lead justify-self-center break-words text-center" aria-hidden>{showNode(round.show)}</div>
   if (round.exposure_ms === null) return picture
   return <Glimpse ms={round.exposure_ms} count={count} again={again} peeks={peeks} gone="The pictures have gone." onLook={onLook}>{picture}</Glimpse>
 }

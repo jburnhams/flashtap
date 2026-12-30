@@ -26,11 +26,14 @@ chosen by named generators (`flashtap.distractors`). The last three are new with
 
 import math
 import random
+from dataclasses import replace
+
+from strata_python.arrange import Kind, arrange
 
 from flashtap import distractors as dx
 from flashtap import lexicon
 from flashtap.kinds import SPEAKER, Body
-from flashtap.mechanics import InvalidRound, Option, TileGroup
+from flashtap.mechanics import ArrangedDisplay, InvalidRound, Option, TileGroup
 
 
 def _numerals(
@@ -115,12 +118,32 @@ def _counted(top: int | None) -> tuple[int, tuple[int, int]]:
     return top, (SMALL_NUMBERS if top < SMALL_NUMBERS[1] else TWENTY if top > NUMBERS[1] else NUMBERS)
 
 
+def _arranged(picture: str, n: int, kind: Kind, rng: random.Random) -> ArrangedDisplay:
+    """`n` of `picture` laid out as `kind`; drawn last, so the number and the options a seed gives do not move."""
+    return ArrangedDisplay(items=[picture] * n, points=arrange(kind, n, seed=rng.randrange(1 << 30)))
+
+
+def _count_layout(top: int | None) -> Kind:
+    """The arrangement is the step's second lever beside the range: a line is read along, an array by its rows, a
+    circle needs the start remembered, and scattered things need each one kept track of."""
+    if top is None or top <= 5:
+        return "line"
+    if top <= 8:
+        return "array"
+    return "circle" if top <= 10 else "scattered"
+
+
+def _glance_layout(top: int | None) -> Kind:
+    """A quick look starts in a line and then has no order to lean on."""
+    return "line" if top is None or top <= 3 else "scattered"
+
+
 def counting(rng: random.Random, choices: int, top: int | None = None) -> Body:
     most, numerals = _counted(top)
     thing = rng.choice(lexicon.words().countable)
     n = rng.randint(1, most)
     many = thing.word if n == 1 else thing.many
-    return Body(
+    body = Body(
         prompt=f"How many {thing.many} are there?",
         show=" ".join([thing.picture] * n),
         options=_number_options(
@@ -128,6 +151,7 @@ def counting(rng: random.Random, choices: int, top: int | None = None) -> Body:
         ),
         answer=f"n{n}",
     )
+    return replace(body, display=_arranged(thing.picture, n, _count_layout(top), rng))
 
 
 QUICK_LOOK_MS = 1500  # long enough to see up to five, too short to point and count them one by one
@@ -139,7 +163,7 @@ def quick_look(rng: random.Random, choices: int, top: int | None = None) -> Body
     thing = rng.choice(lexicon.words().countable)
     n = rng.randint(1, most)
     many = thing.word if n == 1 else thing.many
-    return Body(
+    body = Body(
         prompt="How many did you see?",
         say=f"Look quickly! How many {thing.many}?",
         show=" ".join([thing.picture] * n),
@@ -150,6 +174,7 @@ def quick_look(rng: random.Random, choices: int, top: int | None = None) -> Body
         ),
         answer=f"n{n}",
     )
+    return replace(body, display=_arranged(thing.picture, n, _glance_layout(top), rng))
 
 
 MISSING_RANGE = (0, 10)  # numerals 0 to 10: the first pack's slice (maths.numerals.zero is in it)
@@ -321,7 +346,7 @@ def quick_dots(rng: random.Random, choices: int, top: int | None = None) -> Body
     objects, dots, fingers, ten-frame")."""
     most, numerals = _counted(top)
     n = rng.randint(1, most)
-    return Body(
+    body = Body(
         prompt="How many dots did you see?",
         say="Look quickly! How many dots?",
         show=" ".join([DOT] * n),
@@ -332,6 +357,7 @@ def quick_dots(rng: random.Random, choices: int, top: int | None = None) -> Body
         ),
         answer=f"n{n}",
     )
+    return replace(body, display=_arranged(DOT, n, _glance_layout(top), rng))
 
 
 def one_more(rng: random.Random, choices: int, top: int | None = None) -> Body:

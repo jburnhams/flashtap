@@ -674,8 +674,17 @@ class SentenceDisplay(ApiModel):
     text: str
 
 
+class ArrangedDisplay(ApiModel):
+    """Things to count, each placed: a line, an array, a circle or scattered (`strata_python.arrange`), which is how
+    hard they are to count. `points` are the middle of each item in the unit square, x across and y down."""
+
+    kind: Literal["arranged"] = "arranged"
+    items: list[str]
+    points: list[tuple[float, float]]
+
+
 RoundDisplay = Annotated[
-    TakeAwayDisplay | RowsDisplay | PictureRowDisplay | GroupsDisplay | SentenceDisplay,
+    ArrangedDisplay | TakeAwayDisplay | RowsDisplay | PictureRowDisplay | GroupsDisplay | SentenceDisplay,
     Field(discriminator="kind"),
 ]
 

@@ -8619,7 +8619,28 @@
     "ladder": null,
     "sequencer": null,
     "run": [],
-    "display": null,
+    "display": {
+     "kind": "arranged",
+     "items": [
+      "noto:rooster",
+      "noto:rooster",
+      "noto:rooster"
+     ],
+     "points": [
+      [
+       0.08,
+       0.5
+      ],
+      [
+       0.5,
+       0.5
+      ],
+      [
+       0.92,
+       0.5
+      ]
+     ]
+    },
     "exposure_ms": 3000,
     "peeks": 2,
     "options": [

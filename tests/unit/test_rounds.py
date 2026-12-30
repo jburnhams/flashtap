@@ -3,6 +3,7 @@ import random
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from strata_python.arrange import Kind, arrange
 from strata_python.stories.rounds import CannotBuild
 
 from flashtap import distractors as dx
@@ -12,6 +13,7 @@ from flashtap.engine import policy
 from flashtap.mechanics import (
     CHOOSE,
     PLACE,
+    ArrangedDisplay,
     InvalidRound,
     Mechanic,
     Mode,
@@ -23,7 +25,7 @@ from flashtap.mechanics import (
     SkillRole,
 )
 from flashtap.rounds import MAX_CHOICES, MIN_CHOICES, TEMPLATES
-from flashtap.templates.domains import clocks, dates
+from flashtap.templates.domains import choose, clocks, dates
 from flashtap.templates.families import overlays as story_overlays
 
 _SCOPED_MODES = [m for m in Mode if m is not Mode.MIXED and not m.value.startswith("lesson_")]
@@ -142,6 +144,25 @@ def test_counting_offers_a_near_number_and_says_one_and_many_properly():
     assert seen[1].startswith("Yes! There is 1 ")
     assert seen[3].startswith("Yes! There are 3 ")
     assert "sheeps" not in " ".join(rounds.generate(Mode.COUNTING, 4, s).prompt for s in range(400))
+
+
+@pytest.mark.parametrize(("top", "kind"), [(3, "line"), (5, "line"), (8, "array"), (10, "circle"), (20, "scattered")])
+def test_counting_is_laid_out_harder_as_the_numbers_grow(top: int, kind: Kind):
+    body = choose.counting(random.Random(3), 4, top)
+    assert isinstance(body.display, ArrangedDisplay)
+    n = len(body.display.items)
+    assert body.answer == f"n{n}"
+    if kind == "scattered":
+        rows = {y for _, y in body.display.points}
+        assert len(rows) > 1 or n == 1
+    else:
+        assert body.display.points == arrange(kind, n)
+
+
+def test_a_quick_look_at_dots_is_scattered_past_three():
+    body = choose.quick_dots(random.Random(1), 4, 3)
+    assert isinstance(body.display, ArrangedDisplay)
+    assert body.display.points == arrange("line", len(body.display.items))
 
 
 def test_matching_stays_in_one_category_and_uses_articles():

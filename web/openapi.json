@@ -263,6 +263,48 @@
     "title": "Appraisal",
     "type": "object"
    },
+   "ArrangedDisplay": {
+    "description": "Things to count, each placed: a line, an array, a circle or scattered (`strata_python.arrange`), which is how\nhard they are to count. `points` are the middle of each item in the unit square, x across and y down.",
+    "properties": {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "const": "arranged",
+      "default": "arranged",
+      "title": "Kind",
+      "type": "string"
+     },
+     "points": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Points",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "items",
+     "points"
+    ],
+    "title": "ArrangedDisplay",
+    "type": "object"
+   },
    "AttemptIn": {
     "description": "`POST /api/attempts`: one round answered, sent once the round is over (or left).",
     "properties": {
@@ -7483,6 +7525,7 @@
        {
         "discriminator": {
          "mapping": {
+          "arranged": "#/components/schemas/ArrangedDisplay",
           "groups": "#/components/schemas/GroupsDisplay",
           "picture_row": "#/components/schemas/PictureRowDisplay",
           "rows": "#/components/schemas/RowsDisplay",
@@ -7492,6 +7535,9 @@
          "propertyName": "kind"
         },
         "oneOf": [
+         {
+          "$ref": "#/components/schemas/ArrangedDisplay"
+         },
          {
           "$ref": "#/components/schemas/TakeAwayDisplay"
          },
