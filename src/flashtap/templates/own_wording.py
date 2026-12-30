@@ -146,6 +146,8 @@ def as_filtered(built: BuiltRound, params: BaseModel) -> BuiltRound | None:
     )
     needed = {piece for place in built.places for piece in place.takes}
     pieces = tuple(p for p in built.pieces if p.id in needed or not _shows(replace(bare, pieces=(p,)), words))
+    if len(options) < 2 <= len(built.options):  # no wrong answer left to choose from, so never a round
+        return None
     kept = replace(built, options=options, pieces=pieces)
     return None if words and _shows(kept, words) else kept
 

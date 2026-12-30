@@ -588,3 +588,27 @@ def test_a_templates_filters_are_applied_to_what_it_declares() -> None:
             assert not any(re.search(r"\bcat\b", line) for line in lines)
             drawn = [rounds.at_level(mode, 0, seed) for seed in range(150)]
             assert {line for r in drawn for line in voice.round_lines(r)} <= lines
+
+
+def test_a_templates_filters_drop_spare_tiles_and_rounds_left_without_a_choice() -> None:
+    specs = syn.synthetic_templates_for_modes(DECLARED)
+
+    def declared(kind: Mode, **params: object) -> list[rounds.Round]:
+        spec = specs[kind.value]
+        generator = spec.generator.model_copy(update={"params": {**spec.generator.params, **params}})
+        with native_body.use_template_specs({kind.value: spec.model_copy(update={"generator": generator})}):
+            made = native_body.every_native_round(kind)
+            assert made is not None
+            return list(made)
+
+    spare = [p for r in declared(Mode.SPELL_WORD, spare_tiles=2) for p in r.pieces if p.id.startswith("x")]
+    banned = spare[0].word
+    kept = declared(Mode.SPELL_WORD, spare_tiles=2, not_words=[banned])
+    assert kept
+    assert not any(p.word == banned for r in kept for p in r.pieces)
+    assert any(p.id.startswith("x") for r in kept for p in r.pieces)
+
+    # A short word has no missing-letter spelling, so banning the other slips leaves it nothing wrong to offer.
+    narrowed = declared(Mode.SPELLED_RIGHT, not_mistakes=["swapped_sounds", "letter_doubled", "wrong_vowel"])
+    assert narrowed
+    assert all(len(r.options) >= 2 for r in narrowed)
