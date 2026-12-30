@@ -576,6 +576,37 @@ describe('Play, chosen for them', () => {
     expect(mock.nextSessions.at(-1)).toBe('b'.repeat(32))
   })
 
+  it('does not show an answered round again while its answer is still on the way', async () => {
+    let land = () => {}
+    const landed = new Promise<void>(resolve => { land = resolve })
+    let answered = false
+    let starts = 0
+    server.use(
+      http.post('*/api/attempts', async () => {
+        await landed
+        answered = true
+        return HttpResponse.json({ event_id: 'x', first_correct: true, duplicate: false })
+      }),
+      http.post('*/api/v1/sessions', () => {
+        starts++
+        const resume = answered ? null : { seq: 1, next: decisionFor(1), last: true }
+        return HttpResponse.json({ id: resume ? SESSION : 'b'.repeat(32), learner_id: FOX, policy: 'utility@4', config: {}, started_at: '2026-11-23T09:00:00Z', resume }, { status: 201 })
+      }),
+    )
+    mock.plan = ['counting', 'matching', 'end']
+    const { user } = openApp(`/?mode=next&learner=${FOX}`)
+    await user.click(await screen.findByRole('row', { name: tile('cow') }))
+    try {
+      await user.click(screen.getByRole('button', { name: 'Next' }))
+      await waitFor(() => expect(starts).toBe(2), { timeout: 8000 })
+      expect(screen.queryByRole('row', { name: tile('cow') })).not.toBeInTheDocument()
+    } finally {
+      land()
+    }
+    expect(await screen.findByRole('heading', { level: 1, name: 'How many apples are there?' }, { timeout: 4000 })).toBeInTheDocument()
+    expect(starts).toBe(3)
+  }, 20_000)
+
   it('asks who is playing before choosing for them', async () => {
     openApp('/?mode=next')
     expect(await screen.findByText('Choose who is playing')).toBeInTheDocument()

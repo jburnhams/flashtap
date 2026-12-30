@@ -471,6 +471,14 @@ export function Game({ mode, learner, session, rateEvery, embedded }: { mode: Mo
   )
 }
 
+/** Decisions answered here whose answer the server has not had yet, by decision id. */
+const undelivered = new Map<string, Promise<unknown>>()
+
+function sent(decision: string, delivered: Promise<unknown>): void {
+  undelivered.set(decision, delivered)
+  void delivered.then(() => undelivered.delete(decision))
+}
+
 /** A session the engine plans for `learner`: started once per visit, then one decision after another. */
 export function Planned({ learner, embedded }: { learner: LearnerRow; embedded?: Embedded }) {
   const [visit, setVisit] = useState(newId)
@@ -480,7 +488,13 @@ export function Planned({ learner, embedded }: { learner: LearnerRow; embedded?:
   const start = async () => {
     // Answers still waiting go first, so the server does not hand back a round that has been answered here.
     await Promise.race([answers.flush(), new Promise(resolve => { setTimeout(resolve, REPLY_AT_MOST) })])
-    const s = await api.startSession(learner.id)
+    let s = await api.startSession(learner.id)
+    // Handed back a round whose answer is still on its way: wait for that, then ask again.
+    const pending = s.resume && undelivered.get(s.resume.next.id)
+    if (pending) {
+      await pending
+      s = await api.startSession(learner.id)
+    }
     if (s.resume) queryClient.setQueryData(keys.next(s.id, s.resume.seq), s.resume.next)
     return s
   }
@@ -553,6 +567,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: SessionInfo
     const kept = keep(learner, { session_id: session.id, decision_id: d.id, mode: r.mode, version: r.version, content: r.content, choices: r.choices, seed: r.seed, level: r.level, asked: 'next', ...a }, right, tally)
     last.current = kept.id
     sending.current = [kept.delivered]
+    sent(d.id, kept.delivered)
     ahead(kept.delivered)
   }
   const recordTemplate = (d: Next, r: TemplateRoundOut, a: Answered, right: boolean) => {
@@ -562,6 +577,7 @@ function Decisions({ session, learner, embedded, onOld }: { session: SessionInfo
     if (ink) keepInk(kept.id, ink, `${learner.nickname}, a drawing`)
     last.current = kept.id
     sending.current = [kept.delivered]
+    sent(d.id, kept.delivered)
     ahead(kept.delivered)
   }
   const rated = (v: Face) => {

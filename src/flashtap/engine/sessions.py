@@ -395,7 +395,7 @@ def playable(db: Session, decision_id: str, config: Config, live: list[str] | No
     if row is None:
         return False
     d = store.logged(row)
-    templates = load_runtime_templates(_engine_of(db))
+    templates = load_runtime_templates(_engine_of(db), include_retired=True)
     picked_one = d.offered(d.picked)
     shown = [picked_one] if picked_one is not None else list(d.offers or [])
     slots = {(t.template_id, t.version): t.run_id for t in config.trial_candidates or []}
