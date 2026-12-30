@@ -716,10 +716,12 @@ describe('Play, chosen for them', () => {
     expect(await screen.findByRole('row', { name: tile('cow') }, { timeout: 10_000 })).toBeInTheDocument()
   }, 20_000)
 
-  it.each(['null', 'not a list', '{}', '[1, ["a"]]'])('plays on past a stored list that reads %s', async stored => {
+  it.each(['null', 'not a list', '{}', '[1, ["a"]]', JSON.stringify([[decisionFor(0).id, null]])])('plays on past a stored list that reads %s', async stored => {
     localStorage.setItem('flashtap-answered', stored)
     mock.plan = ['matching', 'counting', 'end']
-    server.use(http.post('*/api/v1/sessions', () => held(decisionFor(0))))
+    // An unrelated write waits, so a stored entry wrongly read as this round's answer would hold Play back.
+    server.use(http.post('*/api/attempts/:event/rating', () => HttpResponse.json({ detail: 'busy' }, { status: 503 })), http.post('*/api/v1/sessions', () => held(decisionFor(0))))
+    void answers.add({ method: 'POST', path: '/api/attempts/e0/rating', json: {}, id: 'f2' })
     openApp(`/?mode=next&learner=${FOX}`)
     expect(await screen.findByRole('row', { name: tile('cow') })).toBeInTheDocument()
   })
