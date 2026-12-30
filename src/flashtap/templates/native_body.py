@@ -914,6 +914,7 @@ def every_native_round(mode: Mode) -> Iterator[Round] | None:
                     built,
                     read_aloud=read_aloud,
                     say_on_hover=say_on_hover,
+                    tpl_words_shown=words_shown,
                     data_model=data,
                     checked=False,  # all the wrong answers at once is more than a board holds
                 )

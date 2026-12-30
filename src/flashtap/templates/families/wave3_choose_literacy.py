@@ -500,7 +500,7 @@ class SpellingBuildGenerator:
         return self._made(body, wording, step, rng)
 
     def every(self, params: BaseModel, wording: Wording, step: Step) -> Iterator[BuiltRound]:
-        """One round for each word: all this template can say (`voice.declared_lines`)."""
+        """One round for each word: all this template can say (`native_body.every_native_round`)."""
         p = cast("SpellingBuildParams", params)
         rng = random.Random(0)
         for word in spelling.words_to_spell(p.top, p.single_letters):
