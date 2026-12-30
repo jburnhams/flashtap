@@ -168,6 +168,10 @@ async function runRenderChecks(page) {
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 const page = await browser.newPage({ viewport: { width: 1100, height: 800 }, deviceScaleFactor: 1 })
 
+// The client log posts to the site's own `/_events`, which a preview server does not have: take it here, so a
+// round is not reported as broken for it.
+await page.route('**/_events', route => route.fulfill({ status: 204 }))
+
 let runtimeErrors = []
 page.on('console', msg => {
   if (msg.type() === 'error') {
