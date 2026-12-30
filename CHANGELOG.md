@@ -2,6 +2,15 @@
 
 ## 2026-12-30
 
+**Templates can fix more of a generator's rounds themselves.** The owner asked for agents to be able to fix rounds in
+the template where possible; authoring reports listed what they could not.
+
+- `src/flashtap/templates/own_wording.py`: new params `wrong_for` (a wrong-tap line per kind of mistake), `not_words`,
+  `not_mistakes` and `pictures`; `use_wording` and they are now described in the capabilities.
+- `src/flashtap/templates/worded.py`: an `{explain}` placeholder, the generator's own line for that tile.
+- `docs/template-controls.md` (**new**), `AGENTS.md`: what a template can change and where.
+- `tests/unit/test_authoring_params.py`: the new params.
+
 **Wrong-tap lines, answers and distractors the authoring agents reported.** Asked to fix the reports about weak wrong-answer lines, answers given away and poor distractors.
 
 - `templates/domains/phonics.py`: Beats and Sound position say what the tapped word has; Two bits says to listen to the start; robot letter rounds never offer a consonant sound for vowel letters.

@@ -71,3 +71,76 @@ def test_a_generator_that_words_itself_is_not_worded_twice() -> None:
     for generator in (*ALL_GENERATORS, *TRACK_B_GENERATORS):
         calls = "worded(" in inspect.getsource(type(generator).generate)
         assert calls == getattr(generator, "words_itself", False), generator.ref
+
+
+def _built(params: dict[str, Any], wording: Wording | None = None, seed: int = 1) -> Any:
+    generator = default_registry().get("flashtap.calculation", 1)
+    step = Step.model_construct(id="s", choices=3, params={}, level=0)
+    p = generator.ParamsModel.model_validate({"variant": "add"} | params)
+    return generator.generate(None, p, generator.DataModel(), wording or Wording(), step, random.Random(seed))
+
+
+def test_a_template_words_the_tap_for_each_kind_of_mistake_and_keeps_the_explanation() -> None:
+    plain = _built({})
+    wrong = next(o for o in plain.options if not o.correct)
+    built = _built({"wrong_for": {wrong.distractor: "{tapped} is not it. {explain}"}})
+    for before, after in zip(plain.options, built.options, strict=True):
+        if not before.correct and before.distractor == wrong.distractor:
+            assert after.feedback == f"{before.word or before.label} is not it. {before.feedback}"
+        else:
+            assert after.feedback == before.feedback
+    reworded = _built({"use_wording": True}, Wording(wrong="Look again. {explain}"))
+    assert reworded.options != plain.options
+    assert all(
+        after.feedback == f"Look again. {before.feedback}"
+        for before, after in zip(plain.options, reworded.options, strict=True)
+        if not before.correct
+    )
+
+
+def test_a_template_leaves_out_words_and_kinds_of_mistake() -> None:
+    plain = _built({})
+    assert _built({"not_words": ["no-such-word"]}) == plain
+    wrong = next(o for o in plain.options if not o.correct)
+    word = wrong.word or wrong.label
+    for seed in range(30):
+        built = _built({"not_words": [word]}, seed=seed)
+        assert word not in [o.word or o.label for o in built.options]
+        spared = _built({"not_mistakes": [wrong.distractor]}, seed=seed)
+        assert wrong.distractor not in [o.distractor for o in spared.options]
+        assert len(spared.options) == len(plain.options)
+    with pytest.raises(ValueError, match="draws"):
+        _built({"not_words": [w for o in _many() for w in (o.word or o.label,)]})
+
+
+def _many() -> list[Any]:
+    return [o for seed in range(200) for o in _built({}, seed=seed).options]
+
+
+def test_a_template_draws_a_word_with_another_picture() -> None:
+    generator = default_registry().get("flashtap.particle_state", 1)
+    step = Step.model_construct(id="s", choices=3, params={}, level=0)
+    data = generator.DataModel()
+
+    def build(params: dict[str, Any]) -> Any:
+        return generator.generate(
+            None, generator.ParamsModel.model_validate(params), data, Wording(), step, random.Random(1)
+        )
+
+    tile = build({}).options[0]
+    built = build({"pictures": {(tile.word or tile.label).upper(): "noto:hen"}})
+    assert built.options[0].picture == "hen"
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"wrong_for": {"no_such": "No."}},
+        {"wrong_for": {"near_number": "{nonsense}"}},
+        {"not_mistakes": ["no_such"]},
+        {"pictures": {"cat": "a cat"}},
+    ],
+)
+def test_a_control_that_would_do_nothing_is_refused(params: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        _built(params)
