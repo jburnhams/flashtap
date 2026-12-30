@@ -773,6 +773,14 @@ class MapPicture(ApiModel):
     compass: bool = False  # north is up, and a compass says so
 
 
+class SentenceTiles(ApiModel):
+    """Words to build into a sentence (strata-react's `SentenceBuilder`): the round's `pieces` are the words, and the
+    capital letter and full stop, where on, are pieces the board draws itself. Its `places` are `slot-0` onwards."""
+
+    capital: bool = False
+    stop: bool = False
+
+
 class RingPicture(ApiModel):
     """A ring of cards, as strata-react's `CycleWheel` draws it (0.99.0: the seasons, a life cycle): `anchor` is the card
     fixed in the first slot, at the top, and the round's `places` are the other slots in the order round the ring, so the
@@ -934,6 +942,8 @@ class Round(ApiModel):  # every field is always sent, so the schema (and the web
     map: MapPicture | None = None
     # A ring the places are drawn round, in place of the board's piles and positions (0.99.0); only on a sequence.
     ring: RingPicture | None = None
+    # Word tiles in numbered slots (flashtap.sentence_build); only on a sequence.
+    builder: SentenceTiles | None = None
     # A chart the learner builds, in place of the tiles (0.100.0); only on a build-chart round, whose options are every
     # set of counts it can hold.
     chart: ChartPicture | None = None

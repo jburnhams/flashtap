@@ -160,7 +160,7 @@ def test_canonical_skill_and_icon_helpers() -> None:
 def test_all_registered_generators_covered_by_synthetic_templates() -> None:
     reg = default_registry()
     all_refs = {g.ref for g in reg.list()}
-    assert len(all_refs) == 124
+    assert len(all_refs) == 125
     assert {t.generator.ref for t in ALL_SYN_TEMPLATES} == all_refs
 
 
@@ -543,7 +543,7 @@ def test_templates_cli_in_process(tmp_path: Path, capsys: pytest.CaptureFixture[
 def test_default_registry_contains_all_generators() -> None:
     refs = {g["ref"] for g in default_registry().capabilities()}
     assert "flashtap.legacy" not in refs
-    assert len(refs) == 124
+    assert len(refs) == 125
 
 
 def test_array_count_offers_the_product_among_the_slips_an_array_invites() -> None:
@@ -575,3 +575,41 @@ def test_array_count_offers_the_product_among_the_slips_an_array_invites() -> No
         full = build(8, seed)
         assert len({o.label for o in full.options}) == 8
         assert all(int(o.label) > 0 for o in full.options)
+
+
+def test_sentence_build_takes_the_capital_first_and_the_stop_last() -> None:
+    gen = default_registry().get("flashtap.sentence_build", 1)
+    params = gen.ParamsModel(words=("the", "dog", "saw", "the", "cat"))
+    ctx = build_verification_context()
+    for seed in range(30):
+        step = Step(label="s", scaffolding="supported", choices=3)
+        built = gen.generate(ctx, params, gen.DataModel(), Wording(prompt="", say=""), step, random.Random(seed))
+        assert built.say == "Build this sentence. The dog saw the cat."
+        assert [p.id for p in built.pieces[-2:]] == ["capital", "stop"]
+        assert [p.word for p in built.pieces[:5]] != ["the", "dog", "saw", "the", "cat"]
+        right = ["capital", "t0", "t1", "t2", "t3", "t4", "stop"]
+        assert gen.check(built.key, {"order": right}).correct
+        swapped = ["capital", "t3", "t1", "t2", "t0", "t4", "stop"]  # the two "the"s change places
+        assert gen.check(built.key, {"placement": {k: f"slot-{i}" for i, k in enumerate(swapped)}}).correct
+        assert not gen.check(built.key, {"order": ["t0", "capital", "t1", "t2", "t3", "t4", "stop"]}).correct
+    for bad in (("a dog", "ran"), ("ran.", "dog"), ("no", "no")):
+        with pytest.raises(ValueError, match="word"):
+            gen.ParamsModel(words=bad)
+
+
+def test_sentence_build_without_a_capital_or_stop_shows_its_picture_and_hint() -> None:
+    gen = default_registry().get("flashtap.sentence_build", 1)
+    params = gen.ParamsModel(words=("dogs", "run"), capital=False, stop=False, picture="noto:dog", hint="Who runs?")
+    ctx = build_verification_context()
+    step = Step(label="s", scaffolding="supported", choices=3)
+    wording = Wording(prompt="Now: {prompt}", say="{say}")
+    built = gen.generate(ctx, params, gen.DataModel(), wording, step, random.Random(1))
+    assert built.prompt == "Now: Build the sentence you hear."
+    assert built.say == "Build this sentence. dogs run"
+    assert built.stimulus["builder"] == {"capital": False, "stop": False}
+    assert built.stimulus["miss"] == "Who runs?"
+    assert built.stimulus["show"]
+    assert gen.check(built.key, {}).reason == "missing_placement"
+    assert gen.expected_cardinality(params, gen.DataModel(), step) is None
+    with pytest.raises(ValueError, match="picture"):
+        gen.ParamsModel(words=("dogs", "run"), picture="a dog")
