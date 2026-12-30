@@ -32,6 +32,7 @@ sentence heard in full and shown with a tricky word missing).
 
 import math
 import random
+from collections.abc import Callable
 from functools import cache
 
 from flashtap import blend, lexicon
@@ -157,14 +158,16 @@ def _heard(step: int = 1) -> tuple[Thing, ...]:
     return _things(step) + tuple(t for t in lexicon.words().split if t.age <= oldest)
 
 
-def picture_options(shown: list[tuple[Thing, str]], answer: Thing, success: str) -> list[Option]:
+def picture_options(
+    shown: list[tuple[Thing, str]], answer: Thing, success: str, wrong: Callable[[Thing], str] | None = None
+) -> list[Option]:
     return [
         Option(
             id=t.id,
             picture=t.picture,
             word=t.word,
             correct=t is answer,
-            feedback=success if t is answer else f"No, that's {t.a}.",
+            feedback=success if t is answer else wrong(t) if wrong else f"No, that's {t.a}.",
             distractor="" if t is answer else why,
         )
         for t, why in shown
@@ -610,7 +613,9 @@ def robot_bits(rng: random.Random, choices: int) -> Body:
     robot = f"{sound_token(onset)}, then {end}"
     yes = Option(
         id="yes", picture="\U0001f44d", word="yes", correct=right,
-        feedback="Yes! The robot got it right." if right else f"No, the robot said {robot}. That's not {answer.a}.",
+        feedback="Yes! The robot got it right."
+        if right
+        else f"No, the robot said {robot}. Listen to how {answer.word} starts.",
         distractor="" if right else dx.WRONG_SOUND,
     )  # fmt: skip
     no = Option(
@@ -874,7 +879,17 @@ def sound_position(rng: random.Random, choices: int, top: int | None = None) -> 
         say=f"Which word has {token} in the middle?" if middle else f"Which word ends with {token}?",
         hear=token,
         show="\U0001f50a",  # speaker
-        options=picture_options(shown, answer, f"Yes! {answer.word}: {said(answer)}."),
+        options=picture_options(
+            shown,
+            answer,
+            f"Yes! {answer.word}: {said(answer)}.",
+            # the tapped word's own sound at that place, so the two can be compared
+            lambda t: (
+                f"No, {t.word} has {sound_token(t.sounds[1].phoneme)} in the middle."
+                if middle
+                else f"No, {t.word} ends with {sound_token(t.sounds[-1].phoneme)}."
+            ),
+        ),
         answer=answer.id,
     )
 
@@ -1208,7 +1223,12 @@ def beats_picture(rng: random.Random, choices: int) -> Body:
         say=f"Which picture has {n} {beat}?",
         hear=f"Which picture has {n} {beat}?",
         show="\U0001f44f",  # clapping hands
-        options=picture_options(shown, answer, f"Yes! {answer.word} has {n} {beat}."),
+        options=picture_options(
+            shown,
+            answer,
+            f"Yes! {answer.word} has {n} {beat}.",
+            lambda t: f"No, {t.word} has {BEATS[t.word]} {'beat' if BEATS[t.word] == 1 else 'beats'}.",
+        ),
         answer=answer.id,
     )
 
@@ -1490,6 +1510,8 @@ def robot_group(group_names: tuple[str, ...], rng: random.Random, choices: int) 
         # th is /θ/ and /ð/, oo is /uː/ and /ʊ/: every sound the shown letters make is right, so none is a wrong one
         makes = {g.phoneme for g in _phase3_gpcs() if g.grapheme == answer.grapheme}
         pool = sorted({g.phoneme for g in _phase3_gpcs()} - makes)
+        if answer.grapheme[0] in "aeiou":  # vowel letters are never heard as a consonant: offer another vowel
+            pool = [p for p in pool if p in {g.phoneme for g in _phase3_gpcs() if g.grapheme[0] in "aeiou"}]
         near = [p for p in dx.phonological_neighbours(answer.phoneme) if p in pool]
         said_sound = rng.choice(near or pool)
     token = sound_token(said_sound)

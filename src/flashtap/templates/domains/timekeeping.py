@@ -293,10 +293,16 @@ def _later(rng: random.Random, choices: int, top: int | None, sign: int) -> Body
     rng.shuffle(shown)
     now = words(*start)
     ask = f"What time will it be in {span.said}?" if sign > 0 else f"What time was it {span.said} ago?"
+    # "No, that's seven o'clock. It is seven o'clock." reads as a contradiction: say the start time is the time now
+    given = f"No, that’s {now}, the time now: count {span.said} {'on' if sign > 0 else 'back'} from it."
+    options = [
+        o.model_copy(update={"feedback": given}) if o.distractor == dx.GIVEN else o
+        for o in _clock_options(shown, answer, words(*answer))
+    ]
     return Body(
         prompt=f"It is {now}. {ask}",
         clock=Clock(hours=start[0], minutes=start[1]),
-        options=_clock_options(shown, answer, words(*answer)),
+        options=options,
         answer=time_id(answer),
     )
 

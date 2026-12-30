@@ -102,7 +102,7 @@ _TONE_HIGHER = (
 _TONE_LOUDER = (
     ("a thunderclap", "a whisper"),
     ("a fire engine's siren", "a cat's purr"),
-    ("a loud drum", "a feather landing"),
+    ("a banging drum", "a feather landing"),
     ("a shout", "a sigh"),
     ("a jet plane", "a rustling leaf"),
     ("a car horn", "a ticking watch"),

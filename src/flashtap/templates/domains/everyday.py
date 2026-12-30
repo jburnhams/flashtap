@@ -49,7 +49,12 @@ def _name(picture: str) -> str:
 
 
 def _tiles(
-    rng: random.Random, right: str, preferred: list[tuple[str, str]], pool: list[str], choices: int
+    rng: random.Random,
+    right: str,
+    preferred: list[tuple[str, str]],
+    pool: list[str],
+    choices: int,
+    yes: str = "Yes! That is what comes next.",
 ) -> list[Option]:
     """The right picture and `choices - 1` wrong ones: the named slips first, then others from `pool`."""
     wrong = dx.fill(rng, min(choices, MOST) - 1, preferred, pool, {right})
@@ -61,7 +66,7 @@ def _tiles(
             picture=p,
             word=_name(p),
             correct=p == right,
-            feedback="Yes! That is what comes next." if p == right else "No, look at the pattern again.",
+            feedback=yes if p == right else "No, look at the pattern again.",
             distractor=why,
             reveal="That one carries the pattern on." if p == right else "",
         )
@@ -84,7 +89,7 @@ def missing_in_pattern(rng: random.Random, choices: int) -> Body:
     right = row[gap]
     shown = [("?" if i == gap else p) for i, p in enumerate(row)]
     slips = [(row[gap - 1], dx.REPEATED_LAST)] if row[gap - 1] != right else []
-    options = _tiles(rng, right, slips, pics, choices)
+    options = _tiles(rng, right, slips, pics, choices, "Yes! That is what was missing.")
     return Body(
         prompt="What is missing?",
         say="What is missing from the pattern?",

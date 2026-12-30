@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-30
+
+**Wrong-tap lines, answers and distractors the authoring agents reported.** Asked to fix the reports about weak wrong-answer lines, answers given away and poor distractors.
+
+- `templates/domains/phonics.py`: Beats and Sound position say what the tapped word has; Two bits says to listen to the start; robot letter rounds never offer a consonant sound for vowel letters.
+- `templates/domains/structured.py`, `sizes.py`: Number bond no longer says "count them again" over numerals; Long or short no longer gives the answer in the wrong line.
+- `templates/domains/everyday.py`: Missing in pattern says "what was missing".
+- `templates/domains/timekeeping.py`: the start-time tile in Earlier and Later says it is the time now.
+- `templates/families/maps_cycles.py`, `fractions_measures_space.py`, `robot_audio_mirror_rhythm.py`: a country offered as a continent is called a country; "worth the most" when "most" is asked; "a loud drum" no longer names the answer.
+- `templates/nudges.py`: hints for the minutes rounds, and a fuller one for the Roman clock.
+- `templates/domains/charts.py`: no row named birds, bugs or flowers, which take in other rows.
+- `templates/track_b/literacy.py`: `dropped_cluster_letter` only when a cluster letter really is dropped.
+- **new** `tests/unit/test_report_wrong_lines.py`.
+
 ## 2026-12-30: Capitals has a spare letter
 
 - Asked (the owner, 2026-12-30): apply the recommendations on the agents' learnings; one said the last pair answers itself.

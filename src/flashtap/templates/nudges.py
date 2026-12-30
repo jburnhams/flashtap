@@ -32,6 +32,7 @@ _GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Say the months in order and listen for where you are.", ("months", "first_month")),
     ("Think about what you do at that time of day.", ("day_parts",)),
     ("Look at the short hand first, then the long hand.", ("clock_hours", "clock_quarters")),
+    ("Read the hour, then count round in fives for the long hand, then in ones.", ("clock_minutes", "read_minutes")),
     ("Each plate needs the same number. Count each plate.", ("fair_share",)),
     (
         "Set the short hand for the hour and the long hand for the minutes.",
@@ -80,7 +81,7 @@ _HEARD: dict[str, str] = {
         "Listen to the robot again, then have another go.",
     ),
     "sounds_picture": "Say the word slowly and count each sound.",
-    "roman_clock": "Look at the short hand first, then the long hand.",
+    "roman_clock": "The short hand is the hour and the long hand the minutes. Count round the Roman numbers.",
     "hear_higher": "Listen to the sounds again, then have another go.",
     "hear_louder": "Listen to the sounds again, then have another go.",
 }
