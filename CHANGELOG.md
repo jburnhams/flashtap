@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30: a data protection note
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its S3.
+- Files: `docs/data-protection.md` (**new**: what is stored, why profiling is intrinsic, what a grown-up controls),
+  `AGENTS.md`.
+
 ## 2026-12-29: a correction to the chance of a right answer, logged but not used
 
 - Asked (the owner, 2026-12-29): improve the predictions. On the answers so far the engine's `p_right` is little better
