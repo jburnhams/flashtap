@@ -9,6 +9,12 @@
 - Files: `learners/evidence.py`, `learners/estimators.py`, `web/src/api.ts`, `web/src/mocks/learners.ts`,
   `tests/unit/test_learners.py`, `tests/unit/test_teacher.py`.
 
+## 2026-12-30: a data protection note
+
+- Asked (the owner, 2026-12-30): build what learning-research's `design/unbuilt.md` lists; its S3.
+- Files: `docs/data-protection.md` (**new**: what is stored, why profiling is intrinsic, what a grown-up controls),
+  `AGENTS.md`.
+
 ## 2026-12-29: coverage data files out of the repo
 
 **Coverage files had been committed.** Asked: build the generators the agents asked for; this tidies three
