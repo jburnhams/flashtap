@@ -119,7 +119,7 @@ def number_bond(rng: random.Random, choices: int, top: int | None = None) -> Bod
     return Body(
         prompt=f"What goes in the empty box to make {whole}?",
         drawing=BondDrawing(whole=whole, parts=parts),
-        options=_tiles(missing, 0, whole, choices, rng, right),
+        options=numeral_tiles(missing, 0, whole, choices, rng, right, wrong="No, not that one."),
         answer=str(missing),
     )
 

@@ -60,6 +60,10 @@ def tally_count(rng: random.Random, choices: int, top: int | None = None) -> Bod
     )
 
 
+# Names that take in other rows' things (an owl is one of the birds), so two rows could both be right.
+_GROUP_NAMES = {"birds", "bugs", "flowers"}
+
+
 @cache
 def _pool() -> tuple[pictures.Picture, ...]:
     """Animals and living things whose title is one plain word ("Cats", never "Cow faces" or "Leaf fluttering in wind"),
@@ -68,7 +72,12 @@ def _pool() -> tuple[pictures.Picture, ...]:
     out: list[pictures.Picture] = []
     for p in pictures.catalogue():
         title_ok = p.title_singular.isalpha() and p.title_plural.isalpha()
-        if p.category == "animals-nature" and p.plural_checked and title_ok and p.title_plural not in seen:
+        if (
+            p.category == "animals-nature"
+            and p.plural_checked
+            and title_ok
+            and p.title_plural not in seen | _GROUP_NAMES
+        ):
             seen.add(p.title_plural)
             out.append(p)
     return tuple(out)

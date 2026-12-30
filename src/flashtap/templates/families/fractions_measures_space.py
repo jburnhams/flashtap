@@ -1169,7 +1169,7 @@ class MoneyPickGenerator:
         right = _money_opt(
             best,
             correct=True,
-            feedback=f"Yes! {measures.money_words(best)} is worth more.",
+            feedback=f"Yes! {measures.money_words(best)} is worth {'the most' if asked.endswith('most?') else 'more'}.",
             reveal=f"{measures.money_words(best)} was worth the most.",
         )
 

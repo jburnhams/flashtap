@@ -193,7 +193,9 @@ class ClusterDecodeGenerator:
         ]
         distractors: dict[str, str] = {}
         for w in wrongs:
-            reason = "dropped_cluster_letter" if w.cluster[0] == answer.cluster[0] else "wrong_cluster"
+            # only a word that is the answer less one letter of its cluster shows a dropped letter
+            dropped = any(w.word == answer.word.replace(c, "", 1) for c in answer.cluster)
+            reason = "dropped_cluster_letter" if dropped else "wrong_cluster"
             distractors[w.word] = reason
             opts.append(
                 BuiltOption(

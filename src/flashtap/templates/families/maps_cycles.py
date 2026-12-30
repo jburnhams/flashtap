@@ -470,7 +470,12 @@ class HotspotMapGenerator:
                     word=_called(label),
                     picture=picture_or_none(label),
                     correct=is_right,
-                    feedback="Yes!" if is_right else f"No, {_called(label)} is not {noun}.",
+                    feedback="Yes!"
+                    if is_right
+                    # the wrong words are countries: say so where a continent was asked for
+                    else f"No, {_called(label)} is a country, not a continent."
+                    if noun.endswith("continent")
+                    else f"No, {_called(label)} is not {noun}.",
                     distractor=None if is_right else "other_place",
                     reveal=_called(target.label),
                 )
